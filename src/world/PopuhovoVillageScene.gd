@@ -124,12 +124,40 @@ class NestDoorInteractable extends Node2D:
 		EventBus.nest_enter_requested.emit(nest_id, variant, return_pos)
 
 
+class TravelGateInteractable extends Node2D:
+	var destination_id: String = "crystal_shore"
+	var prompt_key: String = "PROMPT_TRAVEL_CRYSTAL"
+	var return_pos: Vector2 = Vector2.ZERO
+
+	func _ready() -> void:
+		var area := Area2D.new()
+		area.collision_layer = 4
+		area.collision_mask = 0
+		var col := CollisionShape2D.new()
+		var shape := CircleShape2D.new()
+		shape.radius = 26.0
+		col.shape = shape
+		area.add_child(col)
+		add_child(area)
+
+	func get_prompt() -> String:
+		return DataRegistry.loc(prompt_key)
+
+	func interact(p: Node) -> void:
+		if p != null and p.has_method("play_interaction_emote"):
+			p.play_interaction_emote("greet", 0.45, global_position)
+		EventBus.travel_requested.emit(destination_id, return_pos)
+
+
 class NestTransitionController extends Node:
 	var village: PopuhovoVillageScene
 	var _interior: NestInteriorScene
+	var _travel: ParallaxTravelScene
+	var _crystal_shore: CrystalShoreScene
 	var _fade_rect: ColorRect
 	var _busy: bool = false
 	var _return_pos: Vector2 = Vector2.ZERO
+	var _travel_return_pos: Vector2 = Vector2(1542.0, 560.0)
 	var _first_exit_hint_pending: bool = false
 
 	func _ready() -> void:
@@ -146,6 +174,7 @@ class NestTransitionController extends Node:
 
 		EventBus.nest_enter_requested.connect(_on_enter_requested)
 		EventBus.nest_exit_requested.connect(_on_exit_requested)
+		EventBus.travel_requested.connect(_on_travel_requested)
 		EventBus.new_game_started.connect(_on_new_game_started)
 		EventBus.game_loaded.connect(_exit_immediate)
 		EventBus.return_to_title_requested.connect(_exit_immediate)
@@ -241,10 +270,77 @@ class NestTransitionController extends Node:
 			FluffSystem.set_story_stage(1)
 			village.schedule_tummy_rumble()
 
+	func _on_travel_requested(dest_id: String, return_pos: Vector2) -> void:
+		if _busy or _travel != null or _interior != null or village == null:
+			return
+		_busy = true
+		if return_pos != Vector2.ZERO:
+			_travel_return_pos = return_pos
+		EventBus.interact_prompt_changed.emit("")
+		AudioSystem.play_ui_click()
+
+		var tw := create_tween()
+		tw.tween_property(_fade_rect, "color:a", 1.0, 0.22)
+		await tw.finished
+
+		village.set_village_active(false)
+		if _crystal_shore != null:
+			_crystal_shore.queue_free()
+			_crystal_shore = null
+
+		_travel = ParallaxTravelScene.new()
+		_travel.name = "ParallaxTravelScene"
+		_travel.destination_id = dest_id
+		_travel.direction = 1 if dest_id == "crystal_shore" else -1
+		village.get_parent().add_child(_travel)
+		if village.get_parent() != null:
+			village.get_parent().move_child(_travel, 1)
+		_travel.travel_finished.connect(_on_travel_finished, CONNECT_ONE_SHOT)
+
+		var tw_in := create_tween()
+		tw_in.tween_property(_fade_rect, "color:a", 0.0, 0.24)
+		await tw_in.finished
+		_busy = false
+
+	func _on_travel_finished(dest_id: String) -> void:
+		while _busy:
+			await get_tree().process_frame
+		if village == null or not is_instance_valid(village):
+			return
+		_busy = true
+		var tw := create_tween()
+		tw.tween_property(_fade_rect, "color:a", 1.0, 0.20)
+		await tw.finished
+
+		if _travel != null:
+			_travel.queue_free()
+			_travel = null
+
+		if dest_id == "crystal_shore":
+			_crystal_shore = CrystalShoreScene.new()
+			_crystal_shore.name = "CrystalShoreScene"
+			village.get_parent().add_child(_crystal_shore)
+			if village.get_parent() != null:
+				village.get_parent().move_child(_crystal_shore, 1)
+		else:
+			village.set_village_active(true, _travel_return_pos if _travel_return_pos != Vector2.ZERO else Vector2(1542.0, 560.0))
+			EventBus.toast_message.emit(DataRegistry.loc("TOAST_TRAVEL_ARRIVED_VILLAGE"))
+
+		var tw_in := create_tween()
+		tw_in.tween_property(_fade_rect, "color:a", 0.0, 0.24)
+		await tw_in.finished
+		_busy = false
+
 	func _exit_immediate() -> void:
 		if _interior != null:
 			_interior.queue_free()
 			_interior = null
+		if _travel != null:
+			_travel.queue_free()
+			_travel = null
+		if _crystal_shore != null:
+			_crystal_shore.queue_free()
+			_crystal_shore = null
 		if village != null:
 			village.set_village_active(true, _return_pos if _return_pos != Vector2.ZERO else Vector2.ZERO)
 		_fade_rect.color.a = 0.0
@@ -464,6 +560,8 @@ func set_village_active(active: bool, return_pos: Vector2 = Vector2.ZERO) -> voi
 	if _cam != null:
 		_cam.enabled = active
 		_cam.position = Vector2.ZERO
+		if active:
+			_cam.make_current()
 	if active:
 		if player != null and return_pos != Vector2.ZERO:
 			player.position = return_pos
@@ -826,7 +924,14 @@ func _spawn_landmarks(map_data: Dictionary) -> void:
 		spr.position = Vector2(0.0, -lh * 0.46)
 		body.add_child(spr)
 
-		if lm.has("enter_interior"):
+		if lm.has("travel_dest"):
+			var gate := TravelGateInteractable.new()
+			gate.destination_id = str(lm["travel_dest"])
+			gate.prompt_key = str(lm.get("prompt_key", "PROMPT_TRAVEL_CRYSTAL"))
+			gate.return_pos = lpos + Vector2(float(lm.get("return_dx", -36.0)), float(lm.get("return_dy", 0.0)))
+			gate.position = Vector2(0.0, 4.0)
+			body.add_child(gate)
+		elif lm.has("enter_interior"):
 			var door := NestDoorInteractable.new()
 			door.nest_id = str(lm["enter_interior"])
 			door.variant = door.nest_id

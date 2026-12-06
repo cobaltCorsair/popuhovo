@@ -43,6 +43,8 @@ signal nest_enter_requested(nest_id: String, variant: String, return_pos: Vector
 @warning_ignore("unused_signal")
 signal nest_exit_requested()
 @warning_ignore("unused_signal")
+signal travel_requested(destination_id: String, return_pos: Vector2)
+@warning_ignore("unused_signal")
 signal well_rested_changed(is_active: bool, remaining_sec: float)
 @warning_ignore("unused_signal")
 signal puhflix_requested()

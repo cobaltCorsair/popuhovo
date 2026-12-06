@@ -219,6 +219,10 @@
     "strawberry_greenhouse_greet": {
       "speaker_key": "CHAR_STRAWBERRY_POPUH",
       "lines": ["DLG_STRAWBERRY_GREENHOUSE_1", "DLG_STRAWBERRY_GREENHOUSE_2"]
+    },
+    "crystal_shore_mint": {
+      "speaker_key": "CHAR_MINT_POPUH",
+      "lines": ["DLG_MINT_SHORE_1", "DLG_MINT_SHORE_2"]
     }
   }
 }

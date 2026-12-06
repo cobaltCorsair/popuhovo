@@ -324,3 +324,11 @@ TOAST_SCHOOL_LESSON_2,"Грамота светлячков и плетение �
 TOAST_SCHOOL_LESSON_3,"Тренировка писка «Пиии-мух!» и арифметика ягод: блестяще! (+15% Пушёность)","'Piii-mukh!' chirp practice & berry math: brilliant! (+15% Fluffiness)"
 DLG_DIARY_SCHOOL,"«Тетрадь попуха — Школа: оценки в Попухово ставят по-особенному: за старание и добрый писк — ‹Мух!› и ‹Пух!›, а за озорные кляксы — ‹Фух!›»","Popushok Notebook — School: grades here are special—'Muh!' and 'Puh!' for bright effort and sweet chirps, and gentle 'Fuh!' for playful ink smudges!"
 DLG_DIARY_WIGWAM,"«Тетрадь попуха — Вигвам духов: в тихий час перед звёздным небом светлые духи шепчут попушкам колыбельные и берегут тёплое пламя в очаге.»","Popushok Notebook — Spirit Wigwam: beneath the starry canopy, kind spirits whisper gentle lullabies and tend the turquoise hearth."
+PROMPT_TRAVEL_CRYSTAL,[E] Перелететь на Хрустальный берег,[E] Fly to Crystal Shore
+PROMPT_TRAVEL_VILLAGE,[E] Улететь обратно в Попухово,[E] Fly back to Popuhovo
+ZONE_CRYSTAL_SHORE,Хрустальный берег · Озеро Светлячков,Crystal Shore · Firefly Lake
+PROMPT_CRYSTAL_CHIME,[E] Послушать звон кристаллов,[E] Listen to Singing Crystals
+TOAST_CRYSTAL_CHIME,"Хрустальные иглы звенят как колокольчики! (+15% Пушёность, +5% Корона)","Crystal spires ring like silver windchimes! (+15% Fluffiness, +5% Crown)"
+TOAST_TRAVEL_ARRIVED_VILLAGE,С возвращением на солнечные луга Попухово!,Welcome back to sunny Popuhovo!
+DLG_MINT_SHORE_1,"Тсс... слышишь, как перешёптываются бирюзовые кристаллы на озере? Сюда так приятно прилетать над верхушками сосен!",Shh... hear the turquoise crystals humming across the lake? Flying over the treetops to get here feels magical!
+DLG_MINT_SHORE_2,"А когда захочешь домой — просто пройди обратно через Хрустальную арку на западном краю берега.","Whenever you want to fly home, just step through the Crystal Arch on the western shore."

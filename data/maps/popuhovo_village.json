@@ -412,6 +412,27 @@
         "g": 0.84,
         "b": 0.44
       }
+    },
+    {
+      "id": "crystal_shore_gate",
+      "sprite": "village/landmark_crystal_arch.png",
+      "x": 1592,
+      "y": 560,
+      "prompt_key": "PROMPT_TRAVEL_CRYSTAL",
+      "travel_dest": "crystal_shore",
+      "return_dx": -42,
+      "return_dy": 0,
+      "col_w": 42,
+      "col_h": 18,
+      "light": {
+        "dx": 0,
+        "dy": -24,
+        "radius": 68,
+        "intensity": 0.92,
+        "r": 0.55,
+        "g": 0.94,
+        "b": 1.0
+      }
     }
   ],
   "plaza_lobes": [

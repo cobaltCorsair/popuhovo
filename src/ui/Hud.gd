@@ -514,10 +514,18 @@ func _get_active_player() -> Node:
 		var interior := main.get_node_or_null("NestInteriorScene")
 		if interior != null and interior.visible and interior.get("player") != null:
 			return interior.get("player") as Node
+		var shore := main.get_node_or_null("CrystalShoreScene")
+		if shore != null and shore.visible and shore.get("player") != null:
+			return shore.get("player") as Node
 		var village := main.get_node_or_null("PopuhovoVillage")
 		if village != null and village.get("player") != null:
 			return village.get("player") as Node
 	return get_tree().root.find_child("PlayerPopushok", true, false)
+
+
+func _is_travel_open() -> bool:
+	var main := get_tree().root.get_node_or_null("Main")
+	return main != null and main.get_node_or_null("ParallaxTravelScene") != null
 
 
 func _trigger_toggle_flight() -> void:
@@ -800,6 +808,11 @@ func _sync_toast_pos() -> void:
 func _process(delta: float) -> void:
 	if AudioSystem.muted != _last_muted:
 		_sync_audio_icon()
+	var traveling := _is_travel_open()
+	if _bottom_bar != null:
+		_bottom_bar.visible = (not _dialogue_open) and (not traveling)
+	if traveling and _prompt_panel != null:
+		_prompt_panel.visible = false
 	var active_p := _get_active_player()
 	if active_p != null:
 		var flying_state := 1 if bool(active_p.get("is_flying")) else 0
