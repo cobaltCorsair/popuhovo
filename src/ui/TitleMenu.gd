@@ -28,12 +28,12 @@ func _build_ui() -> void:
 
 	var stack := VBoxContainer.new()
 	stack.alignment = BoxContainer.ALIGNMENT_CENTER
-	stack.add_theme_constant_override("separation", 18)
+	stack.add_theme_constant_override("separation", 10)
 	center.add_child(stack)
 
 	# Carved mossy title crest with crisp engine text centered inside the scroll
 	var crest_holder := Control.new()
-	crest_holder.custom_minimum_size = Vector2(538, 296)
+	crest_holder.custom_minimum_size = Vector2(468, 224)
 	stack.add_child(crest_holder)
 
 	var crest_tex := TextureRect.new()
@@ -46,23 +46,23 @@ func _build_ui() -> void:
 
 	var scroll_box := VBoxContainer.new()
 	scroll_box.set_anchors_preset(Control.PRESET_FULL_RECT)
-	scroll_box.offset_left = 88
-	scroll_box.offset_right = -88
-	scroll_box.offset_top = 60
-	scroll_box.offset_bottom = -58
+	scroll_box.offset_left = 74
+	scroll_box.offset_right = -74
+	scroll_box.offset_top = 42
+	scroll_box.offset_bottom = -40
 	scroll_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	scroll_box.add_theme_constant_override("separation", 4)
 	crest_holder.add_child(scroll_box)
 
 	var title_lbl := PopuhovoTheme.make_label(
-		DataRegistry.loc("TITLE_MAIN"), 58, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, true
+		DataRegistry.loc("TITLE_MAIN"), 48, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, true
 	)
 	title_lbl.add_theme_color_override("font_outline_color", PopuhovoTheme.GOLD_ACCENT)
 	title_lbl.add_theme_constant_override("outline_size", 4)
 	scroll_box.add_child(title_lbl)
 
 	var sub_lbl := PopuhovoTheme.make_label(
-		DataRegistry.loc("TITLE_SUB"), 19, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, true
+		DataRegistry.loc("TITLE_SUB"), 16, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, true
 	)
 	scroll_box.add_child(sub_lbl)
 
@@ -72,23 +72,23 @@ func _build_ui() -> void:
 
 	var card := PanelContainer.new()
 	card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	card.custom_minimum_size = Vector2(304, 0)
-	card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(20, 18))
+	card.custom_minimum_size = Vector2(296, 0)
+	card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(18, 12))
 	card_center.add_child(card)
 
 	var btns := VBoxContainer.new()
-	btns.add_theme_constant_override("separation", 10)
+	btns.add_theme_constant_override("separation", 7)
 	card.add_child(btns)
 
 	var play_btn := PopuhovoTheme.make_button(
-		DataRegistry.loc("UI_PLAY"), "%sicon_fluff.png" % PopuhovoTheme.UI_DIR, 23, Vector2(268, 58), 30
+		DataRegistry.loc("UI_PLAY"), "%sicon_fluff.png" % PopuhovoTheme.UI_DIR, 21, Vector2(262, 50), 26
 	)
 	play_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	play_btn.pressed.connect(_start_new_game)
 	btns.add_child(play_btn)
 
 	_continue_btn = PopuhovoTheme.make_button(
-		DataRegistry.loc("UI_CONTINUE"), "%sicon_load.png" % PopuhovoTheme.UI_DIR, 22, Vector2(268, 56), 30
+		DataRegistry.loc("UI_CONTINUE"), "%sicon_load.png" % PopuhovoTheme.UI_DIR, 20, Vector2(262, 48), 26
 	)
 	_continue_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_continue_btn.pressed.connect(func() -> void:
@@ -98,14 +98,14 @@ func _build_ui() -> void:
 	btns.add_child(_continue_btn)
 
 	var journal_btn := PopuhovoTheme.make_button(
-		DataRegistry.loc("HUD_BTN_JOURNAL"), "%sicon_journal.png" % PopuhovoTheme.UI_DIR, 22, Vector2(268, 56), 30
+		DataRegistry.loc("HUD_BTN_JOURNAL"), "%sicon_journal.png" % PopuhovoTheme.UI_DIR, 20, Vector2(262, 48), 26
 	)
 	journal_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	journal_btn.pressed.connect(func() -> void: EventBus.journal_toggle_requested.emit())
 	btns.add_child(journal_btn)
 
 	_sound_btn = PopuhovoTheme.make_button(
-		_sound_label_text(), "%sicon_sound_on.png" % PopuhovoTheme.UI_DIR, 21, Vector2(268, 56), 30
+		_sound_label_text(), "%sicon_sound_on.png" % PopuhovoTheme.UI_DIR, 19, Vector2(262, 48), 26
 	)
 	_sound_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_sound_btn.pressed.connect(func() -> void:
@@ -115,7 +115,7 @@ func _build_ui() -> void:
 	btns.add_child(_sound_btn)
 
 	var quit_btn := PopuhovoTheme.make_button(
-		DataRegistry.loc("UI_QUIT"), "", 21, Vector2(268, 56), 30
+		DataRegistry.loc("UI_QUIT"), "", 19, Vector2(262, 48), 26
 	)
 	quit_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	quit_btn.visible = not OS.has_feature("web")
