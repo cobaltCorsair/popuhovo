@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate 8 horizontally seamless 384x216 parallax layers + 64x64 Crystal Shore archway."""
+"""Generate 8 horizontally seamless 384x216 Stardew-style parallax layers from Popuhovo assets."""
 
 from __future__ import annotations
 
@@ -9,8 +9,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 PROJECT_ROOT = Path("/Users/anakizilova/Downloads/Development/puff_pixel")
+ASSETS_DIR = PROJECT_ROOT / "assets/placeholder/glade_nest"
 PARALLAX_DIR = PROJECT_ROOT / "assets/original/parallax"
-ARCH_OUT = PROJECT_ROOT / "assets/placeholder/glade_nest/village/landmark_crystal_arch.png"
 CHECK_OUT = Path(
     "/Users/anakizilova/.gemini/antigravity/brain/14569fa4-d16a-4016-aa68-804b13fb0244/scratch/parallax_layers_check.png"
 )
@@ -18,39 +18,53 @@ CHECK_OUT = Path(
 W, H = 384, 216
 OUTLINE = (42, 22, 14, 255)
 
+BAYER_4X4 = (
+    (0, 8, 2, 10),
+    (12, 4, 14, 6),
+    (3, 11, 1, 9),
+    (15, 7, 13, 5),
+)
 
-def clamp_c(c: tuple[int, int, int], d: int = 0) -> tuple[int, int, int, int]:
+
+def bayer_t(x: int, y: int) -> float:
+    return (BAYER_4X4[y & 3][x & 3] + 0.5) / 16.0
+
+
+def clamp_c(c: tuple[int, int, int], d: int = 0, a: int = 255) -> tuple[int, int, int, int]:
     return (
         max(0, min(255, c[0] + d)),
         max(0, min(255, c[1] + d)),
         max(0, min(255, c[2] + d)),
-        255,
+        a,
     )
 
 
-def lerp_rgb(a: tuple[int, int, int], b: tuple[int, int, int], t: float) -> tuple[int, int, int, int]:
+def lerp_rgb(a: tuple[int, int, int], b: tuple[int, int, int], t: float) -> tuple[int, int, int]:
     t = max(0.0, min(1.0, t))
     return (
         int(round(a[0] + (b[0] - a[0]) * t)),
         int(round(a[1] + (b[1] - a[1]) * t)),
         int(round(a[2] + (b[2] - a[2]) * t)),
-        255,
     )
 
 
-def wrap_ellipse(d: ImageDraw.ImageDraw, cx: int, cy: int, rx: int, ry: int, fill, outline=None) -> None:
-    for ox in (-W, 0, W):
-        d.ellipse((cx + ox - rx, cy - ry, cx + ox + rx, cy + ry), fill=fill, outline=outline)
+def dither_grad(a: tuple[int, int, int], b: tuple[int, int, int], t: float, x: int, y: int, levels: int = 8) -> tuple[int, int, int, int]:
+    t = max(0.0, min(1.0, t))
+    scaled = t * (levels - 1)
+    idx = int(math.floor(scaled))
+    frac = scaled - idx
+    if frac > bayer_t(x, y) and idx + 1 < levels:
+        idx += 1
+    qt = idx / max(1.0, float(levels - 1))
+    rgb = lerp_rgb(a, b, qt)
+    return (rgb[0], rgb[1], rgb[2], 255)
 
 
-def wrap_rect(d: ImageDraw.ImageDraw, x0: int, y0: int, x1: int, y1: int, fill, outline=None) -> None:
-    for ox in (-W, 0, W):
-        d.rectangle((x0 + ox, y0, x1 + ox, y1), fill=fill, outline=outline)
-
-
-def wrap_polygon(d: ImageDraw.ImageDraw, pts: list[tuple[int, int]], fill, outline=None) -> None:
-    for ox in (-W, 0, W):
-        d.polygon([(x + ox, y) for x, y in pts], fill=fill, outline=outline)
+def hash2(ix: int, iy: int, seed: int = 0) -> float:
+    n = (ix * 374761393 + iy * 668265263 + seed * 1442695041) & 0xFFFFFFFF
+    n = (n ^ (n >> 13)) * 1274126177 & 0xFFFFFFFF
+    n = n ^ (n >> 16)
+    return (n & 0xFFFF) / 65535.0
 
 
 def periodic_wave(x: int, terms: list[tuple[float, int, float]]) -> float:
@@ -58,25 +72,106 @@ def periodic_wave(x: int, terms: list[tuple[float, int, float]]) -> float:
     return sum(amp * math.sin(freq * ang_base + phase) for amp, freq, phase in terms)
 
 
+def load_sprite(name: str) -> Image.Image:
+    im = Image.open(ASSETS_DIR / name).convert("RGBA")
+    bbox = im.getchannel(3).point(lambda a: 255 if a > 16 else 0).getbbox()
+    return im.crop(bbox) if bbox else im
+
+
+def scale_pixel(img: Image.Image, target_h: int | None = None, scale: float | None = None) -> Image.Image:
+    if target_h is not None:
+        s = target_h / max(1, img.height)
+    elif scale is not None:
+        s = scale
+    else:
+        return img.copy()
+    nw = max(1, int(round(img.width * s)))
+    nh = max(1, int(round(img.height * s)))
+    res = img.resize((nw, nh), Image.Resampling.BOX)
+    px = res.load()
+    for y in range(nh):
+        for x in range(nw):
+            r, g, b, a = px[x, y]
+            px[x, y] = (r, g, b, 255 if a >= 118 else 0)
+    return res
+
+
+def tint_atmospheric(img: Image.Image, haze_rgb: tuple[int, int, int], strength: float, darken: float = 1.0) -> Image.Image:
+    out = img.copy()
+    px = out.load()
+    for y in range(out.height):
+        for x in range(out.width):
+            r, g, b, a = px[x, y]
+            if a == 0:
+                continue
+            r = int(r * darken)
+            g = int(g * darken)
+            b = int(b * darken)
+            nr, ng, nb = lerp_rgb((r, g, b), haze_rgb, strength)
+            px[x, y] = (max(0, min(255, nr)), max(0, min(255, ng)), max(0, min(255, nb)), a)
+    return out
+
+
+def tile_stamp(canvas: Image.Image, sprite: Image.Image, cx: int, bottom_y: int) -> None:
+    x0 = cx - sprite.width // 2
+    y0 = bottom_y - sprite.height
+    for ox in (-W, 0, W):
+        tx = x0 + ox
+        if tx + sprite.width <= 0 or tx >= W:
+            continue
+        canvas.alpha_composite(sprite, (tx, y0))
+
+
+def tile_stamp_top(canvas: Image.Image, sprite: Image.Image, cx: int, top_y: int) -> None:
+    x0 = cx - sprite.width // 2
+    for ox in (-W, 0, W):
+        tx = x0 + ox
+        if tx + sprite.width <= 0 or tx >= W:
+            continue
+        canvas.alpha_composite(sprite, (tx, top_y))
+
+
 def build_sky() -> Image.Image:
     im = Image.new("RGBA", (W, H), (0, 0, 0, 255))
     px = im.load()
+    stops = [
+        (0.00, (92, 158, 218)),
+        (0.38, (138, 198, 232)),
+        (0.72, (202, 232, 224)),
+        (1.00, (252, 236, 188)),
+    ]
+    sun_x, sun_y = 294, 52
+
     for y in range(H):
         t = y / float(H - 1)
-        if t < 0.55:
-            c = lerp_rgb((118, 178, 224), (176, 224, 232), t / 0.55)
-        else:
-            c = lerp_rgb((176, 224, 232), (252, 234, 186), (t - 0.55) / 0.45)
+        c_a, c_b, lt = stops[0][1], stops[-1][1], 0.0
+        for i in range(len(stops) - 1):
+            t0, col0 = stops[i]
+            t1, col1 = stops[i + 1]
+            if t0 <= t <= t1:
+                c_a, c_b = col0, col1
+                lt = (t - t0) / max(1e-5, t1 - t0)
+                break
         for x in range(W):
-            dither = 3 if ((x + y) % 4 == 0 and y % 8 > 5) else 0
-            px[x, y] = clamp_c(c[:3], dither)
-    # Soft distant glowing sun disk (periodic slow-scroll ornament)
-    d = ImageDraw.Draw(im)
-    wrap_ellipse(d, 284, 52, 18, 18, (255, 246, 206, 255))
-    wrap_ellipse(d, 284, 52, 12, 12, (255, 252, 232, 255))
-    # Tiny distant fairytale stars near zenith
-    for sx, sy in [(32, 16), (118, 24), (206, 12), (344, 28)]:
-        px[sx % W, sy] = (255, 252, 232, 255)
+            col = dither_grad(c_a, c_b, lt, x, y, levels=10)
+            # Periodic sun radial distance
+            dx = ((x - sun_x + W // 2) % W) - W // 2
+            dy = y - sun_y
+            dist = math.hypot(dx, dy)
+            if dist <= 10.5:
+                col = (255, 253, 236, 255)
+            elif dist <= 15.5:
+                col = (255, 248, 210, 255)
+            elif dist <= 26.0:
+                halo_t = 1.0 - (dist - 15.5) / 10.5
+                if halo_t * 0.65 > bayer_t(x, y):
+                    rgb = lerp_rgb(col[:3], (255, 244, 198), 0.55)
+                    col = (rgb[0], rgb[1], rgb[2], 255)
+            px[x, y] = col
+
+    # Subtle sunlit sky sparkles near zenith
+    for sx, sy in [(38, 14), (112, 22), (186, 11), (240, 26), (356, 18)]:
+        px[sx % W, sy] = (255, 252, 234, 255)
     return im
 
 
@@ -84,256 +179,412 @@ def build_peaks() -> Image.Image:
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     px = im.load()
 
-    def tri(x: float, cycles: int, shift: float) -> float:
-        u = ((x * cycles / float(W)) + shift) % 1.0
-        return 1.0 - abs(2.0 * u - 1.0)
+    def build_range(peaks: list[tuple[int, int, int]], seed: int) -> list[tuple[int, int, int, int]]:
+        """Return per-x (top_y, peak_cx, peak_y, slope_sign) seamlessly wrapped across W."""
+        cols = []
+        for x in range(W):
+            best_y = 200.0
+            best_cx = x
+            best_py = 200
+            best_sign = 1
+            for pcx, py, half_w in peaks:
+                for ox in (-W, 0, W):
+                    dx = x - (pcx + ox)
+                    adx = abs(dx)
+                    if adx > half_w:
+                        continue
+                    t = adx / float(half_w)
+                    # Concave alpine ridge profile with subtle periodic crags
+                    y_val = py + (200 - py) * (t ** 1.18)
+                    y_val += 2.6 * math.sin(2.0 * math.pi * x * 11 / float(W) + seed)
+                    y_val += 1.4 * math.cos(2.0 * math.pi * x * 19 / float(W) + seed * 1.7)
+                    if y_val < best_y:
+                        best_y = y_val
+                        best_cx = pcx + ox
+                        best_py = py
+                        best_sign = -1 if dx < 0 else 1
+            cols.append((int(round(best_y)), best_cx, best_py, best_sign))
+        return cols
+
+    far_cols = build_range([(66, 62, 108), (192, 54, 118), (308, 66, 104)], seed=13)
+    near_cols = build_range([(24, 92, 86), (128, 84, 96), (252, 88, 92), (356, 94, 88)], seed=41)
 
     for x in range(W):
-        p1 = 108.0 - 44.0 * (0.62 * tri(x, 2, 0.12) + 0.38 * tri(x, 3, 0.57))
-        p2 = 126.0 - 32.0 * (0.58 * tri(x, 3, 0.35) + 0.42 * tri(x, 5, 0.81))
-        top1 = int(round(p1))
-        top2 = int(round(p2))
-        slope1 = tri(x + 1.0, 2, 0.12) - tri(x - 1.0, 2, 0.12)
-        slope2 = tri(x + 1.0, 3, 0.35) - tri(x - 1.0, 3, 0.35)
+        top1, cx1, py1, _ = far_cols[x]
+        top2, cx2, py2, _ = near_cols[x]
+        snow_jit1 = int(round(3.0 * math.sin(2.0 * math.pi * x * 9 / float(W))))
+        snow_jit2 = int(round(2.5 * math.cos(2.0 * math.pi * x * 11 / float(W) + 0.8)))
+
         for y in range(max(0, min(top1, top2)), H):
             if y >= top2:
-                shaded = slope2 < 0.0
-                base_a = (96, 114, 160) if shaded else (128, 148, 192)
-                c = lerp_rgb(base_a, (152, 170, 206), (y - top2) / max(1.0, float(H - top2)))
+                # Diagonal ridge crease flowing down from peak center (sun from left!)
+                ridge_x = cx2 + math.sin((y - py2) * 0.11 + cx2 * 0.05) * 7.0 + (y - py2) * 0.18
+                lit = x <= ridge_x
+                # Sub-gully rock strata
+                strata = 0.08 * math.sin((x + y * 0.6) * 0.24)
+                t = max(0.0, min(1.0, (y - top2) / max(1.0, float(H - top2)) + strata))
+                rock_a = (146, 166, 204) if lit else (92, 110, 152)
+                rock_b = (122, 148, 178) if lit else (84, 104, 138)
+                c = dither_grad(rock_a, rock_b, t, x, y, levels=6)
+                snow_reach = py2 + 22 + snow_jit2 - (0 if lit else 5)
                 if y == top2:
-                    c = (82, 96, 138, 255)
-                elif y <= top2 + 7 and top2 < 108:
-                    c = lerp_rgb((236, 244, 252), c[:3], (y - top2) / 7.0)
+                    c = (74, 88, 132, 255)
+                elif y <= snow_reach:
+                    c = (242, 248, 255, 255) if lit else (196, 208, 236, 255)
+                elif y > 138:
+                    c = dither_grad(c[:3], (182, 214, 224), (y - 138) / 34.0, x, y, levels=5)
                 px[x, y] = c
             elif y >= top1:
-                shaded = slope1 < 0.0
-                base_a = (132, 148, 190) if shaded else (162, 178, 214)
-                c = lerp_rgb(base_a, (186, 200, 226), (y - top1) / max(1.0, float(H - top1)))
+                ridge_x = cx1 + math.sin((y - py1) * 0.09 + cx1 * 0.04) * 9.0 + (y - py1) * 0.14
+                lit = x <= ridge_x
+                t = max(0.0, min(1.0, (y - top1) / max(1.0, float(H - top1))))
+                rock_a = (182, 198, 228) if lit else (134, 150, 190)
+                rock_b = (196, 214, 234)
+                c = dither_grad(rock_a, rock_b, t, x, y, levels=6)
+                snow_reach = py1 + 26 + snow_jit1 - (0 if lit else 6)
                 if y == top1:
-                    c = (108, 122, 162, 255)
-                elif y <= top1 + 8 and top1 < 92:
-                    c = lerp_rgb((244, 248, 255), c[:3], (y - top1) / 8.0)
+                    c = (114, 130, 170, 255)
+                elif y <= snow_reach:
+                    c = (250, 253, 255, 255) if lit else (214, 226, 246, 255)
                 px[x, y] = c
     return im
 
 
 def build_clouds() -> Image.Image:
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    clouds = [
-        (46, 44, [(0, 0, 22, 10), (-16, 3, 12, 8), (18, 4, 13, 7)]),
-        (164, 30, [(0, 0, 18, 8), (-12, 3, 10, 6), (13, 3, 11, 6)]),
-        (268, 56, [(0, 0, 24, 11), (-18, 4, 14, 8), (18, 3, 14, 8)]),
-        (348, 36, [(0, 0, 16, 8), (-11, 2, 10, 6), (12, 3, 10, 6)]),
+    px = im.load()
+
+    clusters = [
+        (36, 44, [(0, 0, 24, 9), (-16, 3, 14, 7), (17, 4, 15, 7), (6, -5, 13, 7)]),
+        (114, 24, [(0, 0, 16, 6), (-11, 2, 10, 5), (12, 3, 11, 5)]),
+        (192, 58, [(0, 0, 22, 8), (-15, 3, 13, 6), (16, 2, 14, 6), (-4, -4, 11, 5)]),
+        (276, 36, [(0, 0, 26, 10), (-18, 4, 15, 8), (20, 4, 15, 7), (5, -6, 14, 7)]),
+        (348, 68, [(0, 0, 17, 6), (-11, 2, 10, 5), (12, 2, 11, 5)]),
     ]
-    for bx, by, puffs in clouds:
-        for px_off, py_off, rx, ry in puffs:
-            wrap_ellipse(d, bx + px_off, by + py_off + 2, rx, ry, (214, 224, 236, 255))
-        for px_off, py_off, rx, ry in puffs:
-            wrap_ellipse(d, bx + px_off, by + py_off, rx, ry, (254, 250, 240, 255))
-        wrap_ellipse(d, bx, by - 2, puffs[0][2] - 4, puffs[0][3] - 3, (255, 255, 252, 255))
+
+    # Signed-distance matte for multi-tone Stardew cumulus shading
+    for y in range(6, 92):
+        for x in range(W):
+            best_d = 99.0
+            norm_y = 0.0
+            for bx, by, puffs in clusters:
+                for ox in (-W, 0, W):
+                    cx_base = bx + ox
+                    if abs(x - cx_base) > 48:
+                        continue
+                    for px_o, py_o, rx, ry in puffs:
+                        pcx = cx_base + px_o
+                        pcy = by + py_o
+                        d = math.hypot((x - pcx) / float(rx), (y - pcy) / float(ry))
+                        if d < best_d:
+                            best_d = d
+                            norm_y = (y - by) / max(1.0, float(ry))
+            if best_d > 1.08:
+                continue
+            if best_d > 0.94:
+                # Wispy Bayer-dithered pixel edge
+                if (1.08 - best_d) / 0.14 < bayer_t(x, y):
+                    continue
+            if norm_y < -0.25 and best_d < 0.72:
+                px[x, y] = (255, 253, 246, 255)
+            elif norm_y < 0.25:
+                px[x, y] = (252, 244, 226, 255)
+            elif norm_y < 0.62:
+                px[x, y] = (232, 222, 228, 255)
+            else:
+                px[x, y] = (198, 198, 220, 255)
     return im
 
 
 def build_hills() -> Image.Image:
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     px = im.load()
-    d = ImageDraw.Draw(im)
+
+    def hill_back_y(x: int) -> int:
+        return int(round(112.0 + periodic_wave(x, [(9.0, 1, 0.2), (6.0, 2, 1.4), (3.0, 4, 0.7)])))
+
+    def hill_front_y(x: int) -> int:
+        return int(round(126.0 + periodic_wave(x, [(8.0, 1, 2.3), (5.0, 2, 0.4), (2.5, 5, 1.9)])))
+
+    # Far hill ridge
     for x in range(W):
-        top = int(round(132.0 + periodic_wave(x, [(11.0, 1, 0.3), (6.0, 2, 1.7), (3.0, 4, 0.8)])))
+        top = hill_back_y(x)
         for y in range(top, H):
             t = (y - top) / max(1.0, float(H - top))
-            c = lerp_rgb((108, 164, 96), (72, 124, 78), t)
             if y == top:
-                c = (68, 114, 58, 255)
+                px[x, y] = (78, 128, 86, 255)
             elif y <= top + 2:
-                c = (134, 188, 112, 255)
-            px[x, y] = c
-    # Distant tiny Popuhovo pine silhouettes & woven dome roofs perched on hill crest
-    rng = random.Random(42)
-    for hx in range(18, W, 38):
-        hy = int(round(132.0 + periodic_wave(hx, [(11.0, 1, 0.3), (6.0, 2, 1.7), (3.0, 4, 0.8)])))
-        if (hx // 38) % 3 == 1:
-            # Tiny fairytale dome hut silhouette on distant hill
-            wrap_rect(d, hx - 5, hy - 7, hx + 5, hy + 1, (192, 146, 86, 255), outline=(66, 94, 56, 255))
-            wrap_ellipse(d, hx, hy - 8, 7, 5, (108, 148, 64, 255), outline=(66, 94, 56, 255))
-            wrap_rect(d, hx - 1, hy - 3, hx + 1, hy, (250, 224, 134, 255))
-        else:
-            th = rng.randint(10, 15)
-            wrap_polygon(d, [(hx, hy - th), (hx - 5, hy + 1), (hx + 5, hy + 1)], (72, 122, 68, 255))
-            wrap_polygon(d, [(hx, hy - th - 4), (hx - 4, hy - 5), (hx + 4, hy - 5)], (90, 142, 78, 255))
+                px[x, y] = (146, 194, 128, 255)
+            else:
+                px[x, y] = dither_grad((122, 174, 114), (88, 140, 96), t, x, y, levels=5)
+
+    # Miniature misty woodland pines & Popuhovo cottages perched along far hill crest
+    pine = tint_atmospheric(scale_pixel(load_sprite("tree_pine_ancient.png"), target_h=30), (168, 204, 192), 0.36)
+    blossom = tint_atmospheric(scale_pixel(load_sprite("tree_blossom_elder.png"), target_h=24), (176, 206, 196), 0.34)
+    nests = [
+        tint_atmospheric(scale_pixel(load_sprite("nest_royal_snezhik.png"), target_h=24), (172, 204, 194), 0.30),
+        tint_atmospheric(scale_pixel(load_sprite("nest_pumpkin_autumn.png"), target_h=22), (172, 204, 194), 0.30),
+        tint_atmospheric(scale_pixel(load_sprite("nest_mushroom_healer.png"), target_h=22), (172, 204, 194), 0.30),
+    ]
+    crest_items = [
+        (26, pine), (64, nests[0]), (106, blossom), (148, pine),
+        (194, nests[1]), (234, pine), (278, nests[2]), (322, blossom), (360, pine),
+    ]
+    for hx, spr in crest_items:
+        tile_stamp(im, spr, hx, hill_back_y(hx) + 4)
+
+    # Foreground rolling emerald meadow hill
+    for x in range(W):
+        top = hill_front_y(x)
+        for y in range(top, H):
+            t = (y - top) / max(1.0, float(H - top))
+            if y == top:
+                px[x, y] = (54, 106, 52, 255)
+            elif y <= top + 3:
+                px[x, y] = (128, 190, 90, 255) if (x % 3 != 0) else (106, 168, 76, 255)
+            else:
+                col = dither_grad((96, 158, 74), (62, 114, 62), t, x, y, levels=5)
+                if hash2(x, y, 17) > 0.965:
+                    col = clamp_c(col[:3], 14)
+                px[x, y] = col
     return im
 
 
 def build_trees() -> Image.Image:
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     px = im.load()
-    d = ImageDraw.Draw(im)
-    # Continuous lush treeline base y=156..216
+
+    # Lush dappled deep-forest understory backdrop y=144..216
     for x in range(W):
-        top = int(round(154.0 + periodic_wave(x, [(5.0, 2, 0.9), (3.0, 5, 2.2)])))
+        top = int(round(145.0 + periodic_wave(x, [(5.0, 2, 0.5), (3.0, 5, 1.8), (2.0, 9, 0.3)])))
         for y in range(top, H):
-            px[x, y] = lerp_rgb((66, 128, 62), (46, 92, 52), (y - top) / max(1.0, float(H - top)))
-    # Distinct birch, oak & blossom tree silhouettes wrapped seamlessly across width
-    specs = [
-        (24, "oak", 1.0), (74, "birch", 0.95), (122, "pine", 1.1), (168, "blossom", 0.92),
-        (216, "oak", 1.05), (264, "birch", 1.0), (312, "pine", 1.05), (356, "blossom", 0.96),
+            t = (y - top) / max(1.0, float(H - top))
+            if y == top:
+                px[x, y] = (34, 68, 34, 255)
+            elif y <= top + 3:
+                px[x, y] = (64, 118, 52, 255) if (x + y) % 2 == 0 else (48, 94, 44, 255)
+            else:
+                col = dither_grad((52, 102, 46), (34, 68, 38), t, x, y, levels=5)
+                if hash2(x, y, 55) > 0.94:
+                    col = clamp_c(col[:3], -10)
+                px[x, y] = col
+
+    # Real Popuhovo Stardew trees cleanly scaled and tiled seamlessly across 384 px
+    pine = tint_atmospheric(scale_pixel(load_sprite("tree_pine_ancient.png"), target_h=96), (118, 168, 152), 0.08)
+    blossom = tint_atmospheric(scale_pixel(load_sprite("tree_blossom_elder.png"), target_h=82), (118, 168, 152), 0.06)
+    birch = tint_atmospheric(scale_pixel(load_sprite("tree_birch_tall.png"), target_h=88), (118, 168, 152), 0.08)
+    maple = tint_atmospheric(scale_pixel(load_sprite("tree_maple_amber.png"), target_h=84), (118, 168, 152), 0.06)
+    willow = tint_atmospheric(scale_pixel(load_sprite("tree_willow_mossy.png"), target_h=88), (118, 168, 152), 0.07)
+    rowan = tint_atmospheric(scale_pixel(load_sprite("tree_rowan_berries.png"), target_h=80), (118, 168, 152), 0.06)
+    leaning = tint_atmospheric(scale_pixel(load_sprite("tree_gnarled_leaning.png"), target_h=78), (118, 168, 152), 0.08)
+
+    lineup = [
+        (18, pine, 174),
+        (68, blossom, 173),
+        (114, birch, 175),
+        (164, willow, 174),
+        (214, maple, 174),
+        (264, pine, 175),
+        (312, rowan, 174),
+        (356, leaning, 175),
     ]
-    for tx, kind, _sc in specs:
-        if kind == "pine":
-            wrap_rect(d, tx - 3, 150, tx + 3, 210, (98, 62, 34, 255), outline=OUTLINE)
-            for _tier, tw, ty in [(0, 16, 138), (1, 13, 121), (2, 9, 105)]:
-                wrap_polygon(d, [(tx, ty), (tx - tw, ty + 20), (tx + tw, ty + 20)], (48, 102, 58, 255), outline=OUTLINE)
-                wrap_polygon(d, [(tx, ty + 2), (tx - tw + 4, ty + 16), (tx + tw - 4, ty + 16)], (74, 134, 72, 255))
-        elif kind == "birch":
-            wrap_rect(d, tx - 3, 126, tx + 3, 210, (226, 216, 200, 255), outline=OUTLINE)
-            for by in (138, 152, 166):
-                wrap_rect(d, tx - 2, by, tx + 1, by + 2, (98, 86, 76, 255))
-            wrap_ellipse(d, tx - 8, 124, 12, 10, (74, 138, 56, 255), outline=OUTLINE)
-            wrap_ellipse(d, tx + 8, 122, 12, 10, (74, 138, 56, 255), outline=OUTLINE)
-            wrap_ellipse(d, tx, 114, 14, 12, (92, 158, 64, 255), outline=OUTLINE)
-            wrap_ellipse(d, tx - 6, 118, 9, 8, (124, 186, 78, 255))
-            wrap_ellipse(d, tx + 6, 114, 9, 8, (142, 198, 88, 255))
-        elif kind == "blossom":
-            wrap_rect(d, tx - 3, 132, tx + 3, 210, (106, 66, 36, 255), outline=OUTLINE)
-            wrap_ellipse(d, tx - 8, 126, 11, 9, (218, 136, 166, 255), outline=OUTLINE)
-            wrap_ellipse(d, tx + 8, 125, 11, 9, (218, 136, 166, 255), outline=OUTLINE)
-            wrap_ellipse(d, tx, 117, 13, 11, (234, 154, 182, 255), outline=OUTLINE)
-            wrap_ellipse(d, tx - 5, 118, 8, 7, (248, 186, 206, 255))
-            wrap_ellipse(d, tx + 5, 116, 8, 7, (250, 196, 214, 255))
-        else:
-            wrap_rect(d, tx - 4, 130, tx + 4, 210, (108, 66, 34, 255), outline=OUTLINE)
-            wrap_ellipse(d, tx - 10, 123, 13, 11, (54, 110, 48, 255), outline=OUTLINE)
-            wrap_ellipse(d, tx + 10, 122, 13, 11, (54, 110, 48, 255), outline=OUTLINE)
-            wrap_ellipse(d, tx, 113, 16, 13, (64, 126, 54, 255), outline=OUTLINE)
-            wrap_ellipse(d, tx - 8, 117, 10, 8, (92, 156, 66, 255))
-            wrap_ellipse(d, tx + 7, 112, 10, 9, (110, 174, 76, 255))
-    # Fluffy low berry bushes tucked between trunks along the horizon grass line
-    for bx in (46, 98, 146, 194, 240, 290, 334, 376):
-        wrap_ellipse(d, bx, 166, 12, 8, (54, 114, 50, 255), outline=OUTLINE)
-        wrap_ellipse(d, bx - 4, 163, 7, 5, (84, 148, 64, 255))
-        wrap_rect(d, bx - 2, 162, bx - 1, 163, (238, 92, 118, 255))
-        wrap_rect(d, bx + 3, 164, bx + 4, 165, (110, 168, 242, 255))
+    for tx, spr, by in lineup:
+        tile_stamp(im, spr, tx, by)
+
+    # Real forest shrubs, ferns & wildflowers tucked along the treeline base
+    shrub = scale_pixel(load_sprite("forest_shrub.png"), target_h=24)
+    fern = scale_pixel(load_sprite("fern.png"), target_h=16)
+    flowers = scale_pixel(load_sprite("wildflowers.png"), target_h=12)
+
+    for bx in (42, 94, 140, 188, 240, 288, 336, 376):
+        tile_stamp(im, shrub, bx, 175)
+    for fx in (10, 56, 128, 202, 254, 304, 348):
+        tile_stamp(im, fern, fx, 174)
+    for wx in (30, 82, 154, 224, 276, 324, 368):
+        tile_stamp(im, flowers, wx, 172)
+
     return im
 
 
 def build_ground() -> Image.Image:
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     px = im.load()
-    d = ImageDraw.Draw(im)
-    rng = random.Random(77)
+
+    # Load real Popuhovo glade_meadow_tiles.png (96x96 seamless meadow tile sheet)
+    meadow_tile = Image.open(ASSETS_DIR / "glade_meadow_tiles.png").convert("RGBA")
+    mpx = meadow_tile.load()
+    mw, mh = meadow_tile.size  # 96x96 (384 = 4 * 96 -> exact horizontal wrap!)
 
     for x in range(W):
-        top = int(round(166.0 + periodic_wave(x, [(2.0, 2, 0.4), (1.0, 6, 1.1)])))
-        dirt_top = top + 11 + int(round(periodic_wave(x, [(1.5, 3, 0.8)])))
+        top = int(round(166.0 + periodic_wave(x, [(2.0, 2, 0.3), (1.0, 6, 1.2)])))
+        turf_bot = top + 12 + int(round(periodic_wave(x, [(1.5, 4, 0.9), (1.0, 9, 2.0)])))
         for y in range(top, H):
             if y == top:
-                px[x, y] = (46, 86, 34, 255)
-            elif y < top + 4:
-                px[x, y] = (132, 192, 68, 255) if (x % 5 != 0) else (154, 212, 82, 255)
-            elif y < dirt_top:
-                px[x, y] = (92, 156, 56, 255) if ((x + y) % 7 != 0) else (76, 134, 48, 255)
-            elif y == dirt_top:
-                px[x, y] = (72, 46, 26, 255)
+                px[x, y] = (44, 84, 34, 255)
+            elif y <= top + 2:
+                # Sunlit scalloped meadow rim
+                px[x, y] = (146, 206, 78, 255) if (x % 4 != 0) else (120, 180, 64, 255)
+            elif y < turf_bot - 1:
+                mr, mg, mb, _ma = mpx[x % mw, (y - 160) % mh]
+                px[x, y] = (mr, mg, mb, 255)
+            elif y == turf_bot - 1:
+                px[x, y] = (54, 98, 36, 255)
+            elif y == turf_bot:
+                # Overhanging dark shadow under turf lip
+                px[x, y] = (62, 38, 20, 255)
+            elif y == turf_bot + 1:
+                px[x, y] = (86, 54, 30, 255)
             else:
-                depth = (y - dirt_top) / max(1.0, float(H - dirt_top))
-                c = lerp_rgb((142, 92, 52), (96, 58, 34), depth)
-                pebble = ((x * 29 + y * 17) % 37 == 0)
-                if pebble:
-                    c = clamp_c(c[:3], 18)
-                px[x, y] = c
+                depth = (y - turf_bot) / max(1.0, float(H - turf_bot))
+                col = dither_grad((142, 94, 52), (82, 48, 28), depth, x, y, levels=7)
+                n = hash2(x, y, 203)
+                if n > 0.978:
+                    col = (166, 134, 98, 255)  # Tiny ochre pebble fleck
+                elif n < 0.022:
+                    col = (68, 40, 22, 255)    # Dark earth grain
+                px[x, y] = col
 
-    # Small clover grass blades, tiny trail flowers & mossy stepping stones along grass crest
-    for gx in range(8, W, 16):
-        gy = int(round(166.0 + periodic_wave(gx, [(2.0, 2, 0.4)])))
-        wrap_rect(d, gx, gy - 3, gx + 1, gy, (112, 174, 62, 255))
-        wrap_rect(d, gx + 3, gy - 2, gx + 4, gy, (94, 154, 52, 255))
-        if (gx // 16) % 3 == 0:
-            fc = (248, 226, 118, 255) if (gx % 32 == 8) else (244, 174, 196, 255)
-            wrap_rect(d, gx + 6, gy - 3, gx + 8, gy - 1, fc)
-        if (gx // 16) % 4 == 2:
-            wrap_ellipse(d, gx + 8, gy + 16, 5, 3, (154, 152, 146, 255), outline=(88, 82, 74, 255))
+    # Embedded mossy rocks in dirt cross-section + real flowers & ferns along turf top
+    rock = scale_pixel(load_sprite("mossy_rock_small.png"), target_h=12)
+    fern = scale_pixel(load_sprite("fern.png"), target_h=14)
+    flowers = scale_pixel(load_sprite("wildflowers.png"), target_h=12)
+    rng = random.Random(88)
+
+    for rx in (44, 124, 212, 298, 356):
+        ry = 196 + rng.randint(-6, 10)
+        tile_stamp(im, rock, rx, ry)
+
+    d = ImageDraw.Draw(im)
+    for gx in range(10, W, 24):
+        gy = int(round(166.0 + periodic_wave(gx, [(2.0, 2, 0.3)])))
+        idx = gx // 24
+        if idx % 3 == 0:
+            tile_stamp(im, flowers, gx + 4, gy + 3)
+        elif idx % 3 == 1:
+            tile_stamp(im, fern, gx + 4, gy + 4)
+        else:
+            # Tiny fairytale woodland red/cream mushroom
+            for ox in (-W, 0, W):
+                d.rectangle((gx + ox, gy - 2, gx + ox + 1, gy + 1), fill=(238, 226, 202, 255))
+                d.ellipse((gx + ox - 2, gy - 5, gx + ox + 3, gy - 1), fill=(214, 72, 68, 255), outline=OUTLINE)
+                d.point((gx + ox, gy - 4), fill=(255, 248, 232, 255))
     return im
 
 
 def build_hanging_canopy() -> Image.Image:
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    # Irregular clustered oak leaves & hanging ivy garlands attached strictly to top edge (y=0..56)
-    clusters = [
-        (16, 24, 16), (48, 18, 20), (86, 28, 18), (124, 16, 22),
-        (162, 26, 17), (198, 18, 24), (242, 24, 18), (282, 16, 21),
-        (322, 28, 17), (358, 19, 22),
+
+    # Crop dense lush crown slices from Popuhovo trees & invert them cleanly so foliage hangs from y=0
+    willow = load_sprite("tree_willow_mossy.png")
+    blossom = load_sprite("tree_blossom_elder.png")
+    giant = load_sprite("giant_tree.png")
+
+    def crown_bough(src: Image.Image, target_h: int, tint: tuple[int, int, int], flip_x: bool = False) -> Image.Image:
+        # Take upper 52% (leafy crown only, zero trunk), flip upside down so organic crown silhouette hangs downward!
+        crop = src.crop((0, 0, src.width, int(src.height * 0.50)))
+        if flip_x:
+            crop = crop.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        crop = crop.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+        # Keep bottom portion that touches y=0 when stamped at top_y
+        sc = scale_pixel(crop, target_h=target_h)
+        return tint_atmospheric(sc, tint, 0.24, darken=0.86)
+
+    boughs = [
+        crown_bough(willow, 36, (22, 54, 28), False),
+        crown_bough(giant, 42, (24, 58, 30), True),
+        crown_bough(blossom, 34, (34, 58, 36), False),
+        crown_bough(giant, 38, (20, 52, 26), False),
+        crown_bough(willow, 44, (22, 54, 28), True),
     ]
-    for cx, drop, rx in clusters:
-        wrap_ellipse(d, cx, drop // 2 - 2, rx, drop // 2 + 5, (32, 72, 34, 255), outline=OUTLINE)
-        wrap_ellipse(d, cx - 5, drop // 2 - 5, rx - 4, drop // 2 + 2, (48, 102, 46, 255))
-        wrap_ellipse(d, cx + 4, drop // 2 - 8, rx - 6, drop // 2, (70, 128, 54, 255))
-        if cx in (86, 162, 242, 322):
-            vy = drop + 12
-            wrap_rect(d, cx + 3, 6, cx + 4, vy, (46, 94, 42, 255))
-            wrap_ellipse(d, cx + 4, vy, 3, 2, (112, 172, 68, 255))
-            wrap_rect(d, cx + 2, vy - 7, cx + 3, vy - 5, (252, 224, 152, 255))
+
+    placements = [
+        (24, boughs[0], -2),
+        (76, boughs[1], -4),
+        (134, boughs[2], -2),
+        (190, boughs[4], -4),
+        (252, boughs[3], -3),
+        (308, boughs[0], -2),
+        (356, boughs[2], -3),
+    ]
+    for cx, spr, ty in placements:
+        tile_stamp_top(im, spr, cx, ty)
+
+    # Clear anything below y=52 and add lacy hanging vine wisps
+    px = im.load()
+    for y in range(H):
+        if y >= 50:
+            for x in range(W):
+                px[x, y] = (0, 0, 0, 0)
+    d = ImageDraw.Draw(im)
+    for vx, vlen, fl in [(52, 42, True), (112, 34, False), (168, 46, True), (236, 36, False), (294, 44, True), (344, 34, False)]:
+        d.line((vx, 12, vx + 1, vlen), fill=(42, 86, 36, 255), width=1)
+        for ly in range(20, vlen - 3, 7):
+            d.rectangle((vx - 1, ly, vx + 2, ly + 2), fill=(86, 152, 62, 255))
+        if fl:
+            d.rectangle((vx - 1, vlen - 4, vx + 1, vlen - 2), fill=(252, 224, 154, 255))
     return im
 
 
 def build_trunks() -> Image.Image:
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     px = im.load()
-    d = ImageDraw.Draw(im)
-    # Single foreground tree trunk per 384 px strip running off BOTH top & bottom edges (y=0..216)
-    tx = 192
-    half_w = 11
+
+    # Extract real richly textured bark swatch from giant_tree.png
+    giant = load_sprite("giant_tree.png")
+    bark_swatch = giant.crop((78, 156, 112, 198))  # 34x42 solid rich bark column
+    bs_px = bark_swatch.load()
+    bw, bh = bark_swatch.size
+
+    # Single hero gnarled foreground tree trunk at x=192 spanning top to bottom (y=0..216)
+    tx = 192.0
     for y in range(H):
-        wobble = int(round(1.5 * math.sin(2.0 * math.pi * y / float(H))))
-        x0 = tx - half_w + wobble
-        x1 = tx + half_w + wobble
+        flare = 0.0
+        if y < 34:
+            flare = ((34 - y) / 34.0) ** 1.6 * 7.5
+        elif y > H - 36:
+            flare = ((y - (H - 36)) / 36.0) ** 1.6 * 9.0
+        sway = 3.2 * math.sin(2.0 * math.pi * y / float(H)) + 1.4 * math.cos(4.0 * math.pi * y / float(H))
+        half_w = 10.5 + flare
+        cx = tx + sway
+        x0 = int(round(cx - half_w))
+        x1 = int(round(cx + half_w))
+        span = max(1, x1 - x0)
+
         for x in range(x0, x1 + 1):
-            rel = (x - x0) / float(x1 - x0)
+            rel = (x - x0) / float(span)
             if x == x0 or x == x1:
                 px[x, y] = OUTLINE
-            elif rel < 0.25:
-                px[x, y] = (128, 82, 46, 255)
-            elif rel < 0.72:
-                bark = -10 if ((x + y // 3) % 7 == 0) else 0
-                px[x, y] = clamp_c((98, 60, 32), bark)
+                continue
+            sx = int(round(rel * (bw - 1)))
+            sy = (y * 2) % bh
+            br, bg, bb, ba = bs_px[sx, sy]
+            if ba < 128:
+                br, bg, bb = 98, 62, 34
+            # Foreground depth lighting: warm amber rim on left, deep umber shadow on right
+            if rel < 0.16:
+                br, bg, bb = lerp_rgb((br, bg, bb), (156, 108, 64), 0.35)
+            elif rel > 0.72:
+                br = int(br * 0.62)
+                bg = int(bg * 0.62)
+                bb = int(bb * 0.62)
             else:
-                px[x, y] = (68, 40, 20, 255)
-    # Trailing dark mossy vine touching edge vertically on the trunk
-    for y in range(28, 186, 12):
-        wrap_ellipse(d, tx - 5, y, 4, 2, (74, 122, 48, 255))
-    return im
+                br = int(br * 0.84)
+                bg = int(bg * 0.84)
+                bb = int(bb * 0.84)
+            px[x, y] = (br, bg, bb, 255)
 
-
-def build_archway() -> Image.Image:
-    im = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    # Moss & tiny climbing ivy details clipped to the foreground trunk silhouette
     d = ImageDraw.Draw(im)
-    # Stone plinth & mossy base pads
-    d.rectangle((10, 52, 54, 61), fill=(138, 140, 146, 255), outline=OUTLINE)
-    d.rectangle((14, 54, 50, 59), fill=(166, 168, 174, 255))
-    # Shimmering aqua crystal portal glow inside arch
-    d.pieslice((16, 14, 48, 46), 180, 360, fill=(116, 224, 232, 180))
-    d.rectangle((18, 28, 46, 54), fill=(128, 234, 240, 170))
-    d.ellipse((24, 24, 40, 48), fill=(214, 252, 255, 200))
-    # Carved oak arch frame left & right pillars + top arch
-    d.rectangle((12, 26, 19, 54), fill=(122, 74, 36, 255), outline=OUTLINE)
-    d.rectangle((45, 26, 52, 54), fill=(122, 74, 36, 255), outline=OUTLINE)
-    d.arc((12, 8, 52, 48), 180, 360, fill=(138, 86, 42, 255), width=7)
-    d.arc((11, 7, 53, 49), 180, 360, fill=OUTLINE, width=2)
-    d.arc((18, 14, 46, 42), 180, 360, fill=OUTLINE, width=1)
-    # Glowing crystal gem at keystone peak + moss accents
-    d.polygon([(32, 3), (37, 10), (32, 16), (27, 10)], fill=(128, 242, 248, 255), outline=OUTLINE)
-    d.point((31, 8), fill=(255, 255, 255, 255))
-    d.ellipse((12, 18, 20, 24), fill=(92, 148, 54, 255), outline=OUTLINE)
-    d.ellipse((44, 18, 52, 24), fill=(92, 148, 54, 255), outline=OUTLINE)
-    # Little directional feather/crystal signpost arrow plaque
-    d.ellipse((20, 48, 44, 56), fill=(182, 146, 98, 255), outline=OUTLINE)
+    for my in range(22, H - 18, 22):
+        sway = 3.2 * math.sin(2.0 * math.pi * my / float(H)) + 1.4 * math.cos(4.0 * math.pi * my / float(H))
+        mx = int(round(tx + sway)) - 4 + ((my // 22) % 3) * 3
+        d.ellipse((mx - 4, my - 2, mx + 4, my + 2), fill=(62, 114, 44, 255), outline=(36, 66, 26, 255))
+        d.point((mx - 1, my - 1), fill=(112, 172, 68, 255))
     return im
 
 
 def main() -> None:
     PARALLAX_DIR.mkdir(parents=True, exist_ok=True)
-    ARCH_OUT.parent.mkdir(parents=True, exist_ok=True)
     layers = [
         ("layer_0_sky.png", build_sky()),
         ("layer_1_peaks.png", build_peaks()),
@@ -345,7 +596,7 @@ def main() -> None:
         ("layer_7_trunks.png", build_trunks()),
     ]
     comp = Image.new("RGBA", (W, H), (0, 0, 0, 255))
-    sheet = Image.new("RGBA", (W * 2 + 12, H * 5 + 24), (20, 14, 12, 255))
+    sheet = Image.new("RGBA", (W * 2 + 12, H * 5 + 24), (24, 18, 16, 255))
     for i, (fname, img) in enumerate(layers):
         p = PARALLAX_DIR / fname
         img.save(p)
@@ -355,14 +606,13 @@ def main() -> None:
         row = i // 2
         sheet.alpha_composite(img, (4 + col * (W + 4), 4 + row * (H + 4)))
 
-    arch = build_archway()
-    arch.save(ARCH_OUT)
-    print(f"Saved archway {ARCH_OUT} ({arch.size})")
-
-    # Bottom row of contact sheet: composited full parallax scene + archway zoom
+    # Bottom row: full composite + 2-tile seamless horizontal check (64px across seam!)
     sheet.alpha_composite(comp, (4, 4 + 4 * (H + 4)))
-    arch_2x = arch.resize((128, 128), Image.Resampling.NEAREST)
-    sheet.alpha_composite(arch_2x, (4 + W + 24, 4 + 4 * (H + 4) + 20))
+    seam_strip = Image.new("RGBA", (W, H), (0, 0, 0, 255))
+    seam_strip.alpha_composite(comp.crop((W // 2, 0, W, H)), (0, 0))
+    seam_strip.alpha_composite(comp.crop((0, 0, W // 2, H)), (W // 2, 0))
+    sheet.alpha_composite(seam_strip, (4 + W + 4, 4 + 4 * (H + 4)))
+
     CHECK_OUT.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(CHECK_OUT)
     print(f"Saved preview {CHECK_OUT}")

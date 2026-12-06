@@ -79,11 +79,33 @@ func _ready() -> void:
 	_visual.is_moving = true
 
 	_spawn_sky_collectibles()
+	_build_ambient_particles()
 	_build_flight_hud()
 	_sync_lighting_override()
 
 	EventBus.zoom_delta_requested.connect(_on_zoom_delta)
 	_update_visuals_and_layers(0.0)
+
+
+func _build_ambient_particles() -> void:
+	if _cam == null:
+		return
+	var pollen := CPUParticles2D.new()
+	pollen.name = "AmbientFlightPollen"
+	pollen.z_index = 18
+	pollen.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	pollen.emission_rect_extents = Vector2(BASE_VIEW.x * 0.55, BASE_VIEW.y * 0.48)
+	pollen.amount = 24
+	pollen.lifetime = 3.6
+	pollen.gravity = Vector2(-float(direction) * 8.0, 2.5)
+	pollen.initial_velocity_min = 4.0
+	pollen.initial_velocity_max = 10.0
+	pollen.spread = 35.0
+	pollen.scale_amount_min = 1.0
+	pollen.scale_amount_max = 1.8
+	pollen.color = Color(0.68, 0.96, 1.0, 0.82) if TimeSystem.is_night() else Color(1.0, 0.95, 0.72, 0.75)
+	pollen.emitting = true
+	_cam.add_child(pollen)
 
 
 func _exit_tree() -> void:

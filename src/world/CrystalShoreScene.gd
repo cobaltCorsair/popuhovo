@@ -9,6 +9,9 @@ const MAP_H := 440.0
 const SHORE_X := 424.0
 const MAX_LIGHTS := 32
 
+const GLADE_DIR := "res://assets/placeholder/glade_nest/"
+const VILLAGE_DIR := "res://assets/placeholder/glade_nest/village/"
+
 var player: PlayerPopushok
 var _cam: Camera2D
 var _zoom_level: float = 2.6
@@ -23,14 +26,31 @@ var _static_lights_col: Array[Vector4] = []
 var _static_lights_flicker: Array[bool] = []
 var _fireflies: CPUParticles2D
 var _ripples: Array[Dictionary] = []
+var _shadow_entries: Array[Vector3] = []
+
+
+class ShoreShadowLayer extends Node2D:
+	var entries: Array[Vector3] = []
+
+	func _draw() -> void:
+		var col := Color(0.07, 0.16, 0.08, 0.28)
+		for e: Vector3 in entries:
+			var center := Vector2(e.x, e.y)
+			var rx := e.z
+			var ry := rx * 0.36
+			var pts := PackedVector2Array()
+			for i in range(16):
+				var a := TAU * float(i) / 16.0
+				pts.append(center + Vector2(cos(a) * rx, sin(a) * ry))
+			draw_colored_polygon(pts, col)
 
 
 class TravelBackArch extends Node2D:
 	func _ready() -> void:
 		var spr := Sprite2D.new()
-		spr.texture = load("res://assets/placeholder/glade_nest/village/landmark_crystal_arch.png")
+		spr.texture = load(VILLAGE_DIR + "landmark_crystal_arch.png")
 		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		spr.position = Vector2(0.0, -28.0)
+		spr.position = Vector2(0.0, -32.0)
 		add_child(spr)
 
 		var area := Area2D.new()
@@ -38,7 +58,7 @@ class TravelBackArch extends Node2D:
 		area.collision_mask = 0
 		var col := CollisionShape2D.new()
 		var shape := CircleShape2D.new()
-		shape.radius = 26.0
+		shape.radius = 28.0
 		col.shape = shape
 		col.position = Vector2(0.0, -6.0)
 		area.add_child(col)
@@ -61,36 +81,38 @@ class SingingCrystals extends StaticBody2D:
 		collision_mask = 0
 		var col := CollisionShape2D.new()
 		var sh := RectangleShape2D.new()
-		sh.size = Vector2(36.0, 16.0)
+		sh.size = Vector2(40.0, 16.0)
 		col.shape = sh
 		col.position = Vector2(0.0, -6.0)
 		add_child(col)
 
-		# Pixel crystal cluster built cleanly with Polygon2D spires
-		var base := Polygon2D.new()
-		base.polygon = PackedVector2Array([
-			Vector2(-20, 0), Vector2(-16, -8), Vector2(16, -8), Vector2(20, 0), Vector2(12, 4), Vector2(-12, 4)
-		])
-		base.color = Color(0.46, 0.50, 0.54, 1.0)
-		add_child(base)
+		var spr := Sprite2D.new()
+		spr.texture = load(VILLAGE_DIR + "prop_singing_crystals.png")
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		spr.position = Vector2(0.0, -24.0)
+		add_child(spr)
 
-		var spires := [
-			[Vector2(-12, -4), Vector2(-7, -28), Vector2(-1, -4), Color(0.44, 0.90, 0.96, 1.0)],
-			[Vector2(-3, -4), Vector2(3, -36), Vector2(9, -4), Color(0.62, 0.96, 1.0, 1.0)],
-			[Vector2(7, -3), Vector2(14, -22), Vector2(18, -3), Color(0.38, 0.82, 0.92, 1.0)],
-		]
-		for sp in spires:
-			var poly := Polygon2D.new()
-			poly.polygon = PackedVector2Array([sp[0], sp[1], sp[2]])
-			poly.color = sp[3]
-			add_child(poly)
+		var glints := CPUParticles2D.new()
+		glints.position = Vector2(0.0, -24.0)
+		glints.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+		glints.emission_sphere_radius = 22.0
+		glints.amount = 10
+		glints.lifetime = 2.0
+		glints.gravity = Vector2(0.0, -5.0)
+		glints.initial_velocity_min = 2.0
+		glints.initial_velocity_max = 6.0
+		glints.scale_amount_min = 1.1
+		glints.scale_amount_max = 1.8
+		glints.color = Color(0.70, 0.98, 1.0, 0.90)
+		glints.emitting = true
+		add_child(glints)
 
 		var area := Area2D.new()
 		area.collision_layer = 4
 		area.collision_mask = 0
 		var acol := CollisionShape2D.new()
 		var ashape := CircleShape2D.new()
-		ashape.radius = 28.0
+		ashape.radius = 30.0
 		acol.shape = ashape
 		acol.position = Vector2(0.0, -8.0)
 		area.add_child(acol)
@@ -113,6 +135,7 @@ func _ready() -> void:
 	add_child(_ysort)
 
 	_spawn_shore_entities()
+	_finalize_shadows()
 	_spawn_player()
 	_build_particles()
 
@@ -134,83 +157,70 @@ func _exit_tree() -> void:
 
 
 func _build_ground_and_lake() -> void:
-	# Lush shoreline meadow backdrop
-	var meadow := Polygon2D.new()
+	# 1. Exact same Stardew meadow TileMapLayer used across Popuhovo Village
+	var ts := TileSet.new()
+	ts.tile_size = Vector2i(16, 16)
+	var atlas := TileSetAtlasSource.new()
+	atlas.texture = load(GLADE_DIR + "glade_meadow_tiles.png")
+	atlas.texture_region_size = Vector2i(16, 16)
+	for ty in range(6):
+		for tx in range(6):
+			atlas.create_tile(Vector2i(tx, ty))
+	ts.add_source(atlas, 0)
+
+	var meadow := TileMapLayer.new()
+	meadow.name = "MeadowLayer"
+	meadow.tile_set = ts
+	meadow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	meadow.z_index = -30
-	meadow.color = Color(0.28, 0.58, 0.25, 1.0)
-	meadow.polygon = PackedVector2Array([
-		Vector2(-320, -240), Vector2(MAP_W + 320, -240), Vector2(MAP_W + 320, MAP_H + 240), Vector2(-320, MAP_H + 240)
-	])
+	for y in range(-6, 34):
+		for x in range(-8, 48):
+			meadow.set_cell(Vector2i(x, y), 0, Vector2i(posmod(x, 6), posmod(y, 6)))
 	add_child(meadow)
 
-	# Sunlit soft glade clearings
-	for c in [
-		[Vector2(190, 220), Vector2(150, 120), Color(0.36, 0.67, 0.30, 0.85)],
-		[Vector2(340, 220), Vector2(96, 145), Color(0.76, 0.72, 0.50, 0.55)],  # Sandy shore edge
-	]:
-		var ell := Polygon2D.new()
-		ell.z_index = -25
-		ell.color = c[2]
-		var pts := PackedVector2Array()
-		var center: Vector2 = c[0]
-		var rad: Vector2 = c[1]
-		for i in range(28):
-			var a := TAU * float(i) / 28.0
-			pts.append(center + Vector2(cos(a) * rad.x, sin(a) * rad.y))
-		ell.polygon = pts
-		add_child(ell)
-
-	# Crystal firefly lake on eastern side (x > SHORE_X)
-	var lake := Polygon2D.new()
-	lake.z_index = -20
-	lake.color = Color(0.20, 0.56, 0.72, 1.0)
-	var lpts := PackedVector2Array()
-	for y in range(0, int(MAP_H) + 20, 20):
-		var curve := sin(float(y) * 0.022) * 16.0
-		lpts.append(Vector2(SHORE_X + curve, float(y)))
-	lpts.append(Vector2(MAP_W + 240, MAP_H + 200))
-	lpts.append(Vector2(MAP_W + 240, -200))
-	lake.polygon = lpts
-	add_child(lake)
-
-	# Pale aqua shoreline foam highlight
-	for y in range(16, int(MAP_H), 28):
-		var cx := SHORE_X + sin(float(y) * 0.022) * 16.0 + 18.0
-		var rip := Polygon2D.new()
-		rip.z_index = -18
-		rip.color = Color(0.74, 0.96, 1.0, 0.55)
-		rip.polygon = PackedVector2Array([Vector2(-8, -1), Vector2(8, -1), Vector2(8, 1), Vector2(-8, 1)])
-		rip.position = Vector2(cx + 26.0, float(y))
-		add_child(rip)
-		_ripples.append({"node": rip, "base_x": rip.position.x, "phase": float(y) * 0.07})
-
-	# Cozy wooden pier jutting onto the crystal lake at y=220..248
-	var pier := Polygon2D.new()
-	pier.z_index = -15
-	pier.color = Color(0.56, 0.36, 0.18, 1.0)
-	pier.polygon = PackedVector2Array([
-		Vector2(388, 218), Vector2(492, 218), Vector2(492, 250), Vector2(388, 250)
+	# 2. Deep-water east margin beyond MAP_W for wide screens or max zoom-out
+	var outer_water := Polygon2D.new()
+	outer_water.name = "OuterCrystalWater"
+	outer_water.z_index = -25
+	outer_water.color = Color(28.0 / 255.0, 90.0 / 255.0, 138.0 / 255.0, 1.0)
+	outer_water.polygon = PackedVector2Array([
+		Vector2(MAP_W - 8.0, -240.0),
+		Vector2(MAP_W + 420.0, -240.0),
+		Vector2(MAP_W + 420.0, MAP_H + 240.0),
+		Vector2(MAP_W - 8.0, MAP_H + 240.0),
 	])
-	add_child(pier)
-	for px in range(394, 490, 12):
-		var seam := Polygon2D.new()
-		seam.z_index = -14
-		seam.color = Color(0.32, 0.18, 0.08, 0.75)
-		seam.polygon = PackedVector2Array([Vector2(px, 218), Vector2(px + 2, 218), Vector2(px + 2, 250), Vector2(px, 250)])
-		add_child(seam)
+	add_child(outer_water)
 
-	# Lily pads floating on the crystal lake
-	for lp in [Vector2(506, 148), Vector2(544, 184), Vector2(518, 304), Vector2(562, 344)]:
-		var pad := Polygon2D.new()
-		pad.z_index = -16
-		pad.color = Color(0.30, 0.68, 0.34, 1.0)
-		var ppts := PackedVector2Array()
-		for i in range(12):
-			var a := TAU * float(i) / 12.0
-			ppts.append(Vector2(cos(a) * 9.0, sin(a) * 6.0))
-		pad.polygon = ppts
-		pad.position = lp
-		add_child(pad)
+	# 3. Hand-crafted pixel-art biome washes, trails, beach, pier & crystal lake overlay
+	var shore_spr := Sprite2D.new()
+	shore_spr.name = "CrystalShoreOverlay"
+	shore_spr.texture = load(GLADE_DIR + "crystal_shore_overlay.png")
+	shore_spr.centered = false
+	shore_spr.z_index = -20
+	shore_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(shore_spr)
+
+	# 4. Subtle animated shimmering lake ripples
+	for rx_y in [
+		Vector2(458.0, 56.0), Vector2(532.0, 96.0), Vector2(464.0, 162.0),
+		Vector2(578.0, 198.0), Vector2(546.0, 276.0), Vector2(462.0, 326.0),
+		Vector2(538.0, 384.0), Vector2(468.0, 410.0),
+	]:
+		var rip := Polygon2D.new()
+		rip.z_index = -16
+		rip.color = Color(0.78, 0.96, 1.0, 0.45)
+		rip.polygon = PackedVector2Array([Vector2(-5, -0.5), Vector2(5, -0.5), Vector2(5, 0.5), Vector2(-5, 0.5)])
+		rip.position = rx_y
+		add_child(rip)
+		_ripples.append({"node": rip, "base_x": rx_y.x, "phase": rx_y.y * 0.09})
+
+
+func _finalize_shadows() -> void:
+	var sh := ShoreShadowLayer.new()
+	sh.name = "ShoreShadowLayer"
+	sh.z_index = -18
+	sh.entries = _shadow_entries
+	add_child(sh)
 
 
 func _build_bounds() -> void:
@@ -218,12 +228,12 @@ func _build_bounds() -> void:
 	bounds.collision_layer = 1
 	bounds.collision_mask = 0
 	var rects := [
-		Rect2(0, 0, MAP_W, 24),             # North forest rim
-		Rect2(0, MAP_H - 24, MAP_W, 24),    # South rim
-		Rect2(0, 0, 26, MAP_H),             # West rim
-		Rect2(SHORE_X + 6, 0, 24, 216),     # North water shore (stop walk, allow pier at y=216..252)
-		Rect2(SHORE_X + 6, 252, 24, MAP_H - 252),  # South water shore
-		Rect2(492, 214, 24, 42),            # End of wooden pier
+		Rect2(0, 0, MAP_W, 24),
+		Rect2(0, MAP_H - 24, MAP_W, 24),
+		Rect2(0, 0, 26, MAP_H),
+		Rect2(SHORE_X + 6, 0, 24, 216),
+		Rect2(SHORE_X + 6, 252, 24, MAP_H - 252),
+		Rect2(492, 214, 24, 42),
 	]
 	for r: Rect2 in rects:
 		var col := CollisionShape2D.new()
@@ -235,19 +245,58 @@ func _build_bounds() -> void:
 	add_child(bounds)
 
 
+func _spawn_static_prop(tex_path: String, pos: Vector2, col_radius: float = 0.0, shadow_r: float = 12.0, anchor_y: float = 0.88, scale_val: float = 1.0) -> Sprite2D:
+	var tex := load(tex_path) as Texture2D
+	if tex == null:
+		return null
+	var host: Node2D
+	if col_radius > 0.0:
+		var sb := StaticBody2D.new()
+		sb.collision_layer = 1
+		sb.collision_mask = 0
+		var col := CollisionShape2D.new()
+		var sh := CircleShape2D.new()
+		sh.radius = col_radius
+		col.shape = sh
+		col.position = Vector2(0.0, -4.0)
+		sb.add_child(col)
+		host = sb
+	else:
+		host = Node2D.new()
+	host.position = pos
+
+	var spr := Sprite2D.new()
+	spr.texture = tex
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spr.scale = Vector2(scale_val, scale_val)
+	spr.position = Vector2(0.0, float(tex.get_height()) * scale_val * (0.5 - anchor_y))
+	host.add_child(spr)
+	_ysort.add_child(host)
+
+	if shadow_r > 0.0:
+		_shadow_entries.append(Vector3(pos.x, pos.y + 1.0, shadow_r))
+	return spr
+
+
 func _spawn_shore_entities() -> void:
 	# Western Crystal Gate back to Popuhovo
 	var arch := TravelBackArch.new()
 	arch.position = Vector2(72.0, 238.0)
 	_ysort.add_child(arch)
-	_add_static_light(arch.position + Vector2(0, -24), 68.0, 0.9, Vector4(0.55, 0.94, 1.0, 1.0), true)
+	_shadow_entries.append(Vector3(arch.position.x, arch.position.y + 1.0, 28.0))
+	_add_static_light(arch.position + Vector2(0, -28), 78.0, 0.95, Vector4(0.55, 0.94, 1.0, 1.0), true)
 
 	# Singing Crystal cluster
 	var crystals := SingingCrystals.new()
 	crystals.owner_shore = self
 	crystals.position = Vector2(318.0, 134.0)
 	_ysort.add_child(crystals)
-	_add_static_light(crystals.position + Vector2(0, -18), 86.0, 1.0, Vector4(0.52, 0.94, 1.0, 1.0), true)
+	_shadow_entries.append(Vector3(crystals.position.x, crystals.position.y + 2.0, 24.0))
+	_add_static_light(crystals.position + Vector2(0, -20), 96.0, 1.0, Vector4(0.52, 0.94, 1.0, 1.0), true)
+
+	# Glow for submerged crystal islets out in the lake
+	_add_static_light(Vector2(566.0, 94.0), 68.0, 0.85, Vector4(0.50, 0.92, 1.0, 1.0), true)
+	_add_static_light(Vector2(586.0, 374.0), 68.0, 0.85, Vector4(0.58, 0.86, 1.0, 1.0), true)
 
 	# Friendly NPC Mint Dreamer by the pier
 	var mint := NpcPopushok.new()
@@ -259,59 +308,102 @@ func _spawn_shore_entities() -> void:
 	if mint.visual != null:
 		mint.visual.set_facing(-1.0)
 
+	# Cozy lakeside WashTub
+	var tub := WashTub.new()
+	tub.position = Vector2(214.0, 138.0)
+	_ysort.add_child(tub)
+	_shadow_entries.append(Vector3(tub.position.x, tub.position.y + 1.0, 18.0))
+	_add_static_light(tub.position + Vector2(0, -12), 42.0, 0.65, Vector4(0.60, 0.92, 1.0, 1.0))
+
+	# Warm lantern posts framing the archway & wooden pier
+	for lpos in [Vector2(116.0, 210.0), Vector2(384.0, 208.0)]:
+		_spawn_static_prop(VILLAGE_DIR + "lantern_post.png", lpos, 6.0, 9.0, 0.90)
+		_add_static_light(lpos + Vector2(0.0, -26.0), 76.0, 0.95, Vector4(1.0, 0.84, 0.48, 1.0), true)
+
+	# Lakeside cozy campfire & berry pie stump picnic nook
+	var camp_pos := Vector2(316.0, 304.0)
+	_spawn_static_prop(VILLAGE_DIR + "village_campfire.png", camp_pos, 10.0, 14.0, 0.86)
+	_add_static_light(camp_pos + Vector2(0.0, -10.0), 84.0, 1.0, Vector4(1.0, 0.72, 0.34, 1.0), true)
+	var embers := CPUParticles2D.new()
+	embers.position = camp_pos + Vector2(0.0, -12.0)
+	embers.z_index = 5
+	embers.amount = 10
+	embers.lifetime = 1.6
+	embers.gravity = Vector2(0.0, -12.0)
+	embers.initial_velocity_min = 3.0
+	embers.initial_velocity_max = 8.0
+	embers.scale_amount_min = 1.0
+	embers.scale_amount_max = 1.6
+	embers.color = Color(1.0, 0.72, 0.28, 0.9)
+	embers.emitting = true
+	add_child(embers)
+
+	_spawn_static_prop(VILLAGE_DIR + "barter_stump_pie.png", Vector2(282.0, 308.0), 10.0, 14.0, 0.86)
+	_spawn_static_prop(VILLAGE_DIR + "street_signpost.png", Vector2(110.0, 260.0), 6.0, 8.0, 0.88)
+	_spawn_static_prop(VILLAGE_DIR + "wicker_fence.png", Vector2(136.0, 108.0), 14.0, 0.0, 0.85)
+	_spawn_static_prop(VILLAGE_DIR + "wicker_fence.png", Vector2(174.0, 108.0), 14.0, 0.0, 0.85)
+
 	# Coastal Berry Bushes
 	for b in [
-		[Vector2(174, 140), "cloudberry"],
-		[Vector2(226, 336), "blueberry"],
-		[Vector2(310, 344), "strawberry"],
-		[Vector2(146, 310), "lingonberry"],
+		[Vector2(166, 138), "cloudberry"],
+		[Vector2(174, 336), "blueberry"],
+		[Vector2(336, 354), "strawberry"],
+		[Vector2(158, 294), "lingonberry"],
 	]:
 		var bush := BerryBush.new()
 		bush.item_id = b[1]
 		bush.position = b[0]
 		_ysort.add_child(bush)
+		_shadow_entries.append(Vector3(bush.position.x, bush.position.y + 1.0, 13.0))
 
-	# Cozy lakeside WashTub
-	var tub := WashTub.new()
-	tub.position = Vector2(218.0, 128.0)
-	_ysort.add_child(tub)
-	_add_static_light(tub.position + Vector2(0, -12), 40.0, 0.65, Vector4(0.60, 0.92, 1.0, 1.0))
+	# Mossy boulders & shoreline stones
+	for bpos in [Vector2(286, 136), Vector2(394, 168), Vector2(388, 356)]:
+		_spawn_static_prop(GLADE_DIR + "mossy_boulder.png", bpos, 10.0, 12.0, 0.85)
+	for rpos in [Vector2(354, 144), Vector2(396, 286), Vector2(62, 168)]:
+		_spawn_static_prop(GLADE_DIR + "mossy_rock_small.png", rpos, 7.0, 8.0, 0.85)
 
-	# Border birch/pine trees framing the shore glade
-	var tree_tex_birch := load("res://assets/placeholder/glade_nest/tree_birch_tall.png") as Texture2D
-	var tree_tex_pine := load("res://assets/placeholder/glade_nest/tree_scots_pine.png") as Texture2D
-	for tp in [
-		[Vector2(118, 72), tree_tex_birch],
-		[Vector2(268, 66), tree_tex_pine],
-		[Vector2(376, 78), tree_tex_birch],
-		[Vector2(102, 392), tree_tex_pine],
-		[Vector2(368, 396), tree_tex_birch],
-	]:
-		if tp[1] == null:
-			continue
-		var tnode := StaticBody2D.new()
-		tnode.position = tp[0]
-		tnode.collision_layer = 1
-		tnode.collision_mask = 0
-		var col := CollisionShape2D.new()
-		var sh := CircleShape2D.new()
-		sh.radius = 8.0
-		col.shape = sh
-		col.position = Vector2(0.0, -4.0)
-		tnode.add_child(col)
-		var spr := Sprite2D.new()
-		spr.texture = tp[1]
-		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		spr.position = Vector2(0.0, -float(spr.texture.get_height()) * 0.45)
-		tnode.add_child(spr)
-		_ysort.add_child(tnode)
+	# Ground-level stepping stones along trail junctions
+	var stone_tex := load(GLADE_DIR + "stepping_stones.png") as Texture2D
+	if stone_tex != null:
+		for spos in [Vector2(162, 224), Vector2(362, 232)]:
+			var st := Sprite2D.new()
+			st.texture = stone_tex
+			st.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			st.scale = Vector2(0.85, 0.85)
+			st.position = spos
+			st.z_index = -15
+			add_child(st)
+
+	# Non-colliding meadow shrubs, ferns & wildflowers
+	for spos in [Vector2(126, 294), Vector2(268, 114)]:
+		_spawn_static_prop(GLADE_DIR + "forest_shrub.png", spos, 0.0, 11.0, 0.85)
+	for fpos in [Vector2(134, 216), Vector2(358, 256), Vector2(232, 368)]:
+		_spawn_static_prop(GLADE_DIR + "fern.png", fpos, 0.0, 7.0, 0.85)
+	for wpos in [Vector2(174, 272), Vector2(256, 198), Vector2(348, 286)]:
+		_spawn_static_prop(GLADE_DIR + "wildflowers.png", wpos, 0.0, 0.0, 0.85)
+
+	# Diverse scaled Stardew trees framing north/west/south perimeter clearly away from props
+	var tree_specs := [
+		["tree_blossom_elder.png", Vector2(86, 76), 0.62],
+		["tree_pine_ancient.png", Vector2(184, 68), 0.58],
+		["tree_birch_tall.png", Vector2(284, 72), 0.60],
+		["tree_willow_mossy.png", Vector2(392, 82), 0.64],
+		["tree_maple_amber.png", Vector2(28, 162), 0.58],
+		["tree_rowan_berries.png", Vector2(28, 344), 0.60],
+		["tree_pine_ancient.png", Vector2(116, 434), 0.58],
+		["tree_blossom_elder.png", Vector2(256, 436), 0.58],
+		["tree_willow_mossy.png", Vector2(384, 432), 0.64],
+	]
+	for ts in tree_specs:
+		var sc: float = float(ts[2])
+		_spawn_static_prop(GLADE_DIR + str(ts[0]), ts[1], 9.0 * sc, 28.0 * sc, 0.90, sc)
 
 
 func _spawn_player() -> void:
 	player = PlayerPopushok.new()
 	player.name = "PlayerPopushok"
 	player.indoor_mode = false
-	player.position = Vector2(114.0, 240.0)
+	player.position = Vector2(118.0, 238.0)
 	_ysort.add_child(player)
 	if player.visual != null:
 		player.visual.set_facing(1.0)
@@ -330,18 +422,18 @@ func _spawn_player() -> void:
 func _build_particles() -> void:
 	_fireflies = CPUParticles2D.new()
 	_fireflies.z_index = 15
-	_fireflies.position = Vector2(460.0, 220.0)
+	_fireflies.position = Vector2(440.0, 220.0)
 	_fireflies.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	_fireflies.emission_rect_extents = Vector2(180.0, 170.0)
-	_fireflies.amount = 28
+	_fireflies.emission_rect_extents = Vector2(190.0, 180.0)
+	_fireflies.amount = 34
 	_fireflies.lifetime = 3.2
 	_fireflies.gravity = Vector2(0, -2.5)
 	_fireflies.initial_velocity_min = 2.0
-	_fireflies.initial_velocity_max = 5.0
+	_fireflies.initial_velocity_max = 5.5
 	_fireflies.spread = 180.0
-	_fireflies.scale_amount_min = 1.4
+	_fireflies.scale_amount_min = 1.3
 	_fireflies.scale_amount_max = 2.2
-	_fireflies.color = Color(0.68, 0.98, 1.0, 0.92)
+	_fireflies.color = Color(0.72, 0.98, 1.0, 0.92)
 	_fireflies.emitting = true
 	add_child(_fireflies)
 
