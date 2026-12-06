@@ -233,25 +233,44 @@ func _finalize_shadows() -> void:
 
 
 func _build_bounds() -> void:
-	var bounds := StaticBody2D.new()
-	bounds.collision_layer = 1
-	bounds.collision_mask = 0
-	var rects := [
-		Rect2(0, 0, MAP_W, 24),
-		Rect2(0, MAP_H - 24, MAP_W, 24),
-		Rect2(0, 0, 26, MAP_H),
-		Rect2(SHORE_X + 6, 0, 24, 216),
-		Rect2(SHORE_X + 6, 252, 24, MAP_H - 252),
-		Rect2(506, 214, 24, 42),
+	# Outer perimeter walls on layer 9 (bits 1 + 4) block BOTH walking (mask 1) and flying (mask 8).
+	var outer := StaticBody2D.new()
+	outer.name = "OuterWorldBounds"
+	outer.collision_layer = 9
+	outer.collision_mask = 0
+	var outer_rects := [
+		Rect2(-16.0, -16.0, MAP_W + 32.0, 40.0),
+		Rect2(-16.0, MAP_H - 24.0, MAP_W + 32.0, 40.0),
+		Rect2(-16.0, 0.0, 42.0, MAP_H),
+		Rect2(MAP_W - 12.0, -16.0, 40.0, MAP_H + 32.0),
 	]
-	for r: Rect2 in rects:
+	for r: Rect2 in outer_rects:
 		var col := CollisionShape2D.new()
 		var sh := RectangleShape2D.new()
 		sh.size = r.size
 		col.shape = sh
 		col.position = r.position + r.size * 0.5
-		bounds.add_child(col)
-	add_child(bounds)
+		outer.add_child(col)
+	add_child(outer)
+
+	# Shoreline & pier-end colliders stay on layer 1 so player can still fly over the lake.
+	var shore_bounds := StaticBody2D.new()
+	shore_bounds.name = "WalkShoreBounds"
+	shore_bounds.collision_layer = 1
+	shore_bounds.collision_mask = 0
+	var shore_rects := [
+		Rect2(SHORE_X + 6, 0, 24, 216),
+		Rect2(SHORE_X + 6, 252, 24, MAP_H - 252),
+		Rect2(506, 214, 24, 42),
+	]
+	for r: Rect2 in shore_rects:
+		var col := CollisionShape2D.new()
+		var sh := RectangleShape2D.new()
+		sh.size = r.size
+		col.shape = sh
+		col.position = r.position + r.size * 0.5
+		shore_bounds.add_child(col)
+	add_child(shore_bounds)
 
 
 func _spawn_static_prop(tex_path: String, pos: Vector2, col_radius: float = 0.0, shadow_r: float = 12.0, anchor_y: float = 0.88, scale_val: float = 1.0) -> Sprite2D:
@@ -427,6 +446,7 @@ func _spawn_player() -> void:
 	_cam.limit_bottom = int(MAP_H)
 	player.add_child(_cam)
 	_cam.make_current()
+	_apply_zoom(_zoom_level)
 
 
 func _build_particles() -> void:
@@ -460,7 +480,11 @@ func chime_crystals(p: Node, pos: Vector2) -> void:
 
 
 func _apply_zoom(z: float) -> void:
-	_zoom_level = clampf(z, 1.8, 3.6)
+	var vp := get_viewport_rect().size
+	var min_z := 1.8
+	if vp.x > 0.0 and vp.y > 0.0:
+		min_z = maxf(min_z, maxf(vp.x / MAP_W, vp.y / MAP_H))
+	_zoom_level = clampf(z, min_z, 3.6)
 	if _cam != null:
 		_cam.zoom = Vector2(_zoom_level, _zoom_level)
 

@@ -149,6 +149,14 @@ def _paint_biome_washes(buf: list[int]) -> None:
             w_north = 1.0 - _smooth(58.0, 118.0, y + wy * 0.6)
             w_south = _smooth(348.0, 412.0, y + wy * 0.6)
             w_west = 1.0 - _smooth(40.0, 95.0, x + wx * 0.5)
+            edge_fade = (
+                _smooth(2.0, 26.0, float(x))
+                * _smooth(2.0, 22.0, float(y))
+                * _smooth(2.0, 22.0, float(H - 1 - y))
+            )
+            w_north *= edge_fade
+            w_south *= edge_fade
+            w_west *= edge_fade
             d_clear = math.hypot((x - 246.0) / 138.0, (y - 224.0) / 108.0) + n_patch * 0.14
             w_clear = 1.0 - _smooth(0.55, 1.05, d_clear)
 
@@ -169,6 +177,8 @@ def _paint_biome_washes(buf: list[int]) -> None:
             elif n_fine > 0.995:
                 col = (240, 232, 180, 180)
             if col is not None:
+                if edge_fade < 1.0:
+                    col = (col[0], col[1], col[2], int(round(col[3] * edge_fade)))
                 _blend_px(buf, x, y, col)
 
     # 1. Carved mossy stone & glowing crystal-shard plaza around Singing Crystals (318, 134)
@@ -328,9 +338,13 @@ def _paint_shore_and_lake(buf: list[int]) -> None:
                             glow = max(glow, 0.72)
                         rgb = _lerp_rgb(rgb, scol, glow * 0.52)
 
-                # Subtle pixel wave glint lines
-                if y % 11 == 0 and ((x + y * 5) % 29 < 5) and _hash2(x // 6, y, 733) > 0.65:
+                # Subtle pixel wave glint lines (faded near east map seam)
+                if y % 11 == 0 and ((x + y * 5) % 29 < 5) and _hash2(x // 6, y, 733) > 0.65 and x < W - 16:
                     rgb = _lerp_rgb(rgb, (186, 242, 252), 0.42)
+
+                if x >= W - 14:
+                    east_t = _smooth(float(W - 14), float(W - 1), float(x))
+                    rgb = _lerp_rgb(rgb, (28, 90, 138), east_t)
 
                 _blend_px(buf, x, y, (rgb[0], rgb[1], rgb[2], 255))
 
