@@ -3,6 +3,7 @@ extends Control
 
 ## Live-village Title Screen featuring the carved mossy signboard crest over Popuhovo.
 
+var _stack: VBoxContainer
 var _continue_btn: Button
 var _sound_btn: Button
 var _last_muted: bool = false
@@ -13,7 +14,12 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_ui()
 	EventBus.return_to_title_requested.connect(_open_title)
+	get_viewport().size_changed.connect(_sync_layout)
+	resized.connect(_sync_layout)
+	if _stack != null:
+		_stack.resized.connect(_sync_layout)
 	call_deferred("_on_shown_sync")
+	call_deferred("_sync_layout")
 
 
 func _build_ui() -> void:
@@ -22,19 +28,15 @@ func _build_ui() -> void:
 	scrim.color = Color(0.06, 0.08, 0.05, 0.34)
 	add_child(scrim)
 
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
-
-	var stack := VBoxContainer.new()
-	stack.alignment = BoxContainer.ALIGNMENT_CENTER
-	stack.add_theme_constant_override("separation", 10)
-	center.add_child(stack)
+	_stack = VBoxContainer.new()
+	_stack.alignment = BoxContainer.ALIGNMENT_CENTER
+	_stack.add_theme_constant_override("separation", 10)
+	add_child(_stack)
 
 	# Carved mossy title crest with crisp engine text centered inside the scroll
 	var crest_holder := Control.new()
 	crest_holder.custom_minimum_size = Vector2(468, 224)
-	stack.add_child(crest_holder)
+	_stack.add_child(crest_holder)
 
 	var crest_tex := TextureRect.new()
 	crest_tex.texture = load("%sui_title_crest.png" % PopuhovoTheme.UI_DIR)
@@ -68,7 +70,7 @@ func _build_ui() -> void:
 
 	# Button card
 	var card_center := CenterContainer.new()
-	stack.add_child(card_center)
+	_stack.add_child(card_center)
 
 	var card := PanelContainer.new()
 	card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -137,9 +139,26 @@ func _refresh_buttons() -> void:
 		_sound_btn.icon = load("%s%s" % [PopuhovoTheme.UI_DIR, "icon_sound_off.png" if AudioSystem.muted else "icon_sound_on.png"])
 
 
+func _sync_layout() -> void:
+	if _stack == null:
+		return
+	var vp := get_viewport_rect().size
+	if vp.x <= 0.0 or vp.y <= 0.0:
+		return
+	var need := _stack.get_combined_minimum_size()
+	if need.x <= 0.0 or need.y <= 0.0:
+		return
+	var s := clampf(minf((vp.x - 32.0) / need.x, (vp.y - 32.0) / need.y), 0.45, 1.0)
+	_stack.size = need
+	_stack.pivot_offset = need * 0.5
+	_stack.scale = Vector2(s, s)
+	_stack.position = (vp - need) * 0.5
+
+
 func _open_title() -> void:
 	visible = true
 	_on_shown_sync()
+	call_deferred("_sync_layout")
 
 
 func _on_shown_sync() -> void:

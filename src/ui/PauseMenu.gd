@@ -3,6 +3,7 @@ extends Control
 
 ## Cozy wooden Pause Menu overlay toggled by Esc or the top-right HUD menu button.
 
+var _card: PanelContainer
 var _sound_btn: Button
 var _load_btn: Button
 var _day_btn: Button
@@ -16,6 +17,11 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_ui()
 	EventBus.pause_toggle_requested.connect(_toggle_pause)
+	get_viewport().size_changed.connect(_sync_layout)
+	resized.connect(_sync_layout)
+	if _card != null:
+		_card.resized.connect(_sync_layout)
+	call_deferred("_sync_layout")
 
 
 func _build_ui() -> void:
@@ -24,19 +30,15 @@ func _build_ui() -> void:
 	scrim.color = Color(0.05, 0.06, 0.08, 0.48)
 	add_child(scrim)
 
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
-
-	var card := PanelContainer.new()
-	card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	card.custom_minimum_size = Vector2(332, 0)
-	card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(22, 20))
-	center.add_child(card)
+	_card = PanelContainer.new()
+	_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_card.custom_minimum_size = Vector2(332, 0)
+	_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(22, 20))
+	add_child(_card)
 
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 10)
-	card.add_child(vbox)
+	_card.add_child(vbox)
 
 	var head_center := CenterContainer.new()
 	vbox.add_child(head_center)
@@ -138,6 +140,23 @@ func _toggle_pause() -> void:
 		visible = true
 		_refresh_buttons()
 		PopuhovoTheme.sync_modal_lock(get_parent())
+		call_deferred("_sync_layout")
+
+
+func _sync_layout() -> void:
+	if _card == null:
+		return
+	var vp := get_viewport_rect().size
+	if vp.x <= 0.0 or vp.y <= 0.0:
+		return
+	var need := _card.get_combined_minimum_size()
+	if need.x <= 0.0 or need.y <= 0.0:
+		return
+	var s := clampf(minf((vp.x - 32.0) / need.x, (vp.y - 32.0) / need.y), 0.45, 1.0)
+	_card.size = need
+	_card.pivot_offset = need * 0.5
+	_card.scale = Vector2(s, s)
+	_card.position = (vp - need) * 0.5
 
 
 func _close_pause() -> void:
