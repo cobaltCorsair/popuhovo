@@ -134,7 +134,7 @@ func eat_first_berry() -> void:
 		if int(inventory.get(item_id, 0)) > 0:
 			eat_item(item_id)
 			return
-	for item_id in DataRegistry.items_data.keys():
+	for item_id in DataRegistry.items.keys():
 		if int(inventory.get(str(item_id), 0)) > 0:
 			eat_item(str(item_id))
 			return
@@ -155,7 +155,7 @@ func eat_item(item_id: String) -> void:
 
 	if fruit_streak >= 3:
 		if is_well_rested():
-			fruit_streak = 1
+			fruit_streak = 0
 			change_fluffiness(10)
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_RESTED_TUMMY_SAFE"))
 		else:
@@ -167,7 +167,7 @@ func eat_item(item_id: String) -> void:
 		if is_well_rested() and delta > 0:
 			delta = int(round(float(delta) * 1.5))
 		change_fluffiness(delta)
-		EventBus.toast_message.emit(DataRegistry.loc("TOAST_ATE_BERRY"))
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_ATE_BERRY" if is_fruit else "TOAST_ATE_PEA"))
 
 	EventBus.item_eaten.emit(item_id)
 

@@ -19,6 +19,7 @@ var _fluff_bar: ProgressBar
 var _crown_icon: TextureRect
 var _crown_label: Label
 var _crown_bar: ProgressBar
+var _satiety_label: Label
 var _pips: Array[TextureRect] = []
 var _rested_label: Label
 
@@ -188,8 +189,9 @@ func _build_ui() -> void:
 	pip_row.add_theme_constant_override("separation", 4)
 	pip_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	bars_col.add_child(pip_row)
-	var sat_lbl := PopuhovoTheme.make_label("%s:" % DataRegistry.loc("HUD_SATIETY"), 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
-	pip_row.add_child(sat_lbl)
+	_satiety_label = PopuhovoTheme.make_label("%s:" % DataRegistry.loc("HUD_SATIETY"), 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_satiety_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	pip_row.add_child(_satiety_label)
 	for _i in range(3):
 		var pip := TextureRect.new()
 		pip.texture = load("%sicon_berry_pip_empty.png" % PopuhovoTheme.UI_DIR)
@@ -197,6 +199,7 @@ func _build_ui() -> void:
 		pip.custom_minimum_size = Vector2(16, 18)
 		pip.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pip.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		pip.mouse_filter = Control.MOUSE_FILTER_PASS
 		pip_row.add_child(pip)
 		_pips.append(pip)
 
@@ -559,9 +562,23 @@ func _refresh() -> void:
 	_crown_label.add_theme_color_override("font_color", Color(0.64, 0.38, 0.04, 1.0) if is_gold else PopuhovoTheme.INK_DARK)
 	_crown_bar.value = FluffSystem.crown_progress
 
-	# Update 3-fruit satiety pips
+	# Update 3-fruit streak pips, warning tint & hover tooltip
 	var streak := clampi(FluffSystem.fruit_streak, 0, 3)
+	var tip_text := "Фрукты подряд: 0 / 3 — животик спокоен. Не ешь 3 фрукта подряд!"
+	var sat_col := PopuhovoTheme.INK_MUTED
+	if streak == 1:
+		tip_text = "Фрукты подряд: 1 / 3 — можно съесть ещё один фрукт."
+	elif streak == 2:
+		sat_col = Color(0.62, 0.34, 0.06, 1.0)
+		tip_text = "Фрукты подряд: 2 / 3 — осторожно! 3-й подряд вызовет боль в животике. Сброс: чай, горох, ванночка или сон."
+	elif streak >= 3:
+		sat_col = PopuhovoTheme.WARN_TEXT
+		tip_text = "Фрукты подряд: 3 / 3 — животик болит! Выпей чаю, съешь горошек или умойся у ванночки."
+	if _satiety_label != null:
+		_satiety_label.add_theme_color_override("font_color", sat_col)
+		_satiety_label.tooltip_text = tip_text
 	for i in range(3):
+		_pips[i].tooltip_text = tip_text
 		if i < streak:
 			var fname := "icon_berry_pip_warn.png" if (i >= 2 or streak >= 3) else "icon_berry_pip_full.png"
 			_pips[i].texture = load("%s%s" % [PopuhovoTheme.UI_DIR, fname])

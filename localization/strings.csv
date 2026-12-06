@@ -44,6 +44,7 @@ TOAST_PICKED,Собрана ягодка: %s,Picked berry: %s
 TOAST_BUSH_EMPTY,Кустик пока пустой — ягоды скоро созреют.,This bush is empty for now.
 TOAST_NO_BERRIES,В корзиночке нет ягод! Собери с куста [E].,No berries in your basket! Pick from a bush [E].
 TOAST_ATE_BERRY,Ням! Вкусная ягодка (+пушёность).,Yum! Tasty berry (+fluffiness).
+TOAST_ATE_PEA,"Хрум! Горошек успокоил животик — счётчик фруктов сброшен.","Crunch! The pea settled your tummy—fruit streak reset."
 TOAST_TUMMY_ACHE,Ой! 3 фрукта подряд — заболел животик! Отдохни у ванночки.,Oh no! 3 fruits in a row—tummy ache! Rest at the wash tub.
 TOAST_WASHED_SELF,Буль-буль! Пух снова мягкий и искристый!,Splash! Your fluff is clean and sparkly again!
 TOAST_TREPUH_STATE,Ой-ой! Пушёность упала — ты подтрепушился!,Oh no! Low fluffiness—you got tangled into a Trepuh!
@@ -75,7 +76,7 @@ DLG_BARTER_1,"На пеньке остывает ягодный пирог в о
 HUD_MORNING,Утро,Morning
 HUD_EVENING,Вечер,Evening
 HUD_GOLD_CROWN,Золотая!,Gold!
-HUD_SATIETY,Сытость,Tummy
+HUD_SATIETY,Фрукты,Fruits
 HUD_BTN_PUFF,Пи!,Puff!
 HUD_BTN_JOURNAL,Дневник,Journal
 HUD_BTN_MENU,Меню,Menu

@@ -913,7 +913,6 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_DRANK_TEA"))
 	elif act == "play_basket" or act == "groom_comb":
 		_emote_player("groom", 1.05, prop_pos)
-		FluffSystem.fruit_streak = 0
 		FluffSystem.change_fluffiness(15)
 		if not _basket_rewarded:
 			_basket_rewarded = true
@@ -923,7 +922,6 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_PLAYED_BASKET"))
 	elif act == "taste_jam":
 		_emote_player("eat", 1.05, prop_pos)
-		FluffSystem.fruit_streak = 0
 		FluffSystem.change_fluffiness(20)
 		AudioSystem.play_ui_click()
 		_spawn_burst(burst_pos, Color(1.0, 0.62, 0.36, 0.95))
@@ -984,7 +982,6 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		EventBus.toast_message.emit(DataRegistry.loc(key))
 	elif act == "play_music_box":
 		_emote_player("sing", 1.35, prop_pos)
-		FluffSystem.fruit_streak = 0
 		FluffSystem.change_fluffiness(15)
 		AudioSystem.play_celebrate_chord()
 		_spawn_burst(burst_pos, Color(1.0, 0.88, 0.42, 0.96))
@@ -1018,7 +1015,6 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_NURSERY_TOYS"))
 	elif act == "bake_bakery_oven":
 		_emote_player("warm", 1.2, prop_pos)
-		FluffSystem.fruit_streak = 0
 		FluffSystem.change_fluffiness(20)
 		_spawn_burst(burst_pos, Color(1.0, 0.78, 0.34, 0.96))
 		if not _oven_treated:
