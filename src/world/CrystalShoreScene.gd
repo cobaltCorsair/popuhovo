@@ -200,6 +200,15 @@ func _build_ground_and_lake() -> void:
 	shore_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(shore_spr)
 
+	var pier_spr := Sprite2D.new()
+	pier_spr.name = "CrystalPier"
+	pier_spr.texture = load(VILLAGE_DIR + "prop_crystal_pier.png")
+	pier_spr.centered = false
+	pier_spr.position = Vector2(388.0, 208.0)
+	pier_spr.z_index = -17
+	pier_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(pier_spr)
+
 	# 4. Subtle animated shimmering lake ripples
 	for rx_y in [
 		Vector2(458.0, 56.0), Vector2(532.0, 96.0), Vector2(464.0, 162.0),
@@ -233,7 +242,7 @@ func _build_bounds() -> void:
 		Rect2(0, 0, 26, MAP_H),
 		Rect2(SHORE_X + 6, 0, 24, 216),
 		Rect2(SHORE_X + 6, 252, 24, MAP_H - 252),
-		Rect2(492, 214, 24, 42),
+		Rect2(506, 214, 24, 42),
 	]
 	for r: Rect2 in rects:
 		var col := CollisionShape2D.new()
@@ -315,10 +324,11 @@ func _spawn_shore_entities() -> void:
 	_shadow_entries.append(Vector3(tub.position.x, tub.position.y + 1.0, 18.0))
 	_add_static_light(tub.position + Vector2(0, -12), 42.0, 0.65, Vector4(0.60, 0.92, 1.0, 1.0))
 
-	# Warm lantern posts framing the archway & wooden pier
+	# Warm lantern posts framing the archway & wooden pier + pier end lantern
 	for lpos in [Vector2(116.0, 210.0), Vector2(384.0, 208.0)]:
 		_spawn_static_prop(VILLAGE_DIR + "lantern_post.png", lpos, 6.0, 9.0, 0.90)
 		_add_static_light(lpos + Vector2(0.0, -26.0), 76.0, 0.95, Vector4(1.0, 0.84, 0.48, 1.0), true)
+	_add_static_light(Vector2(519.0, 223.0), 64.0, 0.90, Vector4(1.0, 0.80, 0.42, 1.0), true)
 
 	# Lakeside cozy campfire & berry pie stump picnic nook
 	var camp_pos := Vector2(316.0, 304.0)

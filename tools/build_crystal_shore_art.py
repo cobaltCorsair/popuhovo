@@ -377,47 +377,11 @@ def _draw_pixel_details(img: Image.Image) -> None:
             d.rectangle((lx - 2, ly - 2, lx + 1, ly), fill=(255, 242, 210, 255))
             d.point((lx - 1, ly - 1), fill=(252, 214, 92, 255))
 
-    # 3. Weathered oak wooden pier with pilings, planks, nails & water shadow (x=390..498, y=216..252)
-    px0, py0, px1, py1 = 390, 216, 498, 252
-    # Shadow cast below pier onto crystal water
-    d.rectangle((422, py1, px1 + 2, py1 + 7), fill=(22, 66, 98, 165))
-    d.line((422, py1 + 8, px1 + 3, py1 + 8), fill=(174, 238, 248, 170))
-
-    # Support pilings below pier front edge
-    for post_x in (416, 456, 492):
-        d.rectangle((post_x - 3, py1 - 1, post_x + 3, py1 + 9), fill=(96, 62, 34, 255), outline=OUTLINE)
-        d.rectangle((post_x - 2, py1, post_x, py1 + 8), fill=(124, 82, 46, 255))
-        # Foam ring around submerged piling
-        d.line((post_x - 4, py1 + 9, post_x + 4, py1 + 9), fill=(208, 248, 254, 230))
-
-    # Main wooden deck body with outer outline
-    d.rectangle((px0, py0, px1, py1), fill=(134, 88, 46, 255), outline=OUTLINE)
-    # Individual planks
-    plank_w = 8
-    for idx, x in enumerate(range(px0 + 2, px1 - 2, plank_w)):
-        x_end = min(px1 - 2, x + plank_w - 2)
-        c_main = (168, 114, 62, 255) if (idx % 2 == 0) else (154, 102, 54, 255)
-        c_hi = (192, 138, 82, 255) if (idx % 2 == 0) else (178, 124, 72, 255)
-        d.rectangle((x, py0 + 2, x_end, py1 - 2), fill=c_main)
-        d.line((x, py0 + 3, x_end, py0 + 3), fill=c_hi)
-        # Subtle vertical plank woodgrain & nail heads
-        d.line((x_end + 1, py0 + 2, x_end + 1, py1 - 2), fill=(68, 40, 20, 255))
-        d.point((x + 2, py0 + 5), fill=(72, 46, 28, 255))
-        d.point((x + 2, py1 - 5), fill=(72, 46, 28, 255))
-
-    # Beveled top/bottom oak stringer rails
-    d.rectangle((px0 + 1, py0 + 1, px1 - 1, py0 + 3), fill=(184, 130, 74, 255))
-    d.rectangle((px0 + 1, py1 - 3, px1 - 1, py1 - 1), fill=(104, 66, 34, 255))
-
-    # Corner mooring posts sitting on deck
-    for post_x in (406, 456, 492):
-        for post_y in (py0 - 1, py1 - 4):
-            d.rectangle((post_x - 3, post_y - 4, post_x + 3, post_y + 3), fill=(122, 78, 42, 255), outline=OUTLINE)
-            d.rectangle((post_x - 2, post_y - 3, post_x + 1, post_y), fill=(166, 114, 64, 255))
-
-    # Coiled mooring rope on upper-right pier corner
-    d.ellipse((476, 222, 486, 230), fill=(198, 172, 114, 255), outline=OUTLINE)
-    d.ellipse((479, 224, 483, 228), fill=(142, 114, 68, 255))
+    # 3. Soft water shadow & piling ripples underneath the new prop_crystal_pier sprite (top-left x=388, y=208 -> 136x48)
+    d.rectangle((422, 246, 512, 256), fill=(22, 66, 98, 155))
+    d.line((422, 256, 512, 256), fill=(176, 238, 248, 165))
+    for rx in (432, 470, 506):
+        d.line((rx - 5, 257, rx + 5, 257), fill=(214, 248, 255, 220))
 
     # 4. Tiny mossy crystal boulders / islets jutting out of the eastern crystal lake
     for ix, iy in [(566, 98), (586, 378)]:
@@ -440,6 +404,8 @@ def render_preview(overlay: Image.Image) -> None:
         for tx in range(0, W, mw):
             canvas.alpha_composite(meadow, (tx, ty))
     canvas.alpha_composite(overlay, (0, 0))
+    pier_img = Image.open(VILLAGE_DIR / "prop_crystal_pier.png").convert("RGBA")
+    canvas.alpha_composite(pier_img, (388, 208))
 
     def stamp(rel_path: str, x: float, y: float, scale: float = 1.0, ay: float = 0.90) -> tuple[float, Image.Image, int, int]:
         im = Image.open(ASSETS_DIR / rel_path).convert("RGBA")
