@@ -7,6 +7,14 @@ const UI_DIR := "res://assets/original/ui/"
 const FONT_DISPLAY_PATH := "res://assets/original/fonts/Philosopher-Bold.ttf"
 const FONT_BOLD_PATH := "res://assets/original/fonts/Philosopher-Bold.ttf"
 const FONT_BODY_PATH := "res://assets/original/fonts/Kurale-Regular.ttf"
+const FONT_SYMBOLS_PATH := "res://assets/original/fonts/NotoSansSymbols-Bold.ttf"
+const FONT_SYMBOLS2_PATH := "res://assets/original/fonts/NotoSansSymbols2-Regular.ttf"
+
+static var _display_font: Font
+static var _bold_font: Font
+static var _body_font: Font
+static var _symbols_font: Font
+static var _symbols2_font: Font
 
 const INK_DARK := Color(0.13, 0.06, 0.02, 1.0)
 const INK_MUTED := Color(0.36, 0.23, 0.14, 1.0)
@@ -28,16 +36,41 @@ const PORTRAIT_MAP := {
 }
 
 
+static func _make_font_with_fallback(path: String) -> Font:
+	var base := load(path) as Font
+	if _symbols_font == null and ResourceLoader.exists(FONT_SYMBOLS_PATH):
+		_symbols_font = load(FONT_SYMBOLS_PATH) as Font
+	if _symbols2_font == null and ResourceLoader.exists(FONT_SYMBOLS2_PATH):
+		_symbols2_font = load(FONT_SYMBOLS2_PATH) as Font
+	if base == null:
+		return _symbols_font if _symbols_font != null else _symbols2_font
+	var fv := FontVariation.new()
+	fv.base_font = base
+	var fbs: Array[Font] = []
+	if _symbols_font != null:
+		fbs.append(_symbols_font)
+	if _symbols2_font != null:
+		fbs.append(_symbols2_font)
+	fv.fallbacks = fbs
+	return fv
+
+
 static func get_display_font() -> Font:
-	return load(FONT_DISPLAY_PATH) as Font
+	if _display_font == null:
+		_display_font = _make_font_with_fallback(FONT_DISPLAY_PATH)
+	return _display_font
 
 
 static func get_bold_font() -> Font:
-	return load(FONT_BOLD_PATH) as Font
+	if _bold_font == null:
+		_bold_font = _make_font_with_fallback(FONT_BOLD_PATH)
+	return _bold_font
 
 
 static func get_body_font() -> Font:
-	return load(FONT_BODY_PATH) as Font
+	if _body_font == null:
+		_body_font = _make_font_with_fallback(FONT_BODY_PATH)
+	return _body_font
 
 
 static func get_portrait_path(species_id: String, override_acc: String = "") -> String:
