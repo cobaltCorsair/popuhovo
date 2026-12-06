@@ -45,7 +45,10 @@ jobs:
           rm -f /tmp/templates.tpz
 
       - name: Import Godot project resources
-        run: /tmp/godot-4.7.2/godot --headless --path . --import
+        run: |
+          /tmp/godot-4.7.2/godot --headless --path . --import
+          test -f localization/strings.ru.translation
+          test -f localization/strings.en.translation
 
       - name: Export HTML5 / WebAssembly build
         run: |

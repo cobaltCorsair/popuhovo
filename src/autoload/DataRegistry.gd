@@ -6,10 +6,12 @@ var popushki: Dictionary = {}
 var items: Dictionary = {}
 var dialogues: Dictionary = {}
 var strings: Dictionary = {}
+var _translations: Dictionary = {}
 var current_locale: String = "ru"
 
 
 func _ready() -> void:
+	_load_translation_resources()
 	_load_localization("res://localization/strings.csv")
 	popushki = _load_json("res://data/popushki.json").get("popushki", {})
 	items = _load_json("res://data/items.json").get("items", {})
@@ -28,9 +30,19 @@ func _load_json(path: String) -> Dictionary:
 	return parsed
 
 
+func _load_translation_resources() -> void:
+	for loc_code in ["ru", "en"]:
+		var path := "res://localization/strings.%s.translation" % loc_code
+		if ResourceLoader.exists(path):
+			var res := ResourceLoader.load(path)
+			if res is Translation:
+				_translations[loc_code] = res
+
+
 func _load_localization(path: String) -> void:
 	if not FileAccess.file_exists(path):
-		push_warning("DataRegistry: missing localization CSV at %s" % path)
+		if _translations.is_empty():
+			push_warning("DataRegistry: missing localization CSV at %s" % path)
 		return
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
@@ -54,6 +66,17 @@ func loc(key: String) -> String:
 			return str(entry[current_locale])
 		if entry.has("en"):
 			return str(entry["en"])
+	var sn := StringName(key)
+	if _translations.has(current_locale):
+		var tr: Translation = _translations[current_locale]
+		var msg := str(tr.get_message(sn))
+		if not msg.is_empty():
+			return msg
+	if _translations.has("en"):
+		var tr_en: Translation = _translations["en"]
+		var msg_en := str(tr_en.get_message(sn))
+		if not msg_en.is_empty():
+			return msg_en
 	return key
 
 
