@@ -1,0 +1,19 @@
+# Godot 4
+.godot/
+*.translation
+exports/
+build/
+
+# Raw downloaded archives (unpacked selectively into assets/placeholder/)
+archive_assets/
+
+# OS & Editor
+.DS_Store
+*.swp
+*.tmp
+*.log
+
+# Python
+__pycache__/
+*.pyc
+.venv/

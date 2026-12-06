@@ -1,0 +1,766 @@
+class_name PopushokVisual
+extends Node2D
+
+## Modular visual rig for any Popushok: base 32x32 sprite + GPU palette swap + accessory + squash & stretch.
+
+const BASE_TEX_PATH := "res://assets/original/sprites/popushok_base_32x32.png"
+const SLEEP_TEX_PATH := "res://assets/original/sprites/popushok_sleep_32x32.png"
+const FLY_TEX_PATH := "res://assets/original/sprites/popushok_fly_32x32.png"
+const SHADER_PATH := "res://shaders/palette_swap.gdshader"
+const SpeechBubbleScript := preload("res://src/ui/SpeechBubbleOverlay.gd")
+
+
+class FlyGroundShadow extends Node2D:
+	var rx: float = 7.0
+	var ry: float = 2.6
+
+	func _draw() -> void:
+		var col := Color(0.09, 0.19, 0.08, 0.28)
+		for dy in range(-int(ry), int(ry) + 1):
+			var half_w := floorf(rx * sqrt(maxf(0.0, 1.0 - pow(float(dy) / maxf(1.0, ry), 2.0))))
+			if half_w >= 1.0:
+				draw_rect(Rect2(-half_w, float(dy), half_w * 2.0, 1.0), col)
+
+class SleepZzzOverlay extends Node2D:
+	var active: bool = false
+	var t: float = 0.0
+
+	func _draw() -> void:
+		if not active:
+			return
+		var font := PopuhovoTheme.get_bold_font()
+		if font == null:
+			return
+		var glyphs := ["z", "z", "Z"]
+		for i in range(3):
+			var p := fmod(t * 0.42 + float(i) * 0.34, 1.0)
+			var gx := 6.0 + float(i) * 2.2 + sin(t * 2.1 + float(i) * 1.4) * 2.6 + p * 3.5
+			var gy := -12.0 - p * 17.0
+			var a := sin(p * PI)
+			var col := Color(0.84, 0.94, 1.0, a * 0.92) if i < 2 else Color(1.0, 0.90, 0.56, a * 0.90)
+			draw_set_transform(Vector2(gx, gy), 0.0, Vector2(0.45, 0.45))
+			draw_string(font, Vector2.ZERO, glyphs[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 13 if i < 2 else 15, col)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+class ActionFxOverlay extends Node2D:
+	var action_name: String = ""
+	var progress: float = 0.0
+	var elapsed: float = 0.0
+	var facing_dir: float = 1.0
+	var base_y: float = -11.0
+
+	func _px(x: float, y: float, w: float, h: float, col: Color) -> void:
+		draw_rect(Rect2(floorf(x), floorf(y), w, h), col)
+
+	func _draw_pixel_heart(center: Vector2, col: Color) -> void:
+		var cx := floorf(center.x)
+		var cy := floorf(center.y)
+		_px(cx - 2.0, cy - 2.0, 2.0, 2.0, col)
+		_px(cx + 1.0, cy - 2.0, 2.0, 2.0, col)
+		_px(cx - 3.0, cy - 1.0, 7.0, 2.0, col)
+		_px(cx - 2.0, cy + 1.0, 5.0, 1.0, col)
+		_px(cx - 1.0, cy + 2.0, 3.0, 1.0, col)
+		_px(cx, cy + 3.0, 1.0, 1.0, col)
+
+	func _draw_sparkle(center: Vector2, radius: float, col: Color) -> void:
+		var cx := floorf(center.x)
+		var cy := floorf(center.y)
+		var r := floorf(radius)
+		_px(cx, cy - r, 1.0, r * 2.0 + 1.0, col)
+		_px(cx - r, cy, r * 2.0 + 1.0, 1.0, col)
+
+	func _draw_bubble(center: Vector2, size_px: int, rim_col: Color, glint_col: Color) -> void:
+		var cx := floorf(center.x)
+		var cy := floorf(center.y)
+		var s := float(size_px)
+		_px(cx, cy, s, 1.0, rim_col)
+		_px(cx, cy + s - 1.0, s, 1.0, rim_col)
+		_px(cx, cy, 1.0, s, rim_col)
+		_px(cx + s - 1.0, cy, 1.0, s, rim_col)
+		_px(cx + 1.0, cy + 1.0, 1.0, 1.0, glint_col)
+
+	func _draw_note(center: Vector2, col: Color) -> void:
+		var cx := floorf(center.x)
+		var cy := floorf(center.y)
+		_px(cx - 2.0, cy, 2.0, 2.0, col)
+		_px(cx, cy - 4.0, 1.0, 5.0, col)
+		_px(cx + 1.0, cy - 4.0, 2.0, 1.0, col)
+
+	func _draw() -> void:
+		if action_name.is_empty():
+			return
+		var fade := sin(clampf(progress, 0.0, 1.0) * PI)
+		var head_y := base_y - 12.0
+		match action_name:
+			"dig":
+				var sand_lt := Color(0.95, 0.81, 0.47, 0.92 * fade)
+				var sand_dk := Color(0.85, 0.65, 0.31, 0.90 * fade)
+				for i in range(4):
+					var p := fmod(progress * 2.6 + float(i) * 0.25, 1.0)
+					var side := -1.0 if (i % 2 == 0) else 1.0
+					var sx := side * (3.0 + p * 11.0)
+					var sy := -1.0 - sin(p * PI) * 8.5 + p * 2.0
+					_px(sx, sy, 2.0, 2.0, sand_lt if i % 2 == 0 else sand_dk)
+				if progress > 0.55:
+					var sp := (progress - 0.55) / 0.45
+					_draw_sparkle(Vector2(facing_dir * 4.0, -5.0 - sp * 7.0), 2.0, Color(1.0, 0.96, 0.72, sin(sp * PI)))
+			"bath":
+				var ring_p := fmod(progress * 2.2, 1.0)
+				var rx := 8.0 + ring_p * 6.0
+				_px(-rx, 0.0, rx * 2.0, 1.0, Color(0.56, 0.95, 1.0, (1.0 - ring_p) * 0.75))
+				_px(-rx * 0.65, -1.0, rx * 1.3, 1.0, Color(0.92, 0.99, 1.0, (1.0 - ring_p) * 0.65))
+				for i in range(4):
+					var bp := fmod(progress * 1.8 + float(i) * 0.24, 1.0)
+					var bx := -9.0 + float(i) * 5.8 + sin(elapsed * 5.0 + float(i)) * 1.8
+					var by := base_y - 2.0 - bp * 15.0
+					var rim := Color(0.60, 0.94, 1.0, sin(bp * PI) * 0.9)
+					var glint := Color(1.0, 1.0, 1.0, sin(bp * PI))
+					_draw_bubble(Vector2(bx, by), 3 if i % 2 == 0 else 4, rim, glint)
+			"shake_dry":
+				for i in range(6):
+					var ang := (float(i) / 5.0) * PI - PI * 0.5
+					var dist := 6.0 + progress * 14.0
+					var dx := sin(ang) * dist
+					var dy := base_y - cos(ang) * dist * 0.65 + progress * 4.0
+					_px(dx, dy, 2.0, 2.0, Color(0.58, 0.94, 1.0, 0.92 * fade))
+				_draw_sparkle(Vector2(-10.0, head_y), 2.0, Color(1.0, 0.96, 0.72, fade))
+				_draw_sparkle(Vector2(10.0, head_y + 2.0), 2.0, Color(1.0, 1.0, 1.0, fade))
+			"eat":
+				var mx := facing_dir * 4.0
+				for i in range(3):
+					var cp := fmod(progress * 2.5 + float(i) * 0.33, 1.0)
+					_px(mx + (float(i) - 1.0) * 3.0 * cp, base_y + 2.0 + cp * 5.0, 2.0, 1.0, Color(1.0, 0.56, 0.42, (1.0 - cp) * 0.9))
+				_draw_pixel_heart(Vector2(facing_dir * 6.0, head_y - progress * 9.0), Color(1.0, 0.48, 0.66, fade))
+			"tummy_ache":
+				for i in range(4):
+					var a := elapsed * 6.2 + float(i) * PI * 0.5
+					_px(cos(a) * 6.5, head_y - 3.0 + sin(a) * 2.5, 2.0, 2.0, Color(0.72, 0.94, 0.36, 0.92 * fade) if i % 2 == 0 else Color(0.95, 0.88, 0.40, 0.92 * fade))
+			"drink_tea":
+				for i in range(3):
+					var sp := fmod(progress * 2.0 + float(i) * 0.32, 1.0)
+					var sx := facing_dir * 4.0 + sin(elapsed * 6.0 + float(i) * 2.0) * 2.2
+					var sy := base_y - 2.0 - sp * 12.0
+					_px(sx, sy, 2.0, 2.0, Color(0.98, 0.99, 0.94, sin(sp * PI) * 0.88))
+				if progress > 0.3:
+					_draw_pixel_heart(Vector2(-facing_dir * 5.0, head_y - progress * 8.0), Color(1.0, 0.56, 0.70, fade))
+			"sing":
+				var n_cols := [Color(1.0, 0.88, 0.40, fade), Color(1.0, 0.60, 0.78, fade), Color(0.60, 0.88, 1.0, fade)]
+				for i in range(3):
+					var np := fmod(progress * 1.45 + float(i) * 0.33, 1.0)
+					var nx := -7.0 + float(i) * 7.0 + sin(elapsed * 4.5 + float(i)) * 2.5
+					var ny := head_y - 1.0 - np * 13.0
+					_draw_note(Vector2(nx, ny), n_cols[i])
+			"groom":
+				for i in range(4):
+					var a := elapsed * 4.8 + float(i) * PI * 0.5
+					var sx := cos(a) * 11.0
+					var sy := base_y + sin(a) * 6.0
+					var col := Color(1.0, 0.92, 0.54, fade) if i % 2 == 0 else Color(1.0, 1.0, 1.0, fade)
+					_draw_sparkle(Vector2(sx, sy), 2.0 if i % 2 == 0 else 1.0, col)
+			"play":
+				var c_cols := [Color(1.0, 0.58, 0.78, fade), Color(0.56, 0.92, 1.0, fade), Color(1.0, 0.90, 0.44, fade), Color(0.66, 0.96, 0.62, fade)]
+				for i in range(4):
+					var p := fmod(progress * 2.0 + float(i) * 0.25, 1.0)
+					var cx := (-9.0 + float(i) * 6.0) * (0.6 + p * 0.6)
+					var cy := head_y - sin(p * PI) * 9.0
+					_px(cx, cy, 2.0, 2.0, c_cols[i])
+				_draw_sparkle(Vector2(0.0, head_y - 6.0), 2.0, Color(1.0, 0.95, 0.68, fade))
+			"study":
+				_px(facing_dir * 6.0, base_y - 2.0, 5.0, 4.0, Color(0.98, 0.95, 0.84, 0.9 * fade))
+				_px(facing_dir * 7.0, base_y - 1.0, 3.0, 1.0, Color(0.54, 0.48, 0.40, 0.8 * fade))
+				if progress > 0.45:
+					var bp := (progress - 0.45) / 0.55
+					var by := head_y - 4.0 - sin(bp * PI) * 4.0
+					_px(-1.0, by - 1.0, 3.0, 3.0, Color(1.0, 0.90, 0.42, sin(bp * PI)))
+					_draw_sparkle(Vector2(0.0, by), 2.0, Color(1.0, 0.98, 0.78, sin(bp * PI)))
+			"sniff":
+				var s_cols := [Color(0.84, 0.66, 0.98, fade), Color(1.0, 0.76, 0.88, fade), Color(0.76, 0.96, 0.82, fade)]
+				for i in range(3):
+					var p := fmod(progress * 1.7 + float(i) * 0.3, 1.0)
+					var sx := facing_dir * 5.0 + sin(elapsed * 5.5 + float(i) * 1.7) * 3.0
+					var sy := base_y - p * 14.0
+					_px(sx, sy, 2.0, 2.0, s_cols[i])
+			"warm":
+				for i in range(4):
+					var p := fmod(progress * 1.9 + float(i) * 0.25, 1.0)
+					var ex := -6.0 + float(i) * 4.0 + sin(elapsed * 4.0 + float(i)) * 1.6
+					var ey := base_y + 2.0 - p * 16.0
+					_px(ex, ey, 2.0, 2.0, Color(1.0, 0.76, 0.34, sin(p * PI) * 0.92))
+				_draw_pixel_heart(Vector2(0.0, head_y - 5.0), Color(1.0, 0.56, 0.66, fade))
+			"brew":
+				var b_cols := [Color(0.50, 0.96, 0.74, fade), Color(0.72, 1.0, 0.86, fade), Color(1.0, 0.92, 0.54, fade)]
+				for i in range(4):
+					var a := elapsed * 5.2 + float(i) * 1.57
+					var bx := cos(a) * 10.0
+					var by := base_y - fmod(progress * 1.6 + float(i) * 0.25, 1.0) * 12.0
+					_draw_sparkle(Vector2(bx, by), 2.0 if i % 2 == 0 else 1.0, b_cols[i % 3])
+			"slippers":
+				var step_dir := -1.0 if int(floorf(elapsed * 9.0)) % 2 == 0 else 1.0
+				_px(step_dir * 5.0, -1.0, 3.0, 2.0, Color(1.0, 0.92, 0.72, 0.88 * fade))
+				_draw_sparkle(Vector2(-step_dir * 6.0, head_y), 2.0, Color(1.0, 0.88, 0.48, fade))
+			"lamp":
+				var r := 6.0 + progress * 11.0
+				for i in range(4):
+					var a := float(i) * PI * 0.5 + progress * 1.4
+					_draw_sparkle(Vector2(cos(a) * r, base_y + sin(a) * r * 0.7), 2.0, Color(1.0, 0.92, 0.48, fade))
+			"treasure":
+				var gy := head_y - 2.0 - sin(progress * PI) * 7.0
+				_px(-1.0, gy - 2.0, 3.0, 5.0, Color(0.84, 0.64, 1.0, fade))
+				_px(-2.0, gy - 1.0, 5.0, 3.0, Color(0.96, 0.86, 1.0, fade))
+				_draw_sparkle(Vector2(0.0, gy), 3.0, Color(1.0, 0.94, 0.56, fade))
+			"pray":
+				var hy := head_y - 5.0 - sin(elapsed * 3.5) * 1.2
+				_px(-5.0, hy, 11.0, 1.0, Color(1.0, 0.92, 0.52, 0.90 * fade))
+				_px(-4.0, hy - 1.0, 9.0, 1.0, Color(1.0, 0.98, 0.82, 0.72 * fade))
+				_draw_sparkle(Vector2(-7.0, hy), 1.0, Color(1.0, 0.96, 0.70, fade))
+				_draw_sparkle(Vector2(7.0, hy), 1.0, Color(1.0, 0.96, 0.70, fade))
+			"peek":
+				var qy := head_y - 4.0 - sin(progress * PI) * 3.0
+				var qcol := Color(1.0, 0.94, 0.60, fade)
+				_px(facing_dir * 2.0, qy - 4.0, 2.0, 4.0, qcol)
+				_px(facing_dir * 2.0, qy + 1.0, 2.0, 2.0, qcol)
+			"pick":
+				for i in range(3):
+					var lp := fmod(progress * 2.0 + float(i) * 0.3, 1.0)
+					var lx := facing_dir * (4.0 + float(i) * 2.5)
+					var ly := base_y - sin(lp * PI) * 10.0
+					_px(lx, ly, 2.0, 2.0, Color(0.56, 0.88, 0.44, sin(lp * PI)) if i < 2 else Color(1.0, 0.64, 0.56, sin(lp * PI)))
+			"greet":
+				_draw_pixel_heart(Vector2(0.0, head_y - 2.0 - progress * 7.0), Color(1.0, 0.54, 0.70, fade))
+				_draw_sparkle(Vector2(-9.0, base_y - 4.0), 1.0, Color(1.0, 0.94, 0.60, fade))
+				_draw_sparkle(Vector2(9.0, base_y - 4.0), 1.0, Color(1.0, 0.94, 0.60, fade))
+
+
+var species_id: String = "player_baby"
+var is_moving: bool = false
+var is_sleeping: bool = false
+var is_flying: bool = false
+
+var _body: Sprite2D
+var _acc: Sprite2D
+var _particles: CPUParticles2D
+var _fly_sparkles: CPUParticles2D
+var _fly_shadow: FlyGroundShadow
+var _action_fx: ActionFxOverlay
+var _speech_bubble: SpeechBubbleScript
+var _zzz: SleepZzzOverlay
+var _base_tex: Texture2D
+var _sleep_tex: Texture2D
+var _fly_tex: Texture2D
+
+var _puff_timer: float = 0.0
+var _blink_clock: float = 0.0
+var _hop_clock: float = 0.0
+var _sleep_clock: float = 0.0
+var _fly_clock: float = 0.0
+var _base_scale: float = 1.0
+var _action_name: String = ""
+var _action_timer: float = 0.0
+var _action_duration: float = 0.0
+var _action_dir: float = 1.0
+var _action_flip_stage: int = 0
+
+
+func _ready() -> void:
+	_build_nodes()
+	apply_species(species_id)
+
+
+func _build_nodes() -> void:
+	_base_tex = load(BASE_TEX_PATH)
+	_sleep_tex = load(SLEEP_TEX_PATH)
+	_fly_tex = load(FLY_TEX_PATH)
+
+	_fly_shadow = FlyGroundShadow.new()
+	_fly_shadow.visible = false
+	_fly_shadow.z_index = -1
+	add_child(_fly_shadow)
+
+	_body = Sprite2D.new()
+	_body.texture = _base_tex
+	_body.hframes = 4
+	_body.position = Vector2(0, -11)
+	var mat := ShaderMaterial.new()
+	mat.shader = load(SHADER_PATH)
+	_body.material = mat
+	add_child(_body)
+
+	_acc = Sprite2D.new()
+	_acc.hframes = 4
+	_acc.position = _body.position
+	add_child(_acc)
+
+	_particles = CPUParticles2D.new()
+	_particles.emitting = false
+	_particles.one_shot = true
+	_particles.amount = 10
+	_particles.lifetime = 0.55
+	_particles.explosiveness = 0.9
+	_particles.spread = 180.0
+	_particles.gravity = Vector2(0, 18)
+	_particles.initial_velocity_min = 14.0
+	_particles.initial_velocity_max = 26.0
+	_particles.scale_amount_min = 1.5
+	_particles.scale_amount_max = 2.5
+	_particles.position = Vector2(0, -12)
+	add_child(_particles)
+
+	_fly_sparkles = CPUParticles2D.new()
+	_fly_sparkles.emitting = false
+	_fly_sparkles.amount = 6
+	_fly_sparkles.lifetime = 0.7
+	_fly_sparkles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	_fly_sparkles.emission_rect_extents = Vector2(9.0, 4.0)
+	_fly_sparkles.gravity = Vector2(0.0, 12.0)
+	_fly_sparkles.initial_velocity_min = 3.0
+	_fly_sparkles.initial_velocity_max = 8.0
+	_fly_sparkles.scale_amount_min = 1.0
+	_fly_sparkles.scale_amount_max = 1.6
+	_fly_sparkles.color = Color(1.0, 0.94, 0.68, 0.85)
+	_fly_sparkles.position = Vector2(0.0, -16.0)
+	add_child(_fly_sparkles)
+
+	_speech_bubble = SpeechBubbleScript.new()
+	_speech_bubble.z_index = 25
+	_speech_bubble.visible = false
+	add_child(_speech_bubble)
+
+	_zzz = SleepZzzOverlay.new()
+	_zzz.z_index = 12
+	_zzz.visible = false
+	add_child(_zzz)
+
+	_action_fx = ActionFxOverlay.new()
+	_action_fx.z_index = 14
+	_action_fx.visible = false
+	add_child(_action_fx)
+
+
+func apply_species(new_species_id: String, override_accessory: String = "") -> void:
+	species_id = new_species_id
+	if _body == null:
+		return
+
+	var cfg := DataRegistry.get_popushok(species_id)
+	if cfg.is_empty():
+		return
+
+	_base_scale = float(cfg.get("scale", 1.0))
+	scale = Vector2(_base_scale, _base_scale)
+
+	var pal: Dictionary = cfg.get("palette", {})
+	var mat := _body.material as ShaderMaterial
+	if mat != null:
+		for key in [
+			"outline", "fur_hi", "fur_mid", "fur_sh",
+			"ear_in", "blush", "eye_dk", "eye_mid", "eye_lt",
+			"nose", "mouth", "wing_lt", "wing_md", "wing_ol",
+			"sparkle_1", "sparkle_2"
+		]:
+			if pal.has(key):
+				mat.set_shader_parameter("u_" + key, Color(str(pal[key])))
+
+	var acc_name := override_accessory if not override_accessory.is_empty() else str(cfg.get("accessory", "none"))
+	var acc_path := "res://assets/original/sprites/accessories/%s_32x32.png" % acc_name
+	if ResourceLoader.exists(acc_path):
+		_acc.texture = load(acc_path)
+		_acc.visible = acc_name != "none"
+	else:
+		_acc.visible = false
+
+	_particles.color = Color(str(pal.get("sparkle_2", "#ffffff")))
+
+
+func trigger_puff(phrase: String = "") -> void:
+	_puff_timer = 0.65
+	_particles.restart()
+	_particles.emitting = true
+	if not phrase.is_empty():
+		show_speech(phrase)
+
+
+func play_action(action_name: String, duration: float = 0.95, focus_dir_x: float = 0.0) -> void:
+	if is_sleeping:
+		return
+	_action_name = action_name
+	_action_duration = maxf(0.25, duration)
+	_action_timer = _action_duration
+	_action_flip_stage = 0
+	if absf(focus_dir_x) > 0.05:
+		set_facing(focus_dir_x)
+	_action_dir = -1.0 if (_body != null and _body.flip_h) else 1.0
+	if _action_fx != null:
+		_action_fx.visible = true
+		_action_fx.action_name = _action_name
+		_action_fx.facing_dir = _action_dir
+		_action_fx.progress = 0.0
+		_action_fx.elapsed = 0.0
+		_action_fx.queue_redraw()
+
+
+func clear_action() -> void:
+	_action_timer = 0.0
+	_action_name = ""
+	if _action_fx != null:
+		_action_fx.visible = false
+		_action_fx.action_name = ""
+	if _body != null:
+		_body.position.x = 0.0
+		_body.rotation = 0.0
+	if _acc != null:
+		_acc.position.x = 0.0
+		_acc.rotation = 0.0
+
+
+func _get_speech_theme_kind() -> String:
+	match species_id:
+		"wild_trepuh", "trepuh_state":
+			return "trepuh"
+		"snezhik":
+			return "snow"
+		"player_baby", "royal_popuh":
+			return "royal"
+		_:
+			return "forest"
+
+
+func _update_speech_bubble(delta: float, body_y: float, cur_scale: Vector2) -> void:
+	if _speech_bubble == null or not _speech_bubble.visible:
+		return
+	var anchor_y := body_y - 13.5
+	_speech_bubble.update_bubble(delta, Vector2(0.0, anchor_y), cur_scale)
+
+
+func show_speech(text: String, duration: float = 1.8) -> void:
+	if _speech_bubble == null:
+		return
+	_speech_bubble.show_bubble(text, duration, _get_speech_theme_kind())
+	_update_speech_bubble(0.0, -19.0 if is_flying else -11.0, scale)
+
+
+func set_sleeping(sleeping: bool) -> void:
+	is_sleeping = sleeping
+	_sleep_clock = 0.0
+	if sleeping:
+		clear_action()
+		if is_flying:
+			is_flying = false
+	if _body != null:
+		_body.frame = 0
+		if sleeping and _sleep_tex != null:
+			_body.texture = _sleep_tex
+			_body.hframes = 2
+		else:
+			_body.texture = _fly_tex if is_flying else _base_tex
+			_body.hframes = 4
+	if _fly_shadow != null:
+		_fly_shadow.visible = is_flying and not sleeping
+	if _fly_sparkles != null:
+		_fly_sparkles.emitting = is_flying and not sleeping
+	if _acc != null:
+		_acc.frame = 0
+		if not sleeping:
+			_acc.position = Vector2(0.0, -11.0)
+	if _zzz != null:
+		_zzz.active = sleeping
+		_zzz.visible = sleeping
+		_zzz.t = 0.0
+
+
+func set_flying(flying: bool) -> void:
+	is_flying = flying
+	_fly_clock = 0.0
+	if is_sleeping:
+		return
+	if _body != null:
+		_body.texture = _fly_tex if (flying and _fly_tex != null) else _base_tex
+		_body.hframes = 4
+		_body.frame = 0
+	if _fly_shadow != null:
+		_fly_shadow.visible = flying
+	if _fly_sparkles != null:
+		_fly_sparkles.emitting = flying
+	if _acc != null:
+		_acc.frame = 0
+
+
+func set_facing(dir_x: float) -> void:
+	if absf(dir_x) > 0.05:
+		_body.flip_h = dir_x < 0.0
+		_acc.flip_h = dir_x < 0.0
+
+
+func _process(delta: float) -> void:
+	_blink_clock += delta
+
+	var frame_idx := 0
+	var sx := _base_scale
+	var sy := _base_scale
+	var y_off := -11.0
+
+	if is_sleeping:
+		_sleep_clock += delta * 2.1
+		var breath := sin(_sleep_clock)
+		frame_idx = 1 if breath > 0.15 else 0
+		sx = _base_scale * (1.0 + 0.04 * breath)
+		sy = _base_scale * (1.0 - 0.03 * breath)
+		_body.frame = frame_idx
+		_acc.frame = 0
+		_body.position = Vector2(0.0, y_off)
+		_acc.position = Vector2(0.0, y_off + (4.0 if frame_idx == 1 else 5.0))
+		scale = Vector2(sx, sy)
+		if _zzz != null:
+			_zzz.t += delta
+			_zzz.queue_redraw()
+		_update_speech_bubble(delta, y_off, Vector2(sx, sy))
+		return
+
+	var dx_off := 0.0
+	var dy_off := 0.0
+	var rot := 0.0
+	var sx_mul := 1.0
+	var sy_mul := 1.0
+	var override_frame := -1
+	var action_active := false
+
+	if _action_timer > 0.0 and not _action_name.is_empty():
+		action_active = true
+		_action_timer = maxf(0.0, _action_timer - delta)
+		var t := _action_duration - _action_timer
+		var p := clampf(t / maxf(0.01, _action_duration), 0.0, 1.0)
+		var env := sin(p * PI)
+		match _action_name:
+			"dig":
+				var sw := sin(t * 22.0)
+				dx_off = _action_dir * sw * 1.4
+				dy_off = absf(sw) * 1.4
+				rot = _action_dir * sw * 0.18
+				sx_mul = 1.0 + absf(sw) * 0.08
+				sy_mul = 1.0 - absf(sw) * 0.10
+				override_frame = 2 if sw > 0.0 else 0
+				var stage := int(floorf(p * 3.0))
+				if stage != _action_flip_stage:
+					_action_flip_stage = stage
+					set_facing(_action_dir if stage % 2 == 0 else -_action_dir)
+			"bath":
+				var bob := sin(t * 9.0)
+				dx_off = sin(t * 5.0) * 1.4
+				dy_off = 2.0 + bob * 1.5
+				rot = cos(t * 5.0) * 0.10
+				sx_mul = 1.0 + bob * 0.06
+				sy_mul = 1.0 - bob * 0.06
+				override_frame = 3 if sin(t * 4.5) > 0.2 else 2
+			"shake_dry":
+				var sh := sin(t * 40.0)
+				dx_off = sh * 1.8
+				rot = sh * 0.22 * env
+				sx_mul = 1.0 + 0.12 * env
+				sy_mul = 1.0 - 0.10 * env
+				override_frame = 3
+			"eat":
+				var chomp := absf(sin(t * 18.0))
+				dy_off = chomp * 1.5
+				rot = _action_dir * chomp * 0.08
+				sx_mul = 1.0 + chomp * 0.07
+				sy_mul = 1.0 - chomp * 0.07
+				override_frame = 3 if chomp > 0.45 else 0
+			"tummy_ache":
+				var sw := sin(t * 10.0)
+				dx_off = sw * 1.6 * env
+				dy_off = 2.2 * env
+				rot = sw * 0.16 * env
+				sx_mul = 1.0 + 0.10 * env
+				sy_mul = 1.0 - 0.11 * env
+				override_frame = 1
+			"drink_tea":
+				var sip := sin(p * PI * 2.0)
+				dx_off = _action_dir * maxf(0.0, sip) * 1.5
+				dy_off = -maxf(0.0, -sip) * 1.0
+				rot = _action_dir * sip * 0.12
+				sx_mul = 1.0 - sin(p * PI) * 0.04
+				sy_mul = 1.0 + sin(p * PI) * 0.05
+				override_frame = 1 if sip > 0.25 else 3
+			"sing":
+				var sway := sin(t * 7.5)
+				var pulse := absf(sin(t * 11.0))
+				dy_off = -pulse * 3.5
+				rot = sway * 0.14
+				sx_mul = 1.0 - pulse * 0.07
+				sy_mul = 1.0 + pulse * 0.09
+				override_frame = 3 if pulse > 0.35 else 2
+			"groom":
+				var hop := absf(sin(t * 12.0))
+				dy_off = -hop * 2.8
+				rot = sin(t * 10.0) * 0.13
+				sx_mul = 1.0 - hop * 0.06
+				sy_mul = 1.0 + hop * 0.08
+				override_frame = 3 if hop > 0.5 else 2
+				var gstage := int(floorf(p * 4.0))
+				if gstage != _action_flip_stage:
+					_action_flip_stage = gstage
+					set_facing(_action_dir if gstage % 2 == 0 else -_action_dir)
+			"play":
+				var bounce := absf(sin(p * PI * 3.0))
+				dy_off = -bounce * 5.0
+				rot = sin(p * PI * 3.0) * 0.18
+				sx_mul = 1.0 - bounce * 0.08
+				sy_mul = 1.0 + bounce * 0.10
+				override_frame = 2 if bounce > 0.4 else 3
+			"study":
+				var nod := sin(p * PI * 2.5)
+				rot = _action_dir * 0.12 * (1.0 - p * 0.4) + nod * 0.05
+				if p > 0.58:
+					dy_off = -sin((p - 0.58) / 0.42 * PI) * 3.5
+					override_frame = 3
+				else:
+					override_frame = 1 if nod > 0.2 else 0
+			"sniff":
+				var sniff := absf(sin(t * 14.0))
+				dx_off = _action_dir * 1.8 * env
+				dy_off = -sniff * 1.4
+				rot = _action_dir * (0.10 + sniff * 0.08) * env
+				sx_mul = 1.0 - sniff * 0.05
+				sy_mul = 1.0 + sniff * 0.06
+				override_frame = 1 if sniff > 0.55 else 3
+			"warm":
+				var cozy := sin(t * 6.0)
+				dy_off = 1.2 * env + absf(cozy) * 0.8
+				rot = cozy * 0.07
+				sx_mul = 1.0 + 0.07 * env
+				sy_mul = 1.0 - 0.05 * env
+				override_frame = 1 if cozy > 0.0 else 3
+			"brew":
+				var stir := cos(t * 9.5)
+				dx_off = stir * 1.8 * env
+				dy_off = sin(t * 9.5) * 1.2 - absf(sin(t * 4.75)) * 1.5
+				rot = stir * 0.11
+				override_frame = 2 if sin(t * 9.5) > 0.0 else 3
+			"slippers":
+				var tap := sin(t * 24.0)
+				dx_off = signf(tap) * 1.2
+				dy_off = -absf(tap) * 2.4
+				rot = tap * 0.12
+				override_frame = 2 if absf(tap) > 0.5 else 0
+			"lamp":
+				var jump := sin(p * PI)
+				dy_off = -jump * 4.0
+				sx_mul = 1.0 - jump * 0.06
+				sy_mul = 1.0 + jump * 0.08
+				override_frame = 3
+			"treasure":
+				var hop := absf(sin(p * PI * 2.0))
+				dy_off = -hop * 4.2
+				rot = sin(p * PI * 2.0) * 0.12
+				sx_mul = 1.0 - hop * 0.07
+				sy_mul = 1.0 + hop * 0.09
+				override_frame = 3
+			"pray":
+				var sway := sin(t * 3.8)
+				dy_off = -1.6 * env
+				rot = sway * 0.06
+				sx_mul = 1.0 - 0.03 * env
+				sy_mul = 1.0 + 0.04 * env
+				override_frame = 1
+			"peek":
+				dx_off = _action_dir * 2.2 * env
+				rot = _action_dir * 0.14 * env
+				sx_mul = 1.0 - 0.04 * env
+				sy_mul = 1.0 + 0.05 * env
+				override_frame = 0 if p < 0.5 else 1
+			"pick":
+				var reach := sin(p * PI)
+				dx_off = _action_dir * 2.4 * reach
+				dy_off = -sin(p * PI * 2.0) * 2.5
+				rot = _action_dir * 0.16 * reach
+				override_frame = 2 if p < 0.55 else 3
+			"greet":
+				var hop := absf(sin(p * PI * 2.0))
+				dy_off = -hop * 3.6
+				rot = sin(p * PI * 2.0) * 0.12
+				sx_mul = 1.0 - hop * 0.06
+				sy_mul = 1.0 + hop * 0.08
+				override_frame = 3
+
+		if _action_fx != null:
+			_action_fx.visible = true
+			_action_fx.action_name = _action_name
+			_action_fx.base_y = (-19.0 if is_flying else -11.0) + dy_off
+			_action_fx.progress = p
+			_action_fx.elapsed = t
+			_action_fx.facing_dir = -1.0 if _body.flip_h else 1.0
+			_action_fx.queue_redraw()
+		if _action_timer <= 0.0:
+			_action_name = ""
+	else:
+		if _action_fx != null and _action_fx.visible:
+			_action_fx.visible = false
+			_action_fx.action_name = ""
+
+	if is_flying:
+		var spd := 9.2 if is_moving else 6.8
+		_fly_clock += delta * spd
+		var f_seq: Array[int] = [0, 1, 2, 3]
+		frame_idx = f_seq[int(floorf(_fly_clock)) % 4]
+		var hover := sin(_fly_clock * 0.45)
+		y_off = -19.0 - roundf(hover * 2.4)
+		var puff_wobble := 0.0
+		if _puff_timer > 0.0:
+			_puff_timer -= delta
+			var p := _puff_timer / 0.65
+			puff_wobble = sin(p * PI * 3.0) * p * 0.12
+		var beat := sin(_fly_clock * 1.57)
+		sx = _base_scale * (1.0 + beat * 0.03 + puff_wobble) * sx_mul
+		sy = _base_scale * (1.0 - beat * 0.03 - puff_wobble * 0.7) * sy_mul
+		_body.frame = frame_idx
+		_acc.frame = 0
+		_body.position = Vector2(dx_off, y_off + dy_off)
+		_acc.position = Vector2(dx_off, y_off + dy_off)
+		_body.rotation = rot
+		_acc.rotation = rot
+		if _fly_sparkles != null:
+			_fly_sparkles.position.y = y_off + dy_off + 2.0
+		if _fly_shadow != null:
+			var sc_s := 1.0 - hover * 0.12
+			_fly_shadow.scale = Vector2(sc_s, sc_s)
+		scale = Vector2(sx, sy)
+		_update_speech_bubble(delta, y_off + dy_off, Vector2(sx, sy))
+		return
+
+	if action_active and override_frame >= 0:
+		frame_idx = override_frame
+		y_off = -11.0 + dy_off
+		sx = _base_scale * sx_mul
+		sy = _base_scale * sy_mul
+	elif _puff_timer > 0.0:
+		_puff_timer -= delta
+		frame_idx = 3
+		var p := _puff_timer / 0.65
+		var bounce := sin(p * PI * 3.0) * p * 0.14
+		sx = _base_scale * (1.0 + bounce) * sx_mul
+		sy = _base_scale * (1.0 - bounce * 0.8) * sy_mul
+		y_off = -11.0 + dy_off
+	elif is_moving:
+		_hop_clock += delta * 10.0
+		var s := absf(sin(_hop_clock))
+		frame_idx = 2 if s > 0.45 else 0
+		y_off = -11.0 - roundf(s * 3.0) + dy_off
+		sx = _base_scale * (1.0 - s * 0.05) * sx_mul
+		sy = _base_scale * (1.0 + s * 0.06) * sy_mul
+	else:
+		_hop_clock = 0.0
+		var c := fmod(_blink_clock, 3.8)
+		if c > 3.15 and c < 3.45:
+			frame_idx = 1
+		y_off = -11.0 + dy_off
+		sx = _base_scale * sx_mul
+		sy = _base_scale * sy_mul
+
+	_body.frame = frame_idx
+	_acc.frame = frame_idx
+	_body.position = Vector2(dx_off, y_off)
+	_acc.position = Vector2(dx_off, y_off)
+	_body.rotation = rot
+	_acc.rotation = rot
+	scale = Vector2(sx, sy)
+	_update_speech_bubble(delta, y_off, Vector2(sx, sy))

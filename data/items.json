@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "items": {
+    "cloudberry": {
+      "name_key": "ITEM_CLOUDBERRY",
+      "icon": "res://assets/original/icons/berry_cloudberry.png",
+      "is_fruit": true,
+      "is_pea": false,
+      "fluff_delta": 14,
+      "crown_bonus": 0
+    },
+    "strawberry": {
+      "name_key": "ITEM_STRAWBERRY",
+      "icon": "res://assets/original/icons/berry_strawberry.png",
+      "is_fruit": true,
+      "is_pea": false,
+      "fluff_delta": 16,
+      "crown_bonus": 0
+    },
+    "blueberry": {
+      "name_key": "ITEM_BLUEBERRY",
+      "icon": "res://assets/original/icons/berry_blueberry.png",
+      "is_fruit": true,
+      "is_pea": false,
+      "fluff_delta": 15,
+      "crown_bonus": 0
+    },
+    "raspberry": {
+      "name_key": "ITEM_RASPBERRY",
+      "icon": "res://assets/original/icons/berry_raspberry.png",
+      "is_fruit": true,
+      "is_pea": false,
+      "fluff_delta": 15,
+      "crown_bonus": 0
+    },
+    "cranberry": {
+      "name_key": "ITEM_CRANBERRY",
+      "icon": "res://assets/original/icons/berry_cranberry.png",
+      "is_fruit": true,
+      "is_pea": false,
+      "fluff_delta": 13,
+      "crown_bonus": 0
+    },
+    "currant": {
+      "name_key": "ITEM_CURRANT",
+      "icon": "res://assets/original/icons/berry_currant.png",
+      "is_fruit": true,
+      "is_pea": false,
+      "fluff_delta": 14,
+      "crown_bonus": 0
+    },
+    "lingonberry": {
+      "name_key": "ITEM_LINGONBERRY",
+      "icon": "res://assets/original/icons/berry_lingonberry.png",
+      "is_fruit": true,
+      "is_pea": false,
+      "fluff_delta": 14,
+      "crown_bonus": 0
+    },
+    "gooseberry": {
+      "name_key": "ITEM_GOOSEBERRY",
+      "icon": "res://assets/original/icons/berry_gooseberry.png",
+      "is_fruit": true,
+      "is_pea": false,
+      "fluff_delta": 15,
+      "crown_bonus": 0
+    },
+    "pea": {
+      "name_key": "ITEM_PEA",
+      "icon": "res://assets/original/icons/pea.png",
+      "is_fruit": false,
+      "is_pea": true,
+      "fluff_delta": -10,
+      "crown_bonus": 0
+    }
+  }
+}

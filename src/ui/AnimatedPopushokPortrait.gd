@@ -1,0 +1,122 @@
+class_name AnimatedPopushokPortrait
+extends Control
+
+## Pixel-crisp animated Popushok UI portrait: exact integer scaling (zero blur/rotation warp),
+## gentle pixel-snapped breathing bob, natural blinking, talking hops, and pet reactions.
+
+var is_talking: bool = false
+var pixel_scale: int = 2
+var allow_pet_click: bool = false:
+	set(val):
+		allow_pet_click = val
+		mouse_filter = Control.MOUSE_FILTER_STOP if val else Control.MOUSE_FILTER_IGNORE
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if val else Control.CURSOR_ARROW
+
+var _tex: TextureRect
+var _tex_idle: Texture2D
+var _tex_blink: Texture2D
+var _tex_talk: Texture2D
+
+var _species_id: String = "player_baby"
+var _frame_size: Vector2 = Vector2.ZERO
+var _clock: float = 0.0
+var _talk_clock: float = 0.0
+var _blink_cooldown: float = 2.6
+var _blink_timer: float = 0.0
+var _react_timer: float = 0.0
+var _react_duration: float = 0.65
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tex = TextureRect.new()
+	_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_tex)
+	_clock = randf() * 4.0
+	_blink_cooldown = randf_range(1.6, 3.8)
+
+
+func set_species(species_id: String, override_acc: String = "") -> void:
+	_species_id = species_id
+	var idle_path := PopuhovoTheme.get_portrait_path(species_id, override_acc)
+	var base := idle_path.trim_suffix(".png")
+	var blink_path := "%s_blink.png" % base
+	var talk_path := "%s_talk.png" % base
+
+	_tex_idle = load(idle_path) if ResourceLoader.exists(idle_path) else null
+	_tex_blink = load(blink_path) if ResourceLoader.exists(blink_path) else _tex_idle
+	_tex_talk = load(talk_path) if ResourceLoader.exists(talk_path) else _tex_idle
+
+	var max_w := 0
+	var max_h := 0
+	for t: Texture2D in [_tex_idle, _tex_blink, _tex_talk]:
+		if t != null:
+			max_w = maxi(max_w, t.get_width())
+			max_h = maxi(max_h, t.get_height())
+	if max_w > 0 and max_h > 0:
+		_frame_size = Vector2(max_w * pixel_scale, max_h * pixel_scale)
+		custom_minimum_size = _frame_size
+		size = _frame_size
+		_tex.size = _frame_size
+		_tex.texture = _tex_idle
+
+
+func trigger_react(duration: float = 0.65) -> void:
+	_react_duration = maxf(0.2, duration)
+	_react_timer = _react_duration
+
+
+func _gui_input(event: InputEvent) -> void:
+	if not allow_pet_click:
+		return
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			trigger_react(0.70)
+			AudioSystem.play_chirp("trepuh_state" if FluffSystem.is_trepuh_state() else _species_id)
+			accept_event()
+
+
+func _process(delta: float) -> void:
+	if not is_visible_in_tree() or _tex == null:
+		return
+
+	_clock += delta
+
+	# Natural random blink
+	if _blink_timer > 0.0:
+		_blink_timer -= delta
+	else:
+		_blink_cooldown -= delta
+		if _blink_cooldown <= 0.0:
+			_blink_timer = 0.16
+			_blink_cooldown = randf_range(2.4, 4.8)
+
+	var off_y := 0.0
+	var active_tex := _tex_idle
+
+	if _react_timer > 0.0:
+		_react_timer = maxf(0.0, _react_timer - delta)
+		var p := 1.0 - (_react_timer / _react_duration)
+		off_y = -roundf(sin(p * PI) * 8.0)
+		active_tex = _tex_blink if _tex_blink != null else _tex_idle
+	elif is_talking:
+		_talk_clock += delta
+		off_y = 0.0
+		var talk_frame_on := fmod(_talk_clock * 4.5, 1.0) < 0.52
+		active_tex = _tex_talk if (talk_frame_on and _tex_talk != null) else _tex_idle
+	else:
+		_talk_clock = 0.0
+		off_y = 0.0
+		if _blink_timer > 0.0 and _tex_blink != null:
+			active_tex = _tex_blink
+
+	_tex.texture = active_tex if active_tex != null else _tex_idle
+	if _frame_size != Vector2.ZERO:
+		_tex.size = _frame_size
+	_tex.position = Vector2(0.0, off_y)
+	_tex.scale = Vector2.ONE
+	_tex.rotation = 0.0

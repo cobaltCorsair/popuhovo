@@ -1,0 +1,1594 @@
+class_name PopuhovoVillageScene
+extends Node2D
+
+## Playable Popuhovo Village combining all 5 canonical multi-story nests,
+## macro-scaled (216..260 px) ancient trees across 5 species, cozy village props,
+## organic sandy-mossy lanes, and wild berry foraging edges with 6-nearest night lighting.
+
+const MAX_LIGHTS := 32
+const TEX_MEADOW := "res://assets/placeholder/glade_nest/glade_meadow_tiles.png"
+const TEX_PATHS_OVERLAY := "res://assets/placeholder/glade_nest/popuhovo_paths_overlay.png"
+const TEX_STONES := "res://assets/placeholder/glade_nest/stepping_stones.png"
+const TEX_BOULDER := "res://assets/placeholder/glade_nest/mossy_boulder.png"
+const TEX_SMALL_ROCK := "res://assets/placeholder/glade_nest/mossy_rock_small.png"
+const TEX_FERN := "res://assets/placeholder/glade_nest/fern.png"
+const TEX_WILDFLOWERS := "res://assets/placeholder/glade_nest/wildflowers.png"
+const TEX_SHRUB := "res://assets/placeholder/glade_nest/forest_shrub.png"
+
+const NEST_DIR := "res://assets/placeholder/glade_nest/"
+const DECO_BUSH_DIR := "res://assets/placeholder/glade_nest/bushes/"
+const VILLAGE_DIR := "res://assets/placeholder/glade_nest/village/"
+
+const TREE_PATHS := {
+	"oak": "res://assets/placeholder/glade_nest/giant_tree.png",
+	"willow": "res://assets/placeholder/glade_nest/tree_willow_mossy.png",
+	"birch": "res://assets/placeholder/glade_nest/tree_birch_tall.png",
+	"pine": "res://assets/placeholder/glade_nest/tree_pine_ancient.png",
+	"blossom": "res://assets/placeholder/glade_nest/tree_blossom_elder.png",
+	"maple": "res://assets/placeholder/glade_nest/tree_maple_amber.png",
+	"leaning": "res://assets/placeholder/glade_nest/tree_gnarled_leaning.png",
+	"rowan": "res://assets/placeholder/glade_nest/tree_rowan_berries.png",
+	"scots_pine": "res://assets/placeholder/glade_nest/tree_scots_pine.png",
+}
+
+const NEST_PATHS := {
+	"royal": "nest_royal_snezhik.png",
+	"kindergarten": "nest_gnezdyuh_kindergarten.png",
+	"kindergarten_twin": "nest_kindergarten_twin.png",
+	"herbalist": "nest_herbalist_healer.png",
+	"mushroom_healer": "nest_mushroom_healer.png",
+	"post": "nest_post_office.png",
+	"pumpkin": "nest_pumpkin_autumn.png",
+	"stump_bakery": "nest_stump_bakery.png",
+	"burrow_low": "nest_burrow_low.png",
+}
+
+const DECO_BUSH_TYPES := {
+	"lilac": true,
+	"herbs_mint": true,
+	"rosehip": true,
+	"hazelnut": true,
+	"bramble": true,
+	"bog_mushrooms": true,
+	"giant_fern": true,
+	"bog_cotton_reeds": true,
+	"white_blossom_shrub": true,
+	"burdock_leaves": true,
+	"sea_buckthorn": true,
+	"clover_bluebells": true,
+}
+
+var player: PlayerPopushok
+var _cam: Camera2D
+var _zoom_level: float = 2.5
+
+var _map_w: int = 52
+var _map_h: int = 36
+var _ysort: Node2D
+var _light_mat: ShaderMaterial
+var _cloud_layer: Node2D
+var _fireflies: CPUParticles2D
+var _falling_leaves: CPUParticles2D
+var _wildlife: AmbientWildlife
+var _zones: Array = []
+var _current_zone_id: String = "zone_village"
+var _wipe_timer: float = 0.0
+var _clock: float = 0.0
+var _ui_locked: bool = false
+var _sandbox_dug: bool = false
+var _greenhouse_picks: int = 0
+var _school_graduated: bool = false
+var _tree_entries: Array[Dictionary] = []
+var _npc_nodes: Array[Node2D] = []
+var _snezhinka_npc: NpcPopushok
+var _tummy_rumble_triggered: bool = false
+var _squeak_triggered: bool = false
+var _pending_squeak_dialogue: bool = false
+var _canopy_xray_all: bool = false
+var _cam_pan_offset: Vector2 = Vector2.ZERO
+var _is_dragging_map: bool = false
+
+## Static night light entries: Vector4(world_x, world_y, radius, base_intensity) + color + flicker flag
+var _static_lights_pr: Array[Vector4] = []
+var _static_lights_col: Array[Vector4] = []
+var _static_lights_flicker: Array[bool] = []
+
+
+class NestDoorInteractable extends Node2D:
+	var nest_id: String = "royal"
+	var variant: String = "royal"
+	var prompt_key: String = ""
+	var return_pos: Vector2 = Vector2.ZERO
+
+	func _ready() -> void:
+		var area := Area2D.new()
+		area.collision_layer = 4
+		area.collision_mask = 0
+		var col := CollisionShape2D.new()
+		var shape := CircleShape2D.new()
+		shape.radius = 18.0
+		col.shape = shape
+		area.add_child(col)
+		add_child(area)
+
+	func get_prompt() -> String:
+		if nest_id == "kindergarten" and FluffSystem.story_stage == 3:
+			return DataRegistry.loc("PROMPT_ENTER_NURSERY_ESCORT")
+		if not prompt_key.is_empty():
+			return DataRegistry.loc(prompt_key)
+		return DataRegistry.loc("PROMPT_ENTER_NEST")
+
+	func interact(player: Node) -> void:
+		if player != null and player.has_method("play_interaction_emote"):
+			player.play_interaction_emote("greet", 0.35, global_position)
+		EventBus.nest_enter_requested.emit(nest_id, variant, return_pos)
+
+
+class NestTransitionController extends Node:
+	var village: PopuhovoVillageScene
+	var _interior: NestInteriorScene
+	var _fade_rect: ColorRect
+	var _busy: bool = false
+	var _return_pos: Vector2 = Vector2.ZERO
+	var _first_exit_hint_pending: bool = false
+
+	func _ready() -> void:
+		var layer := CanvasLayer.new()
+		layer.name = "NestTransitionLayer"
+		layer.layer = 20
+		add_child(layer)
+
+		_fade_rect = ColorRect.new()
+		_fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_fade_rect.color = Color(0.06, 0.04, 0.03, 0.0)
+		_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		layer.add_child(_fade_rect)
+
+		EventBus.nest_enter_requested.connect(_on_enter_requested)
+		EventBus.nest_exit_requested.connect(_on_exit_requested)
+		EventBus.new_game_started.connect(_on_new_game_started)
+		EventBus.game_loaded.connect(_exit_immediate)
+		EventBus.return_to_title_requested.connect(_exit_immediate)
+
+	func _on_new_game_started() -> void:
+		if _interior != null:
+			_exit_immediate()
+		if village == null:
+			return
+		var spawn_out := Vector2(582.0, 506.0)
+		if village.player != null:
+			village.player.position = spawn_out
+			village.player.set_flying(false, false)
+		_return_pos = spawn_out
+		_first_exit_hint_pending = true
+		_busy = true
+		_fade_rect.color.a = 0.85
+
+		village.set_village_active(false)
+		_interior = NestInteriorScene.new()
+		_interior.name = "NestInteriorScene"
+		_interior.nest_id = "kindergarten"
+		_interior.nest_variant = "kindergarten_twin"
+		_interior.initial_spawn_pos = Vector2(174.0, 140.0)
+		_interior.initial_facing_x = -1.0
+		village.get_parent().add_child(_interior)
+		if village.get_parent() != null:
+			village.get_parent().move_child(_interior, 1)
+
+		var tw_in := create_tween()
+		tw_in.tween_property(_fade_rect, "color:a", 0.0, 0.30)
+		await tw_in.finished
+		_busy = false
+		FluffSystem.intro_seen = true
+		if is_instance_valid(_interior):
+			if _interior.player != null and _interior.player.has_method("play_interaction_emote"):
+				_interior.player.play_interaction_emote("play", 1.1)
+			var g_npc := _interior.get_node_or_null("Npc_gnezdyuh")
+			if g_npc == null and _interior._ysort != null:
+				g_npc = _interior._ysort.get_node_or_null("Npc_gnezdyuh")
+			if g_npc != null and "visual" in g_npc and g_npc.visual != null:
+				g_npc.visual.play_action("greet", 1.0, 1.0)
+		EventBus.dialogue_requested.emit("intro_wings_ready", null)
+
+	func _on_enter_requested(nest_id: String, variant: String, return_pos: Vector2) -> void:
+		if _busy or _interior != null or village == null:
+			return
+		_busy = true
+		_return_pos = return_pos
+		EventBus.interact_prompt_changed.emit("")
+		AudioSystem.play_ui_click()
+
+		var tw := create_tween()
+		tw.tween_property(_fade_rect, "color:a", 1.0, 0.22)
+		await tw.finished
+
+		village.set_village_active(false)
+		_interior = NestInteriorScene.new()
+		_interior.name = "NestInteriorScene"
+		_interior.nest_id = nest_id
+		_interior.nest_variant = variant
+		village.get_parent().add_child(_interior)
+		if village.get_parent() != null:
+			village.get_parent().move_child(_interior, 1)
+
+		var tw_in := create_tween()
+		tw_in.tween_property(_fade_rect, "color:a", 0.0, 0.22)
+		await tw_in.finished
+		_busy = false
+
+	func _on_exit_requested() -> void:
+		if _busy or _interior == null or village == null:
+			return
+		_busy = true
+		EventBus.interact_prompt_changed.emit("")
+		AudioSystem.play_ui_click()
+
+		var tw := create_tween()
+		tw.tween_property(_fade_rect, "color:a", 1.0, 0.22)
+		await tw.finished
+
+		_exit_immediate()
+
+		var tw_in := create_tween()
+		tw_in.tween_property(_fade_rect, "color:a", 0.0, 0.22)
+		await tw_in.finished
+		_busy = false
+		if _first_exit_hint_pending:
+			_first_exit_hint_pending = false
+			if village.player != null and village.player.has_method("play_interaction_emote"):
+				village.player.play_interaction_emote("greet", 0.9)
+			EventBus.toast_message.emit(DataRegistry.loc("TOAST_FIRST_FLIGHT_READY"))
+			FluffSystem.set_story_stage(1)
+			village.schedule_tummy_rumble()
+
+	func _exit_immediate() -> void:
+		if _interior != null:
+			_interior.queue_free()
+			_interior = null
+		if village != null:
+			village.set_village_active(true, _return_pos if _return_pos != Vector2.ZERO else Vector2.ZERO)
+		_fade_rect.color.a = 0.0
+
+
+class DialogueInteractable extends Node2D:
+	var prompt_key: String = "PROMPT_NEST_DOOR"
+	var dialogue_id: String = "nest_royal_door"
+	var action_id: String = ""
+	var owner_village: PopuhovoVillageScene
+	var interact_radius: float = 18.0
+
+	func _ready() -> void:
+		var area := Area2D.new()
+		area.collision_layer = 4
+		area.collision_mask = 0
+		var col := CollisionShape2D.new()
+		var shape := CircleShape2D.new()
+		shape.radius = interact_radius
+		col.shape = shape
+		area.add_child(col)
+		add_child(area)
+
+	func _get_following_trepuh() -> NpcPopushok:
+		var node := get_tree().get_first_node_in_group("following_trepuh")
+		if node is NpcPopushok and is_instance_valid(node) and not (node as NpcPopushok).is_washed:
+			return node as NpcPopushok
+		return null
+
+	func get_prompt() -> String:
+		if action_id == "hot_spring_bath" and _get_following_trepuh() != null:
+			return DataRegistry.loc("PROMPT_WASH_TREPUH_SPRING")
+		return DataRegistry.loc(prompt_key)
+
+	func interact(player: Node) -> void:
+		var focus_pos: Vector2 = (get_parent() as Node2D).global_position if get_parent() is Node2D else global_position
+		if action_id == "hot_spring_bath":
+			var trepuh := _get_following_trepuh()
+			if trepuh != null:
+				if trepuh.global_position.distance_to(focus_pos) > 135.0:
+					EventBus.toast_message.emit(DataRegistry.loc("TOAST_WAIT_TREPUH_BATH"))
+					if trepuh.visual != null:
+						trepuh.visual.show_speech(DataRegistry.loc("CHIRP_TREPUH_RUN_FAST"), 2.0)
+					return
+				trepuh.wash_at_bath(focus_pos + Vector2(0.0, -28.0), player)
+				return
+		if player != null and player.has_method("play_interaction_emote"):
+			var anim := "peek"
+			match dialogue_id:
+				"altar_puhaltar", "barrier_edge":
+					anim = "pray"
+				"magic_pond_shore", "bramble_hollow", "landmark_sandbox":
+					anim = "peek"
+				"barter_stump_interact", "landmark_hot_spring", "landmark_greenhouse":
+					anim = "sniff"
+				"village_signpost", "landmark_school":
+					anim = "study"
+				"stage_teatralnaya":
+					anim = "sing"
+			player.play_interaction_emote(anim, 0.85, focus_pos)
+		EventBus.dialogue_requested.emit(dialogue_id, self)
+
+	func perform_action(act: String) -> void:
+		if owner_village != null:
+			var landmark_pos: Vector2 = (get_parent() as Node2D).global_position if get_parent() is Node2D else global_position
+			owner_village.perform_landmark_action(act, landmark_pos)
+
+
+class CampfireInteractable extends Node2D:
+	var owner_village: PopuhovoVillageScene
+
+	func _ready() -> void:
+		var area := Area2D.new()
+		area.collision_layer = 4
+		area.collision_mask = 0
+		var col := CollisionShape2D.new()
+		var shape := CircleShape2D.new()
+		shape.radius = 20.0
+		col.shape = shape
+		area.add_child(col)
+		add_child(area)
+
+	func get_prompt() -> String:
+		return DataRegistry.loc("PROMPT_CAMPFIRE")
+
+	func interact(player: Node) -> void:
+		if player != null and player.has_method("play_interaction_emote"):
+			player.play_interaction_emote("warm", 1.25, global_position)
+		FluffSystem.change_fluffiness(10)
+		AudioSystem.play_chirp("player_baby")
+		if owner_village != null:
+			owner_village._spawn_landmark_burst(global_position + Vector2(0.0, -16.0), Color(1.0, 0.78, 0.34, 0.96))
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_CAMPFIRE_WARM"))
+
+
+class GroundShadowOval extends Node2D:
+	var rx: float = 36.0
+	var ry: float = 11.0
+	var alpha: float = 0.22
+
+	func _draw() -> void:
+		var col := Color(0.11, 0.24, 0.09, alpha)
+		for dy in range(-int(ry), int(ry) + 1):
+			var half_w := floorf(rx * sqrt(maxf(0.0, 1.0 - pow(float(dy) / maxf(1.0, ry), 2.0))))
+			if half_w >= 1.0:
+				draw_rect(Rect2(-half_w, float(dy), half_w * 2.0, 1.0), col)
+
+
+class VillageDepthLayer extends Node2D:
+	var tree_entries: Array[Vector3] = []
+
+	func _draw_soft_ellipse(center: Vector2, rx: float, ry: float, col: Color) -> void:
+		for dy in range(-int(ry), int(ry) + 1, 2):
+			var half_w := floorf(rx * sqrt(maxf(0.0, 1.0 - pow(float(dy) / maxf(1.0, ry), 2.0))))
+			if half_w >= 2.0:
+				draw_rect(Rect2(center.x - half_w, center.y + float(dy), half_w * 2.0, 2.0), col)
+
+	func _draw() -> void:
+		var shade_outer := Color(0.11, 0.28, 0.12, 0.12)
+		var shade_inner := Color(0.11, 0.28, 0.12, 0.10)
+		for entry: Vector3 in tree_entries:
+			var tp := Vector2(entry.x, entry.y)
+			var sc := entry.z
+			_draw_soft_ellipse(tp + Vector2(0.0, 4.0 * sc), 86.0 * sc, 30.0 * sc, shade_outer)
+			_draw_soft_ellipse(tp + Vector2(0.0, 2.0 * sc), 58.0 * sc, 20.0 * sc, shade_inner)
+
+
+class CloudShadowLayer extends Node2D:
+	var drift_x: float = 0.0
+	var alpha_scale: float = 1.0
+	var map_w: float = 832.0
+
+	func _draw() -> void:
+		if alpha_scale <= 0.02:
+			return
+		var col := Color(0.14, 0.22, 0.30, 0.05 * alpha_scale)
+		var clouds: Array[Vector3] = [
+			Vector3(fmod(drift_x, map_w + 140.0) - 70.0, 120.0, 34.0),
+			Vector3(fmod(drift_x * 0.78 + 260.0, map_w + 140.0) - 70.0, 280.0, 40.0),
+			Vector3(fmod(drift_x * 1.12 + 520.0, map_w + 140.0) - 70.0, 430.0, 30.0),
+		]
+		for c: Vector3 in clouds:
+			var cx: float = c.x
+			var cy: float = c.y
+			var rx: float = c.z
+			var ry: float = c.z * 0.44
+			for dy in range(-int(ry), int(ry) + 1, 2):
+				var half_w := rx * sqrt(maxf(0.0, 1.0 - pow(float(dy) / ry, 2.0)))
+				if half_w >= 2.0:
+					draw_rect(Rect2(cx - half_w, cy + dy, half_w * 2.0, 2.0), col)
+
+
+func _ready() -> void:
+	var map_data := DataRegistry.load_map("popuhovo_village")
+	if map_data.is_empty():
+		push_error("Failed to load popuhovo_village map")
+		return
+
+	_map_w = int(map_data.get("width", 52))
+	_map_h = int(map_data.get("height", 36))
+	_zones = map_data.get("zones", [])
+
+	_build_meadow_ground()
+	_spawn_paths_and_depth(map_data)
+	_spawn_stepping_stones(map_data)
+	_spawn_ponds(map_data)
+	_spawn_bounds()
+
+	_ysort = Node2D.new()
+	_ysort.y_sort_enabled = true
+	add_child(_ysort)
+
+	_spawn_nests(map_data)
+	_spawn_giant_trees(map_data)
+	_spawn_village_props(map_data)
+	_spawn_landmarks(map_data)
+	_spawn_nature_props(map_data)
+	_spawn_bushes(map_data)
+	_spawn_npcs(map_data)
+	_spawn_player(map_data)
+	_setup_ambiance(map_data)
+
+	var overlay := get_tree().root.get_node_or_null("Main/LightingLayer/LightingOverlay") as ColorRect
+	if overlay != null:
+		_light_mat = overlay.material as ShaderMaterial
+
+	EventBus.time_updated.connect(_on_time_updated)
+	EventBus.trepuh_washed.connect(_on_trepuh_washed)
+	EventBus.story_stage_changed.connect(_on_story_stage_changed)
+	EventBus.new_game_started.connect(_on_new_game_reset_story)
+	EventBus.game_loaded.connect(_sync_snezhinka_from_save)
+	EventBus.ui_modal_changed.connect(func(b: bool) -> void:
+		_ui_locked = b
+		if b:
+			_is_dragging_map = false
+	)
+	EventBus.zoom_delta_requested.connect(func(d: float) -> void: _apply_zoom(_zoom_level + d))
+	_on_time_updated(TimeSystem.hour_48, TimeSystem.get_phase(), TimeSystem.is_night())
+	call_deferred("_install_transition_controller")
+
+
+func _install_transition_controller() -> void:
+	var p := get_parent()
+	if p == null or p.get_node_or_null("NestTransitionController") != null:
+		return
+	var ctrl := NestTransitionController.new()
+	ctrl.name = "NestTransitionController"
+	ctrl.village = self
+	p.add_child(ctrl)
+
+
+func set_village_active(active: bool, return_pos: Vector2 = Vector2.ZERO) -> void:
+	visible = active
+	process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
+	_is_dragging_map = false
+	_cam_pan_offset = Vector2.ZERO
+	if _cam != null:
+		_cam.enabled = active
+		_cam.position = Vector2.ZERO
+	if active:
+		if player != null and return_pos != Vector2.ZERO:
+			player.position = return_pos
+		if player != null:
+			EventBus.flight_mode_changed.emit(player.is_flying)
+		_sync_snezhinka_from_save()
+		if player != null and (FluffSystem.story_stage == 3 or FluffSystem.trepuh_leading_to_bath) and _snezhinka_npc != null and is_instance_valid(_snezhinka_npc) and _snezhinka_npc.is_following_player:
+			_snezhinka_npc.position = player.position + Vector2(-20.0, 4.0)
+		_apply_zoom(_zoom_level)
+		_update_lighting_shader()
+		if _pending_squeak_dialogue:
+			_pending_squeak_dialogue = false
+			call_deferred("_trigger_squeak_dialogue_now")
+
+
+func _on_new_game_reset_story() -> void:
+	_tummy_rumble_triggered = false
+	_squeak_triggered = false
+	_pending_squeak_dialogue = false
+	if _snezhinka_npc != null and is_instance_valid(_snezhinka_npc):
+		_snezhinka_npc.reset_to_wild_trepuh()
+
+
+func _sync_snezhinka_from_save() -> void:
+	_tummy_rumble_triggered = FluffSystem.story_stage >= 1
+	_squeak_triggered = FluffSystem.story_stage >= 2
+	_pending_squeak_dialogue = false
+	if _snezhinka_npc != null and is_instance_valid(_snezhinka_npc):
+		if FluffSystem.is_snezhinka_with_gnezdyuh():
+			_snezhinka_npc.set_hidden_away(true)
+		elif FluffSystem.is_snezhinka_rescued():
+			_snezhinka_npc.set_hidden_away(false)
+			_snezhinka_npc.apply_clean_state_silent()
+			_snezhinka_npc.start_following_player()
+		elif FluffSystem.trepuh_leading_to_bath:
+			_snezhinka_npc.restore_leading_to_bath_silent()
+		else:
+			_snezhinka_npc.reset_to_wild_trepuh()
+
+
+func schedule_tummy_rumble() -> void:
+	if _tummy_rumble_triggered:
+		return
+	_tummy_rumble_triggered = true
+	await get_tree().create_timer(2.0).timeout
+	if not is_instance_valid(self) or not visible or _ui_locked or player == null or player.dialogue_open:
+		if is_instance_valid(self) and not visible:
+			_tummy_rumble_triggered = false
+		return
+	if player.visual != null:
+		player.visual.play_action("tummy_ache", 1.15)
+		player.visual.show_speech(DataRegistry.loc("CHIRP_TUMMY"), 2.0)
+	AudioSystem.play_chirp("player_baby")
+	EventBus.dialogue_requested.emit("story_tummy_rumble", null)
+
+
+func _on_story_stage_changed(stage: int, _berries: int) -> void:
+	if stage == 2 and not _squeak_triggered:
+		_squeak_triggered = true
+		if visible:
+			await get_tree().create_timer(0.55).timeout
+			if is_instance_valid(self) and visible:
+				_trigger_squeak_dialogue_now()
+		else:
+			_pending_squeak_dialogue = true
+
+
+func _trigger_squeak_dialogue_now() -> void:
+	if player != null and player.has_method("play_interaction_emote"):
+		player.play_interaction_emote("peek", 0.95)
+	EventBus.dialogue_requested.emit("story_heard_squeak", null)
+
+
+func _add_static_light(world_pos: Vector2, radius: float, intensity: float, col: Vector4, flickers: bool = false) -> void:
+	_static_lights_pr.append(Vector4(world_pos.x, world_pos.y, radius, intensity))
+	_static_lights_col.append(col)
+	_static_lights_flicker.append(flickers)
+
+
+func _build_meadow_ground() -> void:
+	var ts := TileSet.new()
+	ts.tile_size = Vector2i(16, 16)
+	var atlas := TileSetAtlasSource.new()
+	atlas.texture = load(TEX_MEADOW)
+	atlas.texture_region_size = Vector2i(16, 16)
+	for ty in range(6):
+		for tx in range(6):
+			atlas.create_tile(Vector2i(tx, ty))
+	ts.add_source(atlas, 0)
+
+	var layer := TileMapLayer.new()
+	layer.name = "MeadowLayer"
+	layer.tile_set = ts
+	layer.z_index = -20
+
+	for y in range(_map_h):
+		for x in range(_map_w):
+			layer.set_cell(Vector2i(x, y), 0, Vector2i(x % 6, y % 6))
+
+	add_child(layer)
+
+
+func _spawn_paths_and_depth(map_data: Dictionary) -> void:
+	var paths_tex := load(TEX_PATHS_OVERLAY)
+	if paths_tex != null:
+		var paths := Sprite2D.new()
+		paths.name = "VillagePathsOverlay"
+		paths.texture = paths_tex
+		paths.centered = false
+		paths.z_index = -19
+		add_child(paths)
+
+	var depth := VillageDepthLayer.new()
+	depth.name = "VillageDepthLayer"
+	depth.z_index = -18
+	var entries: Array[Vector3] = []
+	for t in map_data.get("trees", []):
+		entries.append(Vector3(float(t["x"]), float(t["y"]), float(t.get("scale", 1.0))))
+	depth.tree_entries = entries
+	add_child(depth)
+
+
+func _spawn_stepping_stones(map_data: Dictionary) -> void:
+	var tex := load(TEX_STONES)
+	for ss in map_data.get("stepping_stones", []):
+		var spr := Sprite2D.new()
+		spr.texture = tex
+		spr.position = Vector2(float(ss["x"]), float(ss["y"]))
+		spr.z_index = -15
+		add_child(spr)
+
+
+func _spawn_bounds() -> void:
+	var w := float(_map_w * 16)
+	var h := float(_map_h * 16)
+	var bounds := StaticBody2D.new()
+	bounds.name = "VillageBounds"
+	bounds.collision_layer = 9
+	bounds.collision_mask = 0
+
+	var walls: Array[Rect2] = [
+		Rect2(-16.0, -16.0, w + 32.0, 56.0),
+		Rect2(-16.0, h - 10.0, w + 32.0, 26.0),
+		Rect2(-16.0, 0.0, 28.0, h),
+		Rect2(w - 12.0, 0.0, 28.0, h),
+	]
+	for rect: Rect2 in walls:
+		var col := CollisionShape2D.new()
+		var shape := RectangleShape2D.new()
+		shape.size = rect.size
+		col.shape = shape
+		col.position = rect.position + rect.size * 0.5
+		bounds.add_child(col)
+
+	add_child(bounds)
+
+
+func _spawn_nests(map_data: Dictionary) -> void:
+	for nd in map_data.get("nests", []):
+		var variant := str(nd.get("variant", "royal"))
+		var fname := str(NEST_PATHS.get(variant, "nest_royal_snezhik.png"))
+		var tex: Texture2D = load("%s%s" % [NEST_DIR, fname])
+		if tex == null:
+			continue
+		var npos := Vector2(float(nd["x"]), float(nd["y"]))
+		var nh := float(tex.get_height())
+		var nw := float(tex.get_width())
+
+		var shadow := GroundShadowOval.new()
+		shadow.position = npos + Vector2(0.0, -5.0)
+		shadow.rx = nw * 0.48
+		shadow.ry = 13.0
+		shadow.alpha = 0.25
+		shadow.z_index = -12
+		add_child(shadow)
+
+		var body := StaticBody2D.new()
+		body.name = "Nest_%s" % str(nd.get("id", variant))
+		body.position = npos
+		body.collision_layer = 9
+		body.collision_mask = 0
+
+		var col := CollisionShape2D.new()
+		var cap := CapsuleShape2D.new()
+		cap.radius = 15.0
+		cap.height = clampf(nw * 0.80, 46.0, 152.0)
+		col.shape = cap
+		col.rotation = PI * 0.5
+		col.position = Vector2(0.0, -14.0)
+		body.add_child(col)
+
+		var spr := Sprite2D.new()
+		spr.texture = tex
+		spr.position = Vector2(0.0, -nh * 0.5)
+		body.add_child(spr)
+
+		# Cozy window and charm night glow per nest variant
+		if variant == "royal":
+			_add_static_light(npos + Vector2(-18.0, -26.0), 44.0, 0.88, Vector4(1.0, 0.80, 0.36, 1.0))
+			_add_static_light(npos + Vector2(18.0, -26.0), 44.0, 0.88, Vector4(1.0, 0.80, 0.36, 1.0))
+			_add_static_light(npos + Vector2(-4.0, -74.0), 54.0, 0.95, Vector4(1.0, 0.74, 0.30, 1.0), true)
+			_add_static_light(npos + Vector2(26.0, -70.0), 36.0, 0.78, Vector4(0.54, 0.88, 1.0, 1.0))
+			var frost := CPUParticles2D.new()
+			frost.position = Vector2(30.0, -68.0)
+			frost.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+			frost.emission_sphere_radius = 6.0
+			frost.amount = 6
+			frost.lifetime = 1.6
+			frost.gravity = Vector2(0, 5.0)
+			frost.initial_velocity_min = 1.0
+			frost.initial_velocity_max = 3.5
+			frost.scale_amount_min = 1.0
+			frost.scale_amount_max = 1.6
+			frost.color = Color(0.76, 0.94, 1.0, 0.85)
+			body.add_child(frost)
+		elif variant == "kindergarten":
+			_add_static_light(npos + Vector2(-16.0, -28.0), 42.0, 0.86, Vector4(1.0, 0.80, 0.36, 1.0))
+			_add_static_light(npos + Vector2(18.0, -28.0), 42.0, 0.86, Vector4(1.0, 0.80, 0.36, 1.0))
+			_add_static_light(npos + Vector2(-4.0, -84.0), 46.0, 0.88, Vector4(1.0, 0.80, 0.36, 1.0))
+		elif variant == "kindergarten_twin":
+			_add_static_light(npos + Vector2(-24.0, -28.0), 44.0, 0.86, Vector4(1.0, 0.80, 0.36, 1.0))
+			_add_static_light(npos + Vector2(28.0, -24.0), 42.0, 0.84, Vector4(1.0, 0.80, 0.36, 1.0))
+			_add_static_light(npos + Vector2(0.0, -56.0), 36.0, 0.72, Vector4(1.0, 0.86, 0.48, 1.0))
+		elif variant == "herbalist":
+			_add_static_light(npos + Vector2(-16.0, -26.0), 42.0, 0.84, Vector4(1.0, 0.80, 0.36, 1.0))
+			_add_static_light(npos + Vector2(16.0, -26.0), 42.0, 0.82, Vector4(0.76, 0.96, 0.64, 1.0))
+			_add_static_light(npos + Vector2(0.0, -76.0), 44.0, 0.84, Vector4(1.0, 0.80, 0.36, 1.0))
+		elif variant == "mushroom_healer":
+			_add_static_light(npos + Vector2(18.0, -32.0), 46.0, 0.88, Vector4(1.0, 0.82, 0.38, 1.0))
+			_add_static_light(npos + Vector2(-16.0, -42.0), 38.0, 0.78, Vector4(0.76, 0.96, 0.64, 1.0))
+		elif variant == "stump_bakery":
+			_add_static_light(npos + Vector2(0.0, -30.0), 50.0, 0.92, Vector4(1.0, 0.74, 0.30, 1.0), true)
+			_add_static_light(npos + Vector2(22.0, -26.0), 38.0, 0.80, Vector4(1.0, 0.80, 0.38, 1.0))
+		elif variant == "burrow_low":
+			_add_static_light(npos + Vector2(16.0, -24.0), 44.0, 0.86, Vector4(1.0, 0.80, 0.36, 1.0))
+			_add_static_light(npos + Vector2(-14.0, -22.0), 36.0, 0.76, Vector4(1.0, 0.82, 0.42, 1.0))
+		elif variant == "post":
+			_add_static_light(npos + Vector2(6.0, -24.0), 40.0, 0.86, Vector4(1.0, 0.80, 0.36, 1.0))
+			_add_static_light(npos + Vector2(2.0, -68.0), 48.0, 0.90, Vector4(1.0, 0.78, 0.34, 1.0), true)
+		elif variant == "pumpkin":
+			_add_static_light(npos + Vector2(-20.0, -24.0), 46.0, 0.92, Vector4(1.0, 0.74, 0.30, 1.0))
+			_add_static_light(npos + Vector2(20.0, -24.0), 46.0, 0.92, Vector4(1.0, 0.74, 0.30, 1.0))
+			_add_static_light(npos + Vector2(0.0, -68.0), 42.0, 0.86, Vector4(1.0, 0.78, 0.34, 1.0))
+		else:
+			_add_static_light(npos + Vector2(-18.0, -26.0), 42.0, 0.86, Vector4(1.0, 0.80, 0.36, 1.0))
+			_add_static_light(npos + Vector2(18.0, -26.0), 42.0, 0.86, Vector4(1.0, 0.80, 0.36, 1.0))
+
+		_ysort.add_child(body)
+
+		var door := NestDoorInteractable.new()
+		door.nest_id = str(nd.get("id", variant))
+		door.variant = variant
+		door.return_pos = npos + Vector2(0.0, 14.0)
+		door.position = npos + Vector2(0.0, 2.0)
+		add_child(door)
+
+
+func _spawn_giant_trees(map_data: Dictionary) -> void:
+	var loaded := {}
+	for k in TREE_PATHS.keys():
+		loaded[k] = load(str(TREE_PATHS[k]))
+
+	for t in map_data.get("trees", []):
+		var tpos := Vector2(float(t["x"]), float(t["y"]))
+		var flip_h := bool(t.get("flip_h", false))
+		var variant := str(t.get("variant", "oak"))
+		var sc := float(t.get("scale", 1.0))
+		var tree_tex: Texture2D = loaded.get(variant, loaded["oak"])
+
+		var shadow := GroundShadowOval.new()
+		shadow.position = tpos + Vector2(0.0, -6.0 * sc)
+		shadow.rx = 60.0 * sc
+		shadow.ry = 16.0 * sc
+		shadow.alpha = 0.24
+		shadow.z_index = -12
+		add_child(shadow)
+
+		var tree := StaticBody2D.new()
+		tree.position = tpos
+		tree.collision_layer = 9
+		tree.collision_mask = 0
+
+		var col := CollisionShape2D.new()
+		var shape := RectangleShape2D.new()
+		shape.size = Vector2(maxf(24.0, 42.0 * sc), maxf(12.0, 18.0 * sc))
+		col.shape = shape
+		col.position = Vector2(0.0, -12.0 * sc)
+		tree.add_child(col)
+
+		var spr := Sprite2D.new()
+		spr.texture = tree_tex
+		spr.flip_h = flip_h
+		spr.scale = Vector2(sc, sc)
+		spr.position = Vector2(0.0, -float(tree_tex.get_height()) * 0.45 * sc)
+		tree.add_child(spr)
+
+		_tree_entries.append({"pos": tpos, "scale": sc, "sprite": spr})
+		_ysort.add_child(tree)
+
+
+func _spawn_ponds(map_data: Dictionary) -> void:
+	for p in map_data.get("ponds", []):
+		var px := float(p["x"])
+		var py := float(p["y"])
+		var rx := float(p["rx"]) * 0.85
+		var ry := float(p["ry"]) * 0.80
+		var body := StaticBody2D.new()
+		body.name = "Pond_%s" % str(p.get("id", "water"))
+		body.position = Vector2(px, py)
+		body.rotation = float(p.get("angle", 0.0))
+		body.collision_layer = 1
+		body.collision_mask = 0
+		var col := CollisionShape2D.new()
+		var shape := CapsuleShape2D.new()
+		shape.radius = minf(rx, ry)
+		shape.height = maxf(shape.radius * 2.0, maxf(rx, ry) * 2.0)
+		col.shape = shape
+		if rx >= ry:
+			col.rotation = PI * 0.5
+		body.add_child(col)
+		add_child(body)
+		_add_static_light(Vector2(px, py), maxf(rx, ry) * 1.1, 0.72, Vector4(0.56, 0.90, 1.0, 1.0))
+
+
+func _spawn_landmarks(map_data: Dictionary) -> void:
+	for lm in map_data.get("landmarks", []):
+		var sprite_rel := str(lm.get("sprite", ""))
+		var full_path := "%s%s" % [NEST_DIR, sprite_rel]
+		if not ResourceLoader.exists(full_path):
+			continue
+		var tex: Texture2D = load(full_path)
+		if tex == null:
+			continue
+		var lpos := Vector2(float(lm["x"]), float(lm["y"]))
+		var lh := float(tex.get_height())
+		var lw := float(tex.get_width())
+
+		var shadow := GroundShadowOval.new()
+		shadow.position = lpos + Vector2(0.0, -3.0)
+		shadow.rx = lw * 0.44
+		shadow.ry = 9.0
+		shadow.alpha = 0.22
+		shadow.z_index = -12
+		add_child(shadow)
+
+		var body := StaticBody2D.new()
+		body.name = "Landmark_%s" % str(lm.get("id", "prop"))
+		body.position = lpos
+		body.collision_layer = 1
+		body.collision_mask = 0
+		var col := CollisionShape2D.new()
+		var shape := RectangleShape2D.new()
+		shape.size = Vector2(float(lm.get("col_w", 32)), float(lm.get("col_h", 14)))
+		col.shape = shape
+		col.position = Vector2(0.0, -shape.size.y * 0.5)
+		body.add_child(col)
+
+		var spr := Sprite2D.new()
+		spr.texture = tex
+		spr.position = Vector2(0.0, -lh * 0.46)
+		body.add_child(spr)
+
+		if lm.has("enter_interior"):
+			var door := NestDoorInteractable.new()
+			door.nest_id = str(lm["enter_interior"])
+			door.variant = door.nest_id
+			door.prompt_key = str(lm.get("prompt_key", "PROMPT_ENTER_NEST"))
+			door.return_pos = lpos + Vector2(float(lm.get("return_dx", 0.0)), float(lm.get("return_dy", 22.0)))
+			door.position = Vector2(0.0, 4.0)
+			body.add_child(door)
+		else:
+			var inter := DialogueInteractable.new()
+			inter.prompt_key = str(lm.get("prompt_key", "PROMPT_SIGNPOST"))
+			inter.dialogue_id = str(lm.get("dialogue", "village_signpost"))
+			inter.action_id = str(lm.get("action", ""))
+			inter.owner_village = self
+			inter.interact_radius = maxf(24.0, lw * 0.42)
+			inter.position = Vector2(0.0, 4.0)
+			body.add_child(inter)
+
+		var lm_id := str(lm.get("id", ""))
+		if lm_id == "hot_spring":
+			var steam := CPUParticles2D.new()
+			steam.position = Vector2(2.0, -34.0)
+			steam.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+			steam.emission_rect_extents = Vector2(18.0, 6.0)
+			steam.amount = 10
+			steam.lifetime = 1.8
+			steam.gravity = Vector2(0.0, -9.0)
+			steam.initial_velocity_min = 1.5
+			steam.initial_velocity_max = 4.0
+			steam.scale_amount_min = 1.4
+			steam.scale_amount_max = 2.4
+			steam.color = Color(0.84, 0.98, 1.0, 0.58)
+			body.add_child(steam)
+		elif lm_id == "spirit_wigwam":
+			var wisps := CPUParticles2D.new()
+			wisps.position = Vector2(0.0, -56.0)
+			wisps.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+			wisps.emission_sphere_radius = 18.0
+			wisps.amount = 6
+			wisps.lifetime = 1.8
+			wisps.gravity = Vector2(0.0, -7.0)
+			wisps.scale_amount_min = 1.0
+			wisps.scale_amount_max = 1.7
+			wisps.color = Color(0.68, 0.96, 0.94, 0.80)
+			body.add_child(wisps)
+		elif lm_id == "salon_puhmuh":
+			var sheen := CPUParticles2D.new()
+			sheen.position = Vector2(14.0, -30.0)
+			sheen.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+			sheen.emission_sphere_radius = 12.0
+			sheen.amount = 5
+			sheen.lifetime = 1.6
+			sheen.gravity = Vector2(0.0, -5.0)
+			sheen.scale_amount_min = 0.9
+			sheen.scale_amount_max = 1.5
+			sheen.color = Color(1.0, 0.82, 0.90, 0.80)
+			body.add_child(sheen)
+		elif lm_id == "magic_greenhouse":
+			var pollen := CPUParticles2D.new()
+			pollen.position = Vector2(0.0, -34.0)
+			pollen.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+			pollen.emission_sphere_radius = 18.0
+			pollen.amount = 6
+			pollen.lifetime = 1.9
+			pollen.gravity = Vector2(0.0, -4.0)
+			pollen.scale_amount_min = 0.9
+			pollen.scale_amount_max = 1.5
+			pollen.color = Color(0.94, 1.0, 0.68, 0.72)
+			body.add_child(pollen)
+
+		var light_cfg: Dictionary = lm.get("light", {})
+		if not light_cfg.is_empty():
+			var lpos_off := Vector2(float(light_cfg.get("dx", 0.0)), float(light_cfg.get("dy", -16.0)))
+			var lcol := Vector4(float(light_cfg.get("r", 1.0)), float(light_cfg.get("g", 0.8)), float(light_cfg.get("b", 0.4)), 1.0)
+			_add_static_light(lpos + lpos_off, float(light_cfg.get("radius", 60.0)), float(light_cfg.get("intensity", 0.85)), lcol, true)
+
+		_ysort.add_child(body)
+
+
+func _spawn_village_props(map_data: Dictionary) -> void:
+	# Wash tubs (central village + eastern bog warm spring)
+	var tubs: Array = map_data.get("wash_tubs", [])
+	if tubs.is_empty():
+		var wt: Dictionary = map_data.get("wash_tub", {})
+		if not wt.is_empty():
+			tubs = [wt]
+	for wt_item in tubs:
+		var tub := WashTub.new()
+		tub.position = Vector2(float(wt_item["x"]), float(wt_item["y"]))
+		_ysort.add_child(tub)
+		_add_static_light(tub.position + Vector2(0.0, -14.0), 38.0, 0.66, Vector4(0.60, 0.92, 1.0, 1.0))
+
+	# Plaza campfire with kettle & rising warm embers
+	var cf: Dictionary = map_data.get("campfire", {})
+	if not cf.is_empty():
+		var cpos := Vector2(float(cf["x"]), float(cf["y"]))
+		var body := StaticBody2D.new()
+		body.position = cpos
+		body.collision_layer = 1
+		body.collision_mask = 0
+		var col := CollisionShape2D.new()
+		var shape := RectangleShape2D.new()
+		shape.size = Vector2(24, 12)
+		col.shape = shape
+		col.position = Vector2(0.0, -5.0)
+		body.add_child(col)
+
+		var spr := Sprite2D.new()
+		spr.texture = load("%svillage_campfire.png" % VILLAGE_DIR)
+		spr.position = Vector2(0.0, -13.0)
+		body.add_child(spr)
+
+		var sparks := CPUParticles2D.new()
+		sparks.position = Vector2(0.0, -12.0)
+		sparks.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		sparks.emission_rect_extents = Vector2(5.0, 2.0)
+		sparks.amount = 6
+		sparks.lifetime = 1.1
+		sparks.gravity = Vector2(0.0, -14.0)
+		sparks.initial_velocity_min = 1.0
+		sparks.initial_velocity_max = 3.0
+		sparks.scale_amount_min = 1.0
+		sparks.scale_amount_max = 1.6
+		sparks.color = Color(1.0, 0.74, 0.30, 0.88)
+		body.add_child(sparks)
+
+		var cf_inter := CampfireInteractable.new()
+		cf_inter.owner_village = self
+		body.add_child(cf_inter)
+
+		_ysort.add_child(body)
+		_add_static_light(cpos + Vector2(0.0, -10.0), 72.0, 1.0, Vector4(1.0, 0.68, 0.26, 1.0), true)
+
+	# Barter tree stump with berry lattice pie & acorn teacup
+	var bs: Dictionary = map_data.get("barter_stump", {})
+	if not bs.is_empty():
+		var bpos := Vector2(float(bs["x"]), float(bs["y"]))
+		var body := StaticBody2D.new()
+		body.position = bpos
+		body.collision_layer = 1
+		body.collision_mask = 0
+		var col := CollisionShape2D.new()
+		var shape := RectangleShape2D.new()
+		shape.size = Vector2(28, 12)
+		col.shape = shape
+		col.position = Vector2(0.0, -5.0)
+		body.add_child(col)
+
+		var spr := Sprite2D.new()
+		spr.texture = load("%sbarter_stump_pie.png" % VILLAGE_DIR)
+		spr.position = Vector2(0.0, -12.0)
+		body.add_child(spr)
+
+		var inter := DialogueInteractable.new()
+		inter.prompt_key = "PROMPT_BARTER"
+		inter.dialogue_id = "barter_stump_interact"
+		inter.owner_village = self
+		inter.interact_radius = 18.0
+		body.add_child(inter)
+		_ysort.add_child(body)
+
+	# Village signpost
+	var sp: Dictionary = map_data.get("signpost", {})
+	if not sp.is_empty():
+		var spos := Vector2(float(sp["x"]), float(sp["y"]))
+		var body := StaticBody2D.new()
+		body.position = spos
+		body.collision_layer = 1
+		body.collision_mask = 0
+		var col := CollisionShape2D.new()
+		var shape := RectangleShape2D.new()
+		shape.size = Vector2(12, 8)
+		col.shape = shape
+		col.position = Vector2(0.0, -3.0)
+		body.add_child(col)
+
+		var spr := Sprite2D.new()
+		spr.texture = load("%sstreet_signpost.png" % VILLAGE_DIR)
+		spr.position = Vector2(0.0, -14.0)
+		body.add_child(spr)
+
+		var inter := DialogueInteractable.new()
+		inter.prompt_key = "PROMPT_SIGNPOST"
+		inter.dialogue_id = "village_signpost"
+		inter.owner_village = self
+		inter.interact_radius = 16.0
+		body.add_child(inter)
+		_ysort.add_child(body)
+
+	# Street branch lantern posts
+	var ltex := load("%slantern_post.png" % VILLAGE_DIR)
+	for ln in map_data.get("lanterns", []):
+		var lpos := Vector2(float(ln["x"]), float(ln["y"]))
+		var flip_h := bool(ln.get("flip_h", false))
+		var body := StaticBody2D.new()
+		body.position = lpos
+		body.collision_layer = 1
+		body.collision_mask = 0
+		var col := CollisionShape2D.new()
+		var shape := RectangleShape2D.new()
+		shape.size = Vector2(12, 8)
+		col.shape = shape
+		col.position = Vector2(0.0, -3.0)
+		body.add_child(col)
+
+		var spr := Sprite2D.new()
+		spr.texture = ltex
+		spr.flip_h = flip_h
+		spr.position = Vector2(0.0, -21.0)
+		body.add_child(spr)
+		_ysort.add_child(body)
+
+		var bulb_x := 8.0 if flip_h else -8.0
+		_add_static_light(lpos + Vector2(bulb_x, -26.0), 58.0, 0.96, Vector4(1.0, 0.78, 0.34, 1.0), true)
+
+	# Woven willow garden fences
+	var ftex := load("%swicker_fence.png" % VILLAGE_DIR)
+	for fn in map_data.get("fences", []):
+		var fpos := Vector2(float(fn["x"]), float(fn["y"]))
+		var body := StaticBody2D.new()
+		body.position = fpos
+		body.collision_layer = 1
+		body.collision_mask = 0
+		var col := CollisionShape2D.new()
+		var shape := RectangleShape2D.new()
+		shape.size = Vector2(34, 8)
+		col.shape = shape
+		col.position = Vector2(0.0, -4.0)
+		body.add_child(col)
+
+		var spr := Sprite2D.new()
+		spr.texture = ftex
+		spr.flip_h = bool(fn.get("flip_h", false))
+		spr.position = Vector2(0.0, -9.0)
+		body.add_child(spr)
+		_ysort.add_child(body)
+
+
+func _spawn_nature_props(map_data: Dictionary) -> void:
+	var boulder_tex := load(TEX_BOULDER)
+	var small_rock_tex := load(TEX_SMALL_ROCK)
+	var fern_tex := load(TEX_FERN)
+	var flower_tex := load(TEX_WILDFLOWERS)
+	var shrub_tex := load(TEX_SHRUB)
+
+	for b in map_data.get("boulders", []):
+		var bpos := Vector2(float(b["x"]), float(b["y"]))
+		var rock := StaticBody2D.new()
+		rock.position = bpos
+		rock.collision_layer = 1
+		rock.collision_mask = 0
+		var col := CollisionShape2D.new()
+		var shape := RectangleShape2D.new()
+		shape.size = Vector2(24, 10)
+		col.shape = shape
+		col.position = Vector2(0, -5)
+		rock.add_child(col)
+		var spr := Sprite2D.new()
+		spr.texture = boulder_tex
+		spr.flip_h = bool(b.get("flip_h", false))
+		spr.position = Vector2(0, -10)
+		rock.add_child(spr)
+		_ysort.add_child(rock)
+
+	for sr in map_data.get("small_rocks", []):
+		var spos := Vector2(float(sr["x"]), float(sr["y"]))
+		var srock := StaticBody2D.new()
+		srock.position = spos
+		srock.collision_layer = 1
+		srock.collision_mask = 0
+		var col := CollisionShape2D.new()
+		var shape := RectangleShape2D.new()
+		shape.size = Vector2(14, 6)
+		col.shape = shape
+		col.position = Vector2(0, -3)
+		srock.add_child(col)
+		var spr := Sprite2D.new()
+		spr.texture = small_rock_tex
+		spr.flip_h = bool(sr.get("flip_h", false))
+		spr.position = Vector2(0, -7)
+		srock.add_child(spr)
+		_ysort.add_child(srock)
+
+	for f in map_data.get("ferns", []):
+		var fpos := Vector2(float(f["x"]), float(f["y"]))
+		var fern := Sprite2D.new()
+		fern.texture = fern_tex
+		fern.flip_h = bool(f.get("flip_h", false))
+		fern.position = fpos + Vector2(0, -9)
+		_ysort.add_child(fern)
+
+	for w in map_data.get("wildflowers", []):
+		var wpos := Vector2(float(w["x"]), float(w["y"]))
+		var wf := Sprite2D.new()
+		wf.texture = flower_tex
+		wf.flip_h = bool(w.get("flip_h", false))
+		wf.position = wpos + Vector2(0, -6)
+		_ysort.add_child(wf)
+
+	for sh in map_data.get("shrubs", []):
+		var shpos := Vector2(float(sh["x"]), float(sh["y"]))
+		var shrub := StaticBody2D.new()
+		shrub.position = shpos
+		shrub.collision_layer = 1
+		shrub.collision_mask = 0
+		var col := CollisionShape2D.new()
+		var shape := RectangleShape2D.new()
+		shape.size = Vector2(28, 12)
+		col.shape = shape
+		col.position = Vector2(0, -6)
+		shrub.add_child(col)
+		var spr := Sprite2D.new()
+		spr.texture = shrub_tex
+		spr.flip_h = bool(sh.get("flip_h", false))
+		spr.position = Vector2(0, -14)
+		shrub.add_child(spr)
+		_ysort.add_child(shrub)
+
+
+func _spawn_bushes(map_data: Dictionary) -> void:
+	for b in map_data.get("bushes", []):
+		var bush := BerryBush.new()
+		bush.item_id = str(b.get("item_id", "cloudberry"))
+		bush.position = Vector2(float(b["x"]), float(b["y"]))
+		_ysort.add_child(bush)
+
+	for db in map_data.get("deco_bushes", []):
+		var species := str(db.get("type", "lilac"))
+		if not DECO_BUSH_TYPES.has(species):
+			continue
+		var tex: Texture2D = load("%sbush_%s.png" % [DECO_BUSH_DIR, species])
+		if tex == null:
+			continue
+		var dpos := Vector2(float(db["x"]), float(db["y"]))
+		var body := StaticBody2D.new()
+		body.position = dpos
+		body.collision_layer = 1
+		body.collision_mask = 0
+		var col := CollisionShape2D.new()
+		var shape := RectangleShape2D.new()
+		shape.size = Vector2(14, 7) if species == "clover_bluebells" else Vector2(22, 10)
+		col.shape = shape
+		col.position = Vector2(0, -4)
+		body.add_child(col)
+		var spr := Sprite2D.new()
+		spr.texture = tex
+		spr.flip_h = bool(db.get("flip_h", false))
+		spr.position = Vector2(0.0, -float(tex.get_height()) * 0.44)
+		body.add_child(spr)
+		_ysort.add_child(body)
+
+
+func _spawn_npcs(map_data: Dictionary) -> void:
+	for n in map_data.get("npcs", []):
+		var npc := NpcPopushok.new()
+		var npc_id := str(n["id"])
+		npc.name = "Npc_%s" % npc_id
+		npc.species_id = npc_id
+		npc.dialogue_id = str(n.get("dialogue", "gnezdyuh_sandbox_greet"))
+		npc.position = Vector2(float(n["x"]), float(n["y"]))
+		_ysort.add_child(npc)
+		_npc_nodes.append(npc)
+		if npc_id == "wild_trepuh":
+			_snezhinka_npc = npc
+	_sync_snezhinka_from_save()
+
+
+func _spawn_player(map_data: Dictionary) -> void:
+	var sp: Dictionary = map_data.get("player_spawn", {"x": 582, "y": 506})
+	player = PlayerPopushok.new()
+	player.name = "PlayerPopushok"
+	player.position = Vector2(float(sp["x"]), float(sp["y"]))
+	_ysort.add_child(player)
+
+	var cam := Camera2D.new()
+	cam.limit_left = 0
+	cam.limit_top = 0
+	cam.limit_right = _map_w * 16
+	cam.limit_bottom = _map_h * 16
+	cam.position_smoothing_enabled = false
+	cam.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
+	player.add_child(cam)
+	_cam = cam
+	_apply_zoom(_zoom_level)
+	get_viewport().size_changed.connect(func() -> void: _apply_zoom(_zoom_level))
+
+
+func _apply_zoom(target_zoom: float) -> void:
+	if _cam == null:
+		return
+	var vp_size := get_viewport_rect().size
+	var min_z := 1.25
+	if vp_size.x > 0.0 and vp_size.y > 0.0:
+		min_z = maxf(1.25, maxf(vp_size.x / float(_map_w * 16), vp_size.y / float(_map_h * 16)))
+	_zoom_level = clampf(target_zoom, min_z, 4.5)
+	_cam.zoom = Vector2(_zoom_level, _zoom_level)
+	_cam_pan_offset = _clamp_cam_pan(_cam_pan_offset)
+	_cam.position = _cam_pan_offset
+
+
+func _clamp_cam_pan(pan: Vector2) -> Vector2:
+	if player == null:
+		return Vector2.ZERO
+	var map_px := Vector2(float(_map_w * 16), float(_map_h * 16))
+	var half_view := (get_viewport_rect().size / maxf(0.5, _zoom_level)) * 0.5
+	var min_cx := minf(map_px.x * 0.5, half_view.x)
+	var max_cx := maxf(map_px.x * 0.5, map_px.x - half_view.x)
+	var min_cy := minf(map_px.y * 0.5, half_view.y)
+	var max_cy := maxf(map_px.y * 0.5, map_px.y - half_view.y)
+	var target := player.position + pan
+	target.x = clampf(target.x, min_cx, max_cx)
+	target.y = clampf(target.y, min_cy, max_cy)
+	return target - player.position
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _ui_locked:
+		_is_dragging_map = false
+		return
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed:
+			if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+				_apply_zoom(_zoom_level + 0.25)
+			elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				_apply_zoom(_zoom_level - 0.25)
+			elif mb.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+				_is_dragging_map = true
+				if mb.double_click and _cam_pan_offset != Vector2.ZERO:
+					_cam_pan_offset = Vector2.ZERO
+					EventBus.toast_message.emit(DataRegistry.loc("TOAST_CAM_CENTERED"))
+		else:
+			if mb.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+				_is_dragging_map = false
+	elif event is InputEventMouseMotion:
+		if _is_dragging_map and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or (_is_dragging_map and (Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or Input.is_mouse_button_pressed(MOUSE_BUTTON_MIDDLE))):
+			var mm := event as InputEventMouseMotion
+			_cam_pan_offset = _clamp_cam_pan(_cam_pan_offset - mm.relative / maxf(0.5, _zoom_level))
+		elif _is_dragging_map:
+			_is_dragging_map = false
+	elif event is InputEventMagnifyGesture:
+		var mg := event as InputEventMagnifyGesture
+		_apply_zoom(_zoom_level * mg.factor)
+	elif event is InputEventKey:
+		var ke := event as InputEventKey
+		if ke.pressed and not ke.echo:
+			if ke.keycode == KEY_EQUAL or ke.keycode == KEY_KP_ADD:
+				_apply_zoom(_zoom_level + 0.25)
+			elif ke.keycode == KEY_MINUS or ke.keycode == KEY_KP_SUBTRACT:
+				_apply_zoom(_zoom_level - 0.25)
+			elif ke.keycode == KEY_T:
+				_canopy_xray_all = not _canopy_xray_all
+				EventBus.toast_message.emit(DataRegistry.loc("TOAST_CANOPY_FADE_ON" if _canopy_xray_all else "TOAST_CANOPY_FADE_OFF"))
+			elif ke.keycode == KEY_C:
+				_cam_pan_offset = Vector2.ZERO
+				EventBus.toast_message.emit(DataRegistry.loc("TOAST_CAM_CENTERED"))
+
+
+func _setup_ambiance(map_data: Dictionary) -> void:
+	var w := float(_map_w * 16)
+	var h := float(_map_h * 16)
+
+	var clouds := CloudShadowLayer.new()
+	clouds.z_index = 8
+	clouds.map_w = w
+	add_child(clouds)
+	_cloud_layer = clouds
+
+	_wildlife = AmbientWildlife.new()
+	_wildlife.name = "AmbientWildlife"
+	add_child(_wildlife)
+	_wildlife.setup(map_data, player, Vector2(w, h))
+	_wildlife.set_night(TimeSystem.is_night())
+
+	_falling_leaves = CPUParticles2D.new()
+	_falling_leaves.z_index = 12
+	_falling_leaves.position = Vector2(w * 0.5, 42.0)
+	_falling_leaves.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	_falling_leaves.emission_rect_extents = Vector2(w * 0.45, 32.0)
+	_falling_leaves.amount = 18
+	_falling_leaves.lifetime = 7.5
+	_falling_leaves.gravity = Vector2(3.5, 8.0)
+	_falling_leaves.initial_velocity_min = 2.0
+	_falling_leaves.initial_velocity_max = 5.0
+	_falling_leaves.scale_amount_min = 1.4
+	_falling_leaves.scale_amount_max = 2.0
+	_falling_leaves.color = Color(0.76, 0.88, 0.48, 0.85)
+	_falling_leaves.emitting = true
+	add_child(_falling_leaves)
+
+	_fireflies = CPUParticles2D.new()
+	_fireflies.z_index = 15
+	_fireflies.position = Vector2(w * 0.5, h * 0.5)
+	_fireflies.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	_fireflies.emission_rect_extents = Vector2(w * 0.44, h * 0.42)
+	_fireflies.amount = 42
+	_fireflies.lifetime = 3.4
+	_fireflies.gravity = Vector2(0, -2.5)
+	_fireflies.initial_velocity_min = 2.0
+	_fireflies.initial_velocity_max = 5.0
+	_fireflies.spread = 180.0
+	_fireflies.scale_amount_min = 1.5
+	_fireflies.scale_amount_max = 2.2
+	_fireflies.color = Color(1.0, 0.96, 0.62, 0.95)
+	_fireflies.emitting = false
+	add_child(_fireflies)
+
+
+func _process(delta: float) -> void:
+	_clock += delta
+
+	if _cloud_layer != null:
+		var cl := _cloud_layer as CloudShadowLayer
+		cl.drift_x += delta * 3.0
+		cl.alpha_scale = 0.0 if TimeSystem.is_night() else 1.0
+		cl.queue_redraw()
+
+	if _wipe_timer > 0.0:
+		_wipe_timer = maxf(0.0, _wipe_timer - delta * 1.4)
+
+	if not _is_dragging_map and player != null and player.velocity.length_squared() > 4.0 and _cam_pan_offset.length_squared() > 0.25:
+		_cam_pan_offset = _cam_pan_offset.lerp(Vector2.ZERO, minf(1.0, delta * 7.0))
+		if _cam_pan_offset.length_squared() < 0.25:
+			_cam_pan_offset = Vector2.ZERO
+	if _cam != null:
+		_cam.position = _cam_pan_offset
+
+	_update_tree_canopy_fade(delta)
+	_update_player_zone()
+	_update_lighting_shader()
+
+
+func _is_point_under_tree(pt: Vector2, tpos: Vector2, sc: float, pad_x: float = 56.0) -> bool:
+	return pt.y < tpos.y - 4.0 and (tpos.y - pt.y) < 190.0 * sc and absf(pt.x - tpos.x) < pad_x * sc
+
+
+func _update_tree_canopy_fade(delta: float) -> void:
+	if _tree_entries.is_empty():
+		return
+	var mouse_pos := get_global_mouse_position()
+	var step := minf(1.0, delta * 9.0)
+	for entry: Dictionary in _tree_entries:
+		var spr := entry["sprite"] as Sprite2D
+		if spr == null:
+			continue
+		var tpos := entry["pos"] as Vector2
+		var sc := float(entry["scale"])
+		var fade := _canopy_xray_all
+		if not fade and player != null and _is_point_under_tree(player.position, tpos, sc, 58.0):
+			fade = true
+		if not fade and _is_point_under_tree(mouse_pos, tpos, sc, 52.0):
+			fade = true
+		if not fade:
+			for npc: Node2D in _npc_nodes:
+				if is_instance_valid(npc) and _is_point_under_tree(npc.position, tpos, sc, 58.0):
+					fade = true
+					break
+		spr.modulate.a = lerpf(spr.modulate.a, 0.34 if fade else 1.0, step)
+
+
+func _update_player_zone() -> void:
+	if player == null or _zones.is_empty():
+		return
+	var p := player.position
+	for z_v in _zones:
+		var z: Dictionary = z_v
+		var rect := Rect2(float(z["x"]), float(z["y"]), float(z["w"]), float(z["h"]))
+		if rect.has_point(p):
+			var zid := str(z["id"])
+			if zid != _current_zone_id:
+				_current_zone_id = zid
+				EventBus.toast_message.emit(DataRegistry.loc(str(z["name_key"])))
+			return
+
+
+func _world_to_virtual(world_pos: Vector2) -> Vector2:
+	var vp := get_viewport().get_canvas_transform() * world_pos
+	return vp / _zoom_level
+
+
+func _update_lighting_shader() -> void:
+	if _light_mat == null:
+		return
+
+	var phase := TimeSystem.get_phase()
+	var night_mix := 1.0 if phase == "night" else 0.0
+	var dusk_mix := 0.85 if phase == "evening" else (0.35 if phase == "morning" else 0.0)
+
+	var virtual_res := get_viewport_rect().size / _zoom_level
+	_light_mat.set_shader_parameter("u_virtual_res", virtual_res)
+	_light_mat.set_shader_parameter("u_night_mix", night_mix)
+	_light_mat.set_shader_parameter("u_dusk_mix", dusk_mix)
+	_light_mat.set_shader_parameter("u_wipe_progress", _wipe_timer)
+
+	var focus := player.global_position + _cam_pan_offset if player != null else Vector2(582.0, 506.0)
+
+	# Collect all active village lights (rescued Snezhinka + static nest windows/lanterns/campfire/wash tub)
+	var candidates: Array[Dictionary] = []
+	if _snezhinka_npc != null and is_instance_valid(_snezhinka_npc) and _snezhinka_npc.is_washed and _snezhinka_npc.visible:
+		var spos := _snezhinka_npc.global_position + Vector2(0.0, -12.0)
+		candidates.append({
+			"dist": spos.distance_squared_to(focus),
+			"world": spos,
+			"rad": 38.0,
+			"inten": 0.78,
+			"col": Vector4(0.60, 0.88, 1.0, 1.0),
+		})
+	for i in range(_static_lights_pr.size()):
+		var pr: Vector4 = _static_lights_pr[i]
+		var wpos := Vector2(pr.x, pr.y)
+		var flicker_i := 0.94 + 0.06 * sin(_clock * 4.2 + float(i) * 1.9)
+		var inten: float = pr.w * (flicker_i if _static_lights_flicker[i] else 1.0)
+		candidates.append({
+			"dist": wpos.distance_squared_to(focus),
+			"world": wpos,
+			"rad": pr.z,
+			"inten": inten,
+			"col": _static_lights_col[i],
+		})
+
+	if candidates.size() > MAX_LIGHTS:
+		candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["dist"]) < float(b["dist"]))
+
+	var active_count := mini(candidates.size(), MAX_LIGHTS)
+	var pos_rad: Array[Vector4] = []
+	var cols: Array[Vector4] = []
+	for i in range(MAX_LIGHTS):
+		if i < active_count:
+			var item: Dictionary = candidates[i]
+			var vp := _world_to_virtual(item["world"] as Vector2)
+			pos_rad.append(Vector4(vp.x, vp.y, float(item["rad"]), float(item["inten"])))
+			cols.append(item["col"] as Vector4)
+		else:
+			pos_rad.append(Vector4.ZERO)
+			cols.append(Vector4.ZERO)
+
+	_light_mat.set_shader_parameter("u_light_count", active_count)
+	_light_mat.set_shader_parameter("u_light_pos_rad", pos_rad)
+	_light_mat.set_shader_parameter("u_light_col", cols)
+
+
+func _on_time_updated(_h: float, _phase: String, is_night: bool) -> void:
+	if _fireflies != null:
+		_fireflies.emitting = is_night
+	if _wildlife != null:
+		_wildlife.set_night(is_night)
+
+
+func _on_trepuh_washed(_npc_id: String) -> void:
+	_wipe_timer = 1.0
+
+
+func _spawn_landmark_burst(world_pos: Vector2, col: Color) -> void:
+	var p := CPUParticles2D.new()
+	p.position = world_pos
+	p.one_shot = true
+	p.explosiveness = 0.9
+	p.amount = 12
+	p.lifetime = 0.7
+	p.direction = Vector2.UP
+	p.spread = 150.0
+	p.initial_velocity_min = 12.0
+	p.initial_velocity_max = 28.0
+	p.gravity = Vector2(0.0, 14.0)
+	p.scale_amount_min = 1.6
+	p.scale_amount_max = 2.6
+	p.color = col
+	p.z_index = 25
+	add_child(p)
+	p.emitting = true
+	var t := get_tree().create_timer(0.95)
+	t.timeout.connect(func() -> void:
+		if is_instance_valid(p):
+			p.queue_free()
+	)
+
+
+func perform_landmark_action(act: String, landmark_pos: Vector2) -> void:
+	var burst_pos := landmark_pos + Vector2(0.0, -24.0)
+	if act == "hot_spring_bath":
+		var trepuh_node := get_tree().get_first_node_in_group("following_trepuh")
+		if trepuh_node is NpcPopushok and is_instance_valid(trepuh_node) and not (trepuh_node as NpcPopushok).is_washed:
+			var trepuh := trepuh_node as NpcPopushok
+			if trepuh.global_position.distance_to(landmark_pos) <= 135.0:
+				trepuh.wash_at_bath(landmark_pos + Vector2(0.0, -28.0), player)
+				return
+			else:
+				EventBus.toast_message.emit(DataRegistry.loc("TOAST_WAIT_TREPUH_BATH"))
+				if trepuh.visual != null:
+					trepuh.visual.show_speech(DataRegistry.loc("CHIRP_TREPUH_RUN_FAST"), 2.0)
+				return
+		var do_bath := func() -> void:
+			FluffSystem.wash_self()
+			AudioSystem.play_wash_splash()
+			AudioSystem.play_celebrate_chord()
+			_spawn_landmark_burst(burst_pos, Color(0.56, 0.96, 1.0, 0.95))
+			EventBus.toast_message.emit(DataRegistry.loc("TOAST_HOT_SPRING_BATH"))
+		if player != null and player.has_method("play_choreographed_spot_action"):
+			player.play_choreographed_spot_action(landmark_pos + Vector2(0.0, -28.0), "bath", 1.35, "shake_dry", do_bath)
+		else:
+			do_bath.call()
+	elif act == "sandbox_dig":
+		var do_dig := func() -> void:
+			FluffSystem.change_fluffiness(10)
+			if not _sandbox_dug:
+				_sandbox_dug = true
+				FluffSystem.add_crown_progress(5)
+				AudioSystem.play_berry_pick()
+				_spawn_landmark_burst(burst_pos, Color(1.0, 0.90, 0.44, 0.96))
+				EventBus.toast_message.emit(DataRegistry.loc("TOAST_SANDBOX_PEARL"))
+			else:
+				AudioSystem.play_ui_click()
+				_spawn_landmark_burst(burst_pos, Color(0.98, 0.84, 0.52, 0.92))
+				EventBus.toast_message.emit(DataRegistry.loc("TOAST_SANDBOX_EMPTY"))
+		if player != null and player.has_method("play_choreographed_spot_action"):
+			player.play_choreographed_spot_action(landmark_pos + Vector2(-8.0, -20.0), "dig", 1.25, "", do_dig)
+		else:
+			do_dig.call()
+	elif act == "stage_sing":
+		var do_sing := func() -> void:
+			FluffSystem.change_fluffiness(15)
+			AudioSystem.play_chirp("player_baby")
+			AudioSystem.play_celebrate_chord()
+			if is_instance_valid(player) and player.visual != null:
+				player.visual.show_speech(DataRegistry.loc("CHIRP_MUKH"))
+			_spawn_landmark_burst(burst_pos, Color(1.0, 0.82, 0.56, 0.96))
+			EventBus.toast_message.emit(DataRegistry.loc("TOAST_STAGE_SING"))
+		if player != null and player.has_method("play_choreographed_spot_action"):
+			player.play_choreographed_spot_action(landmark_pos + Vector2(0.0, -26.0), "sing", 1.45, "", do_sing)
+		else:
+			do_sing.call()
+	elif act == "greenhouse_harvest":
+		if player != null and player.has_method("play_interaction_emote"):
+			player.play_interaction_emote("pick" if _greenhouse_picks < 2 else "sniff", 1.05, landmark_pos)
+		if _greenhouse_picks < 2:
+			var rare := ["strawberry", "cloudberry"]
+			var item_id: String = rare[_greenhouse_picks % rare.size()]
+			_greenhouse_picks += 1
+			FluffSystem.add_item(item_id, 1)
+			AudioSystem.play_berry_pick()
+			_spawn_landmark_burst(burst_pos, Color(1.0, 0.68, 0.82, 0.96))
+			var idef := DataRegistry.get_item(item_id)
+			var iname := DataRegistry.loc(str(idef.get("name_key", item_id)))
+			EventBus.toast_message.emit(DataRegistry.loc("TOAST_GREENHOUSE_HARVEST") % iname)
+		else:
+			FluffSystem.change_fluffiness(15)
+			AudioSystem.play_ui_click()
+			_spawn_landmark_burst(burst_pos, Color(0.64, 0.96, 0.72, 0.94))
+			EventBus.toast_message.emit(DataRegistry.loc("TOAST_GREENHOUSE_BLOOM"))
+	elif act == "school_lesson":
+		if player != null and player.has_method("play_interaction_emote"):
+			player.play_interaction_emote("study", 1.15, landmark_pos)
+		FluffSystem.change_fluffiness(15)
+		if not _school_graduated:
+			_school_graduated = true
+			FluffSystem.add_crown_progress(5)
+		AudioSystem.play_celebrate_chord()
+		_spawn_landmark_burst(burst_pos, Color(0.84, 0.98, 0.76, 0.96))
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_SCHOOL_GRADE"))
+	elif act == "barter_snack":
+		if player != null and player.has_method("play_interaction_emote"):
+			player.play_interaction_emote("eat", 1.1, landmark_pos)
+		FluffSystem.change_fluffiness(10)
+		AudioSystem.play_berry_pick()
+		_spawn_landmark_burst(burst_pos, Color(1.0, 0.80, 0.44, 0.96))
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_BARTER_SNACK"))

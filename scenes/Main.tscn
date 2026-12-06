@@ -1,0 +1,87 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://src/world/PopuhovoVillageScene.gd" id="1_village"]
+[ext_resource type="Script" path="res://src/ui/Hud.gd" id="2_hud"]
+[ext_resource type="Script" path="res://src/ui/DialogueBox.gd" id="3_dlg"]
+[ext_resource type="Shader" path="res://shaders/time_lighting.gdshader" id="4_light_sh"]
+[ext_resource type="Script" path="res://src/ui/JournalModal.gd" id="5_journal"]
+[ext_resource type="Script" path="res://src/ui/PauseMenu.gd" id="6_pause"]
+[ext_resource type="Script" path="res://src/ui/TitleMenu.gd" id="7_title"]
+[ext_resource type="Script" path="res://src/ui/PuhflixOverlay.gd" id="8_puhflix"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_light"]
+shader = ExtResource("4_light_sh")
+
+[node name="Main" type="Node2D"]
+
+[node name="PopuhovoVillage" type="Node2D" parent="."]
+script = ExtResource("1_village")
+
+[node name="LightingLayer" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="LightingOverlay" type="ColorRect" parent="LightingLayer"]
+material = SubResource("ShaderMaterial_light")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="UILayer" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="Hud" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("2_hud")
+
+[node name="DialogueBox" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("3_dlg")
+
+[node name="PauseMenu" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("6_pause")
+
+[node name="TitleMenu" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("7_title")
+
+[node name="JournalModal" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("5_journal")
+
+[node name="PuhflixOverlay" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("8_puhflix")

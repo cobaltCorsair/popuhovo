@@ -1,0 +1,477 @@
+class_name JournalModal
+extends Control
+
+## Open Birch-Bark Journal Modal with 3 tabs:
+## 1) Berry Basket (all 9 species + counts + eat buttons)
+## 2) Live Village Map (meadow, organic paths, all 7 nests, live player marker)
+## 3) Villagers Almanac (live Popushok portraits & canonical Popuhovo notes)
+
+const MEADOW_TILE_PATH := "res://assets/placeholder/glade_nest/glade_meadow_tiles.png"
+const PATHS_OVERLAY_PATH := "res://assets/placeholder/glade_nest/popuhovo_paths_overlay.png"
+
+var _map_pixel_size: Vector2 = Vector2(1664.0, 1152.0)
+
+var _tab_buttons: Array[Button] = []
+var _tab_pages: Array[Control] = []
+var _active_tab: int = 0
+
+var _basket_grid: GridContainer
+var _satiety_note: Label
+var _map_canvas: VillageMapCanvas
+var _folk_grid: GridContainer
+
+
+class VillageMapCanvas extends Control:
+	var meadow_tex: Texture2D
+	var paths_tex: Texture2D
+	var map_pixel_size: Vector2 = Vector2(1664.0, 1152.0)
+	var nest_items: Array[Dictionary] = []
+	var landmark_items: Array[Dictionary] = []
+	var player_norm: Vector2 = Vector2(0.5, 0.5)
+	var pulse: float = 0.0
+
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _draw() -> void:
+		var s := size
+		if s.x <= 2.0 or s.y <= 2.0:
+			return
+		var sx := s.x / maxf(1.0, map_pixel_size.x)
+		var sy := s.y / maxf(1.0, map_pixel_size.y)
+		if meadow_tex != null:
+			draw_texture_rect(meadow_tex, Rect2(Vector2.ZERO, s), true)
+		if paths_tex != null:
+			draw_texture_rect(paths_tex, Rect2(Vector2.ZERO, s), false)
+
+		var font := PopuhovoTheme.get_bold_font()
+		for lm: Dictionary in landmark_items:
+			var lpos := lm["pos"] as Vector2
+			var lp := Vector2(lpos.x * sx, lpos.y * sy)
+			var ltex := lm.get("tex") as Texture2D
+			if ltex != null:
+				var ltw := float(ltex.get_width()) * sx * 1.15
+				var lth := float(ltex.get_height()) * sy * 1.15
+				draw_texture_rect(ltex, Rect2(lp.x - ltw * 0.5, lp.y - lth, ltw, lth), false)
+			var l_lbl := str(lm.get("label", ""))
+			if font != null and not l_lbl.is_empty():
+				var fsize := 11
+				var t_sz := font.get_string_size(l_lbl, HORIZONTAL_ALIGNMENT_CENTER, -1, fsize)
+				var bx := lp.x - t_sz.x * 0.5 - 5.0
+				var by := lp.y + 2.0
+				draw_rect(Rect2(bx, by, t_sz.x + 10.0, 15.0), Color(0.14, 0.25, 0.24, 0.86))
+				draw_string(font, Vector2(bx + 5.0, by + 11.0), l_lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, PopuhovoTheme.CREAM_LIGHT)
+
+		for nd: Dictionary in nest_items:
+			var tex := nd.get("tex") as Texture2D
+			var wpos := nd["pos"] as Vector2
+			var p := Vector2(wpos.x * sx, wpos.y * sy)
+			if tex != null:
+				var tw := float(tex.get_width()) * sx * 1.18
+				var th := float(tex.get_height()) * sy * 1.18
+				draw_texture_rect(tex, Rect2(p.x - tw * 0.5, p.y - th, tw, th), false)
+			var lbl := str(nd.get("label", ""))
+			if font != null and not lbl.is_empty():
+				var fsize := 11
+				var t_size := font.get_string_size(lbl, HORIZONTAL_ALIGNMENT_CENTER, -1, fsize)
+				var bx := p.x - t_size.x * 0.5 - 5.0
+				var by := p.y + 2.0
+				draw_rect(Rect2(bx, by, t_size.x + 10.0, 15.0), Color(0.24, 0.14, 0.09, 0.86))
+				draw_string(font, Vector2(bx + 5.0, by + 11.0), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, PopuhovoTheme.CREAM_LIGHT)
+
+		# Live pulsing player Popushok marker
+		var mp := Vector2(player_norm.x * s.x, player_norm.y * s.y)
+		var ring_r := 11.0 + 3.0 * sin(pulse * 5.0)
+		draw_circle(mp, ring_r, Color(1.0, 0.86, 0.34, 0.35))
+		draw_circle(mp, 7.0, PopuhovoTheme.INK_DARK)
+		draw_circle(mp, 5.2, Color(1.0, 0.96, 0.82, 1.0))
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	visible = false
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_build_ui()
+
+	EventBus.journal_toggle_requested.connect(_toggle_journal)
+	EventBus.item_collected.connect(func(_i: String, _a: int) -> void:
+		if visible:
+			_refresh_basket()
+	)
+	EventBus.item_eaten.connect(func(_i: String) -> void:
+		if visible:
+			_refresh_basket()
+	)
+	EventBus.trepuh_washed.connect(func(_id: String) -> void:
+		if visible:
+			_refresh_folk()
+	)
+
+
+func _build_ui() -> void:
+	var scrim := ColorRect.new()
+	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scrim.color = Color(0.04, 0.05, 0.06, 0.56)
+	add_child(scrim)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+
+	var book := PanelContainer.new()
+	book.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	book.custom_minimum_size = Vector2(980, 610)
+	book.add_theme_stylebox_override("panel", PopuhovoTheme.make_journal_box(34, 24))
+	center.add_child(book)
+
+	var root_vbox := VBoxContainer.new()
+	root_vbox.add_theme_constant_override("separation", 14)
+	book.add_child(root_vbox)
+
+	# Top Tab Bar
+	var top_bar := HBoxContainer.new()
+	top_bar.add_theme_constant_override("separation", 10)
+	root_vbox.add_child(top_bar)
+
+	var tab_specs := [
+		["JOURNAL_TAB_BASKET", "%sicon_berry_pip_full.png" % PopuhovoTheme.UI_DIR],
+		["JOURNAL_TAB_MAP", "%sicon_journal.png" % PopuhovoTheme.UI_DIR],
+		["JOURNAL_TAB_FOLK", "%sicon_fluff.png" % PopuhovoTheme.UI_DIR],
+	]
+	for idx in range(tab_specs.size()):
+		var spec: Array = tab_specs[idx]
+		var btn := PopuhovoTheme.make_button(DataRegistry.loc(spec[0]), spec[1], 21, Vector2(140, 50), 18, true)
+		var t_idx := idx
+		btn.pressed.connect(func() -> void: _switch_tab(t_idx))
+		top_bar.add_child(btn)
+		_tab_buttons.append(btn)
+
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_bar.add_child(spacer)
+
+	var close_btn := PopuhovoTheme.make_button("✕ [Esc / J]", "", 18, Vector2(124, 48), 16)
+	close_btn.pressed.connect(_close_journal)
+	top_bar.add_child(close_btn)
+
+	# Pages stack
+	var pages_holder := Control.new()
+	pages_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root_vbox.add_child(pages_holder)
+
+	# Page 1: Berry Basket
+	var basket_page := VBoxContainer.new()
+	basket_page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	basket_page.add_theme_constant_override("separation", 12)
+	pages_holder.add_child(basket_page)
+
+	var basket_scroll := ScrollContainer.new()
+	basket_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	basket_page.add_child(basket_scroll)
+
+	_basket_grid = GridContainer.new()
+	_basket_grid.columns = 3
+	_basket_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_basket_grid.add_theme_constant_override("h_separation", 14)
+	_basket_grid.add_theme_constant_override("v_separation", 12)
+	basket_scroll.add_child(_basket_grid)
+
+	_satiety_note = PopuhovoTheme.make_label("", 17, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	basket_page.add_child(_satiety_note)
+	_tab_pages.append(basket_page)
+
+	# Page 2: Live Village Map
+	var map_page := VBoxContainer.new()
+	map_page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	map_page.add_theme_constant_override("separation", 8)
+	pages_holder.add_child(map_page)
+
+	var map_frame := PanelContainer.new()
+	map_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	map_frame.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(8, 8))
+	map_page.add_child(map_frame)
+
+	var aspect := AspectRatioContainer.new()
+	aspect.ratio = _map_pixel_size.x / maxf(1.0, _map_pixel_size.y)
+	aspect.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	aspect.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	map_frame.add_child(aspect)
+
+	_map_canvas = VillageMapCanvas.new()
+	_map_canvas.meadow_tex = load(MEADOW_TILE_PATH)
+	_map_canvas.paths_tex = load(PATHS_OVERLAY_PATH)
+	aspect.add_child(_map_canvas)
+	_load_map_nests()
+	aspect.ratio = _map_pixel_size.x / maxf(1.0, _map_pixel_size.y)
+
+	var map_hint := PopuhovoTheme.make_label("Светящаяся точка — где сейчас твой попушок", 16, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	map_page.add_child(map_hint)
+	_tab_pages.append(map_page)
+
+	# Page 3: Villagers Almanac
+	var folk_scroll := ScrollContainer.new()
+	folk_scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pages_holder.add_child(folk_scroll)
+
+	_folk_grid = GridContainer.new()
+	_folk_grid.columns = 2
+	_folk_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_folk_grid.add_theme_constant_override("h_separation", 16)
+	_folk_grid.add_theme_constant_override("v_separation", 14)
+	folk_scroll.add_child(_folk_grid)
+	_tab_pages.append(folk_scroll)
+
+	_switch_tab(0)
+
+
+func _load_map_nests() -> void:
+	var map_data := DataRegistry.load_map("popuhovo_village")
+	var ts := float(map_data.get("tile_size", 16))
+	_map_pixel_size = Vector2(float(map_data.get("width", 104)) * ts, float(map_data.get("height", 72)) * ts)
+	_map_canvas.map_pixel_size = _map_pixel_size
+	var label_by_id := {
+		"royal": "Будущее гнёздышко",
+		"kindergarten": "Садик Гнездюха",
+		"stump_bakery": "Пекарня в дупле",
+		"herbalist": "Гриб-лечебная",
+		"post": "Гнездо-почта",
+		"pumpkin": "Тыквенный погреб",
+		"burrow": "Мшистая нора",
+	}
+	_map_canvas.nest_items.clear()
+	for nd in map_data.get("nests", []):
+		var variant := str(nd.get("variant", "royal"))
+		var fname := str(PopuhovoVillageScene.NEST_PATHS.get(variant, "nest_royal_snezhik.png"))
+		var tex := load("%s%s" % [PopuhovoVillageScene.NEST_DIR, fname])
+		var nid := str(nd.get("id", variant))
+		_map_canvas.nest_items.append({
+			"tex": tex,
+			"pos": Vector2(float(nd["x"]), float(nd["y"])),
+			"label": str(label_by_id.get(nid, nid)),
+		})
+	var lm_labels := {
+		"altar_puhaltar": "Пухалтарь",
+		"stage_teatralnaya": "Театр · Пухраоке",
+		"magic_pond_shore": "Волшебный пруд",
+		"barrier_edge": "Барьер болот",
+		"bramble_hollow": "Терновник",
+		"school_class": "Лесной класс",
+		"hot_spring": "Тёплый источник",
+		"puhdyuna_sandbox": "Пухдюна",
+		"magic_greenhouse": "Оранжерея",
+	}
+	_map_canvas.landmark_items.clear()
+	for lm in map_data.get("landmarks", []):
+		var l_id := str(lm.get("id", ""))
+		var sp_path := "%s%s" % [PopuhovoVillageScene.NEST_DIR, str(lm.get("sprite", ""))]
+		var ltex := load(sp_path) if ResourceLoader.exists(sp_path) else null
+		_map_canvas.landmark_items.append({
+			"tex": ltex,
+			"pos": Vector2(float(lm["x"]), float(lm["y"])),
+			"label": str(lm_labels.get(l_id, l_id)),
+		})
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if visible and event.is_action_pressed("toggle_pause"):
+		get_viewport().set_input_as_handled()
+		_close_journal()
+		return
+	if event.is_action_pressed("toggle_journal"):
+		var parent := get_parent()
+		if parent != null:
+			var pause := parent.get_node_or_null("PauseMenu") as Control
+			var dlg := parent.get_node_or_null("DialogueBox") as Control
+			var pfx := parent.get_node_or_null("PuhflixOverlay") as Control
+			if (pause != null and pause.visible) or (dlg != null and dlg.visible) or (pfx != null and pfx.visible):
+				return
+		get_viewport().set_input_as_handled()
+		_toggle_journal()
+
+
+func _toggle_journal() -> void:
+	if visible:
+		_close_journal()
+	else:
+		visible = true
+		AudioSystem.play_page_turn()
+		_refresh_basket()
+		_refresh_folk()
+		PopuhovoTheme.sync_modal_lock(get_parent())
+
+
+func _close_journal() -> void:
+	visible = false
+	PopuhovoTheme.sync_modal_lock(get_parent())
+
+
+func _switch_tab(idx: int) -> void:
+	_active_tab = idx
+	for i in range(_tab_pages.size()):
+		_tab_pages[i].visible = (i == idx)
+	if idx == 0:
+		_refresh_basket()
+	elif idx == 2:
+		_refresh_folk()
+
+
+func _refresh_basket() -> void:
+	if _basket_grid == null:
+		return
+	for ch in _basket_grid.get_children():
+		ch.queue_free()
+
+	for item_id_v in Hud.ITEM_ORDER:
+		var item_id := str(item_id_v)
+		var def := DataRegistry.get_item(item_id)
+		if def.is_empty():
+			continue
+		var count := int(FluffSystem.inventory.get(item_id, 0))
+		var delta := int(def.get("fluff_delta", 10))
+		var icon_path := str(def.get("icon", ""))
+		var item_name := DataRegistry.loc(str(def.get("name_key", item_id)))
+
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(12, 10))
+		_basket_grid.add_child(card)
+
+		var hbox := HBoxContainer.new()
+		hbox.add_theme_constant_override("separation", 10)
+		card.add_child(hbox)
+
+		var slot := PanelContainer.new()
+		slot.custom_minimum_size = Vector2(52, 52)
+		slot.add_theme_stylebox_override("panel", PopuhovoTheme.make_slot_style(count > 0))
+		hbox.add_child(slot)
+
+		var ico := TextureRect.new()
+		if ResourceLoader.exists(icon_path):
+			ico.texture = load(icon_path)
+		ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ico.custom_minimum_size = Vector2(36, 36)
+		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ico.modulate.a = 1.0 if count > 0 else 0.45
+		slot.add_child(ico)
+
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.add_theme_constant_override("separation", 2)
+		hbox.add_child(info)
+
+		info.add_child(PopuhovoTheme.make_label("%s (×%d)" % [item_name, count], 19, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true))
+		var eff_text := "%+d%% пушёности" % delta if not bool(def.get("is_pea", false)) else "%d%% пушёности · снимает приступ" % delta
+		info.add_child(PopuhovoTheme.make_label(eff_text, 15, PopuhovoTheme.INK_MUTED))
+
+		var eat_btn := PopuhovoTheme.make_button(DataRegistry.loc("JOURNAL_EAT"), "", 17, Vector2(106, 48), 14)
+		eat_btn.disabled = count <= 0
+		var iid: String = item_id
+		eat_btn.pressed.connect(func() -> void: FluffSystem.eat_item(iid))
+		hbox.add_child(eat_btn)
+
+	_satiety_note.text = "Подряд съедено фруктов: %d / 3 (от 3-го заболит животик; горох сбрасывает счётчик)" % FluffSystem.fruit_streak
+
+
+func _refresh_folk() -> void:
+	if _folk_grid == null:
+		return
+	for ch in _folk_grid.get_children():
+		ch.queue_free()
+
+	var snezhinka_saved := FluffSystem.is_snezhinka_rescued()
+	var snezhinka_desc := "Кто-то очень стеснительный запутался в репейнике на юго-востоке. Принеси ягодку и бережно помоги отмыться!"
+	if FluffSystem.is_snezhinka_with_gnezdyuh():
+		snezhinka_desc = "Маленькая северная Снежинка, спасённая из колючек! Теперь греется в садике Гнездюха под его большим пушистым хвостом."
+	elif snezhinka_saved:
+		snezhinka_desc = "Спасённая тобой из колючек маленькая застенчивая Снежинка! Проводи её в садик Гнездюха."
+	var entries := [
+		{
+			"type": "popushok",
+			"species": "trepuh_state" if FluffSystem.is_trepuh_state() else "player_baby",
+			"acc": "trepuh_burrs" if FluffSystem.is_trepuh_state() else ("crown_gold" if FluffSystem.is_gold_crown() else "crown_grey"),
+			"name": "Королевский попух (Ты)" if FluffSystem.is_gold_crown() else "Юный Королевский попушочек (Ты)",
+			"desc": "Чёрный как уголёк малыш с золотыми глазками и окрепшими крылышками. Только вышел из садика Гнездюха — добрые дела зажгут твою корону золотом.",
+		},
+		{
+			"type": "popushok",
+			"species": "snezhik" if snezhinka_saved else "wild_trepuh",
+			"acc": "snowflake" if snezhinka_saved else "trepuh_burrs",
+			"name": DataRegistry.loc("CHAR_SNEZHIK" if snezhinka_saved else "CHAR_WILD_TREPUH"),
+			"desc": snezhinka_desc,
+		},
+		{
+			"type": "popushok",
+			"species": "gnezdyuh",
+			"acc": "gnezdyuh_tail",
+			"name": DataRegistry.loc("CHAR_BABY_GNEZDYUH"),
+			"desc": "Самый первый и самый крупный попух: пухленький, коричневый как кокос, с большими щёчками и огромным хвостом-одеялом. Главный воспитатель садика, никогда не трепушится.",
+		},
+		{
+			"type": "popushok",
+			"species": "solar_popuh",
+			"acc": "none",
+			"name": DataRegistry.loc("CHAR_SOLAR_POPUH"),
+			"desc": "Хранитель Тёплых источников на северо-восточной опушке. Следит, чтобы варежки не намокли.",
+		},
+		{
+			"type": "popushok",
+			"species": "strawberry_popuh",
+			"acc": "none",
+			"name": DataRegistry.loc("CHAR_STRAWBERRY_POPUH"),
+			"desc": "Заботливая садовница Волшебной оранжереи на южном лугу. Выращивает лаванду и редкие ягоды.",
+		},
+		{
+			"type": "sprite",
+			"path": "res://assets/placeholder/glade_nest/nest_kindergarten_twin.png",
+			"name": DataRegistry.loc("CHAR_GNEZDYUH"),
+			"desc": "Тёплый двойной садик на северо-западе, откуда каждый малыш отправляется в большой мир.",
+		},
+		{
+			"type": "sprite",
+			"path": "res://assets/placeholder/glade_nest/nest_mushroom_healer.png",
+			"name": DataRegistry.loc("CHAR_HEALER"),
+			"desc": "Грибной домик травницы на восточной опушке. Здесь пахнет лавандой, мятой и ромашкой.",
+		},
+	]
+
+	for e: Dictionary in entries:
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(14, 12))
+		_folk_grid.add_child(card)
+
+		var hbox := HBoxContainer.new()
+		hbox.add_theme_constant_override("separation", 12)
+		card.add_child(hbox)
+
+		if str(e["type"]) == "popushok":
+			var p := PopuhovoTheme.make_popushok_portrait(str(e["species"]), str(e["acc"]), 2)
+			hbox.add_child(p)
+		else:
+			var spr := PopuhovoTheme.make_prop_medallion(str(e["path"]), 108)
+			hbox.add_child(spr)
+
+		var vbox := VBoxContainer.new()
+		vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vbox.add_theme_constant_override("separation", 4)
+		hbox.add_child(vbox)
+
+		vbox.add_child(PopuhovoTheme.make_label(str(e["name"]), 21, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true))
+		var desc := PopuhovoTheme.make_label(str(e["desc"]), 16, PopuhovoTheme.INK_MUTED)
+		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vbox.add_child(desc)
+
+
+func _process(delta: float) -> void:
+	if not visible or _active_tab != 1 or _map_canvas == null:
+		return
+	_map_canvas.pulse += delta
+	var village_player := get_tree().root.find_child("PlayerPopushok", true, false) as Node2D
+	if village_player != null:
+		_map_canvas.player_norm = Vector2(
+			clampf(village_player.position.x / maxf(1.0, _map_pixel_size.x), 0.0, 1.0),
+			clampf(village_player.position.y / maxf(1.0, _map_pixel_size.y), 0.0, 1.0)
+		)
+	_map_canvas.queue_redraw()

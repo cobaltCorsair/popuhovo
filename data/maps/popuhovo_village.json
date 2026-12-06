@@ -1,0 +1,2161 @@
+{
+  "schema_version": 1,
+  "id": "popuhovo_village",
+  "name_key": "LOC_POPUHOVO_VILLAGE",
+  "width": 104,
+  "height": 72,
+  "tile_size": 16,
+  "zones": [
+    {
+      "id": "zone_village",
+      "name_key": "ZONE_VILLAGE",
+      "x": 450,
+      "y": 320,
+      "w": 760,
+      "h": 520
+    },
+    {
+      "id": "zone_north_forest",
+      "name_key": "ZONE_NORTH_FOREST",
+      "x": 180,
+      "y": 0,
+      "w": 1280,
+      "h": 320
+    },
+    {
+      "id": "zone_magic_bog",
+      "name_key": "ZONE_MAGIC_BOG",
+      "x": 1210,
+      "y": 320,
+      "w": 454,
+      "h": 460
+    },
+    {
+      "id": "zone_brambles",
+      "name_key": "ZONE_BRAMBLES",
+      "x": 1080,
+      "y": 780,
+      "w": 584,
+      "h": 372
+    },
+    {
+      "id": "zone_theater_west",
+      "name_key": "ZONE_THEATER_WEST",
+      "x": 0,
+      "y": 320,
+      "w": 450,
+      "h": 832
+    },
+    {
+      "id": "zone_south_meadow",
+      "name_key": "ZONE_SOUTH_MEADOW",
+      "x": 450,
+      "y": 840,
+      "w": 630,
+      "h": 312
+    }
+  ],
+  "nests": [
+    {
+      "id": "kindergarten",
+      "variant": "kindergarten_twin",
+      "x": 582,
+      "y": 456,
+      "dialogue": "nest_kindergarten_door"
+    },
+    {
+      "id": "royal",
+      "variant": "royal",
+      "x": 786,
+      "y": 494,
+      "dialogue": "nest_royal_door"
+    },
+    {
+      "id": "stump_bakery",
+      "variant": "stump_bakery",
+      "x": 980,
+      "y": 434,
+      "dialogue": "nest_bakery_door"
+    },
+    {
+      "id": "herbalist",
+      "variant": "mushroom_healer",
+      "x": 1078,
+      "y": 556,
+      "dialogue": "nest_herbalist_door"
+    },
+    {
+      "id": "post",
+      "variant": "post",
+      "x": 572,
+      "y": 664,
+      "dialogue": "nest_post_door"
+    },
+    {
+      "id": "pumpkin",
+      "variant": "pumpkin",
+      "x": 710,
+      "y": 750,
+      "dialogue": "nest_pumpkin_door"
+    },
+    {
+      "id": "burrow",
+      "variant": "burrow_low",
+      "x": 918,
+      "y": 722,
+      "dialogue": "nest_burrow_door"
+    }
+  ],
+  "ponds": [
+    {
+      "id": "magic_pond_main",
+      "x": 1436,
+      "y": 558,
+      "rx": 106,
+      "ry": 62,
+      "angle": -0.14,
+      "lilies": [
+        [
+          -48,
+          -14,
+          true
+        ],
+        [
+          -12,
+          16,
+          false
+        ],
+        [
+          30,
+          -22,
+          true
+        ],
+        [
+          56,
+          8,
+          false
+        ],
+        [
+          8,
+          -6,
+          false
+        ],
+        [
+          -60,
+          20,
+          true
+        ]
+      ]
+    },
+    {
+      "id": "magic_pond_south",
+      "x": 1368,
+      "y": 706,
+      "rx": 52,
+      "ry": 30,
+      "angle": 0.22,
+      "lilies": [
+        [
+          -16,
+          -6,
+          false
+        ],
+        [
+          16,
+          6,
+          true
+        ],
+        [
+          0,
+          -12,
+          false
+        ]
+      ]
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "altar_puhaltar",
+      "sprite": "village/altar_puhaltar.png",
+      "x": 760,
+      "y": 178,
+      "prompt_key": "PROMPT_ALTAR",
+      "dialogue": "altar_puhaltar",
+      "col_w": 58,
+      "col_h": 22,
+      "light": {
+        "dx": -14,
+        "dy": -34,
+        "radius": 68,
+        "intensity": 0.96,
+        "r": 1.0,
+        "g": 0.78,
+        "b": 0.36
+      }
+    },
+    {
+      "id": "stage_teatralnaya",
+      "sprite": "village/stage_teatralnaya.png",
+      "x": 228,
+      "y": 620,
+      "prompt_key": "PROMPT_STAGE",
+      "dialogue": "stage_teatralnaya",
+      "col_w": 46,
+      "col_h": 20,
+      "light": {
+        "dx": 0,
+        "dy": -36,
+        "radius": 74,
+        "intensity": 0.96,
+        "r": 1.0,
+        "g": 0.8,
+        "b": 0.38
+      }
+    },
+    {
+      "id": "magic_pond_shore",
+      "sprite": "village/street_signpost.png",
+      "x": 1318,
+      "y": 586,
+      "prompt_key": "PROMPT_POND",
+      "dialogue": "magic_pond_shore",
+      "col_w": 12,
+      "col_h": 8,
+      "light": {
+        "dx": 82,
+        "dy": -18,
+        "radius": 76,
+        "intensity": 0.8,
+        "r": 0.56,
+        "g": 0.92,
+        "b": 1.0
+      }
+    },
+    {
+      "id": "barrier_edge",
+      "sprite": "mossy_boulder.png",
+      "x": 116,
+      "y": 446,
+      "prompt_key": "PROMPT_BARRIER",
+      "dialogue": "barrier_edge",
+      "col_w": 24,
+      "col_h": 12,
+      "light": {
+        "dx": 0,
+        "dy": -12,
+        "radius": 62,
+        "intensity": 0.78,
+        "r": 0.68,
+        "g": 0.84,
+        "b": 1.0
+      }
+    },
+    {
+      "id": "bramble_hollow",
+      "sprite": "bushes/bush_bramble.png",
+      "x": 1456,
+      "y": 976,
+      "prompt_key": "PROMPT_BRAMBLE",
+      "dialogue": "bramble_hollow",
+      "col_w": 26,
+      "col_h": 12,
+      "light": {
+        "dx": 0,
+        "dy": -10,
+        "radius": 44,
+        "intensity": 0.52,
+        "r": 0.72,
+        "g": 0.56,
+        "b": 0.92
+      }
+    },
+    {
+      "id": "school_class",
+      "sprite": "village/landmark_school_class.png",
+      "x": 370,
+      "y": 196,
+      "prompt_key": "PROMPT_SCHOOL",
+      "dialogue": "landmark_school",
+      "action": "school_lesson",
+      "col_w": 58,
+      "col_h": 22,
+      "light": {
+        "dx": -22,
+        "dy": -36,
+        "radius": 64,
+        "intensity": 0.92,
+        "r": 1.0,
+        "g": 0.8,
+        "b": 0.36
+      }
+    },
+    {
+      "id": "hot_spring",
+      "sprite": "village/landmark_hot_spring.png",
+      "x": 1244,
+      "y": 218,
+      "prompt_key": "PROMPT_HOT_SPRING",
+      "dialogue": "landmark_hot_spring",
+      "action": "hot_spring_bath",
+      "col_w": 64,
+      "col_h": 24,
+      "light": {
+        "dx": 0,
+        "dy": -22,
+        "radius": 82,
+        "intensity": 0.88,
+        "r": 0.56,
+        "g": 0.94,
+        "b": 1.0
+      }
+    },
+    {
+      "id": "puhdyuna_sandbox",
+      "sprite": "village/landmark_puhdyuna_sandbox.png",
+      "x": 216,
+      "y": 892,
+      "prompt_key": "PROMPT_SANDBOX",
+      "dialogue": "landmark_sandbox",
+      "action": "sandbox_dig",
+      "col_w": 58,
+      "col_h": 22,
+      "light": {
+        "dx": 16,
+        "dy": -26,
+        "radius": 60,
+        "intensity": 0.86,
+        "r": 1.0,
+        "g": 0.82,
+        "b": 0.42
+      }
+    },
+    {
+      "id": "magic_greenhouse",
+      "sprite": "village/landmark_greenhouse.png",
+      "x": 690,
+      "y": 960,
+      "enter_interior": "greenhouse",
+      "prompt_key": "PROMPT_ENTER_GREENHOUSE",
+      "return_dx": 0,
+      "return_dy": 24,
+      "col_w": 72,
+      "col_h": 26,
+      "light": {
+        "dx": 0,
+        "dy": -30,
+        "radius": 86,
+        "intensity": 0.96,
+        "r": 1.0,
+        "g": 0.84,
+        "b": 0.46
+      }
+    },
+    {
+      "id": "salon_puhmuh",
+      "sprite": "village/landmark_salon_puhmuh.png",
+      "x": 356,
+      "y": 756,
+      "enter_interior": "salon",
+      "prompt_key": "PROMPT_ENTER_SALON",
+      "return_dx": 0,
+      "return_dy": 22,
+      "col_w": 66,
+      "col_h": 24,
+      "light": {
+        "dx": 14,
+        "dy": -26,
+        "radius": 68,
+        "intensity": 0.9,
+        "r": 1.0,
+        "g": 0.78,
+        "b": 0.66
+      }
+    },
+    {
+      "id": "spirit_wigwam",
+      "sprite": "village/landmark_spirit_wigwam.png",
+      "x": 1012,
+      "y": 260,
+      "enter_interior": "wigwam",
+      "prompt_key": "PROMPT_ENTER_WIGWAM",
+      "return_dx": 0,
+      "return_dy": 22,
+      "col_w": 62,
+      "col_h": 22,
+      "light": {
+        "dx": 0,
+        "dy": -24,
+        "radius": 72,
+        "intensity": 0.92,
+        "r": 0.68,
+        "g": 0.94,
+        "b": 0.92
+      }
+    },
+    {
+      "id": "school_house",
+      "sprite": "village/landmark_school_house.png",
+      "x": 284,
+      "y": 258,
+      "enter_interior": "school",
+      "prompt_key": "PROMPT_ENTER_SCHOOL_HOUSE",
+      "return_dx": 0,
+      "return_dy": 22,
+      "col_w": 66,
+      "col_h": 24,
+      "light": {
+        "dx": 12,
+        "dy": -26,
+        "radius": 74,
+        "intensity": 0.94,
+        "r": 1.0,
+        "g": 0.84,
+        "b": 0.44
+      }
+    }
+  ],
+  "plaza_lobes": [
+    {
+      "x": 814,
+      "y": 604,
+      "rx": 54,
+      "ry": 28,
+      "angle": -0.18
+    },
+    {
+      "x": 766,
+      "y": 586,
+      "rx": 40,
+      "ry": 22,
+      "angle": 0.25
+    },
+    {
+      "x": 868,
+      "y": 592,
+      "rx": 44,
+      "ry": 24,
+      "angle": -0.12
+    },
+    {
+      "x": 822,
+      "y": 640,
+      "rx": 36,
+      "ry": 20,
+      "angle": 0.14
+    },
+    {
+      "x": 760,
+      "y": 196,
+      "rx": 44,
+      "ry": 24,
+      "angle": 0.08
+    },
+    {
+      "x": 236,
+      "y": 648,
+      "rx": 46,
+      "ry": 26,
+      "angle": -0.1
+    }
+  ],
+  "paths": [
+    {
+      "id": "west_plaza_lane",
+      "style": "dirt_main",
+      "width_min": 8.5,
+      "width_max": 14.5,
+      "points": [
+        [
+          558,
+          476
+        ],
+        [
+          598,
+          512
+        ],
+        [
+          674,
+          534
+        ],
+        [
+          724,
+          574
+        ],
+        [
+          778,
+          592
+        ]
+      ]
+    },
+    {
+      "id": "south_post_lane",
+      "style": "dirt_main",
+      "width_min": 7.5,
+      "width_max": 13.5,
+      "points": [
+        [
+          810,
+          632
+        ],
+        [
+          760,
+          664
+        ],
+        [
+          694,
+          666
+        ],
+        [
+          634,
+          692
+        ],
+        [
+          580,
+          686
+        ]
+      ]
+    },
+    {
+      "id": "bakery_footpath",
+      "style": "footpath",
+      "width_min": 5.0,
+      "width_max": 8.2,
+      "points": [
+        [
+          850,
+          572
+        ],
+        [
+          878,
+          524
+        ],
+        [
+          932,
+          500
+        ],
+        [
+          966,
+          466
+        ],
+        [
+          1000,
+          454
+        ]
+      ]
+    },
+    {
+      "id": "mushroom_footpath",
+      "style": "footpath",
+      "width_min": 5.2,
+      "width_max": 8.5,
+      "points": [
+        [
+          904,
+          590
+        ],
+        [
+          964,
+          610
+        ],
+        [
+          1008,
+          582
+        ],
+        [
+          1058,
+          574
+        ]
+      ]
+    },
+    {
+      "id": "pumpkin_stones",
+      "style": "stones",
+      "step": 13.0,
+      "points": [
+        [
+          600,
+          700
+        ],
+        [
+          632,
+          736
+        ],
+        [
+          670,
+          768
+        ],
+        [
+          708,
+          770
+        ]
+      ]
+    },
+    {
+      "id": "burrow_stones",
+      "style": "stones",
+      "step": 12.5,
+      "points": [
+        [
+          842,
+          656
+        ],
+        [
+          862,
+          702
+        ],
+        [
+          884,
+          732
+        ],
+        [
+          904,
+          740
+        ]
+      ]
+    },
+    {
+      "id": "bog_footpath",
+      "style": "footpath",
+      "width_min": 4.2,
+      "width_max": 7.0,
+      "points": [
+        [
+          922,
+          594
+        ],
+        [
+          982,
+          640
+        ],
+        [
+          1020,
+          694
+        ],
+        [
+          1060,
+          738
+        ]
+      ]
+    },
+    {
+      "id": "royal_door_stones",
+      "style": "stones",
+      "step": 11.5,
+      "points": [
+        [
+          786,
+          504
+        ],
+        [
+          790,
+          524
+        ],
+        [
+          800,
+          548
+        ],
+        [
+          806,
+          568
+        ]
+      ]
+    },
+    {
+      "id": "north_altar_lane",
+      "style": "dirt_main",
+      "width_min": 6.5,
+      "width_max": 11.0,
+      "points": [
+        [
+          628,
+          492
+        ],
+        [
+          652,
+          392
+        ],
+        [
+          732,
+          332
+        ],
+        [
+          752,
+          260
+        ],
+        [
+          760,
+          204
+        ]
+      ]
+    },
+    {
+      "id": "north_grove_footpath",
+      "style": "footpath",
+      "width_min": 4.5,
+      "width_max": 7.2,
+      "points": [
+        [
+          776,
+          206
+        ],
+        [
+          856,
+          232
+        ],
+        [
+          932,
+          212
+        ],
+        [
+          1048,
+          224
+        ],
+        [
+          1166,
+          274
+        ]
+      ]
+    },
+    {
+      "id": "east_pond_trail",
+      "style": "dirt_main",
+      "width_min": 6.8,
+      "width_max": 11.2,
+      "points": [
+        [
+          1062,
+          574
+        ],
+        [
+          1148,
+          558
+        ],
+        [
+          1226,
+          530
+        ],
+        [
+          1290,
+          558
+        ],
+        [
+          1316,
+          578
+        ]
+      ]
+    },
+    {
+      "id": "east_pond_stones",
+      "style": "stones",
+      "step": 13.0,
+      "points": [
+        [
+          1286,
+          596
+        ],
+        [
+          1298,
+          636
+        ],
+        [
+          1312,
+          672
+        ],
+        [
+          1316,
+          704
+        ]
+      ]
+    },
+    {
+      "id": "se_bramble_trail",
+      "style": "footpath",
+      "width_min": 5.0,
+      "width_max": 8.4,
+      "points": [
+        [
+          1064,
+          742
+        ],
+        [
+          1138,
+          804
+        ],
+        [
+          1226,
+          874
+        ],
+        [
+          1328,
+          926
+        ],
+        [
+          1428,
+          964
+        ]
+      ]
+    },
+    {
+      "id": "west_stage_lane",
+      "style": "dirt_main",
+      "width_min": 7.0,
+      "width_max": 11.6,
+      "points": [
+        [
+          578,
+          686
+        ],
+        [
+          472,
+          668
+        ],
+        [
+          362,
+          654
+        ],
+        [
+          254,
+          650
+        ]
+      ]
+    },
+    {
+      "id": "nw_barrier_footpath",
+      "style": "footpath",
+      "width_min": 4.8,
+      "width_max": 7.6,
+      "points": [
+        [
+          358,
+          646
+        ],
+        [
+          288,
+          554
+        ],
+        [
+          186,
+          492
+        ],
+        [
+          132,
+          460
+        ]
+      ]
+    },
+    {
+      "id": "sw_grove_stones",
+      "style": "stones",
+      "step": 14.0,
+      "points": [
+        [
+          576,
+          704
+        ],
+        [
+          516,
+          782
+        ],
+        [
+          442,
+          868
+        ],
+        [
+          352,
+          938
+        ],
+        [
+          244,
+          974
+        ]
+      ]
+    },
+    {
+      "id": "nw_school_footpath",
+      "style": "footpath",
+      "width_min": 7.0,
+      "width_max": 11.0,
+      "points": [
+        [
+          750,
+          262
+        ],
+        [
+          638,
+          248
+        ],
+        [
+          500,
+          230
+        ],
+        [
+          372,
+          218
+        ]
+      ]
+    },
+    {
+      "id": "ne_spring_stones",
+      "style": "stones",
+      "width_min": 6.5,
+      "width_max": 10.5,
+      "points": [
+        [
+          1166,
+          274
+        ],
+        [
+          1198,
+          252
+        ],
+        [
+          1234,
+          232
+        ]
+      ]
+    },
+    {
+      "id": "sw_sandbox_footpath",
+      "style": "footpath",
+      "width_min": 7.0,
+      "width_max": 11.0,
+      "points": [
+        [
+          352,
+          938
+        ],
+        [
+          292,
+          926
+        ],
+        [
+          220,
+          916
+        ]
+      ]
+    },
+    {
+      "id": "south_greenhouse_lane",
+      "style": "dirt_main",
+      "width_min": 8.0,
+      "width_max": 13.0,
+      "points": [
+        [
+          708,
+          774
+        ],
+        [
+          716,
+          838
+        ],
+        [
+          704,
+          906
+        ],
+        [
+          690,
+          976
+        ]
+      ]
+    },
+    {
+      "id": "salon_footpath",
+      "style": "footpath",
+      "width_min": 5.0,
+      "width_max": 8.0,
+      "points": [
+        [
+          362,
+          654
+        ],
+        [
+          358,
+          712
+        ],
+        [
+          356,
+          774
+        ]
+      ]
+    },
+    {
+      "id": "wigwam_footpath",
+      "style": "footpath",
+      "width_min": 4.8,
+      "width_max": 7.6,
+      "points": [
+        [
+          932,
+          212
+        ],
+        [
+          976,
+          242
+        ],
+        [
+          1012,
+          278
+        ]
+      ]
+    },
+    {
+      "id": "school_house_footpath",
+      "style": "stones",
+      "step": 13.0,
+      "points": [
+        [
+          372,
+          218
+        ],
+        [
+          324,
+          244
+        ],
+        [
+          284,
+          276
+        ]
+      ]
+    }
+  ],
+  "stepping_stones": [
+    {
+      "x": 562,
+      "y": 470
+    },
+    {
+      "x": 1000,
+      "y": 448
+    },
+    {
+      "x": 1064,
+      "y": 570
+    },
+    {
+      "x": 574,
+      "y": 682
+    },
+    {
+      "x": 710,
+      "y": 768
+    },
+    {
+      "x": 904,
+      "y": 736
+    },
+    {
+      "x": 760,
+      "y": 212
+    },
+    {
+      "x": 236,
+      "y": 664
+    },
+    {
+      "x": 1310,
+      "y": 572
+    },
+    {
+      "x": 370,
+      "y": 222
+    },
+    {
+      "x": 690,
+      "y": 984
+    },
+    {
+      "x": 694,
+      "y": 1004
+    },
+    {
+      "x": 216,
+      "y": 920
+    }
+  ],
+  "trees": [
+    {
+      "x": 474,
+      "y": 410,
+      "variant": "oak",
+      "scale": 0.94,
+      "flip_h": false
+    },
+    {
+      "x": 454,
+      "y": 502,
+      "variant": "leaning",
+      "scale": 0.82,
+      "flip_h": false
+    },
+    {
+      "x": 706,
+      "y": 392,
+      "variant": "maple",
+      "scale": 0.72,
+      "flip_h": false
+    },
+    {
+      "x": 870,
+      "y": 396,
+      "variant": "scots_pine",
+      "scale": 0.88,
+      "flip_h": false
+    },
+    {
+      "x": 1062,
+      "y": 404,
+      "variant": "birch",
+      "scale": 0.84,
+      "flip_h": true
+    },
+    {
+      "x": 1168,
+      "y": 400,
+      "variant": "pine",
+      "scale": 1.02,
+      "flip_h": false
+    },
+    {
+      "x": 1198,
+      "y": 468,
+      "variant": "blossom",
+      "scale": 0.82,
+      "flip_h": true
+    },
+    {
+      "x": 1206,
+      "y": 644,
+      "variant": "willow",
+      "scale": 0.94,
+      "flip_h": true
+    },
+    {
+      "x": 1182,
+      "y": 702,
+      "variant": "rowan",
+      "scale": 0.72,
+      "flip_h": true
+    },
+    {
+      "x": 460,
+      "y": 594,
+      "variant": "birch",
+      "scale": 0.78,
+      "flip_h": false
+    },
+    {
+      "x": 478,
+      "y": 746,
+      "variant": "scots_pine",
+      "scale": 0.82,
+      "flip_h": true
+    },
+    {
+      "x": 468,
+      "y": 822,
+      "variant": "pine",
+      "scale": 0.88,
+      "flip_h": false
+    },
+    {
+      "x": 542,
+      "y": 836,
+      "variant": "leaning",
+      "scale": 0.68,
+      "flip_h": true
+    },
+    {
+      "x": 622,
+      "y": 838,
+      "variant": "maple",
+      "scale": 0.68,
+      "flip_h": false
+    },
+    {
+      "x": 824,
+      "y": 830,
+      "variant": "rowan",
+      "scale": 0.74,
+      "flip_h": false
+    },
+    {
+      "x": 1020,
+      "y": 824,
+      "variant": "willow",
+      "scale": 0.92,
+      "flip_h": false
+    },
+    {
+      "x": 146,
+      "y": 148,
+      "variant": "pine",
+      "scale": 1.06,
+      "flip_h": false
+    },
+    {
+      "x": 318,
+      "y": 134,
+      "variant": "oak",
+      "scale": 0.98,
+      "flip_h": true
+    },
+    {
+      "x": 512,
+      "y": 136,
+      "variant": "birch",
+      "scale": 0.86,
+      "flip_h": false
+    },
+    {
+      "x": 636,
+      "y": 112,
+      "variant": "maple",
+      "scale": 0.78,
+      "flip_h": false
+    },
+    {
+      "x": 884,
+      "y": 118,
+      "variant": "blossom",
+      "scale": 0.84,
+      "flip_h": true
+    },
+    {
+      "x": 1076,
+      "y": 130,
+      "variant": "pine",
+      "scale": 1.02,
+      "flip_h": false
+    },
+    {
+      "x": 1278,
+      "y": 144,
+      "variant": "scots_pine",
+      "scale": 0.94,
+      "flip_h": true
+    },
+    {
+      "x": 1486,
+      "y": 162,
+      "variant": "oak",
+      "scale": 1.0,
+      "flip_h": false
+    },
+    {
+      "x": 1522,
+      "y": 324,
+      "variant": "birch",
+      "scale": 0.86,
+      "flip_h": true
+    },
+    {
+      "x": 1574,
+      "y": 462,
+      "variant": "willow",
+      "scale": 1.0,
+      "flip_h": false
+    },
+    {
+      "x": 1582,
+      "y": 668,
+      "variant": "willow",
+      "scale": 0.96,
+      "flip_h": true
+    },
+    {
+      "x": 1408,
+      "y": 412,
+      "variant": "rowan",
+      "scale": 0.8,
+      "flip_h": false
+    },
+    {
+      "x": 1528,
+      "y": 822,
+      "variant": "leaning",
+      "scale": 0.88,
+      "flip_h": true
+    },
+    {
+      "x": 1546,
+      "y": 1036,
+      "variant": "pine",
+      "scale": 0.96,
+      "flip_h": false
+    },
+    {
+      "x": 1326,
+      "y": 1068,
+      "variant": "leaning",
+      "scale": 0.82,
+      "flip_h": false
+    },
+    {
+      "x": 1140,
+      "y": 1034,
+      "variant": "oak",
+      "scale": 0.9,
+      "flip_h": true
+    },
+    {
+      "x": 888,
+      "y": 1038,
+      "variant": "maple",
+      "scale": 0.82,
+      "flip_h": false
+    },
+    {
+      "x": 110,
+      "y": 296,
+      "variant": "scots_pine",
+      "scale": 0.96,
+      "flip_h": false
+    },
+    {
+      "x": 84,
+      "y": 546,
+      "variant": "oak",
+      "scale": 0.98,
+      "flip_h": true
+    },
+    {
+      "x": 112,
+      "y": 738,
+      "variant": "blossom",
+      "scale": 0.86,
+      "flip_h": false
+    },
+    {
+      "x": 98,
+      "y": 932,
+      "variant": "pine",
+      "scale": 1.02,
+      "flip_h": false
+    },
+    {
+      "x": 284,
+      "y": 1068,
+      "variant": "birch",
+      "scale": 0.88,
+      "flip_h": true
+    },
+    {
+      "x": 524,
+      "y": 1054,
+      "variant": "rowan",
+      "scale": 0.84,
+      "flip_h": false
+    }
+  ],
+  "campfire": {
+    "x": 822,
+    "y": 624
+  },
+  "barter_stump": {
+    "x": 750,
+    "y": 592
+  },
+  "signpost": {
+    "x": 794,
+    "y": 668
+  },
+  "wash_tub": {
+    "x": 906,
+    "y": 582
+  },
+  "wash_tubs": [
+    {
+      "x": 906,
+      "y": 582
+    },
+    {
+      "x": 1298,
+      "y": 488
+    }
+  ],
+  "lanterns": [
+    {
+      "x": 732,
+      "y": 514,
+      "flip_h": false
+    },
+    {
+      "x": 640,
+      "y": 498,
+      "flip_h": true
+    },
+    {
+      "x": 936,
+      "y": 482,
+      "flip_h": false
+    },
+    {
+      "x": 1022,
+      "y": 584,
+      "flip_h": true
+    },
+    {
+      "x": 634,
+      "y": 708,
+      "flip_h": false
+    },
+    {
+      "x": 740,
+      "y": 326,
+      "flip_h": false
+    },
+    {
+      "x": 824,
+      "y": 224,
+      "flip_h": true
+    },
+    {
+      "x": 1278,
+      "y": 544,
+      "flip_h": false
+    },
+    {
+      "x": 1228,
+      "y": 886,
+      "flip_h": true
+    },
+    {
+      "x": 318,
+      "y": 622,
+      "flip_h": false
+    },
+    {
+      "x": 168,
+      "y": 664,
+      "flip_h": true
+    },
+    {
+      "x": 442,
+      "y": 232,
+      "flip_h": false
+    },
+    {
+      "x": 1166,
+      "y": 254,
+      "flip_h": true
+    },
+    {
+      "x": 298,
+      "y": 932,
+      "flip_h": false
+    },
+    {
+      "x": 640,
+      "y": 974,
+      "flip_h": false
+    },
+    {
+      "x": 776,
+      "y": 968,
+      "flip_h": true
+    }
+  ],
+  "fences": [
+    {
+      "x": 674,
+      "y": 466,
+      "flip_h": false
+    },
+    {
+      "x": 840,
+      "y": 514,
+      "flip_h": true
+    },
+    {
+      "x": 918,
+      "y": 450,
+      "flip_h": false
+    },
+    {
+      "x": 1128,
+      "y": 572,
+      "flip_h": true
+    },
+    {
+      "x": 528,
+      "y": 686,
+      "flip_h": false
+    },
+    {
+      "x": 772,
+      "y": 766,
+      "flip_h": false
+    },
+    {
+      "x": 972,
+      "y": 732,
+      "flip_h": true
+    },
+    {
+      "x": 710,
+      "y": 202,
+      "flip_h": false
+    },
+    {
+      "x": 284,
+      "y": 676,
+      "flip_h": true
+    }
+  ],
+  "boulders": [
+    {
+      "x": 512,
+      "y": 562,
+      "flip_h": false
+    },
+    {
+      "x": 900,
+      "y": 532,
+      "flip_h": true
+    },
+    {
+      "x": 540,
+      "y": 776,
+      "flip_h": false
+    },
+    {
+      "x": 1114,
+      "y": 626,
+      "flip_h": true
+    },
+    {
+      "x": 976,
+      "y": 772,
+      "flip_h": false
+    },
+    {
+      "x": 1156,
+      "y": 726,
+      "flip_h": true
+    },
+    {
+      "x": 660,
+      "y": 244,
+      "flip_h": false
+    },
+    {
+      "x": 1354,
+      "y": 448,
+      "flip_h": true
+    },
+    {
+      "x": 224,
+      "y": 514,
+      "flip_h": false
+    },
+    {
+      "x": 1246,
+      "y": 988,
+      "flip_h": true
+    }
+  ],
+  "small_rocks": [
+    {
+      "x": 714,
+      "y": 538,
+      "flip_h": false
+    },
+    {
+      "x": 938,
+      "y": 644,
+      "flip_h": true
+    },
+    {
+      "x": 652,
+      "y": 606,
+      "flip_h": false
+    },
+    {
+      "x": 1034,
+      "y": 512,
+      "flip_h": true
+    },
+    {
+      "x": 660,
+      "y": 774,
+      "flip_h": false
+    },
+    {
+      "x": 1272,
+      "y": 654,
+      "flip_h": false
+    },
+    {
+      "x": 388,
+      "y": 684,
+      "flip_h": true
+    },
+    {
+      "x": 816,
+      "y": 284,
+      "flip_h": false
+    }
+  ],
+  "ferns": [
+    {
+      "x": 512,
+      "y": 440,
+      "flip_h": false
+    },
+    {
+      "x": 740,
+      "y": 446,
+      "flip_h": true
+    },
+    {
+      "x": 926,
+      "y": 422,
+      "flip_h": false
+    },
+    {
+      "x": 1130,
+      "y": 502,
+      "flip_h": true
+    },
+    {
+      "x": 516,
+      "y": 646,
+      "flip_h": false
+    },
+    {
+      "x": 688,
+      "y": 170,
+      "flip_h": true
+    },
+    {
+      "x": 850,
+      "y": 168,
+      "flip_h": false
+    },
+    {
+      "x": 1264,
+      "y": 510,
+      "flip_h": true
+    },
+    {
+      "x": 188,
+      "y": 592,
+      "flip_h": false
+    },
+    {
+      "x": 1394,
+      "y": 916,
+      "flip_h": true
+    }
+  ],
+  "wildflowers": [
+    {
+      "x": 760,
+      "y": 532,
+      "flip_h": false
+    },
+    {
+      "x": 846,
+      "y": 546,
+      "flip_h": true
+    },
+    {
+      "x": 532,
+      "y": 484,
+      "flip_h": false
+    },
+    {
+      "x": 1034,
+      "y": 582,
+      "flip_h": true
+    },
+    {
+      "x": 1102,
+      "y": 580,
+      "flip_h": false
+    },
+    {
+      "x": 872,
+      "y": 724,
+      "flip_h": true
+    },
+    {
+      "x": 810,
+      "y": 646,
+      "flip_h": false
+    },
+    {
+      "x": 690,
+      "y": 778,
+      "flip_h": true
+    },
+    {
+      "x": 712,
+      "y": 234,
+      "flip_h": false
+    },
+    {
+      "x": 808,
+      "y": 244,
+      "flip_h": true
+    },
+    {
+      "x": 962,
+      "y": 248,
+      "flip_h": false
+    },
+    {
+      "x": 1344,
+      "y": 626,
+      "flip_h": true
+    },
+    {
+      "x": 1524,
+      "y": 636,
+      "flip_h": false
+    },
+    {
+      "x": 208,
+      "y": 682,
+      "flip_h": true
+    },
+    {
+      "x": 288,
+      "y": 636,
+      "flip_h": false
+    },
+    {
+      "x": 364,
+      "y": 896,
+      "flip_h": true
+    },
+    {
+      "x": 656,
+      "y": 998,
+      "flip_h": false
+    },
+    {
+      "x": 732,
+      "y": 1012,
+      "flip_h": true
+    },
+    {
+      "x": 344,
+      "y": 236,
+      "flip_h": false
+    },
+    {
+      "x": 1226,
+      "y": 260,
+      "flip_h": true
+    },
+    {
+      "x": 182,
+      "y": 938,
+      "flip_h": false
+    }
+  ],
+  "shrubs": [
+    {
+      "x": 444,
+      "y": 478,
+      "flip_h": false
+    },
+    {
+      "x": 1218,
+      "y": 478,
+      "flip_h": true
+    },
+    {
+      "x": 448,
+      "y": 736,
+      "flip_h": false
+    },
+    {
+      "x": 1216,
+      "y": 744,
+      "flip_h": true
+    },
+    {
+      "x": 208,
+      "y": 388,
+      "flip_h": false
+    },
+    {
+      "x": 1468,
+      "y": 380,
+      "flip_h": true
+    }
+  ],
+  "bushes": [
+    {
+      "x": 480,
+      "y": 528,
+      "item_id": "cloudberry"
+    },
+    {
+      "x": 646,
+      "y": 224,
+      "item_id": "cloudberry"
+    },
+    {
+      "x": 488,
+      "y": 612,
+      "item_id": "strawberry"
+    },
+    {
+      "x": 884,
+      "y": 214,
+      "item_id": "strawberry"
+    },
+    {
+      "x": 184,
+      "y": 782,
+      "item_id": "strawberry"
+    },
+    {
+      "x": 512,
+      "y": 744,
+      "item_id": "currant"
+    },
+    {
+      "x": 194,
+      "y": 974,
+      "item_id": "currant"
+    },
+    {
+      "x": 1154,
+      "y": 496,
+      "item_id": "blueberry"
+    },
+    {
+      "x": 1504,
+      "y": 444,
+      "item_id": "blueberry"
+    },
+    {
+      "x": 1162,
+      "y": 622,
+      "item_id": "gooseberry"
+    },
+    {
+      "x": 412,
+      "y": 968,
+      "item_id": "gooseberry"
+    },
+    {
+      "x": 1008,
+      "y": 712,
+      "item_id": "cranberry"
+    },
+    {
+      "x": 1486,
+      "y": 674,
+      "item_id": "cranberry"
+    },
+    {
+      "x": 1114,
+      "y": 702,
+      "item_id": "raspberry"
+    },
+    {
+      "x": 292,
+      "y": 916,
+      "item_id": "raspberry"
+    },
+    {
+      "x": 1020,
+      "y": 784,
+      "item_id": "lingonberry"
+    },
+    {
+      "x": 1398,
+      "y": 868,
+      "item_id": "lingonberry"
+    },
+    {
+      "x": 1122,
+      "y": 780,
+      "item_id": "pea"
+    },
+    {
+      "x": 1276,
+      "y": 984,
+      "item_id": "pea"
+    },
+    {
+      "x": 608,
+      "y": 958,
+      "item_id": "strawberry"
+    },
+    {
+      "x": 786,
+      "y": 920,
+      "item_id": "blueberry"
+    },
+    {
+      "x": 632,
+      "y": 1018,
+      "item_id": "pea"
+    },
+    {
+      "x": 768,
+      "y": 1024,
+      "item_id": "cloudberry"
+    }
+  ],
+  "deco_bushes": [
+    {
+      "x": 508,
+      "y": 464,
+      "type": "lilac",
+      "flip_h": false
+    },
+    {
+      "x": 678,
+      "y": 482,
+      "type": "clover_bluebells",
+      "flip_h": false
+    },
+    {
+      "x": 1028,
+      "y": 556,
+      "type": "herbs_mint",
+      "flip_h": false
+    },
+    {
+      "x": 1134,
+      "y": 552,
+      "type": "white_blossom_shrub",
+      "flip_h": true
+    },
+    {
+      "x": 734,
+      "y": 484,
+      "type": "lilac",
+      "flip_h": true
+    },
+    {
+      "x": 838,
+      "y": 484,
+      "type": "white_blossom_shrub",
+      "flip_h": false
+    },
+    {
+      "x": 538,
+      "y": 702,
+      "type": "rosehip",
+      "flip_h": false
+    },
+    {
+      "x": 660,
+      "y": 754,
+      "type": "hazelnut",
+      "flip_h": true
+    },
+    {
+      "x": 962,
+      "y": 726,
+      "type": "clover_bluebells",
+      "flip_h": true
+    },
+    {
+      "x": 1028,
+      "y": 440,
+      "type": "rosehip",
+      "flip_h": true
+    },
+    {
+      "x": 1176,
+      "y": 554,
+      "type": "sea_buckthorn",
+      "flip_h": true
+    },
+    {
+      "x": 972,
+      "y": 758,
+      "type": "bog_cotton_reeds",
+      "flip_h": false
+    },
+    {
+      "x": 1058,
+      "y": 694,
+      "type": "burdock_leaves",
+      "flip_h": false
+    },
+    {
+      "x": 1080,
+      "y": 794,
+      "type": "bog_mushrooms",
+      "flip_h": false
+    },
+    {
+      "x": 1160,
+      "y": 756,
+      "type": "bramble",
+      "flip_h": true
+    },
+    {
+      "x": 584,
+      "y": 216,
+      "type": "lilac",
+      "flip_h": false
+    },
+    {
+      "x": 938,
+      "y": 196,
+      "type": "clover_bluebells",
+      "flip_h": true
+    },
+    {
+      "x": 1112,
+      "y": 258,
+      "type": "white_blossom_shrub",
+      "flip_h": false
+    },
+    {
+      "x": 1364,
+      "y": 480,
+      "type": "bog_cotton_reeds",
+      "flip_h": false
+    },
+    {
+      "x": 1468,
+      "y": 632,
+      "type": "bog_cotton_reeds",
+      "flip_h": true
+    },
+    {
+      "x": 1278,
+      "y": 698,
+      "type": "bog_mushrooms",
+      "flip_h": false
+    },
+    {
+      "x": 1446,
+      "y": 752,
+      "type": "herbs_mint",
+      "flip_h": true
+    },
+    {
+      "x": 1288,
+      "y": 896,
+      "type": "bramble",
+      "flip_h": false
+    },
+    {
+      "x": 1396,
+      "y": 994,
+      "type": "bramble",
+      "flip_h": true
+    },
+    {
+      "x": 1354,
+      "y": 872,
+      "type": "burdock_leaves",
+      "flip_h": true
+    },
+    {
+      "x": 204,
+      "y": 608,
+      "type": "lilac",
+      "flip_h": false
+    },
+    {
+      "x": 176,
+      "y": 688,
+      "type": "rosehip",
+      "flip_h": true
+    },
+    {
+      "x": 266,
+      "y": 468,
+      "type": "clover_bluebells",
+      "flip_h": false
+    },
+    {
+      "x": 408,
+      "y": 894,
+      "type": "hazelnut",
+      "flip_h": false
+    },
+    {
+      "x": 274,
+      "y": 974,
+      "type": "sea_buckthorn",
+      "flip_h": true
+    },
+    {
+      "x": 616,
+      "y": 916,
+      "type": "herbs_mint",
+      "flip_h": false
+    },
+    {
+      "x": 768,
+      "y": 890,
+      "type": "white_blossom_shrub",
+      "flip_h": true
+    },
+    {
+      "x": 816,
+      "y": 964,
+      "type": "lilac",
+      "flip_h": false
+    },
+    {
+      "x": 584,
+      "y": 996,
+      "type": "clover_bluebells",
+      "flip_h": false
+    },
+    {
+      "x": 1316,
+      "y": 216,
+      "type": "bog_cotton_reeds",
+      "flip_h": false
+    },
+    {
+      "x": 304,
+      "y": 196,
+      "type": "clover_bluebells",
+      "flip_h": true
+    },
+    {
+      "x": 148,
+      "y": 910,
+      "type": "clover_bluebells",
+      "flip_h": false
+    }
+  ],
+  "npcs": [
+    {
+      "id": "wild_trepuh",
+      "x": 1348,
+      "y": 948,
+      "dialogue": "trepuh_dirty"
+    },
+    {
+      "id": "mint_popuh",
+      "x": 416,
+      "y": 218,
+      "dialogue": "mint_school_greet"
+    },
+    {
+      "id": "solar_popuh",
+      "x": 1188,
+      "y": 234,
+      "dialogue": "solar_spring_greet"
+    },
+    {
+      "id": "strawberry_popuh",
+      "x": 750,
+      "y": 984,
+      "dialogue": "strawberry_greenhouse_greet"
+    }
+  ],
+  "player_spawn": {
+    "x": 582,
+    "y": 506
+  }
+}

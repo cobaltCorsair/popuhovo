@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Попухово — Пиксельный прототип: Снежик и Уголёк</title>
+  <style>
+    :root {
+      --bg: #f3efe4;
+      --card: #fbf8f0;
+      --border: #cfc6b2;
+      --ink: #384152;
+      --muted: #6c7587;
+      --accent: #5b9bd5;
+      --accent-dark: #3f76ab;
+      --warm: #e6a84c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .wrap {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 24px 24px;
+      max-width: 720px;
+      width: 100%;
+      box-shadow: 0 10px 30px rgba(62, 56, 44, 0.08);
+    }
+    header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    h1 {
+      font-size: 20px;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+    .tag {
+      font-size: 12px;
+      color: var(--muted);
+      background: #ece6d7;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .stage-box {
+      position: relative;
+      background: #2c3e4a;
+      border: 3px solid #8a947a;
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      max-width: 640px;
+      height: auto;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    button {
+      appearance: none;
+      border: 2px solid var(--border);
+      background: #fffdf7;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    button:hover {
+      background: #f3ede0;
+      border-color: #a99f89;
+    }
+    button:active {
+      transform: translateY(1px) scale(0.98);
+    }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent-dark);
+      color: #fff;
+    }
+    button.primary:hover {
+      background: var(--accent-dark);
+    }
+    button.active {
+      background: #e3eef9;
+      border-color: var(--accent);
+      color: #264d73;
+    }
+    .info {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    code {
+      background: #ece6d7;
+      color: #464e5e;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Попухово: пиксельный тест (32×32)</h1>
+      <span class="tag">1 болванка + palette swap + squash &amp; stretch</span>
+    </header>
+
+    <div class="stage-box" id="stageBox" title="Кликни по Снежику, чтобы он попушился!">
+      <canvas id="canvas" width="480" height="336"></canvas>
+    </div>
+
+    <div class="controls">
+      <button class="primary" id="btnPuff">Попушиться! (Пи!)</button>
+      <button id="btnHop">Прыг!</button>
+      <button id="btnChar">Персонаж: Снежик</button>
+      <button id="btnNight">Режим: День</button>
+      <button id="btnZoom">Масштаб: ×6</button>
+      <button id="btnAuto" class="active">Авто-жизнь: вкл</button>
+    </div>
+
+    <div class="info">
+      <span>Клик по полянке или <code>Пробел</code> — пискнуть и распушиться.</span>
+      <span>Спрайты: <code>128×32</code> (4 кадра)</span>
+    </div>
+  </div>
+
+  <script>
+    const SNEZHIK_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAAAgCAYAAADaInAlAAAEz0lEQVR4nO1Zz2sbRxR+UnIJLYaGlPbQ+BRU6CXGoafa+gt8yCEF0zVYmPawjWpBQtsQtTosrdsktLgiqQ0JxYcYAj32njZb3YqFfSoRS3rIJSXFIUK2TFr59SC/8ezs7K/RrFYx+8HgnX0z73sz73szkgyQIUOGDBkUMLPcRF2+EDG2LxV+FZ4MAmjjaTN1CiFp/lubTx9qD+QowzAtNEzLs87VFiIi4mrLW1F+c15GfinSrgAxjqRgmBbuNh4g9vbYhs4sN5E2n7DaQqRYDNNC7O3hbuPBwElIm58FMWoKHJYAKQFiEgDk6+c3P04C/I5l3fy0X5GvgVFQYFoC5NeBvT3E3h4+77xAw7RwZrmJhmnhagtd/eedF2ysLGkvEz8LYhgVEMafhgDJT1CbWW6GjlGJIQp3VH5lEYyCAoclwFLdxlLd9vjR1fg4RC7ZmnVyK4sgzQrg+ZMWYKlu46MO4qMOssTI1v7W5AXWZOsMslMMMq6oe361XGNNxR4rF0lWgE5+HUcgJeXOZgfvbHawVLdRyo8YKIAgu2FaWKrbjEMmAF/eg+QO0hfj4HmPR03K6Xfn2PPjP+7GtieBXz55Z2Afa4vFHICNU8VJAACYKk7Cr3/+5hn33jcbMH7hiq+fMDv5BwCwfvr9gLePUt3G2sI0fPmplxcA4Osfrkr7z27fg9c+mvW1y1BbmAYAG4mfCYCUwQfG4/HGz3D63Pu+jsPsUTiCUK0ssWfZAsPsQVhbLOYg4F4GAJg9P8H1/gOAwwT42Xk07KabT8B9Z8czp7flsOedQsFlu3blK/j82y+gWun/5fFKq8Wej509E8hzHOBQgX3Y+G8CFSByyDaBBCLyVytLrqTG7fO+/cTHv+evDErCPJeAdjfvScD8+D6Ic/jNjyP63pbTT7iQdB6UdDH5AIJYun1BiEIg5PnOfWfHdVTxmD0/wRrh2e17gXYeU8VJqcoJboG4EXQEBtlF1BamIegTuAhKhFh9AOEJ2CkUXBUchLXFYo4/IWR8g4D317CbLjEyAVByPpx41aXU3pYDvS0H5sf3WWt381CtLMGxuQ+gWlmCdjfvstMcHuRXJgJKvkyA5KvdzbuayM83GT8JMI4IBk1EnPkq16IKRJ48vWzYTdc9BaC/Aogj6A7kBaiTP0iAItZXarm58vXQcVEQ10+7mw8fpDEO9iFQlhQdFTAGh3dj4P0rqUrd/CTwYVXb2Il9uHvzM+ri+kotkPfAjj/e8P8spQq/OKRfA3UGErUC+KQkxR8n8TpioGp2nnSUfehCu5uXxhH5dwAVxK2AUeTXkbzvv7sJUbmTOAVoDbI4fAWQdgWkzc/HcOlyGQD6G0iCmitfh0uXy9J3NFbwo8w7CMLEF3oCDLsCRo2fksG/I2GdO3MyZ5gWtrt5GDuxz7i4ecqQiSCOAGl8WByBAkirAkaFX5xvmBY2/9r12HmR6rzmZOIDiCZAv1hubT59eHHi9bepH3oCpFUBo8IvxrK+Ugt9pwJExFwu54mZX4cOAX589lThomqQhmnhhrONG842+w+b7F1SSJv/KCJSlZx8841TcR1vP/n7n/jhjCZ/nDh086qsPU4skX52irso3ZuQNn9Uv0nwqvpMag8yZMiQIUOGDEcD/wNimHXtg1GKfAAAAABJRU5ErkJggg==";
+    const UGOLEK_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAAAgCAYAAADaInAlAAAFSklEQVR4nO1aTWgbRxT+tvhYWkuoCRFCCNuoYILjkyNyiIUoxgcVcnB9NL2l+GSKDMEHH3oIJjUhp5DcSnpzTA6OD8YUofhgRA7FMTk0wnaFEYrbrleqybF0enDeeHY02h/tSqua/WBh52fnezPve292VgJChAgRIkTAYPoqu0w8lxZP5q4wu/t+5v9r7Zt3YvkT/0y7nIhG4iwaiZsW19gYZQBw9/GKqWz1TL/wfzH7/Eux7FoAQUdALxGNxFlxcQnZyTzEBY3kCjA2RlmjuApjY5RFcgXTM9nJPIqLS/Aqgl7w2wog6AiQEYQAlyfGTE54On8PAHC2ksTaus7LtPjLE2OuxpfTcrf4af8X+SwFEHQE0HhBCJDmAQA/vN4HAIwMX8fSywEAwNq6jq2RX3n/pZcDGBm+buovr1s7yGm5W/xarKDJfJrdIhQXl/igpVebuP/1PwCA2ZkYzlaSLUaICsz9eB9Go27J4YSfuI1GXXsyd4XdfbyCRnGV94vkCng6fw/fPftTE6PAC7/oAC8gu4PgdmJD2wzQywiwQ7dTcCyaZLFoktvppwPkNZC5ZPjtfJUNItoqM8gIEPmXJ8a4oGq1Kg4O3/IsJIIEmEikAIA/Z8cfiybZ9NQMAGBrex26cayp5r5XXuf345mZlnGs2skGFZdqzirM5rL8fq1Yct0u2iHWDag6+h0BpVebzI0IVNkHABKJFBKJFLbPVDzmspiFnPAfVStIp8eACti/rFVgh+9rGL6WaPu8XXssmmTp9BiOqhUMpdLKdhUvcO5c0aluyzKPKDzHx8C98jq/OmnvV+jGsba1fWFzOq3ePv74eRy7D2LYfRDrqF0cV45+MTOoIDuTyq/Lv1i2qzA9NQNxC+IZgCrltETwGgFOOKzgRwpsB9041lCB5bvK1ZyQEV98AHDugInMV23bRVQqF5lMNf+jaqXlmcJQit8v7JRMbd/PfYtarYrZXBYPn/1kant0O8vvV4+qljwDQMs+qExFpHAAmH/R0mzbLnOoFoEEIvP7kQLtxCfWiy9M5ISbd8zjyQ64eeeijRwgLr4b0ReGUljYKWGhVm3bh5wuOx9oFcuj29kWIRBMWwDfBxW4msvzi0ApqF27CNr/2sEqDfqVAuX0ZwfuCGlBAXsHLOyUTBFsBd041sQMoeLzAnG8SmXfJEa+BZBzdsubWjciYLe8qd3K5JlKBOR8EuBv7y6Ol8TfSQoU+UmA01MzbTOQDK+OWNgp8VOJHej04YnQIY9YNr2IiIZkJ/M8AjoFpR7xGKQygt6QgQsBdoP/VibPgNYoUCEaiTP6ruEFB4dvAcDRUdgvTjd28AygWhC/I8By/1W8hPnNT2m2k5fQTkDHVgCOjqJGo64dHKIrIqBjtWyH5YegXkdAP/H7aYN+eoJmUw88C6jsUH4I8gtuI6Af+fXTE892OHU+0J0sQHNQ2dGTfdBNBPQTP9kwOHh+vG02dTGVYnAwpqyjvgSvvF5gN2/bDNDrCOg3/o/Pmd5Pah/P50e/72vRSJzValWeacjxXrMd8YoicCNA6m9nh+WnYKNR10QlN5s6xm9kMH4jwyeqqqN6urwsfpD8oh00xt6bcoso9dMT7L0pt/T1Cpo/XQRRgGIZsJ+3/OcT2wwQVAT0C79si9Go29Z1AqavMvrDhjw+3UcjcUZCE6GfnnBR2s07lruZBp7zsus9WdzjjEZdU9W5GfP/xH8Z4WixPv38s2tuB/7w99l79+b0J78bO/zm7WTubmxx9HOw20n5vQhB8zsdtxu8nY7ZrTUIESJEiBAhQlwO/Ac4Sf9JzpqqLgAAAABJRU5ErkJggg==";
+
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    // Virtual pixel buffer (low-res pixel-perfect viewport)
+    let zoom = 6; // 6 -> 80x56 virtual canvas; 4 -> 120x84; 8 -> 60x42
+    const vCanvas = document.createElement("canvas");
+    const vCtx = vCanvas.getContext("2d");
+
+    function updateResolution() {
+      vCanvas.width = Math.round(canvas.width / zoom);
+      vCanvas.height = Math.round(canvas.height / zoom);
+    }
+    updateResolution();
+
+    const imgSnezhik = new Image();
+    const imgUgolek = new Image();
+    let loaded = 0;
+    imgSnezhik.onload = imgUgolek.onload = () => {
+      loaded++;
+      if (loaded === 2) requestAnimationFrame(loop);
+    };
+    imgSnezhik.src = SNEZHIK_URI;
+    imgUgolek.src = UGOLEK_URI;
+
+    // State
+    let charMode = "snezhik"; // 'snezhik' | 'ugolek'
+    let isNight = false;
+    let autoPlay = true;
+
+    let animTimer = 0;
+    let puffTimer = 0;
+    let hopTimer = 0;
+    let blinkTimer = 0;
+    let speech = null; // { text, timer }
+
+    const phrasesSnezhik = ["Пипипи!", "Мух-мух!", "Пуффф!", "Тинь-нянь!", "Пиии!"];
+    const phrasesUgolek = ["Мух!", "Я король!", "Пи-пи!", "Пух-мух!", "Вжух!"];
+
+    // Particles (snowflakes / sparkles / fireflies)
+    const particles = [];
+    const fireflies = Array.from({ length: 12 }, (_, i) => ({
+      x: (i * 19 + 7) % 100,
+      y: (i * 13 + 5) % 60,
+      phase: i * 0.9,
+      speed: 0.4 + (i % 3) * 0.2,
+    }));
+
+    function spawnBurst(cx, cy) {
+      const count = 12;
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const spd = 10 + Math.random() * 14;
+        particles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * spd,
+          vy: Math.sin(angle) * spd - 6,
+          life: 0.65 + Math.random() * 0.35,
+          maxLife: 1.0,
+          color:
+            charMode === "snezhik"
+              ? i % 2 === 0 ? "#ffffff" : "#9ad8ff"
+              : i % 2 === 0 ? "#ffe885" : "#ffb559",
+        });
+      }
+    }
+
+    function triggerPuff() {
+      puffTimer = 0.72;
+      const vw = vCanvas.width;
+      const vh = vCanvas.height;
+      spawnBurst(Math.round(vw / 2), Math.round(vh / 2));
+      const pool = charMode === "snezhik" ? phrasesSnezhik : phrasesUgolek;
+      speech = {
+        text: pool[Math.floor(Math.random() * pool.length)],
+        timer: 1.35,
+      };
+    }
+
+    function triggerHop() {
+      hopTimer = 0.48;
+    }
+
+    // UI wiring
+    document.getElementById("btnPuff").onclick = triggerPuff;
+    document.getElementById("btnHop").onclick = triggerHop;
+    document.getElementById("stageBox").onclick = triggerPuff;
+
+    document.getElementById("btnChar").onclick = (e) => {
+      charMode = charMode === "snezhik" ? "ugolek" : "snezhik";
+      e.target.textContent =
+        charMode === "snezhik" ? "Персонаж: Снежик" : "Персонаж: Уголёк";
+      triggerPuff();
+    };
+
+    document.getElementById("btnNight").onclick = (e) => {
+      isNight = !isNight;
+      e.target.textContent = isNight ? "Режим: Ночь" : "Режим: День";
+      e.target.classList.toggle("active", isNight);
+    };
+
+    document.getElementById("btnZoom").onclick = (e) => {
+      zoom = zoom === 6 ? 8 : zoom === 8 ? 4 : 6;
+      updateResolution();
+      e.target.textContent = `Масштаб: ×${zoom}`;
+    };
+
+    document.getElementById("btnAuto").onclick = (e) => {
+      autoPlay = !autoPlay;
+      e.target.textContent = autoPlay ? "Авто-жизнь: вкл" : "Авто-жизнь: выкл";
+      e.target.classList.toggle("active", autoPlay);
+    };
+
+    window.addEventListener("keydown", (ev) => {
+      if (ev.code === "Space") {
+        ev.preventDefault();
+        triggerPuff();
+      }
+    });
+
+    function drawMeadow(t, vw, vh) {
+      const grassA = isNight ? "#2a3c48" : "#aed494";
+      const grassB = isNight ? "#243440" : "#9ec782";
+      const grassC = isNight ? "#334958" : "#bee0a3";
+      const waterA = isNight ? "#1c334a" : "#7ec4dc";
+      const waterB = isNight ? "#3c688a" : "#b5e6f5";
+
+      vCtx.fillStyle = grassA;
+      vCtx.fillRect(0, 0, vw, vh);
+
+      // Subtle mossy patches
+      for (let y = 0; y < vh; y += 2) {
+        for (let x = 0; x < vw; x += 2) {
+          const h = (x * 17 + y * 31 + (x ^ y) * 7) % 23;
+          if (h === 0 || h === 1) {
+            vCtx.fillStyle = grassB;
+            vCtx.fillRect(x, y, 2, 2);
+          } else if (h === 2) {
+            vCtx.fillStyle = grassC;
+            vCtx.fillRect(x, y, 1, 1);
+          }
+        }
+      }
+
+      // Cozy little bog brook strip at the top-right corner
+      const pondY = 8;
+      vCtx.fillStyle = waterA;
+      vCtx.fillRect(vw - 26, 0, 26, pondY + 4);
+      vCtx.fillRect(vw - 20, pondY + 4, 20, 4);
+      // Shimmer pixel
+      const shimX = vw - 18 + Math.floor((t * 2) % 10);
+      vCtx.fillStyle = waterB;
+      vCtx.fillRect(shimX, 4, 3, 1);
+      vCtx.fillRect(vw - 12, 8, 2, 1);
+
+      // Swaying grass tufts & tiny flowers
+      const tufts = [
+        [8, 12], [18, 44], [vw - 10, 34], [10, vh - 8], [vw - 16, vh - 10],
+      ];
+      const sway = Math.sin(t * 2.2) > 0.3 ? 1 : 0;
+      for (const [tx, ty] of tufts) {
+        vCtx.fillStyle = isNight ? "#1e2c36" : "#83ae68";
+        vCtx.fillRect(tx, ty, 1, 2);
+        vCtx.fillRect(tx + 2, ty + 1, 1, 1);
+        vCtx.fillStyle = grassC;
+        vCtx.fillRect(tx + sway, ty - 1, 1, 1);
+      }
+
+      // Tiny meadow flowers
+      const flowers = [[12, 18], [vw - 24, vh - 12], [14, vh - 14]];
+      for (const [fx, fy] of flowers) {
+        vCtx.fillStyle = isNight ? "#74b8d8" : "#fff1a8";
+        vCtx.fillRect(fx, fy, 1, 1);
+      }
+    }
+
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const t = now / 1000;
+
+      animTimer += dt;
+      if (puffTimer > 0) puffTimer = Math.max(0, puffTimer - dt);
+      if (hopTimer > 0) hopTimer = Math.max(0, hopTimer - dt);
+      if (speech) {
+        speech.timer -= dt;
+        if (speech.timer <= 0) speech = null;
+      }
+
+      if (autoPlay && puffTimer === 0 && hopTimer === 0) {
+        blinkTimer += dt;
+        if (blinkTimer > 3.6) {
+          blinkTimer = 0;
+          if (Math.random() < 0.35) triggerHop();
+        }
+      }
+
+      const vw = vCanvas.width;
+      const vh = vCanvas.height;
+      vCtx.imageSmoothingEnabled = false;
+      drawMeadow(t, vw, vh);
+
+      // Decide sprite frame index (0=idle1, 1=idle2, 2=hop, 3=puff)
+      let frameIdx = 0;
+      let yOffset = 0;
+      let scaleX = 1;
+      let scaleY = 1;
+
+      if (puffTimer > 0) {
+        frameIdx = 3;
+        const p = puffTimer / 0.72;
+        const bounce = Math.sin(p * Math.PI * 3) * p * 0.14;
+        scaleX = 1 + bounce;
+        scaleY = 1 - bounce * 0.8;
+      } else if (hopTimer > 0) {
+        frameIdx = 2;
+        const h = hopTimer / 0.48;
+        yOffset = -Math.round(Math.sin(h * Math.PI) * 4);
+      } else if (autoPlay) {
+        const cycle = t % 4.0;
+        if (cycle > 2.4 && cycle < 2.85) frameIdx = 1;
+        // Subtle 1px cozy breathing bob
+        if (Math.sin(t * 3.1) > 0.85) {
+          scaleY = 0.97;
+          scaleX = 1.03;
+        }
+      }
+
+      const sheet = charMode === "snezhik" ? imgSnezhik : imgUgolek;
+      const drawW = Math.round(32 * scaleX);
+      const drawH = Math.round(32 * scaleY);
+      const cx = Math.round(vw / 2);
+      const cy = Math.round(vh / 2) + 2;
+      const dx = cx - Math.round(drawW / 2);
+      const dy = cy - Math.round(drawH / 2) + yOffset + (32 - drawH);
+
+      // Night soft glow under Snezhik's snowflake / Ugolek's golden eyes
+      if (isNight) {
+        vCtx.fillStyle =
+          charMode === "snezhik"
+            ? "rgba(160, 224, 255, 0.14)"
+            : "rgba(255, 214, 110, 0.11)";
+        vCtx.fillRect(cx - 12, cy - 14 + yOffset, 24, 22);
+      }
+
+      vCtx.drawImage(sheet, frameIdx * 32, 0, 32, 32, dx, dy, drawW, drawH);
+
+      // Update & draw puff particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.vy += 18 * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        vCtx.fillStyle = pt.color;
+        vCtx.fillRect(Math.round(pt.x), Math.round(pt.y), 1, 1);
+      }
+
+      // Fireflies at night
+      if (isNight) {
+        for (const f of fireflies) {
+          const fx = Math.round(((f.x + t * 4 * f.speed) % vw));
+          const fy = Math.round(((f.y + Math.sin(t * 1.5 + f.phase) * 4 + vh) % vh));
+          const glow = Math.sin(t * 3.5 + f.phase);
+          if (glow > -0.2) {
+            vCtx.fillStyle = glow > 0.5 ? "#fff6a8" : "#c8d96f";
+            vCtx.fillRect(fx, fy, 1, 1);
+          }
+        }
+      }
+
+      // Blit low-res pixel buffer cleanly onto display canvas
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(vCanvas, 0, 0, canvas.width, canvas.height);
+
+      // Crisp pixel-styled speech bubble in screen space
+      if (speech) {
+        const bx = canvas.width / 2;
+        const by = (dy - 4) * zoom;
+        ctx.font = "bold 16px ui-monospace, Menlo, monospace";
+        const tw = ctx.measureText(speech.text).width;
+        const pw = tw + 20;
+        const ph = 28;
+        const rx = Math.round(bx - pw / 2);
+        const ry = Math.max(12, Math.round(by - ph));
+
+        ctx.fillStyle = "#fffdf7";
+        ctx.strokeStyle = "#5b6982";
+        ctx.lineWidth = 2;
+        ctx.fillRect(rx, ry, pw, ph);
+        ctx.strokeRect(rx, ry, pw, ph);
+
+        ctx.fillStyle = "#384152";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(speech.text, bx, ry + ph / 2 + 1);
+      }
+
+      requestAnimationFrame(loop);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+extends Node
+
+## Global typed event bus decoupling world, UI, audio, and save systems.
+
+@warning_ignore("unused_signal")
+signal popushok_puffed(origin: Vector2, species_id: String)
+@warning_ignore("unused_signal")
+signal dialogue_requested(dialogue_id: String, npc_ref: Node)
+@warning_ignore("unused_signal")
+signal dialogue_closed()
+@warning_ignore("unused_signal")
+signal item_collected(item_id: String, amount: int)
+@warning_ignore("unused_signal")
+signal item_eaten(item_id: String)
+@warning_ignore("unused_signal")
+signal trepuh_washed(npc_id: String)
+@warning_ignore("unused_signal")
+signal fluffiness_changed(new_value: int, is_trepuh_state: bool)
+@warning_ignore("unused_signal")
+signal crown_changed(progress_pct: int, is_gold: bool)
+@warning_ignore("unused_signal")
+signal time_updated(hour_48: float, phase: String, is_night: bool)
+@warning_ignore("unused_signal")
+signal toast_message(text: String)
+@warning_ignore("unused_signal")
+signal interact_prompt_changed(text: String)
+@warning_ignore("unused_signal")
+signal game_saved()
+@warning_ignore("unused_signal")
+signal game_loaded()
+@warning_ignore("unused_signal")
+signal ui_modal_changed(is_blocking: bool)
+@warning_ignore("unused_signal")
+signal zoom_delta_requested(delta: float)
+@warning_ignore("unused_signal")
+signal journal_toggle_requested()
+@warning_ignore("unused_signal")
+signal pause_toggle_requested()
+@warning_ignore("unused_signal")
+signal return_to_title_requested()
+@warning_ignore("unused_signal")
+signal nest_enter_requested(nest_id: String, variant: String, return_pos: Vector2)
+@warning_ignore("unused_signal")
+signal nest_exit_requested()
+@warning_ignore("unused_signal")
+signal well_rested_changed(is_active: bool, remaining_sec: float)
+@warning_ignore("unused_signal")
+signal puhflix_requested()
+@warning_ignore("unused_signal")
+signal flight_unlocked()
+@warning_ignore("unused_signal")
+signal flight_mode_changed(is_flying: bool)
+@warning_ignore("unused_signal")
+signal new_game_started()
+@warning_ignore("unused_signal")
+signal story_stage_changed(stage: int, berries_gathered: int)
+
+
+func _enter_tree() -> void:
+	_register_default_inputs()
+
+
+func _register_default_inputs() -> void:
+	var bindings := {
+		"move_up": [KEY_W, KEY_UP],
+		"move_down": [KEY_S, KEY_DOWN],
+		"move_left": [KEY_A, KEY_LEFT],
+		"move_right": [KEY_D, KEY_RIGHT],
+		"puff": [KEY_SPACE],
+		"interact": [KEY_E, KEY_ENTER],
+		"eat_berry": [KEY_1],
+		"toggle_night": [KEY_N],
+		"toggle_mute": [KEY_M],
+		"quick_save": [KEY_F5],
+		"quick_load": [KEY_F9],
+		"toggle_journal": [KEY_J, KEY_TAB],
+		"toggle_pause": [KEY_ESCAPE],
+		"toggle_flight": [KEY_F],
+		"hotbar_1": [KEY_1],
+		"hotbar_2": [KEY_2],
+		"hotbar_3": [KEY_3],
+		"hotbar_4": [KEY_4],
+		"hotbar_5": [KEY_5],
+		"hotbar_6": [KEY_6],
+	}
+	for action_name in bindings.keys():
+		if not InputMap.has_action(action_name):
+			InputMap.add_action(action_name)
+		if InputMap.action_get_events(action_name).is_empty():
+			for keycode in bindings[action_name]:
+				var ev := InputEventKey.new()
+				ev.physical_keycode = keycode
+				InputMap.action_add_event(action_name, ev)

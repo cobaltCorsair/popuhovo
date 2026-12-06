@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "id": "hozyaiskaya_yard",
+  "name_key": "LOC_HOZYAISKAYA_YARD",
+  "width": 28,
+  "height": 19,
+  "tile_size": 16,
+  "pond_rect": {"x1": 21, "y1": 5, "x2": 25, "y2": 13},
+  "bridge": {"x": 21, "y": 8, "w": 3, "h": 2},
+  "hill": {"x": 3, "y": 3},
+  "path_rects": [
+    {"x1": 5, "y1": 7, "x2": 6, "y2": 9},
+    {"x1": 6, "y1": 9, "x2": 19, "y2": 11},
+    {"x1": 15, "y1": 6, "x2": 16, "y2": 9},
+    {"x1": 19, "y1": 9, "x2": 20, "y2": 9}
+  ],
+  "cabins": [
+    {"id": "keeper", "x": 5, "y": 2, "style": "green", "smoke": true},
+    {"id": "snezhik", "x": 15, "y": 3, "style": "blue", "smoke": true}
+  ],
+  "campfire": {"x": 11, "y": 10},
+  "wash_tub": {"x": 11, "y": 6},
+  "nest": {"x": 4, "y": 6},
+  "pie_stump": {"x": 12, "y": 11},
+  "fences": [
+    {"x": 8, "y": 5, "len": 3},
+    {"x": 18, "y": 6, "len": 2}
+  ],
+  "groves": [
+    {"x": 0, "y": 0, "style": "emerald"},
+    {"x": 11, "y": 0, "style": "teal"},
+    {"x": 20, "y": 0, "style": "emerald"},
+    {"x": 0, "y": 15, "style": "emerald"},
+    {"x": 6, "y": 16, "style": "teal"},
+    {"x": 19, "y": 16, "style": "emerald"}
+  ],
+  "trees": [
+    {"x": 1, "y": 4, "style": "emerald"},
+    {"x": 1, "y": 8, "style": "lime"},
+    {"x": 1, "y": 12, "style": "teal"},
+    {"x": 9, "y": 2, "style": "lime"},
+    {"x": 19, "y": 3, "style": "teal"},
+    {"x": 26, "y": 3, "style": "teal"},
+    {"x": 26, "y": 10, "style": "emerald"},
+    {"x": 25, "y": 15, "style": "teal"},
+    {"x": 14, "y": 16, "style": "small"}
+  ],
+  "props": [
+    {"x": 8, "y": 6, "tile": [8, 17], "w": 16, "h": 16, "solid": true},
+    {"x": 7, "y": 8, "tile": [7, 13], "w": 16, "h": 16, "solid": true},
+    {"x": 19, "y": 8, "tile": [8, 14], "w": 16, "h": 16, "solid": true},
+    {"x": 4, "y": 5, "tile": [4, 18], "w": 16, "h": 16, "solid": true},
+    {"x": 7, "y": 5, "tile": [5, 18], "w": 16, "h": 16, "solid": true},
+    {"x": 14, "y": 6, "tile": [6, 18], "w": 16, "h": 16, "solid": true},
+    {"x": 9, "y": 11, "tile": [16, 33], "w": 16, "h": 32, "solid": true},
+    {"x": 13, "y": 10, "tile": [17, 33], "w": 16, "h": 16, "solid": true},
+    {"x": 17, "y": 13, "tile": [2, 16], "w": 32, "h": 32, "solid": true},
+    {"x": 20, "y": 14, "tile": [3, 15], "w": 16, "h": 16, "solid": true},
+    {"x": 16, "y": 14, "tile": [15, 30], "w": 16, "h": 16, "solid": false},
+    {"x": 19, "y": 13, "tile": [16, 30], "w": 16, "h": 16, "solid": false},
+    {"x": 8, "y": 14, "tile": [15, 29], "w": 16, "h": 16, "solid": false},
+    {"x": 5, "y": 13, "tile": [2, 12], "w": 16, "h": 16, "solid": false},
+    {"x": 14, "y": 8, "tile": [3, 12], "w": 16, "h": 16, "solid": false},
+    {"x": 9, "y": 8, "tile": [4, 12], "w": 16, "h": 16, "solid": false},
+    {"x": 18, "y": 7, "tile": [5, 12], "w": 16, "h": 16, "solid": false}
+  ],
+  "bushes": [
+    {"x": 6, "y": 14, "item_id": "cloudberry"},
+    {"x": 13, "y": 7, "item_id": "strawberry"},
+    {"x": 19, "y": 11, "item_id": "blueberry"}
+  ],
+  "player_spawn": {"x": 9, "y": 9},
+  "npcs": [
+    {"id": "snezhik", "x": 15, "y": 8, "dialogue": "snezhik_greet"},
+    {"id": "royal_popuh", "x": 7, "y": 9, "dialogue": "royal_greet"},
+    {"id": "wild_trepuh", "x": 18, "y": 13, "dialogue": "trepuh_dirty"}
+  ]
+}

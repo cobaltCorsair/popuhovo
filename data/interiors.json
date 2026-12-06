@@ -1,0 +1,1706 @@
+{
+  "royal": {
+    "title_key": "INT_ROYAL_TITLE",
+    "room_tint": "#FFFDF8",
+    "snack_item": "cloudberry",
+    "floors": {
+      "0": {
+        "name_key": "FLOOR_CELLAR",
+        "room_sprite": "nest_cellar_base.png",
+        "room_tint": "#F4ECFA",
+        "rug_sprite": "rug_cellar_woven.png",
+        "rug_x": 160,
+        "rug_y": 132,
+        "rug_tint": "#E4D4FF",
+        "props": [
+          {
+            "sprite": "prop_glow_stone_lamp.png",
+            "x": 104,
+            "y": 90,
+            "col_w": 16,
+            "col_h": 10,
+            "prompt_key": "PROMPT_GLOW_LAMP",
+            "action": "toggle_lamp"
+          },
+          {
+            "sprite": "prop_treasure_chest.png",
+            "x": 158,
+            "y": 90,
+            "col_w": 24,
+            "col_h": 12,
+            "prompt_key": "PROMPT_TREASURE",
+            "action": "inspect_treasure"
+          },
+          {
+            "sprite": "prop_pantry_jars_shelf.png",
+            "x": 208,
+            "y": 90,
+            "col_w": 28,
+            "col_h": 12,
+            "prompt_key": "PROMPT_PANTRY_JARS",
+            "action": "taste_jam"
+          },
+          {
+            "sprite": "prop_fruit_berry_crates.png",
+            "x": 98,
+            "y": 144,
+            "col_w": 30,
+            "col_h": 12,
+            "prompt_key": "PROMPT_CELLAR_FRUITS",
+            "action": "take_cellar_fruit"
+          },
+          {
+            "sprite": "prop_cellar_barrels_sacks.png",
+            "x": 160,
+            "y": 156,
+            "col_w": 32,
+            "col_h": 12,
+            "prompt_key": "PROMPT_CELLAR_SUPPLIES",
+            "action": "check_supplies"
+          },
+          {
+            "sprite": "prop_stairs_up.png",
+            "x": 232,
+            "y": 140,
+            "col_w": 26,
+            "col_h": 14,
+            "flip_h": true,
+            "prompt_key": "PROMPT_STAIRS_UP_FROM_CELLAR",
+            "action": "change_floor",
+            "target_floor": 1,
+            "spawn_x": 114,
+            "spawn_y": 124
+          }
+        ]
+      },
+      "1": {
+        "name_key": "FLOOR_1",
+        "rug_sprite": "rug_royal_palace.png",
+        "rug_x": 157,
+        "rug_y": 118,
+        "props": [
+          {
+            "sprite": "prop_wall_wreath.png",
+            "x": 160,
+            "y": 46,
+            "decor_only": true,
+            "z_offset": -12
+          },
+          {
+            "sprite": "prop_hearth_kettle.png",
+            "x": 104,
+            "y": 90,
+            "col_w": 32,
+            "col_h": 12,
+            "prompt_key": "PROMPT_TEA",
+            "action": "drink_tea"
+          },
+          {
+            "sprite": "prop_royal_cushion_throne.png",
+            "x": 154,
+            "y": 88,
+            "col_w": 28,
+            "col_h": 12,
+            "prompt_key": "PROMPT_ROYAL_THRONE",
+            "action": "sit_royal_throne"
+          },
+          {
+            "sprite": "prop_bookshelf_diary.png",
+            "x": 200,
+            "y": 90,
+            "col_w": 28,
+            "col_h": 12,
+            "flip_h": true,
+            "prompt_key": "PROMPT_DIARY",
+            "action": "read_diary",
+            "diary_id": "nest_diary_royal"
+          },
+          {
+            "sprite": "prop_berry_table.png",
+            "x": 122,
+            "y": 144,
+            "col_w": 30,
+            "col_h": 12,
+            "prompt_key": "PROMPT_SNACK",
+            "action": "take_snack"
+          },
+          {
+            "sprite": "prop_paw_slippers_rack.png",
+            "x": 198,
+            "y": 152,
+            "no_collision": true,
+            "z_offset": -8,
+            "prompt_key": "PROMPT_SLIPPERS",
+            "action": "try_slippers"
+          },
+          {
+            "sprite": "prop_stairs_down.png",
+            "x": 84,
+            "y": 134,
+            "col_w": 24,
+            "col_h": 12,
+            "prompt_key": "PROMPT_STAIRS_CELLAR",
+            "action": "change_floor",
+            "target_floor": 0,
+            "spawn_x": 204,
+            "spawn_y": 142
+          },
+          {
+            "sprite": "prop_stairs_up.png",
+            "x": 230,
+            "y": 138,
+            "col_w": 24,
+            "col_h": 14,
+            "flip_h": true,
+            "prompt_key": "PROMPT_STAIRS_UP",
+            "action": "change_floor",
+            "target_floor": 2,
+            "spawn_x": 196,
+            "spawn_y": 138
+          }
+        ]
+      },
+      "2": {
+        "name_key": "FLOOR_2",
+        "room_sprite": "nest_upper_base.png",
+        "room_tint": "#EEF4FF",
+        "rug_sprite": "rug_starlight_loft.png",
+        "rug_x": 157,
+        "rug_y": 118,
+        "props": [
+          {
+            "sprite": "prop_wall_wreath.png",
+            "x": 160,
+            "y": 46,
+            "decor_only": true,
+            "z_offset": -12
+          },
+          {
+            "sprite": "prop_glow_stone_lamp.png",
+            "x": 104,
+            "y": 92,
+            "col_w": 16,
+            "col_h": 10,
+            "prompt_key": "PROMPT_GLOW_LAMP",
+            "action": "toggle_lamp"
+          },
+          {
+            "sprite": "prop_poduhi_bed.png",
+            "x": 157,
+            "y": 92,
+            "col_w": 36,
+            "col_h": 12,
+            "tint": "#E6EEFF",
+            "prompt_key": "PROMPT_BED",
+            "action": "rest_bed"
+          },
+          {
+            "sprite": "prop_music_box_bells.png",
+            "x": 208,
+            "y": 92,
+            "col_w": 16,
+            "col_h": 10,
+            "prompt_key": "PROMPT_MUSIC_BOX",
+            "action": "play_music_box"
+          },
+          {
+            "sprite": "prop_puhflix_mirror.png",
+            "x": 94,
+            "y": 138,
+            "col_w": 20,
+            "col_h": 12,
+            "prompt_key": "PROMPT_PUHFLIX",
+            "action": "watch_puhflix"
+          },
+          {
+            "sprite": "prop_wicker_groom_basket.png",
+            "x": 156,
+            "y": 152,
+            "col_w": 26,
+            "col_h": 12,
+            "prompt_key": "PROMPT_YARN_BASKET",
+            "action": "play_basket"
+          },
+          {
+            "sprite": "prop_stairs_down.png",
+            "x": 222,
+            "y": 138,
+            "col_w": 24,
+            "col_h": 14,
+            "prompt_key": "PROMPT_STAIRS_DOWN",
+            "action": "change_floor",
+            "target_floor": 1,
+            "spawn_x": 196,
+            "spawn_y": 132
+          }
+        ]
+      }
+    }
+  },
+  "kindergarten": {
+    "title_key": "INT_KINDERGARTEN_TITLE",
+    "room_tint": "#FFF4F9",
+    "snack_item": "blueberry",
+    "floors": {
+      "1": {
+        "name_key": "FLOOR_1",
+        "rug_sprite": "rug_nursery_cloud.png",
+        "rug_x": 157,
+        "rug_y": 118,
+        "props": [
+          {
+            "sprite": "prop_wall_wreath.png",
+            "x": 160,
+            "y": 46,
+            "decor_only": true,
+            "z_offset": -12
+          },
+          {
+            "sprite": "prop_nursery_cradle_nest.png",
+            "x": 104,
+            "y": 90,
+            "col_w": 34,
+            "col_h": 12,
+            "prompt_key": "PROMPT_NURSERY_CRADLE",
+            "action": "rock_nursery_cradle"
+          },
+          {
+            "sprite": "prop_hearth_kettle.png",
+            "x": 154,
+            "y": 88,
+            "col_w": 32,
+            "col_h": 12,
+            "prompt_key": "PROMPT_TEA",
+            "action": "drink_tea"
+          },
+          {
+            "sprite": "prop_bookshelf_diary.png",
+            "x": 200,
+            "y": 88,
+            "col_w": 28,
+            "col_h": 12,
+            "flip_h": true,
+            "prompt_key": "PROMPT_DIARY",
+            "action": "read_diary",
+            "diary_id": "nest_diary_kindergarten"
+          },
+          {
+            "sprite": "prop_berry_table.png",
+            "x": 86,
+            "y": 130,
+            "col_w": 28,
+            "col_h": 12,
+            "prompt_key": "PROMPT_SNACK",
+            "action": "take_snack"
+          },
+          {
+            "sprite": "prop_paw_slippers_rack.png",
+            "x": 120,
+            "y": 152,
+            "no_collision": true,
+            "z_offset": -8,
+            "prompt_key": "PROMPT_SLIPPERS",
+            "action": "try_slippers"
+          },
+          {
+            "sprite": "prop_nursery_toys.png",
+            "x": 188,
+            "y": 142,
+            "no_collision": true,
+            "z_offset": -6,
+            "prompt_key": "PROMPT_NURSERY_TOYS",
+            "action": "play_nursery_toys"
+          },
+          {
+            "sprite": "prop_stairs_up.png",
+            "x": 232,
+            "y": 138,
+            "col_w": 24,
+            "col_h": 14,
+            "flip_h": true,
+            "prompt_key": "PROMPT_STAIRS_UP",
+            "action": "change_floor",
+            "target_floor": 2,
+            "spawn_x": 196,
+            "spawn_y": 138
+          }
+        ]
+      },
+      "2": {
+        "name_key": "FLOOR_2",
+        "room_sprite": "nest_upper_base.png",
+        "room_tint": "#FCEEFF",
+        "rug_sprite": "rug_nursery_cloud.png",
+        "rug_x": 157,
+        "rug_y": 118,
+        "rug_flip_h": true,
+        "rug_tint": "#EDE6FF",
+        "props": [
+          {
+            "sprite": "prop_wall_wreath.png",
+            "x": 160,
+            "y": 46,
+            "decor_only": true,
+            "z_offset": -12
+          },
+          {
+            "sprite": "prop_poduhi_bed.png",
+            "x": 102,
+            "y": 94,
+            "col_w": 34,
+            "col_h": 12,
+            "tint": "#FFEAF4",
+            "prompt_key": "PROMPT_BED",
+            "action": "rest_bed"
+          },
+          {
+            "sprite": "prop_puhflix_mirror.png",
+            "x": 148,
+            "y": 92,
+            "col_w": 20,
+            "col_h": 12,
+            "prompt_key": "PROMPT_PUHFLIX",
+            "action": "watch_puhflix"
+          },
+          {
+            "sprite": "prop_glow_stone_lamp.png",
+            "x": 176,
+            "y": 92,
+            "col_w": 16,
+            "col_h": 10,
+            "prompt_key": "PROMPT_GLOW_LAMP",
+            "action": "toggle_lamp"
+          },
+          {
+            "sprite": "prop_poduhi_bed.png",
+            "x": 214,
+            "y": 94,
+            "col_w": 34,
+            "col_h": 12,
+            "flip_h": true,
+            "tint": "#E6F4FF",
+            "prompt_key": "PROMPT_BED",
+            "action": "rest_bed"
+          },
+          {
+            "sprite": "prop_wicker_groom_basket.png",
+            "x": 98,
+            "y": 140,
+            "col_w": 26,
+            "col_h": 12,
+            "prompt_key": "PROMPT_YARN_BASKET",
+            "action": "play_basket"
+          },
+          {
+            "sprite": "prop_nursery_cradle_nest.png",
+            "x": 156,
+            "y": 152,
+            "col_w": 34,
+            "col_h": 12,
+            "prompt_key": "PROMPT_NURSERY_CRADLE",
+            "action": "rock_nursery_cradle"
+          },
+          {
+            "sprite": "prop_stairs_down.png",
+            "x": 222,
+            "y": 138,
+            "col_w": 24,
+            "col_h": 14,
+            "prompt_key": "PROMPT_STAIRS_DOWN",
+            "action": "change_floor",
+            "target_floor": 1,
+            "spawn_x": 202,
+            "spawn_y": 134
+          }
+        ]
+      }
+    }
+  },
+  "stump_bakery": {
+    "title_key": "INT_BAKERY_TITLE",
+    "room_tint": "#FFEFD4",
+    "snack_item": "lingonberry",
+    "floors": {
+      "1": {
+        "name_key": "FLOOR_1",
+        "rug_sprite": "rug_bakery_braided.png",
+        "rug_x": 157,
+        "rug_y": 118,
+        "props": [
+          {
+            "sprite": "prop_wall_wreath.png",
+            "x": 160,
+            "y": 46,
+            "decor_only": true,
+            "z_offset": -12
+          },
+          {
+            "sprite": "prop_glow_stone_lamp.png",
+            "x": 112,
+            "y": 90,
+            "col_w": 16,
+            "col_h": 10,
+            "prompt_key": "PROMPT_GLOW_LAMP",
+            "action": "toggle_lamp"
+          },
+          {
+            "sprite": "prop_pantry_jars_shelf.png",
+            "x": 150,
+            "y": 90,
+            "col_w": 28,
+            "col_h": 12,
+            "prompt_key": "PROMPT_PANTRY_JARS",
+            "action": "taste_jam"
+          },
+          {
+            "sprite": "prop_bakery_oven.png",
+            "x": 198,
+            "y": 90,
+            "col_w": 30,
+            "col_h": 12,
+            "prompt_key": "PROMPT_BAKERY_OVEN",
+            "action": "bake_bakery_oven"
+          },
+          {
+            "sprite": "prop_stairs_up.png",
+            "x": 84,
+            "y": 138,
+            "col_w": 24,
+            "col_h": 14,
+            "flip_h": false,
+            "prompt_key": "PROMPT_STAIRS_UP",
+            "action": "change_floor",
+            "target_floor": 2,
+            "spawn_x": 118,
+            "spawn_y": 138
+          },
+          {
+            "sprite": "prop_bakery_dough_table.png",
+            "x": 157,
+            "y": 130,
+            "col_w": 34,
+            "col_h": 12,
+            "prompt_key": "PROMPT_BAKERY_DOUGH",
+            "action": "knead_dough"
+          },
+          {
+            "sprite": "prop_bakery_counter.png",
+            "x": 220,
+            "y": 136,
+            "col_w": 34,
+            "col_h": 12,
+            "flip_h": true,
+            "prompt_key": "PROMPT_BAKERY_COUNTER",
+            "action": "inspect_bakery_counter"
+          }
+        ],
+        "room_sprite": "bakery_rect_interior_base.png",
+        "room_shape": "rect",
+        "room_tint": "#FFFFFF"
+      },
+      "2": {
+        "name_key": "FLOOR_2",
+        "room_sprite": "bakery_rect_upper_base.png",
+        "room_tint": "#FFF6EA",
+        "rug_sprite": "rug_bakery_braided.png",
+        "rug_x": 157,
+        "rug_y": 118,
+        "rug_tint": "#FFF2DC",
+        "props": [
+          {
+            "sprite": "prop_wall_wreath.png",
+            "x": 160,
+            "y": 46,
+            "decor_only": true,
+            "z_offset": -12
+          },
+          {
+            "sprite": "prop_bookshelf_diary.png",
+            "x": 114,
+            "y": 92,
+            "col_w": 28,
+            "col_h": 12,
+            "prompt_key": "PROMPT_DIARY",
+            "action": "read_diary",
+            "diary_id": "nest_diary_bakery"
+          },
+          {
+            "sprite": "prop_puhflix_mirror.png",
+            "x": 166,
+            "y": 92,
+            "col_w": 20,
+            "col_h": 12,
+            "prompt_key": "PROMPT_PUHFLIX",
+            "action": "watch_puhflix"
+          },
+          {
+            "sprite": "prop_music_box_bells.png",
+            "x": 206,
+            "y": 94,
+            "col_w": 16,
+            "col_h": 10,
+            "prompt_key": "PROMPT_MUSIC_BOX",
+            "action": "play_music_box"
+          },
+          {
+            "sprite": "prop_stairs_down.png",
+            "x": 94,
+            "y": 138,
+            "col_w": 24,
+            "col_h": 14,
+            "flip_h": false,
+            "prompt_key": "PROMPT_STAIRS_DOWN",
+            "action": "change_floor",
+            "target_floor": 1,
+            "spawn_x": 114,
+            "spawn_y": 136
+          },
+          {
+            "sprite": "prop_fruit_berry_crates.png",
+            "x": 154,
+            "y": 152,
+            "col_w": 30,
+            "col_h": 12,
+            "prompt_key": "PROMPT_CELLAR_FRUITS",
+            "action": "take_cellar_fruit"
+          },
+          {
+            "sprite": "prop_poduhi_bed.png",
+            "x": 212,
+            "y": 138,
+            "col_w": 34,
+            "col_h": 12,
+            "flip_h": true,
+            "tint": "#FFF0DC",
+            "prompt_key": "PROMPT_BED",
+            "action": "rest_bed"
+          }
+        ],
+        "room_shape": "rect"
+      }
+    }
+  },
+  "herbalist": {
+    "title_key": "INT_HERBALIST_TITLE",
+    "room_tint": "#E9F8E5",
+    "snack_item": "gooseberry",
+    "floors": {
+      "1": {
+        "name_key": "FLOOR_1",
+        "rug_sprite": "rug_herbalist_floral.png",
+        "rug_x": 157,
+        "rug_y": 118,
+        "props": [
+          {
+            "sprite": "prop_wall_wreath.png",
+            "x": 160,
+            "y": 46,
+            "decor_only": true,
+            "z_offset": -12
+          },
+          {
+            "sprite": "prop_herbalist_drying_rack.png",
+            "x": 118,
+            "y": 90,
+            "col_w": 26,
+            "col_h": 12,
+            "prompt_key": "PROMPT_HERB_RACK",
+            "action": "inspect_herb_rack"
+          },
+          {
+            "sprite": "prop_hearth_kettle.png",
+            "x": 162,
+            "y": 88,
+            "col_w": 30,
+            "col_h": 12,
+            "prompt_key": "PROMPT_TEA",
+            "action": "drink_tea"
+          },
+          {
+            "sprite": "prop_bookshelf_diary.png",
+            "x": 212,
+            "y": 92,
+            "col_w": 28,
+            "col_h": 12,
+            "flip_h": true,
+            "prompt_key": "PROMPT_DIARY",
+            "action": "read_diary",
+            "diary_id": "nest_diary_herbalist"
+          },
+          {
+            "sprite": "prop_stairs_up.png",
+            "x": 82,
+            "y": 138,
+            "col_w": 24,
+            "col_h": 14,
+            "flip_h": false,
+            "prompt_key": "PROMPT_STAIRS_UP",
+            "action": "change_floor",
+            "target_floor": 2,
+            "spawn_x": 118,
+            "spawn_y": 138
+          },
+          {
+            "sprite": "prop_herbalist_alchemy.png",
+            "x": 124,
+            "y": 142,
+            "col_w": 24,
+            "col_h": 12,
+            "prompt_key": "PROMPT_HERBAL_BALM",
+            "action": "brew_herbal_balm"
+          },
+          {
+            "sprite": "prop_paw_slippers_rack.png",
+            "x": 196,
+            "y": 150,
+            "no_collision": true,
+            "z_offset": -8,
+            "prompt_key": "PROMPT_SLIPPERS",
+            "action": "try_slippers"
+          },
+          {
+            "sprite": "prop_lavender_pots.png",
+            "x": 224,
+            "y": 138,
+            "no_collision": true,
+            "prompt_key": "PROMPT_LAVENDER",
+            "action": "smell_lavender"
+          }
+        ]
+      },
+      "2": {
+        "name_key": "FLOOR_2",
+        "room_sprite": "nest_upper_base.png",
+        "room_tint": "#E6F5F0",
+        "rug_sprite": "rug_herbalist_floral.png",
+        "rug_x": 157,
+        "rug_y": 118,
+        "rug_tint": "#DFDAFF",
+        "props": [
+          {
+            "sprite": "prop_wall_wreath.png",
+            "x": 160,
+            "y": 46,
+            "decor_only": true,
+            "z_offset": -12
+          },
+          {
+            "sprite": "prop_herbalist_drying_rack.png",
+            "x": 114,
+            "y": 92,
+            "col_w": 26,
+            "col_h": 12,
+            "prompt_key": "PROMPT_HERB_RACK",
+            "action": "inspect_herb_rack"
+          },
+          {
+            "sprite": "prop_glow_stone_lamp.png",
+            "x": 154,
+            "y": 92,
+            "col_w": 16,
+            "col_h": 10,
+            "prompt_key": "PROMPT_GLOW_LAMP",
+            "action": "toggle_lamp"
+          },
+          {
+            "sprite": "prop_poduhi_bed.png",
+            "x": 204,
+            "y": 94,
+            "col_w": 36,
+            "col_h": 12,
+            "flip_h": true,
+            "tint": "#F2E8FF",
+            "prompt_key": "PROMPT_BED",
+            "action": "rest_bed"
+          },
+          {
+            "sprite": "prop_stairs_down.png",
+            "x": 94,
+            "y": 138,
+            "col_w": 24,
+            "col_h": 14,
+            "flip_h": false,
+            "prompt_key": "PROMPT_STAIRS_DOWN",
+            "action": "change_floor",
+            "target_floor": 1,
+            "spawn_x": 114,
+            "spawn_y": 118
+          },
+          {
+            "sprite": "prop_lavender_pots.png",
+            "x": 136,
+            "y": 152,
+            "no_collision": true,
+            "prompt_key": "PROMPT_LAVENDER",
+            "action": "smell_lavender"
+          },
+          {
+            "sprite": "prop_puhflix_mirror.png",
+            "x": 178,
+            "y": 150,
+            "col_w": 20,
+            "col_h": 12,
+            "prompt_key": "PROMPT_PUHFLIX",
+            "action": "watch_puhflix"
+          },
+          {
+            "sprite": "prop_wicker_groom_basket.png",
+            "x": 218,
+            "y": 140,
+            "col_w": 26,
+            "col_h": 12,
+            "prompt_key": "PROMPT_YARN_BASKET",
+            "action": "play_basket"
+          }
+        ]
+      }
+    }
+  },
+  "post": {
+    "title_key": "INT_POST_TITLE",
+    "room_tint": "#F9EFE0",
+    "snack_item": "blueberry",
+    "floors": {
+      "1": {
+        "name_key": "FLOOR_1",
+        "rug_sprite": "rug_post_compass.png",
+        "rug_x": 157,
+        "rug_y": 118,
+        "props": [
+          {
+            "sprite": "prop_wall_wreath.png",
+            "x": 160,
+            "y": 46,
+            "decor_only": true,
+            "z_offset": -12
+          },
+          {
+            "sprite": "prop_post_parcel_shelves.png",
+            "x": 106,
+            "y": 90,
+            "col_w": 26,
+            "col_h": 12,
+            "prompt_key": "PROMPT_POST_PARCELS",
+            "action": "check_parcels"
+          },
+          {
+            "sprite": "prop_post_sorting_desk.png",
+            "x": 152,
+            "y": 90,
+            "col_w": 28,
+            "col_h": 12,
+            "prompt_key": "PROMPT_POST_SORT",
+            "action": "sort_post_mail"
+          },
+          {
+            "sprite": "prop_bookshelf_diary.png",
+            "x": 198,
+            "y": 90,
+            "col_w": 28,
+            "col_h": 12,
+            "flip_h": true,
+            "prompt_key": "PROMPT_DIARY",
+            "action": "read_diary",
+            "diary_id": "nest_diary_post"
+          },
+          {
+            "sprite": "prop_cellar_barrels_sacks.png",
+            "x": 94,
+            "y": 138,
+            "col_w": 30,
+            "col_h": 12,
+            "prompt_key": "PROMPT_CELLAR_SUPPLIES",
+            "action": "check_supplies"
+          },
+          {
+            "sprite": "prop_paw_slippers_rack.png",
+            "x": 196,
+            "y": 150,
+            "no_collision": true,
+            "z_offset": -8,
+            "prompt_key": "PROMPT_SLIPPERS",
+            "action": "try_slippers"
+          },
+          {
+            "sprite": "prop_stairs_up.png",
+            "x": 232,
+            "y": 138,
+            "col_w": 24,
+            "col_h": 14,
+            "flip_h": true,
+            "prompt_key": "PROMPT_STAIRS_UP",
+            "action": "change_floor",
+            "target_floor": 2,
+            "spawn_x": 198,
+            "spawn_y": 138
+          }
+        ]
+      },
+      "2": {
+        "name_key": "FLOOR_2",
+        "room_sprite": "nest_upper_base.png",
+        "room_tint": "#EDE6F8",
+        "rug_sprite": "rug_post_compass.png",
+        "rug_x": 157,
+        "rug_y": 118,
+        "rug_tint": "#E4E6FF",
+        "props": [
+          {
+            "sprite": "prop_wall_wreath.png",
+            "x": 160,
+            "y": 46,
+            "decor_only": true,
+            "z_offset": -12
+          },
+          {
+            "sprite": "prop_post_parcel_shelves.png",
+            "x": 106,
+            "y": 92,
+            "col_w": 26,
+            "col_h": 12,
+            "prompt_key": "PROMPT_POST_PARCELS",
+            "action": "check_parcels"
+          },
+          {
+            "sprite": "prop_puhflix_mirror.png",
+            "x": 157,
+            "y": 92,
+            "col_w": 20,
+            "col_h": 12,
+            "prompt_key": "PROMPT_PUHFLIX",
+            "action": "watch_puhflix"
+          },
+          {
+            "sprite": "prop_treasure_chest.png",
+            "x": 204,
+            "y": 94,
+            "col_w": 22,
+            "col_h": 12,
+            "prompt_key": "PROMPT_TREASURE",
+            "action": "inspect_treasure"
+          },
+          {
+            "sprite": "prop_poduhi_bed.png",
+            "x": 102,
+            "y": 138,
+            "col_w": 36,
+            "col_h": 12,
+            "tint": "#F4EDE2",
+            "prompt_key": "PROMPT_BED",
+            "action": "rest_bed"
+          },
+          {
+            "sprite": "prop_music_box_bells.png",
+            "x": 158,
+            "y": 152,
+            "col_w": 16,
+            "col_h": 10,
+            "prompt_key": "PROMPT_MUSIC_BOX",
+            "action": "play_music_box"
+          },
+          {
+            "sprite": "prop_stairs_down.png",
+            "x": 222,
+            "y": 138,
+            "col_w": 24,
+            "col_h": 14,
+            "prompt_key": "PROMPT_STAIRS_DOWN",
+            "action": "change_floor",
+            "target_floor": 1,
+            "spawn_x": 202,
+            "spawn_y": 134
+          }
+        ]
+      }
+    }
+  },
+  "pumpkin": {
+    "title_key": "INT_PUMPKIN_TITLE",
+    "room_tint": "#FFE8CC",
+    "snack_item": "cloudberry",
+    "floors": {
+      "0": {
+        "name_key": "FLOOR_CELLAR",
+        "room_sprite": "nest_cellar_base.png",
+        "room_tint": "#FFE8D0",
+        "rug_sprite": "rug_cellar_woven.png",
+        "rug_x": 160,
+        "rug_y": 132,
+        "rug_tint": "#FFDABA",
+        "props": [
+          {
+            "sprite": "prop_pantry_jars_shelf.png",
+            "x": 116,
+            "y": 90,
+            "col_w": 28,
+            "col_h": 12,
+            "prompt_key": "PROMPT_PANTRY_JARS",
+            "action": "taste_jam"
+          },
+          {
+            "sprite": "prop_pumpkin_harvest.png",
+            "x": 162,
+            "y": 90,
+            "col_w": 32,
+            "col_h": 12,
+            "prompt_key": "PROMPT_PUMPKIN_HARVEST",
+            "action": "admire_pumpkin_harvest"
+          },
+          {
+            "sprite": "prop_cellar_barrels_sacks.png",
+            "x": 212,
+            "y": 94,
+            "col_w": 32,
+            "col_h": 12,
+            "prompt_key": "PROMPT_CELLAR_SUPPLIES",
+            "action": "check_supplies"
+          },
+          {
+            "sprite": "prop_stairs_up.png",
+            "x": 86,
+            "y": 140,
+            "col_w": 24,
+            "col_h": 14,
+            "flip_h": false,
+            "prompt_key": "PROMPT_STAIRS_UP_FROM_CELLAR",
+            "action": "change_floor",
+            "target_floor": 1,
+            "spawn_x": 114,
+            "spawn_y": 124
+          },
+          {
+            "sprite": "prop_glow_stone_lamp.png",
+            "x": 152,
+            "y": 154,
+            "col_w": 16,
+            "col_h": 10,
+            "prompt_key": "PROMPT_GLOW_LAMP",
+            "action": "toggle_lamp"
+          },
+          {
+            "sprite": "prop_fruit_berry_crates.png",
+            "x": 210,
+            "y": 144,
+            "col_w": 30,
+            "col_h": 12,
+            "prompt_key": "PROMPT_CELLAR_FRUITS",
+            "action": "take_cellar_fruit"
+          }
+        ]
+      },
+      "1": {
+        "name_key": "FLOOR_1",
+        "rug_sprite": "rug_pumpkin_autumn.png",
+        "rug_x": 157,
+        "rug_y": 118,
+        "props": [
+          {
+            "sprite": "prop_wall_wreath.png",
+            "x": 160,
+            "y": 46,
+            "decor_only": true,
+            "z_offset": -12
+          },
+          {
+            "sprite": "prop_pumpkin_harvest.png",
+            "x": 104,
+            "y": 90,
+            "col_w": 32,
+            "col_h": 12,
+            "prompt_key": "PROMPT_PUMPKIN_HARVEST",
+            "action": "admire_pumpkin_harvest"
+          },
+          {
+            "sprite": "prop_hearth_kettle.png",
+            "x": 154,
+            "y": 88,
+            "col_w": 32,
+            "col_h": 12,
+            "prompt_key": "PROMPT_TEA",
+            "action": "drink_tea"
+          },
+          {
+            "sprite": "prop_pantry_jars_shelf.png",
+            "x": 198,
+            "y": 90,
+            "col_w": 28,
+            "col_h": 12,
+            "prompt_key": "PROMPT_PANTRY_JARS",
+            "action": "taste_jam"
+          },
+          {
+            "sprite": "prop_pumpkin_tea_table.png",
+            "x": 122,
+            "y": 144,
+            "col_w": 30,
+            "col_h": 12,
+            "prompt_key": "PROMPT_PUMPKIN_TEA",
+            "action": "sip_pumpkin_tea"
+          },
+          {
+            "sprite": "prop_stairs_down.png",
+            "x": 84,
+            "y": 134,
+            "col_w": 24,
+            "col_h": 14,
+            "prompt_key": "PROMPT_STAIRS_CELLAR",
+            "action": "change_floor",
+            "target_floor": 0,
+            "spawn_x": 116,
+            "spawn_y": 138
+          },
+          {
+            "sprite": "prop_stairs_up.png",
+            "x": 232,
+            "y": 138,
+            "col_w": 24,
+            "col_h": 14,
+            "flip_h": true,
+            "prompt_key": "PROMPT_STAIRS_UP",
+            "action": "change_floor",
+            "target_floor": 2,
+            "spawn_x": 198,
+            "spawn_y": 138
+          }
+        ]
+      },
+      "2": {
+        "name_key": "FLOOR_2",
+        "room_sprite": "nest_upper_base.png",
+        "room_tint": "#FFE0BE",
+        "rug_sprite": "rug_pumpkin_autumn.png",
+        "rug_x": 157,
+        "rug_y": 118,
+        "rug_flip_h": true,
+        "rug_tint": "#FFE8C8",
+        "props": [
+          {
+            "sprite": "prop_wall_wreath.png",
+            "x": 160,
+            "y": 46,
+            "decor_only": true,
+            "z_offset": -12
+          },
+          {
+            "sprite": "prop_poduhi_bed.png",
+            "x": 104,
+            "y": 94,
+            "col_w": 36,
+            "col_h": 12,
+            "tint": "#FFE8CC",
+            "prompt_key": "PROMPT_BED",
+            "action": "rest_bed"
+          },
+          {
+            "sprite": "prop_bookshelf_diary.png",
+            "x": 160,
+            "y": 92,
+            "col_w": 28,
+            "col_h": 12,
+            "prompt_key": "PROMPT_DIARY",
+            "action": "read_diary",
+            "diary_id": "nest_diary_pumpkin"
+          },
+          {
+            "sprite": "prop_puhflix_mirror.png",
+            "x": 208,
+            "y": 94,
+            "col_w": 20,
+            "col_h": 12,
+            "prompt_key": "PROMPT_PUHFLIX",
+            "action": "watch_puhflix"
+          },
+          {
+            "sprite": "prop_wicker_groom_basket.png",
+            "x": 98,
+            "y": 140,
+            "col_w": 26,
+            "col_h": 12,
+            "prompt_key": "PROMPT_YARN_BASKET",
+            "action": "play_basket"
+          },
+          {
+            "sprite": "prop_pumpkin_tea_table.png",
+            "x": 158,
+            "y": 152,
+            "col_w": 30,
+            "col_h": 12,
+            "prompt_key": "PROMPT_PUMPKIN_TEA",
+            "action": "sip_pumpkin_tea"
+          },
+          {
+            "sprite": "prop_stairs_down.png",
+            "x": 222,
+            "y": 138,
+            "col_w": 24,
+            "col_h": 14,
+            "prompt_key": "PROMPT_STAIRS_DOWN",
+            "action": "change_floor",
+            "target_floor": 1,
+            "spawn_x": 202,
+            "spawn_y": 134
+          }
+        ]
+      }
+    }
+  },
+  "burrow": {
+    "title_key": "INT_BURROW_TITLE",
+    "room_tint": "#E2ECD6",
+    "snack_item": "pea",
+    "floors": {
+      "0": {
+        "name_key": "FLOOR_CELLAR",
+        "room_sprite": "nest_cellar_base.png",
+        "room_tint": "#E6EEDB",
+        "rug_sprite": "rug_cellar_woven.png",
+        "rug_x": 160,
+        "rug_y": 132,
+        "rug_tint": "#CCE4BC",
+        "props": [
+          {
+            "sprite": "prop_glow_stone_lamp.png",
+            "x": 112,
+            "y": 90,
+            "col_w": 16,
+            "col_h": 10,
+            "prompt_key": "PROMPT_GLOW_LAMP",
+            "action": "toggle_lamp"
+          },
+          {
+            "sprite": "prop_cellar_barrels_sacks.png",
+            "x": 154,
+            "y": 90,
+            "col_w": 32,
+            "col_h": 12,
+            "prompt_key": "PROMPT_CELLAR_SUPPLIES",
+            "action": "check_supplies"
+          },
+          {
+            "sprite": "prop_pantry_jars_shelf.png",
+            "x": 208,
+            "y": 94,
+            "col_w": 28,
+            "col_h": 12,
+            "prompt_key": "PROMPT_PANTRY_JARS",
+            "action": "taste_jam"
+          },
+          {
+            "sprite": "prop_stairs_up.png",
+            "x": 86,
+            "y": 140,
+            "col_w": 24,
+            "col_h": 14,
+            "flip_h": false,
+            "prompt_key": "PROMPT_STAIRS_UP_FROM_CELLAR",
+            "action": "change_floor",
+            "target_floor": 1,
+            "spawn_x": 198,
+            "spawn_y": 124
+          },
+          {
+            "sprite": "prop_fruit_berry_crates.png",
+            "x": 154,
+            "y": 154,
+            "col_w": 30,
+            "col_h": 12,
+            "prompt_key": "PROMPT_CELLAR_FRUITS",
+            "action": "take_cellar_fruit"
+          },
+          {
+            "sprite": "prop_treasure_chest.png",
+            "x": 214,
+            "y": 144,
+            "col_w": 22,
+            "col_h": 12,
+            "prompt_key": "PROMPT_TREASURE",
+            "action": "inspect_treasure"
+          }
+        ],
+        "room_shape": "round"
+      },
+      "1": {
+        "name_key": "FLOOR_1",
+        "rug_sprite": "rug_burrow_moss.png",
+        "rug_x": 157,
+        "rug_y": 118,
+        "props": [
+          {
+            "sprite": "prop_wall_wreath.png",
+            "x": 160,
+            "y": 46,
+            "decor_only": true,
+            "z_offset": -12
+          },
+          {
+            "sprite": "prop_school_chalkboard.png",
+            "x": 192,
+            "y": 144,
+            "col_w": 26,
+            "col_h": 12,
+            "prompt_key": "PROMPT_CHALKBOARD",
+            "action": "study_chalkboard"
+          },
+          {
+            "sprite": "prop_burrow_root_study.png",
+            "x": 160,
+            "y": 88,
+            "col_w": 34,
+            "col_h": 12,
+            "prompt_key": "PROMPT_ROOT_DESK",
+            "action": "study_root_desk"
+          },
+          {
+            "sprite": "prop_bookshelf_diary.png",
+            "x": 214,
+            "y": 90,
+            "col_w": 28,
+            "col_h": 12,
+            "flip_h": true,
+            "prompt_key": "PROMPT_DIARY",
+            "action": "read_diary",
+            "diary_id": "nest_diary_burrow"
+          },
+          {
+            "sprite": "prop_stairs_up.png",
+            "x": 82,
+            "y": 138,
+            "col_w": 24,
+            "col_h": 14,
+            "flip_h": false,
+            "prompt_key": "PROMPT_STAIRS_UP",
+            "action": "change_floor",
+            "target_floor": 2,
+            "spawn_x": 116,
+            "spawn_y": 138
+          },
+          {
+            "sprite": "prop_lavender_pots.png",
+            "x": 118,
+            "y": 150,
+            "no_collision": true,
+            "prompt_key": "PROMPT_LAVENDER",
+            "action": "smell_lavender"
+          },
+          {
+            "sprite": "prop_stairs_down.png",
+            "x": 226,
+            "y": 136,
+            "col_w": 22,
+            "col_h": 12,
+            "prompt_key": "PROMPT_STAIRS_CELLAR",
+            "action": "change_floor",
+            "target_floor": 0,
+            "spawn_x": 116,
+            "spawn_y": 138
+          },
+          {
+            "sprite": "prop_hearth_kettle.png",
+            "x": 106,
+            "y": 90,
+            "col_w": 30,
+            "col_h": 12,
+            "flip_h": false,
+            "prompt_key": "PROMPT_TEA",
+            "action": "drink_tea"
+          }
+        ],
+        "room_sprite": "burrow_rect_interior_base.png",
+        "room_shape": "rect",
+        "room_tint": "#FFFFFF"
+      },
+      "2": {
+        "name_key": "FLOOR_2",
+        "room_sprite": "burrow_rect_upper_base.png",
+        "room_tint": "#F2F8EE",
+        "rug_sprite": "rug_burrow_moss.png",
+        "rug_x": 157,
+        "rug_y": 118,
+        "rug_flip_h": true,
+        "rug_tint": "#EEFFE6",
+        "props": [
+          {
+            "sprite": "prop_wall_wreath.png",
+            "x": 160,
+            "y": 46,
+            "decor_only": true,
+            "z_offset": -12
+          },
+          {
+            "sprite": "prop_burrow_root_study.png",
+            "x": 118,
+            "y": 92,
+            "col_w": 34,
+            "col_h": 12,
+            "prompt_key": "PROMPT_ROOT_DESK",
+            "action": "study_root_desk"
+          },
+          {
+            "sprite": "prop_puhflix_mirror.png",
+            "x": 172,
+            "y": 92,
+            "col_w": 20,
+            "col_h": 12,
+            "prompt_key": "PROMPT_PUHFLIX",
+            "action": "watch_puhflix"
+          },
+          {
+            "sprite": "prop_glow_stone_lamp.png",
+            "x": 210,
+            "y": 94,
+            "col_w": 16,
+            "col_h": 10,
+            "prompt_key": "PROMPT_GLOW_LAMP",
+            "action": "toggle_lamp"
+          },
+          {
+            "sprite": "prop_stairs_down.png",
+            "x": 94,
+            "y": 138,
+            "col_w": 24,
+            "col_h": 14,
+            "flip_h": false,
+            "prompt_key": "PROMPT_STAIRS_DOWN",
+            "action": "change_floor",
+            "target_floor": 1,
+            "spawn_x": 114,
+            "spawn_y": 124
+          },
+          {
+            "sprite": "prop_treasure_chest.png",
+            "x": 152,
+            "y": 152,
+            "col_w": 22,
+            "col_h": 12,
+            "prompt_key": "PROMPT_TREASURE",
+            "action": "inspect_treasure"
+          },
+          {
+            "sprite": "prop_poduhi_bed.png",
+            "x": 212,
+            "y": 138,
+            "col_w": 36,
+            "col_h": 12,
+            "flip_h": true,
+            "tint": "#E6F5DE",
+            "prompt_key": "PROMPT_BED",
+            "action": "rest_bed"
+          }
+        ],
+        "room_shape": "rect"
+      }
+    }
+  },
+  "greenhouse": {
+    "title_key": "INT_GREENHOUSE_TITLE",
+    "room_tint": "#F6FFF8",
+    "snack_item": "strawberry",
+    "floors": {
+      "1": {
+        "name_key": "FLOOR_1",
+        "room_sprite": "greenhouse_interior_base.png",
+        "room_tint": "#FFFFFF",
+        "rug_sprite": "rug_greenhouse_botanical.png",
+        "rug_x": 157,
+        "rug_y": 118,
+        "props": [
+          {
+            "sprite": "prop_wall_wreath.png",
+            "x": 160,
+            "y": 46,
+            "decor_only": true,
+            "z_offset": -12
+          },
+          {
+            "sprite": "prop_herbalist_drying_rack.png",
+            "x": 106,
+            "y": 90,
+            "col_w": 26,
+            "col_h": 12,
+            "prompt_key": "PROMPT_HERB_RACK",
+            "action": "inspect_herb_rack"
+          },
+          {
+            "sprite": "prop_greenhouse_berry_beds.png",
+            "x": 158,
+            "y": 90,
+            "col_w": 42,
+            "col_h": 12,
+            "prompt_key": "PROMPT_GREENHOUSE_BEDS",
+            "action": "greenhouse_bed_harvest"
+          },
+          {
+            "sprite": "prop_fruit_berry_crates.png",
+            "x": 212,
+            "y": 92,
+            "col_w": 30,
+            "col_h": 12,
+            "prompt_key": "PROMPT_CELLAR_FRUITS",
+            "action": "take_cellar_fruit"
+          },
+          {
+            "sprite": "prop_lavender_pots.png",
+            "x": 92,
+            "y": 138,
+            "no_collision": true,
+            "prompt_key": "PROMPT_LAVENDER",
+            "action": "smell_lavender"
+          },
+          {
+            "sprite": "prop_glow_stone_lamp.png",
+            "x": 120,
+            "y": 150,
+            "col_w": 16,
+            "col_h": 10,
+            "prompt_key": "PROMPT_GLOW_LAMP",
+            "action": "toggle_lamp"
+          },
+          {
+            "sprite": "prop_pumpkin_tea_table.png",
+            "x": 216,
+            "y": 138,
+            "col_w": 30,
+            "col_h": 12,
+            "prompt_key": "PROMPT_TEA",
+            "action": "drink_tea"
+          }
+        ],
+        "room_shape": "octagon"
+      }
+    }
+  },
+  "school": {
+    "title_key": "INT_SCHOOL_TITLE",
+    "room_tint": "#F5FAE8",
+    "snack_item": "blueberry",
+    "floors": {
+      "1": {
+        "name_key": "FLOOR_1",
+        "rug_sprite": "rug_school_slate.png",
+        "rug_x": 157,
+        "rug_y": 118,
+        "props": [
+          {
+            "sprite": "prop_wall_wreath.png",
+            "x": 160,
+            "y": 46,
+            "decor_only": true,
+            "z_offset": -12
+          },
+          {
+            "sprite": "prop_bookshelf_diary.png",
+            "x": 104,
+            "y": 88,
+            "col_w": 28,
+            "col_h": 12,
+            "prompt_key": "PROMPT_DIARY",
+            "action": "read_diary",
+            "diary_id": "nest_diary_school"
+          },
+          {
+            "sprite": "prop_school_chalkboard.png",
+            "x": 156,
+            "y": 88,
+            "col_w": 28,
+            "col_h": 12,
+            "prompt_key": "PROMPT_SCHOOL_LESSON_INDOOR",
+            "action": "school_indoor_lesson"
+          },
+          {
+            "sprite": "prop_post_sorting_desk.png",
+            "x": 204,
+            "y": 90,
+            "col_w": 28,
+            "col_h": 12,
+            "prompt_key": "PROMPT_SCHOOL_LESSON_INDOOR",
+            "action": "school_indoor_lesson"
+          },
+          {
+            "sprite": "prop_burrow_root_study.png",
+            "x": 106,
+            "y": 134,
+            "col_w": 34,
+            "col_h": 12,
+            "prompt_key": "PROMPT_ROOT_DESK",
+            "action": "study_root_desk"
+          },
+          {
+            "sprite": "prop_paw_slippers_rack.png",
+            "x": 196,
+            "y": 150,
+            "no_collision": true,
+            "z_offset": -8,
+            "prompt_key": "PROMPT_SLIPPERS",
+            "action": "try_slippers"
+          },
+          {
+            "sprite": "prop_glow_stone_lamp.png",
+            "x": 224,
+            "y": 136,
+            "col_w": 16,
+            "col_h": 10,
+            "prompt_key": "PROMPT_GLOW_LAMP",
+            "action": "toggle_lamp"
+          }
+        ],
+        "room_sprite": "cottage_rect_interior_base.png",
+        "room_shape": "rect",
+        "room_tint": "#FFFFFF"
+      }
+    }
+  },
+  "salon": {
+    "title_key": "INT_SALON_TITLE",
+    "room_tint": "#FFF2F6",
+    "snack_item": "raspberry",
+    "floors": {
+      "1": {
+        "name_key": "FLOOR_1",
+        "rug_sprite": "rug_salon_ribbon.png",
+        "rug_x": 157,
+        "rug_y": 118,
+        "props": [
+          {
+            "sprite": "prop_wall_wreath.png",
+            "x": 160,
+            "y": 46,
+            "decor_only": true,
+            "z_offset": -12
+          },
+          {
+            "sprite": "prop_puhflix_mirror.png",
+            "x": 104,
+            "y": 92,
+            "col_w": 20,
+            "col_h": 12,
+            "prompt_key": "PROMPT_PUHFLIX",
+            "action": "watch_puhflix"
+          },
+          {
+            "sprite": "prop_salon_vanity.png",
+            "x": 156,
+            "y": 90,
+            "col_w": 32,
+            "col_h": 12,
+            "prompt_key": "PROMPT_SALON_VANITY",
+            "action": "salon_groom"
+          },
+          {
+            "sprite": "prop_royal_cushion_throne.png",
+            "x": 208,
+            "y": 90,
+            "col_w": 28,
+            "col_h": 12,
+            "tint": "#FFD8E4",
+            "prompt_key": "PROMPT_SALON_VANITY",
+            "action": "salon_groom"
+          },
+          {
+            "sprite": "prop_wicker_groom_basket.png",
+            "x": 96,
+            "y": 138,
+            "col_w": 26,
+            "col_h": 12,
+            "prompt_key": "PROMPT_YARN_BASKET",
+            "action": "play_basket"
+          },
+          {
+            "sprite": "prop_lavender_pots.png",
+            "x": 198,
+            "y": 150,
+            "no_collision": true,
+            "prompt_key": "PROMPT_LAVENDER",
+            "action": "smell_lavender"
+          },
+          {
+            "sprite": "prop_music_box_bells.png",
+            "x": 224,
+            "y": 136,
+            "col_w": 16,
+            "col_h": 10,
+            "prompt_key": "PROMPT_MUSIC_BOX",
+            "action": "play_music_box"
+          }
+        ],
+        "room_sprite": "salon_rect_interior_base.png",
+        "room_shape": "rect",
+        "room_tint": "#FFFFFF"
+      }
+    }
+  },
+  "wigwam": {
+    "title_key": "INT_WIGWAM_TITLE",
+    "room_tint": "#FFF6EB",
+    "snack_item": "cloudberry",
+    "floors": {
+      "1": {
+        "name_key": "FLOOR_1",
+        "room_sprite": "wigwam_interior_base.png",
+        "room_tint": "#FFFFFF",
+        "rug_sprite": "rug_wigwam_spirit.png",
+        "rug_x": 157,
+        "rug_y": 118,
+        "props": [
+          {
+            "sprite": "prop_glow_stone_lamp.png",
+            "x": 106,
+            "y": 92,
+            "col_w": 16,
+            "col_h": 10,
+            "prompt_key": "PROMPT_GLOW_LAMP",
+            "action": "toggle_lamp"
+          },
+          {
+            "sprite": "prop_spirit_totem_hearth.png",
+            "x": 158,
+            "y": 90,
+            "col_w": 32,
+            "col_h": 12,
+            "prompt_key": "PROMPT_SPIRIT_HEARTH",
+            "action": "spirit_blessing"
+          },
+          {
+            "sprite": "prop_bookshelf_diary.png",
+            "x": 210,
+            "y": 92,
+            "col_w": 28,
+            "col_h": 12,
+            "flip_h": true,
+            "prompt_key": "PROMPT_DIARY",
+            "action": "read_diary",
+            "diary_id": "nest_diary_wigwam"
+          },
+          {
+            "sprite": "prop_poduhi_bed.png",
+            "x": 104,
+            "y": 136,
+            "col_w": 36,
+            "col_h": 12,
+            "tint": "#E6E4FF",
+            "prompt_key": "PROMPT_BED",
+            "action": "rest_bed"
+          },
+          {
+            "sprite": "prop_music_box_bells.png",
+            "x": 198,
+            "y": 150,
+            "col_w": 16,
+            "col_h": 10,
+            "prompt_key": "PROMPT_MUSIC_BOX",
+            "action": "play_music_box"
+          },
+          {
+            "sprite": "prop_treasure_chest.png",
+            "x": 224,
+            "y": 136,
+            "col_w": 22,
+            "col_h": 12,
+            "prompt_key": "PROMPT_TREASURE",
+            "action": "inspect_treasure"
+          }
+        ],
+        "room_shape": "round"
+      }
+    }
+  }
+}

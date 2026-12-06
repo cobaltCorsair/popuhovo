@@ -1,0 +1,318 @@
+class_name PopuhovoTheme
+extends RefCounted
+
+## Shared ornate fairytale UI builders, storybook typography, and frameless Popushok portraits.
+
+const UI_DIR := "res://assets/original/ui/"
+const FONT_DISPLAY_PATH := "res://assets/original/fonts/Philosopher-Bold.ttf"
+const FONT_BOLD_PATH := "res://assets/original/fonts/Philosopher-Bold.ttf"
+const FONT_BODY_PATH := "res://assets/original/fonts/Kurale-Regular.ttf"
+
+const INK_DARK := Color(0.13, 0.06, 0.02, 1.0)
+const INK_MUTED := Color(0.36, 0.23, 0.14, 1.0)
+const CREAM_LIGHT := Color(1.0, 0.97, 0.88, 1.0)
+const GOLD_ACCENT := Color(0.99, 0.85, 0.38, 1.0)
+const WARN_TEXT := Color(0.74, 0.22, 0.12, 1.0)
+
+const PORTRAIT_MAP := {
+	"player_baby": "portrait_player_baby.png",
+	"player_gold": "portrait_player_gold.png",
+	"snezhik": "portrait_snezhik.png",
+	"royal_popuh": "portrait_royal_popuh.png",
+	"trepuh_state": "portrait_trepuh.png",
+	"wild_trepuh": "portrait_wild_trepuh.png",
+	"mint_popuh": "portrait_mint_popuh.png",
+	"gnezdyuh": "portrait_gnezdyuh.png",
+	"solar_popuh": "portrait_solar_popuh.png",
+	"strawberry_popuh": "portrait_strawberry_popuh.png",
+}
+
+
+static func get_display_font() -> Font:
+	return load(FONT_DISPLAY_PATH) as Font
+
+
+static func get_bold_font() -> Font:
+	return load(FONT_BOLD_PATH) as Font
+
+
+static func get_body_font() -> Font:
+	return load(FONT_BODY_PATH) as Font
+
+
+static func get_portrait_path(species_id: String, override_acc: String = "") -> String:
+	var key := species_id
+	if species_id == "player_baby" and override_acc == "crown_gold":
+		key = "player_gold"
+	var fname := str(PORTRAIT_MAP.get(key, "portrait_player_baby.png"))
+	return "%s%s" % [UI_DIR, fname]
+
+
+static func make_birch_box(pad_x: int = 18, pad_y: int = 14) -> StyleBoxTexture:
+	var s := StyleBoxTexture.new()
+	s.texture = load("%sui_hud_frame.png" % UI_DIR)
+	s.texture_margin_left = 54
+	s.texture_margin_right = 54
+	s.texture_margin_top = 34
+	s.texture_margin_bottom = 34
+	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	s.content_margin_left = maxi(pad_x + 8, 22)
+	s.content_margin_right = maxi(pad_x + 8, 22)
+	s.content_margin_top = maxi(pad_y + 8, 18)
+	s.content_margin_bottom = maxi(pad_y + 8, 18)
+	return s
+
+
+static func make_dialogue_box(pad_x: int = 22, pad_y: int = 14) -> StyleBoxTexture:
+	var s := StyleBoxTexture.new()
+	s.texture = load("%sui_dialogue_frame.png" % UI_DIR)
+	s.texture_margin_left = 80
+	s.texture_margin_right = 68
+	s.texture_margin_top = 32
+	s.texture_margin_bottom = 32
+	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	s.content_margin_left = maxi(pad_x + 10, 26)
+	s.content_margin_right = maxi(pad_x + 10, 26)
+	s.content_margin_top = maxi(pad_y + 10, 22)
+	s.content_margin_bottom = maxi(pad_y + 10, 20)
+	return s
+
+
+static func make_wood_box(pad_x: int = 16, pad_y: int = 7) -> StyleBoxTexture:
+	var s := StyleBoxTexture.new()
+	s.texture = load("%sui_panel_darkwood.png" % UI_DIR)
+	s.texture_margin_left = 12
+	s.texture_margin_right = 12
+	s.texture_margin_top = 12
+	s.texture_margin_bottom = 12
+	s.content_margin_left = pad_x
+	s.content_margin_right = pad_x
+	s.content_margin_top = pad_y
+	s.content_margin_bottom = pad_y
+	return s
+
+
+static func make_journal_box(pad_x: int = 32, pad_y: int = 24) -> StyleBoxTexture:
+	var s := StyleBoxTexture.new()
+	s.texture = load("%sui_journal_spread.png" % UI_DIR)
+	s.texture_margin_left = 54
+	s.texture_margin_right = 54
+	s.texture_margin_top = 34
+	s.texture_margin_bottom = 34
+	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	s.content_margin_left = pad_x
+	s.content_margin_right = pad_x
+	s.content_margin_top = pad_y
+	s.content_margin_bottom = pad_y
+	return s
+
+
+static func make_slot_style(active: bool = false) -> StyleBoxTexture:
+	var s := StyleBoxTexture.new()
+	s.texture = load("%s%s" % [UI_DIR, "ui_slot_active.png" if active else "ui_slot_normal.png"])
+	s.texture_margin_left = 12
+	s.texture_margin_right = 12
+	s.texture_margin_top = 12
+	s.texture_margin_bottom = 12
+	s.content_margin_left = 8
+	s.content_margin_right = 8
+	s.content_margin_top = 8
+	s.content_margin_bottom = 8
+	return s
+
+
+static func make_bar_styles(fill_filename: String) -> Dictionary:
+	var bg := StyleBoxTexture.new()
+	bg.texture = load("%sui_bar_bg.png" % UI_DIR)
+	bg.texture_margin_left = 4
+	bg.texture_margin_right = 4
+	bg.texture_margin_top = 4
+	bg.texture_margin_bottom = 4
+
+	var fill := StyleBoxTexture.new()
+	fill.texture = load("%s%s" % [UI_DIR, fill_filename])
+	fill.texture_margin_left = 5
+	fill.texture_margin_right = 5
+	fill.texture_margin_top = 5
+	fill.texture_margin_bottom = 5
+	return {"bg": bg, "fill": fill}
+
+
+static func make_button_style(state_file: String, pad_x: int = 30, pad_y: int = 10, compact: bool = false) -> StyleBoxTexture:
+	var s := StyleBoxTexture.new()
+	s.texture = load("%s%s" % [UI_DIR, state_file])
+	if compact:
+		s.texture_margin_left = 12
+		s.texture_margin_right = 12
+		s.texture_margin_top = 10
+		s.texture_margin_bottom = 12
+	else:
+		s.texture_margin_left = 26
+		s.texture_margin_right = 26
+		s.texture_margin_top = 10
+		s.texture_margin_bottom = 12
+	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	if compact:
+		s.content_margin_left = maxi(pad_x, 9)
+		s.content_margin_right = maxi(pad_x, 9)
+		s.content_margin_top = maxi(pad_y, 8)
+		s.content_margin_bottom = maxi(pad_y, 9)
+	else:
+		s.content_margin_left = maxi(pad_x, 30)
+		s.content_margin_right = maxi(pad_x, 30)
+		s.content_margin_top = maxi(pad_y, 9)
+		s.content_margin_bottom = maxi(pad_y + 2, 12)
+	return s
+
+
+static func make_button(
+	text: String,
+	icon_path: String = "",
+	font_size: int = 21,
+	min_size: Vector2 = Vector2(104, 54),
+	pad_x: int = 30,
+	is_display: bool = false
+) -> Button:
+	var btn := Button.new()
+	btn.text = text
+	btn.custom_minimum_size = Vector2(maxf(min_size.x, 88.0), maxf(min_size.y, 40.0))
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.add_theme_font_override("font", get_display_font() if is_display else get_bold_font())
+	btn.add_theme_font_size_override("font_size", font_size)
+	btn.add_theme_color_override("font_color", Color(0.13, 0.06, 0.02, 1.0))
+	btn.add_theme_color_override("font_hover_color", Color(0.08, 0.03, 0.01, 1.0))
+	btn.add_theme_color_override("font_pressed_color", Color(0.14, 0.06, 0.02, 1.0))
+	btn.add_theme_color_override("font_disabled_color", Color(0.32, 0.22, 0.14, 0.85))
+	btn.add_theme_color_override("font_outline_color", Color(1.0, 0.96, 0.86, 0.45))
+	btn.add_theme_constant_override("outline_size", 1)
+	btn.add_theme_constant_override("h_separation", 6)
+	var py := 9 if min_size.y <= 44.0 else 11
+	btn.add_theme_stylebox_override("normal", make_button_style("ui_btn_normal.png", pad_x, py))
+	btn.add_theme_stylebox_override("hover", make_button_style("ui_btn_hover.png", pad_x, py))
+	var pressed_style := make_button_style("ui_btn_pressed.png", pad_x, py)
+	pressed_style.content_margin_top += 1
+	pressed_style.content_margin_bottom = maxf(10.0, pressed_style.content_margin_bottom - 1.0)
+	btn.add_theme_stylebox_override("pressed", pressed_style)
+	btn.add_theme_stylebox_override("disabled", make_button_style("ui_btn_disabled.png", pad_x, py))
+	if not icon_path.is_empty() and ResourceLoader.exists(icon_path):
+		btn.icon = load(icon_path)
+		btn.expand_icon = false
+	btn.pressed.connect(func() -> void: AudioSystem.play_ui_click())
+	return btn
+
+
+static func make_icon_button(icon_path: String, min_size: Vector2 = Vector2(50, 50)) -> Button:
+	var btn := Button.new()
+	btn.text = ""
+	btn.custom_minimum_size = min_size
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	btn.focus_mode = Control.FOCUS_NONE
+	var ipad := 7 if min_size.x <= 42.0 else 10
+	btn.add_theme_stylebox_override("normal", make_button_style("ui_btn_compact_normal.png", ipad, ipad, true))
+	btn.add_theme_stylebox_override("hover", make_button_style("ui_btn_compact_hover.png", ipad, ipad, true))
+	btn.add_theme_stylebox_override("pressed", make_button_style("ui_btn_compact_pressed.png", ipad, ipad + 1, true))
+	btn.add_theme_stylebox_override("disabled", make_button_style("ui_btn_compact_disabled.png", ipad, ipad, true))
+	if not icon_path.is_empty() and ResourceLoader.exists(icon_path):
+		btn.icon = load(icon_path)
+		btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		btn.expand_icon = false
+	btn.pressed.connect(func() -> void: AudioSystem.play_ui_click())
+	return btn
+
+
+static func make_label(
+	text: String,
+	size_px: int = 20,
+	color: Color = INK_DARK,
+	align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT,
+	is_display: bool = false,
+	is_bold: bool = false
+) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.horizontal_alignment = align
+	l.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var font := get_display_font() if is_display else (get_bold_font() if is_bold else get_body_font())
+	l.add_theme_font_override("font", font)
+	l.add_theme_font_size_override("font_size", size_px)
+	l.add_theme_color_override("font_color", color)
+	return l
+
+
+static func make_popushok_portrait(
+	species_id: String, override_acc: String = "", pixel_scale: int = 2, allow_pet: bool = false
+) -> AnimatedPopushokPortrait:
+	var p := AnimatedPopushokPortrait.new()
+	p.pixel_scale = maxi(1, pixel_scale)
+	p.allow_pet_click = allow_pet
+	p.set_species(species_id, override_acc)
+	return p
+
+
+static func update_popushok_portrait(ctrl: Control, species_id: String, override_acc: String = "") -> void:
+	if ctrl is AnimatedPopushokPortrait:
+		(ctrl as AnimatedPopushokPortrait).set_species(species_id, override_acc)
+	elif ctrl is TextureRect:
+		var path := get_portrait_path(species_id, override_acc)
+		if ResourceLoader.exists(path):
+			(ctrl as TextureRect).texture = load(path)
+
+
+static func make_prop_medallion(icon_path: String = "", size_px: int = 176) -> Control:
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2(size_px, size_px)
+	holder.size = Vector2(size_px, size_px)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var bg := TextureRect.new()
+	bg.texture = load("%sui_portrait_wreath.png" % UI_DIR)
+	bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(bg)
+
+	var inset := int(round(float(size_px) * 0.20))
+	var ico := TextureRect.new()
+	ico.name = "Icon"
+	ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ico.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ico.offset_left = inset
+	ico.offset_top = inset
+	ico.offset_right = -inset
+	ico.offset_bottom = -inset
+	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not icon_path.is_empty() and ResourceLoader.exists(icon_path):
+		ico.texture = load(icon_path)
+	holder.add_child(ico)
+	return holder
+
+
+static func sync_modal_lock(ui_layer: Node) -> void:
+	if ui_layer == null:
+		return
+	var title := ui_layer.get_node_or_null("TitleMenu") as Control
+	var pause := ui_layer.get_node_or_null("PauseMenu") as Control
+	var journal := ui_layer.get_node_or_null("JournalModal") as Control
+	var puhflix := ui_layer.get_node_or_null("PuhflixOverlay") as Control
+	var hud := ui_layer.get_node_or_null("Hud") as Control
+
+	var title_open := title != null and title.visible
+	var pause_open := pause != null and pause.visible
+	var journal_open := journal != null and journal.visible
+	var puhflix_open := puhflix != null and puhflix.visible
+	var blocking := title_open or pause_open or journal_open or puhflix_open
+
+	if hud != null:
+		hud.visible = not title_open
+	EventBus.ui_modal_changed.emit(blocking)

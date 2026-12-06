@@ -1,0 +1,658 @@
+class_name PuhflixOverlay
+extends Control
+
+## Animated Magic Mirror «Пухфликс» modal with 3 live scenic pixel-art broadcasts.
+
+const CHANNELS := [
+	{
+		"title_key": "PUHFLIX_CH0_TITLE",
+		"desc_key": "DLG_PUHFLIX_1",
+	},
+	{
+		"title_key": "PUHFLIX_CH1_TITLE",
+		"desc_key": "DLG_PUHFLIX_2",
+	},
+	{
+		"title_key": "PUHFLIX_CH2_TITLE",
+		"desc_key": "DLG_PUHFLIX_3",
+	},
+]
+
+
+class PuhflixScreenCanvas extends Control:
+	var channel: int = 0
+	var t: float = 0.0
+	var switch_fx: float = 0.0
+
+	var bg_ballet: Texture2D
+	var bg_pond: Texture2D
+	var bg_puhraoke: Texture2D
+
+	var anim_snezhik: Dictionary = {}
+	var anim_baby: Dictionary = {}
+	var anim_gold: Dictionary = {}
+	var anim_royal: Dictionary = {}
+	var anim_mint: Dictionary = {}
+
+	var tex_but_swallow: Array[Texture2D] = []
+	var tex_but_blue: Array[Texture2D] = []
+	var tex_moth: Array[Texture2D] = []
+	var tex_dragonfly: Array[Texture2D] = []
+	var tex_bullfinch: Array[Texture2D] = []
+	var tex_seed: Texture2D
+
+	func _init() -> void:
+		clip_contents = true
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+		var pfx := "res://assets/original/puhflix/"
+		bg_ballet = load("%sbg_ballet.png" % pfx)
+		bg_pond = load("%sbg_pond.png" % pfx)
+		bg_puhraoke = load("%sbg_puhraoke.png" % pfx)
+
+		anim_snezhik = _load_anim_set(pfx, "snezhik")
+		anim_baby = _load_anim_set(pfx, "player_baby")
+		anim_gold = _load_anim_set(pfx, "player_gold")
+		anim_royal = _load_anim_set(pfx, "royal_popuh")
+		anim_mint = _load_anim_set(pfx, "mint_popuh")
+
+		var wl := "res://assets/original/wildlife/"
+		tex_but_swallow = [
+			load("%sbutterfly_swallowtail_0.png" % wl),
+			load("%sbutterfly_swallowtail_1.png" % wl),
+			load("%sbutterfly_swallowtail_2.png" % wl),
+		]
+		tex_but_blue = [
+			load("%sbutterfly_blue_0.png" % wl),
+			load("%sbutterfly_blue_1.png" % wl),
+			load("%sbutterfly_blue_2.png" % wl),
+		]
+		tex_moth = [
+			load("%smoth_luna_0.png" % wl),
+			load("%smoth_luna_1.png" % wl),
+		]
+		tex_dragonfly = [
+			load("%sdragonfly_0.png" % wl),
+			load("%sdragonfly_1.png" % wl),
+		]
+		tex_bullfinch = [
+			load("%sbird_bullfinch_fly0.png" % wl),
+			load("%sbird_bullfinch_fly1.png" % wl),
+		]
+		tex_seed = load("%sdandelion_seed.png" % wl)
+
+	func _load_anim_set(dir: String, sp: String) -> Dictionary:
+		var fly_frames: Array[Texture2D] = [
+			load("%sanim_%s_fly_0.png" % [dir, sp]),
+			load("%sanim_%s_fly_1.png" % [dir, sp]),
+			load("%sanim_%s_fly_2.png" % [dir, sp]),
+		]
+		return {
+			"idle": load("%sanim_%s_idle.png" % [dir, sp]),
+			"blink": load("%sanim_%s_blink.png" % [dir, sp]),
+			"talk": load("%sanim_%s_talk.png" % [dir, sp]),
+			"sway": load("%sanim_%s_sway.png" % [dir, sp]),
+			"fly": fly_frames,
+		}
+
+	func _pick_fly_tex(anim: Dictionary, clock: float, flap_hz: float = 5.6) -> Texture2D:
+		var frames: Array[Texture2D] = anim.get("fly", [])
+		if frames.is_empty():
+			return anim.get("idle", null)
+		var seq: Array[int] = [0, 1, 2, 1]
+		var idx: int = seq[int(floor(clock * flap_hz)) % 4]
+		return frames[idx]
+
+	func _pick_calm_tex(anim: Dictionary, clock: float, talking: bool = false, blink_offset: float = 0.0) -> Texture2D:
+		var cyc := fmod(clock + blink_offset, 3.3)
+		if cyc < 0.17:
+			return anim.get("blink", anim.get("idle", null))
+		if talking:
+			return anim.get("talk", anim.get("idle", null)) if fmod(clock * 2.6, 1.0) < 0.52 else anim.get("idle", null)
+		return anim.get("sway", anim.get("idle", null)) if fmod(clock + blink_offset, 2.4) > 1.2 else anim.get("idle", null)
+
+	func _smoothstep01(x: float) -> float:
+		var c := clampf(x, 0.0, 1.0)
+		return c * c * (3.0 - 2.0 * c)
+
+	func _draw() -> void:
+		var s := size
+		if s.x <= 4.0 or s.y <= 4.0:
+			return
+		var w := s.x
+		var h := s.y
+
+		if channel == 0:
+			_draw_channel_ballet(w, h)
+		elif channel == 1:
+			_draw_channel_pond(w, h)
+		else:
+			_draw_channel_puhraoke(w, h)
+
+		_draw_mirror_polish(w, h)
+
+	func _draw_channel_ballet(w: float, h: float) -> void:
+		if bg_ballet != null:
+			draw_texture_rect(bg_ballet, Rect2(0, 0, w, h), false)
+		else:
+			draw_rect(Rect2(0, 0, w, h), Color(0.11, 0.16, 0.30, 1.0))
+
+		# Subtle aurora ribbons swaying across the night sky
+		for r_idx in range(2):
+			var base_y := h * (0.14 + float(r_idx) * 0.09)
+			var pts := PackedVector2Array()
+			for step in range(9):
+				var fx := w * (0.12 + float(step) * 0.095)
+				var fy := base_y + sin(t * 0.9 + float(step) * 0.7 + float(r_idx) * 1.6) * 9.0
+				pts.append(Vector2(fx, fy))
+			for step in range(8, -1, -1):
+				var fx := w * (0.12 + float(step) * 0.095)
+				var fy := base_y + 12.0 + sin(t * 0.9 + float(step) * 0.7 + float(r_idx) * 1.6) * 7.0
+				pts.append(Vector2(fx, fy))
+			var col := Color(0.30, 0.92, 0.80, 0.11) if r_idx == 0 else Color(0.72, 0.54, 0.98, 0.10)
+			draw_polygon(pts, PackedColorArray([col]))
+
+		# Twinkling 4-point sky stars
+		for st_i in range(8):
+			var sx := w * (0.22 + float((st_i * 37) % 58) * 0.01)
+			var sy := h * (0.07 + float((st_i * 23) % 24) * 0.01)
+			var pulse := 0.35 + 0.65 * absf(sin(t * 2.1 + float(st_i) * 1.3))
+			_draw_sparkle_star(Vector2(sx, sy), 2.5 + 1.5 * pulse, Color(0.92, 0.97, 1.0, 0.78 * pulse))
+
+		# Distant background Snezhik gliding gracefully across the aurora sky
+		var bg_theta := t * 0.85
+		var bg_x := w * 0.50 + sin(bg_theta) * (w * 0.28)
+		var bg_y := h * 0.27 + cos(bg_theta * 2.0) * 9.0
+		var bg_tex := _pick_fly_tex(anim_snezhik, t + 0.3, 4.8)
+		_draw_spr_ex(bg_tex, Vector2(bg_x, bg_y), Vector2(0.82, 0.82), cos(bg_theta) < 0.0, Color(0.88, 0.95, 1.0, 0.92))
+
+		# Continuous 10-second aerial duet flight -> smooth landing -> cozy encore -> smooth takeoff
+		var phase := fmod(t, 10.0)
+		var ground_blend := 0.0
+		if phase >= 5.0 and phase < 6.2:
+			ground_blend = _smoothstep01((phase - 5.0) / 1.2)
+		elif phase >= 6.2 and phase < 8.8:
+			ground_blend = 1.0
+		elif phase >= 8.8:
+			ground_blend = 1.0 - _smoothstep01((phase - 8.8) / 1.2)
+
+		var flight_theta := (phase / 10.0) * TAU
+		var sn_air := Vector2(
+			w * 0.36 + sin(flight_theta) * (w * 0.14),
+			h * 0.44 + sin(flight_theta * 2.0) * 11.0
+		)
+		var bb_air := Vector2(
+			w * 0.64 - sin(flight_theta) * (w * 0.14),
+			h * 0.46 - sin(flight_theta * 2.0) * 11.0
+		)
+		var sn_ice := Vector2(w * 0.37, h * 0.72)
+		var bb_ice := Vector2(w * 0.63, h * 0.73)
+
+		var sn_pos := sn_air.lerp(sn_ice, ground_blend)
+		var bb_pos := bb_air.lerp(bb_ice, ground_blend)
+		var airborne := ground_blend < 0.85
+
+		var sn_vx := cos(flight_theta)
+		var bb_vx := -cos(flight_theta)
+		var sn_flip := sn_vx < 0.0 if ground_blend < 0.45 else false
+		var bb_flip := bb_vx < 0.0 if ground_blend < 0.45 else true
+
+		var sn_alt := maxf(0.0, sn_ice.y - sn_pos.y)
+		var bb_alt := maxf(0.0, bb_ice.y - bb_pos.y)
+
+		var sn_breath := 1.0 + 0.025 * sin(t * 2.4)
+		var bb_breath := 1.0 + 0.025 * cos(t * 2.4)
+		var sn_scale := Vector2(1.42 * sn_breath, 1.42 * (2.0 - sn_breath))
+		var bb_scale := Vector2(1.28 * bb_breath, 1.28 * (2.0 - bb_breath))
+
+		# Theater spotlight beams tracking lead dancers smoothly
+		_draw_spotlight(Vector2(w * 0.22, 12.0), Vector2(sn_pos.x, sn_ice.y + 10.0), 34.0, Color(0.84, 0.95, 1.0, 0.10))
+		_draw_spotlight(Vector2(w * 0.78, 12.0), Vector2(bb_pos.x, bb_ice.y + 10.0), 30.0, Color(1.0, 0.92, 0.68, 0.10))
+
+		# Expanding icy landing rings after smooth touchdown
+		if phase >= 5.9 and phase <= 7.2:
+			var ring_p := clampf((phase - 5.9) / 1.0, 0.0, 1.0)
+			var ra := (1.0 - ring_p) * 0.72
+			_draw_ellipse_ring(Vector2(sn_ice.x, sn_ice.y + 22.0), 14.0 + ring_p * 26.0, 4.0 + ring_p * 7.0, Color(0.82, 0.96, 1.0, ra))
+			_draw_ellipse_ring(Vector2(bb_ice.x, bb_ice.y + 20.0), 12.0 + ring_p * 24.0, 4.0 + ring_p * 6.0, Color(0.82, 0.96, 1.0, ra))
+
+		# Ground shadows + ice reflections directly below each dancer's floor projection
+		var sn_ref_alpha := clampf(0.26 - sn_alt * 0.0025, 0.07, 0.26)
+		var bb_ref_alpha := clampf(0.24 - bb_alt * 0.0025, 0.07, 0.24)
+		_draw_ground_shadow(Vector2(sn_pos.x, sn_ice.y + 22.0), maxf(10.0, 22.0 - sn_alt * 0.14), 5.0, sn_ref_alpha)
+		_draw_ground_shadow(Vector2(bb_pos.x, bb_ice.y + 20.0), maxf(9.0, 20.0 - bb_alt * 0.14), 4.5, bb_ref_alpha)
+
+		var baby_anim := anim_gold if FluffSystem.is_gold_crown() else anim_baby
+		var encore_smile := ground_blend > 0.85
+		var sn_tex := _pick_fly_tex(anim_snezhik, t, 5.8) if airborne else _pick_calm_tex(anim_snezhik, t, encore_smile, 0.0)
+		var bb_tex := _pick_fly_tex(baby_anim, t + 0.18, 5.8) if airborne else _pick_calm_tex(baby_anim, t, encore_smile, 1.1)
+
+		_draw_spr_ex(sn_tex, Vector2(sn_pos.x, sn_ice.y + 30.0 + sn_alt * 0.12), Vector2(sn_scale.x, sn_scale.y * 0.42), sn_flip, Color(0.75, 0.92, 1.0, sn_ref_alpha), true)
+		_draw_spr_ex(bb_tex, Vector2(bb_pos.x, bb_ice.y + 28.0 + bb_alt * 0.12), Vector2(bb_scale.x, bb_scale.y * 0.42), bb_flip, Color(0.75, 0.92, 1.0, bb_ref_alpha), true)
+
+		# Foreground ballet dancers
+		if sn_pos.y <= bb_pos.y:
+			_draw_spr_ex(sn_tex, sn_pos, sn_scale, sn_flip, Color.WHITE)
+			_draw_spr_ex(bb_tex, bb_pos, bb_scale, bb_flip, Color.WHITE)
+		else:
+			_draw_spr_ex(bb_tex, bb_pos, bb_scale, bb_flip, Color.WHITE)
+			_draw_spr_ex(sn_tex, sn_pos, sn_scale, sn_flip, Color.WHITE)
+
+		# Gentle celebratory notes rising during encore
+		if encore_smile:
+			var font := PopuhovoTheme.get_bold_font()
+			for n_i in range(4):
+				var np := clampf((phase - 6.3 - float(n_i) * 0.30) / 1.8, 0.0, 1.0)
+				if np > 0.0 and np < 1.0 and font != null:
+					var nx := (sn_pos.x if n_i % 2 == 0 else bb_pos.x) + sin(t * 2.6 + float(n_i)) * 10.0
+					var ny := h * 0.56 - np * 36.0
+					draw_string(font, Vector2(nx, ny), "♪" if n_i % 2 == 0 else "✦", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1.0, 0.92, 0.48, sin(np * PI)))
+
+		# 2 luna moths circling upper lanterns
+		for m_i in range(2):
+			var cx := w * (0.18 if m_i == 0 else 0.82) + cos(t * 1.4 + float(m_i) * 2.1) * 18.0
+			var cy := h * 0.24 + sin(t * 2.0 + float(m_i)) * 10.0
+			var m_tex: Texture2D = tex_moth[int(t * 4.5 + float(m_i)) % tex_moth.size()]
+			_draw_spr_ex(m_tex, Vector2(cx, cy), Vector2(1.4, 1.4), sin(t * 1.4 + float(m_i) * 2.1) > 0.0, Color(0.95, 1.0, 0.95, 0.94))
+
+		# Multi-depth snowfall
+		for i in range(22):
+			var fx := fmod(float(i * 47) + t * 10.0 + sin(t + float(i)) * 7.0, w)
+			var fy := fmod(float(i * 29) + t * (14.0 + float(i % 3) * 5.0), h)
+			draw_rect(Rect2(roundf(fx), roundf(fy), 2.0, 2.0), Color(0.86, 0.95, 1.0, 0.62))
+		for i in range(9):
+			var fx := fmod(float(i * 73) + t * 15.0 + cos(t * 0.9 + float(i)) * 9.0, w)
+			var fy := fmod(float(i * 41) + t * (21.0 + float(i % 2) * 7.0), h)
+			_draw_sparkle_star(Vector2(fx, fy), 2.3, Color(0.95, 0.99, 1.0, 0.82))
+
+	func _draw_channel_pond(w: float, h: float) -> void:
+		if bg_pond != null:
+			draw_texture_rect(bg_pond, Rect2(0, 0, w, h), false)
+		else:
+			draw_rect(Rect2(0, 0, w, h), Color(0.42, 0.68, 0.32, 1.0))
+
+		# Animated sunlit pond shimmer bars + concentric water ripples
+		for sh_i in range(9):
+			var shx := w * (0.36 + float((sh_i * 19) % 52) * 0.01) + sin(t * 1.4 + float(sh_i)) * 8.0
+			var shy := h * (0.58 + float(sh_i % 5) * 0.05)
+			var shw := 10.0 + sin(t * 2.5 + float(sh_i)) * 5.0
+			var sha := 0.22 + 0.18 * sin(t * 2.8 + float(sh_i) * 1.2)
+			draw_rect(Rect2(roundf(shx), roundf(shy), roundf(shw), 2.0), Color(0.90, 1.0, 0.96, maxf(0.05, sha)))
+
+		var ripple_spots := [Vector2(w * 0.62, h * 0.72), Vector2(w * 0.78, h * 0.66), Vector2(w * 0.50, h * 0.76)]
+		for r_i in range(ripple_spots.size()):
+			var rp := fmod(t * 0.55 + float(r_i) * 0.34, 1.0)
+			var spot: Vector2 = ripple_spots[r_i]
+			_draw_ellipse_ring(spot, 6.0 + rp * 20.0, 2.0 + rp * 6.0, Color(0.86, 0.98, 1.0, (1.0 - rp) * 0.45))
+
+		# Bullfinch flying gracefully across the upper sky
+		var bfx := w - fmod(t * 34.0, w + 56.0) + 28.0
+		var bfy := h * 0.18 + sin(t * 2.2) * 7.0
+		var bf_tex: Texture2D = tex_bullfinch[int(t * 6.0) % tex_bullfinch.size()]
+		_draw_spr_ex(bf_tex, Vector2(bfx, bfy), Vector2(1.5, 1.5), true, Color.WHITE)
+
+		# Anchor (Королевский / Суетун) reporting steadily from left mossy bank (no boxy artifacts!)
+		var roy_talk := fmod(t, 4.6) < 3.4
+		var roy_tex := _pick_calm_tex(anim_royal, t, roy_talk, 0.4)
+		var roy_breath := 1.0 + 0.025 * sin(t * 2.8)
+		var roy_pos := Vector2(w * 0.21, h * 0.64)
+		var roy_sq := Vector2(1.45 * roy_breath, 1.45 * (2.0 - roy_breath))
+		_draw_ground_shadow(Vector2(w * 0.21, h * 0.77), 24.0, 5.5, 0.30)
+		_draw_spr_ex(roy_tex, roy_pos, roy_sq, false, Color.WHITE)
+
+		# Gentle expressive speech cue floating above anchor
+		var pop_p := fmod(t, 3.6) / 3.6
+		var font := PopuhovoTheme.get_bold_font()
+		if pop_p < 0.44 and font != null:
+			var qa := sin((pop_p / 0.44) * PI)
+			var quote := "«Пи-пи!»" if int(t / 3.6) % 2 == 0 else "«Мух!»"
+			draw_string(font, Vector2(w * 0.17, h * 0.42 - pop_p * 14.0), quote, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1.0, 0.96, 0.78, qa))
+
+		# Мятный попух flying smoothly in figure-8 glide over the pond & pink lilies
+		var mp_ang := t * 0.95
+		var mx := w * 0.70 + sin(mp_ang) * (w * 0.12)
+		var my := h * 0.43 + sin(mp_ang * 2.0) * 11.0
+		var mint_tex := _pick_fly_tex(anim_mint, t, 5.4)
+		var m_alt := maxf(0.0, h * 0.70 - my)
+		_draw_ground_shadow(Vector2(mx, h * 0.71), maxf(10.0, 20.0 - m_alt * 0.12), 4.5, 0.20)
+		_draw_spr_ex(mint_tex, Vector2(mx, h * 0.75), Vector2(1.12, 0.42), cos(mp_ang) < 0.0, Color(0.75, 0.95, 1.0, 0.20), true)
+		_draw_spr_ex(mint_tex, Vector2(mx, my), Vector2(1.15, 1.15), cos(mp_ang) < 0.0, Color.WHITE)
+
+		# 2 calm butterflies gliding over water lilies
+		var flap_seq: Array[int] = [0, 1, 2, 1]
+		var bx1 := w * 0.56 + cos(t * 1.1) * 42.0
+		var by1 := h * 0.54 + sin(t * 2.0) * 12.0
+		var f1: int = flap_seq[int(t * 3.6) % 4]
+		_draw_spr_ex(tex_but_swallow[f1], Vector2(bx1, by1), Vector2(1.45, 1.45), sin(t * 1.1) > 0.0, Color.WHITE)
+
+		var bx2 := w * 0.74 + sin(t * 0.9 + 1.4) * 34.0
+		var by2 := h * 0.50 + cos(t * 1.7) * 10.0
+		var f2: int = flap_seq[int(t * 3.2 + 2.0) % 4]
+		_draw_spr_ex(tex_but_blue[f2], Vector2(bx2, by2), Vector2(1.4, 1.4), cos(t * 0.9 + 1.4) < 0.0, Color.WHITE)
+
+		# Dragonfly hovering smoothly over pond
+		var df_t := fmod(t, 5.2)
+		var df_x := lerpf(w * 0.38, w * 0.84, _smoothstep01(df_t / 2.2)) if df_t < 2.2 else (w * 0.84 if df_t < 3.6 else lerpf(w * 0.84, w * 0.38, _smoothstep01((df_t - 3.6) / 1.6)))
+		var df_y := h * 0.62 + sin(t * 4.0) * 3.0
+		var df_tex: Texture2D = tex_dragonfly[int(t * 9.0) % tex_dragonfly.size()]
+		_draw_spr_ex(df_tex, Vector2(df_x, df_y), Vector2(1.3, 1.3), df_t >= 3.6, Color.WHITE)
+
+		# 8 drifting dandelion seeds
+		for ds_i in range(8):
+			var dx := fmod(float(ds_i * 67) + t * (12.0 + float(ds_i % 3) * 3.0), w + 24.0) - 12.0
+			var dy := fmod(float(ds_i * 31) + sin(t * 1.2 + float(ds_i)) * 14.0 + t * 5.0, h - 28.0)
+			_draw_spr_ex(tex_seed, Vector2(dx, dy), Vector2(1.2, 1.2), false, Color(1.0, 1.0, 0.94, 0.82))
+
+		# Live TV badge top-left
+		draw_rect(Rect2(10, 10, 118, 22), Color(0.11, 0.07, 0.04, 0.82))
+		draw_rect(Rect2(10, 10, 118, 22), Color(0.95, 0.78, 0.34, 0.85), false, 1.5)
+		var rec_a := 0.45 + 0.55 * absf(sin(t * 2.8))
+		draw_circle(Vector2(21, 21), 4.0, Color(0.96, 0.24, 0.20, rec_a))
+		if font != null:
+			draw_string(font, Vector2(30, 26), "ПРЯМОЙ ЭФИР", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.96, 0.86, 1.0))
+
+		# Bottom news ticker ribbon
+		draw_rect(Rect2(0, h - 24, w, 24), Color(0.14, 0.08, 0.04, 0.88))
+		draw_rect(Rect2(0, h - 25, w, 2), Color(0.94, 0.78, 0.34, 0.85))
+		var ticker := "ПУХ-НОВОСТИ: У Волшебного пруда распустились розовые кувшинки  •  В пекарне испекли свежий брусничный пирог  •  Вечером ждут лунных мотыльков  •  Погода в Попухово: пушисто и тепло!     "
+		if font != null:
+			var tw := maxf(400.0, font.get_string_size(ticker, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x)
+			var offset := fmod(t * 48.0, tw)
+			draw_string(font, Vector2(-offset, h - 7), ticker, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1.0, 0.94, 0.76, 1.0))
+			draw_string(font, Vector2(tw - offset, h - 7), ticker, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1.0, 0.94, 0.76, 1.0))
+
+	func _draw_channel_puhraoke(w: float, h: float) -> void:
+		if bg_puhraoke != null:
+			draw_texture_rect(bg_puhraoke, Rect2(0, 0, w, h), false)
+		else:
+			draw_rect(Rect2(0, 0, w, h), Color(0.18, 0.14, 0.30, 1.0))
+
+		var beat := t * 2.8
+
+		# 3 sweeping stage spotlights synchronized with melody
+		var beam_specs := [
+			[Vector2(w * 0.30, 22.0), w * 0.46 + sin(t * 1.2) * 48.0, Color(1.0, 0.84, 0.38, 0.11)],
+			[Vector2(w * 0.50, 16.0), w * 0.50 + cos(t * 1.0) * 24.0, Color(1.0, 0.64, 0.82, 0.10)],
+			[Vector2(w * 0.70, 22.0), w * 0.54 - sin(t * 1.2) * 48.0, Color(0.56, 0.88, 1.0, 0.10)],
+		]
+		for bs: Array in beam_specs:
+			_draw_spotlight(bs[0] as Vector2, Vector2(float(bs[1]), h * 0.66), 34.0, bs[2] as Color)
+
+		# Lead singer (Мятный мио-тенор): calm verse singing on stage -> celebratory hovering flight during chorus
+		var c_phase := fmod(t, 8.0)
+		var hover_lift := 0.0
+		var is_hovering := false
+		if c_phase >= 4.0 and c_phase <= 7.0:
+			is_hovering = true
+			hover_lift = sin(((c_phase - 4.0) / 3.0) * PI) * 26.0
+
+		var sing_sway := sin(t * 1.8) * 9.0
+		var mx := w * 0.50 + sing_sway
+		var my := h * 0.52 - hover_lift
+		var m_tex := _pick_fly_tex(anim_mint, t, 6.0) if is_hovering else _pick_calm_tex(anim_mint, t, true, 0.2)
+		var m_breath := 1.0 + 0.03 * sin(beat * 2.0)
+		var sq := Vector2(1.38 * m_breath, 1.38 * (2.0 - m_breath))
+
+		_draw_ground_shadow(Vector2(mx, h * 0.63), maxf(10.0, 20.0 - hover_lift * 0.25), 5.0, clampf(0.32 - hover_lift * 0.005, 0.12, 0.32))
+		_draw_spr_ex(m_tex, Vector2(mx, my), sq, false, Color.WHITE)
+
+		# Expanding golden vocal sound rings & rising musical notes
+		var wave_p := fmod(t * 1.4, 1.0)
+		draw_arc(Vector2(mx, my - 10.0), 18.0 + wave_p * 26.0, -PI * 0.85, -PI * 0.15, 16, Color(1.0, 0.90, 0.44, (1.0 - wave_p) * 0.52), 2.0)
+
+		var font := PopuhovoTheme.get_bold_font()
+		var note_cols := [
+			Color(1.0, 0.88, 0.36, 0.95),
+			Color(0.68, 0.94, 1.0, 0.95),
+			Color(1.0, 0.68, 0.86, 0.95),
+		]
+		for i in range(7):
+			var np := fmod(t * 0.40 + float(i) * 0.15, 1.0)
+			var nx := w * 0.40 + float(i) * (w * 0.035) + sin(t * 2.2 + float(i)) * 11.0
+			var ny := h * 0.46 - np * (h * 0.34)
+			if font != null:
+				var col: Color = note_cols[i % note_cols.size()]
+				col.a = sin(np * PI) * 0.95
+				draw_string(font, Vector2(nx, ny), "♪" if i % 2 == 0 else "♫", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, col)
+
+		# Cheering Popushok audience swaying smoothly along foreground clearing
+		var baby_anim := anim_gold if FluffSystem.is_gold_crown() else anim_baby
+		var audience := [
+			[w * 0.17, 0.0, anim_snezhik, false],
+			[w * 0.33, 1.1, baby_anim, false],
+			[w * 0.82, 2.2, anim_royal, true],
+		]
+		for a_idx in range(audience.size()):
+			var aud: Array = audience[a_idx]
+			var ax := float(aud[0])
+			var ph := float(aud[1])
+			var ay := h * 0.75 + sin(beat + ph) * 2.5
+			var a_anim: Dictionary = aud[2]
+			var atex := _pick_calm_tex(a_anim, t, false, ph)
+			_draw_ground_shadow(Vector2(ax, h * 0.84), 14.0, 4.0, 0.28)
+			_draw_spr_ex(atex, Vector2(ax, ay), Vector2(0.98, 0.98), bool(aud[3]), Color.WHITE)
+			var cp := fmod(t * 0.55 + ph * 0.3, 1.0)
+			if cp < 0.55 and font != null:
+				var ca := sin((cp / 0.55) * PI)
+				draw_string(font, Vector2(ax - 4.0, ay - 22.0 - cp * 24.0), "★" if a_idx % 2 == 0 else "♥", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.82, 0.48, ca))
+
+		# Fireflies & luna moths
+		for m_i in range(2):
+			var lx := w * (0.20 if m_i == 0 else 0.80) + cos(t * 1.4 + float(m_i) * 2.0) * 16.0
+			var ly := h * 0.35 + sin(t * 2.0 + float(m_i)) * 8.0
+			var moth_tex: Texture2D = tex_moth[int(t * 4.2 + float(m_i)) % tex_moth.size()]
+			_draw_spr_ex(moth_tex, Vector2(lx, ly), Vector2(1.3, 1.3), sin(t * 1.4 + float(m_i) * 2.0) > 0.0, Color.WHITE)
+
+		for j in range(14):
+			var fx := fmod(float(j * 59) + sin(t * 0.9 + float(j)) * 22.0, w)
+			var fy := h * 0.24 + fmod(float(j * 37), h * 0.56) + cos(t * 1.3 + float(j)) * 12.0
+			var fa := 0.35 + 0.65 * absf(sin(t * 2.2 + float(j) * 1.7))
+			draw_circle(Vector2(fx, fy), 4.0, Color(1.0, 0.86, 0.34, 0.20 * fa))
+			draw_rect(Rect2(roundf(fx) - 1.0, roundf(fy) - 1.0, 2.0, 2.0), Color(1.0, 0.96, 0.68, fa))
+
+		# Karaoke sing-along lyric bar
+		draw_rect(Rect2(0, h - 24, w, 24), Color(0.10, 0.06, 0.14, 0.88))
+		draw_rect(Rect2(0, h - 25, w, 2), Color(0.94, 0.78, 0.34, 0.85))
+		if font != null:
+			var lyric := "♪ Пиии-мух-мух, пушистый луг — поёт Попухово вокруг! ♪"
+			var l_size := font.get_string_size(lyric, HORIZONTAL_ALIGNMENT_LEFT, -1, 14)
+			var lx := roundf((w - l_size.x) * 0.5)
+			var ly := h - 7.0
+			draw_string(font, Vector2(lx, ly), lyric, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.90, 0.84, 0.72, 0.70))
+			var kp := fmod(t * 0.16, 1.0)
+			var k_count := int(roundf(kp * float(lyric.length())))
+			if k_count > 0:
+				draw_string(font, Vector2(lx, ly), lyric.substr(0, k_count), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1.0, 0.90, 0.42, 1.0))
+
+	func _draw_mirror_polish(w: float, h: float) -> void:
+		var sheen_t := fmod(t, 5.5)
+		if sheen_t < 1.1:
+			var sx := lerpf(-80.0, w + 80.0, sheen_t / 1.1)
+			var pts := PackedVector2Array([
+				Vector2(sx, 0),
+				Vector2(sx + 26.0, 0),
+				Vector2(sx - 54.0, h),
+				Vector2(sx - 80.0, h),
+			])
+			draw_polygon(pts, PackedColorArray([Color(1.0, 1.0, 1.0, 0.12)]))
+		else:
+			draw_line(Vector2(18, 8), Vector2(58, 48), Color(1.0, 1.0, 1.0, 0.12), 2.5)
+			draw_line(Vector2(36, 8), Vector2(54, 26), Color(1.0, 1.0, 1.0, 0.09), 1.5)
+
+		if switch_fx > 0.0:
+			draw_rect(Rect2(0, 0, w, h), Color(0.68, 0.92, 1.0, switch_fx * 0.34))
+			for sp_i in range(8):
+				var sp_x := w * (0.14 + float((sp_i * 29) % 72) * 0.01)
+				var sp_y := h * (0.18 + float((sp_i * 41) % 64) * 0.01)
+				_draw_sparkle_star(Vector2(sp_x, sp_y), 5.0 * switch_fx, Color(1.0, 0.95, 0.72, switch_fx))
+
+		# Channel indicator pips top-right (● ○ ○)
+		draw_rect(Rect2(w - 58, 10, 48, 18), Color(0.08, 0.06, 0.10, 0.72))
+		for c_i in range(CHANNELS.size()):
+			var px := w - 45.0 + float(c_i) * 11.0
+			var active := c_i == channel
+			draw_circle(Vector2(px, 19.0), 3.2 if active else 2.3, Color(1.0, 0.88, 0.38, 0.98) if active else Color(0.75, 0.82, 0.90, 0.55))
+
+	func _draw_spr_ex(tex: Texture2D, center: Vector2, scale_vec: Vector2, flip_x: bool, col: Color = Color.WHITE, flip_y: bool = false) -> void:
+		if tex == null:
+			return
+		var sx := -scale_vec.x if flip_x else scale_vec.x
+		var sy := -scale_vec.y if flip_y else scale_vec.y
+		var tw := float(tex.get_width())
+		var th := float(tex.get_height())
+		draw_set_transform(Vector2(roundf(center.x), roundf(center.y)), 0.0, Vector2(sx, sy))
+		draw_texture_rect(tex, Rect2(-tw * 0.5, -th * 0.5, tw, th), false, col)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	func _draw_ground_shadow(center: Vector2, rx: float, ry: float, alpha: float) -> void:
+		var col := Color(0.05, 0.08, 0.14, alpha)
+		for dy in range(-int(ry), int(ry) + 1):
+			var half_w := floorf(rx * sqrt(maxf(0.0, 1.0 - pow(float(dy) / maxf(1.0, ry), 2.0))))
+			if half_w >= 1.0:
+				draw_rect(Rect2(roundf(center.x - half_w), roundf(center.y + float(dy)), half_w * 2.0, 1.0), col)
+
+	func _draw_ellipse_ring(center: Vector2, rx: float, ry: float, col: Color) -> void:
+		var pts := PackedVector2Array()
+		for i in range(21):
+			var ang := float(i) / 20.0 * TAU
+			pts.append(Vector2(center.x + cos(ang) * rx, center.y + sin(ang) * ry))
+		draw_polyline(pts, col, 1.5)
+
+	func _draw_spotlight(top_pos: Vector2, foot_pos: Vector2, half_w: float, col: Color) -> void:
+		var pts := PackedVector2Array([
+			top_pos + Vector2(-4.0, 0.0),
+			top_pos + Vector2(4.0, 0.0),
+			foot_pos + Vector2(half_w, 0.0),
+			foot_pos + Vector2(-half_w, 0.0),
+		])
+		draw_polygon(pts, PackedColorArray([col]))
+
+	func _draw_sparkle_star(pos: Vector2, radius: float, col: Color) -> void:
+		var r := maxf(1.5, radius)
+		draw_line(pos + Vector2(-r, 0), pos + Vector2(r, 0), col, 1.5)
+		draw_line(pos + Vector2(0, -r), pos + Vector2(0, r), col, 1.5)
+
+
+var _screen: PuhflixScreenCanvas
+var _title_lbl: Label
+var _desc_lbl: Label
+var _channel: int = 0
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	visible = false
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_build_ui()
+	EventBus.puhflix_requested.connect(_open_puhflix)
+
+
+func _build_ui() -> void:
+	var scrim := ColorRect.new()
+	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scrim.color = Color(0.03, 0.04, 0.08, 0.62)
+	add_child(scrim)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+
+	var frame := PanelContainer.new()
+	frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	frame.custom_minimum_size = Vector2(560, 0)
+	frame.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(22, 18))
+	center.add_child(frame)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 10)
+	frame.add_child(vbox)
+
+	var header_center := CenterContainer.new()
+	vbox.add_child(header_center)
+	var badge := PanelContainer.new()
+	badge.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(22, 6))
+	header_center.add_child(badge)
+	_title_lbl = PopuhovoTheme.make_label("", 22, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_CENTER, true)
+	badge.add_child(_title_lbl)
+
+	var mirror_box := PanelContainer.new()
+	mirror_box.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(8, 8))
+	vbox.add_child(mirror_box)
+
+	_screen = PuhflixScreenCanvas.new()
+	_screen.custom_minimum_size = Vector2(460, 240)
+	mirror_box.add_child(_screen)
+
+	_desc_lbl = PopuhovoTheme.make_label("", 18, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER)
+	_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vbox.add_child(_desc_lbl)
+
+	var btns := HBoxContainer.new()
+	btns.alignment = BoxContainer.ALIGNMENT_CENTER
+	btns.add_theme_constant_override("separation", 14)
+	vbox.add_child(btns)
+
+	var next_btn := PopuhovoTheme.make_button(DataRegistry.loc("PUHFLIX_BTN_NEXT"), "", 18, Vector2(210, 50), 20)
+	next_btn.pressed.connect(_next_channel)
+	btns.add_child(next_btn)
+
+	var close_btn := PopuhovoTheme.make_button(DataRegistry.loc("PUHFLIX_BTN_CLOSE"), "", 18, Vector2(180, 50), 20)
+	close_btn.pressed.connect(_close_puhflix)
+	btns.add_child(close_btn)
+
+
+func _open_puhflix() -> void:
+	_sync_channel()
+	visible = true
+	_play_channel_sound()
+	PopuhovoTheme.sync_modal_lock(get_parent())
+
+
+func _next_channel() -> void:
+	_channel = (_channel + 1) % CHANNELS.size()
+	_sync_channel()
+	_play_channel_sound()
+
+
+func _play_channel_sound() -> void:
+	if _channel == 0:
+		AudioSystem.play_chirp("snezhik")
+	elif _channel == 1:
+		AudioSystem.play_chirp("royal_popuh")
+	else:
+		AudioSystem.play_celebrate_chord()
+
+
+func _sync_channel() -> void:
+	var spec: Dictionary = CHANNELS[_channel]
+	if _screen != null:
+		_screen.channel = _channel
+		_screen.switch_fx = 1.0
+		_screen.queue_redraw()
+	if _title_lbl != null:
+		_title_lbl.text = "%s — %s" % [DataRegistry.loc("CHAR_PUHFLIX"), DataRegistry.loc(str(spec["title_key"]))]
+	if _desc_lbl != null:
+		_desc_lbl.text = DataRegistry.loc(str(spec["desc_key"]))
+
+
+func _close_puhflix() -> void:
+	visible = false
+	PopuhovoTheme.sync_modal_lock(get_parent())
+
+
+func _process(delta: float) -> void:
+	if visible and _screen != null:
+		_screen.t += delta
+		_screen.switch_fx = maxf(0.0, _screen.switch_fx - delta * 2.2)
+		_screen.queue_redraw()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event.is_action_pressed("toggle_pause") or event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
+		get_viewport().set_input_as_handled()
+		_close_puhflix()
+	elif event.is_action_pressed("puff"):
+		get_viewport().set_input_as_handled()
+		_next_channel()

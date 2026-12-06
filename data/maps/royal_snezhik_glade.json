@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "id": "royal_snezhik_glade",
+  "name_key": "LOC_ROYAL_GLADE",
+  "width": 24,
+  "height": 16,
+  "tile_size": 16,
+  "nest": {
+    "x": 192,
+    "y": 148
+  },
+  "stepping_stones": {
+    "x": 192,
+    "y": 170
+  },
+  "trees": [
+    { "x": 52,  "y": 122, "variant": "oak",     "flip_h": false },
+    { "x": 332, "y": 122, "variant": "pine",    "flip_h": false },
+    { "x": 118, "y": 76,  "variant": "birch",   "flip_h": false },
+    { "x": 266, "y": 76,  "variant": "willow",  "flip_h": false },
+    { "x": 24,  "y": 212, "variant": "blossom", "flip_h": false },
+    { "x": 360, "y": 212, "variant": "willow",  "flip_h": true  }
+  ],
+  "boulders": [
+    { "x": 62,  "y": 196, "flip_h": false },
+    { "x": 286, "y": 138, "flip_h": true  },
+    { "x": 40,  "y": 236, "flip_h": false },
+    { "x": 318, "y": 192, "flip_h": true  }
+  ],
+  "small_rocks": [
+    { "x": 102, "y": 210, "flip_h": false },
+    { "x": 284, "y": 174, "flip_h": true  },
+    { "x": 106, "y": 124, "flip_h": false },
+    { "x": 274, "y": 118, "flip_h": true  }
+  ],
+  "ferns": [
+    { "x": 86,  "y": 134, "flip_h": false },
+    { "x": 88,  "y": 198, "flip_h": true  },
+    { "x": 262, "y": 146, "flip_h": false },
+    { "x": 298, "y": 218, "flip_h": false },
+    { "x": 108, "y": 228, "flip_h": true  }
+  ],
+  "wildflowers": [
+    { "x": 146, "y": 176, "flip_h": false },
+    { "x": 238, "y": 178, "flip_h": true  },
+    { "x": 126, "y": 198, "flip_h": false },
+    { "x": 248, "y": 214, "flip_h": true  },
+    { "x": 74,  "y": 162, "flip_h": false },
+    { "x": 312, "y": 164, "flip_h": true  }
+  ],
+  "shrubs": [
+    { "x": 22,  "y": 172, "flip_h": false },
+    { "x": 362, "y": 172, "flip_h": true  },
+    { "x": 54,  "y": 240, "flip_h": false },
+    { "x": 336, "y": 240, "flip_h": true  },
+    { "x": 82,  "y": 68,  "flip_h": false },
+    { "x": 302, "y": 68,  "flip_h": true  }
+  ],
+  "bushes": [
+    { "x": 58,  "y": 152, "item_id": "cloudberry" },
+    { "x": 338, "y": 168, "item_id": "blueberry" }
+  ],
+  "deco_bushes": [
+    { "x": 124, "y": 126, "type": "lilac",            "flip_h": false },
+    { "x": 258, "y": 134, "type": "herbs_mint",       "flip_h": false },
+    { "x": 84,  "y": 148, "type": "giant_fern",       "flip_h": false },
+    { "x": 298, "y": 224, "type": "burdock_leaves",   "flip_h": false },
+    { "x": 104, "y": 218, "type": "clover_bluebells", "flip_h": false },
+    { "x": 46,  "y": 204, "type": "bog_mushrooms",    "flip_h": false }
+  ],
+  "wash_tub": {
+    "x": 278,
+    "y": 200
+  },
+  "npcs": [
+    { "id": "royal_popuh", "x": 164, "y": 156, "dialogue": "royal_greet" },
+    { "id": "snezhik",     "x": 220, "y": 156, "dialogue": "snezhik_greet" }
+  ],
+  "player_spawn": {
+    "x": 192,
+    "y": 202
+  }
+}
