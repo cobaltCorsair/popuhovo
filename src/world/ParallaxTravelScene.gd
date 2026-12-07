@@ -8,6 +8,7 @@ signal travel_finished(destination_id: String)
 
 const PARALLAX_DIR := "res://assets/original/parallax/"
 const PARALLAX_BRAMBLE_DIR := "res://assets/original/parallax_bramble/"
+const PARALLAX_MARSH_DIR := "res://assets/original/parallax_marsh/"
 const BASE_VIEW := Vector2(384.0, 216.0)
 const BASE_ZOOM := 720.0 / 216.0
 const FLIGHT_DISTANCE := 1500.0
@@ -57,7 +58,11 @@ func _ready() -> void:
 	add_child(_cam)
 	_cam.make_current()
 
-	var p_dir := PARALLAX_BRAMBLE_DIR if theme_id == "bramble_thicket" else PARALLAX_DIR
+	var p_dir := PARALLAX_DIR
+	if theme_id == "bramble_thicket":
+		p_dir = PARALLAX_BRAMBLE_DIR
+	elif theme_id == "magic_marshes":
+		p_dir = PARALLAX_MARSH_DIR
 	for cfg in LAYER_CONFIGS:
 		var layer := ParallaxChunkLayer.new()
 		layer.texture = load("%s%s" % [p_dir, str(cfg["file"])])
@@ -109,6 +114,8 @@ func _build_ambient_particles() -> void:
 	pollen.scale_amount_max = 1.8
 	if theme_id == "bramble_thicket":
 		pollen.color = Color(1.0, 0.84, 0.42, 0.86)
+	elif theme_id == "magic_marshes":
+		pollen.color = Color(0.58, 1.0, 0.84, 0.88)
 	else:
 		pollen.color = Color(0.68, 0.96, 1.0, 0.82) if TimeSystem.is_night() else Color(1.0, 0.95, 0.72, 0.75)
 	pollen.emitting = true
@@ -148,11 +155,11 @@ func _apply_user_zoom(z: float) -> void:
 
 
 func _spawn_sky_collectibles() -> void:
-	var berry_ids := (
-		["currant", "gooseberry", "cranberry", "raspberry", "blueberry"]
-		if theme_id == "bramble_thicket"
-		else ["cloudberry", "strawberry", "blueberry", "raspberry", "lingonberry"]
-	)
+	var berry_ids := ["cloudberry", "strawberry", "blueberry", "raspberry", "lingonberry"]
+	if theme_id == "bramble_thicket":
+		berry_ids = ["currant", "gooseberry", "cranberry", "raspberry", "blueberry"]
+	elif theme_id == "magic_marshes":
+		berry_ids = ["cloudberry", "cranberry", "blueberry", "lingonberry", "currant"]
 	var span := FLIGHT_DISTANCE - 240.0
 	for i in range(5):
 		var frac := (float(i) + 0.6) / 5.4
@@ -184,7 +191,11 @@ func _spawn_sky_collectibles() -> void:
 		orb.polygon = PackedVector2Array([
 			Vector2(0, -3.5), Vector2(3.5, 0), Vector2(0, 3.5), Vector2(-3.5, 0)
 		])
-		orb.color = Color(1.0, 0.78, 0.34, 0.95) if theme_id == "bramble_thicket" else Color(1.0, 0.92, 0.42, 0.95)
+		orb.color = (
+			Color(1.0, 0.78, 0.34, 0.95)
+			if theme_id == "bramble_thicket"
+			else (Color(0.58, 1.0, 0.84, 0.95) if theme_id == "magic_marshes" else Color(1.0, 0.92, 0.42, 0.95))
+		)
 		orb.position = Vector2(x_pos, y_pos)
 		orb.z_index = 9
 		add_child(orb)
@@ -203,6 +214,8 @@ func _zone_title(zone_id: String) -> String:
 			return DataRegistry.loc("ZONE_CRYSTAL_SHORE")
 		"bramble_thicket":
 			return DataRegistry.loc("ZONE_BRAMBLE_THICKET")
+		"magic_marshes":
+			return DataRegistry.loc("ZONE_MAGIC_MARSHES")
 		_:
 			return DataRegistry.loc("ZONE_VILLAGE")
 

@@ -267,6 +267,54 @@
         "sparkle_2": "#927ba4"
       },
       "chirp_keys": ["CHIRP_TREPUH", "CHIRP_BRAMBLE_RUSTLE"]
+    },
+    "marsh_popuh": {
+      "name_key": "CHAR_MARSH_POPUH",
+      "scale": 0.96,
+      "accessory": "none",
+      "palette": {
+        "outline": "#1e3a38",
+        "fur_hi": "#d4f7ea",
+        "fur_mid": "#98dec6",
+        "fur_sh": "#5ea894",
+        "ear_in": "#f0c8be",
+        "blush": "#9be8d8",
+        "eye_dk": "#183834",
+        "eye_mid": "#4cd8a8",
+        "eye_lt": "#b8ffe4",
+        "nose": "#5e8f86",
+        "mouth": "#467068",
+        "wing_lt": "#c6f5e6",
+        "wing_md": "#82ceb6",
+        "wing_ol": "#2e5e56",
+        "sparkle_1": "#e4fff4",
+        "sparkle_2": "#7ef5ca"
+      },
+      "chirp_keys": ["CHIRP_MARSH_WISP", "CHIRP_MUKH"]
+    },
+    "bog_trepuh": {
+      "name_key": "CHAR_BOG_TREPUH",
+      "scale": 0.88,
+      "accessory": "trepuh_burrs",
+      "palette": {
+        "outline": "#23322a",
+        "fur_hi": "#68826e",
+        "fur_mid": "#4f6856",
+        "fur_sh": "#364a3d",
+        "ear_in": "#7e8a78",
+        "blush": "#708474",
+        "eye_dk": "#142c24",
+        "eye_mid": "#5ee2a8",
+        "eye_lt": "#b8ffe0",
+        "nose": "#38483c",
+        "mouth": "#2e3c32",
+        "wing_lt": "#5c7662",
+        "wing_md": "#425848",
+        "wing_ol": "#223026",
+        "sparkle_1": "#98e8c0",
+        "sparkle_2": "#58b08a"
+      },
+      "chirp_keys": ["CHIRP_TREPUH", "CHIRP_MARSH_WISP"]
     }
   }
 }

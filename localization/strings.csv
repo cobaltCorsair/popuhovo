@@ -364,3 +364,52 @@ TOAST_NEED_GROOM,"Перья свалялись! Нажми [R] (Пух), что
 TOAST_NEED_DIRTY,"Шёрстка запылилась! Самое время искупаться в ванночке или источнике.","Your fur looks dusty! Time for a quick dip in a wash tub or hot spring."
 TOAST_CROWN_TARNISH,"Ты совсем затрепушился — корона тускнеет! (-1% Корона)","You're completely matted—your crown is tarnishing! (-1% Crown)"
 TOAST_TREPUH_COLLAPSE,"Совсем затрепушился и ослаб от колючек! Еле отряхнулся... (-5% Корона)","Overwhelmed and completely matted! Barely shook it off... (-5% Crown)"
+JOURNAL_TAB_CHAPTERS,Главы,Chapters
+JOURNAL_WATCH_MARSH_CUTSCENE,▶ Мультик: Волшебные болота,▶ Replay: Magic Marshes Story
+JOURNAL_CUTSCENE_LOCKED,🔒 Откроется в Главе IV,🔒 Unlocks in Chapter IV
+ARC_TITLE_1,Глава I · Первые крылышки (Обучение),Chapter I · First Wings (Tutorial)
+ARC_DESC_1,"Выйди из садика Гнездюха, освой заботу о пухе ([R], ягодки, ванночка), найди Снежинку в колючках и проводи её в садик.","Leave Gnezdyuh's nursery, learn fluff self-care ([R], berries, wash tub), rescue Snezhinka, and escort her safely back."
+ARC_TITLE_2,Глава II · Песнь Хрустального берега,Chapter II · Song of Crystal Shore
+ARC_DESC_2,"Пролети через Хрустальную арку на восточной опушке к Озеру Светлячков, пообщайся с Мятным попухом и послушай звон кристаллов.","Fly east through the Crystal Arch to Firefly Lake, greet Mint Popushok, and chime the Singing Crystals."
+ARC_TITLE_3,Глава III · Тайна Терновой чащи,Chapter III · Secret of Bramble Thicket
+ARC_DESC_3,"Отправься через Терновую арку на юго-востоке в сумрачную чащу трепухов, познакомься с её жителями и позвони в колокольчик.","Fly southeast through the Blackthorn Arch into Trepuh Hollows, chat with its dwellers, and ring the Bramble Bell."
+ARC_TITLE_4,Глава IV · Волшебные болота,Chapter IV · The Magic Marshes
+ARC_DESC_4,"За туманной Ивовой аркой на северо-востоке таятся светящиеся болота и древнее Сердце Ивы. Раскрой его тайну!","Beyond the mossy Willow Arch to the northeast lie luminous marshes and the ancient Willow-Heart. Awaken its light!"
+ARC_COMPLETE_BADGE_1,✦ ГЛАВА I ЗАВЕРШЕНА ✦,✦ CHAPTER I COMPLETE ✦
+ARC_COMPLETE_BADGE_2,✦ ГЛАВА II ЗАВЕРШЕНА ✦,✦ CHAPTER II COMPLETE ✦
+ARC_COMPLETE_BADGE_3,✦ ГЛАВА III ЗАВЕРШЕНА ✦,✦ CHAPTER III COMPLETE ✦
+ARC_COMPLETE_BADGE_4,✦ ГЛАВА IV ЗАВЕРШЕНА ✦,✦ CHAPTER IV COMPLETE ✦
+ARC_UNLOCK_BANNER_2,Открыта Глава II · Хрустальный берег,Unlocked Chapter II · Crystal Shore
+ARC_UNLOCK_BANNER_3,Открыта Глава III · Терновая чаща,Unlocked Chapter III · Bramble Thicket
+ARC_UNLOCK_BANNER_4,Открыта Глава IV · Волшебные болота!,Unlocked Chapter IV · The Magic Marshes!
+ARC_UNLOCK_FINALE,★ Все 4 главы Попухово пройдены!,★ All 4 Chapters of Popuhovo Complete!
+TOAST_GATE_LOCKED_GENERIC,Эта тропа откроется чуть позже по сюжету!,This path will unlock later in the story!
+TOAST_GATE_LOCKED_ARC2,Арка откроется в Главе II: сначала помоги Снежинке добраться до садика Гнездюха!,Unlocks in Chapter II: first guide Snezhinka safely to Gnezdyuh's nursery!
+TOAST_GATE_LOCKED_ARC3,Терновая арка откроется в Главе III: сначала спой с Хрустальными иглами на озере!,Unlocks in Chapter III: first chime the Singing Crystals at Firefly Lake!
+TOAST_GATE_LOCKED_ARC4,Арка Болот откроется в Главе IV: сначала позвони в колокольчик в Терновой чаще!,Unlocks in Chapter IV: first ring the Bramble Bell Shrine in the thicket!
+PROMPT_TRAVEL_MARSH,[E] Перелететь на Волшебные болота,[E] Fly to Magic Marshes
+ZONE_MAGIC_MARSHES,Волшебные болота · Огоньки Морошки,Magic Marshes · Will-o'-the-Wisp Bog
+PROMPT_MARSH_HEART,[E] Зажечь Сердце Ивы,[E] Awaken the Willow-Heart
+TOAST_MARSH_HEART,"Изумрудное Сердце Ивы вспыхнуло мягким светом! (+20% Пушёность, +4% Корона)","The emerald Willow-Heart flares with gentle lantern light! (+20% Fluffiness, +4% Crown)"
+CHAR_MARSH_POPUH,Хранитель болот,Marsh Keeper
+CHAR_BOG_TREPUH,Болотный трепух,Bog Trepuh
+CHIRP_MARSH_WISP,Буль-пи!.. огонёк!,Bloop-pi!.. wisp!
+DLG_MARSH_KEEPER_1,"Тише-тише, не замочи лапки в трясине! Добро пожаловать на Волшебные болота, где туман пахнет морошкой и старой ивой.","Softly now, mind your paws in the moss! Welcome to the Magic Marshes, where the mist smells of cloudberry and old willow."
+DLG_MARSH_KEEPER_2,"Если зажжёшь древнее Сердце Ивы на этом островке — болотные огоньки передадут своё тепло твоей короне!","Awaken the ancient Willow-Heart shrine right here on the island, and the bog wisps will share their glow with your crown!"
+DLG_MARSH_WISPS_1,"Буль-пи!.. Видишь, как изумрудные огоньки танцуют над трясиной? Они выводят путников к деревянному мостику.","Bloop-pi!.. See those emerald will-o'-the-wisps dancing over the peat? They always guide wanderers back to the wooden boardwalk."
+DLG_MARSH_WISPS_2,"Мы специально не счёсываем мох с ушек — в сыром тумане так даже теплее!","We leave wild bog moss tucked behind our ears on purpose—it stays wonderfully warm in the damp twilight!"
+DLG_MARSH_BERRY_1,"М-м, на здешних кочках растёт самая сладкая золотая морошка и сочная клюква во всём Попухово!","Mmh, the mossy tussocks here grow the sweetest golden cloudberries and tartest cranberries in all of Popuhovo!"
+DLG_MARSH_BERRY_2,"А когда решишь лететь обратно в деревню — ивовая арка ждёт тебя на западной опушке болот.","Whenever you feel like flying home to the village, the willow arch awaits on the western rim of the marshes."
+CUTSCENE_MARSH_HEADER,Легенда IV · Волшебные болота,Legend IV · The Magic Marshes
+CUTSCENE_MARSH_S0_TITLE,За северным туманом,Beyond the Northern Mist
+CUTSCENE_MARSH_S0_BODY,"Где кончаются сосны Попухово, в мягкой полутьме плывут Волшебные болота. Над плакучими ивами качается тонкий месяц, а воздух пахнет мхом и дождём.","Where Popuhovo's pines fade into twilight drift the Magic Marshes. A pale crescent sways above weeping willows, and the air smells of moss and rain."
+CUTSCENE_MARSH_S1_TITLE,Огоньки Морошки,Lights of the Cloudberry Bog
+CUTSCENE_MARSH_S1_BODY,"На мягких кочках золотится спелая морошка, лунные мотыльки кружат у фонарей, а между тростниками скользят болотные огоньки.","Golden cloudberries ripen on mossy tussocks, luna moths swirl past marsh lanterns, and quiet will-o'-the-wisps glide between the reeds."
+CUTSCENE_MARSH_S2_TITLE,Древнее Сердце Ивы,The Ancient Willow-Heart
+CUTSCENE_MARSH_S2_BODY,"На тихом островке за дощатым мостиком дремлет Сердце Ивы. Хранитель болот ждёт пушистого героя, чей свет зажжёт его снова.","Across the mossy boardwalk rests the dreaming Willow-Heart. The Marsh Keeper awaits a brave little fluffball to rekindle its glow."
+CUTSCENE_MARSH_S3_TITLE,Путь к болотам открыт!,The Marsh Archway Opens!
+CUTSCENE_MARSH_S3_BODY,"Ивовая арка на северо-востоке Попухово вспыхнула изумрудом! Расправь крылышки и отправляйся в заключительную главу приключения!","The mossy Willow Arch in northeast Popuhovo has flared emerald! Spread your wings and fly into the final chapter!"
+CUTSCENE_BTN_PREV,◀ Назад,◀ Prev
+CUTSCENE_BTN_NEXT,Дальше ▶ [Space / E],Next ▶ [Space / E]
+CUTSCENE_BTN_FINISH,В путь! ★ [Space / E],Onward! ★ [Space / E]
+CUTSCENE_BTN_CLOSE,Закрыть [Esc],Close [Esc]

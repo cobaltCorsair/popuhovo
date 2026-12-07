@@ -149,6 +149,7 @@ func _ready() -> void:
 
 	_on_time_updated(TimeSystem.hour_48, TimeSystem.get_phase(), TimeSystem.is_night())
 	_update_lighting_shader()
+	FluffSystem.mark_arc_flag("arc2_visited")
 	EventBus.toast_message.emit(DataRegistry.loc("ZONE_CRYSTAL_SHORE"))
 
 
@@ -475,6 +476,7 @@ func chime_crystals(p: Node, pos: Vector2) -> void:
 	if not _crystal_rewarded:
 		_crystal_rewarded = true
 		FluffSystem.award_crown_milestone("crystal_chime", 3)
+	FluffSystem.mark_arc_flag("arc2_crystal_chimed")
 	AudioSystem.play_celebrate_chord()
 	EventBus.toast_message.emit(DataRegistry.loc("TOAST_CRYSTAL_CHIME"))
 

@@ -247,6 +247,18 @@
     "bramble_trepuh_sleepy": {
       "speaker_key": "CHAR_BRAMBLE_TREPUH",
       "lines": ["DLG_TREPUH_SLEEPY_1", "DLG_TREPUH_SLEEPY_2"]
+    },
+    "marsh_keeper_greet": {
+      "speaker_key": "CHAR_MARSH_POPUH",
+      "lines": ["DLG_MARSH_KEEPER_1", "DLG_MARSH_KEEPER_2"]
+    },
+    "marsh_trepuh_wisps": {
+      "speaker_key": "CHAR_BOG_TREPUH",
+      "lines": ["DLG_MARSH_WISPS_1", "DLG_MARSH_WISPS_2"]
+    },
+    "marsh_trepuh_berry": {
+      "speaker_key": "CHAR_BOG_TREPUH",
+      "lines": ["DLG_MARSH_BERRY_1", "DLG_MARSH_BERRY_2"]
     }
   }
 }

@@ -1,0 +1,676 @@
+class_name MagicMarshesScene
+extends Node2D
+
+## Playable misty bog sanctuary ("Волшебные болота · Огоньки Морошки")
+## unlocked in Chapter IV after completing the Bramble Thicket story arc.
+
+const MAP_W := 640.0
+const MAP_H := 440.0
+const CHANNEL_X := 358.0
+const CHANNEL_W := 68.0
+const MAX_LIGHTS := 32
+
+const GLADE_DIR := "res://assets/placeholder/glade_nest/"
+const BUSH_DIR := "res://assets/placeholder/glade_nest/bushes/"
+const VILLAGE_DIR := "res://assets/placeholder/glade_nest/village/"
+
+var player: PlayerPopushok
+var _cam: Camera2D
+var _zoom_level: float = 2.6
+var _ysort: Node2D
+var _light_mat: ShaderMaterial
+var _clock: float = 0.0
+var _ui_locked: bool = false
+var _heart_rewarded: bool = false
+
+var _static_lights_pr: Array[Vector4] = []
+var _static_lights_col: Array[Vector4] = []
+var _static_lights_flicker: Array[bool] = []
+var _wisps: CPUParticles2D
+var _ripples: Array[Dictionary] = []
+var _shadow_entries: Array[Vector3] = []
+
+
+class MarshShadowLayer extends Node2D:
+	var entries: Array[Vector3] = []
+
+	func _draw() -> void:
+		var col := Color(0.05, 0.14, 0.10, 0.30)
+		for e: Vector3 in entries:
+			var center := Vector2(e.x, e.y)
+			var rx := e.z
+			var ry := rx * 0.36
+			var pts := PackedVector2Array()
+			for i in range(16):
+				var a := TAU * float(i) / 16.0
+				pts.append(center + Vector2(cos(a) * rx, sin(a) * ry))
+			draw_colored_polygon(pts, col)
+
+
+class TravelBackArch extends Node2D:
+	func _ready() -> void:
+		var spr := Sprite2D.new()
+		spr.texture = load(VILLAGE_DIR + "landmark_marsh_arch.png")
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		spr.position = Vector2(0.0, -34.0)
+		add_child(spr)
+
+		var wisps := CPUParticles2D.new()
+		wisps.position = Vector2(0.0, -30.0)
+		wisps.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+		wisps.emission_sphere_radius = 20.0
+		wisps.amount = 8
+		wisps.lifetime = 2.0
+		wisps.gravity = Vector2(0.0, -5.0)
+		wisps.scale_amount_min = 1.0
+		wisps.scale_amount_max = 1.6
+		wisps.color = Color(0.54, 0.98, 0.86, 0.88)
+		wisps.emitting = true
+		add_child(wisps)
+
+		var area := Area2D.new()
+		area.collision_layer = 4
+		area.collision_mask = 0
+		var col := CollisionShape2D.new()
+		var shape := CircleShape2D.new()
+		shape.radius = 28.0
+		col.shape = shape
+		col.position = Vector2(0.0, -6.0)
+		area.add_child(col)
+		add_child(area)
+
+	func get_prompt() -> String:
+		return DataRegistry.loc("PROMPT_TRAVEL_VILLAGE")
+
+	func interact(p: Node) -> void:
+		if p != null and p.has_method("play_interaction_emote"):
+			p.play_interaction_emote("greet", 0.6, global_position)
+		EventBus.travel_requested.emit("village", Vector2.ZERO)
+
+
+class MarshHeartShrine extends StaticBody2D:
+	var owner_marsh: MagicMarshesScene
+
+	func _ready() -> void:
+		collision_layer = 1
+		collision_mask = 0
+		var col := CollisionShape2D.new()
+		var sh := RectangleShape2D.new()
+		sh.size = Vector2(42.0, 18.0)
+		col.shape = sh
+		col.position = Vector2(0.0, -6.0)
+		add_child(col)
+
+		var spr := Sprite2D.new()
+		spr.texture = load(VILLAGE_DIR + "prop_marsh_heart.png")
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		spr.position = Vector2(0.0, -28.0)
+		add_child(spr)
+
+		var glints := CPUParticles2D.new()
+		glints.position = Vector2(0.0, -28.0)
+		glints.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+		glints.emission_sphere_radius = 24.0
+		glints.amount = 14
+		glints.lifetime = 2.2
+		glints.gravity = Vector2(0.0, -5.5)
+		glints.initial_velocity_min = 2.0
+		glints.initial_velocity_max = 6.5
+		glints.scale_amount_min = 1.2
+		glints.scale_amount_max = 2.0
+		glints.color = Color(0.62, 1.0, 0.84, 0.94)
+		glints.emitting = true
+		add_child(glints)
+
+		var area := Area2D.new()
+		area.collision_layer = 4
+		area.collision_mask = 0
+		var acol := CollisionShape2D.new()
+		var ashape := CircleShape2D.new()
+		ashape.radius = 30.0
+		acol.shape = ashape
+		acol.position = Vector2(0.0, -8.0)
+		area.add_child(acol)
+		add_child(area)
+
+	func get_prompt() -> String:
+		return DataRegistry.loc("PROMPT_MARSH_HEART")
+
+	func interact(p: Node) -> void:
+		if owner_marsh != null:
+			owner_marsh.light_marsh_heart(p, global_position)
+
+
+class MarshDweller extends StaticBody2D:
+	var species_id: String = "bog_trepuh"
+	var dialogue_id: String = "marsh_trepuh_wisps"
+	var wander_radius: float = 16.0
+	var initial_facing: float = 1.0
+
+	var visual: PopushokVisual
+	var _home_pos: Vector2
+	var _target_pos: Vector2
+	var _pause_timer: float = 0.9
+	var _is_moving: bool = false
+
+	func _ready() -> void:
+		_home_pos = position
+		_target_pos = position
+		collision_layer = 1
+		collision_mask = 0
+
+		var col := CollisionShape2D.new()
+		var shape := CircleShape2D.new()
+		shape.radius = 5.5
+		col.shape = shape
+		col.position = Vector2(0.0, -2.0)
+		add_child(col)
+
+		visual = PopushokVisual.new()
+		visual.species_id = species_id
+		add_child(visual)
+		visual.set_facing(initial_facing)
+
+		var area := Area2D.new()
+		area.collision_layer = 4
+		area.collision_mask = 0
+		var acol := CollisionShape2D.new()
+		var ashape := CircleShape2D.new()
+		ashape.radius = 14.0
+		acol.shape = ashape
+		area.add_child(acol)
+		add_child(area)
+
+		_pause_timer = 0.9 + fmod(_home_pos.x * 0.11 + _home_pos.y * 0.09, 2.0)
+		EventBus.popushok_puffed.connect(_on_world_puff)
+
+	func _process(delta: float) -> void:
+		var p_node := get_tree().get_first_node_in_group("player") as PlayerPopushok
+		if p_node != null and p_node.dialogue_open:
+			if visual != null:
+				visual.is_moving = false
+			return
+
+		if _is_moving:
+			var diff := _target_pos - position
+			if diff.length() <= 2.0:
+				position = _target_pos
+				_is_moving = false
+				_pause_timer = randf_range(2.0, 3.8)
+				if visual != null:
+					visual.is_moving = false
+			else:
+				position += diff.normalized() * minf(26.0 * delta, diff.length())
+				if visual != null:
+					visual.is_moving = true
+					visual.set_facing(diff.x)
+		else:
+			_pause_timer -= delta
+			if _pause_timer <= 0.0:
+				var ang := randf_range(0.0, TAU)
+				var rad := randf_range(6.0, wander_radius)
+				_target_pos = _home_pos + Vector2(cos(ang) * rad, sin(ang) * rad * 0.65)
+				_is_moving = true
+
+	func get_prompt() -> String:
+		return DataRegistry.loc("PROMPT_TALK")
+
+	func interact(p: Node) -> void:
+		_is_moving = false
+		_pause_timer = 2.6
+		if visual != null:
+			visual.is_moving = false
+			var dir_x: float = ((p as Node2D).global_position.x - global_position.x) if p is Node2D else 0.0
+			visual.play_action("greet", 0.85, dir_x)
+		if p != null and p.has_method("play_interaction_emote"):
+			p.play_interaction_emote("greet", 0.85, global_position)
+		EventBus.dialogue_requested.emit(dialogue_id, self)
+
+	func _on_world_puff(origin: Vector2, _src_species: String) -> void:
+		if global_position.distance_to(origin) <= 96.0:
+			await get_tree().create_timer(randf_range(0.14, 0.28)).timeout
+			if not is_instance_valid(self) or visual == null:
+				return
+			var cfg := DataRegistry.get_popushok(species_id)
+			var keys: Array = cfg.get("chirp_keys", ["CHIRP_MUKH"])
+			var phrase := DataRegistry.loc(str(keys[randi() % keys.size()]))
+			visual.trigger_puff(phrase)
+			AudioSystem.play_chirp(species_id)
+
+
+func _ready() -> void:
+	_build_ground_and_waters()
+	_build_bounds()
+
+	_ysort = Node2D.new()
+	_ysort.y_sort_enabled = true
+	add_child(_ysort)
+
+	_spawn_marsh_entities()
+	_finalize_shadows()
+	_spawn_player()
+	_build_particles()
+
+	var overlay := get_tree().root.get_node_or_null("Main/LightingLayer/LightingOverlay") as ColorRect
+	if overlay != null:
+		_light_mat = overlay.material as ShaderMaterial
+
+	EventBus.ui_modal_changed.connect(func(b: bool) -> void: _ui_locked = b)
+	EventBus.zoom_delta_requested.connect(func(d: float) -> void: _apply_zoom(_zoom_level + d))
+	EventBus.time_updated.connect(_on_time_updated)
+
+	_on_time_updated(TimeSystem.hour_48, TimeSystem.get_phase(), TimeSystem.is_night())
+	_update_lighting_shader()
+	FluffSystem.mark_arc_flag("arc4_visited")
+	EventBus.toast_message.emit(DataRegistry.loc("ZONE_MAGIC_MARSHES"))
+
+
+func _exit_tree() -> void:
+	EventBus.interact_prompt_changed.emit("")
+
+
+func _build_ground_and_waters() -> void:
+	var ts := TileSet.new()
+	ts.tile_size = Vector2i(16, 16)
+	var atlas := TileSetAtlasSource.new()
+	atlas.texture = load(GLADE_DIR + "glade_meadow_tiles.png")
+	atlas.texture_region_size = Vector2i(16, 16)
+	for ty in range(6):
+		for tx in range(6):
+			atlas.create_tile(Vector2i(tx, ty))
+	ts.add_source(atlas, 0)
+
+	var meadow := TileMapLayer.new()
+	meadow.name = "MeadowLayer"
+	meadow.tile_set = ts
+	meadow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	meadow.modulate = Color(0.74, 0.88, 0.84, 1.0)
+	meadow.z_index = -30
+	for y in range(-6, 34):
+		for x in range(-8, 48):
+			meadow.set_cell(Vector2i(x, y), 0, Vector2i(posmod(x, 6), posmod(y, 6)))
+	add_child(meadow)
+
+	var overlay_spr := Sprite2D.new()
+	overlay_spr.name = "MagicMarshesOverlay"
+	overlay_spr.texture = load(GLADE_DIR + "magic_marshes_overlay.png")
+	overlay_spr.centered = false
+	overlay_spr.z_index = -20
+	overlay_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(overlay_spr)
+
+	var boardwalk_spr := Sprite2D.new()
+	boardwalk_spr.name = "MarshBoardwalk"
+	boardwalk_spr.texture = load(VILLAGE_DIR + "prop_marsh_boardwalk.png")
+	boardwalk_spr.centered = false
+	boardwalk_spr.position = Vector2(328.0, 208.0)
+	boardwalk_spr.z_index = -17
+	boardwalk_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(boardwalk_spr)
+
+	for rx_y in [
+		Vector2(378.0, 66.0), Vector2(384.0, 128.0), Vector2(394.0, 184.0),
+		Vector2(396.0, 294.0), Vector2(404.0, 352.0), Vector2(106.0, 92.0), Vector2(548.0, 368.0),
+	]:
+		var rip := Polygon2D.new()
+		rip.z_index = -16
+		rip.color = Color(0.56, 0.98, 0.88, 0.48)
+		rip.polygon = PackedVector2Array([Vector2(-4, -0.5), Vector2(4, -0.5), Vector2(4, 0.5), Vector2(-4, 0.5)])
+		rip.position = rx_y
+		add_child(rip)
+		_ripples.append({"node": rip, "base_x": rx_y.x, "phase": rx_y.y * 0.09})
+
+
+func _finalize_shadows() -> void:
+	var sh := MarshShadowLayer.new()
+	sh.name = "MarshShadowLayer"
+	sh.z_index = -18
+	sh.entries = _shadow_entries
+	add_child(sh)
+
+
+func _build_bounds() -> void:
+	var outer := StaticBody2D.new()
+	outer.name = "OuterWorldBounds"
+	outer.collision_layer = 9
+	outer.collision_mask = 0
+	var outer_rects := [
+		Rect2(-16.0, -16.0, MAP_W + 32.0, 40.0),
+		Rect2(-16.0, MAP_H - 24.0, MAP_W + 32.0, 40.0),
+		Rect2(-16.0, 0.0, 42.0, MAP_H),
+		Rect2(MAP_W - 26.0, -16.0, 42.0, MAP_H + 32.0),
+	]
+	for r: Rect2 in outer_rects:
+		var col := CollisionShape2D.new()
+		var sh := RectangleShape2D.new()
+		sh.size = r.size
+		col.shape = sh
+		col.position = r.position + r.size * 0.5
+		outer.add_child(col)
+	add_child(outer)
+
+	var marsh_bounds := StaticBody2D.new()
+	marsh_bounds.name = "WalkMarshBounds"
+	marsh_bounds.collision_layer = 1
+	marsh_bounds.collision_mask = 0
+	var water_rects := [
+		Rect2(CHANNEL_X, 0.0, CHANNEL_W, 214.0),
+		Rect2(CHANNEL_X, 250.0, CHANNEL_W, MAP_H - 250.0),
+	]
+	for r: Rect2 in water_rects:
+		var col := CollisionShape2D.new()
+		var sh := RectangleShape2D.new()
+		sh.size = r.size
+		col.shape = sh
+		col.position = r.position + r.size * 0.5
+		marsh_bounds.add_child(col)
+	add_child(marsh_bounds)
+
+
+func _spawn_static_prop(tex_path: String, pos: Vector2, col_radius: float = 0.0, shadow_r: float = 12.0, anchor_y: float = 0.88, scale_val: float = 1.0, tint: Color = Color.WHITE) -> Sprite2D:
+	var tex := load(tex_path) as Texture2D
+	if tex == null:
+		return null
+	var host: Node2D
+	if col_radius > 0.0:
+		var sb := StaticBody2D.new()
+		sb.collision_layer = 1
+		sb.collision_mask = 0
+		var col := CollisionShape2D.new()
+		var sh := CircleShape2D.new()
+		sh.radius = col_radius
+		col.shape = sh
+		col.position = Vector2(0.0, -4.0)
+		sb.add_child(col)
+		host = sb
+	else:
+		host = Node2D.new()
+	host.position = pos
+
+	var spr := Sprite2D.new()
+	spr.texture = tex
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spr.modulate = tint
+	spr.scale = Vector2(scale_val, scale_val)
+	spr.position = Vector2(0.0, float(tex.get_height()) * scale_val * (0.5 - anchor_y))
+	host.add_child(spr)
+	_ysort.add_child(host)
+
+	if shadow_r > 0.0:
+		_shadow_entries.append(Vector3(pos.x, pos.y + 1.0, shadow_r))
+	return spr
+
+
+func _spawn_marsh_entities() -> void:
+	# Western Marsh Arch back to Popuhovo
+	var arch := TravelBackArch.new()
+	arch.position = Vector2(68.0, 232.0)
+	_ysort.add_child(arch)
+	_shadow_entries.append(Vector3(arch.position.x, arch.position.y + 1.0, 28.0))
+	_add_static_light(arch.position + Vector2(0, -28), 96.0, 1.0, Vector4(0.56, 0.98, 0.86, 1.0), true)
+
+	# Ancient Bog Willow-Heart Shrine
+	var shrine := MarshHeartShrine.new()
+	shrine.owner_marsh = self
+	shrine.position = Vector2(524.0, 224.0)
+	_ysort.add_child(shrine)
+	_shadow_entries.append(Vector3(shrine.position.x, shrine.position.y + 2.0, 26.0))
+	_add_static_light(shrine.position + Vector2(0, -28), 124.0, 1.0, Vector4(0.58, 1.0, 0.84, 1.0), true)
+
+	# Marsh Keeper & Bog Trepuhs
+	var keeper := NpcPopushok.new()
+	keeper.name = "Npc_marsh_keeper"
+	keeper.species_id = "marsh_popuh"
+	keeper.dialogue_id = "marsh_keeper_greet"
+	keeper.position = Vector2(476.0, 272.0)
+	_ysort.add_child(keeper)
+	if keeper.visual != null:
+		keeper.visual.set_facing(1.0)
+
+	for mspec in [
+		["BogTrepuh_wisps", "bog_trepuh", "marsh_trepuh_wisps", Vector2(216.0, 174.0), 16.0, 1.0],
+		["BogTrepuh_berry", "bog_trepuh", "marsh_trepuh_berry", Vector2(242.0, 318.0), 16.0, -1.0],
+	]:
+		var bog := MarshDweller.new()
+		bog.name = str(mspec[0])
+		bog.species_id = str(mspec[1])
+		bog.dialogue_id = str(mspec[2])
+		bog.position = mspec[3]
+		bog.wander_radius = float(mspec[4])
+		bog.initial_facing = float(mspec[5])
+		_ysort.add_child(bog)
+
+	# WashTub & Bog Lanterns
+	var tub := WashTub.new()
+	tub.position = Vector2(168.0, 286.0)
+	_ysort.add_child(tub)
+	_shadow_entries.append(Vector3(tub.position.x, tub.position.y + 1.0, 18.0))
+	_add_static_light(tub.position + Vector2(0, -12), 56.0, 0.78, Vector4(0.62, 0.98, 0.94, 1.0))
+
+	for lpos in [Vector2(112.0, 204.0), Vector2(322.0, 204.0), Vector2(464.0, 204.0)]:
+		_spawn_static_prop(VILLAGE_DIR + "lantern_post.png", lpos, 6.0, 9.0, 0.90)
+		_add_static_light(lpos + Vector2(0.0, -26.0), 94.0, 1.0, Vector4(0.98, 0.88, 0.50, 1.0), true)
+	_add_static_light(Vector2(452.0, 214.0), 78.0, 0.95, Vector4(0.76, 1.0, 0.78, 1.0), true)
+
+	# Marsh Campfire
+	var camp_pos := Vector2(268.0, 246.0)
+	_spawn_static_prop(VILLAGE_DIR + "village_campfire.png", camp_pos, 10.0, 14.0, 0.86)
+	_add_static_light(camp_pos + Vector2(0.0, -10.0), 108.0, 1.0, Vector4(1.0, 0.76, 0.36, 1.0), true)
+	var embers := CPUParticles2D.new()
+	embers.position = camp_pos + Vector2(0.0, -12.0)
+	embers.z_index = 5
+	embers.amount = 10
+	embers.lifetime = 1.6
+	embers.gravity = Vector2(0.0, -12.0)
+	embers.initial_velocity_min = 3.0
+	embers.initial_velocity_max = 8.0
+	embers.scale_amount_min = 1.0
+	embers.scale_amount_max = 1.6
+	embers.color = Color(1.0, 0.78, 0.32, 0.9)
+	embers.emitting = true
+	add_child(embers)
+
+	# Harvestable Bog Berry Bushes (Cloudberry, Cranberry, Blueberry)
+	for b in [
+		[Vector2(272, 146), "cloudberry"],
+		[Vector2(522, 152), "cloudberry"],
+		[Vector2(294, 336), "cranberry"],
+		[Vector2(514, 314), "cranberry"],
+		[Vector2(184, 154), "blueberry"],
+	]:
+		var bush := BerryBush.new()
+		bush.item_id = b[1]
+		bush.position = b[0]
+		_ysort.add_child(bush)
+		_shadow_entries.append(Vector3(bush.position.x, bush.position.y + 1.0, 13.0))
+
+	# Bog reeds, glowing mushrooms, ferns, mossy rocks
+	for rpos in [Vector2(136, 134), Vector2(336, 132), Vector2(448, 304)]:
+		_spawn_static_prop(BUSH_DIR + "bush_bog_cotton_reeds.png", rpos, 8.0, 10.0, 0.85)
+	for mp in [Vector2(224, 198), Vector2(488, 256)]:
+		_spawn_static_prop(BUSH_DIR + "bush_bog_mushrooms.png", mp, 0.0, 8.0, 0.85)
+		_add_static_light(mp + Vector2(0.0, -8.0), 46.0, 0.72, Vector4(0.52, 0.98, 0.88, 1.0), true)
+	for fp in [Vector2(142, 266), Vector2(332, 286), Vector2(564, 186)]:
+		_spawn_static_prop(BUSH_DIR + "bush_giant_fern.png", fp, 0.0, 10.0, 0.85)
+	_spawn_static_prop(GLADE_DIR + "mossy_boulder.png", Vector2(298, 184), 10.0, 12.0, 0.85)
+	_spawn_static_prop(GLADE_DIR + "mossy_boulder.png", Vector2(454, 174), 10.0, 12.0, 0.85)
+
+	# Perimeter weeping willows & ancient pines
+	var tree_specs := [
+		["tree_willow_mossy.png", Vector2(84, 72), 0.58],
+		["tree_pine_ancient.png", Vector2(224, 68), 0.56],
+		["tree_willow_mossy.png", Vector2(486, 74), 0.60],
+		["tree_pine_ancient.png", Vector2(588, 76), 0.58],
+		["tree_willow_mossy.png", Vector2(34, 358), 0.58],
+		["tree_pine_ancient.png", Vector2(132, 434), 0.56],
+		["tree_willow_mossy.png", Vector2(586, 336), 0.58],
+	]
+	for ts in tree_specs:
+		var sc: float = float(ts[2])
+		_spawn_static_prop(GLADE_DIR + str(ts[0]), ts[1], 9.0 * sc, 28.0 * sc, 0.90, sc, Color(0.84, 0.94, 0.90, 1.0))
+
+
+func _spawn_player() -> void:
+	player = PlayerPopushok.new()
+	player.name = "PlayerPopushok"
+	player.indoor_mode = false
+	player.position = Vector2(114.0, 232.0)
+	_ysort.add_child(player)
+	if player.visual != null:
+		player.visual.set_facing(1.0)
+
+	_cam = Camera2D.new()
+	_cam.enabled = true
+	_cam.zoom = Vector2(_zoom_level, _zoom_level)
+	_cam.limit_left = 0
+	_cam.limit_top = 0
+	_cam.limit_right = int(MAP_W)
+	_cam.limit_bottom = int(MAP_H)
+	player.add_child(_cam)
+	_cam.make_current()
+	_apply_zoom(_zoom_level)
+
+
+func _build_particles() -> void:
+	var mist := CPUParticles2D.new()
+	mist.name = "MarshMist"
+	mist.z_index = 14
+	mist.position = Vector2(MAP_W * 0.5, MAP_H * 0.5)
+	mist.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	mist.emission_rect_extents = Vector2(300.0, 200.0)
+	mist.amount = 46
+	mist.lifetime = 5.4
+	mist.gravity = Vector2(4.5, -0.5)
+	mist.initial_velocity_min = 2.5
+	mist.initial_velocity_max = 7.0
+	mist.spread = 20.0
+	mist.scale_amount_min = 6.0
+	mist.scale_amount_max = 12.0
+	mist.color = Color(0.64, 0.92, 0.84, 0.22)
+	mist.emitting = true
+	add_child(mist)
+
+	_wisps = CPUParticles2D.new()
+	_wisps.name = "WillOWisps"
+	_wisps.z_index = 15
+	_wisps.position = Vector2(MAP_W * 0.5, MAP_H * 0.5)
+	_wisps.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	_wisps.emission_rect_extents = Vector2(280.0, 185.0)
+	_wisps.amount = 38
+	_wisps.lifetime = 3.4
+	_wisps.gravity = Vector2(0, -3.0)
+	_wisps.initial_velocity_min = 2.0
+	_wisps.initial_velocity_max = 5.5
+	_wisps.spread = 180.0
+	_wisps.scale_amount_min = 1.4
+	_wisps.scale_amount_max = 2.4
+	_wisps.color = Color(0.62, 1.0, 0.84, 0.94)
+	_wisps.emitting = true
+	add_child(_wisps)
+
+
+func light_marsh_heart(p: Node, pos: Vector2) -> void:
+	if p != null and p.has_method("play_interaction_emote"):
+		p.play_interaction_emote("sing", 1.2, pos)
+	FluffSystem.change_fluffiness(20)
+	if not _heart_rewarded:
+		_heart_rewarded = true
+		FluffSystem.award_crown_milestone("marsh_heart", 4)
+	FluffSystem.mark_arc_flag("arc4_willow_lit")
+	var burst := CPUParticles2D.new()
+	burst.position = pos + Vector2(0.0, -28.0)
+	burst.z_index = 20
+	burst.one_shot = true
+	burst.explosiveness = 0.85
+	burst.amount = 24
+	burst.lifetime = 1.2
+	burst.gravity = Vector2(0.0, -14.0)
+	burst.initial_velocity_min = 18.0
+	burst.initial_velocity_max = 42.0
+	burst.spread = 180.0
+	burst.scale_amount_min = 1.5
+	burst.scale_amount_max = 2.6
+	burst.color = Color(0.66, 1.0, 0.86, 0.96)
+	add_child(burst)
+	burst.emitting = true
+	AudioSystem.play_celebrate_chord()
+	EventBus.toast_message.emit(DataRegistry.loc("TOAST_MARSH_HEART"))
+
+
+func _apply_zoom(z: float) -> void:
+	var vp := get_viewport_rect().size
+	var min_z := 1.8
+	if vp.x > 0.0 and vp.y > 0.0:
+		min_z = maxf(min_z, maxf(vp.x / MAP_W, vp.y / MAP_H))
+	_zoom_level = clampf(z, min_z, 3.6)
+	if _cam != null:
+		_cam.zoom = Vector2(_zoom_level, _zoom_level)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _ui_locked:
+		return
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed:
+			if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+				_apply_zoom(_zoom_level + 0.25)
+			elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				_apply_zoom(_zoom_level - 0.25)
+
+
+func _process(delta: float) -> void:
+	_clock += delta
+	for r in _ripples:
+		var n := r["node"] as Node2D
+		if is_instance_valid(n):
+			n.position.x = float(r["base_x"]) + sin(_clock * 1.7 + float(r["phase"])) * 3.5
+	_update_lighting_shader()
+
+
+func _add_static_light(wpos: Vector2, rad: float, inten: float, col: Vector4, flickers: bool = false) -> void:
+	_static_lights_pr.append(Vector4(wpos.x, wpos.y, rad, inten))
+	_static_lights_col.append(col)
+	_static_lights_flicker.append(flickers)
+
+
+func _on_time_updated(_h: float, _phase: String, _is_night: bool) -> void:
+	_update_lighting_shader()
+
+
+func _update_lighting_shader() -> void:
+	if _light_mat == null or _cam == null:
+		return
+	var phase: String = TimeSystem.get_phase()
+	var night_mix := 0.94 if TimeSystem.is_night() else (0.60 if (phase == "evening" or phase == "morning") else 0.48)
+	var dusk_mix := 0.42 if TimeSystem.is_night() else (0.86 if (phase == "evening" or phase == "morning") else 0.65)
+	var vp_size := get_viewport_rect().size
+	var virtual_res := vp_size / _zoom_level
+	_light_mat.set_shader_parameter("u_virtual_res", virtual_res)
+	_light_mat.set_shader_parameter("u_night_mix", night_mix)
+	_light_mat.set_shader_parameter("u_dusk_mix", dusk_mix)
+	_light_mat.set_shader_parameter("u_wipe_progress", 0.0)
+
+	var cam_center := _cam.get_screen_center_position()
+	var stat_count := mini(_static_lights_pr.size(), MAX_LIGHTS - 1)
+	var pos_rad: Array[Vector4] = []
+	var cols: Array[Vector4] = []
+	for i in range(MAX_LIGHTS):
+		if i < stat_count:
+			var pr: Vector4 = _static_lights_pr[i]
+			var vpos := (Vector2(pr.x, pr.y) - cam_center) + virtual_res * 0.5
+			var flicker := 0.92 + 0.08 * sin(_clock * 3.8 + float(i) * 1.7)
+			var inten := pr.w * (flicker if _static_lights_flicker[i] else 1.0)
+			pos_rad.append(Vector4(vpos.x, vpos.y, pr.z, inten))
+			cols.append(_static_lights_col[i])
+		elif i == stat_count and player != null and is_instance_valid(player):
+			var p_vpos := (player.global_position - cam_center) + virtual_res * 0.5
+			pos_rad.append(Vector4(p_vpos.x, p_vpos.y - 4.0, 60.0, 0.62))
+			cols.append(Vector4(0.86, 1.0, 0.88, 1.0))
+		else:
+			pos_rad.append(Vector4.ZERO)
+			cols.append(Vector4.ZERO)
+	var active_count := stat_count + (1 if (player != null and is_instance_valid(player)) else 0)
+	_light_mat.set_shader_parameter("u_light_count", active_count)
+	_light_mat.set_shader_parameter("u_light_pos_rad", pos_rad)
+	_light_mat.set_shader_parameter("u_light_col", cols)

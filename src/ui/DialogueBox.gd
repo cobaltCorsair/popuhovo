@@ -59,6 +59,9 @@ const POPUSHOK_PORTRAIT_MAP := {
 	"bramble_trepuh_fire": "bramble_trepuh",
 	"bramble_trepuh_grove": "plum_trepuh",
 	"bramble_trepuh_sleepy": "bramble_trepuh",
+	"marsh_keeper_greet": "marsh_popuh",
+	"marsh_trepuh_wisps": "bog_trepuh",
+	"marsh_trepuh_berry": "bog_trepuh",
 }
 
 var _panel: PanelContainer
@@ -291,3 +294,9 @@ func _close() -> void:
 	EventBus.dialogue_closed.emit()
 	if closing_id == "intro_wings_ready":
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_INTRO_HINT"))
+	elif closing_id == "crystal_shore_mint":
+		FluffSystem.mark_arc_flag("arc2_mint_talked")
+	elif closing_id in ["bramble_thicket_berry", "bramble_trepuh_grump", "bramble_trepuh_shy", "bramble_trepuh_fire", "bramble_trepuh_grove", "bramble_trepuh_sleepy"]:
+		FluffSystem.mark_arc_flag("arc3_trepuh_talked")
+	elif closing_id == "marsh_keeper_greet":
+		FluffSystem.mark_arc_flag("arc4_keeper_talked")

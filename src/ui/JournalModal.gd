@@ -19,6 +19,7 @@ var _basket_grid: GridContainer
 var _satiety_note: Label
 var _map_canvas: VillageMapCanvas
 var _folk_grid: GridContainer
+var _chapters_vbox: VBoxContainer
 
 
 class VillageMapCanvas extends Control:
@@ -106,6 +107,14 @@ func _ready() -> void:
 		if visible:
 			_refresh_folk()
 	)
+	EventBus.story_arc_changed.connect(func(_a: int, _c: int) -> void:
+		if visible:
+			_refresh_chapters()
+	)
+	EventBus.story_stage_changed.connect(func(_s: int, _b: int) -> void:
+		if visible:
+			_refresh_chapters()
+	)
 
 
 func _build_ui() -> void:
@@ -137,10 +146,11 @@ func _build_ui() -> void:
 		["JOURNAL_TAB_BASKET", "%sicon_berry_pip_full.png" % PopuhovoTheme.UI_DIR],
 		["JOURNAL_TAB_MAP", "%sicon_journal.png" % PopuhovoTheme.UI_DIR],
 		["JOURNAL_TAB_FOLK", "%sicon_fluff.png" % PopuhovoTheme.UI_DIR],
+		["JOURNAL_TAB_CHAPTERS", "%sicon_crown_gold.png" % PopuhovoTheme.UI_DIR],
 	]
 	for idx in range(tab_specs.size()):
 		var spec: Array = tab_specs[idx]
-		var btn := PopuhovoTheme.make_button(DataRegistry.loc(spec[0]), spec[1], 21, Vector2(140, 50), 18, true)
+		var btn := PopuhovoTheme.make_button(DataRegistry.loc(spec[0]), spec[1], 19, Vector2(126, 48), 14, true)
 		var t_idx := idx
 		btn.pressed.connect(func() -> void: _switch_tab(t_idx))
 		top_bar.add_child(btn)
@@ -221,6 +231,17 @@ func _build_ui() -> void:
 	folk_scroll.add_child(_folk_grid)
 	_tab_pages.append(folk_scroll)
 
+	# Page 4: Story Chapters & Cutscene Archive
+	var chap_scroll := ScrollContainer.new()
+	chap_scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pages_holder.add_child(chap_scroll)
+
+	_chapters_vbox = VBoxContainer.new()
+	_chapters_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_chapters_vbox.add_theme_constant_override("separation", 12)
+	chap_scroll.add_child(_chapters_vbox)
+	_tab_pages.append(chap_scroll)
+
 	_switch_tab(0)
 
 
@@ -259,6 +280,9 @@ func _load_map_nests() -> void:
 		"hot_spring": "Тёплый источник",
 		"puhdyuna_sandbox": "Пухдюна",
 		"magic_greenhouse": "Оранжерея",
+		"crystal_shore_gate": "Хрустальная арка",
+		"bramble_thicket_gate": "Терновая арка",
+		"magic_marshes_gate": "Арка Болот",
 	}
 	_map_canvas.landmark_items.clear()
 	for lm in map_data.get("landmarks", []):
@@ -283,7 +307,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			var pause := parent.get_node_or_null("PauseMenu") as Control
 			var dlg := parent.get_node_or_null("DialogueBox") as Control
 			var pfx := parent.get_node_or_null("PuhflixOverlay") as Control
-			if (pause != null and pause.visible) or (dlg != null and dlg.visible) or (pfx != null and pfx.visible):
+			var sc := parent.get_node_or_null("StoryCutsceneOverlay")
+			var sc_open := sc != null and sc.has_method("is_modal_open") and bool(sc.is_modal_open())
+			if (pause != null and pause.visible) or (dlg != null and dlg.visible) or (pfx != null and pfx.visible) or sc_open:
 				return
 		get_viewport().set_input_as_handled()
 		_toggle_journal()
@@ -297,6 +323,7 @@ func _toggle_journal() -> void:
 		AudioSystem.play_page_turn()
 		_refresh_basket()
 		_refresh_folk()
+		_refresh_chapters()
 		PopuhovoTheme.sync_modal_lock(get_parent())
 
 
@@ -313,6 +340,8 @@ func _switch_tab(idx: int) -> void:
 		_refresh_basket()
 	elif idx == 2:
 		_refresh_folk()
+	elif idx == 3:
+		_refresh_chapters()
 
 
 func _refresh_basket() -> void:
@@ -422,6 +451,13 @@ func _refresh_folk() -> void:
 			"desc": "Заботливая садовница Волшебной оранжереи на южном лугу. Выращивает лаванду и редкие ягоды.",
 		},
 		{
+			"type": "popushok",
+			"species": "marsh_popuh",
+			"acc": "none",
+			"name": DataRegistry.loc("CHAR_MARSH_POPUH"),
+			"desc": "Спокойный хранитель Волшебных болот на севере-востоке за Ивовой аркой. Следит за огоньками морошки и старым Сердцем Ивы.",
+		},
+		{
 			"type": "sprite",
 			"path": "res://assets/placeholder/glade_nest/nest_kindergarten_twin.png",
 			"name": DataRegistry.loc("CHAR_GNEZDYUH"),
@@ -462,6 +498,111 @@ func _refresh_folk() -> void:
 		var desc := PopuhovoTheme.make_label(str(e["desc"]), 16, PopuhovoTheme.INK_MUTED)
 		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vbox.add_child(desc)
+
+
+func _refresh_chapters() -> void:
+	if _chapters_vbox == null:
+		return
+	for ch in _chapters_vbox.get_children():
+		ch.queue_free()
+
+	var cur_arc := FluffSystem.story_arc
+	var arc_specs := [
+		{
+			"num": 1,
+			"title": DataRegistry.loc("ARC_TITLE_1"),
+			"desc": DataRegistry.loc("ARC_DESC_1"),
+			"checks": [
+				["Выйти из садика Гнездюха в деревню", FluffSystem.story_stage >= 1],
+				["Собрать ягодки (%d / %d) и подпушиться [R]" % [FluffSystem.story_berries_gathered, FluffSystem.STORY_BERRY_GOAL], FluffSystem.story_berries_gathered >= FluffSystem.STORY_BERRY_GOAL],
+				["Спасти Снежинку из терновника и отмыть её", FluffSystem.is_snezhinka_rescued()],
+				["Проводить Снежинку в садик Гнездюха", FluffSystem.is_snezhinka_with_gnezdyuh()],
+			],
+		},
+		{
+			"num": 2,
+			"title": DataRegistry.loc("ARC_TITLE_2"),
+			"desc": DataRegistry.loc("ARC_DESC_2"),
+			"checks": [
+				["Перелететь на Хрустальный берег через Хрустальную арку на востоке", FluffSystem.has_arc_flag("arc2_visited") or cur_arc > 2],
+				["Поговорить с Мятным попухом на Хрустальном берегу", FluffSystem.has_arc_flag("arc2_mint_talked") or cur_arc > 2],
+				["Послушать звон Поющих кристаллов", FluffSystem.has_arc_flag("arc2_crystal_chimed") or cur_arc > 2],
+			],
+		},
+		{
+			"num": 3,
+			"title": DataRegistry.loc("ARC_TITLE_3"),
+			"desc": DataRegistry.loc("ARC_DESC_3"),
+			"checks": [
+				["Перелететь в Терновую чащу через Терновую арку на юго-востоке", FluffSystem.has_arc_flag("arc3_visited") or cur_arc > 3],
+				["Познакомиться с Ягодкой или трепухами чащи", FluffSystem.has_arc_flag("arc3_trepuh_talked") or cur_arc > 3],
+				["Позвонить в терновый колокольчик", FluffSystem.has_arc_flag("arc3_shrine_rung") or cur_arc > 3],
+			],
+		},
+		{
+			"num": 4,
+			"title": DataRegistry.loc("ARC_TITLE_4"),
+			"desc": DataRegistry.loc("ARC_DESC_4"),
+			"checks": [
+				["Перелететь на Волшебные болота через Арку Болот на северо-востоке", FluffSystem.has_arc_flag("arc4_visited") or cur_arc > 4],
+				["Поговорить с Хранителем болот", FluffSystem.has_arc_flag("arc4_keeper_talked") or cur_arc > 4],
+				["Зажечь древнее Сердце Ивы на восточном островке", FluffSystem.has_arc_flag("arc4_willow_lit") or cur_arc > 4],
+			],
+		},
+	]
+
+	for a: Dictionary in arc_specs:
+		var num := int(a["num"])
+		var done := FluffSystem.is_arc_completed(num)
+		var active := (cur_arc == num)
+		var locked := (cur_arc < num)
+
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(16, 12))
+		_chapters_vbox.add_child(card)
+
+		var cvbox := VBoxContainer.new()
+		cvbox.add_theme_constant_override("separation", 6)
+		card.add_child(cvbox)
+
+		var hrow := HBoxContainer.new()
+		hrow.add_theme_constant_override("separation", 10)
+		cvbox.add_child(hrow)
+
+		var badge_txt := "✓ Пройдена" if done else ("★ Текущая" if active else "🔒 Закрыта")
+		var badge_col := PopuhovoTheme.GOLD_ACCENT if active else (Color(0.28, 0.56, 0.32, 1.0) if done else PopuhovoTheme.INK_MUTED)
+		hrow.add_child(PopuhovoTheme.make_label(str(a["title"]), 21, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true))
+		var sp := Control.new()
+		sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hrow.add_child(sp)
+		hrow.add_child(PopuhovoTheme.make_label(badge_txt, 17, badge_col, HORIZONTAL_ALIGNMENT_RIGHT, false, true))
+
+		var d_lbl := PopuhovoTheme.make_label(str(a["desc"]), 16, PopuhovoTheme.INK_MUTED)
+		d_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cvbox.add_child(d_lbl)
+
+		if not locked:
+			for chk in a["checks"]:
+				var is_ok := bool(chk[1])
+				var mark := "✓ " if is_ok else "○ "
+				var col := Color(0.22, 0.52, 0.28, 1.0) if is_ok else PopuhovoTheme.INK_DARK
+				cvbox.add_child(PopuhovoTheme.make_label("   %s%s" % [mark, str(chk[0])], 15, col))
+
+		if num == 4:
+			var c_row := HBoxContainer.new()
+			c_row.alignment = BoxContainer.ALIGNMENT_END
+			cvbox.add_child(c_row)
+			var can_watch := (cur_arc >= 4) or FluffSystem.seen_cutscenes.has("magic_marshes_legend")
+			var btn_txt := DataRegistry.loc("JOURNAL_WATCH_MARSH_CUTSCENE") if can_watch else DataRegistry.loc("JOURNAL_CUTSCENE_LOCKED")
+			var play_btn := PopuhovoTheme.make_button(btn_txt, "", 16, Vector2(280, 42), 14)
+			play_btn.disabled = not can_watch
+			play_btn.pressed.connect(func() -> void:
+				_close_journal()
+				EventBus.story_cutscene_requested.emit("magic_marshes_legend")
+			)
+			c_row.add_child(play_btn)
 
 
 func _process(delta: float) -> void:

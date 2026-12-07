@@ -128,6 +128,8 @@ class TravelGateInteractable extends Node2D:
 	var destination_id: String = "crystal_shore"
 	var prompt_key: String = "PROMPT_TRAVEL_CRYSTAL"
 	var return_pos: Vector2 = Vector2.ZERO
+	var required_arc: int = 1
+	var locked_toast_key: String = ""
 
 	func _ready() -> void:
 		var area := Area2D.new()
@@ -141,9 +143,16 @@ class TravelGateInteractable extends Node2D:
 		add_child(area)
 
 	func get_prompt() -> String:
+		if not FluffSystem.is_gate_unlocked(required_arc):
+			return "🔒 %s" % DataRegistry.loc(prompt_key)
 		return DataRegistry.loc(prompt_key)
 
 	func interact(p: Node) -> void:
+		if not FluffSystem.is_gate_unlocked(required_arc):
+			AudioSystem.play_ui_click()
+			var key := locked_toast_key if not locked_toast_key.is_empty() else "TOAST_GATE_LOCKED_GENERIC"
+			EventBus.toast_message.emit(DataRegistry.loc(key))
+			return
 		if p != null and p.has_method("play_interaction_emote"):
 			p.play_interaction_emote("greet", 0.45, global_position)
 		EventBus.travel_requested.emit(destination_id, return_pos)
@@ -332,6 +341,13 @@ class NestTransitionController extends Node:
 			_remote_zone = BrambleThicketScene.new()
 			_remote_zone.name = "BrambleThicketScene"
 			_remote_zone_id = "bramble_thicket"
+			village.get_parent().add_child(_remote_zone)
+			if village.get_parent() != null:
+				village.get_parent().move_child(_remote_zone, 1)
+		elif dest_id == "magic_marshes":
+			_remote_zone = MagicMarshesScene.new()
+			_remote_zone.name = "MagicMarshesScene"
+			_remote_zone_id = "magic_marshes"
 			village.get_parent().add_child(_remote_zone)
 			if village.get_parent() != null:
 				village.get_parent().move_child(_remote_zone, 1)
@@ -943,6 +959,8 @@ func _spawn_landmarks(map_data: Dictionary) -> void:
 			var gate := TravelGateInteractable.new()
 			gate.destination_id = str(lm["travel_dest"])
 			gate.prompt_key = str(lm.get("prompt_key", "PROMPT_TRAVEL_CRYSTAL"))
+			gate.required_arc = int(lm.get("required_arc", 1))
+			gate.locked_toast_key = str(lm.get("locked_toast_key", ""))
 			gate.return_pos = lpos + Vector2(float(lm.get("return_dx", -36.0)), float(lm.get("return_dy", 0.0)))
 			gate.position = Vector2(0.0, 4.0)
 			body.add_child(gate)
@@ -1015,6 +1033,18 @@ func _spawn_landmarks(map_data: Dictionary) -> void:
 			pollen.scale_amount_max = 1.5
 			pollen.color = Color(0.94, 1.0, 0.68, 0.72)
 			body.add_child(pollen)
+		elif lm_id == "magic_marshes_gate":
+			var bog_wisps := CPUParticles2D.new()
+			bog_wisps.position = Vector2(0.0, -32.0)
+			bog_wisps.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+			bog_wisps.emission_sphere_radius = 20.0
+			bog_wisps.amount = 8
+			bog_wisps.lifetime = 2.0
+			bog_wisps.gravity = Vector2(0.0, -5.0)
+			bog_wisps.scale_amount_min = 1.0
+			bog_wisps.scale_amount_max = 1.6
+			bog_wisps.color = Color(0.56, 1.0, 0.86, 0.86)
+			body.add_child(bog_wisps)
 
 		var light_cfg: Dictionary = lm.get("light", {})
 		if not light_cfg.is_empty():

@@ -23,6 +23,10 @@ var well_rested_timer: float = 0.0
 var flight_unlocked: bool = true
 var intro_seen: bool = false
 var story_stage: int = 0  # 0=leave_nursery, 1=gather_berries, 2=find_snezhinka, 3=escort_snezhinka, 4=snezhinka_at_gnezdyuh
+var story_arc: int = 1  # 1=tutorial, 2=crystal_shore, 3=bramble_thicket, 4=magic_marshes, 5=all_complete
+var completed_arcs: Array[int] = []
+var arc_flags: Dictionary = {}
+var seen_cutscenes: Array[String] = []
 var story_berries_gathered: int = 0
 var trepuh_leading_to_bath: bool = false
 
@@ -69,6 +73,7 @@ func _process(delta: float) -> void:
 
 	var rest_mult := 0.65 if is_well_rested() else 1.0
 	var in_bramble := root != null and root.get_node_or_null("Main/BrambleThicketScene") != null
+	var in_marsh := root != null and root.get_node_or_null("Main/MagicMarshesScene") != null
 	var is_flying := false
 	for p in get_tree().get_nodes_in_group("player"):
 		if p != null and p is Node2D and (p as Node2D).is_visible_in_tree() and bool(p.get("is_flying")):
@@ -77,7 +82,8 @@ func _process(delta: float) -> void:
 
 	hunger = maxf(0.0, hunger - 0.42 * rest_mult * (1.22 if is_flying else 1.0) * delta)
 	groom = maxf(0.0, groom - 0.35 * rest_mult * (1.35 if in_bramble else 1.0) * delta)
-	cleanliness = maxf(0.0, cleanliness - 0.28 * rest_mult * (1.45 if in_bramble else 1.0) * delta)
+	var clean_mult := 1.45 if in_bramble else (1.25 if in_marsh else 1.0)
+	cleanliness = maxf(0.0, cleanliness - 0.28 * rest_mult * clean_mult * delta)
 
 	if hunger < float(NEED_LOW_THRESHOLD) and _warn_hunger_cd <= 0.0:
 		_warn_hunger_cd = 38.0
@@ -223,6 +229,7 @@ func perform_self_groom() -> bool:
 		restore_groom(34.0)
 		change_fluffiness(10)
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_GROOM_SELF"))
+	mark_arc_flag("arc1_groomed")
 	return true
 
 
@@ -284,6 +291,47 @@ func complete_snezhinka_escort() -> void:
 	award_crown_milestone("snezhinka_escort", 7)
 	EventBus.story_stage_changed.emit(story_stage, story_berries_gathered)
 	EventBus.toast_message.emit(DataRegistry.loc("TOAST_SNEZHINKA_SAFE"))
+	_complete_arc(1, "arc1_complete", 5, 2)
+
+
+func has_arc_flag(flag: String) -> bool:
+	return bool(arc_flags.get(flag, false))
+
+
+func is_arc_completed(arc_num: int) -> bool:
+	return completed_arcs.has(arc_num) or story_arc > arc_num
+
+
+func is_gate_unlocked(required_arc: int) -> bool:
+	return story_arc >= required_arc
+
+
+func mark_arc_flag(flag: String) -> void:
+	if bool(arc_flags.get(flag, false)):
+		return
+	arc_flags[flag] = true
+	if story_arc == 2 and has_arc_flag("arc2_mint_talked") and has_arc_flag("arc2_crystal_chimed"):
+		_complete_arc(2, "arc2_complete", 8, 3)
+	elif story_arc == 3 and has_arc_flag("arc3_trepuh_talked") and has_arc_flag("arc3_shrine_rung"):
+		_complete_arc(3, "arc3_complete", 8, 4)
+	elif story_arc == 4 and has_arc_flag("arc4_keeper_talked") and has_arc_flag("arc4_willow_lit"):
+		_complete_arc(4, "arc4_complete", 12, 5)
+	else:
+		EventBus.story_arc_changed.emit(story_arc, 0)
+
+
+func _complete_arc(arc_num: int, milestone_id: String, crown_bonus: int, next_arc: int) -> void:
+	if not completed_arcs.has(arc_num):
+		completed_arcs.append(arc_num)
+	award_crown_milestone(milestone_id, crown_bonus)
+	if story_arc < next_arc:
+		story_arc = next_arc
+	EventBus.story_arc_changed.emit(story_arc, arc_num)
+
+
+func mark_cutscene_seen(cutscene_id: String) -> void:
+	if not seen_cutscenes.has(cutscene_id):
+		seen_cutscenes.append(cutscene_id)
 
 
 func share_one_berry() -> String:
@@ -412,6 +460,10 @@ func reset_for_new_game() -> void:
 	flight_unlocked = true
 	intro_seen = false
 	story_stage = 0
+	story_arc = 1
+	completed_arcs.clear()
+	arc_flags.clear()
+	seen_cutscenes.clear()
 	story_berries_gathered = 0
 	trepuh_leading_to_bath = false
 	_was_trepuh = false
@@ -437,6 +489,7 @@ func _broadcast() -> void:
 	EventBus.crown_changed.emit(crown_progress, is_gold_crown())
 	EventBus.well_rested_changed.emit(is_well_rested(), well_rested_timer)
 	EventBus.story_stage_changed.emit(story_stage, story_berries_gathered)
+	EventBus.story_arc_changed.emit(story_arc, 0)
 	_emit_needs()
 
 
@@ -455,6 +508,10 @@ func export_state() -> Dictionary:
 		"flight_unlocked": flight_unlocked,
 		"intro_seen": intro_seen,
 		"story_stage": story_stage,
+		"story_arc": story_arc,
+		"completed_arcs": completed_arcs.duplicate(),
+		"arc_flags": arc_flags.duplicate(),
+		"seen_cutscenes": seen_cutscenes.duplicate(),
 		"story_berries_gathered": story_berries_gathered,
 		"trepuh_leading_to_bath": trepuh_leading_to_bath,
 	}
@@ -479,6 +536,26 @@ func import_state(data: Dictionary) -> void:
 	intro_seen = bool(data.get("intro_seen", true))
 	story_stage = int(data.get("story_stage", 3 if washed_npcs.size() > 0 else 1))
 	story_berries_gathered = int(data.get("story_berries_gathered", 0))
+	completed_arcs.clear()
+	for a_val in data.get("completed_arcs", []):
+		completed_arcs.append(int(a_val))
+	arc_flags = data.get("arc_flags", {}).duplicate()
+	seen_cutscenes.clear()
+	for c_val in data.get("seen_cutscenes", []):
+		seen_cutscenes.append(str(c_val))
+	if data.has("story_arc"):
+		story_arc = int(data.get("story_arc", 1))
+	else:
+		# Backward-compatible migration for existing saves
+		story_arc = 2 if story_stage >= 4 else 1
+		if story_stage >= 4 and not completed_arcs.has(1):
+			completed_arcs.append(1)
+	if awarded_crown_milestones.has("crystal_chime"):
+		arc_flags["arc2_crystal_chimed"] = true
+	if awarded_crown_milestones.has("bramble_shrine"):
+		arc_flags["arc3_shrine_rung"] = true
+	if awarded_crown_milestones.has("marsh_heart"):
+		arc_flags["arc4_willow_lit"] = true
 	trepuh_leading_to_bath = bool(data.get("trepuh_leading_to_bath", false)) and not is_snezhinka_rescued()
 	_was_trepuh = is_trepuh_state()
 	_fluff_drift_accum = 0.0

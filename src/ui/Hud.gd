@@ -91,6 +91,7 @@ func _ready() -> void:
 	EventBus.flight_unlocked.connect(func() -> void: _sync_flight_button(true))
 	EventBus.flight_mode_changed.connect(func(is_flying: bool) -> void: _sync_flight_button(is_flying))
 	EventBus.story_stage_changed.connect(func(_s: int, _b: int) -> void: _refresh_story_objective())
+	EventBus.story_arc_changed.connect(func(_a: int, _c: int) -> void: _refresh_story_objective())
 	EventBus.needs_changed.connect(_on_needs_changed)
 	EventBus.trepuh_collapse_triggered.connect(func() -> void:
 		if _portrait != null:
@@ -576,6 +577,9 @@ func _get_active_player() -> Node:
 		var bramble := main.get_node_or_null("BrambleThicketScene")
 		if bramble != null and bramble.visible and bramble.get("player") != null:
 			return bramble.get("player") as Node
+		var marsh := main.get_node_or_null("MagicMarshesScene")
+		if marsh != null and marsh.visible and marsh.get("player") != null:
+			return marsh.get("player") as Node
 		var village := main.get_node_or_null("PopuhovoVillage")
 		if village != null and village.get("player") != null:
 			return village.get("player") as Node
@@ -720,28 +724,61 @@ func _on_needs_changed(h: int, g: int, c: int) -> void:
 func _refresh_story_objective() -> void:
 	if _quest_label == null or _quest_panel == null:
 		return
+	var arc := FluffSystem.story_arc
 	if _quest_kicker != null:
-		_quest_kicker.text = "★ ИСТОРИЯ" if (FluffSystem.story_stage >= 4 and FluffSystem.is_gold_crown()) else "ИСТОРИЯ"
+		match arc:
+			1:
+				_quest_kicker.text = "ГЛАВА I · ОБУЧЕНИЕ"
+			2:
+				_quest_kicker.text = "ГЛАВА II · ХРУСТАЛЬНЫЙ БЕРЕГ"
+			3:
+				_quest_kicker.text = "ГЛАВА III · ТЕРНОВАЯ ЧАЩА"
+			4:
+				_quest_kicker.text = "ГЛАВА IV · ВОЛШЕБНЫЕ БОЛОТА"
+			_:
+				_quest_kicker.text = "★ ФИНАЛ · КОРОНА ПОПУХОВО" if FluffSystem.is_gold_crown() else "★ ЭПИЛОГ · КОРОНА"
+
 	if FluffSystem.trepuh_leading_to_bath and not FluffSystem.is_snezhinka_rescued():
 		_quest_label.text = "Доведи трепуха до ванночки (он бежит пешком!)"
-		_quest_panel.reset_size()
-		_quest_panel.size.x = 318.0
-		call_deferred("_sync_quest_pill_pos")
-		return
-	match FluffSystem.story_stage:
-		0:
-			_quest_label.text = "Выйди из садика Гнездюха в Попухово"
-		1:
-			_quest_label.text = "Животик урчит! Собери ягодки (%d / %d)" % [FluffSystem.story_berries_gathered, FluffSystem.STORY_BERRY_GOAL]
-		2:
-			_quest_label.text = "Кто-то пищит в колючках на юго-востоке..."
-		3:
-			_quest_label.text = "Проводи маленькую Снежинку в садик Гнездюха"
-		_:
-			if FluffSystem.is_gold_crown():
-				_quest_label.text = "Снежинка у Гнездюха! Корона сияет золотом!"
-			else:
-				_quest_label.text = "Снежинка у Гнездюха! Наполни Корону (%d%% / %d%%)" % [FluffSystem.crown_progress, FluffSystem.GOLD_CROWN_THRESHOLD]
+	elif arc == 1:
+		match FluffSystem.story_stage:
+			0:
+				_quest_label.text = "Выйди из садика Гнездюха в Попухово"
+			1:
+				_quest_label.text = "Животик урчит! Собери ягодки (%d / %d) и жми [R]" % [FluffSystem.story_berries_gathered, FluffSystem.STORY_BERRY_GOAL]
+			2:
+				_quest_label.text = "Кто-то пищит в колючках на юго-востоке..."
+			3:
+				_quest_label.text = "Проводи маленькую Снежинку в садик Гнездюха"
+			_:
+				_quest_label.text = "Снежинка в садике! Поговори с Гнездюхом"
+	elif arc == 2:
+		if not FluffSystem.has_arc_flag("arc2_visited"):
+			_quest_label.text = "Перелети на Хрустальный берег через восточную арку"
+		elif not FluffSystem.has_arc_flag("arc2_mint_talked"):
+			_quest_label.text = "Поговори с Мятным попухом на Хрустальном берегу"
+		else:
+			_quest_label.text = "Послушай звон Поющих кристаллов [E]"
+	elif arc == 3:
+		if not FluffSystem.has_arc_flag("arc3_visited"):
+			_quest_label.text = "Перелети в Терновую чащу через юго-восточную арку"
+		elif not FluffSystem.has_arc_flag("arc3_trepuh_talked"):
+			_quest_label.text = "Познакомься с местными трепухами или Ягодкой"
+		else:
+			_quest_label.text = "Позвони в терновый колокольчик на северной поляне [E]"
+	elif arc == 4:
+		if not FluffSystem.has_arc_flag("arc4_visited"):
+			_quest_label.text = "Перелети на Волшебные болота через северо-восточную арку"
+		elif not FluffSystem.has_arc_flag("arc4_keeper_talked"):
+			_quest_label.text = "Поговори с Хранителем болот за дощатым мостиком"
+		else:
+			_quest_label.text = "Зажги древнее Сердце Ивы [E]"
+	else:
+		if FluffSystem.is_gold_crown():
+			_quest_label.text = "Все 4 главы пройдены! Корона сияет золотом!"
+		else:
+			_quest_label.text = "Все главы открыты! Наполни Корону (%d%% / %d%%)" % [FluffSystem.crown_progress, FluffSystem.GOLD_CROWN_THRESHOLD]
+
 	_quest_panel.reset_size()
 	_quest_panel.size.x = 318.0
 	call_deferred("_sync_quest_pill_pos")

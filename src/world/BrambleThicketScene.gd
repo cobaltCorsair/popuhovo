@@ -261,6 +261,7 @@ func _ready() -> void:
 
 	_on_time_updated(TimeSystem.hour_48, TimeSystem.get_phase(), TimeSystem.is_night())
 	_update_lighting_shader()
+	FluffSystem.mark_arc_flag("arc3_visited")
 	EventBus.toast_message.emit(DataRegistry.loc("ZONE_BRAMBLE_THICKET"))
 
 
@@ -612,6 +613,7 @@ func ring_bramble_bell(p: Node, pos: Vector2) -> void:
 	if not _shrine_rewarded:
 		_shrine_rewarded = true
 		FluffSystem.award_crown_milestone("bramble_shrine", 3)
+	FluffSystem.mark_arc_flag("arc3_shrine_rung")
 	AudioSystem.play_celebrate_chord()
 	EventBus.toast_message.emit(DataRegistry.loc("TOAST_BRAMBLE_SHRINE"))
 

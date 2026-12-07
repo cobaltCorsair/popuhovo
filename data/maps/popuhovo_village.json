@@ -420,6 +420,8 @@
       "y": 560,
       "prompt_key": "PROMPT_TRAVEL_CRYSTAL",
       "travel_dest": "crystal_shore",
+      "required_arc": 2,
+      "locked_toast_key": "TOAST_GATE_LOCKED_ARC2",
       "return_dx": -42,
       "return_dy": 0,
       "col_w": 42,
@@ -441,6 +443,8 @@
       "y": 926,
       "prompt_key": "PROMPT_TRAVEL_BRAMBLE",
       "travel_dest": "bramble_thicket",
+      "required_arc": 3,
+      "locked_toast_key": "TOAST_GATE_LOCKED_ARC3",
       "return_dx": -44,
       "return_dy": 0,
       "col_w": 42,
@@ -453,6 +457,29 @@
         "r": 1.0,
         "g": 0.78,
         "b": 0.48
+      }
+    },
+    {
+      "id": "magic_marshes_gate",
+      "sprite": "village/landmark_marsh_arch.png",
+      "x": 1586,
+      "y": 250,
+      "prompt_key": "PROMPT_TRAVEL_MARSH",
+      "travel_dest": "magic_marshes",
+      "required_arc": 4,
+      "locked_toast_key": "TOAST_GATE_LOCKED_ARC4",
+      "return_dx": -44,
+      "return_dy": 4,
+      "col_w": 36,
+      "col_h": 14,
+      "light": {
+        "dx": 0,
+        "dy": -24,
+        "radius": 76,
+        "intensity": 0.96,
+        "r": 0.52,
+        "g": 1.0,
+        "b": 0.84
       }
     }
   ],
