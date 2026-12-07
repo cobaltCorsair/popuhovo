@@ -482,6 +482,11 @@ func _spawn_thicket_entities() -> void:
 	_spawn_static_prop(VILLAGE_DIR + "barter_stump_pie.png", Vector2(214.0, 330.0), 10.0, 14.0, 0.86)
 	_spawn_static_prop(VILLAGE_DIR + "street_signpost.png", Vector2(110.0, 260.0), 6.0, 8.0, 0.88)
 
+	for mpos: Vector2 in [Vector2(216.0, 294.0), Vector2(508.0, 272.0)]:
+		var moss := SoftMossBed.new()
+		moss.position = mpos
+		_ysort.add_child(moss)
+
 	# Harvestable Berry Bushes (secret eastern grove + western clearing)
 	for b in [
 		[Vector2(536, 150), "currant"],
@@ -516,7 +521,9 @@ func _spawn_thicket_entities() -> void:
 
 	# Solid thorny blackthorn bramble bushes (walkable around, flyable over!)
 	for brpos in [Vector2(116, 114), Vector2(336, 128), Vector2(358, 336), Vector2(456, 316), Vector2(584, 148)]:
-		_spawn_static_prop(BUSH_DIR + "bush_bramble.png", brpos, 12.0, 14.0, 0.85)
+		var br_spr := _spawn_static_prop(BUSH_DIR + "bush_bramble.png", brpos, 12.0, 14.0, 0.85)
+		if br_spr != null and br_spr.get_parent() != null:
+			br_spr.get_parent().add_to_group("bramble_thorns")
 
 	# Rosehip, bog mushrooms, giant ferns, burdock & wildflowers
 	for rhp in [Vector2(66, 166), Vector2(592, 278)]:

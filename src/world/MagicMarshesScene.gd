@@ -441,6 +441,11 @@ func _spawn_marsh_entities() -> void:
 		_ysort.add_child(bog)
 
 	# WashTub & Bog Lanterns
+	for mpos: Vector2 in [Vector2(236.0, 268.0), Vector2(496.0, 194.0)]:
+		var moss := SoftMossBed.new()
+		moss.position = mpos
+		_ysort.add_child(moss)
+
 	var tub := WashTub.new()
 	tub.position = Vector2(168.0, 286.0)
 	_ysort.add_child(tub)

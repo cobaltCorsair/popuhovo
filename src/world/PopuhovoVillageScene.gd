@@ -992,6 +992,8 @@ func _spawn_landmarks(map_data: Dictionary) -> void:
 			body.add_child(inter)
 
 		var lm_id := str(lm.get("id", ""))
+		if lm_id == "bramble_hollow":
+			body.add_to_group("bramble_thorns")
 		if lm_id == "hot_spring":
 			var steam := CPUParticles2D.new()
 			steam.position = Vector2(2.0, -34.0)
@@ -1078,6 +1080,11 @@ func _spawn_village_props(map_data: Dictionary) -> void:
 		_add_static_light(tub.position + Vector2(0.0, -14.0), 38.0, 0.66, Vector4(0.60, 0.92, 1.0, 1.0))
 
 	# Plaza campfire with kettle & rising warm embers
+	for mpos: Vector2 in [Vector2(734.0, 578.0), Vector2(694.0, 224.0), Vector2(1298.0, 266.0)]:
+		var moss := SoftMossBed.new()
+		moss.position = mpos
+		_ysort.add_child(moss)
+
 	var cf: Dictionary = map_data.get("campfire", {})
 	if not cf.is_empty():
 		var cpos := Vector2(float(cf["x"]), float(cf["y"]))

@@ -63,7 +63,7 @@ signal story_cutscene_requested(cutscene_id: String)
 @warning_ignore("unused_signal")
 signal story_cutscene_finished(cutscene_id: String)
 @warning_ignore("unused_signal")
-signal needs_changed(hunger: int, groom: int, cleanliness: int)
+signal needs_changed(hunger: int, groom: int, cleanliness: int, energy: int)
 @warning_ignore("unused_signal")
 signal trepuh_collapse_triggered()
 
@@ -80,6 +80,7 @@ func _register_default_inputs() -> void:
 		"move_right": [KEY_D, KEY_RIGHT],
 		"puff": [KEY_SPACE],
 		"groom": [KEY_R],
+		"nap": [KEY_Z],
 		"interact": [KEY_E, KEY_ENTER],
 		"eat_berry": [KEY_1],
 		"toggle_night": [KEY_N],

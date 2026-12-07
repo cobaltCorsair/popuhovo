@@ -908,6 +908,7 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		_emote_player("drink_tea", 1.2, prop_pos)
 		FluffSystem.fruit_streak = 0
 		FluffSystem.restore_hunger(18.0)
+		FluffSystem.restore_energy(12.0)
 		FluffSystem.change_fluffiness(15)
 		AudioSystem.play_ui_click()
 		_spawn_burst(burst_pos, Color(0.92, 0.98, 0.76, 0.92))
@@ -1107,6 +1108,7 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		_emote_player("drink_tea", 1.25, prop_pos)
 		FluffSystem.fruit_streak = 0
 		FluffSystem.restore_hunger(22.0)
+		FluffSystem.restore_energy(14.0)
 		FluffSystem.change_fluffiness(20)
 		AudioSystem.play_celebrate_chord()
 		_spawn_burst(burst_pos, Color(1.0, 0.72, 0.32, 0.96))
@@ -1131,6 +1133,7 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 	elif act == "spirit_blessing":
 		_emote_player("sing", 1.35, prop_pos)
 		FluffSystem.well_rested_timer = maxf(FluffSystem.well_rested_timer, 150.0)
+		FluffSystem.restore_energy(35.0)
 		EventBus.well_rested_changed.emit(true, FluffSystem.well_rested_timer)
 		FluffSystem.change_fluffiness(20)
 		if not _spirit_rewarded:

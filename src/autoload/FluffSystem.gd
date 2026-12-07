@@ -16,6 +16,7 @@ var crown_progress: int = 5
 var hunger: float = 85.0
 var groom: float = 85.0
 var cleanliness: float = 90.0
+var energy: float = 95.0
 var inventory: Dictionary = {}  # item_id -> count
 var washed_npcs: Array[String] = []
 var awarded_crown_milestones: Array[String] = []
@@ -36,6 +37,7 @@ var _dialogue_open: bool = false
 var _rested_broadcast_accum: float = 0.0
 var _needs_broadcast_accum: float = 0.0
 var _fluff_drift_accum: float = 0.0
+var _nap_fluff_accum: float = 0.0
 var _tarnish_accum: float = 0.0
 var _collapse_accum: float = 0.0
 var _care_crown_accum: float = 0.0
@@ -43,6 +45,7 @@ var _groom_cooldown: float = 0.0
 var _warn_hunger_cd: float = 0.0
 var _warn_groom_cd: float = 0.0
 var _warn_clean_cd: float = 0.0
+var _warn_energy_cd: float = 0.0
 
 
 func _ready() -> void:
@@ -57,6 +60,7 @@ func _process(delta: float) -> void:
 	_warn_hunger_cd = maxf(0.0, _warn_hunger_cd - delta)
 	_warn_groom_cd = maxf(0.0, _warn_groom_cd - delta)
 	_warn_clean_cd = maxf(0.0, _warn_clean_cd - delta)
+	_warn_energy_cd = maxf(0.0, _warn_energy_cd - delta)
 
 	if well_rested_timer > 0.0:
 		well_rested_timer = maxf(0.0, well_rested_timer - delta)
@@ -75,15 +79,23 @@ func _process(delta: float) -> void:
 	var in_bramble := root != null and root.get_node_or_null("Main/BrambleThicketScene") != null
 	var in_marsh := root != null and root.get_node_or_null("Main/MagicMarshesScene") != null
 	var is_flying := false
+	var is_moving := false
+	var is_sleeping_now := false
 	for p in get_tree().get_nodes_in_group("player"):
-		if p != null and p is Node2D and (p as Node2D).is_visible_in_tree() and bool(p.get("is_flying")):
-			is_flying = true
+		if p != null and p is Node2D and (p as Node2D).is_visible_in_tree():
+			is_flying = bool(p.get("is_flying"))
+			is_sleeping_now = bool(p.get("is_napping")) or bool(p.get("is_in_bed"))
+			if p is CharacterBody2D and (p as CharacterBody2D).velocity.length() > 5.0:
+				is_moving = true
 			break
 
 	hunger = maxf(0.0, hunger - 0.42 * rest_mult * (1.22 if is_flying else 1.0) * delta)
 	groom = maxf(0.0, groom - 0.35 * rest_mult * (1.35 if in_bramble else 1.0) * delta)
 	var clean_mult := 1.45 if in_bramble else (1.25 if in_marsh else 1.0)
 	cleanliness = maxf(0.0, cleanliness - 0.28 * rest_mult * clean_mult * delta)
+	if not is_sleeping_now:
+		var e_rate := 0.85 if is_flying else (0.36 if is_moving else 0.16)
+		energy = maxf(0.0, energy - e_rate * rest_mult * delta)
 
 	if hunger < float(NEED_LOW_THRESHOLD) and _warn_hunger_cd <= 0.0:
 		_warn_hunger_cd = 38.0
@@ -94,11 +106,14 @@ func _process(delta: float) -> void:
 	elif cleanliness < float(NEED_LOW_THRESHOLD) and _warn_clean_cd <= 0.0:
 		_warn_clean_cd = 38.0
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_NEED_DIRTY"))
+	elif energy < float(NEED_LOW_THRESHOLD) and not is_sleeping_now and _warn_energy_cd <= 0.0:
+		_warn_energy_cd = 38.0
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_NEED_SLEEP"))
 
 	# Drive overall fluffiness from how well needs are maintained
 	var neglected_count := 0
 	var zero_count := 0
-	for val in [hunger, groom, cleanliness]:
+	for val in [hunger, groom, cleanliness, energy]:
 		if val < float(NEED_LOW_THRESHOLD):
 			neglected_count += 1
 		if val <= 1.0:
@@ -110,7 +125,7 @@ func _process(delta: float) -> void:
 			var steps := int(floor(_fluff_drift_accum / 3.5))
 			_fluff_drift_accum -= float(steps) * 3.5
 			change_fluffiness(-steps)
-	elif hunger >= 55.0 and groom >= 55.0 and cleanliness >= 55.0 and fluffiness < 100:
+	elif hunger >= 55.0 and groom >= 55.0 and cleanliness >= 55.0 and energy >= 55.0 and fluffiness < 100:
 		_fluff_drift_accum += delta
 		if _fluff_drift_accum >= 7.0:
 			_fluff_drift_accum -= 7.0
@@ -137,7 +152,7 @@ func _process(delta: float) -> void:
 		_collapse_accum = 0.0
 
 	# Reward diligent daily care slowly over time
-	if hunger >= 75.0 and groom >= 75.0 and cleanliness >= 75.0 and fluffiness >= 75:
+	if hunger >= 75.0 and groom >= 75.0 and cleanliness >= 75.0 and energy >= 75.0 and fluffiness >= 75:
 		_care_crown_accum += delta
 		if _care_crown_accum >= 60.0:
 			_care_crown_accum -= 60.0
@@ -162,6 +177,7 @@ func _trigger_trepuh_collapse() -> void:
 	hunger = 52.0
 	groom = 52.0
 	cleanliness = 58.0
+	energy = 55.0
 	_was_trepuh = is_trepuh_state()
 	EventBus.fluffiness_changed.emit(fluffiness, _was_trepuh)
 	_emit_needs()
@@ -170,7 +186,51 @@ func _trigger_trepuh_collapse() -> void:
 
 
 func _emit_needs() -> void:
-	EventBus.needs_changed.emit(int(round(hunger)), int(round(groom)), int(round(cleanliness)))
+	EventBus.needs_changed.emit(int(round(hunger)), int(round(groom)), int(round(cleanliness)), int(round(energy)))
+
+
+func is_sleepy() -> bool:
+	return energy < float(NEED_LOW_THRESHOLD)
+
+
+func is_exhausted() -> bool:
+	return energy <= 10.0
+
+
+func restore_energy(delta: float) -> void:
+	energy = clampf(energy + delta, 0.0, 100.0)
+	_emit_needs()
+
+
+func apply_moss_nap_tick(delta: float, on_soft_moss: bool) -> void:
+	var gain := (24.0 if on_soft_moss else 14.0) * delta
+	energy = clampf(energy + gain, 0.0, 100.0)
+	_nap_fluff_accum += delta * (4.0 if on_soft_moss else 2.0)
+	if _nap_fluff_accum >= 1.0:
+		var steps := int(floor(_nap_fluff_accum))
+		_nap_fluff_accum -= float(steps)
+		change_fluffiness(steps)
+
+
+func finish_moss_nap(on_soft_moss: bool, damp_zone: bool) -> void:
+	_nap_fluff_accum = 0.0
+	if on_soft_moss:
+		if energy >= 80.0:
+			well_rested_timer = maxf(well_rested_timer, 75.0)
+			EventBus.well_rested_changed.emit(true, well_rested_timer)
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_NAP_MOSS_DONE"))
+	else:
+		if damp_zone:
+			cleanliness = maxf(0.0, cleanliness - 6.0)
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_NAP_GROUND_DONE"))
+	_emit_needs()
+
+
+func apply_thorn_nap_fail() -> void:
+	cleanliness = maxf(0.0, cleanliness - 12.0)
+	change_fluffiness(-10)
+	_emit_needs()
+	EventBus.toast_message.emit(DataRegistry.loc("TOAST_SLEEP_THORNS"))
 
 
 func is_well_rested() -> bool:
@@ -182,6 +242,7 @@ func apply_sleep_rest() -> void:
 	groom = 100.0
 	cleanliness = clampf(cleanliness + 25.0, 0.0, 100.0)
 	hunger = maxf(hunger, 45.0)
+	energy = 100.0
 	change_fluffiness(100 - fluffiness)
 	well_rested_timer = 150.0
 	_rested_broadcast_accum = 0.0
@@ -388,6 +449,7 @@ func eat_item(item_id: String) -> void:
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_TUMMY_ACHE"))
 	else:
 		restore_hunger(26.0 if is_fruit else 14.0)
+		restore_energy(6.0 if is_fruit else 3.0)
 		var delta := int(item_def.get("fluff_delta", 10))
 		if is_well_rested() and delta > 0:
 			delta = int(round(float(delta) * 1.5))
@@ -453,6 +515,7 @@ func reset_for_new_game() -> void:
 	hunger = 85.0
 	groom = 85.0
 	cleanliness = 90.0
+	energy = 95.0
 	inventory.clear()
 	washed_npcs.clear()
 	awarded_crown_milestones.clear()
@@ -470,6 +533,7 @@ func reset_for_new_game() -> void:
 	_rested_broadcast_accum = 0.0
 	_needs_broadcast_accum = 0.0
 	_fluff_drift_accum = 0.0
+	_nap_fluff_accum = 0.0
 	_tarnish_accum = 0.0
 	_collapse_accum = 0.0
 	_care_crown_accum = 0.0
@@ -477,6 +541,7 @@ func reset_for_new_game() -> void:
 	_warn_hunger_cd = 0.0
 	_warn_groom_cd = 0.0
 	_warn_clean_cd = 0.0
+	_warn_energy_cd = 0.0
 	TimeSystem.manual_night_override = false
 	TimeSystem.hour_48 = 9.0
 	TimeSystem._emit_update()
@@ -501,6 +566,7 @@ func export_state() -> Dictionary:
 		"hunger": hunger,
 		"groom": groom,
 		"cleanliness": cleanliness,
+		"energy": energy,
 		"inventory": inventory.duplicate(),
 		"washed_npcs": washed_npcs.duplicate(),
 		"awarded_crown_milestones": awarded_crown_milestones.duplicate(),
@@ -524,6 +590,7 @@ func import_state(data: Dictionary) -> void:
 	hunger = clampf(float(data.get("hunger", 85.0)), 0.0, 100.0)
 	groom = clampf(float(data.get("groom", 85.0)), 0.0, 100.0)
 	cleanliness = clampf(float(data.get("cleanliness", 90.0)), 0.0, 100.0)
+	energy = clampf(float(data.get("energy", 95.0)), 0.0, 100.0)
 	inventory = data.get("inventory", {}).duplicate()
 	washed_npcs.clear()
 	for id_val in data.get("washed_npcs", []):

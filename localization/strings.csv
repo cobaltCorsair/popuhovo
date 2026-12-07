@@ -427,3 +427,16 @@ CUTSCENE_ORIGIN_S3_TITLE,Смутное время на окраинах,Trouble
 CUTSCENE_ORIGIN_S3_BODY,"Малыши стали теряться в колючках, тропы за деревней затянуло сумраком, а болотные огоньки едва мерцают в тумане. Даже доброму Гнездюху в одиночку уже не уберечь весь попуховый мир.","Little ones began getting lost among thorns, distant woods sank into dusk, and marsh wisps flickered faintly in the fog. Not even kind Gnezdyuh could protect the whole world alone."
 CUTSCENE_ORIGIN_S4_TITLE,Пророчество о Короне,Prophecy of the Silver Crown
 CUTSCENE_ORIGIN_S4_BODY,"...но древние легенды гласят: однажды в садике Гнездюха расправит крылышки ОН — Юный Королевский Попух с серебряной короной. Добрыми делами он пробудит святыни, вернёт свет Волшебным болотам и восстановит баланс в мире!","...yet legends foretold that one day HE would spread his wings in Gnezdyuh's nursery—the Young Royal Popushok with a silver crown, destined to rekindle the shrines and restore balance to Popuhovo!"
+HUD_NEED_ENERGY,Сон,Sleep
+HUD_BTN_NAP,Сон,Nap
+PROMPT_MOSS_BED,[E] Поспать на мягком мху,[E] Nap on Soft Moss
+CHIRP_NAP_ZZZ,Хрр-пух... Zzz...,Prrr-puff... Zzz...
+CHIRP_THORNS_OUCH,Ай!! Колючки!!,Ouch!! Thorns!!
+TOAST_NEED_SLEEP,"Глазки слипаются! Пора вздремнуть в гнёздышке или на мягком мху [Z].",Getting sleepy! Find a nest bed or a soft moss patch [Z].
+TOAST_NO_FLY_TIRED,"Крылышки совсем устали! Поспи на мягком мху [Z] или в гнёздышке.",Too exhausted to take off! Take a nap on soft moss [Z] or in a nest.
+TOAST_TIRED_LANDED,"Силы кончились в полёте — попушочек опустился на землю отдохнуть.",Out of energy mid-flight—Popushok glided down to rest.
+TOAST_SLEEP_THORNS,"Ой!! В колючках спать нельзя — колючки спутали пух! Ищи мягкий мох или гнёздышко! (-10% Пушёность)","Ouch!! You can't sleep in thorns! Look for soft moss or a nest bed! (-10% Fluffiness)"
+TOAST_NAP_MOSS_START,"Свернулся клубочком на бархатном мху с ромашками… (двигайся или жми [Z], чтобы проснуться)","Curled up on soft velvety moss with chamomile… (move or press [Z] to wake)"
+TOAST_NAP_GROUND_START,"Тихонько задремал на траве… (лучше искать мягкий мох! двигайся или жми [Z])","Dozed off on the grass… (soft moss is much cozier! move or press [Z] to wake)"
+TOAST_NAP_MOSS_DONE,"Выспался на мягком мху! Крылышки снова полны бодрости!","Refreshed from your moss nap! Your wings feel full of energy!"
+TOAST_NAP_GROUND_DONE,"Немного подремал на траве и перевёл дух.","Caught a quick ground nap and caught your breath."

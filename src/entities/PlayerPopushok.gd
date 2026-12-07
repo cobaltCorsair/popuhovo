@@ -14,8 +14,12 @@ var is_in_bed: bool = false
 var is_animating_action: bool = false
 var indoor_mode: bool = false
 var is_flying: bool = false
+var is_napping: bool = false
+var _nap_on_moss: bool = false
+var _nap_timer: float = 0.0
 var _nearby_interactables: Array[Node] = []
 var _rested_aura: CPUParticles2D
+var _nap_zzz_particles: CPUParticles2D
 var _col_shape: CollisionShape2D
 
 
@@ -73,6 +77,19 @@ func _ready() -> void:
 	_rested_aura.emitting = FluffSystem.is_well_rested()
 	add_child(_rested_aura)
 
+	_nap_zzz_particles = CPUParticles2D.new()
+	_nap_zzz_particles.position = Vector2(4.0, -14.0)
+	_nap_zzz_particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+	_nap_zzz_particles.emission_sphere_radius = 6.0
+	_nap_zzz_particles.amount = 4
+	_nap_zzz_particles.lifetime = 1.6
+	_nap_zzz_particles.gravity = Vector2(2.0, -8.0)
+	_nap_zzz_particles.scale_amount_min = 1.0
+	_nap_zzz_particles.scale_amount_max = 1.6
+	_nap_zzz_particles.color = Color(0.86, 0.96, 1.0, 0.88)
+	_nap_zzz_particles.emitting = false
+	add_child(_nap_zzz_particles)
+
 
 func _on_well_rested_changed(is_active: bool, _rem: float) -> void:
 	if _rested_aura != null:
@@ -89,12 +106,24 @@ func set_bed_mode(enabled: bool) -> void:
 	z_index = 2 if enabled else 0
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if dialogue_open or ui_locked or is_in_bed or is_animating_action:
 		velocity = Vector2.ZERO
-		if not is_in_bed:
+		if not is_in_bed and not is_napping:
 			visual.is_moving = false
 		return
+
+	if is_napping:
+		_nap_timer += delta
+		FluffSystem.apply_moss_nap_tick(delta, _nap_on_moss)
+		var wake_vec := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+		if (_nap_timer > 0.35 and wake_vec.length() > 0.15) or (_nap_timer > 1.2 and FluffSystem.energy >= 99.5):
+			wake_from_nap()
+		return
+
+	if is_flying and FluffSystem.energy <= 0.5 and _can_land_safely():
+		set_flying(false, true)
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_TIRED_LANDED"))
 
 	var input_vec := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var base_spd := FLY_SPEED if is_flying else MOVE_SPEED
@@ -103,6 +132,10 @@ func _physics_process(_delta: float) -> void:
 		spd *= 0.58
 	elif FluffSystem.is_trepuh_state():
 		spd *= 0.84
+	elif FluffSystem.is_exhausted():
+		spd *= 0.72
+	elif FluffSystem.is_sleepy():
+		spd *= 0.88
 	elif FluffSystem.is_well_rested():
 		spd *= 1.22
 	velocity = input_vec * spd
@@ -116,12 +149,21 @@ func _unhandled_input(event: InputEvent) -> void:
 	if dialogue_open or ui_locked or is_in_bed or is_animating_action:
 		return
 
+	if is_napping:
+		if event.is_action_pressed("nap") or event.is_action_pressed("interact") or event.is_action_pressed("puff"):
+			get_viewport().set_input_as_handled()
+			wake_from_nap()
+		return
+
 	if event.is_action_pressed("puff"):
 		get_viewport().set_input_as_handled()
 		_do_puff()
 	elif event.is_action_pressed("groom"):
 		get_viewport().set_input_as_handled()
 		do_groom()
+	elif event.is_action_pressed("nap"):
+		get_viewport().set_input_as_handled()
+		do_nap()
 	elif event.is_action_pressed("interact"):
 		get_viewport().set_input_as_handled()
 		_do_interact()
@@ -141,6 +183,9 @@ func toggle_flight_mode() -> void:
 		return
 	if FluffSystem.is_trepuh_state():
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_NO_FLY_TREPUH"))
+		return
+	if not is_flying and FluffSystem.is_exhausted():
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_NO_FLY_TIRED"))
 		return
 	if is_flying:
 		if not _can_land_safely():
@@ -273,13 +318,80 @@ func _do_puff() -> void:
 
 
 func do_groom() -> void:
-	if dialogue_open or ui_locked or is_in_bed or is_animating_action or visual == null:
+	if dialogue_open or ui_locked or is_in_bed or is_animating_action or is_napping or visual == null:
 		return
 	if not FluffSystem.perform_self_groom():
 		return
 	visual.play_action("groom", 0.95)
 	visual.show_speech(DataRegistry.loc("CHIRP_GROOM"), 1.6)
 	AudioSystem.play_chirp("trepuh_state" if FluffSystem.is_trepuh_state() else "player_baby")
+
+
+func do_nap() -> void:
+	if is_napping:
+		wake_from_nap()
+		return
+	start_outdoor_nap(Vector2.INF, false)
+
+
+func start_outdoor_nap(spot_pos: Vector2 = Vector2.INF, on_soft_moss: bool = false) -> void:
+	if dialogue_open or ui_locked or is_in_bed or is_animating_action or is_napping or visual == null:
+		return
+	if is_flying:
+		if not _can_land_safely():
+			EventBus.toast_message.emit(DataRegistry.loc("TOAST_CANT_LAND_HERE"))
+			return
+		set_flying(false, false)
+
+	if not on_soft_moss:
+		for tnode in get_tree().get_nodes_in_group("bramble_thorns"):
+			if tnode is Node2D and is_instance_valid(tnode) and (tnode as Node2D).is_visible_in_tree():
+				if global_position.distance_to((tnode as Node2D).global_position) <= 42.0:
+					visual.play_action("tummy_ache", 1.15)
+					visual.show_speech(DataRegistry.loc("CHIRP_THORNS_OUCH"), 2.2)
+					AudioSystem.play_chirp("trepuh_state")
+					FluffSystem.apply_thorn_nap_fail()
+					return
+		for mnode in get_tree().get_nodes_in_group("soft_moss_beds"):
+			if mnode is Node2D and is_instance_valid(mnode) and (mnode as Node2D).is_visible_in_tree():
+				if global_position.distance_to((mnode as Node2D).global_position) <= 36.0:
+					on_soft_moss = true
+					spot_pos = (mnode as Node2D).global_position + Vector2(0.0, -2.0)
+					break
+
+	if spot_pos != Vector2.INF:
+		var tw := create_tween()
+		tw.tween_property(self, "global_position", spot_pos, 0.16).set_trans(Tween.TRANS_SINE)
+
+	is_napping = true
+	_nap_on_moss = on_soft_moss
+	_nap_timer = 0.0
+	velocity = Vector2.ZERO
+	visual.is_moving = false
+	visual.set_sleeping(true)
+	if _nap_zzz_particles != null:
+		_nap_zzz_particles.emitting = true
+	visual.show_speech(DataRegistry.loc("CHIRP_NAP_ZZZ"), 2.0)
+	AudioSystem.play_chirp("snezhik")
+	EventBus.toast_message.emit(DataRegistry.loc("TOAST_NAP_MOSS_START" if on_soft_moss else "TOAST_NAP_GROUND_START"))
+
+
+func wake_from_nap() -> void:
+	if not is_napping:
+		return
+	is_napping = false
+	if visual != null:
+		visual.set_sleeping(false)
+		visual.play_action("greet", 0.75)
+	if _nap_zzz_particles != null:
+		_nap_zzz_particles.emitting = false
+	var root := get_tree().root
+	var damp := root != null and (
+		root.get_node_or_null("Main/BrambleThicketScene") != null
+		or root.get_node_or_null("Main/MagicMarshesScene") != null
+	)
+	FluffSystem.finish_moss_nap(_nap_on_moss, damp)
+	AudioSystem.play_chirp("player_baby")
 
 
 func _on_trepuh_collapse() -> void:
