@@ -219,6 +219,15 @@ class NestTransitionController extends Node:
 		await tw_in.finished
 		_busy = false
 		FluffSystem.intro_seen = true
+
+		# Play illustrated storybook opening «Попухово. Начало» before starting nursery dialogue
+		EventBus.story_cutscene_requested.emit("popuhovo_origin")
+		var finished_cid := ""
+		while finished_cid != "popuhovo_origin":
+			finished_cid = await EventBus.story_cutscene_finished
+			if not is_instance_valid(self) or _interior == null:
+				return
+
 		if is_instance_valid(_interior):
 			if _interior.player != null and _interior.player.has_method("play_interaction_emote"):
 				_interior.player.play_interaction_emote("play", 1.1)

@@ -506,6 +506,32 @@ func _refresh_chapters() -> void:
 	for ch in _chapters_vbox.get_children():
 		ch.queue_free()
 
+	var intro_card := PanelContainer.new()
+	intro_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	intro_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	intro_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(16, 12))
+	_chapters_vbox.add_child(intro_card)
+
+	var intro_row := HBoxContainer.new()
+	intro_row.add_theme_constant_override("separation", 12)
+	intro_card.add_child(intro_row)
+
+	var intro_txt := VBoxContainer.new()
+	intro_txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	intro_txt.add_theme_constant_override("separation", 3)
+	intro_row.add_child(intro_txt)
+	intro_txt.add_child(PopuhovoTheme.make_label(DataRegistry.loc("JOURNAL_ORIGIN_CARD_TITLE"), 20, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true))
+	var intro_desc := PopuhovoTheme.make_label(DataRegistry.loc("JOURNAL_ORIGIN_CARD_DESC"), 15, PopuhovoTheme.INK_MUTED)
+	intro_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	intro_txt.add_child(intro_desc)
+
+	var intro_btn := PopuhovoTheme.make_button(DataRegistry.loc("JOURNAL_WATCH_ORIGIN_INTRO"), "", 16, Vector2(240, 44), 14)
+	intro_btn.pressed.connect(func() -> void:
+		_close_journal()
+		EventBus.story_cutscene_requested.emit("popuhovo_origin")
+	)
+	intro_row.add_child(intro_btn)
+
 	var cur_arc := FluffSystem.story_arc
 	var arc_specs := [
 		{

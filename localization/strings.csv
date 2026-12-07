@@ -413,3 +413,17 @@ CUTSCENE_BTN_PREV,◀ Назад,◀ Prev
 CUTSCENE_BTN_NEXT,Дальше ▶ [Space / E],Next ▶ [Space / E]
 CUTSCENE_BTN_FINISH,В путь! ★ [Space / E],Onward! ★ [Space / E]
 CUTSCENE_BTN_CLOSE,Закрыть [Esc],Close [Esc]
+JOURNAL_ORIGIN_CARD_TITLE,Пролог · Попухово. Начало,Prologue · Popuhovo. The Beginning
+JOURNAL_ORIGIN_CARD_DESC,"Иллюстрированная сказка о рождении Гнездюха, золотом веке под Барьером божеств и пророчестве о Королевском попухе.","Illustrated fairy tale of Gnezdyuh's birth, the Golden Age under the Barrier, and the prophecy of the Royal Popushok."
+JOURNAL_WATCH_ORIGIN_INTRO,▶ Смотреть вступление,▶ Watch Opening Story
+CUTSCENE_ORIGIN_HEADER,Попухово. Начало,Popuhovo. The Beginning
+CUTSCENE_ORIGIN_S0_TITLE,Рождение Первого Попуха,Birth of the First Popushok
+CUTSCENE_ORIGIN_S0_BODY,"Давным-давно божества всего мира — духи солнца, лесов, вод и звёзд — были объединены одной великой любовью к прекрасному созданию: ПОПУХУ! Так в тёплой золотой чаще появился мудрый Гнездюх, а из его пушинок и смеха — первые пушистые малыши.","Long ago, the spirits of sun, forest, waters, and stars were united by one great love for a wondrous creature: the POPUSHOK! So kind giant Gnezdyuh was born—and from his warm fluff came the first little Popushki."
+CUTSCENE_ORIGIN_S1_TITLE,Золотой век Попухово,The Golden Age of Popuhovo
+CUTSCENE_ORIGIN_S1_BODY,"Духи укрыли их деревню светлым Барьером Хозяина Болот. Попушки свили уютные гнёздышки, развели сады со сладкой морошкой и зажгли Поющие кристаллы, живя в мире и пушистом тепле.","The spirits sheltered their village beneath the Swamp Keeper's mist barrier. Popushki built cozy nests, tended berry meadows, and lit the Singing Crystals in peace and warmth."
+CUTSCENE_ORIGIN_S2_TITLE,Угасание святынь и Хмарь,Fading Shrines & Gathering Gloom
+CUTSCENE_ORIGIN_S2_BODY,"Но прошли века. Божества уснули, древние маяки — Поющие кристаллы, Терновый колокольчик и Сердце Ивы — начали гаснуть. Барьер истончился, и из глуши поползла Хмарь Затрепушивания, путающая шёрстку и тропы...","Centuries passed. The spirits slumbered, and the ancient beacons—Singing Crystals, Bramble Bell, and Willow-Heart—grew dim. As the barrier thinned, tangling Bramble Gloom crept inward from the wilds..."
+CUTSCENE_ORIGIN_S3_TITLE,Смутное время на окраинах,Troubled Dusk in the Thickets
+CUTSCENE_ORIGIN_S3_BODY,"Малыши стали теряться в колючках, тропы за деревней затянуло сумраком, а болотные огоньки едва мерцают в тумане. Даже доброму Гнездюху в одиночку уже не уберечь весь попуховый мир.","Little ones began getting lost among thorns, distant woods sank into dusk, and marsh wisps flickered faintly in the fog. Not even kind Gnezdyuh could protect the whole world alone."
+CUTSCENE_ORIGIN_S4_TITLE,Пророчество о Короне,Prophecy of the Silver Crown
+CUTSCENE_ORIGIN_S4_BODY,"...но древние легенды гласят: однажды в садике Гнездюха расправит крылышки ОН — Юный Королевский Попух с серебряной короной. Добрыми делами он пробудит святыни, вернёт свет Волшебным болотам и восстановит баланс в мире!","...yet legends foretold that one day HE would spread his wings in Gnezdyuh's nursery—the Young Royal Popushok with a silver crown, destined to rekindle the shrines and restore balance to Popuhovo!"
