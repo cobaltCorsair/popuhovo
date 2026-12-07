@@ -332,3 +332,9 @@ TOAST_CRYSTAL_CHIME,"Хрустальные иглы звенят как кол�
 TOAST_TRAVEL_ARRIVED_VILLAGE,С возвращением на солнечные луга Попухово!,Welcome back to sunny Popuhovo!
 DLG_MINT_SHORE_1,"Тсс... слышишь, как перешёптываются бирюзовые кристаллы на озере? Сюда так приятно прилетать над верхушками сосен!",Shh... hear the turquoise crystals humming across the lake? Flying over the treetops to get here feels magical!
 DLG_MINT_SHORE_2,"А когда захочешь домой — просто пройди обратно через Хрустальную арку на западном краю берега.","Whenever you want to fly home, just step through the Crystal Arch on the western shore."
+PROMPT_TRAVEL_BRAMBLE,[E] Перелететь в Терновую чащу,[E] Fly to Bramble Thicket
+ZONE_BRAMBLE_THICKET,Терновая чаща · Глушь Трепухов,Bramble Thicket · Trepuh Hollows
+PROMPT_BRAMBLE_SHRINE,[E] Позвонить в терновый колокольчик,[E] Ring the Bramble Bell Shrine
+TOAST_BRAMBLE_SHRINE,"Тёплый звон бубенца разносит по поляне запах ежевики и мёда! (+15% Пушёность, +5% Корона)","The warm bell chime fills the glade with wild blackberry and honey! (+15% Fluffiness, +5% Crown)"
+DLG_BRAMBLE_BERRY_1,"Ой, привет, пушочек! За терновым мостиком прячется тайная ягодная рощица — там спеет самая сладкая смородина, крыжовник и клюква!",Oh hi, little fluff! Right across the thorny footbridge hides a secret berry grove bursting with sweet currants, gooseberries, and cranberries!
+DLG_BRAMBLE_BERRY_2,"Только не цепляйся крылышками за колючки — а если захочешь назад в Попухово, терновая арка ждёт тебя на западе.","Just watch your wings around the brambles—and whenever you want to fly home to Popuhovo, the blackthorn archway awaits to the west."

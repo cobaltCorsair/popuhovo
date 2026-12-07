@@ -7,6 +7,7 @@ extends Node2D
 signal travel_finished(destination_id: String)
 
 const PARALLAX_DIR := "res://assets/original/parallax/"
+const PARALLAX_BRAMBLE_DIR := "res://assets/original/parallax_bramble/"
 const BASE_VIEW := Vector2(384.0, 216.0)
 const BASE_ZOOM := 720.0 / 216.0
 const FLIGHT_DISTANCE := 1500.0
@@ -23,8 +24,10 @@ const LAYER_CONFIGS := [
 	{"file": "layer_7_trunks.png", "scroll": 1.60, "z": 35, "ahead": 3},
 ]
 
+var source_id: String = "village"
 var destination_id: String = "crystal_shore"
-var direction: int = 1  # +1 flying east to Crystal Shore, -1 flying west back to Popuhovo
+var theme_id: String = "crystal_shore"
+var direction: int = 1  # +1 flying east to remote zone, -1 flying west back to Popuhovo
 var debug_chunks: bool = false
 
 var _cam: Camera2D
@@ -54,9 +57,10 @@ func _ready() -> void:
 	add_child(_cam)
 	_cam.make_current()
 
+	var p_dir := PARALLAX_BRAMBLE_DIR if theme_id == "bramble_thicket" else PARALLAX_DIR
 	for cfg in LAYER_CONFIGS:
 		var layer := ParallaxChunkLayer.new()
-		layer.texture = load("%s%s" % [PARALLAX_DIR, str(cfg["file"])])
+		layer.texture = load("%s%s" % [p_dir, str(cfg["file"])])
 		layer.scroll = float(cfg["scroll"])
 		layer.chunk_width = 64
 		layer.ahead = int(cfg.get("ahead", 2))
@@ -103,7 +107,10 @@ func _build_ambient_particles() -> void:
 	pollen.spread = 35.0
 	pollen.scale_amount_min = 1.0
 	pollen.scale_amount_max = 1.8
-	pollen.color = Color(0.68, 0.96, 1.0, 0.82) if TimeSystem.is_night() else Color(1.0, 0.95, 0.72, 0.75)
+	if theme_id == "bramble_thicket":
+		pollen.color = Color(1.0, 0.84, 0.42, 0.86)
+	else:
+		pollen.color = Color(0.68, 0.96, 1.0, 0.82) if TimeSystem.is_night() else Color(1.0, 0.95, 0.72, 0.75)
 	pollen.emitting = true
 	_cam.add_child(pollen)
 
@@ -141,7 +148,11 @@ func _apply_user_zoom(z: float) -> void:
 
 
 func _spawn_sky_collectibles() -> void:
-	var berry_ids := ["cloudberry", "strawberry", "blueberry", "raspberry", "lingonberry"]
+	var berry_ids := (
+		["currant", "gooseberry", "cranberry", "raspberry", "blueberry"]
+		if theme_id == "bramble_thicket"
+		else ["cloudberry", "strawberry", "blueberry", "raspberry", "lingonberry"]
+	)
 	var span := FLIGHT_DISTANCE - 240.0
 	for i in range(5):
 		var frac := (float(i) + 0.6) / 5.4
@@ -173,7 +184,7 @@ func _spawn_sky_collectibles() -> void:
 		orb.polygon = PackedVector2Array([
 			Vector2(0, -3.5), Vector2(3.5, 0), Vector2(0, 3.5), Vector2(-3.5, 0)
 		])
-		orb.color = Color(1.0, 0.92, 0.42, 0.95)
+		orb.color = Color(1.0, 0.78, 0.34, 0.95) if theme_id == "bramble_thicket" else Color(1.0, 0.92, 0.42, 0.95)
 		orb.position = Vector2(x_pos, y_pos)
 		orb.z_index = 9
 		add_child(orb)
@@ -186,13 +197,23 @@ func _spawn_sky_collectibles() -> void:
 		})
 
 
+func _zone_title(zone_id: String) -> String:
+	match zone_id:
+		"crystal_shore":
+			return DataRegistry.loc("ZONE_CRYSTAL_SHORE")
+		"bramble_thicket":
+			return DataRegistry.loc("ZONE_BRAMBLE_THICKET")
+		_:
+			return DataRegistry.loc("ZONE_VILLAGE")
+
+
 func _build_flight_hud() -> void:
 	_ui_layer = CanvasLayer.new()
 	_ui_layer.layer = 12
 	add_child(_ui_layer)
 
-	var dest_title := DataRegistry.loc("ZONE_CRYSTAL_SHORE") if destination_id == "crystal_shore" else DataRegistry.loc("ZONE_VILLAGE")
-	var src_title := DataRegistry.loc("ZONE_VILLAGE") if destination_id == "crystal_shore" else DataRegistry.loc("ZONE_CRYSTAL_SHORE")
+	var dest_title := _zone_title(destination_id)
+	var src_title := _zone_title(source_id)
 
 	var wrap := CenterContainer.new()
 	wrap.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)

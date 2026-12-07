@@ -153,7 +153,8 @@ class NestTransitionController extends Node:
 	var village: PopuhovoVillageScene
 	var _interior: NestInteriorScene
 	var _travel: ParallaxTravelScene
-	var _crystal_shore: CrystalShoreScene
+	var _remote_zone: Node2D
+	var _remote_zone_id: String = ""
 	var _fade_rect: ColorRect
 	var _busy: bool = false
 	var _return_pos: Vector2 = Vector2.ZERO
@@ -284,14 +285,18 @@ class NestTransitionController extends Node:
 		await tw.finished
 
 		village.set_village_active(false)
-		if _crystal_shore != null:
-			_crystal_shore.queue_free()
-			_crystal_shore = null
+		var src_id := "village" if _remote_zone == null else _remote_zone_id
+		if _remote_zone != null:
+			_remote_zone.queue_free()
+			_remote_zone = null
+			_remote_zone_id = ""
 
 		_travel = ParallaxTravelScene.new()
 		_travel.name = "ParallaxTravelScene"
+		_travel.source_id = src_id
 		_travel.destination_id = dest_id
-		_travel.direction = 1 if dest_id == "crystal_shore" else -1
+		_travel.theme_id = dest_id if dest_id != "village" else src_id
+		_travel.direction = 1 if dest_id != "village" else -1
 		village.get_parent().add_child(_travel)
 		if village.get_parent() != null:
 			village.get_parent().move_child(_travel, 1)
@@ -317,12 +322,21 @@ class NestTransitionController extends Node:
 			_travel = null
 
 		if dest_id == "crystal_shore":
-			_crystal_shore = CrystalShoreScene.new()
-			_crystal_shore.name = "CrystalShoreScene"
-			village.get_parent().add_child(_crystal_shore)
+			_remote_zone = CrystalShoreScene.new()
+			_remote_zone.name = "CrystalShoreScene"
+			_remote_zone_id = "crystal_shore"
+			village.get_parent().add_child(_remote_zone)
 			if village.get_parent() != null:
-				village.get_parent().move_child(_crystal_shore, 1)
+				village.get_parent().move_child(_remote_zone, 1)
+		elif dest_id == "bramble_thicket":
+			_remote_zone = BrambleThicketScene.new()
+			_remote_zone.name = "BrambleThicketScene"
+			_remote_zone_id = "bramble_thicket"
+			village.get_parent().add_child(_remote_zone)
+			if village.get_parent() != null:
+				village.get_parent().move_child(_remote_zone, 1)
 		else:
+			_remote_zone_id = ""
 			village.set_village_active(true, _travel_return_pos if _travel_return_pos != Vector2.ZERO else Vector2(1542.0, 560.0))
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_TRAVEL_ARRIVED_VILLAGE"))
 
@@ -338,9 +352,10 @@ class NestTransitionController extends Node:
 		if _travel != null:
 			_travel.queue_free()
 			_travel = null
-		if _crystal_shore != null:
-			_crystal_shore.queue_free()
-			_crystal_shore = null
+		if _remote_zone != null:
+			_remote_zone.queue_free()
+			_remote_zone = null
+			_remote_zone_id = ""
 		if village != null:
 			village.set_village_active(true, _return_pos if _return_pos != Vector2.ZERO else Vector2.ZERO)
 		_fade_rect.color.a = 0.0

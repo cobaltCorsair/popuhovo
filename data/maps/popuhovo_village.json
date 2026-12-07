@@ -433,6 +433,27 @@
         "g": 0.94,
         "b": 1.0
       }
+    },
+    {
+      "id": "bramble_thicket_gate",
+      "sprite": "village/landmark_bramble_arch.png",
+      "x": 1588,
+      "y": 926,
+      "prompt_key": "PROMPT_TRAVEL_BRAMBLE",
+      "travel_dest": "bramble_thicket",
+      "return_dx": -44,
+      "return_dy": 0,
+      "col_w": 42,
+      "col_h": 18,
+      "light": {
+        "dx": 0,
+        "dy": -24,
+        "radius": 70,
+        "intensity": 0.92,
+        "r": 1.0,
+        "g": 0.78,
+        "b": 0.48
+      }
     }
   ],
   "plaza_lobes": [

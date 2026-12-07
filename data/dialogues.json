@@ -223,6 +223,10 @@
     "crystal_shore_mint": {
       "speaker_key": "CHAR_MINT_POPUH",
       "lines": ["DLG_MINT_SHORE_1", "DLG_MINT_SHORE_2"]
+    },
+    "bramble_thicket_berry": {
+      "speaker_key": "CHAR_STRAWBERRY_POPUH",
+      "lines": ["DLG_BRAMBLE_BERRY_1", "DLG_BRAMBLE_BERRY_2"]
     }
   }
 }
