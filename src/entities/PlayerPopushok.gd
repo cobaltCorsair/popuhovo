@@ -56,6 +56,7 @@ func _ready() -> void:
 	EventBus.well_rested_changed.connect(_on_well_rested_changed)
 	EventBus.flight_unlocked.connect(_on_flight_unlocked)
 	EventBus.item_eaten.connect(_on_item_eaten)
+	EventBus.trepuh_collapse_triggered.connect(_on_trepuh_collapse)
 	_update_player_appearance(FluffSystem.is_trepuh_state(), FluffSystem.is_gold_crown())
 	EventBus.flight_mode_changed.emit(is_flying)
 
@@ -97,7 +98,13 @@ func _physics_process(_delta: float) -> void:
 
 	var input_vec := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var base_spd := FLY_SPEED if is_flying else MOVE_SPEED
-	var spd := base_spd * (1.22 if FluffSystem.is_well_rested() else 1.0)
+	var spd := base_spd
+	if FluffSystem.is_critical_trepuh():
+		spd *= 0.58
+	elif FluffSystem.is_trepuh_state():
+		spd *= 0.84
+	elif FluffSystem.is_well_rested():
+		spd *= 1.22
 	velocity = input_vec * spd
 	visual.is_moving = input_vec.length() > 0.05
 	visual.set_facing(input_vec.x)
@@ -112,6 +119,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("puff"):
 		get_viewport().set_input_as_handled()
 		_do_puff()
+	elif event.is_action_pressed("groom"):
+		get_viewport().set_input_as_handled()
+		do_groom()
 	elif event.is_action_pressed("interact"):
 		get_viewport().set_input_as_handled()
 		_do_interact()
@@ -260,6 +270,24 @@ func _do_puff() -> void:
 	visual.trigger_puff(phrase)
 	AudioSystem.play_chirp(active_id)
 	EventBus.popushok_puffed.emit(global_position, active_id)
+
+
+func do_groom() -> void:
+	if dialogue_open or ui_locked or is_in_bed or is_animating_action or visual == null:
+		return
+	if not FluffSystem.perform_self_groom():
+		return
+	visual.play_action("groom", 0.95)
+	visual.show_speech(DataRegistry.loc("CHIRP_GROOM"), 1.6)
+	AudioSystem.play_chirp("trepuh_state" if FluffSystem.is_trepuh_state() else "player_baby")
+
+
+func _on_trepuh_collapse() -> void:
+	if not is_visible_in_tree() or visual == null:
+		return
+	visual.play_action("tummy_ache", 1.25)
+	visual.show_speech(DataRegistry.loc("CHIRP_TREPUH_COLLAPSE"), 2.4)
+	AudioSystem.play_chirp("trepuh_state")
 
 
 func _do_interact() -> void:

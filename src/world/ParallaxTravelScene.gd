@@ -369,7 +369,7 @@ func _check_collectibles() -> void:
 				FluffSystem.change_fluffiness(3)
 				if not _first_trip_rewarded:
 					_first_trip_rewarded = true
-					FluffSystem.add_crown_progress(2)
+					FluffSystem.award_crown_milestone("flight_firefly_" + theme_id, 1)
 				AudioSystem.play_ui_click()
 
 

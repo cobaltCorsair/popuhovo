@@ -1649,10 +1649,11 @@ func perform_landmark_action(act: String, landmark_pos: Vector2) -> void:
 			do_bath.call()
 	elif act == "sandbox_dig":
 		var do_dig := func() -> void:
+			FluffSystem.restore_cleanliness(-8.0)
 			FluffSystem.change_fluffiness(10)
 			if not _sandbox_dug:
 				_sandbox_dug = true
-				FluffSystem.add_crown_progress(5)
+				FluffSystem.award_crown_milestone("sandbox_pearl", 2)
 				AudioSystem.play_berry_pick()
 				_spawn_landmark_burst(burst_pos, Color(1.0, 0.90, 0.44, 0.96))
 				EventBus.toast_message.emit(DataRegistry.loc("TOAST_SANDBOX_PEARL"))
@@ -1701,13 +1702,14 @@ func perform_landmark_action(act: String, landmark_pos: Vector2) -> void:
 		FluffSystem.change_fluffiness(15)
 		if not _school_graduated:
 			_school_graduated = true
-			FluffSystem.add_crown_progress(5)
+			FluffSystem.award_crown_milestone("school_grade", 2)
 		AudioSystem.play_celebrate_chord()
 		_spawn_landmark_burst(burst_pos, Color(0.84, 0.98, 0.76, 0.96))
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_SCHOOL_GRADE"))
 	elif act == "barter_snack":
 		if player != null and player.has_method("play_interaction_emote"):
 			player.play_interaction_emote("eat", 1.1, landmark_pos)
+		FluffSystem.restore_hunger(22.0)
 		FluffSystem.change_fluffiness(10)
 		AudioSystem.play_berry_pick()
 		_spawn_landmark_burst(burst_pos, Color(1.0, 0.80, 0.44, 0.96))

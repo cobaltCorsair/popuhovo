@@ -474,7 +474,7 @@ func chime_crystals(p: Node, pos: Vector2) -> void:
 	FluffSystem.change_fluffiness(15)
 	if not _crystal_rewarded:
 		_crystal_rewarded = true
-		FluffSystem.add_crown_progress(5)
+		FluffSystem.award_crown_milestone("crystal_chime", 3)
 	AudioSystem.play_celebrate_chord()
 	EventBus.toast_message.emit(DataRegistry.loc("TOAST_CRYSTAL_CHIME"))
 

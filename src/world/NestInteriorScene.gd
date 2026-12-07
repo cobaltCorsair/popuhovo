@@ -907,21 +907,24 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 	elif act == "drink_tea":
 		_emote_player("drink_tea", 1.2, prop_pos)
 		FluffSystem.fruit_streak = 0
+		FluffSystem.restore_hunger(18.0)
 		FluffSystem.change_fluffiness(15)
 		AudioSystem.play_ui_click()
 		_spawn_burst(burst_pos, Color(0.92, 0.98, 0.76, 0.92))
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_DRANK_TEA"))
 	elif act == "play_basket" or act == "groom_comb":
 		_emote_player("groom", 1.05, prop_pos)
+		FluffSystem.restore_groom(30.0)
 		FluffSystem.change_fluffiness(15)
 		if not _basket_rewarded:
 			_basket_rewarded = true
-			FluffSystem.add_crown_progress(5)
+			FluffSystem.award_crown_milestone("basket_groom_%s_%s" % [nest_id, str(_current_floor)], 2)
 		AudioSystem.play_chirp("player_baby")
 		_spawn_burst(burst_pos, Color(0.84, 0.90, 1.0, 0.95))
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_PLAYED_BASKET"))
 	elif act == "taste_jam":
 		_emote_player("eat", 1.05, prop_pos)
+		FluffSystem.restore_hunger(24.0)
 		FluffSystem.change_fluffiness(20)
 		AudioSystem.play_ui_click()
 		_spawn_burst(burst_pos, Color(1.0, 0.62, 0.36, 0.95))
@@ -976,7 +979,7 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		FluffSystem.change_fluffiness(10)
 		if not _treasure_rewarded:
 			_treasure_rewarded = true
-			FluffSystem.add_crown_progress(5)
+			FluffSystem.award_crown_milestone("treasure_%s" % nest_id, 2)
 		AudioSystem.play_berry_pick()
 		_spawn_burst(burst_pos, Color(0.88, 0.72, 1.0, 0.96))
 		EventBus.toast_message.emit(DataRegistry.loc(key))
@@ -1049,7 +1052,7 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		FluffSystem.change_fluffiness(10)
 		if not _mail_rewarded:
 			_mail_rewarded = true
-			FluffSystem.add_crown_progress(5)
+			FluffSystem.award_crown_milestone("post_mail_%s" % nest_id, 2)
 		AudioSystem.play_page_turn()
 		_spawn_burst(burst_pos, Color(0.96, 0.90, 0.74, 0.95))
 		EventBus.toast_message.emit(DataRegistry.loc(mkey))
@@ -1064,7 +1067,7 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		FluffSystem.change_fluffiness(15)
 		if not _chalk_rewarded:
 			_chalk_rewarded = true
-			FluffSystem.add_crown_progress(5)
+			FluffSystem.award_crown_milestone("chalkboard_%s" % nest_id, 2)
 		AudioSystem.play_celebrate_chord()
 		_spawn_burst(burst_pos, Color(0.84, 0.98, 0.82, 0.96))
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_CHALKBOARD_STUDY"))
@@ -1082,6 +1085,8 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_NURSERY_CRADLE"))
 	elif act == "knead_dough":
 		_emote_player("dig", 1.15, prop_pos)
+		FluffSystem.restore_hunger(18.0)
+		FluffSystem.restore_cleanliness(-6.0)
 		FluffSystem.change_fluffiness(15)
 		AudioSystem.play_ui_click()
 		_spawn_burst(burst_pos, Color(1.0, 0.95, 0.82, 0.96))
@@ -1101,6 +1106,7 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 	elif act == "sip_pumpkin_tea":
 		_emote_player("drink_tea", 1.25, prop_pos)
 		FluffSystem.fruit_streak = 0
+		FluffSystem.restore_hunger(22.0)
 		FluffSystem.change_fluffiness(20)
 		AudioSystem.play_celebrate_chord()
 		_spawn_burst(burst_pos, Color(1.0, 0.72, 0.32, 0.96))
@@ -1113,12 +1119,12 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_ROOT_DESK"))
 	elif act == "salon_groom":
 		_emote_player("groom", 1.25, prop_pos)
-		if FluffSystem.is_trepuh_state() or FluffSystem.fluffiness < 100:
-			FluffSystem.wash_self()
-		FluffSystem.change_fluffiness(100 - FluffSystem.fluffiness)
+		FluffSystem.restore_cleanliness(100.0)
+		FluffSystem.restore_groom(100.0)
+		FluffSystem.wash_self()
 		if not _salon_rewarded:
 			_salon_rewarded = true
-			FluffSystem.add_crown_progress(10)
+			FluffSystem.award_crown_milestone("salon_groom", 4)
 		AudioSystem.play_chirp("player_baby")
 		_spawn_burst(burst_pos, Color(1.0, 0.80, 0.90, 0.96))
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_SALON_GROOM"))
@@ -1129,7 +1135,7 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		FluffSystem.change_fluffiness(20)
 		if not _spirit_rewarded:
 			_spirit_rewarded = true
-			FluffSystem.add_crown_progress(10)
+			FluffSystem.award_crown_milestone("spirit_blessing", 4)
 		AudioSystem.play_celebrate_chord()
 		_spawn_burst(burst_pos, Color(0.64, 0.96, 0.92, 0.96))
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_SPIRIT_BLESSING"))
@@ -1159,12 +1165,14 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		FluffSystem.change_fluffiness(15)
 		if not _chalk_rewarded:
 			_chalk_rewarded = true
-			FluffSystem.add_crown_progress(5)
+			FluffSystem.award_crown_milestone("school_indoor_chalk", 2)
 		AudioSystem.play_celebrate_chord()
 		_spawn_burst(burst_pos, Color(0.92, 0.98, 0.72, 0.96))
 		EventBus.toast_message.emit(DataRegistry.loc(lkey))
 	elif act == "eat_snack" or act == "take_snack":
 		_emote_player("eat", 1.05, prop_pos)
+		FluffSystem.restore_hunger(22.0)
+		FluffSystem.change_fluffiness(12)
 		if not _snack_taken:
 			_snack_taken = true
 			FluffSystem.add_item(_snack_item, 1)

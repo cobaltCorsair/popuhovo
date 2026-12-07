@@ -22,6 +22,12 @@ var _crown_bar: ProgressBar
 var _satiety_label: Label
 var _pips: Array[TextureRect] = []
 var _rested_label: Label
+var _hunger_lbl: Label
+var _groom_lbl: Label
+var _clean_lbl: Label
+var _hunger_bar: ProgressBar
+var _groom_bar: ProgressBar
+var _clean_bar: ProgressBar
 
 var _clock_card: PanelContainer
 var _phase_icon: TextureRect
@@ -85,6 +91,11 @@ func _ready() -> void:
 	EventBus.flight_unlocked.connect(func() -> void: _sync_flight_button(true))
 	EventBus.flight_mode_changed.connect(func(is_flying: bool) -> void: _sync_flight_button(is_flying))
 	EventBus.story_stage_changed.connect(func(_s: int, _b: int) -> void: _refresh_story_objective())
+	EventBus.needs_changed.connect(_on_needs_changed)
+	EventBus.trepuh_collapse_triggered.connect(func() -> void:
+		if _portrait != null:
+			_portrait.trigger_react(1.0)
+	)
 	get_viewport().size_changed.connect(_on_top_hud_resized)
 	_hero_card.resized.connect(_on_top_hud_resized)
 	_clock_card.resized.connect(_on_top_hud_resized)
@@ -183,6 +194,46 @@ func _build_ui() -> void:
 	_crown_bar.add_theme_stylebox_override("background", c_styles["bg"])
 	_crown_bar.add_theme_stylebox_override("fill", c_styles["fill"])
 	crown_group.add_child(_crown_bar)
+
+	# 3-needs mini bars row: Hunger / Grooming / Cleanliness
+	var needs_row := HBoxContainer.new()
+	needs_row.add_theme_constant_override("separation", 5)
+	needs_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	bars_col.add_child(needs_row)
+
+	var need_specs := [
+		["hunger", DataRegistry.loc("HUD_NEED_HUNGER"), "ui_bar_crown.png"],
+		["groom", DataRegistry.loc("HUD_NEED_GROOM"), "ui_bar_fluff.png"],
+		["clean", DataRegistry.loc("HUD_NEED_CLEAN"), "ui_bar_fluff.png"],
+	]
+	for spec in need_specs:
+		var ncol := VBoxContainer.new()
+		ncol.add_theme_constant_override("separation", 1)
+		ncol.mouse_filter = Control.MOUSE_FILTER_PASS
+		needs_row.add_child(ncol)
+		var nlbl := PopuhovoTheme.make_label(str(spec[1]), 11, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+		nlbl.mouse_filter = Control.MOUSE_FILTER_PASS
+		ncol.add_child(nlbl)
+		var nbar := ProgressBar.new()
+		nbar.custom_minimum_size = Vector2(54, 10)
+		nbar.max_value = 100
+		nbar.show_percentage = false
+		nbar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		nbar.mouse_filter = Control.MOUSE_FILTER_PASS
+		var nb_styles := PopuhovoTheme.make_bar_styles(str(spec[2]))
+		nbar.add_theme_stylebox_override("background", nb_styles["bg"])
+		nbar.add_theme_stylebox_override("fill", nb_styles["fill"])
+		ncol.add_child(nbar)
+		match str(spec[0]):
+			"hunger":
+				_hunger_lbl = nlbl
+				_hunger_bar = nbar
+			"groom":
+				_groom_lbl = nlbl
+				_groom_bar = nbar
+			"clean":
+				_clean_lbl = nlbl
+				_clean_bar = nbar
 
 	# 3-fruit satiety pips & inline rested timer row
 	var pip_row := HBoxContainer.new()
@@ -399,11 +450,16 @@ func _build_ui() -> void:
 	bar_hbox.add_theme_constant_override("separation", 6)
 	_bottom_bar.add_child(bar_hbox)
 
-	var puff_btn := PopuhovoTheme.make_button("%s [Space]" % DataRegistry.loc("HUD_BTN_PUFF"), "%sicon_puff.png" % PopuhovoTheme.UI_DIR, 15, Vector2(166, 46), 30)
+	var puff_btn := PopuhovoTheme.make_button("%s [Space]" % DataRegistry.loc("HUD_BTN_PUFF"), "%sicon_puff.png" % PopuhovoTheme.UI_DIR, 15, Vector2(158, 46), 24)
 	puff_btn.pressed.connect(_trigger_player_puff)
 	bar_hbox.add_child(puff_btn)
 
-	_flight_btn = PopuhovoTheme.make_button("%s [F]" % DataRegistry.loc("HUD_BTN_LAND"), "", 14, Vector2(136, 46), 30)
+	var groom_btn := PopuhovoTheme.make_button("%s [R]" % DataRegistry.loc("HUD_BTN_GROOM"), "%sicon_fluff.png" % PopuhovoTheme.UI_DIR, 14, Vector2(106, 46), 16)
+	groom_btn.tooltip_text = "Подпушиться и расчесаться [R]"
+	groom_btn.pressed.connect(_trigger_player_groom)
+	bar_hbox.add_child(groom_btn)
+
+	_flight_btn = PopuhovoTheme.make_button("%s [F]" % DataRegistry.loc("HUD_BTN_LAND"), "", 14, Vector2(128, 46), 20)
 	_flight_btn.visible = FluffSystem.flight_unlocked
 	_flight_btn.tooltip_text = "Переключить полёт / ходьбу [F]"
 	_flight_btn.pressed.connect(_trigger_toggle_flight)
@@ -517,6 +573,9 @@ func _get_active_player() -> Node:
 		var shore := main.get_node_or_null("CrystalShoreScene")
 		if shore != null and shore.visible and shore.get("player") != null:
 			return shore.get("player") as Node
+		var bramble := main.get_node_or_null("BrambleThicketScene")
+		if bramble != null and bramble.visible and bramble.get("player") != null:
+			return bramble.get("player") as Node
 		var village := main.get_node_or_null("PopuhovoVillage")
 		if village != null and village.get("player") != null:
 			return village.get("player") as Node
@@ -532,6 +591,12 @@ func _trigger_toggle_flight() -> void:
 	var active_p := _get_active_player()
 	if active_p != null and active_p.has_method("toggle_flight_mode"):
 		active_p.toggle_flight_mode()
+
+
+func _trigger_player_groom() -> void:
+	var active_p := _get_active_player()
+	if active_p != null and active_p.has_method("do_groom"):
+		active_p.do_groom()
 
 
 func _sync_flight_button(is_flying: bool) -> void:
@@ -625,8 +690,31 @@ func _refresh() -> void:
 			_slot_panels[i].add_theme_stylebox_override("panel", PopuhovoTheme.make_slot_style(false))
 			_slot_panels[i].tooltip_text = "%s [%d]" % [DataRegistry.loc("HUD_BERRIES"), i + 1]
 
+	_on_needs_changed(int(round(FluffSystem.hunger)), int(round(FluffSystem.groom)), int(round(FluffSystem.cleanliness)))
 	_on_well_rested_changed(FluffSystem.is_well_rested(), FluffSystem.well_rested_timer)
 	_refresh_story_objective()
+
+
+func _on_needs_changed(h: int, g: int, c: int) -> void:
+	var entries := [
+		[_hunger_lbl, _hunger_bar, h, "ui_bar_crown.png", "Сытость: %d%% — кушай ягодки (1–6), пироги или чай"],
+		[_groom_lbl, _groom_bar, g, "ui_bar_fluff.png", "Подпушённость: %d%% — жми [R] или кнопку «Пух», чтобы распушиться"],
+		[_clean_lbl, _clean_bar, c, "ui_bar_fluff.png", "Чистота: %d%% — искупайся в ванночке, источнике или Салоне"],
+	]
+	for e in entries:
+		var lbl := e[0] as Label
+		var bar := e[1] as ProgressBar
+		var val := int(e[2])
+		var low := val < FluffSystem.NEED_LOW_THRESHOLD
+		var tip := str(e[4]) % val
+		if lbl != null:
+			lbl.add_theme_color_override("font_color", PopuhovoTheme.WARN_TEXT if low else PopuhovoTheme.INK_MUTED)
+			lbl.tooltip_text = tip
+		if bar != null:
+			bar.value = val
+			bar.tooltip_text = tip
+			var fill_file := "ui_bar_warn.png" if low else str(e[3])
+			bar.add_theme_stylebox_override("fill", PopuhovoTheme.make_bar_styles(fill_file)["fill"])
 
 
 func _refresh_story_objective() -> void:
@@ -653,7 +741,7 @@ func _refresh_story_objective() -> void:
 			if FluffSystem.is_gold_crown():
 				_quest_label.text = "Снежинка у Гнездюха! Корона сияет золотом!"
 			else:
-				_quest_label.text = "Снежинка у Гнездюха! Наполни Корону (%d%% / 70%%)" % FluffSystem.crown_progress
+				_quest_label.text = "Снежинка у Гнездюха! Наполни Корону (%d%% / %d%%)" % [FluffSystem.crown_progress, FluffSystem.GOLD_CROWN_THRESHOLD]
 	_quest_panel.reset_size()
 	_quest_panel.size.x = 318.0
 	call_deferred("_sync_quest_pill_pos")

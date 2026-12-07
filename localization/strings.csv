@@ -315,8 +315,8 @@ PROMPT_GREENHOUSE_BEDS,[E] Собрать редкие ягоды с грядк�
 PROMPT_SALON_VANITY,[E] Причесать пух и напудриться перламутром,[E] Brush Fluff & Pearl Powder
 PROMPT_SPIRIT_HEARTH,[E] Получить благословение добрых духов,[E] Receive Kind Spirit Blessing
 PROMPT_SCHOOL_LESSON_INDOOR,[E] Позаниматься за школьной доской,[E] Study at Classroom Board
-TOAST_SALON_GROOM,"Перламутровая пудреница и гребешок! Твой пух сияет идеальной мягкостью! (100% Пушёность, +10% Корона)","Pearl compact & wooden comb! Your fluff gleams with silky softness! (100% Fluffiness, +10% Crown)"
-TOAST_SPIRIT_BLESSING,"Добрые духи окутали крылышки сиянием! Бодрость восстановлена (+20% Пушёность, +10% Корона)","Kind spirits wrap your wings in light! Well-rested restored (+20% Fluffiness, +10% Crown)"
+TOAST_SALON_GROOM,"Перламутровая пудреница и гребешок! Твой пух сияет идеальной мягкостью! (100% Пушёность, +4% Корона)","Pearl compact & wooden comb! Your fluff gleams with silky softness! (100% Fluffiness, +4% Crown)"
+TOAST_SPIRIT_BLESSING,"Добрые духи окутали крылышки сиянием! Бодрость восстановлена (+20% Пушёность, +4% Корона)","Kind spirits wrap your wings in light! Well-rested restored (+20% Fluffiness, +4% Crown)"
 TOAST_GREENHOUSE_HARVEST,"С тёплой грядки собрана спелая %s!","Picked a fresh ripe %s from the warm bed!"
 TOAST_GREENHOUSE_SNIFF,"Хрустальный купол пахнет цветущей лавандой и земляникой (+12% Пушёность)","The crystal dome smells of blooming lavender & sweet strawberries (+12% Fluffiness)"
 TOAST_SCHOOL_LESSON_1,"Урок чистоты и правила 3 фруктов: твёрдая пятёрка с отметкой «Мух!» (+15% Пушёность)","Cleanliness & 3-fruit rule lesson: top grade 'Muh!' (+15% Fluffiness)"
@@ -328,14 +328,14 @@ PROMPT_TRAVEL_CRYSTAL,[E] Перелететь на Хрустальный бе�
 PROMPT_TRAVEL_VILLAGE,[E] Улететь обратно в Попухово,[E] Fly back to Popuhovo
 ZONE_CRYSTAL_SHORE,Хрустальный берег · Озеро Светлячков,Crystal Shore · Firefly Lake
 PROMPT_CRYSTAL_CHIME,[E] Послушать звон кристаллов,[E] Listen to Singing Crystals
-TOAST_CRYSTAL_CHIME,"Хрустальные иглы звенят как колокольчики! (+15% Пушёность, +5% Корона)","Crystal spires ring like silver windchimes! (+15% Fluffiness, +5% Crown)"
+TOAST_CRYSTAL_CHIME,"Хрустальные иглы звенят как колокольчики! (+15% Пушёность, +3% Корона)","Crystal spires ring like silver windchimes! (+15% Fluffiness, +3% Crown)"
 TOAST_TRAVEL_ARRIVED_VILLAGE,С возвращением на солнечные луга Попухово!,Welcome back to sunny Popuhovo!
 DLG_MINT_SHORE_1,"Тсс... слышишь, как перешёптываются бирюзовые кристаллы на озере? Сюда так приятно прилетать над верхушками сосен!",Shh... hear the turquoise crystals humming across the lake? Flying over the treetops to get here feels magical!
 DLG_MINT_SHORE_2,"А когда захочешь домой — просто пройди обратно через Хрустальную арку на западном краю берега.","Whenever you want to fly home, just step through the Crystal Arch on the western shore."
 PROMPT_TRAVEL_BRAMBLE,[E] Перелететь в Терновую чащу,[E] Fly to Bramble Thicket
 ZONE_BRAMBLE_THICKET,Терновая чаща · Глушь Трепухов,Bramble Thicket · Trepuh Hollows
 PROMPT_BRAMBLE_SHRINE,[E] Позвонить в терновый колокольчик,[E] Ring the Bramble Bell Shrine
-TOAST_BRAMBLE_SHRINE,"Тёплый звон бубенца разносит по поляне запах ежевики и мёда! (+15% Пушёность, +5% Корона)","The warm bell chime fills the glade with wild blackberry and honey! (+15% Fluffiness, +5% Crown)"
+TOAST_BRAMBLE_SHRINE,"Тёплый звон бубенца разносит по поляне запах ежевики и мёда! (+15% Пушёность, +3% Корона)","The warm bell chime fills the glade with wild blackberry and honey! (+15% Fluffiness, +3% Crown)"
 DLG_BRAMBLE_BERRY_1,"Ой, привет, пушочек! За терновым мостиком прячется тайная ягодная рощица — там спеет самая сладкая смородина, крыжовник и клюква!",Oh hi, little fluff! Right across the thorny footbridge hides a secret berry grove bursting with sweet currants, gooseberries, and cranberries!
 DLG_BRAMBLE_BERRY_2,"Только не цепляйся крылышками за колючки — а если захочешь назад в Попухово, терновая арка ждёт тебя на западе.","Just watch your wings around the brambles—and whenever you want to fly home to Popuhovo, the blackthorn archway awaits to the west."
 CHAR_BRAMBLE_TREPUH,Терновый трепух,Bramble Trepuh
@@ -351,3 +351,16 @@ DLG_TREPUH_GROVE_1,"М-мх... моя шерстка вся фиолетовая
 DLG_TREPUH_GROVE_2,"Угощайся спелыми ягодами сколько хочешь — только не спугни лесных светлячков из папоротников!",Help yourself to ripe berries all you like—just don't startle the fireflies hiding in the ferns!
 DLG_TREPUH_SLEEPY_1,"З-зр... здесь под ветками ивы всегда прохладно и сумрачно... так сладко дремлется в сумерках.",Z-zrp... beneath the willow boughs it's always cool and dim... the sweetest twilight nap spot.
 DLG_TREPUH_SLEEPY_2,"Пусть в Попухово будет солнце и блеск, а нам, трепухам, милее тихий шёпот листьев и густая тень.",Let sunny Popuhovo keep all the glitter—us Trepuhs prefer whispering leaves and deep cozy shadows.
+HUD_NEED_HUNGER,Еда,Food
+HUD_NEED_GROOM,Пух,Fluff
+HUD_NEED_CLEAN,Чисто,Clean
+HUD_BTN_GROOM,Пух,Preen
+CHIRP_GROOM,Шух-пух!,Fluff-preen!
+CHIRP_TREPUH_COLLAPSE,Ой... совсем затрепушился!,Oh... completely matted out!
+TOAST_GROOM_SELF,"Встряхнул крылышки и распушил пёрышки! (+34% Пух, +10% Пушёность)","Shook out your wings and preened your fluff! (+34% Groom, +10% Fluffiness)"
+TOAST_GROOM_NEED_BATH,"Репьи сидят слишком крепко! Нужно умыться в ванночке или зайти в Салон.","These burrs cling tight! Wash in a tub or visit the Beauty Salon."
+TOAST_NEED_HUNGRY,"Животик урчит! Не забудь скушать ягодку [1] или заглянуть в пекарню.","Tummy's rumbling! Eat a berry [1] or visit the bakery."
+TOAST_NEED_GROOM,"Перья свалялись! Нажми [R] (Пух), чтобы подпушиться.","Your feathers are tangling! Press [R] (Preen) to fluff back up."
+TOAST_NEED_DIRTY,"Шёрстка запылилась! Самое время искупаться в ванночке или источнике.","Your fur looks dusty! Time for a quick dip in a wash tub or hot spring."
+TOAST_CROWN_TARNISH,"Ты совсем затрепушился — корона тускнеет! (-1% Корона)","You're completely matted—your crown is tarnishing! (-1% Crown)"
+TOAST_TREPUH_COLLAPSE,"Совсем затрепушился и ослаб от колючек! Еле отряхнулся... (-5% Корона)","Overwhelmed and completely matted! Barely shook it off... (-5% Crown)"

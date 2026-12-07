@@ -1,17 +1,24 @@
 extends Node
 
-## Tracks fluffiness <-> Trepuh state, 3-fruits rule, inventory, and 70% gold crown.
+## Tracks fluffiness <-> Trepuh state, core Popushok needs (hunger/groom/cleanliness),
+## 3-fruits rule, inventory, and balanced Golden Crown progression.
 
 const TREPUH_THRESHOLD := 35
-const GOLD_CROWN_THRESHOLD := 70
+const CRITICAL_TREPUH_THRESHOLD := 10
+const NEED_LOW_THRESHOLD := 25
+const GOLD_CROWN_THRESHOLD := 85
 const FLIGHT_CROWN_THRESHOLD := 40
 const STORY_BERRY_GOAL := 3
 
 var fluffiness: int = 85
 var fruit_streak: int = 0
-var crown_progress: int = 10
+var crown_progress: int = 5
+var hunger: float = 85.0
+var groom: float = 85.0
+var cleanliness: float = 90.0
 var inventory: Dictionary = {}  # item_id -> count
 var washed_npcs: Array[String] = []
+var awarded_crown_milestones: Array[String] = []
 var well_rested_timer: float = 0.0
 var flight_unlocked: bool = true
 var intro_seen: bool = false
@@ -20,21 +27,144 @@ var story_berries_gathered: int = 0
 var trepuh_leading_to_bath: bool = false
 
 var _was_trepuh: bool = false
-var _sleep_crown_awarded: bool = false
+var _ui_modal_open: bool = false
+var _dialogue_open: bool = false
 var _rested_broadcast_accum: float = 0.0
+var _needs_broadcast_accum: float = 0.0
+var _fluff_drift_accum: float = 0.0
+var _tarnish_accum: float = 0.0
+var _collapse_accum: float = 0.0
+var _care_crown_accum: float = 0.0
+var _groom_cooldown: float = 0.0
+var _warn_hunger_cd: float = 0.0
+var _warn_groom_cd: float = 0.0
+var _warn_clean_cd: float = 0.0
 
 
 func _ready() -> void:
+	EventBus.ui_modal_changed.connect(func(b: bool) -> void: _ui_modal_open = b)
+	EventBus.dialogue_requested.connect(func(_id: String, _npc: Node) -> void: _dialogue_open = true)
+	EventBus.dialogue_closed.connect(func() -> void: _dialogue_open = false)
 	_broadcast()
 
 
 func _process(delta: float) -> void:
+	_groom_cooldown = maxf(0.0, _groom_cooldown - delta)
+	_warn_hunger_cd = maxf(0.0, _warn_hunger_cd - delta)
+	_warn_groom_cd = maxf(0.0, _warn_groom_cd - delta)
+	_warn_clean_cd = maxf(0.0, _warn_clean_cd - delta)
+
 	if well_rested_timer > 0.0:
 		well_rested_timer = maxf(0.0, well_rested_timer - delta)
 		_rested_broadcast_accum += delta
 		if well_rested_timer <= 0.0 or _rested_broadcast_accum >= 0.5:
 			_rested_broadcast_accum = 0.0
 			EventBus.well_rested_changed.emit(well_rested_timer > 0.0, well_rested_timer)
+
+	if _ui_modal_open or _dialogue_open:
+		return
+	var root := get_tree().root
+	if root != null and root.get_node_or_null("Main/ParallaxTravelScene") != null:
+		return
+
+	var rest_mult := 0.65 if is_well_rested() else 1.0
+	var in_bramble := root != null and root.get_node_or_null("Main/BrambleThicketScene") != null
+	var is_flying := false
+	for p in get_tree().get_nodes_in_group("player"):
+		if p != null and p is Node2D and (p as Node2D).is_visible_in_tree() and bool(p.get("is_flying")):
+			is_flying = true
+			break
+
+	hunger = maxf(0.0, hunger - 0.42 * rest_mult * (1.22 if is_flying else 1.0) * delta)
+	groom = maxf(0.0, groom - 0.35 * rest_mult * (1.35 if in_bramble else 1.0) * delta)
+	cleanliness = maxf(0.0, cleanliness - 0.28 * rest_mult * (1.45 if in_bramble else 1.0) * delta)
+
+	if hunger < float(NEED_LOW_THRESHOLD) and _warn_hunger_cd <= 0.0:
+		_warn_hunger_cd = 38.0
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_NEED_HUNGRY"))
+	elif groom < float(NEED_LOW_THRESHOLD) and _warn_groom_cd <= 0.0:
+		_warn_groom_cd = 38.0
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_NEED_GROOM"))
+	elif cleanliness < float(NEED_LOW_THRESHOLD) and _warn_clean_cd <= 0.0:
+		_warn_clean_cd = 38.0
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_NEED_DIRTY"))
+
+	# Drive overall fluffiness from how well needs are maintained
+	var neglected_count := 0
+	var zero_count := 0
+	for val in [hunger, groom, cleanliness]:
+		if val < float(NEED_LOW_THRESHOLD):
+			neglected_count += 1
+		if val <= 1.0:
+			zero_count += 1
+
+	if neglected_count > 0:
+		_fluff_drift_accum += delta * float(neglected_count + zero_count)
+		if _fluff_drift_accum >= 3.5:
+			var steps := int(floor(_fluff_drift_accum / 3.5))
+			_fluff_drift_accum -= float(steps) * 3.5
+			change_fluffiness(-steps)
+	elif hunger >= 55.0 and groom >= 55.0 and cleanliness >= 55.0 and fluffiness < 100:
+		_fluff_drift_accum += delta
+		if _fluff_drift_accum >= 7.0:
+			_fluff_drift_accum -= 7.0
+			change_fluffiness(1)
+	else:
+		_fluff_drift_accum = 0.0
+
+	# Deep Trepuh crisis: tarnish crown & collapse if fluffiness hits 0%
+	if is_critical_trepuh():
+		_tarnish_accum += delta
+		if _tarnish_accum >= 12.0:
+			_tarnish_accum -= 12.0
+			if crown_progress > 0:
+				add_crown_progress(-1)
+				EventBus.toast_message.emit(DataRegistry.loc("TOAST_CROWN_TARNISH"))
+		if fluffiness <= 0:
+			_collapse_accum += delta
+			if _collapse_accum >= 10.0:
+				_trigger_trepuh_collapse()
+		else:
+			_collapse_accum = maxf(0.0, _collapse_accum - delta)
+	else:
+		_tarnish_accum = 0.0
+		_collapse_accum = 0.0
+
+	# Reward diligent daily care slowly over time
+	if hunger >= 75.0 and groom >= 75.0 and cleanliness >= 75.0 and fluffiness >= 75:
+		_care_crown_accum += delta
+		if _care_crown_accum >= 60.0:
+			_care_crown_accum -= 60.0
+			add_crown_progress(1)
+	else:
+		_care_crown_accum = maxf(0.0, _care_crown_accum - delta * 0.5)
+
+	_needs_broadcast_accum += delta
+	if _needs_broadcast_accum >= 0.5:
+		_needs_broadcast_accum = 0.0
+		_emit_needs()
+
+
+func _trigger_trepuh_collapse() -> void:
+	_collapse_accum = 0.0
+	_tarnish_accum = 0.0
+	_fluff_drift_accum = 0.0
+	fruit_streak = 0
+	if crown_progress > 0:
+		add_crown_progress(-5)
+	fluffiness = 45
+	hunger = 52.0
+	groom = 52.0
+	cleanliness = 58.0
+	_was_trepuh = is_trepuh_state()
+	EventBus.fluffiness_changed.emit(fluffiness, _was_trepuh)
+	_emit_needs()
+	EventBus.trepuh_collapse_triggered.emit()
+	EventBus.toast_message.emit(DataRegistry.loc("TOAST_TREPUH_COLLAPSE"))
+
+
+func _emit_needs() -> void:
+	EventBus.needs_changed.emit(int(round(hunger)), int(round(groom)), int(round(cleanliness)))
 
 
 func is_well_rested() -> bool:
@@ -43,12 +173,14 @@ func is_well_rested() -> bool:
 
 func apply_sleep_rest() -> void:
 	fruit_streak = 0
+	groom = 100.0
+	cleanliness = clampf(cleanliness + 25.0, 0.0, 100.0)
+	hunger = maxf(hunger, 45.0)
 	change_fluffiness(100 - fluffiness)
 	well_rested_timer = 150.0
 	_rested_broadcast_accum = 0.0
-	if not _sleep_crown_awarded:
-		_sleep_crown_awarded = true
-		add_crown_progress(5)
+	_emit_needs()
+	award_crown_milestone("first_sleep", 2)
 	EventBus.well_rested_changed.emit(true, well_rested_timer)
 
 
@@ -56,8 +188,50 @@ func is_trepuh_state() -> bool:
 	return fluffiness < TREPUH_THRESHOLD
 
 
+func is_critical_trepuh() -> bool:
+	return fluffiness <= CRITICAL_TREPUH_THRESHOLD
+
+
 func is_gold_crown() -> bool:
 	return crown_progress >= GOLD_CROWN_THRESHOLD
+
+
+func restore_hunger(delta: float) -> void:
+	hunger = clampf(hunger + delta, 0.0, 100.0)
+	_emit_needs()
+
+
+func restore_groom(delta: float) -> void:
+	groom = clampf(groom + delta, 0.0, 100.0)
+	_emit_needs()
+
+
+func restore_cleanliness(delta: float) -> void:
+	cleanliness = clampf(cleanliness + delta, 0.0, 100.0)
+	_emit_needs()
+
+
+func perform_self_groom() -> bool:
+	if _groom_cooldown > 0.0:
+		return false
+	_groom_cooldown = 3.0
+	if is_trepuh_state():
+		restore_groom(14.0)
+		change_fluffiness(4)
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_GROOM_NEED_BATH"))
+	else:
+		restore_groom(34.0)
+		change_fluffiness(10)
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_GROOM_SELF"))
+	return true
+
+
+func award_crown_milestone(milestone_id: String, delta: int) -> bool:
+	if awarded_crown_milestones.has(milestone_id):
+		return false
+	awarded_crown_milestones.append(milestone_id)
+	add_crown_progress(delta)
+	return true
 
 
 func get_total_berries() -> int:
@@ -107,7 +281,7 @@ func complete_snezhinka_escort() -> void:
 	if story_stage >= 4:
 		return
 	story_stage = 4
-	add_crown_progress(15)
+	award_crown_milestone("snezhinka_escort", 7)
 	EventBus.story_stage_changed.emit(story_stage, story_berries_gathered)
 	EventBus.toast_message.emit(DataRegistry.loc("TOAST_SNEZHINKA_SAFE"))
 
@@ -156,13 +330,16 @@ func eat_item(item_id: String) -> void:
 	if fruit_streak >= 3:
 		if is_well_rested():
 			fruit_streak = 0
+			restore_hunger(20.0)
 			change_fluffiness(10)
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_RESTED_TUMMY_SAFE"))
 		else:
 			# Canon rule: 3 fruits in a row -> tummy ache + fluffiness dip
+			restore_hunger(8.0)
 			change_fluffiness(-30)
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_TUMMY_ACHE"))
 	else:
+		restore_hunger(26.0 if is_fruit else 14.0)
 		var delta := int(item_def.get("fluff_delta", 10))
 		if is_well_rested() and delta > 0:
 			delta = int(round(float(delta) * 1.5))
@@ -174,6 +351,9 @@ func eat_item(item_id: String) -> void:
 
 func wash_self() -> void:
 	fruit_streak = 0
+	cleanliness = 100.0
+	groom = maxf(groom, 85.0)
+	_emit_needs()
 	change_fluffiness(100 - fluffiness)
 	EventBus.toast_message.emit(DataRegistry.loc("TOAST_WASHED_SELF"))
 
@@ -182,7 +362,7 @@ func wash_wild_trepuh(npc_id: String) -> void:
 	trepuh_leading_to_bath = false
 	if not washed_npcs.has(npc_id):
 		washed_npcs.append(npc_id)
-		add_crown_progress(20)
+		award_crown_milestone("wash_trepuh_" + npc_id, 8)
 	if story_stage < 3:
 		story_stage = 3
 		EventBus.story_stage_changed.emit(story_stage, story_berries_gathered)
@@ -221,9 +401,13 @@ func change_fluffiness(delta: int) -> void:
 func reset_for_new_game() -> void:
 	fluffiness = 85
 	fruit_streak = 0
-	crown_progress = 10
+	crown_progress = 5
+	hunger = 85.0
+	groom = 85.0
+	cleanliness = 90.0
 	inventory.clear()
 	washed_npcs.clear()
+	awarded_crown_milestones.clear()
 	well_rested_timer = 0.0
 	flight_unlocked = true
 	intro_seen = false
@@ -231,8 +415,16 @@ func reset_for_new_game() -> void:
 	story_berries_gathered = 0
 	trepuh_leading_to_bath = false
 	_was_trepuh = false
-	_sleep_crown_awarded = false
 	_rested_broadcast_accum = 0.0
+	_needs_broadcast_accum = 0.0
+	_fluff_drift_accum = 0.0
+	_tarnish_accum = 0.0
+	_collapse_accum = 0.0
+	_care_crown_accum = 0.0
+	_groom_cooldown = 0.0
+	_warn_hunger_cd = 0.0
+	_warn_groom_cd = 0.0
+	_warn_clean_cd = 0.0
 	TimeSystem.manual_night_override = false
 	TimeSystem.hour_48 = 9.0
 	TimeSystem._emit_update()
@@ -245,6 +437,7 @@ func _broadcast() -> void:
 	EventBus.crown_changed.emit(crown_progress, is_gold_crown())
 	EventBus.well_rested_changed.emit(is_well_rested(), well_rested_timer)
 	EventBus.story_stage_changed.emit(story_stage, story_berries_gathered)
+	_emit_needs()
 
 
 func export_state() -> Dictionary:
@@ -252,8 +445,12 @@ func export_state() -> Dictionary:
 		"fluffiness": fluffiness,
 		"fruit_streak": fruit_streak,
 		"crown_progress": crown_progress,
+		"hunger": hunger,
+		"groom": groom,
+		"cleanliness": cleanliness,
 		"inventory": inventory.duplicate(),
 		"washed_npcs": washed_npcs.duplicate(),
+		"awarded_crown_milestones": awarded_crown_milestones.duplicate(),
 		"well_rested_timer": well_rested_timer,
 		"flight_unlocked": flight_unlocked,
 		"intro_seen": intro_seen,
@@ -266,11 +463,17 @@ func export_state() -> Dictionary:
 func import_state(data: Dictionary) -> void:
 	fluffiness = int(data.get("fluffiness", 85))
 	fruit_streak = int(data.get("fruit_streak", 0))
-	crown_progress = int(data.get("crown_progress", 10))
+	crown_progress = int(data.get("crown_progress", 5))
+	hunger = clampf(float(data.get("hunger", 85.0)), 0.0, 100.0)
+	groom = clampf(float(data.get("groom", 85.0)), 0.0, 100.0)
+	cleanliness = clampf(float(data.get("cleanliness", 90.0)), 0.0, 100.0)
 	inventory = data.get("inventory", {}).duplicate()
 	washed_npcs.clear()
 	for id_val in data.get("washed_npcs", []):
 		washed_npcs.append(str(id_val))
+	awarded_crown_milestones.clear()
+	for m_val in data.get("awarded_crown_milestones", []):
+		awarded_crown_milestones.append(str(m_val))
 	well_rested_timer = maxf(0.0, float(data.get("well_rested_timer", 0.0)))
 	flight_unlocked = bool(data.get("flight_unlocked", true))
 	intro_seen = bool(data.get("intro_seen", true))
@@ -278,4 +481,8 @@ func import_state(data: Dictionary) -> void:
 	story_berries_gathered = int(data.get("story_berries_gathered", 0))
 	trepuh_leading_to_bath = bool(data.get("trepuh_leading_to_bath", false)) and not is_snezhinka_rescued()
 	_was_trepuh = is_trepuh_state()
+	_fluff_drift_accum = 0.0
+	_tarnish_accum = 0.0
+	_collapse_accum = 0.0
+	_care_crown_accum = 0.0
 	_broadcast()
