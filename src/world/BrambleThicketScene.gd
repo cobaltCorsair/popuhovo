@@ -128,6 +128,116 @@ class BrambleShrine extends StaticBody2D:
 			owner_thicket.ring_bramble_bell(p, global_position)
 
 
+class BrambleTrepuh extends StaticBody2D:
+	var species_id: String = "bramble_trepuh"
+	var dialogue_id: String = "bramble_trepuh_grump"
+	var wander_radius: float = 16.0
+	var is_shy: bool = false
+	var initial_facing: float = 1.0
+
+	var visual: PopushokVisual
+	var _home_pos: Vector2
+	var _target_pos: Vector2
+	var _pause_timer: float = 0.8
+	var _is_moving: bool = false
+	var _shy_whispered: bool = false
+
+	func _ready() -> void:
+		_home_pos = position
+		_target_pos = position
+		collision_layer = 1
+		collision_mask = 0
+
+		var col := CollisionShape2D.new()
+		var shape := CircleShape2D.new()
+		shape.radius = 5.5
+		col.shape = shape
+		col.position = Vector2(0.0, -2.0)
+		add_child(col)
+
+		visual = PopushokVisual.new()
+		visual.species_id = species_id
+		add_child(visual)
+		visual.set_facing(initial_facing)
+
+		var area := Area2D.new()
+		area.collision_layer = 4
+		area.collision_mask = 0
+		var acol := CollisionShape2D.new()
+		var ashape := CircleShape2D.new()
+		ashape.radius = 14.0
+		acol.shape = ashape
+		area.add_child(acol)
+		add_child(area)
+
+		_pause_timer = 0.8 + fmod(_home_pos.x * 0.13 + _home_pos.y * 0.07, 2.2)
+		EventBus.popushok_puffed.connect(_on_world_puff)
+
+	func _process(delta: float) -> void:
+		var p_node := get_tree().get_first_node_in_group("player") as PlayerPopushok
+		if p_node != null and p_node.dialogue_open:
+			if visual != null:
+				visual.is_moving = false
+			return
+
+		if is_shy and not _shy_whispered and p_node != null:
+			if global_position.distance_to(p_node.global_position) <= 72.0:
+				_shy_whispered = true
+				if visual != null:
+					visual.play_action("peek", 0.9, -(p_node.global_position.x - global_position.x))
+					visual.show_speech(DataRegistry.loc("CHIRP_BRAMBLE_RUSTLE"), 2.2)
+
+		if _is_moving:
+			var diff := _target_pos - position
+			if diff.length() <= 2.0:
+				position = _target_pos
+				_is_moving = false
+				_pause_timer = randf_range(1.8, 3.6)
+				if visual != null:
+					visual.is_moving = false
+			else:
+				var spd := 22.0 if is_shy else 28.0
+				position += diff.normalized() * minf(spd * delta, diff.length())
+				if visual != null:
+					visual.is_moving = true
+					visual.set_facing(diff.x)
+		else:
+			_pause_timer -= delta
+			if _pause_timer <= 0.0:
+				var ang := randf_range(0.0, TAU)
+				var rad := randf_range(6.0, wander_radius)
+				_target_pos = _home_pos + Vector2(cos(ang) * rad, sin(ang) * rad * 0.65)
+				_is_moving = true
+
+	func get_prompt() -> String:
+		return DataRegistry.loc("PROMPT_TALK")
+
+	func interact(p: Node) -> void:
+		_is_moving = false
+		_pause_timer = 2.6
+		if visual != null:
+			visual.is_moving = false
+			var dir_x: float = ((p as Node2D).global_position.x - global_position.x) if p is Node2D else 0.0
+			if is_shy:
+				visual.play_action("peek", 0.9, -dir_x)
+			else:
+				visual.play_action("greet", 0.85, dir_x)
+		if p != null and p.has_method("play_interaction_emote"):
+			p.play_interaction_emote("greet", 0.85, global_position)
+		EventBus.dialogue_requested.emit(dialogue_id, self)
+
+	func _on_world_puff(origin: Vector2, _src_species: String) -> void:
+		if global_position.distance_to(origin) <= 96.0:
+			await get_tree().create_timer(randf_range(0.14, 0.28)).timeout
+			if not is_instance_valid(self) or visual == null:
+				return
+			var cfg := DataRegistry.get_popushok(species_id)
+			var keys: Array = cfg.get("chirp_keys", ["CHIRP_TREPUH"])
+			var phrase := DataRegistry.loc(str(keys[randi() % keys.size()]))
+			visual.trigger_puff(phrase)
+			AudioSystem.play_chirp(species_id)
+
+
 func _ready() -> void:
 	_build_ground_and_brook()
 	_build_bounds()
@@ -173,6 +283,7 @@ func _build_ground_and_brook() -> void:
 	meadow.name = "MeadowLayer"
 	meadow.tile_set = ts
 	meadow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	meadow.modulate = Color(0.76, 0.78, 0.84, 1.0)
 	meadow.z_index = -30
 	for y in range(-6, 34):
 		for x in range(-8, 48):
@@ -258,7 +369,7 @@ func _build_bounds() -> void:
 	add_child(brook_bounds)
 
 
-func _spawn_static_prop(tex_path: String, pos: Vector2, col_radius: float = 0.0, shadow_r: float = 12.0, anchor_y: float = 0.88, scale_val: float = 1.0) -> Sprite2D:
+func _spawn_static_prop(tex_path: String, pos: Vector2, col_radius: float = 0.0, shadow_r: float = 12.0, anchor_y: float = 0.88, scale_val: float = 1.0, tint: Color = Color.WHITE) -> Sprite2D:
 	var tex := load(tex_path) as Texture2D
 	if tex == null:
 		return null
@@ -281,6 +392,7 @@ func _spawn_static_prop(tex_path: String, pos: Vector2, col_radius: float = 0.0,
 	var spr := Sprite2D.new()
 	spr.texture = tex
 	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spr.modulate = tint
 	spr.scale = Vector2(scale_val, scale_val)
 	spr.position = Vector2(0.0, float(tex.get_height()) * scale_val * (0.5 - anchor_y))
 	host.add_child(spr)
@@ -297,7 +409,7 @@ func _spawn_thicket_entities() -> void:
 	arch.position = Vector2(72.0, 238.0)
 	_ysort.add_child(arch)
 	_shadow_entries.append(Vector3(arch.position.x, arch.position.y + 1.0, 28.0))
-	_add_static_light(arch.position + Vector2(0, -28), 78.0, 0.95, Vector4(0.98, 0.78, 0.52, 1.0), true)
+	_add_static_light(arch.position + Vector2(0, -28), 92.0, 1.0, Vector4(0.98, 0.78, 0.52, 1.0), true)
 
 	# Bramble Bell Shrine
 	var shrine := BrambleShrine.new()
@@ -305,7 +417,7 @@ func _spawn_thicket_entities() -> void:
 	shrine.position = Vector2(258.0, 128.0)
 	_ysort.add_child(shrine)
 	_shadow_entries.append(Vector3(shrine.position.x, shrine.position.y + 2.0, 26.0))
-	_add_static_light(shrine.position + Vector2(0, -26), 94.0, 1.0, Vector4(1.0, 0.80, 0.40, 1.0), true)
+	_add_static_light(shrine.position + Vector2(0, -26), 112.0, 1.0, Vector4(1.0, 0.80, 0.40, 1.0), true)
 
 	# Friendly NPC Berry Popuh by the western bridge entrance
 	var berry_npc := NpcPopushok.new()
@@ -317,23 +429,41 @@ func _spawn_thicket_entities() -> void:
 	if berry_npc.visual != null:
 		berry_npc.visual.set_facing(1.0)
 
+	# 5 local Bramble & Plum Trepuhs inhabiting the shadowy glades
+	for tspec in [
+		["Trepuh_grump", "bramble_trepuh", "bramble_trepuh_grump", Vector2(126.0, 152.0), 16.0, false, 1.0],
+		["Trepuh_shy", "plum_trepuh", "bramble_trepuh_shy", Vector2(316.0, 158.0), 14.0, true, -1.0],
+		["Trepuh_fire", "bramble_trepuh", "bramble_trepuh_fire", Vector2(286.0, 306.0), 16.0, false, -1.0],
+		["Trepuh_grove", "plum_trepuh", "bramble_trepuh_grove", Vector2(506.0, 182.0), 18.0, false, 1.0],
+		["Trepuh_sleepy", "bramble_trepuh", "bramble_trepuh_sleepy", Vector2(474.0, 304.0), 14.0, true, -1.0],
+	]:
+		var tr := BrambleTrepuh.new()
+		tr.name = str(tspec[0])
+		tr.species_id = str(tspec[1])
+		tr.dialogue_id = str(tspec[2])
+		tr.position = tspec[3]
+		tr.wander_radius = float(tspec[4])
+		tr.is_shy = bool(tspec[5])
+		tr.initial_facing = float(tspec[6])
+		_ysort.add_child(tr)
+
 	# Thicket WashTub
 	var tub := WashTub.new()
 	tub.position = Vector2(168.0, 134.0)
 	_ysort.add_child(tub)
 	_shadow_entries.append(Vector3(tub.position.x, tub.position.y + 1.0, 18.0))
-	_add_static_light(tub.position + Vector2(0, -12), 42.0, 0.65, Vector4(0.68, 0.92, 1.0, 1.0))
+	_add_static_light(tub.position + Vector2(0, -12), 52.0, 0.72, Vector4(0.68, 0.92, 1.0, 1.0))
 
 	# Lantern posts framing the arch, bridge ends, plus bridge's own hanging right lantern
 	for lpos in [Vector2(118.0, 210.0), Vector2(336.0, 206.0), Vector2(478.0, 210.0)]:
 		_spawn_static_prop(VILLAGE_DIR + "lantern_post.png", lpos, 6.0, 9.0, 0.90)
-		_add_static_light(lpos + Vector2(0.0, -26.0), 78.0, 0.95, Vector4(1.0, 0.82, 0.44, 1.0), true)
-	_add_static_light(Vector2(464.0, 223.0), 58.0, 0.85, Vector4(1.0, 0.78, 0.38, 1.0), true)
+		_add_static_light(lpos + Vector2(0.0, -26.0), 96.0, 1.0, Vector4(1.0, 0.82, 0.44, 1.0), true)
+	_add_static_light(Vector2(464.0, 223.0), 74.0, 0.95, Vector4(1.0, 0.78, 0.38, 1.0), true)
 
 	# Thicket campfire & berry pie stump
 	var camp_pos := Vector2(248.0, 326.0)
 	_spawn_static_prop(VILLAGE_DIR + "village_campfire.png", camp_pos, 10.0, 14.0, 0.86)
-	_add_static_light(camp_pos + Vector2(0.0, -10.0), 86.0, 1.0, Vector4(1.0, 0.70, 0.32, 1.0), true)
+	_add_static_light(camp_pos + Vector2(0.0, -10.0), 104.0, 1.0, Vector4(1.0, 0.70, 0.32, 1.0), true)
 	var embers := CPUParticles2D.new()
 	embers.position = camp_pos + Vector2(0.0, -12.0)
 	embers.z_index = 5
@@ -414,7 +544,7 @@ func _spawn_thicket_entities() -> void:
 	]
 	for ts in tree_specs:
 		var sc: float = float(ts[2])
-		_spawn_static_prop(GLADE_DIR + str(ts[0]), ts[1], 9.0 * sc, 28.0 * sc, 0.90, sc)
+		_spawn_static_prop(GLADE_DIR + str(ts[0]), ts[1], 9.0 * sc, 28.0 * sc, 0.90, sc, Color(0.84, 0.84, 0.90, 1.0))
 
 
 func _spawn_player() -> void:
@@ -439,12 +569,30 @@ func _spawn_player() -> void:
 
 
 func _build_particles() -> void:
+	var mist := CPUParticles2D.new()
+	mist.name = "WoodlandMist"
+	mist.z_index = 14
+	mist.position = Vector2(MAP_W * 0.5, MAP_H * 0.5)
+	mist.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	mist.emission_rect_extents = Vector2(300.0, 200.0)
+	mist.amount = 42
+	mist.lifetime = 5.0
+	mist.gravity = Vector2(5.5, -0.6)
+	mist.initial_velocity_min = 3.0
+	mist.initial_velocity_max = 8.0
+	mist.spread = 22.0
+	mist.scale_amount_min = 5.0
+	mist.scale_amount_max = 11.0
+	mist.color = Color(0.68, 0.72, 0.84, 0.24)
+	mist.emitting = true
+	add_child(mist)
+
 	_fireflies = CPUParticles2D.new()
 	_fireflies.z_index = 15
 	_fireflies.position = Vector2(MAP_W * 0.5, MAP_H * 0.5)
 	_fireflies.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
 	_fireflies.emission_rect_extents = Vector2(260.0, 180.0)
-	_fireflies.amount = 34
+	_fireflies.amount = 36
 	_fireflies.lifetime = 3.2
 	_fireflies.gravity = Vector2(0, -2.5)
 	_fireflies.initial_velocity_min = 2.0
@@ -452,7 +600,7 @@ func _build_particles() -> void:
 	_fireflies.spread = 180.0
 	_fireflies.scale_amount_min = 1.3
 	_fireflies.scale_amount_max = 2.2
-	_fireflies.color = Color(1.0, 0.86, 0.42, 0.92)
+	_fireflies.color = Color(1.0, 0.86, 0.42, 0.94)
 	_fireflies.emitting = true
 	add_child(_fireflies)
 
@@ -513,8 +661,9 @@ func _update_lighting_shader() -> void:
 	if _light_mat == null or _cam == null:
 		return
 	var phase: String = TimeSystem.get_phase()
-	var night_mix := 1.0 if TimeSystem.is_night() else 0.0
-	var dusk_mix := 0.85 if phase == "evening" else (0.35 if phase == "morning" else 0.0)
+	# Dense bramble canopy keeps the thicket shadowy and dim even during bright day
+	var night_mix := 1.0 if TimeSystem.is_night() else (0.68 if (phase == "evening" or phase == "morning") else 0.56)
+	var dusk_mix := 0.45 if TimeSystem.is_night() else (0.92 if (phase == "evening" or phase == "morning") else 0.76)
 	var vp_size := get_viewport_rect().size
 	var virtual_res := vp_size / _zoom_level
 	_light_mat.set_shader_parameter("u_virtual_res", virtual_res)
@@ -523,20 +672,25 @@ func _update_lighting_shader() -> void:
 	_light_mat.set_shader_parameter("u_wipe_progress", 0.0)
 
 	var cam_center := _cam.get_screen_center_position()
-	var active_count := mini(_static_lights_pr.size(), MAX_LIGHTS)
+	var stat_count := mini(_static_lights_pr.size(), MAX_LIGHTS - 1)
 	var pos_rad: Array[Vector4] = []
 	var cols: Array[Vector4] = []
 	for i in range(MAX_LIGHTS):
-		if i < active_count:
+		if i < stat_count:
 			var pr: Vector4 = _static_lights_pr[i]
 			var vpos := (Vector2(pr.x, pr.y) - cam_center) + virtual_res * 0.5
 			var flicker := 0.94 + 0.06 * sin(_clock * 4.2 + float(i) * 1.9)
 			var inten := pr.w * (flicker if _static_lights_flicker[i] else 1.0)
 			pos_rad.append(Vector4(vpos.x, vpos.y, pr.z, inten))
 			cols.append(_static_lights_col[i])
+		elif i == stat_count and player != null and is_instance_valid(player):
+			var p_vpos := (player.global_position - cam_center) + virtual_res * 0.5
+			pos_rad.append(Vector4(p_vpos.x, p_vpos.y - 4.0, 56.0, 0.58))
+			cols.append(Vector4(1.0, 0.88, 0.64, 1.0))
 		else:
 			pos_rad.append(Vector4.ZERO)
 			cols.append(Vector4.ZERO)
+	var active_count := stat_count + (1 if (player != null and is_instance_valid(player)) else 0)
 	_light_mat.set_shader_parameter("u_light_count", active_count)
 	_light_mat.set_shader_parameter("u_light_pos_rad", pos_rad)
 	_light_mat.set_shader_parameter("u_light_col", cols)

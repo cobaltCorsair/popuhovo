@@ -338,3 +338,16 @@ PROMPT_BRAMBLE_SHRINE,[E] Позвонить в терновый колокол�
 TOAST_BRAMBLE_SHRINE,"Тёплый звон бубенца разносит по поляне запах ежевики и мёда! (+15% Пушёность, +5% Корона)","The warm bell chime fills the glade with wild blackberry and honey! (+15% Fluffiness, +5% Crown)"
 DLG_BRAMBLE_BERRY_1,"Ой, привет, пушочек! За терновым мостиком прячется тайная ягодная рощица — там спеет самая сладкая смородина, крыжовник и клюква!",Oh hi, little fluff! Right across the thorny footbridge hides a secret berry grove bursting with sweet currants, gooseberries, and cranberries!
 DLG_BRAMBLE_BERRY_2,"Только не цепляйся крылышками за колючки — а если захочешь назад в Попухово, терновая арка ждёт тебя на западе.","Just watch your wings around the brambles—and whenever you want to fly home to Popuhovo, the blackthorn archway awaits to the west."
+CHAR_BRAMBLE_TREPUH,Терновый трепух,Bramble Trepuh
+CHAR_PLUM_TREPUH,Ежевичный трепух,Plum Trepuh
+CHIRP_BRAMBLE_RUSTLE,Шур-шур... тр-рп!,Rustle-rustle... trrp!
+DLG_TREPUH_GRUMP_1,"Тр-рп!.. Опять кто-то шуршит в наших колючках? А, это ты, коронованный! Не рви мох с пенька!",Trrp!.. Someone rustling through our brambles again? Oh, it's you, crowned one! Don't pull the moss off my stump!
+DLG_TREPUH_GRUMP_2,"Мы специально носим в шубках репьи и веточки — зато ни одна сырая капля до шкурки не добирается.",We keep burrs and twigs in our fur on purpose—that way not a single damp drop gets through!
+DLG_TREPUH_SHY_1,"П-пи... в тени бубенца так спокойно и тихо... У нас тут никто не заставляет мыться в мыльной пене.",P-pi... it's so quiet and shady under the bell shrine... Nobody here makes us take bubble baths.
+DLG_TREPUH_SHY_2,"Если позвонишь в фонарик над дуплом — светлячки сразу согреют воздух вокруг, даже в глухой чаще.",If you ring the lantern bell above the hollow, the fireflies warm up the air even in the darkest thicket.
+DLG_TREPUH_FIRE_1,"Треск... костерок под старым дубом — лучшее место во всей глуши. Лапки греются, а пирог пахнет корицей.",Crackle... a campfire beneath the old oak is the best spot in the woods. Paws stay toasty and the pie smells of cinnamon.
+DLG_TREPUH_FIRE_2,"Не бойся нашей темноты — фонари вдоль ручья и терновый огонёк всегда выводят к мостику.",Don't mind the gloom—the creek lanterns and the bramble ember always guide the way back to the bridge.
+DLG_TREPUH_GROVE_1,"М-мх... моя шерстка вся фиолетовая от ежевики и тёрна! Мы с ребятами бережём эту тайную рощу за ручьём.",Mmh... my fur is stained purple from blackberries and sloe! Us Trepuhs guard this secret grove across the brook.
+DLG_TREPUH_GROVE_2,"Угощайся спелыми ягодами сколько хочешь — только не спугни лесных светлячков из папоротников!",Help yourself to ripe berries all you like—just don't startle the fireflies hiding in the ferns!
+DLG_TREPUH_SLEEPY_1,"З-зр... здесь под ветками ивы всегда прохладно и сумрачно... так сладко дремлется в сумерках.",Z-zrp... beneath the willow boughs it's always cool and dim... the sweetest twilight nap spot.
+DLG_TREPUH_SLEEPY_2,"Пусть в Попухово будет солнце и блеск, а нам, трепухам, милее тихий шёпот листьев и густая тень.",Let sunny Popuhovo keep all the glitter—us Trepuhs prefer whispering leaves and deep cozy shadows.

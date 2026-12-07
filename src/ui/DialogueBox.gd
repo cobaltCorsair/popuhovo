@@ -52,6 +52,13 @@ const POPUSHOK_PORTRAIT_MAP := {
 	"solar_spring_greet": "solar_popuh",
 	"gnezdyuh_sandbox_greet": "gnezdyuh",
 	"strawberry_greenhouse_greet": "strawberry_popuh",
+	"crystal_shore_mint": "mint_popuh",
+	"bramble_thicket_berry": "strawberry_popuh",
+	"bramble_trepuh_grump": "bramble_trepuh",
+	"bramble_trepuh_shy": "plum_trepuh",
+	"bramble_trepuh_fire": "bramble_trepuh",
+	"bramble_trepuh_grove": "plum_trepuh",
+	"bramble_trepuh_sleepy": "bramble_trepuh",
 }
 
 var _panel: PanelContainer

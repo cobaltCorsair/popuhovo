@@ -147,7 +147,7 @@ func play_chirp(species_id: String) -> void:
 			_push_tone(780.0, 1080.0, 0.11, 0.18, "sine")
 		"royal_popuh":
 			_push_tone(460.0, 590.0, 0.14, 0.22, "tri")
-		"trepuh_state", "wild_trepuh":
+		"trepuh_state", "wild_trepuh", "bramble_trepuh", "plum_trepuh":
 			_push_tone(230.0, 175.0, 0.16, 0.20, "rasp")
 		_:
 			_push_tone(640.0, 880.0, 0.11, 0.20, "sine")

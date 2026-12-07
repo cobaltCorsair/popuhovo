@@ -160,25 +160,25 @@ def _paint_biome_washes(buf: list[int]) -> None:
             col = None
             if rim_w > 0.25:
                 if n_fine > 0.984 and n_patch < -0.05:
-                    col = (88, 62, 44, int(195 * rim_w))   # Fallen twig/oak bark grain
-                elif n_patch < -0.18:
-                    col = (44, 64, 38, int(160 * rim_w))   # Deep mossy bramble shade
+                    col = (66, 46, 38, int(215 * rim_w))   # Dark twig/oak bark grain
+                elif n_patch < -0.15:
+                    col = (26, 38, 36, int(195 * rim_w))   # Deep moss-indigo canopy shadow
                 else:
-                    col = (64, 78, 46, int(125 * rim_w))   # Olive-umber thicket loam
+                    col = (38, 54, 40, int(165 * rim_w))   # Moody twilight thicket shade
             elif w_glade > 0.25:
                 if n_fine > 0.992:
-                    col = (242, 166, 198, int(230 * w_glade)) if (x + y) % 2 == 0 else (154, 126, 224, int(225 * w_glade))
+                    col = (204, 134, 174, int(215 * w_glade)) if (x + y) % 2 == 0 else (126, 102, 194, int(210 * w_glade))
                 elif n_patch > 0.16:
-                    col = (118, 168, 66, int(84 * w_glade))
+                    col = (74, 114, 58, int(120 * w_glade))
                 else:
-                    col = (72, 108, 52, int(68 * w_glade))
+                    col = (44, 68, 44, int(115 * w_glade))
             else:
                 if n_fine > 0.994:
-                    col = (224, 186, 118, 175)
-                elif n_patch < -0.22:
-                    col = (54, 82, 46, 110)
+                    col = (182, 148, 98, 170)
+                elif n_patch < -0.18:
+                    col = (32, 48, 42, 155)
                 else:
-                    col = (68, 92, 50, 72)
+                    col = (42, 60, 44, 125)
 
             if col is not None:
                 if edge_fade < 1.0:
@@ -256,17 +256,17 @@ def _paint_paths(buf: list[int]) -> None:
             fine = _hash2(x, y, 587)
             if u > 0.94:
                 if fine > 0.30:
-                    _blend_px(buf, x, y, (58, 96, 44, 195))
+                    _blend_px(buf, x, y, (42, 68, 38, 200))
             elif u > 0.78:
-                _blend_px(buf, x, y, (132, 102, 66, 220) if g < 0.0 else (148, 116, 76, 215))
+                _blend_px(buf, x, y, (102, 78, 54, 225) if g < 0.0 else (116, 88, 62, 220))
             else:
                 if fine > 0.968:
-                    _blend_px(buf, x, y, (142, 140, 132, 240))
+                    _blend_px(buf, x, y, (118, 116, 114, 240))
                 elif fine > 0.952:
-                    _blend_px(buf, x, y, (94, 68, 44, 215))
+                    _blend_px(buf, x, y, (72, 52, 38, 220))
                 else:
-                    c = _lerp_rgb((180, 142, 92), (156, 120, 74), max(0.0, min(1.0, (u / 0.78) * 0.7 + g * 0.25)))
-                    _blend_px(buf, x, y, (c[0], c[1], c[2], 230))
+                    c = _lerp_rgb((142, 112, 78), (118, 90, 62), max(0.0, min(1.0, (u / 0.78) * 0.7 + g * 0.25)))
+                    _blend_px(buf, x, y, (c[0], c[1], c[2], 235))
 
 
 def _paint_brook(buf: list[int]) -> None:
@@ -297,19 +297,19 @@ def _paint_brook(buf: list[int]) -> None:
                 col = (128, 124, 112, 245) if _hash2(x, y, 645) > 0.85 else (78, 62, 46, 245)
                 _blend_px(buf, x, y, (col[0], col[1], col[2], int(col[3] * y_fade)))
             elif d > 0.0:
-                _blend_px(buf, x, y, (34, 62, 76, int(255 * y_fade)))
+                _blend_px(buf, x, y, (24, 44, 62, int(255 * y_fade)))
             elif d > -2.8:
                 # Pale misty brook foam highlight
-                rgb = (176, 224, 228) if _bayer(x, y) < 0.7 else (128, 186, 198)
+                rgb = (138, 186, 198) if _bayer(x, y) < 0.7 else (96, 148, 168)
                 _blend_px(buf, x, y, (rgb[0], rgb[1], rgb[2], int(255 * y_fade)))
             else:
                 depth = min(1.0, (-d - 2.8) / 14.0)
                 q = math.floor(depth * 4.0 + (1.0 if (depth * 4.0 % 1.0) > _bayer(x, y) else 0.0)) / 4.0
-                rgb = _lerp_rgb((64, 144, 158), (34, 86, 114), q)
+                rgb = _lerp_rgb((44, 108, 128), (22, 56, 82), q)
                 if depth < 0.35 and _hash2(x // 2, y // 2, 711) > 0.92:
-                    rgb = _lerp_rgb(rgb, (118, 134, 126), 0.45)
+                    rgb = _lerp_rgb(rgb, (94, 108, 108), 0.45)
                 if y % 11 == 0 and ((x + y * 3) % 21 < 4) and _hash2(x // 5, y, 739) > 0.55:
-                    rgb = _lerp_rgb(rgb, (168, 226, 232), 0.42)
+                    rgb = _lerp_rgb(rgb, (132, 190, 206), 0.40)
                 _blend_px(buf, x, y, (rgb[0], rgb[1], rgb[2], int(255 * y_fade)))
 
 

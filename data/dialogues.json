@@ -227,6 +227,26 @@
     "bramble_thicket_berry": {
       "speaker_key": "CHAR_STRAWBERRY_POPUH",
       "lines": ["DLG_BRAMBLE_BERRY_1", "DLG_BRAMBLE_BERRY_2"]
+    },
+    "bramble_trepuh_grump": {
+      "speaker_key": "CHAR_BRAMBLE_TREPUH",
+      "lines": ["DLG_TREPUH_GRUMP_1", "DLG_TREPUH_GRUMP_2"]
+    },
+    "bramble_trepuh_shy": {
+      "speaker_key": "CHAR_PLUM_TREPUH",
+      "lines": ["DLG_TREPUH_SHY_1", "DLG_TREPUH_SHY_2"]
+    },
+    "bramble_trepuh_fire": {
+      "speaker_key": "CHAR_BRAMBLE_TREPUH",
+      "lines": ["DLG_TREPUH_FIRE_1", "DLG_TREPUH_FIRE_2"]
+    },
+    "bramble_trepuh_grove": {
+      "speaker_key": "CHAR_PLUM_TREPUH",
+      "lines": ["DLG_TREPUH_GROVE_1", "DLG_TREPUH_GROVE_2"]
+    },
+    "bramble_trepuh_sleepy": {
+      "speaker_key": "CHAR_BRAMBLE_TREPUH",
+      "lines": ["DLG_TREPUH_SLEEPY_1", "DLG_TREPUH_SLEEPY_2"]
     }
   }
 }
