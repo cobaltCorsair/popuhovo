@@ -35,7 +35,7 @@ func _build_ui() -> void:
 
 	# Carved mossy title crest with crisp engine text centered inside the scroll
 	var crest_holder := Control.new()
-	crest_holder.custom_minimum_size = Vector2(468, 224)
+	crest_holder.custom_minimum_size = Vector2(460, 253)
 	_stack.add_child(crest_holder)
 
 	var crest_tex := TextureRect.new()
@@ -48,23 +48,23 @@ func _build_ui() -> void:
 
 	var scroll_box := VBoxContainer.new()
 	scroll_box.set_anchors_preset(Control.PRESET_FULL_RECT)
-	scroll_box.offset_left = 74
-	scroll_box.offset_right = -74
-	scroll_box.offset_top = 42
-	scroll_box.offset_bottom = -40
+	scroll_box.offset_left = 96
+	scroll_box.offset_right = -96
+	scroll_box.offset_top = 66
+	scroll_box.offset_bottom = -64
 	scroll_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	scroll_box.add_theme_constant_override("separation", 4)
+	scroll_box.add_theme_constant_override("separation", 2)
 	crest_holder.add_child(scroll_box)
 
 	var title_lbl := PopuhovoTheme.make_label(
-		DataRegistry.loc("TITLE_MAIN"), 48, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, true
+		DataRegistry.loc("TITLE_MAIN"), 42, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, true
 	)
 	title_lbl.add_theme_color_override("font_outline_color", PopuhovoTheme.GOLD_ACCENT)
-	title_lbl.add_theme_constant_override("outline_size", 4)
+	title_lbl.add_theme_constant_override("outline_size", 3)
 	scroll_box.add_child(title_lbl)
 
 	var sub_lbl := PopuhovoTheme.make_label(
-		DataRegistry.loc("TITLE_SUB"), 16, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, true
+		DataRegistry.loc("TITLE_SUB"), 14, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, true
 	)
 	scroll_box.add_child(sub_lbl)
 
