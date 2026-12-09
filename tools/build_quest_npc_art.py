@@ -132,8 +132,8 @@ def _decorate_strawberry_portraits() -> None:
 
 
 def _build_recolored_portraits() -> None:
-    """Generate blueberry_popuh (large black-violet/lavender) & healer_popuh (albino blue-eyed, no snowflake)."""
-    for sp in ("blueberry_popuh", "healer_popuh"):
+    """Generate blueberry_popuh, healer_popuh, and lingon_popuh portraits from mint_popuh base."""
+    for sp in ("blueberry_popuh", "healer_popuh", "lingon_popuh"):
         for suf in ("", "_blink", "_talk"):
             src = Image.open(UI_DIR / f"portrait_mint_popuh{suf}.png").convert("RGBA")
             px = src.load()
@@ -199,6 +199,34 @@ def _build_recolored_portraits() -> None:
                                 min(255, int(156 + 99 * lum)),
                                 min(255, int(166 + 89 * lum)),
                                 min(255, int(186 + 69 * lum)),
+                                a,
+                            )
+                    elif sp == "lingon_popuh":
+                        is_bright_glint = (in_left_iris or in_right_iris) and (min(r, g, b) >= 200 or lum >= 0.84)
+                        is_iris_core = (suf != "_blink") and (in_left_iris or in_right_iris) and (b > r + 24) and (max(r, g, b) < 238) and not is_dark and not is_bright_glint
+                        if is_bright_glint:
+                            px[x, y] = (252, 255, 248, a)
+                        elif is_iris_core:
+                            px[x, y] = (
+                                min(255, int(44 + 86 * lum)),
+                                min(255, int(116 + 124 * lum)),
+                                min(255, int(42 + 68 * lum)),
+                                a,
+                            )
+                        elif is_pink:
+                            px[x, y] = (
+                                min(255, int(198 + 57 * lum)),
+                                min(255, int(102 + 86 * lum)),
+                                min(255, int(108 + 84 * lum)),
+                                a,
+                            )
+                        elif is_dark:
+                            px[x, y] = (74, 28, 40, a)
+                        else:
+                            px[x, y] = (
+                                min(255, int(134 + 121 * lum)),
+                                max(36, min(192, int(28 + 138 * (lum ** 1.35)))),
+                                max(44, min(186, int(36 + 126 * (lum ** 1.4)))),
                                 a,
                             )
 

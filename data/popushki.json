@@ -387,6 +387,30 @@
         "sparkle_2": "#8ef0be"
       },
       "chirp_keys": ["CHIRP_HEALER_HUM", "CHIRP_MUKH"]
+    },
+    "lingon_popuh": {
+      "name_key": "CHAR_LINGON_POPUH",
+      "scale": 0.92,
+      "accessory": "none",
+      "palette": {
+        "outline": "#4a1c28",
+        "fur_hi": "#ffd2cc",
+        "fur_mid": "#e66e72",
+        "fur_sh": "#ad3c4c",
+        "ear_in": "#ffbcc0",
+        "blush": "#ff9ca6",
+        "eye_dk": "#283820",
+        "eye_mid": "#68b858",
+        "eye_lt": "#d4ff9c",
+        "nose": "#7c2a3a",
+        "mouth": "#622432",
+        "wing_lt": "#f8a6a4",
+        "wing_md": "#cc525c",
+        "wing_ol": "#582030",
+        "sparkle_1": "#ffe8d4",
+        "sparkle_2": "#ff9e8a"
+      },
+      "chirp_keys": ["CHIRP_MUKH", "CHIRP_PI", "CHIRP_PUFF"]
     }
   }
 }

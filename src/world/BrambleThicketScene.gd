@@ -433,10 +433,10 @@ func _spawn_thicket_entities() -> void:
 	_shadow_entries.append(Vector3(shrine.position.x, shrine.position.y + 2.0, 26.0))
 	_add_static_light(shrine.position + Vector2(0, -26), 112.0, 1.0, Vector4(1.0, 0.80, 0.40, 1.0), true)
 
-	# Friendly NPC Berry Popuh by the western bridge entrance
+	# Friendly Berry Popuh guide by the western bridge entrance (distinct from Strawberry Popuh in Village)
 	var berry_npc := NpcPopushok.new()
 	berry_npc.name = "Npc_bramble_berry"
-	berry_npc.species_id = "strawberry_popuh"
+	berry_npc.species_id = "lingon_popuh"
 	berry_npc.dialogue_id = "bramble_thicket_berry"
 	berry_npc.position = Vector2(320.0, 238.0)
 	_ysort.add_child(berry_npc)

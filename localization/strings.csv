@@ -336,7 +336,7 @@ PROMPT_TRAVEL_BRAMBLE,[E] Перелететь в Терновую чащу,[E] 
 ZONE_BRAMBLE_THICKET,Терновая чаща · Глушь Трепухов,Bramble Thicket · Trepuh Hollows
 PROMPT_BRAMBLE_SHRINE,[E] Позвонить в терновый колокольчик,[E] Ring the Bramble Bell Shrine
 TOAST_BRAMBLE_SHRINE,"Тёплый звон бубенца разносит по поляне запах ежевики и мёда! (+15% Пушёность, +3% Корона)","The warm bell chime fills the glade with wild blackberry and honey! (+15% Fluffiness, +3% Crown)"
-DLG_BRAMBLE_BERRY_1,"Ой, привет, пушочек! За терновым мостиком прячется тайная ягодная рощица — там спеет самая сладкая смородина, крыжовник и клюква!",Oh hi, little fluff! Right across the thorny footbridge hides a secret berry grove bursting with sweet currants, gooseberries, and cranberries!
+DLG_BRAMBLE_BERRY_1,"Ой, привет, пушочек! За терновым мостиком прячется тайная ягодная рощица — там спеет самая сладкая смородина, крыжовник и клюква!","Oh hi, little fluff! Right across the thorny footbridge hides a secret berry grove bursting with sweet currants, gooseberries, and cranberries!"
 DLG_BRAMBLE_BERRY_2,"Только не цепляйся крылышками за колючки — а если захочешь назад в Попухово, терновая арка ждёт тебя на западе.","Just watch your wings around the brambles—and whenever you want to fly home to Popuhovo, the blackthorn archway awaits to the west."
 CHAR_BRAMBLE_TREPUH,Терновый трепух,Bramble Trepuh
 CHAR_PLUM_TREPUH,Ежевичный трепух,Plum Trepuh
@@ -485,3 +485,4 @@ DLG_SNEZH_RETURNED_1,"МОЯ СНЕЖИНКА!! (Она мгновенно вс�
 DLG_SNEZH_RETURNED_2,"Спасибо тебе, мой самый смелый защитник! Теперь никакие злые трепухи нас не поссорят!","Thank you, my bravest protector! No grumpy Trepuh will ever scare us apart again!"
 DLG_THIEF_1,"Хе-хе... тр-рп! Смотри-ка, кто прилетел в нашу глушь! Ищешь вот эту блестящую льдинку? Мы утащили её, чтобы Снежинка не задавалась своим чистым белым пухом!","Hehe... trrp! Look who flew into our thicket! Looking for this shiny ice trinket? We swiped it so Snezhinka wouldn't brag about her spotless white fur!"
 DLG_THIEF_2,"Хм... впрочем, без огонька в руках она просто колется и морозит лапки. Принёс бы ты сладкую ягодку в обмен — пожалуй, мы бы и отдали эту твою снежинку!","Hmph... though without magic, it just chills my paws anyway. Trade a sweet berry for it and maybe we'll hand your snowflake right back!"
+CHAR_LINGON_POPUH,Брусничный попушочек,Lingonberry Popushok
