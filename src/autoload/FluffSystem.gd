@@ -422,7 +422,7 @@ func wash_healer_trepuh() -> void:
 	if healer_washed:
 		return
 	healer_washed = true
-	award_crown_milestone("wash_healer_takashi", 4)
+	award_crown_milestone("wash_healer_trepuh", 4)
 	EventBus.side_quest_changed.emit("healer", 1)
 	EventBus.toast_message.emit(DataRegistry.loc("TOAST_HEALER_WASHED"))
 

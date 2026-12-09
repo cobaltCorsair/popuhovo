@@ -471,7 +471,7 @@ func _refresh_folk() -> void:
 			"species": "healer_popuh" if FluffSystem.healer_washed else "healer_trepuh",
 			"acc": "none" if FluffSystem.healer_washed else "trepuh_burrs",
 			"name": DataRegistry.loc("CHAR_HEALER_POPUH" if FluffSystem.healer_washed else "CHAR_HEALER_TREPUH"),
-			"desc": "Белый голубоглазый альбинос (Такаши) без снежинки на лбу! Ворчун-травник из Грибной лечебной, иногда срывается в репьи и сочиняет хулиганские рифмы." if not FluffSystem.healer_washed else "Отмытый белый голубоглазый лекарь Такаши! Признался в шалости со стихами и снова варит нежно-зелёные лечебные бальзамы.",
+			"desc": "Белый голубоглазый альбинос без снежинки на лбу! Ворчун-травник из Грибной лечебной, иногда срывается в репьи и сочиняет хулиганские рифмы." if not FluffSystem.healer_washed else "Отмытый белый голубоглазый Лечебный попух! Признался в шалости со стихами и снова варит нежно-зелёные лечебные бальзамы.",
 		},
 		{
 			"type": "popushok",
@@ -709,9 +709,9 @@ func _refresh_chapters() -> void:
 	if FluffSystem.poetry_clues.has("clue_pawprint"):
 		clue_tags.append("🐾 Колючий след в репьях (не Черничный!)")
 	if FluffSystem.poetry_clues.has("clue_confession"):
-		clue_tags.append("🌿 Признание Лечебного трепуха (Такаши)")
+		clue_tags.append("🌿 Признание Лечебного трепуха")
 	if FluffSystem.healer_washed:
-		clue_tags.append("🫧 Такаши отмылся")
+		clue_tags.append("🫧 Лечебный попух отмылся")
 	if not clue_tags.is_empty():
 		pv.add_child(PopuhovoTheme.make_label("Улики: " + "  •  ".join(clue_tags), 14, PopuhovoTheme.INK_MUTED))
 

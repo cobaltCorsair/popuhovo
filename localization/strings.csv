@@ -441,13 +441,13 @@ TOAST_NAP_GROUND_START,"Тихонько задремал на траве… (л
 TOAST_NAP_MOSS_DONE,"Выспался на мягком мху! Крылышки снова полны бодрости!","Refreshed from your moss nap! Your wings feel full of energy!"
 TOAST_NAP_GROUND_DONE,"Немного подремал на траве и перевёл дух.","Caught a quick ground nap and caught your breath."
 CHAR_BLUEBERRY_POPUH,Черничный попушочек,Blueberry Popushok
-CHAR_HEALER_TREPUH,Лечебный трепух (Такаши),Healer Trepuh (Takashi)
-CHAR_HEALER_POPUH,Лечебный попух (Такаши),Healer Popushok (Takashi)
+CHAR_HEALER_TREPUH,Лечебный трепух,Healer Trepuh
+CHAR_HEALER_POPUH,Лечебный попух,Healer Popushok
 CHIRP_HEALER_HUM,Фыр-хрум... мята!,Hmph-munch... mint!
-ACT_WASH_HEALER,[E] Отмыть Такаши от репьев,[E] Wash Takashi Clean
+ACT_WASH_HEALER,[E] Отмыть Лечебного трепуха от репьёв,[E] Wash Healer Trepuh Clean
 ACT_RECLAIM_SNOWFLAKE,[E] Выменять снежинку на ягодку,[E] Trade Berry for Snowflake
 TOAST_POETRY_SOLVED,"Имя Черничного попушочка обелено! Клубничная снова улыбается! (+6% Корона)","Blueberry Popushok's name is cleared! Strawberry smiles again! (+6% Crown)"
-TOAST_HEALER_WASHED,"Лечебный трепух Такаши снова сияет белым пухом без всяких колючек! (+4% Корона)","Healer Takashi gleams snow-white again without a single burr! (+4% Crown)"
+TOAST_HEALER_WASHED,"Лечебный попух снова сияет белым пухом без всяких колючек! (+4% Корона)","Healer Popushok gleams snow-white again without a single burr! (+4% Crown)"
 TOAST_SNOWFLAKE_FOUND,"Ажурная снежинка найдена! Скорее верни её Снежинке в садик Гнездюха!","Filigree snowflake recovered! Hurry back to Snezhinka in Gnezdyuh's Nursery!"
 TOAST_SNOWFLAKE_RETURNED,"Снежинка снова вспыхнула над её ушками! (+6% Корона)","The snowflake sparkles above her ears once more! (+6% Crown)"
 JOURNAL_SIDEQUESTS_HDR,Побочные расследования и Улики,Side-Quests & Clues
@@ -459,8 +459,8 @@ DLG_BLUEBERRY_START_2,"Говорит, будто я прислал ей ужа�
 DLG_BLUEBERRY_START_3,"Королевский попушочек, выясни, пожалуйста, кто это написал! Зайди к Клубничной у Оранжереи — вдруг она отдаст тебе тот злосчастный листочек, чтобы мы обелили моё имя!","Young Royal Popushok, please find out who actually wrote those awful lines! Visit Strawberry by the Greenhouse—maybe she'll give you the note so we can clear my name!"
 DLG_BLUEBERRY_WAIT_POEM,"Клубничная попушечка сейчас возле Волшебной оранжереи на южном лугу. Уговори её показать тот листочек со стихами, ладно? Мне так неловко туда лететь самому...","Strawberry Popushok is down by the Magic Greenhouse in the south meadow. Please ask her to show you that nasty poem note... I'm too flustered to go near there!"
 DLG_BLUEBERRY_PAWPRINT_1,"Дай-ка поглядеть на этот листок... УХ ТЫ, ну и хамство! «Нос картошкой, лапки клюшкой»?! Нет, посмотри на отпечаток внизу: след колючий, с зелёным соком мяты и прилипшим репейником!","Let me see that note... OH MY, how rude! 'Potato nose, hockey-stick paws'?! Look at the smudge at the bottom—a prickly pawprint stained with mint sap and burrs!"
-DLG_BLUEBERRY_PAWPRINT_2,"Я знаю только одного ворчуна возле Грибной лечебной на востоке, который вечно копается в травах и трепушится в репьях... Загляни к Лечебному трепуху Такаши!","I only know one grump near the Mushroom Healer in the east who brews herbal ink and tangles himself in burrs... Go question Healer Trepuh Takashi!"
-DLG_BLUEBERRY_WAIT_STRAW,"Такаши уже сознался?! Скорее неси его признание Клубничной попушечке к Оранжерее! Пусть знает, что это не я её обижал!","Takashi confessed already?! Hurry and bring the truth to Strawberry by the Greenhouse so she knows it wasn't me!"
+DLG_BLUEBERRY_PAWPRINT_2,"Я знаю только одного ворчуна возле Грибной лечебной на востоке, который вечно копается в травах и трепушится в репьях... Загляни к Лечебному трепуху!","I only know one grump near the Mushroom Healer in the east who brews herbal ink and tangles himself in burrs... Go question the Healer Trepuh!"
+DLG_BLUEBERRY_WAIT_STRAW,"Лечебный трепух уже сознался?! Скорее неси его признание Клубничной попушечке к Оранжерее! Пусть знает, что это не я её обижал!","The Healer Trepuh confessed already?! Hurry and bring the truth to Strawberry by the Greenhouse so she knows it wasn't me!"
 DLG_BLUEBERRY_DONE_1,"Она простила меня и даже сказала, что я всё-таки славный и галантный?! Фууух... Спасибо тебе огромное, Королевский попушочек! Ты спас мою честь поэта!","She forgave me and even said I'm quite sweet and gallant after all?! Whew... Thank you so much, Royal Popushok! You saved my honor as a poet!"
 DLG_BLUEBERRY_DONE_2,"Завтра утром обязательно подарю ей самую лучшую ягоду... Ну, уже без всяких глупых подстав!","Tomorrow morning I'll bring her the finest berry in Popuhovo... with zero forged notes this time!"
 DLG_BLUEBERRY_AFTER_1,"Мух-мух! Хорошо, когда правда торжествует! А Клубничная попушечка даже разрешила иногда носить за неё тяжёлые корзинки с пионами!","Mukh-mukh! It feels wonderful when truth wins out! Strawberry even let me carry her heavy flower baskets sometimes!"
@@ -468,7 +468,7 @@ DLG_STRAW_POEM_1,"Фыр!.. Не смей даже упоминать Черни
 DLG_STRAW_POEM_2,"«У клубничного попУшки / Попухи как у трепушки! / Лапки клюшкой, / Нос картошкой, / И летает от горошка!» — и подпись «Черничный попух»!! Моя нежная шёрстка чуть не опала от стыда!","'Little Strawberry's fluff is like a Trepuh's! Hockey-stick paws, potato nose, and fueled by green peas!'—signed 'Blueberry Popuh'!! I nearly fainted from shock!"
 DLG_STRAW_POEM_3,"Забирай этот гадкий листок — сама на него смотреть не могу! Если покажешь его Черничному, заметишь: бумага странно пахнет мятой и какой-то колючей мазью...","Take this awful paper—I can't bear looking at it! If you show Blueberry, check the bottom: it smells faintly of crushed mint and some herbal salve..."
 DLG_STRAW_UPSET_WAIT,"Пока не докажешь, чей там на самом деле колючий отпечаток лапки и кто сочинил про мой носик «картошкой», я с Черничным мириться не стану!","Until you prove whose prickly pawprint is really on that note and who called my nose a 'potato', I refuse to speak with Blueberry!"
-DLG_STRAW_FORGIVE_1,"Что?! Это Лечебный трепух Такаши нацарапал зелёными травами и подставил Черничного от зависти и злости, что я травы у его домика рвала?! Ну надо же!","What?! Healer Trepuh Takashi scribbled it with herbal ink and forged Blueberry's name just because I picked mint near his clinic?! Well I never!"
+DLG_STRAW_FORGIVE_1,"Что?! Это Лечебный трепух нацарапал зелёными травами и подставил Черничного от зависти и злости, что я травы у его домика рвала?! Ну надо же!","What?! The Healer Trepuh scribbled it with herbal ink and forged Blueberry's name just because I picked mint near his clinic?! Well I never!"
 DLG_STRAW_FORGIVE_2,"Бедный Черничный... А я на него так рассердилась! Передай ему, пожалуйста, что он большой молодец, и я больше не дуюсь. Пусть прилетает с клубничкой завтра!","Poor Blueberry... And I was so cross with him! Please tell him my apologies—I'm not mad anymore, and he's welcome to bring a strawberry tomorrow!"
 DLG_STRAW_AFTER_1,"Теперь моя причёска с бантиком и правда безупречна — ни один трепух не посмеет больше писать про меня дразнилки! Спасибо, малыш!","Now my ribbon tuft is truly spotless again—no Trepuh will dare write teasing rhymes about me ever again! Thank you, little one!"
 DLG_HEALER_GRUMBLE_1,"Фыр... Что ты тут ходишь, малыш? Не шуми возле Грибной лечебной — у меня от хоров и суеты сразу репьи на спине дыбом встают!","Hmph... What are you wandering around for, little one? Don't make noise near my clinic—all that chatter makes my burrs stand on end!"

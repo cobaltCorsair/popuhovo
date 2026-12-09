@@ -236,7 +236,7 @@ def _build_recolored_portraits() -> None:
 
 
 def _build_healer_trepuh_portraits() -> None:
-    """Create dusty white-grey albino trepuh portrait frames (Takashi in bramble/mud state)."""
+    """Create dusty white-grey albino trepuh portrait frames (Healer Trepuh in bramble/mud state)."""
     for suf in ("", "_blink", "_talk"):
         src = Image.open(UI_DIR / f"portrait_wild_trepuh{suf}.png").convert("RGBA")
         px = src.load()
