@@ -259,6 +259,90 @@
     "marsh_trepuh_berry": {
       "speaker_key": "CHAR_BOG_TREPUH",
       "lines": ["DLG_MARSH_BERRY_1", "DLG_MARSH_BERRY_2"]
+    },
+    "blueberry_quest_start": {
+      "speaker_key": "CHAR_BLUEBERRY_POPUH",
+      "lines": ["DLG_BLUEBERRY_START_1", "DLG_BLUEBERRY_START_2", "DLG_BLUEBERRY_START_3"]
+    },
+    "blueberry_wait_poem": {
+      "speaker_key": "CHAR_BLUEBERRY_POPUH",
+      "lines": ["DLG_BLUEBERRY_WAIT_POEM"]
+    },
+    "blueberry_check_pawprint": {
+      "speaker_key": "CHAR_BLUEBERRY_POPUH",
+      "lines": ["DLG_BLUEBERRY_PAWPRINT_1", "DLG_BLUEBERRY_PAWPRINT_2"]
+    },
+    "blueberry_wait_strawberry": {
+      "speaker_key": "CHAR_BLUEBERRY_POPUH",
+      "lines": ["DLG_BLUEBERRY_WAIT_STRAW"]
+    },
+    "blueberry_quest_complete": {
+      "speaker_key": "CHAR_BLUEBERRY_POPUH",
+      "lines": ["DLG_BLUEBERRY_DONE_1", "DLG_BLUEBERRY_DONE_2"]
+    },
+    "blueberry_happy_after": {
+      "speaker_key": "CHAR_BLUEBERRY_POPUH",
+      "lines": ["DLG_BLUEBERRY_AFTER_1"]
+    },
+    "strawberry_give_poem": {
+      "speaker_key": "CHAR_STRAWBERRY_POPUH",
+      "lines": ["DLG_STRAW_POEM_1", "DLG_STRAW_POEM_2", "DLG_STRAW_POEM_3"]
+    },
+    "strawberry_still_upset": {
+      "speaker_key": "CHAR_STRAWBERRY_POPUH",
+      "lines": ["DLG_STRAW_UPSET_WAIT"]
+    },
+    "strawberry_forgive_blueberry": {
+      "speaker_key": "CHAR_STRAWBERRY_POPUH",
+      "lines": ["DLG_STRAW_FORGIVE_1", "DLG_STRAW_FORGIVE_2"]
+    },
+    "strawberry_happy_after": {
+      "speaker_key": "CHAR_STRAWBERRY_POPUH",
+      "lines": ["DLG_STRAW_AFTER_1"]
+    },
+    "healer_grumble_poem": {
+      "speaker_key": "CHAR_HEALER_TREPUH",
+      "lines": ["DLG_HEALER_GRUMBLE_1", "DLG_HEALER_GRUMBLE_2"]
+    },
+    "healer_confront_culprit": {
+      "speaker_key": "CHAR_HEALER_TREPUH",
+      "lines": ["DLG_HEALER_CONFESS_1", "DLG_HEALER_CONFESS_2", "DLG_HEALER_CONFESS_3"],
+      "action": {
+        "id": "wash_healer_trepuh",
+        "label_key": "ACT_WASH_HEALER"
+      }
+    },
+    "healer_after_confess": {
+      "speaker_key": "CHAR_HEALER_TREPUH",
+      "lines": ["DLG_HEALER_AFTER_CONFESS"],
+      "action": {
+        "id": "wash_healer_trepuh",
+        "label_key": "ACT_WASH_HEALER"
+      }
+    },
+    "healer_clean_after": {
+      "speaker_key": "CHAR_HEALER_POPUH",
+      "lines": ["DLG_HEALER_CLEAN_AFTER"]
+    },
+    "snezhinka_snowflake_stolen": {
+      "speaker_key": "CHAR_SNEZHIK",
+      "lines": ["DLG_SNEZH_STOLEN_1", "DLG_SNEZH_STOLEN_2"]
+    },
+    "snezhinka_wait_snowflake": {
+      "speaker_key": "CHAR_SNEZHIK",
+      "lines": ["DLG_SNEZH_WAIT"]
+    },
+    "snezhinka_snowflake_returned": {
+      "speaker_key": "CHAR_SNEZHIK",
+      "lines": ["DLG_SNEZH_RETURNED_1", "DLG_SNEZH_RETURNED_2"]
+    },
+    "bramble_snowflake_thief": {
+      "speaker_key": "CHAR_BRAMBLE_TREPUH",
+      "lines": ["DLG_THIEF_1", "DLG_THIEF_2"],
+      "action": {
+        "id": "reclaim_snowflake",
+        "label_key": "ACT_RECLAIM_SNOWFLAKE"
+      }
     }
   }
 }

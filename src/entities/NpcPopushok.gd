@@ -49,6 +49,8 @@ func _ready() -> void:
 
 	EventBus.popushok_puffed.connect(_on_world_puff)
 	EventBus.trepuh_washed.connect(_on_trepuh_washed)
+	EventBus.side_quest_changed.connect(_sync_quest_visual)
+	_sync_quest_visual("", 0)
 
 
 func _process(delta: float) -> void:
@@ -119,7 +121,79 @@ func interact(player: Node) -> void:
 			visual.play_action("greet", 0.85, dir_x)
 	if player != null and player.has_method("play_interaction_emote"):
 		player.play_interaction_emote("greet", 0.85, global_position)
-	EventBus.dialogue_requested.emit(dialogue_id, self)
+	var dlg_id := _resolve_dialogue_id()
+	EventBus.dialogue_requested.emit(dlg_id, self)
+
+
+func _resolve_dialogue_id() -> String:
+	if species_id == "blueberry_popuh":
+		match FluffSystem.poetry_quest_stage:
+			0:
+				return "blueberry_quest_start"
+			1:
+				return "blueberry_wait_poem"
+			2:
+				return "blueberry_check_pawprint"
+			3:
+				return "blueberry_wait_strawberry"
+			4:
+				return "blueberry_quest_complete"
+			_:
+				return "blueberry_happy_after"
+	elif species_id == "strawberry_popuh" and dialogue_id == "strawberry_greenhouse_greet":
+		match FluffSystem.poetry_quest_stage:
+			1:
+				return "strawberry_give_poem"
+			2:
+				return "strawberry_still_upset"
+			3:
+				return "strawberry_forgive_blueberry"
+			4, 5:
+				return "strawberry_happy_after"
+			_:
+				return dialogue_id
+	elif species_id == "healer_trepuh" or species_id == "healer_popuh":
+		if FluffSystem.poetry_quest_stage == 2:
+			return "healer_confront_culprit"
+		elif FluffSystem.poetry_quest_stage >= 3:
+			return "healer_clean_after" if FluffSystem.healer_washed else "healer_after_confess"
+		else:
+			return "healer_grumble_poem"
+	elif species_id == "snezhik" and FluffSystem.is_snezhinka_with_gnezdyuh():
+		match FluffSystem.snowflake_quest_stage:
+			0:
+				return "snezhinka_snowflake_stolen"
+			1:
+				return "snezhinka_wait_snowflake"
+			2:
+				return "snezhinka_snowflake_returned"
+			_:
+				return "trepuh_clean"
+	return dialogue_id
+
+
+func _sync_quest_visual(_qid: String, _st: int) -> void:
+	if visual == null:
+		return
+	if species_id == "healer_trepuh" and FluffSystem.healer_washed:
+		species_id = "healer_popuh"
+		is_washed = true
+		visual.apply_species("healer_popuh", "none")
+	elif species_id == "snezhik":
+		visual.apply_species("snezhik", "none" if FluffSystem.is_snezhinka_missing_snowflake() else "snowflake")
+
+
+func perform_action(act: String) -> void:
+	if act == "wash_healer_trepuh":
+		if not FluffSystem.healer_washed:
+			is_washed = true
+			species_id = "healer_popuh"
+			if visual != null:
+				visual.apply_species("healer_popuh", "none")
+				visual.play_action("bath", 1.0)
+				visual.trigger_puff(DataRegistry.loc("CHIRP_HEALER_HUM"))
+			AudioSystem.play_wash_splash()
+			FluffSystem.wash_healer_trepuh()
 
 
 func start_leading_to_bath() -> void:

@@ -62,6 +62,24 @@ const POPUSHOK_PORTRAIT_MAP := {
 	"marsh_keeper_greet": "marsh_popuh",
 	"marsh_trepuh_wisps": "bog_trepuh",
 	"marsh_trepuh_berry": "bog_trepuh",
+	"blueberry_quest_start": "blueberry_popuh",
+	"blueberry_wait_poem": "blueberry_popuh",
+	"blueberry_check_pawprint": "blueberry_popuh",
+	"blueberry_wait_strawberry": "blueberry_popuh",
+	"blueberry_quest_complete": "blueberry_popuh",
+	"blueberry_happy_after": "blueberry_popuh",
+	"strawberry_give_poem": "strawberry_popuh",
+	"strawberry_still_upset": "strawberry_popuh",
+	"strawberry_forgive_blueberry": "strawberry_popuh",
+	"strawberry_happy_after": "strawberry_popuh",
+	"healer_grumble_poem": "healer_trepuh",
+	"healer_confront_culprit": "healer_trepuh",
+	"healer_after_confess": "healer_trepuh",
+	"healer_clean_after": "healer_popuh",
+	"snezhinka_snowflake_stolen": "snezhik_nostar",
+	"snezhinka_wait_snowflake": "snezhik_nostar",
+	"snezhinka_snowflake_returned": "snezhik",
+	"bramble_snowflake_thief": "bramble_trepuh",
 }
 
 var _panel: PanelContainer
@@ -300,3 +318,19 @@ func _close() -> void:
 		FluffSystem.mark_arc_flag("arc3_trepuh_talked")
 	elif closing_id == "marsh_keeper_greet":
 		FluffSystem.mark_arc_flag("arc4_keeper_talked")
+	elif closing_id == "blueberry_quest_start":
+		FluffSystem.advance_poetry_quest(1)
+	elif closing_id == "strawberry_give_poem":
+		FluffSystem.advance_poetry_quest(2, "clue_poem")
+	elif closing_id == "blueberry_check_pawprint":
+		FluffSystem.advance_poetry_quest(2, "clue_pawprint")
+	elif closing_id == "healer_confront_culprit":
+		FluffSystem.advance_poetry_quest(3, "clue_confession")
+	elif closing_id == "strawberry_forgive_blueberry":
+		FluffSystem.advance_poetry_quest(4)
+	elif closing_id == "blueberry_quest_complete":
+		FluffSystem.advance_poetry_quest(5)
+	elif closing_id == "snezhinka_snowflake_stolen":
+		FluffSystem.advance_snowflake_quest(1)
+	elif closing_id == "snezhinka_snowflake_returned":
+		FluffSystem.advance_snowflake_quest(3)

@@ -2221,6 +2221,18 @@
       "x": 750,
       "y": 984,
       "dialogue": "strawberry_greenhouse_greet"
+    },
+    {
+      "id": "blueberry_popuh",
+      "x": 518,
+      "y": 696,
+      "dialogue": "blueberry_quest_start"
+    },
+    {
+      "id": "healer_trepuh",
+      "x": 1138,
+      "y": 596,
+      "dialogue": "healer_grumble_poem"
     }
   ],
   "player_spawn": {

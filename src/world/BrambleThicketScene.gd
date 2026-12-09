@@ -224,7 +224,20 @@ class BrambleTrepuh extends StaticBody2D:
 				visual.play_action("greet", 0.85, dir_x)
 		if p != null and p.has_method("play_interaction_emote"):
 			p.play_interaction_emote("greet", 0.85, global_position)
-		EventBus.dialogue_requested.emit(dialogue_id, self)
+		var dlg_id := dialogue_id
+		if name == "Trepuh_grump" and FluffSystem.snowflake_quest_stage == 1:
+			dlg_id = "bramble_snowflake_thief"
+		EventBus.dialogue_requested.emit(dlg_id, self)
+
+
+	func perform_action(act: String) -> void:
+		if act == "reclaim_snowflake":
+			FluffSystem.share_one_berry()
+			if visual != null:
+				visual.play_action("greet", 1.0)
+				visual.trigger_puff(DataRegistry.loc("CHIRP_TREPUH"))
+			AudioSystem.play_celebrate_chord()
+			FluffSystem.advance_snowflake_quest(2)
 
 	func _on_world_puff(origin: Vector2, _src_species: String) -> void:
 		if global_position.distance_to(origin) <= 96.0:

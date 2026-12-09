@@ -115,6 +115,11 @@ func _ready() -> void:
 		if visible:
 			_refresh_chapters()
 	)
+	EventBus.side_quest_changed.connect(func(_q: String, _st: int) -> void:
+		if visible:
+			_refresh_chapters()
+			_refresh_folk()
+	)
 
 
 func _build_ui() -> void:
@@ -414,6 +419,10 @@ func _refresh_folk() -> void:
 		snezhinka_desc = "Маленькая северная Снежинка, спасённая из колючек! Теперь греется в садике Гнездюха под его большим пушистым хвостом."
 	elif snezhinka_saved:
 		snezhinka_desc = "Спасённая тобой из колючек маленькая застенчивая Снежинка! Проводи её в садик Гнездюха."
+	var snezhinka_acc := "snowflake" if snezhinka_saved else "trepuh_burrs"
+	if snezhinka_saved and FluffSystem.is_snezhinka_missing_snowflake():
+		snezhinka_acc = "none"
+		snezhinka_desc = "Маленькая северная Снежинка в беде: озорные трепухи утащили её волшебную снежинку в Терновую чащу!"
 	var entries := [
 		{
 			"type": "popushok",
@@ -425,7 +434,7 @@ func _refresh_folk() -> void:
 		{
 			"type": "popushok",
 			"species": "snezhik" if snezhinka_saved else "wild_trepuh",
-			"acc": "snowflake" if snezhinka_saved else "trepuh_burrs",
+			"acc": snezhinka_acc,
 			"name": DataRegistry.loc("CHAR_SNEZHIK" if snezhinka_saved else "CHAR_WILD_TREPUH"),
 			"desc": snezhinka_desc,
 		},
@@ -446,9 +455,23 @@ func _refresh_folk() -> void:
 		{
 			"type": "popushok",
 			"species": "strawberry_popuh",
-			"acc": "none",
+			"acc": "strawberry_bow",
 			"name": DataRegistry.loc("CHAR_STRAWBERRY_POPUH"),
-			"desc": "Заботливая садовница Волшебной оранжереи на южном лугу. Выращивает лаванду и редкие ягоды.",
+			"desc": "Крошечная нежно-розовая «пушинка» (~100 г) с хохолком и алым бантиком! Модница, хозяйка пухосалона и оранжереи, обожает ягоды и очень впечатлительна от обидных стихов.",
+		},
+		{
+			"type": "popushok",
+			"species": "blueberry_popuh",
+			"acc": "none",
+			"name": DataRegistry.loc("CHAR_BLUEBERRY_POPUH"),
+			"desc": "Крупный и сильный чёрно-фиолетовый поэт-несун с большими крыльями. Робко ухаживал за Клубничной попушечкой и теперь ищет, кто подставил его дерзкими стишками.",
+		},
+		{
+			"type": "popushok",
+			"species": "healer_popuh" if FluffSystem.healer_washed else "healer_trepuh",
+			"acc": "none" if FluffSystem.healer_washed else "trepuh_burrs",
+			"name": DataRegistry.loc("CHAR_HEALER_POPUH" if FluffSystem.healer_washed else "CHAR_HEALER_TREPUH"),
+			"desc": "Белый голубоглазый альбинос (Такаши) без снежинки на лбу! Ворчун-травник из Грибной лечебной, иногда срывается в репьи и сочиняет хулиганские рифмы." if not FluffSystem.healer_washed else "Отмытый белый голубоглазый лекарь Такаши! Признался в шалости со стихами и снова варит нежно-зелёные лечебные бальзамы.",
 		},
 		{
 			"type": "popushok",
@@ -629,6 +652,107 @@ func _refresh_chapters() -> void:
 				EventBus.story_cutscene_requested.emit("magic_marshes_legend")
 			)
 			c_row.add_child(play_btn)
+
+	# Side-Quests & Clue Archive
+	var sq_hdr := PopuhovoTheme.make_label(DataRegistry.loc("JOURNAL_SIDEQUESTS_HDR"), 21, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, true)
+	_chapters_vbox.add_child(sq_hdr)
+
+	var pq := FluffSystem.poetry_quest_stage
+	var p_card := PanelContainer.new()
+	p_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	p_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(16, 12))
+	_chapters_vbox.add_child(p_card)
+
+	var pv := VBoxContainer.new()
+	pv.add_theme_constant_override("separation", 6)
+	p_card.add_child(pv)
+
+	var p_top := HBoxContainer.new()
+	p_top.add_theme_constant_override("separation", 10)
+	pv.add_child(p_top)
+	var p_ico := TextureRect.new()
+	var poem_ico_p := "res://assets/original/icons/clue_poem.png"
+	if ResourceLoader.exists(poem_ico_p):
+		p_ico.texture = load(poem_ico_p)
+	p_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	p_ico.custom_minimum_size = Vector2(28, 28)
+	p_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	p_top.add_child(p_ico)
+	p_top.add_child(PopuhovoTheme.make_label(DataRegistry.loc("QUEST_POETRY_TITLE"), 20, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true))
+	var p_sp := Control.new()
+	p_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p_top.add_child(p_sp)
+	var p_badge := "✓ Дело раскрыто" if pq >= 5 else ("★ Идёт следствие" if pq >= 1 else "○ Поговори с Черничным у Почты")
+	var p_bcol := Color(0.28, 0.56, 0.32, 1.0) if pq >= 5 else (PopuhovoTheme.GOLD_ACCENT if pq >= 1 else PopuhovoTheme.INK_MUTED)
+	p_top.add_child(PopuhovoTheme.make_label(p_badge, 16, p_bcol, HORIZONTAL_ALIGNMENT_RIGHT, false, true))
+
+	var p_checks := [
+		["Поговорить с Черничным попушочком у Почты", pq >= 1],
+		["Взять листочек с обидными стихами у Клубничной попушечки у Оранжереи", pq >= 2],
+		["Сверить колючий отпечаток лапки и прижать Лечебного трепуха у лечебной", pq >= 3],
+		["Показать признание Клубничной попушечке и обелить имя Черничного", pq >= 5],
+	]
+	for chk in p_checks:
+		var ok := bool(chk[1])
+		pv.add_child(PopuhovoTheme.make_label("   %s%s" % ["✓ " if ok else "○ ", str(chk[0])], 15, Color(0.22, 0.52, 0.28, 1.0) if ok else PopuhovoTheme.INK_DARK))
+
+	if FluffSystem.poetry_clues.has("clue_poem"):
+		var clue_box := PanelContainer.new()
+		clue_box.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(14, 10))
+		pv.add_child(clue_box)
+		var clue_lbl := PopuhovoTheme.make_label(DataRegistry.loc("CLUE_CANON_POEM"), 15, PopuhovoTheme.CREAM_LIGHT)
+		clue_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		clue_box.add_child(clue_lbl)
+
+	var clue_tags := []
+	if FluffSystem.poetry_clues.has("clue_pawprint"):
+		clue_tags.append("🐾 Колючий след в репьях (не Черничный!)")
+	if FluffSystem.poetry_clues.has("clue_confession"):
+		clue_tags.append("🌿 Признание Лечебного трепуха (Такаши)")
+	if FluffSystem.healer_washed:
+		clue_tags.append("🫧 Такаши отмылся")
+	if not clue_tags.is_empty():
+		pv.add_child(PopuhovoTheme.make_label("Улики: " + "  •  ".join(clue_tags), 14, PopuhovoTheme.INK_MUTED))
+
+	# Side-Quest 2: Stolen Snowflake
+	var sq := FluffSystem.snowflake_quest_stage
+	var s_card := PanelContainer.new()
+	s_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	s_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(16, 12))
+	_chapters_vbox.add_child(s_card)
+
+	var sv := VBoxContainer.new()
+	sv.add_theme_constant_override("separation", 6)
+	s_card.add_child(sv)
+
+	var s_top := HBoxContainer.new()
+	s_top.add_theme_constant_override("separation", 10)
+	sv.add_child(s_top)
+	var s_ico := TextureRect.new()
+	var sf_ico_p := "res://assets/original/icons/clue_snowflake.png"
+	if ResourceLoader.exists(sf_ico_p):
+		s_ico.texture = load(sf_ico_p)
+	s_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	s_ico.custom_minimum_size = Vector2(28, 28)
+	s_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	s_top.add_child(s_ico)
+	s_top.add_child(PopuhovoTheme.make_label(DataRegistry.loc("QUEST_SNOWFLAKE_TITLE"), 20, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true))
+	var s_sp := Control.new()
+	s_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s_top.add_child(s_sp)
+	var s_badge := "✓ Снежинка вернулась!" if sq >= 3 else ("★ Поиски в чаще" if sq >= 1 else ("○ Поговори со Снежинкой в садике" if FluffSystem.is_snezhinka_with_gnezdyuh() else "🔒 Сначала спаси Снежинку"))
+	var s_bcol := Color(0.28, 0.56, 0.32, 1.0) if sq >= 3 else (PopuhovoTheme.GOLD_ACCENT if sq >= 1 else PopuhovoTheme.INK_MUTED)
+	s_top.add_child(PopuhovoTheme.make_label(s_badge, 16, s_bcol, HORIZONTAL_ALIGNMENT_RIGHT, false, true))
+
+	for chk in [
+		["Навестить спасённую Снежинку в садике Гнездюха и узнать о пропаже", sq >= 1],
+		["Найти тернового трепуха-воришку в Терновой чаще и забрать снежинку", sq >= 2],
+		["Вернуть ажурную снежинку обратно на ушки Снежинки", sq >= 3],
+	]:
+		var ok := bool(chk[1])
+		sv.add_child(PopuhovoTheme.make_label("   %s%s" % ["✓ " if ok else "○ ", str(chk[0])], 15, Color(0.22, 0.52, 0.28, 1.0) if ok else PopuhovoTheme.INK_DARK))
 
 
 func _process(delta: float) -> void:

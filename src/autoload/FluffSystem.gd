@@ -28,6 +28,10 @@ var story_arc: int = 1  # 1=tutorial, 2=crystal_shore, 3=bramble_thicket, 4=magi
 var completed_arcs: Array[int] = []
 var arc_flags: Dictionary = {}
 var seen_cutscenes: Array[String] = []
+var poetry_quest_stage: int = 0  # 0=none, 1=asked_by_blueberry, 2=got_poem_from_strawberry, 3=healer_confessed, 4=strawberry_forgave, 5=complete
+var poetry_clues: Array[String] = []
+var healer_washed: bool = false
+var snowflake_quest_stage: int = 0  # 0=none, 1=stolen_seek_bramble, 2=recovered_return_to_snezhinka, 3=complete
 var story_berries_gathered: int = 0
 var trepuh_leading_to_bath: bool = false
 
@@ -395,6 +399,46 @@ func mark_cutscene_seen(cutscene_id: String) -> void:
 		seen_cutscenes.append(cutscene_id)
 
 
+func is_snezhinka_missing_snowflake() -> bool:
+	return snowflake_quest_stage == 1 or snowflake_quest_stage == 2
+
+
+func advance_poetry_quest(new_stage: int, clue_id: String = "") -> void:
+	var changed := false
+	if not clue_id.is_empty() and not poetry_clues.has(clue_id):
+		poetry_clues.append(clue_id)
+		changed = true
+	if new_stage > poetry_quest_stage:
+		poetry_quest_stage = new_stage
+		changed = true
+		if poetry_quest_stage == 5:
+			award_crown_milestone("quest_poetry_solved", 6)
+			EventBus.toast_message.emit(DataRegistry.loc("TOAST_POETRY_SOLVED"))
+	if changed:
+		EventBus.side_quest_changed.emit("poetry", poetry_quest_stage)
+
+
+func wash_healer_trepuh() -> void:
+	if healer_washed:
+		return
+	healer_washed = true
+	award_crown_milestone("wash_healer_takashi", 4)
+	EventBus.side_quest_changed.emit("healer", 1)
+	EventBus.toast_message.emit(DataRegistry.loc("TOAST_HEALER_WASHED"))
+
+
+func advance_snowflake_quest(new_stage: int) -> void:
+	if new_stage <= snowflake_quest_stage:
+		return
+	snowflake_quest_stage = new_stage
+	if snowflake_quest_stage == 2:
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_SNOWFLAKE_FOUND"))
+	elif snowflake_quest_stage == 3:
+		award_crown_milestone("quest_snowflake_returned", 6)
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_SNOWFLAKE_RETURNED"))
+	EventBus.side_quest_changed.emit("snowflake", snowflake_quest_stage)
+
+
 func share_one_berry() -> String:
 	var ordered := ["strawberry", "cloudberry", "blueberry", "raspberry", "cranberry", "currant", "lingonberry", "gooseberry", "pea"]
 	for item_id in ordered:
@@ -527,6 +571,10 @@ func reset_for_new_game() -> void:
 	completed_arcs.clear()
 	arc_flags.clear()
 	seen_cutscenes.clear()
+	poetry_quest_stage = 0
+	poetry_clues.clear()
+	healer_washed = false
+	snowflake_quest_stage = 0
 	story_berries_gathered = 0
 	trepuh_leading_to_bath = false
 	_was_trepuh = false
@@ -555,6 +603,8 @@ func _broadcast() -> void:
 	EventBus.well_rested_changed.emit(is_well_rested(), well_rested_timer)
 	EventBus.story_stage_changed.emit(story_stage, story_berries_gathered)
 	EventBus.story_arc_changed.emit(story_arc, 0)
+	EventBus.side_quest_changed.emit("poetry", poetry_quest_stage)
+	EventBus.side_quest_changed.emit("snowflake", snowflake_quest_stage)
 	_emit_needs()
 
 
@@ -578,6 +628,10 @@ func export_state() -> Dictionary:
 		"completed_arcs": completed_arcs.duplicate(),
 		"arc_flags": arc_flags.duplicate(),
 		"seen_cutscenes": seen_cutscenes.duplicate(),
+		"poetry_quest_stage": poetry_quest_stage,
+		"poetry_clues": poetry_clues.duplicate(),
+		"healer_washed": healer_washed,
+		"snowflake_quest_stage": snowflake_quest_stage,
 		"story_berries_gathered": story_berries_gathered,
 		"trepuh_leading_to_bath": trepuh_leading_to_bath,
 	}
@@ -610,6 +664,12 @@ func import_state(data: Dictionary) -> void:
 	seen_cutscenes.clear()
 	for c_val in data.get("seen_cutscenes", []):
 		seen_cutscenes.append(str(c_val))
+	poetry_quest_stage = int(data.get("poetry_quest_stage", 0))
+	poetry_clues.clear()
+	for p_val in data.get("poetry_clues", []):
+		poetry_clues.append(str(p_val))
+	healer_washed = bool(data.get("healer_washed", false))
+	snowflake_quest_stage = int(data.get("snowflake_quest_stage", 0))
 	if data.has("story_arc"):
 		story_arc = int(data.get("story_arc", 1))
 	else:

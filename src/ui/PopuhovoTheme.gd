@@ -33,6 +33,10 @@ const PORTRAIT_MAP := {
 	"gnezdyuh": "portrait_gnezdyuh.png",
 	"solar_popuh": "portrait_solar_popuh.png",
 	"strawberry_popuh": "portrait_strawberry_popuh.png",
+	"blueberry_popuh": "portrait_blueberry_popuh.png",
+	"healer_trepuh": "portrait_healer_trepuh.png",
+	"healer_popuh": "portrait_healer_popuh.png",
+	"snezhik_nostar": "portrait_snezhik_nostar.png",
 	"bramble_trepuh": "portrait_trepuh.png",
 	"plum_trepuh": "portrait_wild_trepuh.png",
 }
@@ -79,6 +83,8 @@ static func get_portrait_path(species_id: String, override_acc: String = "") -> 
 	var key := species_id
 	if species_id == "player_baby" and override_acc == "crown_gold":
 		key = "player_gold"
+	elif species_id == "snezhik" and override_acc == "none":
+		key = "snezhik_nostar"
 	var fname := str(PORTRAIT_MAP.get(key, "portrait_player_baby.png"))
 	return "%s%s" % [UI_DIR, fname]
 
