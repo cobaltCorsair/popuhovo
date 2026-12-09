@@ -1080,7 +1080,7 @@ func _spawn_village_props(map_data: Dictionary) -> void:
 		_add_static_light(tub.position + Vector2(0.0, -14.0), 38.0, 0.66, Vector4(0.60, 0.92, 1.0, 1.0))
 
 	# Plaza campfire with kettle & rising warm embers
-	for mpos: Vector2 in [Vector2(734.0, 578.0), Vector2(694.0, 224.0), Vector2(1298.0, 266.0)]:
+	for mpos: Vector2 in [Vector2(700.0, 636.0), Vector2(694.0, 224.0), Vector2(1298.0, 266.0)]:
 		var moss := SoftMossBed.new()
 		moss.position = mpos
 		_ysort.add_child(moss)

@@ -371,7 +371,7 @@ func _spawn_shore_entities() -> void:
 	_spawn_static_prop(VILLAGE_DIR + "barter_stump_pie.png", Vector2(282.0, 308.0), 10.0, 14.0, 0.86)
 	_spawn_static_prop(VILLAGE_DIR + "street_signpost.png", Vector2(110.0, 260.0), 6.0, 8.0, 0.88)
 
-	for mpos: Vector2 in [Vector2(256.0, 304.0), Vector2(168.0, 128.0)]:
+	for mpos: Vector2 in [Vector2(226.0, 294.0), Vector2(138.0, 170.0)]:
 		var moss := SoftMossBed.new()
 		moss.position = mpos
 		_ysort.add_child(moss)

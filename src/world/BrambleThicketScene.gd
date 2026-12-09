@@ -495,7 +495,7 @@ func _spawn_thicket_entities() -> void:
 	_spawn_static_prop(VILLAGE_DIR + "barter_stump_pie.png", Vector2(214.0, 330.0), 10.0, 14.0, 0.86)
 	_spawn_static_prop(VILLAGE_DIR + "street_signpost.png", Vector2(110.0, 260.0), 6.0, 8.0, 0.88)
 
-	for mpos: Vector2 in [Vector2(216.0, 294.0), Vector2(508.0, 272.0)]:
+	for mpos: Vector2 in [Vector2(206.0, 282.0), Vector2(528.0, 272.0)]:
 		var moss := SoftMossBed.new()
 		moss.position = mpos
 		_ysort.add_child(moss)
