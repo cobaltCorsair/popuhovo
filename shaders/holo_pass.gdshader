@@ -87,9 +87,9 @@ void fragment() {
 		vec2 sample_uv = clamp(cuv, vec2(0.002), vec2(0.998));
 
 		// Lenticular vertical stripe flip (steep left tilt OR Night toggle)
-		float tilt_flip = smoothstep(-0.12, -0.58, u_tilt.x);
+		float tilt_flip = smoothstep(-0.08, -0.52, u_tilt.x);
 		float flip_prog = clamp(max(tilt_flip, u_force_night), 0.0, 1.0);
-		float stripe = fract(sample_uv.x * 76.0);
+		float stripe = fract(sample_uv.x * 58.0);
 		float saw = abs(stripe - 0.5) * 2.0;
 		float night_mix = smoothstep(saw * 0.72 - 0.08, saw * 0.72 + 0.08, flip_prog * 0.92);
 		if (flip_prog <= 0.005) night_mix = 0.0;

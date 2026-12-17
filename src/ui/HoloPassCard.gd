@@ -319,8 +319,8 @@ func _build_viewports() -> void:
 	_night_seal.is_night = true
 	n_root.add_child(_night_seal)
 
-	var n_hdr := PopuhovoTheme.make_label("НОЧНОЙ ДОЗОР · БОЛОТА", 11, Color("86b8c4"))
-	n_hdr.position = Vector2(18, 12)
+	var n_hdr := PopuhovoTheme.make_label("НОЧНОЙ · БОЛОТА", 10, Color("86b8c4"))
+	n_hdr.position = Vector2(18, 13)
 	n_root.add_child(n_hdr)
 
 	var n_no := PopuhovoTheme.make_label("★ 001", 11, Color("86b8c4"), HORIZONTAL_ALIGNMENT_RIGHT)
