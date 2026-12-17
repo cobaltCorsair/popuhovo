@@ -240,6 +240,7 @@ var is_flying: bool = false
 var _body: Sprite2D
 var _acc: Sprite2D
 var _particles: CPUParticles2D
+var _ambient_fx: CPUParticles2D
 var _fly_sparkles: CPUParticles2D
 var _fly_shadow: FlyGroundShadow
 var _action_fx: ActionFxOverlay
@@ -248,6 +249,9 @@ var _zzz: SleepZzzOverlay
 var _base_tex: Texture2D
 var _sleep_tex: Texture2D
 var _fly_tex: Texture2D
+var _custom_body_tex: Texture2D
+var _palette_mat: ShaderMaterial
+var _body_y_off: float = -11.0
 
 var _puff_timer: float = 0.0
 var _blink_clock: float = 0.0
@@ -280,16 +284,30 @@ func _build_nodes() -> void:
 	_body = Sprite2D.new()
 	_body.texture = _base_tex
 	_body.hframes = 4
-	_body.position = Vector2(0, -11)
-	var mat := ShaderMaterial.new()
-	mat.shader = load(SHADER_PATH)
-	_body.material = mat
+	_body.position = Vector2(0, _body_y_off)
+	_palette_mat = ShaderMaterial.new()
+	_palette_mat.shader = load(SHADER_PATH)
+	_body.material = _palette_mat
 	add_child(_body)
 
 	_acc = Sprite2D.new()
 	_acc.hframes = 4
 	_acc.position = _body.position
 	add_child(_acc)
+
+	_ambient_fx = CPUParticles2D.new()
+	_ambient_fx.emitting = false
+	_ambient_fx.amount = 4
+	_ambient_fx.lifetime = 1.65
+	_ambient_fx.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	_ambient_fx.emission_rect_extents = Vector2(11.0, 6.0)
+	_ambient_fx.gravity = Vector2(0.0, -7.0)
+	_ambient_fx.initial_velocity_min = 1.5
+	_ambient_fx.initial_velocity_max = 4.5
+	_ambient_fx.scale_amount_min = 1.0
+	_ambient_fx.scale_amount_max = 1.6
+	_ambient_fx.position = Vector2(0.0, -14.0)
+	add_child(_ambient_fx)
 
 	_particles = CPUParticles2D.new()
 	_particles.emitting = false
@@ -337,6 +355,54 @@ func _build_nodes() -> void:
 	add_child(_action_fx)
 
 
+func _configure_ambient_fx(fx_kind: String) -> void:
+	if _ambient_fx == null:
+		return
+	match fx_kind:
+		"petals":
+			_ambient_fx.color = Color(1.0, 0.72, 0.84, 0.82)
+			_ambient_fx.gravity = Vector2(3.0, 8.0)
+			_ambient_fx.amount = 4
+			_ambient_fx.emitting = true
+		"violet_motes":
+			_ambient_fx.color = Color(0.76, 0.62, 1.0, 0.82)
+			_ambient_fx.gravity = Vector2(0.0, -8.0)
+			_ambient_fx.amount = 4
+			_ambient_fx.emitting = true
+		"herbal_motes":
+			_ambient_fx.color = Color(0.56, 0.94, 0.68, 0.80)
+			_ambient_fx.gravity = Vector2(0.0, -7.0)
+			_ambient_fx.amount = 4
+			_ambient_fx.emitting = true
+		"mint_notes":
+			_ambient_fx.color = Color(0.68, 0.98, 0.82, 0.82)
+			_ambient_fx.gravity = Vector2(1.5, -8.0)
+			_ambient_fx.amount = 4
+			_ambient_fx.emitting = true
+		"sun_motes":
+			_ambient_fx.color = Color(1.0, 0.88, 0.42, 0.88)
+			_ambient_fx.gravity = Vector2(0.0, -9.0)
+			_ambient_fx.amount = 5
+			_ambient_fx.emitting = true
+		"marsh_wisps":
+			_ambient_fx.color = Color(0.46, 1.0, 0.80, 0.88)
+			_ambient_fx.gravity = Vector2(-1.5, -8.0)
+			_ambient_fx.amount = 5
+			_ambient_fx.emitting = true
+		"bog_spores":
+			_ambient_fx.color = Color(0.62, 0.96, 0.78, 0.78)
+			_ambient_fx.gravity = Vector2(0.0, -6.0)
+			_ambient_fx.amount = 4
+			_ambient_fx.emitting = true
+		"bramble_leaves":
+			_ambient_fx.color = Color(0.66, 0.56, 0.42, 0.74)
+			_ambient_fx.gravity = Vector2(2.0, 10.0)
+			_ambient_fx.amount = 3
+			_ambient_fx.emitting = true
+		_:
+			_ambient_fx.emitting = false
+
+
 func apply_species(new_species_id: String, override_accessory: String = "") -> void:
 	species_id = new_species_id
 	if _body == null:
@@ -350,25 +416,43 @@ func apply_species(new_species_id: String, override_accessory: String = "") -> v
 	scale = Vector2(_base_scale, _base_scale)
 
 	var pal: Dictionary = cfg.get("palette", {})
-	var mat := _body.material as ShaderMaterial
-	if mat != null:
-		for key in [
-			"outline", "fur_hi", "fur_mid", "fur_sh",
-			"ear_in", "blush", "eye_dk", "eye_mid", "eye_lt",
-			"nose", "mouth", "wing_lt", "wing_md", "wing_ol",
-			"sparkle_1", "sparkle_2"
-		]:
-			if pal.has(key):
-				mat.set_shader_parameter("u_" + key, Color(str(pal[key])))
+	var body_path := str(cfg.get("body_sprite", ""))
+	if not body_path.is_empty() and ResourceLoader.exists(body_path):
+		_custom_body_tex = load(body_path)
+		_body_y_off = float(cfg.get("body_offset_y", -15.0))
+		_body.material = null
+		if not is_sleeping and not is_flying:
+			_body.texture = _custom_body_tex
+			_body.hframes = 4
+	else:
+		_custom_body_tex = null
+		_body_y_off = -11.0
+		_body.material = _palette_mat
+		if not is_sleeping and not is_flying:
+			_body.texture = _base_tex
+			_body.hframes = 4
+		if _palette_mat != null:
+			for key in [
+				"outline", "fur_hi", "fur_mid", "fur_sh",
+				"ear_in", "blush", "eye_dk", "eye_mid", "eye_lt",
+				"nose", "mouth", "wing_lt", "wing_md", "wing_ol",
+				"sparkle_1", "sparkle_2"
+			]:
+				if pal.has(key):
+					_palette_mat.set_shader_parameter("u_" + key, Color(str(pal[key])))
+
+	_body.position = Vector2(0.0, _body_y_off)
 
 	var acc_name := override_accessory if not override_accessory.is_empty() else str(cfg.get("accessory", "none"))
 	var acc_path := "res://assets/original/sprites/accessories/%s_32x32.png" % acc_name
-	if ResourceLoader.exists(acc_path):
+	if ResourceLoader.exists(acc_path) and acc_name != "none":
 		_acc.texture = load(acc_path)
-		_acc.visible = acc_name != "none"
+		_acc.visible = true
 	else:
 		_acc.visible = false
+	_acc.position = _body.position
 
+	_configure_ambient_fx(str(cfg.get("ambient_fx", "none")))
 	_particles.color = Color(str(pal.get("sparkle_2", "#ffffff")))
 
 
@@ -436,7 +520,7 @@ func show_speech(text: String, duration: float = 1.8) -> void:
 	if _speech_bubble == null:
 		return
 	_speech_bubble.show_bubble(text, duration, _get_speech_theme_kind())
-	_update_speech_bubble(0.0, -19.0 if is_flying else -11.0, scale)
+	_update_speech_bubble(0.0, -19.0 if is_flying else _body_y_off, scale)
 
 
 func set_sleeping(sleeping: bool) -> void:
@@ -446,13 +530,14 @@ func set_sleeping(sleeping: bool) -> void:
 		clear_action()
 		if is_flying:
 			is_flying = false
+	var rest_tex := _custom_body_tex if _custom_body_tex != null else _base_tex
 	if _body != null:
 		_body.frame = 0
 		if sleeping and _sleep_tex != null:
 			_body.texture = _sleep_tex
 			_body.hframes = 2
 		else:
-			_body.texture = _fly_tex if is_flying else _base_tex
+			_body.texture = _fly_tex if is_flying else rest_tex
 			_body.hframes = 4
 	if _fly_shadow != null:
 		_fly_shadow.visible = is_flying and not sleeping
@@ -461,7 +546,7 @@ func set_sleeping(sleeping: bool) -> void:
 	if _acc != null:
 		_acc.frame = 0
 		if not sleeping:
-			_acc.position = Vector2(0.0, -11.0)
+			_acc.position = Vector2(0.0, _body_y_off)
 	if _zzz != null:
 		_zzz.active = sleeping
 		_zzz.visible = sleeping
@@ -473,8 +558,9 @@ func set_flying(flying: bool) -> void:
 	_fly_clock = 0.0
 	if is_sleeping:
 		return
+	var rest_tex := _custom_body_tex if _custom_body_tex != null else _base_tex
 	if _body != null:
-		_body.texture = _fly_tex if (flying and _fly_tex != null) else _base_tex
+		_body.texture = _fly_tex if (flying and _fly_tex != null) else rest_tex
 		_body.hframes = 4
 		_body.frame = 0
 	if _fly_shadow != null:
@@ -497,7 +583,7 @@ func _process(delta: float) -> void:
 	var frame_idx := 0
 	var sx := _base_scale
 	var sy := _base_scale
-	var y_off := -11.0
+	var y_off := _body_y_off
 
 	if is_sleeping:
 		_sleep_clock += delta * 2.1
@@ -685,7 +771,7 @@ func _process(delta: float) -> void:
 		if _action_fx != null:
 			_action_fx.visible = true
 			_action_fx.action_name = _action_name
-			_action_fx.base_y = (-19.0 if is_flying else -11.0) + dy_off
+			_action_fx.base_y = (-19.0 if is_flying else _body_y_off) + dy_off
 			_action_fx.progress = p
 			_action_fx.elapsed = t
 			_action_fx.facing_dir = -1.0 if _body.flip_h else 1.0
@@ -729,7 +815,7 @@ func _process(delta: float) -> void:
 
 	if action_active and override_frame >= 0:
 		frame_idx = override_frame
-		y_off = -11.0 + dy_off
+		y_off = _body_y_off + dy_off
 		sx = _base_scale * sx_mul
 		sy = _base_scale * sy_mul
 	elif _puff_timer > 0.0:
@@ -739,12 +825,12 @@ func _process(delta: float) -> void:
 		var bounce := sin(p * PI * 3.0) * p * 0.14
 		sx = _base_scale * (1.0 + bounce) * sx_mul
 		sy = _base_scale * (1.0 - bounce * 0.8) * sy_mul
-		y_off = -11.0 + dy_off
+		y_off = _body_y_off + dy_off
 	elif is_moving:
 		_hop_clock += delta * 10.0
 		var s := absf(sin(_hop_clock))
 		frame_idx = 2 if s > 0.45 else 0
-		y_off = -11.0 - roundf(s * 3.0) + dy_off
+		y_off = _body_y_off - roundf(s * 3.0) + dy_off
 		sx = _base_scale * (1.0 - s * 0.05) * sx_mul
 		sy = _base_scale * (1.0 + s * 0.06) * sy_mul
 	else:
@@ -752,7 +838,7 @@ func _process(delta: float) -> void:
 		var c := fmod(_blink_clock, 3.8)
 		if c > 3.15 and c < 3.45:
 			frame_idx = 1
-		y_off = -11.0 + dy_off
+		y_off = _body_y_off + dy_off
 		sx = _base_scale * sx_mul
 		sy = _base_scale * sy_mul
 

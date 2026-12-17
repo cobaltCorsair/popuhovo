@@ -37,9 +37,11 @@ const PORTRAIT_MAP := {
 	"blueberry_popuh": "portrait_blueberry_popuh.png",
 	"healer_trepuh": "portrait_healer_trepuh.png",
 	"healer_popuh": "portrait_healer_popuh.png",
+	"marsh_popuh": "portrait_marsh_popuh.png",
 	"snezhik_nostar": "portrait_snezhik_nostar.png",
-	"bramble_trepuh": "portrait_trepuh.png",
-	"plum_trepuh": "portrait_wild_trepuh.png",
+	"bramble_trepuh": "portrait_bramble_trepuh.png",
+	"plum_trepuh": "portrait_plum_trepuh.png",
+	"bog_trepuh": "portrait_bog_trepuh.png",
 }
 
 

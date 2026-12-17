@@ -128,6 +128,9 @@
       "name_key": "CHAR_MINT_POPUH",
       "scale": 0.96,
       "accessory": "none",
+      "body_sprite": "res://assets/original/sprites/species/mint_popuh_40x40.png",
+      "body_offset_y": -15.0,
+      "ambient_fx": "mint_notes",
       "palette": {
         "outline": "#4b6b62",
         "fur_hi": "#effcf4",
@@ -174,8 +177,11 @@
     },
     "solar_popuh": {
       "name_key": "CHAR_SOLAR_POPUH",
-      "scale": 0.98,
+      "scale": 1.08,
       "accessory": "none",
+      "body_sprite": "res://assets/original/sprites/species/solar_popuh_40x40.png",
+      "body_offset_y": -15.0,
+      "ambient_fx": "sun_motes",
       "palette": {
         "outline": "#664e36",
         "fur_hi": "#fff6ce",
@@ -199,7 +205,10 @@
     "strawberry_popuh": {
       "name_key": "CHAR_STRAWBERRY_POPUH",
       "scale": 0.84,
-      "accessory": "strawberry_bow",
+      "accessory": "none",
+      "body_sprite": "res://assets/original/sprites/species/strawberry_popuh_40x40.png",
+      "body_offset_y": -15.0,
+      "ambient_fx": "petals",
       "palette": {
         "outline": "#664c5a",
         "fur_hi": "#fff2f6",
@@ -223,7 +232,10 @@
     "bramble_trepuh": {
       "name_key": "CHAR_BRAMBLE_TREPUH",
       "scale": 0.90,
-      "accessory": "trepuh_burrs",
+      "accessory": "none",
+      "body_sprite": "res://assets/original/sprites/species/bramble_trepuh_40x40.png",
+      "body_offset_y": -15.0,
+      "ambient_fx": "bramble_leaves",
       "palette": {
         "outline": "#322b26",
         "fur_hi": "#6b6254",
@@ -247,7 +259,10 @@
     "plum_trepuh": {
       "name_key": "CHAR_PLUM_TREPUH",
       "scale": 0.86,
-      "accessory": "trepuh_burrs",
+      "accessory": "none",
+      "body_sprite": "res://assets/original/sprites/species/plum_trepuh_40x40.png",
+      "body_offset_y": -15.0,
+      "ambient_fx": "bramble_leaves",
       "palette": {
         "outline": "#322938",
         "fur_hi": "#76667c",
@@ -272,6 +287,9 @@
       "name_key": "CHAR_MARSH_POPUH",
       "scale": 0.96,
       "accessory": "none",
+      "body_sprite": "res://assets/original/sprites/species/marsh_popuh_40x40.png",
+      "body_offset_y": -15.0,
+      "ambient_fx": "marsh_wisps",
       "palette": {
         "outline": "#1e3a38",
         "fur_hi": "#d4f7ea",
@@ -295,7 +313,10 @@
     "bog_trepuh": {
       "name_key": "CHAR_BOG_TREPUH",
       "scale": 0.88,
-      "accessory": "trepuh_burrs",
+      "accessory": "none",
+      "body_sprite": "res://assets/original/sprites/species/bog_trepuh_40x40.png",
+      "body_offset_y": -15.0,
+      "ambient_fx": "bog_spores",
       "palette": {
         "outline": "#23322a",
         "fur_hi": "#68826e",
@@ -320,6 +341,9 @@
       "name_key": "CHAR_BLUEBERRY_POPUH",
       "scale": 1.08,
       "accessory": "none",
+      "body_sprite": "res://assets/original/sprites/species/blueberry_popuh_40x40.png",
+      "body_offset_y": -15.0,
+      "ambient_fx": "violet_motes",
       "palette": {
         "outline": "#1b1430",
         "fur_hi": "#786ec8",
@@ -343,7 +367,10 @@
     "healer_trepuh": {
       "name_key": "CHAR_HEALER_TREPUH",
       "scale": 1.04,
-      "accessory": "trepuh_burrs",
+      "accessory": "none",
+      "body_sprite": "res://assets/original/sprites/species/healer_trepuh_40x40.png",
+      "body_offset_y": -15.0,
+      "ambient_fx": "none",
       "palette": {
         "outline": "#42424a",
         "fur_hi": "#dcdad8",
@@ -368,6 +395,9 @@
       "name_key": "CHAR_HEALER_POPUH",
       "scale": 1.04,
       "accessory": "none",
+      "body_sprite": "res://assets/original/sprites/species/healer_popuh_40x40.png",
+      "body_offset_y": -15.0,
+      "ambient_fx": "herbal_motes",
       "palette": {
         "outline": "#4c5c78",
         "fur_hi": "#ffffff",
@@ -392,6 +422,9 @@
       "name_key": "CHAR_LINGON_POPUH",
       "scale": 0.92,
       "accessory": "none",
+      "body_sprite": "res://assets/original/sprites/species/lingon_popuh_40x40.png",
+      "body_offset_y": -15.0,
+      "ambient_fx": "none",
       "palette": {
         "outline": "#4a1c28",
         "fur_hi": "#ffd2cc",
