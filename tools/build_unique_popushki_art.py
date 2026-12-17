@@ -33,6 +33,11 @@ PORTRAIT_SOURCES: dict[str, str] = {
     "bramble_trepuh": "bramble_trepuh_sprite_1797533897950.jpg",
     "plum_trepuh": "plum_trepuh_sprite_1797533899833.jpg",
     "bog_trepuh": "bog_trepuh_sprite_1797533906611.jpg",
+    "fire_popuh": "fire_popushok_ogonyochek_1797535127921.jpg",
+    "pine_trepuh": "pinecone_trepuh_sprite_1797535125331.jpg",
+    "sleepy_trepuh": "sleepy_autumn_trepuh_sprite_1797535126732.jpg",
+    "grove_trepuh": "berry_grove_trepuh_v2_1797535144620.jpg",
+    "bog_berry_trepuh": "cloudberry_swamp_trepuh_v2_1797535170571.jpg",
 }
 
 
@@ -986,12 +991,194 @@ def _draw_species_frame(sp: str, frame: int) -> Image.Image:
         if frame == 3:
             _draw_sparkle_4(p, _hex("#98e8c0"), _hex("#5ee2a8"))
 
+    elif sp == "fire_popuh":
+        # Bright grapefruit orange-red body, DARK charcoal ears & DARK tail tip, ruby eyes, LIVING flickering flame!
+        ol = _hex("#4a1c18")
+        hi, mid, sh = _hex("#ffb874"), _hex("#ff6c3e"), _hex("#cc3824")
+        dark_e = _hex("#3a2224")
+        cy = 26 + y_bob
+        p.put_body_ellipse(cx, cy, 7.6, 7.2, hi, mid, sh)
+        p.add_tri_ear(cx - 5, cy - 6, 4, 1, 0, dark_e, dark_e, _hex("#5c3436"))
+        p.add_tri_ear(cx + 5, cy - 6, 4, 1, 0, dark_e, dark_e, _hex("#5c3436"))
+        p.add_tail(cx + 7, cy + 4, 1, 6, mid, hi, sh, dark_e)
+        p.add_paws(cx, cy + 7, 3, mid, sh)
+        wing_lift = 4 if hop else 1
+        p.add_wing(cx - 8, cy, -1, 5, 5, wing_lift, _hex("#ff9a52"), _hex("#e0482c"), ol)
+        p.add_wing(cx + 8, cy, 1, 5, 5, wing_lift, _hex("#ff9a52"), _hex("#e0482c"), ol)
+        p.paint_eyes_and_face(cx, cy - 3, 3, 2, 3, _hex("#52101c"), _hex("#dc2640"), _hex("#ff9aa4"), _hex("#a22c2c"), ol, _hex("#ff9e82"), frame, mood="curious")
+        # Animated living flame between dark ears
+        f_tip = -1 if frame % 2 == 0 else 1
+        fl_w, fl_y, fl_o, fl_r = _hex("#fff8c0"), _hex("#ffe048"), _hex("#ff7a1c"), _hex("#e03418")
+        for dx, dy, c in [
+            (-1, -7, fl_o), (0, -7, fl_w), (1, -7, fl_o),
+            (-1, -8, fl_y), (0, -8, fl_w), (1, -8, fl_y),
+            (-1, -9, fl_r), (0, -9, fl_y), (1, -9, fl_o),
+            (0, -10, fl_o), (f_tip, -11, fl_r),
+        ]:
+            p.details[(cx + dx, cy + dy)] = c
+        if frame in (2, 3):
+            p.glow[(cx - 2, cy - 12)] = fl_y
+            p.glow[(cx + 2, cy - 11)] = fl_o
+        if frame == 3:
+            _draw_sparkle_4(p, _hex("#fff492"), _hex("#ff6e24"))
+
+    elif sp == "trepuh_state":
+        # Matted grey-brown player: jagged fur, crooked dull-silver crown, twigs/burrs, mud smudges, amber eyes!
+        ol = _hex("#423c38")
+        hi, mid, sh = _hex("#9c9488"), _hex("#7e766b"), _hex("#5c554c")
+        cy = 26 + y_bob
+        p.put_body_ellipse(cx, cy, 7.8, 7.2, hi, mid, sh, jagged=True, seed=5)
+        p.add_tri_ear(cx - 5, cy - 6, 4, 1, 0, mid, hi, _hex("#a2827c"))
+        p.add_tri_ear(cx + 5, cy - 6, 4, 1, 0, mid, hi, _hex("#a2827c"))
+        p.add_tail(cx + 7, cy + 4, 1, 5, mid, hi, sh)
+        p.add_paws(cx, cy + 7, 3, mid, sh)
+        wing_lift = 2 if hop else 0
+        p.add_wing(cx - 8, cy, -1, 4, 4, wing_lift, _hex("#8c8478"), _hex("#6b645a"), ol, "ragged")
+        p.add_wing(cx + 8, cy, 1, 4, 4, wing_lift, _hex("#8c8478"), _hex("#6b645a"), ol, "ragged")
+        p.paint_eyes_and_face(cx, cy - 3, 3, 2, 3, _hex("#221812"), _hex("#e8a226"), _hex("#ffe472"), _hex("#4c403c"), _hex("#463a36"), _hex("#96746e"), frame, mood="curious")
+        # Crooked tarnished crown + dry twig + burdock burr + mud smudge
+        cr_lt, cr_md, cr_dk = _hex("#c8ced6"), _hex("#8e96a2"), _hex("#545b66")
+        twig, burr, mud = _hex("#6e4c34"), _hex("#889852"), _hex("#4a403a")
+        for dx, dy, c in [
+            (-3, -7, cr_dk), (-2, -7, cr_md), (-1, -7, cr_md), (0, -7, cr_lt), (1, -7, cr_md), (2, -7, cr_dk),
+            (-3, -8, cr_lt), (-1, -8, cr_lt), (1, -8, cr_md), (-3, -9, cr_dk), (-1, -9, cr_lt),
+            (3, -8, twig), (4, -9, twig), (-5, 0, burr), (-6, 0, mud), (5, 3, mud), (4, 3, burr),
+        ]:
+            p.details[(cx + dx, cy + dy)] = c
+        if frame == 3:
+            _draw_sparkle_4(p, _hex("#c4b898"), _hex("#928872"))
+
+    elif sp == "wild_trepuh":
+        # Petite wild grey-taupe Snezhinka in brambles: bright icy sky-blue eyes peeking out from twigs & burrs!
+        ol = _hex("#423c38")
+        hi, mid, sh = _hex("#9c9488"), _hex("#7e766b"), _hex("#5c554c")
+        cy = 27 + y_bob
+        p.put_body_ellipse(cx, cy, 7.0, 6.6, hi, mid, sh, jagged=True, seed=13)
+        p.add_tri_ear(cx - 4, cy - 5, 4, 1, 0, mid, hi, _hex("#a2827c"))
+        p.add_tri_ear(cx + 4, cy - 5, 4, 1, 0, mid, hi, _hex("#a2827c"))
+        p.add_tail(cx + 6, cy + 4, 1, 5, mid, hi, sh)
+        p.add_paws(cx, cy + 6, 3, mid, sh)
+        wing_lift = 2 if hop else 0
+        p.add_wing(cx - 7, cy, -1, 4, 4, wing_lift, _hex("#8c8478"), _hex("#6b645a"), ol, "ragged")
+        p.add_wing(cx + 7, cy, 1, 4, 4, wing_lift, _hex("#8c8478"), _hex("#6b645a"), ol, "ragged")
+        p.paint_eyes_and_face(cx, cy - 2, 3, 2, 3, _hex("#1c3254"), _hex("#3a86cc"), _hex("#92d6fc"), _hex("#4c403c"), _hex("#463a36"), _hex("#96746e"), frame, mood="curious")
+        twig, burr, burr_dk = _hex("#6e4c34"), _hex("#90a058"), _hex("#4e5a30")
+        for dx, dy, c in [
+            (-2, -7, twig), (-3, -8, twig), (-1, -8, twig),
+            (2, -7, burr_dk), (3, -7, burr), (2, -8, burr),
+            (-5, 2, burr), (5, -1, burr_dk), (6, -1, burr),
+        ]:
+            p.details[(cx + dx, cy + dy)] = c
+        if frame == 3:
+            _draw_sparkle_4(p, _hex("#a2e2ff"), _hex("#c4b898"))
+
+    elif sp == "pine_trepuh":
+        # Sooty dark bark-brown campfire trepuh: pine needles & tiny pinecone, ember-orange glare, ashy cheeks!
+        ol = _hex("#1e1916")
+        hi, mid, sh = _hex("#5e524a"), _hex("#443b35"), _hex("#2b2420")
+        cy = 26 + y_bob
+        p.put_body_ellipse(cx, cy, 7.8, 7.2, hi, mid, sh, jagged=True, seed=21)
+        p.add_tri_ear(cx - 5, cy - 6, 4, 1, 0, mid, hi, _hex("#6e564e"))
+        p.add_tri_ear(cx + 5, cy - 6, 4, 1, 0, mid, hi, _hex("#6e564e"))
+        p.add_tail(cx + 7, cy + 4, 1, 5, mid, hi, sh)
+        p.add_paws(cx, cy + 7, 3, mid, sh)
+        wing_lift = 2 if hop else 0
+        p.add_wing(cx - 8, cy, -1, 4, 4, wing_lift, _hex("#564a42"), _hex("#38302a"), ol, "ragged")
+        p.add_wing(cx + 8, cy, 1, 4, 4, wing_lift, _hex("#564a42"), _hex("#38302a"), ol, "ragged")
+        p.paint_eyes_and_face(cx, cy - 3, 3, 2, 3, _hex("#3a1608"), _hex("#f07c20"), _hex("#ffd66a"), _hex("#2b2420"), ol, _hex("#6e5850"), frame, mood="stern")
+        need, cone_hi, cone_dk = _hex("#4c8248"), _hex("#98683c"), _hex("#54321c")
+        for dx, dy, c in [
+            (-3, -7, need), (-4, -8, need), (-2, -8, need), (0, -7, need),
+            (1, -8, cone_dk), (2, -8, cone_hi), (3, -8, cone_dk), (2, -9, cone_dk), (1, -7, cone_hi), (2, -7, cone_dk),
+        ]:
+            p.details[(cx + dx, cy + dy)] = c
+        if frame == 3:
+            _draw_sparkle_4(p, _hex("#ffcf6e"), _hex("#ff7a28"))
+
+    elif sp == "sleepy_trepuh":
+        # Plump dusty-taupe sleepyhead: half-closed drowsy eyes + big russet autumn maple leaf over one ear!
+        ol = _hex("#332c28")
+        hi, mid, sh = _hex("#a89c92"), _hex("#85786e"), _hex("#5c514a")
+        cy = 27 + y_bob
+        p.put_body_ellipse(cx, cy, 7.6, 6.8, hi, mid, sh, jagged=True, seed=29)
+        p.add_tri_ear(cx - 4, cy - 5, 4, 1, 0, mid, hi, _hex("#9e867c"))
+        p.add_tri_ear(cx + 4, cy - 5, 4, 1, 0, mid, hi, _hex("#9e867c"))
+        p.add_tail(cx + 7, cy + 4, 1, 5, mid, hi, sh, hi)
+        p.add_paws(cx, cy + 6, 3, mid, sh)
+        wing_lift = 1 if hop else 0
+        p.add_wing(cx - 7, cy, -1, 4, 4, wing_lift, _hex("#988c82"), _hex("#6e6258"), ol, "ragged")
+        p.add_wing(cx + 7, cy, 1, 4, 4, wing_lift, _hex("#988c82"), _hex("#6e6258"), ol, "ragged")
+        p.paint_eyes_and_face(cx, cy - 2, 3, 2, 3, _hex("#2c2214"), _hex("#b48236"), _hex("#e6c47c"), _hex("#4a3e38"), ol, _hex("#b0847c"), frame, mood="sleepy")
+        # Big warm orange autumn maple leaf draped over left/top ear
+        leaf_hi, leaf_md, leaf_dk = _hex("#ff923c"), _hex("#d85c22"), _hex("#8a3214")
+        for dx, dy, c in [
+            (-5, -6, leaf_dk), (-4, -7, leaf_hi), (-3, -7, leaf_hi), (-2, -7, leaf_md),
+            (-4, -8, leaf_md), (-3, -8, leaf_hi), (-2, -8, leaf_dk), (-2, -9, leaf_dk),
+        ]:
+            p.details[(cx + dx, cy + dy)] = c
+        if frame == 3:
+            _draw_sparkle_4(p, _hex("#f6c88a"), _hex("#d48646"))
+
+    elif sp == "grove_trepuh":
+        # Russet-olive woodland forager: green oak leaves + bright red wild berries + lichen-green chest!
+        ol = _hex("#2b261a")
+        hi, mid, sh = _hex("#8a7e5c"), _hex("#695e42"), _hex("#48402c")
+        cy = 26 + y_bob
+        p.put_body_ellipse(cx, cy, 7.6, 7.0, hi, mid, sh, jagged=True, seed=31)
+        for py in range(cy + 1, cy + 6):
+            for px_x in range(cx - 3, cx + 4):
+                p.fill[(px_x, py)] = _hex("#9cb478")
+        p.add_tri_ear(cx - 4, cy - 6, 4, 1, 0, mid, hi, _hex("#8e7e5e"))
+        p.add_tri_ear(cx + 4, cy - 6, 4, 1, 0, mid, hi, _hex("#8e7e5e"))
+        p.add_tail(cx + 7, cy + 4, 1, 5, mid, hi, sh)
+        p.add_paws(cx, cy + 7, 3, mid, sh)
+        wing_lift = 2 if hop else 0
+        p.add_wing(cx - 8, cy, -1, 4, 4, wing_lift, _hex("#7c7050"), _hex("#584e36"), ol, "ragged")
+        p.add_wing(cx + 8, cy, 1, 4, 4, wing_lift, _hex("#7c7050"), _hex("#584e36"), ol, "ragged")
+        p.paint_eyes_and_face(cx, cy - 3, 3, 2, 3, _hex("#36240c"), _hex("#d6a028"), _hex("#ffe47c"), _hex("#3c3422"), ol, _hex("#987c58"), frame, mood="curious")
+        oak_lt, oak_dk, b_red, b_hi = _hex("#72c056"), _hex("#366c2c"), _hex("#d82840"), _hex("#ff929a")
+        for dx, dy, c in [
+            (-3, -8, oak_dk), (-2, -8, oak_lt), (-3, -9, oak_lt), (-2, -7, b_red), (-2, -6, b_hi),
+            (2, -8, oak_dk), (3, -8, oak_lt), (3, -9, oak_lt), (2, -7, b_red), (3, -7, b_hi),
+        ]:
+            p.details[(cx + dx, cy + dy)] = c
+        if frame == 3:
+            _draw_sparkle_4(p, _hex("#bce08c"), _hex("#e65c6c"))
+
+    elif sp == "bog_berry_trepuh":
+        # Peat-teal swamp berry trepuh: drooping mossy ears, moss chest, golden cloudberry + cattail reed plume!
+        ol = _hex("#1b2c2c")
+        hi, mid, sh = _hex("#5c8280"), _hex("#446664"), _hex("#2c4646")
+        cy = 26 + y_bob
+        p.put_body_ellipse(cx, cy, 7.6, 7.0, hi, mid, sh, jagged=True, seed=37)
+        for py in range(cy + 1, cy + 6):
+            for px_x in range(cx - 3, cx + 4):
+                p.fill[(px_x, py)] = _hex("#96b298")
+        p.add_droop_ear(cx - 5, cy - 5, -1, 5, mid, sh, _hex("#729486"))
+        p.add_droop_ear(cx + 5, cy - 5, 1, 5, mid, sh, _hex("#729486"))
+        p.add_tail(cx + 7, cy + 4, 1, 5, mid, hi, sh)
+        p.add_paws(cx, cy + 7, 3, mid, sh)
+        wing_lift = 2 if hop else 0
+        p.add_wing(cx - 8, cy, -1, 4, 5, wing_lift, _hex("#527876"), _hex("#365654"), ol, "ragged")
+        p.add_wing(cx + 8, cy, 1, 4, 5, wing_lift, _hex("#527876"), _hex("#365654"), ol, "ragged")
+        p.paint_eyes_and_face(cx, cy - 3, 3, 2, 3, _hex("#18362e"), _hex("#6ae0a2"), _hex("#d6ffbe"), _hex("#243c3c"), ol, _hex("#688c82"), frame, mood="curious")
+        # Golden cloudberry & brown cattail reed behind right ear
+        reed_stem, reed_head = _hex("#548844"), _hex("#7e4c2a")
+        cb_hi, cb_md = _hex("#ffde5c"), _hex("#ec8c22")
+        for dx, dy, c in [
+            (2, -7, reed_stem), (3, -8, reed_stem), (4, -9, reed_head), (5, -10, reed_head), (4, -10, _hex("#a46a42")),
+            (1, -6, reed_stem), (2, -6, cb_md), (3, -6, cb_hi), (2, -5, cb_hi), (3, -5, cb_md),
+        ]:
+            p.details[(cx + dx, cy + dy)] = c
+        if frame == 3:
+            _draw_sparkle_4(p, _hex("#ffd45c"), _hex("#7ef5c4"))
+
     return p.render(ol, shadow_y=35, hop=hop)
 
 
 def build_all_overworld_sprites() -> None:
-    """Render all 11 bespoke 160x40 RGBA sprite sheets and save 3x visual contact sheet."""
-    species_list = list(PORTRAIT_SOURCES.keys())
+    """Render all 18 bespoke 160x40 RGBA sprite sheets and save 3x visual contact sheet."""
+    species_list = list(PORTRAIT_SOURCES.keys()) + ["trepuh_state", "wild_trepuh"]
     row_h = 136
     cell_w = 136
     sheet = Image.new("RGBA", (180 + 4 * cell_w, len(species_list) * row_h), (82, 134, 62, 255))
@@ -1000,7 +1187,7 @@ def build_all_overworld_sprites() -> None:
     for idx, sp_id in enumerate(species_list):
         strip = Image.new("RGBA", (160, 40), (0, 0, 0, 0))
         ry = idx * row_h
-        is_dark_biome = sp_id in ("bramble_trepuh", "plum_trepuh", "bog_trepuh", "marsh_popuh")
+        is_dark_biome = sp_id in ("bramble_trepuh", "plum_trepuh", "bog_trepuh", "pine_trepuh", "sleepy_trepuh", "grove_trepuh", "bog_berry_trepuh", "marsh_popuh")
         bg = (42, 54, 48, 255) if is_dark_biome else (96, 148, 70, 255)
         draw.rectangle([(0, ry), (sheet.width, ry + row_h)], fill=bg)
         draw.line([(0, ry), (sheet.width, ry)], fill=(230, 220, 195, 255))

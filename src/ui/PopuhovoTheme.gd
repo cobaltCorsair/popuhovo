@@ -32,6 +32,7 @@ const PORTRAIT_MAP := {
 	"mint_popuh": "portrait_mint_popuh.png",
 	"gnezdyuh": "portrait_gnezdyuh.png",
 	"solar_popuh": "portrait_solar_popuh.png",
+	"fire_popuh": "portrait_fire_popuh.png",
 	"strawberry_popuh": "portrait_strawberry_popuh.png",
 	"lingon_popuh": "portrait_lingon_popuh.png",
 	"blueberry_popuh": "portrait_blueberry_popuh.png",
@@ -42,6 +43,10 @@ const PORTRAIT_MAP := {
 	"bramble_trepuh": "portrait_bramble_trepuh.png",
 	"plum_trepuh": "portrait_plum_trepuh.png",
 	"bog_trepuh": "portrait_bog_trepuh.png",
+	"pine_trepuh": "portrait_pine_trepuh.png",
+	"sleepy_trepuh": "portrait_sleepy_trepuh.png",
+	"grove_trepuh": "portrait_grove_trepuh.png",
+	"bog_berry_trepuh": "portrait_bog_berry_trepuh.png",
 }
 
 

@@ -169,6 +169,8 @@ func _resolve_dialogue_id() -> String:
 				return "snezhinka_snowflake_returned"
 			_:
 				return "trepuh_clean"
+	elif species_id == "fire_popuh":
+		return "fire_popuh_healer_clean" if FluffSystem.healer_washed else "fire_popuh_greet"
 	return dialogue_id
 
 

@@ -237,15 +237,15 @@
       "lines": ["DLG_TREPUH_SHY_1", "DLG_TREPUH_SHY_2"]
     },
     "bramble_trepuh_fire": {
-      "speaker_key": "CHAR_BRAMBLE_TREPUH",
+      "speaker_key": "CHAR_PINE_TREPUH",
       "lines": ["DLG_TREPUH_FIRE_1", "DLG_TREPUH_FIRE_2"]
     },
     "bramble_trepuh_grove": {
-      "speaker_key": "CHAR_PLUM_TREPUH",
+      "speaker_key": "CHAR_GROVE_TREPUH",
       "lines": ["DLG_TREPUH_GROVE_1", "DLG_TREPUH_GROVE_2"]
     },
     "bramble_trepuh_sleepy": {
-      "speaker_key": "CHAR_BRAMBLE_TREPUH",
+      "speaker_key": "CHAR_SLEEPY_TREPUH",
       "lines": ["DLG_TREPUH_SLEEPY_1", "DLG_TREPUH_SLEEPY_2"]
     },
     "marsh_keeper_greet": {
@@ -257,8 +257,16 @@
       "lines": ["DLG_MARSH_WISPS_1", "DLG_MARSH_WISPS_2"]
     },
     "marsh_trepuh_berry": {
-      "speaker_key": "CHAR_BOG_TREPUH",
+      "speaker_key": "CHAR_BOG_BERRY_TREPUH",
       "lines": ["DLG_MARSH_BERRY_1", "DLG_MARSH_BERRY_2"]
+    },
+    "fire_popuh_greet": {
+      "speaker_key": "CHAR_FIRE_POPUH",
+      "lines": ["DLG_FIRE_POPUH_1", "DLG_FIRE_POPUH_2"]
+    },
+    "fire_popuh_healer_clean": {
+      "speaker_key": "CHAR_FIRE_POPUH",
+      "lines": ["DLG_FIRE_CLEAN_1", "DLG_FIRE_CLEAN_2"]
     },
     "blueberry_quest_start": {
       "speaker_key": "CHAR_BLUEBERRY_POPUH",

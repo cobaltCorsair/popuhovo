@@ -443,13 +443,13 @@ func _spawn_thicket_entities() -> void:
 	if berry_npc.visual != null:
 		berry_npc.visual.set_facing(1.0)
 
-	# 5 local Bramble & Plum Trepuhs inhabiting the shadowy glades
+	# 5 distinct local Trepuhs inhabiting the shadowy glades
 	for tspec in [
 		["Trepuh_grump", "bramble_trepuh", "bramble_trepuh_grump", Vector2(126.0, 152.0), 16.0, false, 1.0],
 		["Trepuh_shy", "plum_trepuh", "bramble_trepuh_shy", Vector2(316.0, 158.0), 14.0, true, -1.0],
-		["Trepuh_fire", "bramble_trepuh", "bramble_trepuh_fire", Vector2(286.0, 306.0), 16.0, false, -1.0],
-		["Trepuh_grove", "plum_trepuh", "bramble_trepuh_grove", Vector2(506.0, 182.0), 18.0, false, 1.0],
-		["Trepuh_sleepy", "bramble_trepuh", "bramble_trepuh_sleepy", Vector2(474.0, 304.0), 14.0, true, -1.0],
+		["Trepuh_fire", "pine_trepuh", "bramble_trepuh_fire", Vector2(286.0, 306.0), 16.0, false, -1.0],
+		["Trepuh_grove", "grove_trepuh", "bramble_trepuh_grove", Vector2(506.0, 182.0), 18.0, false, 1.0],
+		["Trepuh_sleepy", "sleepy_trepuh", "bramble_trepuh_sleepy", Vector2(474.0, 304.0), 14.0, true, -1.0],
 	]:
 		var tr := BrambleTrepuh.new()
 		tr.name = str(tspec[0])

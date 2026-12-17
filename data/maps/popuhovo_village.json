@@ -2233,6 +2233,12 @@
       "x": 1138,
       "y": 596,
       "dialogue": "healer_grumble_poem"
+    },
+    {
+      "id": "fire_popuh",
+      "x": 866,
+      "y": 636,
+      "dialogue": "fire_popuh_greet"
     }
   ],
   "player_spawn": {

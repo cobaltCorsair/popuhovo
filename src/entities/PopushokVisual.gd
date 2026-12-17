@@ -394,6 +394,11 @@ func _configure_ambient_fx(fx_kind: String) -> void:
 			_ambient_fx.gravity = Vector2(0.0, -6.0)
 			_ambient_fx.amount = 4
 			_ambient_fx.emitting = true
+		"ember_motes":
+			_ambient_fx.color = Color(1.0, 0.54, 0.20, 0.90)
+			_ambient_fx.gravity = Vector2(0.0, -11.0)
+			_ambient_fx.amount = 5
+			_ambient_fx.emitting = true
 		"bramble_leaves":
 			_ambient_fx.color = Color(0.66, 0.56, 0.42, 0.74)
 			_ambient_fx.gravity = Vector2(2.0, 10.0)
@@ -416,12 +421,22 @@ func apply_species(new_species_id: String, override_accessory: String = "") -> v
 	scale = Vector2(_base_scale, _base_scale)
 
 	var pal: Dictionary = cfg.get("palette", {})
+	if _palette_mat != null:
+		for key in [
+			"outline", "fur_hi", "fur_mid", "fur_sh",
+			"ear_in", "blush", "eye_dk", "eye_mid", "eye_lt",
+			"nose", "mouth", "wing_lt", "wing_md", "wing_ol",
+			"sparkle_1", "sparkle_2"
+		]:
+			if pal.has(key):
+				_palette_mat.set_shader_parameter("u_" + key, Color(str(pal[key])))
+
 	var body_path := str(cfg.get("body_sprite", ""))
 	if not body_path.is_empty() and ResourceLoader.exists(body_path):
 		_custom_body_tex = load(body_path)
 		_body_y_off = float(cfg.get("body_offset_y", -15.0))
-		_body.material = null
 		if not is_sleeping and not is_flying:
+			_body.material = null
 			_body.texture = _custom_body_tex
 			_body.hframes = 4
 	else:
@@ -431,15 +446,6 @@ func apply_species(new_species_id: String, override_accessory: String = "") -> v
 		if not is_sleeping and not is_flying:
 			_body.texture = _base_tex
 			_body.hframes = 4
-		if _palette_mat != null:
-			for key in [
-				"outline", "fur_hi", "fur_mid", "fur_sh",
-				"ear_in", "blush", "eye_dk", "eye_mid", "eye_lt",
-				"nose", "mouth", "wing_lt", "wing_md", "wing_ol",
-				"sparkle_1", "sparkle_2"
-			]:
-				if pal.has(key):
-					_palette_mat.set_shader_parameter("u_" + key, Color(str(pal[key])))
 
 	_body.position = Vector2(0.0, _body_y_off)
 
@@ -499,7 +505,7 @@ func clear_action() -> void:
 
 func _get_speech_theme_kind() -> String:
 	match species_id:
-		"wild_trepuh", "trepuh_state":
+		"wild_trepuh", "trepuh_state", "healer_trepuh", "bramble_trepuh", "plum_trepuh", "bog_trepuh", "pine_trepuh", "sleepy_trepuh", "grove_trepuh", "bog_berry_trepuh":
 			return "trepuh"
 		"snezhik":
 			return "snow"
@@ -534,10 +540,12 @@ func set_sleeping(sleeping: bool) -> void:
 	if _body != null:
 		_body.frame = 0
 		if sleeping and _sleep_tex != null:
+			_body.material = _palette_mat
 			_body.texture = _sleep_tex
 			_body.hframes = 2
 		else:
 			_body.texture = _fly_tex if is_flying else rest_tex
+			_body.material = _palette_mat if (is_flying or _custom_body_tex == null) else null
 			_body.hframes = 4
 	if _fly_shadow != null:
 		_fly_shadow.visible = is_flying and not sleeping
@@ -561,6 +569,7 @@ func set_flying(flying: bool) -> void:
 	var rest_tex := _custom_body_tex if _custom_body_tex != null else _base_tex
 	if _body != null:
 		_body.texture = _fly_tex if (flying and _fly_tex != null) else rest_tex
+		_body.material = _palette_mat if ((flying and _fly_tex != null) or _custom_body_tex == null) else null
 		_body.hframes = 4
 		_body.frame = 0
 	if _fly_shadow != null:
@@ -586,6 +595,7 @@ func _process(delta: float) -> void:
 	var y_off := _body_y_off
 
 	if is_sleeping:
+		y_off = -11.0
 		_sleep_clock += delta * 2.1
 		var breath := sin(_sleep_clock)
 		frame_idx = 1 if breath > 0.15 else 0

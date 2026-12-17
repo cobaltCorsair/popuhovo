@@ -461,6 +461,13 @@ func _refresh_folk() -> void:
 		},
 		{
 			"type": "popushok",
+			"species": "fire_popuh",
+			"acc": "none",
+			"name": DataRegistry.loc("CHAR_FIRE_POPUH"),
+			"desc": "Озорной ярко-рыжий попух с тёмными ушками и живым огоньком на макушке! Греет котёл на площади, варит утренний кофе и тайком опекает Лечебного попуха.",
+		},
+		{
+			"type": "popushok",
 			"species": "strawberry_popuh",
 			"acc": "none",
 			"name": DataRegistry.loc("CHAR_STRAWBERRY_POPUH"),
@@ -514,6 +521,34 @@ func _refresh_folk() -> void:
 			"acc": "none",
 			"name": DataRegistry.loc("CHAR_BOG_TREPUH"),
 			"desc": "Мшистый житель Волшебных болот со светящимся болотным грибочком на макушке. Специально не счёсывает мягкий мох, чтобы в тумане было теплее.",
+		},
+		{
+			"type": "popushok",
+			"species": "bog_berry_trepuh",
+			"acc": "none",
+			"name": DataRegistry.loc("CHAR_BOG_BERRY_TREPUH"),
+			"desc": "Добродушный торфяной трепух с рогозом и золотистой морошкой за ушком. Знает самые ягодные кочки Волшебных болот.",
+		},
+		{
+			"type": "popushok",
+			"species": "pine_trepuh",
+			"acc": "none",
+			"name": DataRegistry.loc("CHAR_PINE_TREPUH"),
+			"desc": "Копчёный шишечный ворчун у костерка Терновой чащи с сосновой хвоей и шишкой на лбу. Любит греть лапки у углей.",
+		},
+		{
+			"type": "popushok",
+			"species": "sleepy_trepuh",
+			"acc": "none",
+			"name": DataRegistry.loc("CHAR_SLEEPY_TREPUH"),
+			"desc": "Уютный соня-трепух с большим рыжим кленовым листом набекрень. Почти не расстаётся со сладкой дрёмой в мягком мху.",
+		},
+		{
+			"type": "popushok",
+			"species": "grove_trepuh",
+			"acc": "none",
+			"name": DataRegistry.loc("CHAR_GROVE_TREPUH"),
+			"desc": "Лесной собиратель с дубовыми листиками и красными ягодками в шёрстке. Охраняет тайную ягодную рощицу за ручьём.",
 		},
 		{
 			"type": "sprite",

@@ -429,7 +429,7 @@ func _spawn_marsh_entities() -> void:
 
 	for mspec in [
 		["BogTrepuh_wisps", "bog_trepuh", "marsh_trepuh_wisps", Vector2(216.0, 174.0), 16.0, 1.0],
-		["BogTrepuh_berry", "bog_trepuh", "marsh_trepuh_berry", Vector2(242.0, 318.0), 16.0, -1.0],
+		["BogTrepuh_berry", "bog_berry_trepuh", "marsh_trepuh_berry", Vector2(242.0, 318.0), 16.0, -1.0],
 	]:
 		var bog := MarshDweller.new()
 		bog.name = str(mspec[0])
