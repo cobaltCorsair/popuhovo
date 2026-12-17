@@ -1,12 +1,13 @@
 class_name HoloPassCard
 extends Control
 
-## Interactive 3D-tilting Holographic Popuhovo Pass ("Пухо-паспорт") with dual
-## Day Meadow / Night Magic Marshes lenticular flip, pointer-trailing pixel glitter,
-## iridescent foil badges, and smooth mouse/drag/arrow-key/demo tilt physics.
+## Interactive 3D-tilting Holographic Popuhovo Charter ("Королевская грамота")
+## with carved oak & parchment Day face, Magic Marshes Night lenticular flip,
+## pointer-trailing pixel glitter, iridescent foil, and wax/crystal seals.
 
 const SHADER_PATH := "res://shaders/holo_pass.gdshader"
 const PASS_SIZE := Vector2i(320, 480)
+const ART_WINDOW_SIZE := Vector2(268, 172)
 
 
 class DayArtCanvas extends Control:
@@ -14,46 +15,20 @@ class DayArtCanvas extends Control:
 
 	func _draw() -> void:
 		var s := size
-		# Dawn-to-pastel meadow sky gradient bands
-		var sky_bands := [
-			Color("c6d8ff"),
-			Color("d6e6ff"),
-			Color("e8ecff"),
-			Color("fae2ee"),
-			Color("ffe6c8"),
-		]
-		var bh := s.y * 0.68 / float(sky_bands.size())
-		for i in range(sky_bands.size()):
-			draw_rect(Rect2(0.0, float(i) * bh, s.x, bh + 1.0), sky_bands[i])
+		# Soft warm golden meadow aura behind the Popushok portrait for crisp contrast
+		var aura_c := Vector2(s.x * 0.5, s.y * 0.58)
+		draw_circle(aura_c, 66.0 + sin(pulse * 1.6) * 2.5, Color(1.0, 0.94, 0.72, 0.24))
+		draw_circle(aura_c, 46.0, Color(1.0, 0.96, 0.80, 0.30))
+		draw_circle(Vector2(s.x * 0.5, s.y * 0.86), 38.0, Color(0.16, 0.24, 0.08, 0.26))
 
-		# Glowing warm sun with soft concentric rings
-		var sun_c := Vector2(s.x * 0.76, s.y * 0.36)
-		draw_circle(sun_c, 48.0 + sin(pulse * 2.0) * 2.0, Color(1.0, 0.90, 0.56, 0.20))
-		draw_circle(sun_c, 34.0, Color(1.0, 0.88, 0.44, 0.36))
-		draw_circle(sun_c, 22.0, Color("ffe26e"))
-		draw_circle(sun_c, 15.0, Color("fff7b8"))
-
-		# Rolling blue-lavender distant ridges & sunlit Popuhovo meadow hills
-		var ridge := PackedVector2Array([
-			Vector2(0, s.y * 0.66), Vector2(s.x * 0.20, s.y * 0.52),
-			Vector2(s.x * 0.44, s.y * 0.62), Vector2(s.x * 0.72, s.y * 0.49),
-			Vector2(s.x, s.y * 0.60), Vector2(s.x, s.y), Vector2(0, s.y),
-		])
-		draw_colored_polygon(ridge, Color("8a9ce0"))
-
-		var meadow_back := PackedVector2Array([
-			Vector2(0, s.y * 0.72), Vector2(s.x * 0.28, s.y * 0.62),
-			Vector2(s.x * 0.56, s.y * 0.73), Vector2(s.x * 0.86, s.y * 0.64),
-			Vector2(s.x, s.y * 0.70), Vector2(s.x, s.y), Vector2(0, s.y),
-		])
-		draw_colored_polygon(meadow_back, Color("66b46a"))
-
-		var meadow_front := PackedVector2Array([
-			Vector2(0, s.y * 0.80), Vector2(s.x * 0.36, s.y * 0.76),
-			Vector2(s.x * 0.68, s.y * 0.82), Vector2(s.x, s.y * 0.75),
-			Vector2(s.x, s.y), Vector2(0, s.y),
-		])
-		draw_colored_polygon(meadow_front, Color("4b9454"))
+		# Drifting golden pollen & Rainbow Dome sparkles
+		for i in range(10):
+			var fi := float(i)
+			var px := fmod(26.0 + fi * 27.0 + sin(pulse * 0.7 + fi * 1.3) * 10.0, s.x - 16.0) + 8.0
+			var py := fmod(22.0 + fi * 17.0 + cos(pulse * 0.9 + fi * 0.9) * 8.0, s.y - 24.0) + 10.0
+			var a := 0.35 + 0.45 * (0.5 + 0.5 * sin(pulse * 2.4 + fi * 1.7))
+			draw_circle(Vector2(px, py), 3.0, Color(1.0, 0.92, 0.52, a * 0.35))
+			draw_rect(Rect2(px - 1.0, py - 1.0, 2.0, 2.0), Color(1.0, 0.97, 0.76, a))
 
 
 class NightArtCanvas extends Control:
@@ -61,97 +36,185 @@ class NightArtCanvas extends Control:
 
 	func _draw() -> void:
 		var s := size
-		# Deep Magic Marshes twilight gradient
-		var sky_bands := [
-			Color("090d1c"),
-			Color("111b34"),
-			Color("172844"),
-			Color("19364a"),
-		]
-		var bh := s.y * 0.74 / float(sky_bands.size())
-		for i in range(sky_bands.size()):
-			draw_rect(Rect2(0.0, float(i) * bh, s.x, bh + 1.0), sky_bands[i])
+		# Subtle twilight vignette + moonlit turquoise aura behind the Popushok portrait
+		draw_rect(Rect2(0.0, 0.0, s.x, 18.0), Color(0.03, 0.06, 0.10, 0.36))
+		draw_rect(Rect2(0.0, s.y - 24.0, s.x, 24.0), Color(0.03, 0.07, 0.10, 0.48))
+		var aura_c := Vector2(s.x * 0.5, s.y * 0.58)
+		draw_circle(aura_c, 66.0 + sin(pulse * 1.8) * 2.5, Color(0.28, 0.92, 0.76, 0.20))
+		draw_circle(aura_c, 45.0, Color(0.54, 0.96, 0.88, 0.26))
+		draw_circle(Vector2(s.x * 0.5, s.y * 0.86), 38.0, Color(0.02, 0.06, 0.08, 0.36))
 
-		# Emerald-teal-violet Aurora Borealis ribbons
-		for band in range(3):
-			var base_y := s.y * (0.20 + float(band) * 0.09)
-			var col := Color(0.28, 0.94, 0.74, 0.22) if band != 1 else Color(0.62, 0.50, 1.0, 0.18)
-			var pts := PackedVector2Array()
-			for step in range(13):
-				var t := float(step) / 12.0
-				var x := t * s.x
-				var y := base_y + sin(t * 5.2 + float(band) * 1.4 + pulse * 0.8) * 14.0
-				pts.append(Vector2(x, y))
-			for step in range(12, -1, -1):
-				var t := float(step) / 12.0
-				var x := t * s.x
-				var y := base_y + 24.0 + sin(t * 5.2 + float(band) * 1.4 + pulse * 0.8) * 10.0
-				pts.append(Vector2(x, y))
-			draw_colored_polygon(pts, col)
-
-		# Crisp twinkling pixel stars
-		var star_coords := [
-			Vector2(28, 22), Vector2(64, 38), Vector2(106, 18), Vector2(154, 42),
-			Vector2(198, 26), Vector2(262, 30), Vector2(46, 72), Vector2(138, 66),
-			Vector2(212, 82), Vector2(276, 68),
-		]
-		for sc: Vector2 in star_coords:
-			draw_rect(Rect2(sc.x, sc.y, 2.0, 2.0), Color(0.86, 0.96, 1.0, 0.82))
-
-		# Luminous crescent moon
-		var moon_c := Vector2(s.x * 0.79, s.y * 0.28)
-		draw_circle(moon_c, 32.0, Color(0.62, 0.96, 0.88, 0.16))
-		draw_circle(moon_c, 18.0, Color("e8fff8"))
-		draw_circle(moon_c + Vector2(6.0, -4.0), 15.0, Color("111b34"))
-
-		# Dark twilight hills & marsh fireflies
-		var hill := PackedVector2Array([
-			Vector2(0, s.y * 0.68), Vector2(s.x * 0.24, s.y * 0.58),
-			Vector2(s.x * 0.56, s.y * 0.69), Vector2(s.x * 0.84, s.y * 0.56),
-			Vector2(s.x, s.y * 0.66), Vector2(s.x, s.y), Vector2(0, s.y),
-		])
-		draw_colored_polygon(hill, Color("0f2228"))
-
-		var fg := PackedVector2Array([
-			Vector2(0, s.y * 0.78), Vector2(s.x * 0.42, s.y * 0.74),
-			Vector2(s.x * 0.75, s.y * 0.80), Vector2(s.x, s.y * 0.74),
-			Vector2(s.x, s.y), Vector2(0, s.y),
-		])
-		draw_colored_polygon(fg, Color("0a171c"))
-
-		for fpos: Vector2 in [Vector2(34, s.y * 0.76), Vector2(82, s.y * 0.82), Vector2(218, s.y * 0.78), Vector2(264, s.y * 0.72)]:
-			draw_circle(fpos, 4.0, Color(0.56, 1.0, 0.82, 0.34))
-			draw_rect(Rect2(fpos.x - 1.0, fpos.y - 1.0, 2.0, 2.0), Color("c4ffe8"))
+		# Twinkling pixel stars & glowing marsh fireflies
+		for i in range(11):
+			var fi := float(i)
+			var px := fmod(18.0 + fi * 24.0 + cos(pulse * 0.6 + fi * 1.5) * 9.0, s.x - 16.0) + 8.0
+			var py := fmod(16.0 + fi * 15.0 + sin(pulse * 0.8 + fi * 1.1) * 7.0, s.y - 20.0) + 8.0
+			var a := 0.35 + 0.55 * (0.5 + 0.5 * sin(pulse * 2.6 + fi * 1.9))
+			var col := Color(0.42, 0.96, 0.80, a) if i % 2 == 0 else Color(0.68, 0.78, 1.0, a)
+			draw_circle(Vector2(px, py), 3.2, Color(col.r, col.g, col.b, a * 0.32))
+			draw_rect(Rect2(px - 1.0, py - 1.0, 2.0, 2.0), col)
 
 
-class BarcodeAndSealCanvas extends Control:
+class StorybookFrameCanvas extends Control:
 	var is_night: bool = false
 	var is_gold: bool = false
 
 	func _draw() -> void:
 		var s := size
-		# Bottom-left retro barcode bars
-		var bar_col := Color("d6e6ff") if is_night else Color("2a221c")
-		var pattern := [3, 1, 2, 1, 1, 3, 2, 1, 3, 1, 1, 2, 3, 1, 2, 2, 1, 3, 1, 2]
-		var bx := 16.0
-		var by := s.y - 44.0
-		for i in range(pattern.size()):
-			var w := float(pattern[i]) * 2.0
-			if i % 2 == 0:
-				draw_rect(Rect2(bx, by, w, 24.0), bar_col)
-			bx += w + 2.0
-		var font := PopuhovoTheme.get_bold_font()
-		if font != null:
-			draw_string(font, Vector2(16.0, s.y - 10.0), "POP-2026-001", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(bar_col.r, bar_col.g, bar_col.b, 0.72))
 
-		# Bottom-right circular foil seal
-		var sc := Vector2(s.x - 48.0, s.y - 36.0)
-		var ring_col := Color("ffd65c") if is_gold else (Color("74f0cb") if is_night else Color("d882a6"))
-		draw_circle(sc, 21.0, Color(ring_col.r, ring_col.g, ring_col.b, 0.25))
-		draw_arc(sc, 20.0, 0.0, TAU, 32, ring_col, 2.0)
-		draw_arc(sc, 15.0, 0.0, TAU, 24, Color(1.0, 1.0, 1.0, 0.65), 1.2)
-		if font != null:
-			draw_string(font, sc + Vector2(-9.0, 5.0), "★" if is_gold else "✦", HORIZONTAL_ALIGNMENT_CENTER, 18, 16, ring_col)
+		# 1. Storybook parchment or twilight marsh card stock
+		var stock_col := Color("111c26") if is_night else Color("f5e9cd")
+		var edge_a := Color("0b131b") if is_night else Color("e8d5ae")
+		var edge_b := Color("070c12") if is_night else Color("dcc291")
+		draw_rect(Rect2(Vector2.ZERO, s), stock_col)
+		draw_rect(Rect2(10.0, 10.0, s.x - 20.0, s.y - 20.0), edge_a, false, 12.0)
+		draw_rect(Rect2(11.0, 11.0, s.x - 22.0, s.y - 22.0), edge_b, false, 4.0)
+
+		# Subtle parchment flecks / faint twilight dust
+		var speck_col := Color(0.62, 0.88, 0.92, 0.10) if is_night else Color(0.48, 0.32, 0.14, 0.08)
+		for i in range(28):
+			var fx := fmod(23.0 + float(i) * 47.0, s.x - 36.0) + 18.0
+			var fy := fmod(31.0 + float(i) * 71.0, s.y - 40.0) + 20.0
+			draw_rect(Rect2(fx, fy, 2.0, 2.0), speck_col)
+
+		# 2. Outer carved oak border (10px wide, pixel-layered bark tones)
+		var bark_outer := Color("0c161e") if is_night else Color("452511")
+		var bark_mid := Color("1d303c") if is_night else Color("6f4220")
+		var bark_in := Color("2c4957") if is_night else Color("915d32")
+		draw_rect(Rect2(2.0, 2.0, s.x - 4.0, s.y - 4.0), bark_outer, false, 4.0)
+		draw_rect(Rect2(5.5, 5.5, s.x - 11.0, s.y - 11.0), bark_mid, false, 3.0)
+		draw_rect(Rect2(8.5, 8.5, s.x - 17.0, s.y - 17.0), bark_in, false, 2.0)
+
+		# Inner double gilded / moonlit silver-emerald filigree lines
+		var fil_main: Color
+		var fil_hi: Color
+		if is_night:
+			fil_main = Color("d8b24c") if is_gold else Color("4ad8b4")
+			fil_hi = Color("ffe68a") if is_gold else Color("9bf7e0")
+		else:
+			fil_main = Color("d8a42e") if is_gold else Color("c99738")
+			fil_hi = Color("ffe888") if is_gold else Color("f5dc82")
+		draw_rect(Rect2(12.0, 12.0, s.x - 24.0, s.y - 24.0), fil_main, false, 1.5)
+		draw_rect(Rect2(15.0, 15.0, s.x - 30.0, s.y - 30.0), fil_hi, false, 1.0)
+
+		# 3. Four corner botanical clusters (moss & berries / bramble & firefly buds)
+		var corners := [
+			[Vector2(14.0, 14.0), Vector2(1.0, 1.0)],
+			[Vector2(s.x - 14.0, 14.0), Vector2(-1.0, 1.0)],
+			[Vector2(14.0, s.y - 14.0), Vector2(1.0, -1.0)],
+			[Vector2(s.x - 14.0, s.y - 14.0), Vector2(-1.0, -1.0)],
+		]
+		var leaf_a := Color("1b353c") if is_night else Color("467a32")
+		var leaf_b := Color("2d5860") if is_night else Color("6ca644")
+		var bud_a := Color("52f0c8") if is_night else Color("d93f3f")
+		var bud_b := Color("94a8ff") if is_night else Color("f6cf55")
+		for c_pair in corners:
+			var origin: Vector2 = c_pair[0]
+			var dir: Vector2 = c_pair[1]
+			_draw_px_cluster(origin, dir, leaf_a, leaf_b, bud_a, bud_b)
+
+		# 4. Top header ornamental rules + crest halo flanking centered crown/moon icon
+		var cx := s.x * 0.5
+		draw_circle(Vector2(cx, 42.0), 13.0, Color(fil_main.r, fil_main.g, fil_main.b, 0.16))
+		draw_arc(Vector2(cx, 42.0), 12.0, 0.0, TAU, 24, Color(fil_main.r, fil_main.g, fil_main.b, 0.72), 1.2)
+		draw_line(Vector2(24.0, 42.0), Vector2(138.0, 42.0), fil_main, 1.2)
+		draw_line(Vector2(182.0, 42.0), Vector2(296.0, 42.0), fil_main, 1.2)
+		_draw_diamond(Vector2(24.0, 42.0), 3.0, fil_hi)
+		_draw_diamond(Vector2(138.0, 42.0), 3.0, fil_hi)
+		_draw_diamond(Vector2(182.0, 42.0), 3.0, fil_hi)
+		_draw_diamond(Vector2(296.0, 42.0), 3.0, fil_hi)
+
+		# 5. Nameplate scroll ribbon (y = 240..278)
+		var rib_bg := Color("152d38") if is_night else Color("fbf2dc")
+		var rib_bd := fil_main
+		var rib_curl := Color("0f222b") if is_night else Color("e6d2a6")
+		# Rolled scroll-end tabs on left & right
+		draw_rect(Rect2(18.0, 244.0, 7.0, 30.0), rib_curl)
+		draw_rect(Rect2(18.0, 244.0, 7.0, 30.0), rib_bd, false, 1.5)
+		draw_rect(Rect2(295.0, 244.0, 7.0, 30.0), rib_curl)
+		draw_rect(Rect2(295.0, 244.0, 7.0, 30.0), rib_bd, false, 1.5)
+		# Main scroll banner
+		var rib_rect := Rect2(24.0, 240.0, 272.0, 38.0)
+		draw_rect(rib_rect, rib_bg)
+		draw_rect(rib_rect, rib_bd, false, 2.0)
+		draw_rect(Rect2(27.0, 243.0, 266.0, 32.0), Color(fil_hi.r, fil_hi.g, fil_hi.b, 0.45), false, 1.0)
+
+		# 6. Ledger filigree dividers (y = 286..396)
+		var div_col := Color(fil_main.r, fil_main.g, fil_main.b, 0.55)
+		draw_line(Vector2(30.0, 341.0), Vector2(290.0, 341.0), div_col, 1.0)
+		draw_line(Vector2(cx, 292.0), Vector2(cx, 388.0), div_col, 1.0)
+		_draw_diamond(Vector2(cx, 341.0), 3.5, fil_main)
+
+		# 7. Bottom-center wax / crystal seal medallion + oak-leaf flourishes
+		var sc := Vector2(cx, 434.0)
+		draw_line(Vector2(46.0, 434.0), Vector2(126.0, 434.0), div_col, 1.2)
+		draw_line(Vector2(194.0, 434.0), Vector2(274.0, 434.0), div_col, 1.2)
+		for lx in [64.0, 92.0, 114.0]:
+			draw_rect(Rect2(lx - 2.0, 429.0, 5.0, 3.0), leaf_b)
+			draw_rect(Rect2(lx - 2.0, 436.0, 5.0, 3.0), leaf_a)
+			draw_rect(Rect2(s.x - lx - 3.0, 429.0, 5.0, 3.0), leaf_b)
+			draw_rect(Rect2(s.x - lx - 3.0, 436.0, 5.0, 3.0), leaf_a)
+		_draw_diamond(Vector2(46.0, 434.0), 3.0, bud_a)
+		_draw_diamond(Vector2(274.0, 434.0), 3.0, bud_a)
+
+		var font := PopuhovoTheme.get_bold_font()
+		if is_night:
+			# Octagonal glowing Crystal Shore medallion
+			var bezel := Color("c89830") if is_gold else Color("184a54")
+			var facet_a := Color("36c9a8")
+			var facet_b := Color("7af5db")
+			var oct_pts := PackedVector2Array()
+			for k in range(8):
+				var ang := float(k) * TAU / 8.0 + PI / 8.0
+				oct_pts.append(sc + Vector2(cos(ang), sin(ang)) * 23.0)
+			draw_colored_polygon(oct_pts, bezel)
+			var inner_oct := PackedVector2Array()
+			for k in range(8):
+				var ang := float(k) * TAU / 8.0 + PI / 8.0
+				inner_oct.append(sc + Vector2(cos(ang), sin(ang)) * 18.0)
+			draw_colored_polygon(inner_oct, facet_a)
+			draw_arc(sc, 14.0, 0.0, TAU, 24, Color("b8fff0"), 1.3)
+			if font != null:
+				draw_string(font, sc + Vector2(-9.0, 6.0), "★" if is_gold else "✦", HORIZONTAL_ALIGNMENT_CENTER, 18, 16, facet_b)
+		else:
+			# Scalloped crimson-ruby (or gilded amber) wax seal
+			var wax_rim := Color("a87416") if is_gold else Color("851c24")
+			var wax_body := Color("d99e26") if is_gold else Color("c4353e")
+			var wax_emboss := Color("fff0a0") if is_gold else Color("f2c65a")
+			for lobe in range(10):
+				var ang := float(lobe) * TAU / 10.0
+				draw_circle(sc + Vector2(cos(ang), sin(ang)) * 18.5, 5.2, wax_rim)
+			draw_circle(sc, 19.5, wax_rim)
+			draw_circle(sc, 16.5, wax_body)
+			draw_arc(sc, 13.0, 0.0, TAU, 24, wax_emboss, 1.4)
+			if font != null:
+				draw_string(font, sc + Vector2(-9.0, 6.0), "♛" if is_gold else "★", HORIZONTAL_ALIGNMENT_CENTER, 18, 15, wax_emboss)
+
+	func _draw_px_cluster(origin: Vector2, dir: Vector2, leaf_a: Color, leaf_b: Color, bud_a: Color, bud_b: Color) -> void:
+		var pts := [
+			[Vector2(2, 2), 6.0, leaf_a],
+			[Vector2(8, 2), 5.0, leaf_b],
+			[Vector2(2, 8), 5.0, leaf_b],
+			[Vector2(14, 2), 4.0, leaf_a],
+			[Vector2(2, 14), 4.0, leaf_a],
+			[Vector2(6, 7), 4.0, bud_a],
+			[Vector2(12, 4), 3.0, bud_b],
+			[Vector2(4, 12), 3.0, bud_b],
+		]
+		for p in pts:
+			var off: Vector2 = p[0]
+			var sz: float = p[1]
+			var col: Color = p[2]
+			var rx := origin.x + off.x * dir.x - (sz if dir.x < 0.0 else 0.0)
+			var ry := origin.y + off.y * dir.y - (sz if dir.y < 0.0 else 0.0)
+			draw_rect(Rect2(rx, ry, sz, sz), col)
+
+	func _draw_diamond(c: Vector2, r: float, col: Color) -> void:
+		var pts := PackedVector2Array([
+			c + Vector2(0.0, -r), c + Vector2(r, 0.0),
+			c + Vector2(0.0, r), c + Vector2(-r, 0.0),
+		])
+		draw_colored_polygon(pts, col)
 
 
 var demo_playing: bool = true
@@ -164,22 +227,23 @@ var _night_vp: SubViewport
 var _day_art: DayArtCanvas
 var _night_art: NightArtCanvas
 
-var _day_chip_lbl: Label
+var _day_frame: StorybookFrameCanvas
+var _day_crest_icon: TextureRect
 var _day_portrait: AnimatedPopushokPortrait
 var _day_owner_val: Label
+var _day_crown_icon: TextureRect
 var _day_crown_val: Label
+var _day_fluff_val: Label
 var _day_arcs_val: Label
 var _day_clues_val: Label
-var _day_stamp_lbl: Label
-var _day_seal: BarcodeAndSealCanvas
 
-var _night_chip_lbl: Label
+var _night_frame: StorybookFrameCanvas
 var _night_portrait: AnimatedPopushokPortrait
 var _night_owner_val: Label
+var _night_call_val: Label
 var _night_state_val: Label
 var _night_berries_val: Label
 var _night_time_val: Label
-var _night_seal: BarcodeAndSealCanvas
 
 var _tilt: Vector2 = Vector2.ZERO
 var _target_tilt: Vector2 = Vector2.ZERO
@@ -227,177 +291,160 @@ func _build_viewports() -> void:
 	_day_vp.transparent_bg = false
 	add_child(_day_vp)
 
-	var d_root := ColorRect.new()
+	var d_root := Control.new()
 	d_root.size = Vector2(PASS_SIZE)
-	d_root.color = Color("f3f1ec")
 	_day_vp.add_child(d_root)
 
-	_day_seal = BarcodeAndSealCanvas.new()
-	_day_seal.size = Vector2(PASS_SIZE)
-	d_root.add_child(_day_seal)
+	_day_frame = StorybookFrameCanvas.new()
+	_day_frame.size = Vector2(PASS_SIZE)
+	_day_frame.is_night = false
+	d_root.add_child(_day_frame)
 
-	var d_hdr := PopuhovoTheme.make_label("ПОПУХОВО · ПАСПОРТ", 11, Color("6c5c4e"))
-	d_hdr.position = Vector2(18, 12)
-	d_root.add_child(d_hdr)
+	var d_kicker := PopuhovoTheme.make_label("✦  С К А З О Ч Н О Е   П О П У Х О В О  ✦", 10, Color("7a542c"), HORIZONTAL_ALIGNMENT_CENTER, true)
+	d_kicker.position = Vector2(20, 17)
+	d_kicker.size = Vector2(280, 15)
+	d_root.add_child(d_kicker)
 
-	var d_no := PopuhovoTheme.make_label("№ 001", 11, Color("6c5c4e"), HORIZONTAL_ALIGNMENT_RIGHT)
-	d_no.position = Vector2(212, 12)
-	d_no.size = Vector2(90, 16)
-	d_root.add_child(d_no)
-
-	var d_chip := PanelContainer.new()
-	d_chip.position = Vector2(18, 32)
-	d_chip.custom_minimum_size = Vector2(120, 22)
-	var d_chip_sb := StyleBoxFlat.new()
-	d_chip_sb.bg_color = Color("e8dced")
-	d_chip_sb.set_corner_radius_all(6)
-	d_chip_sb.set_border_width_all(1)
-	d_chip_sb.border_color = Color("b696c4")
-	d_chip_sb.content_margin_left = 8
-	d_chip_sb.content_margin_right = 8
-	d_chip.add_theme_stylebox_override("panel", d_chip_sb)
-	d_root.add_child(d_chip)
-	_day_chip_lbl = PopuhovoTheme.make_label("КОРОЛЕВСКИЙ", 11, Color("3c2848"), HORIZONTAL_ALIGNMENT_CENTER, true)
-	d_chip.add_child(_day_chip_lbl)
-
-	var d_art_bg := Panel.new()
-	d_art_bg.position = Vector2(16, 62)
-	d_art_bg.size = Vector2(288, 186)
-	var d_art_sb := StyleBoxFlat.new()
-	d_art_sb.bg_color = Color("d8e6ff")
-	d_art_sb.set_corner_radius_all(8)
-	d_art_sb.set_border_width_all(2)
-	d_art_sb.border_color = Color("cfc5b4")
-	d_art_bg.add_theme_stylebox_override("panel", d_art_sb)
-	d_root.add_child(d_art_bg)
+	_day_crest_icon = _make_px_icon("res://assets/original/ui/icon_crown_grey.png", Rect2(151, 33, 18, 18))
+	d_root.add_child(_day_crest_icon)
 
 	_day_art = DayArtCanvas.new()
-	_day_art.position = Vector2(2, 2)
-	_day_art.size = Vector2(284, 182)
-	d_art_bg.add_child(_day_art)
+	_day_portrait = _build_art_window(d_root, "res://assets/original/cutscenes/origin_1.png", Color("b88430"), _day_art)
 
-	_day_portrait = AnimatedPopushokPortrait.new()
-	_day_portrait.pixel_scale = 2
-	_day_portrait.set_species("player_baby")
-	d_art_bg.add_child(_day_portrait)
-	_day_portrait.position = Vector2(84, 54)
+	_day_owner_val = PopuhovoTheme.make_label("Юный Королевский", 20, Color("261106"), HORIZONTAL_ALIGNMENT_CENTER, true)
+	_day_owner_val.position = Vector2(28, 245)
+	_day_owner_val.size = Vector2(264, 28)
+	d_root.add_child(_day_owner_val)
 
-	var d_title := PopuhovoTheme.make_label("Попухово", 30, Color("221c18"), HORIZONTAL_ALIGNMENT_LEFT, true)
-	d_title.position = Vector2(18, 254)
-	d_root.add_child(d_title)
+	var crown_cell := _add_ledger_item(d_root, Vector2(28, 294), "res://assets/original/ui/icon_crown_grey.png", "КОРОНА", "10% · Серебро", false)
+	_day_crown_icon = crown_cell["icon"]
+	_day_crown_val = crown_cell["label"]
+	_day_fluff_val = _add_ledger_item(d_root, Vector2(168, 294), "res://assets/original/ui/icon_fluff.png", "ПУХЁНОСТЬ", "90%", false)["label"]
+	_day_arcs_val = _add_ledger_item(d_root, Vector2(28, 348), "res://assets/original/ui/icon_journal.png", "ЛЕТОПИСЬ", "Главы I", false)["label"]
+	_day_clues_val = _add_ledger_item(d_root, Vector2(168, 348), "res://assets/original/icons/clue_snowflake.png", "ТАЙНЫ ЛЕСА", "0 из 2", false)["label"]
 
-	_day_stamp_lbl = PopuhovoTheme.make_label("'26", 26, Color("b4648c"), HORIZONTAL_ALIGNMENT_RIGHT, true)
-	_day_stamp_lbl.position = Vector2(228, 256)
-	_day_stamp_lbl.size = Vector2(74, 34)
-	d_root.add_child(_day_stamp_lbl)
+	var d_motto := PopuhovoTheme.make_label("ПОД РАДУЖНЫМ КУПОЛОМ", 9, Color("7a542c"), HORIZONTAL_ALIGNMENT_CENTER, true)
+	d_motto.position = Vector2(24, 398)
+	d_motto.size = Vector2(272, 14)
+	d_root.add_child(d_motto)
 
-	var d_sep := ColorRect.new()
-	d_sep.position = Vector2(18, 294)
-	d_sep.size = Vector2(284, 1)
-	d_sep.color = Color("d4ccc0")
-	d_root.add_child(d_sep)
-
-	_day_owner_val = _add_meta_pair(d_root, Vector2(18, 304), "ВЛАДЕЛЕЦ", "Юный Королевский", false)
-	_day_crown_val = _add_meta_pair(d_root, Vector2(180, 304), "КОРОНА", "10% · Скромная", false)
-	_day_arcs_val = _add_meta_pair(d_root, Vector2(18, 352), "ОТКРЫТЫЕ ГЛАВЫ", "I", false)
-	_day_clues_val = _add_meta_pair(d_root, Vector2(180, 352), "ПОРУЧЕНИЯ", "0 / 2", false)
-
-	# Night face SubViewport (Magic Marshes Aurora Pass)
+	# Night face SubViewport (Magic Marshes Twilight Charter)
 	_night_vp = SubViewport.new()
 	_night_vp.size = PASS_SIZE
 	_night_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_night_vp.transparent_bg = false
 	add_child(_night_vp)
 
-	var n_root := ColorRect.new()
+	var n_root := Control.new()
 	n_root.size = Vector2(PASS_SIZE)
-	n_root.color = Color("0d1222")
 	_night_vp.add_child(n_root)
 
-	_night_seal = BarcodeAndSealCanvas.new()
-	_night_seal.size = Vector2(PASS_SIZE)
-	_night_seal.is_night = true
-	n_root.add_child(_night_seal)
+	_night_frame = StorybookFrameCanvas.new()
+	_night_frame.size = Vector2(PASS_SIZE)
+	_night_frame.is_night = true
+	n_root.add_child(_night_frame)
 
-	var n_hdr := PopuhovoTheme.make_label("НОЧНОЙ · БОЛОТА", 10, Color("86b8c4"))
-	n_hdr.position = Vector2(18, 13)
-	n_root.add_child(n_hdr)
+	var n_kicker := PopuhovoTheme.make_label("✦  В О Л Ш Е Б Н Ы Е   Б О Л О Т А  ✦", 10, Color("82e0cc"), HORIZONTAL_ALIGNMENT_CENTER, true)
+	n_kicker.position = Vector2(20, 17)
+	n_kicker.size = Vector2(280, 15)
+	n_root.add_child(n_kicker)
 
-	var n_no := PopuhovoTheme.make_label("★ 001", 11, Color("86b8c4"), HORIZONTAL_ALIGNMENT_RIGHT)
-	n_no.position = Vector2(212, 12)
-	n_no.size = Vector2(90, 16)
-	n_root.add_child(n_no)
-
-	var n_chip := PanelContainer.new()
-	n_chip.position = Vector2(18, 32)
-	n_chip.custom_minimum_size = Vector2(128, 22)
-	var n_chip_sb := StyleBoxFlat.new()
-	n_chip_sb.bg_color = Color("183846")
-	n_chip_sb.set_corner_radius_all(6)
-	n_chip_sb.set_border_width_all(1)
-	n_chip_sb.border_color = Color("56e8c2")
-	n_chip_sb.content_margin_left = 8
-	n_chip_sb.content_margin_right = 8
-	n_chip.add_theme_stylebox_override("panel", n_chip_sb)
-	n_root.add_child(n_chip)
-	_night_chip_lbl = PopuhovoTheme.make_label("НОЧНОЙ ПРОПУСК", 11, Color("a6ffe6"), HORIZONTAL_ALIGNMENT_CENTER, true)
-	n_chip.add_child(_night_chip_lbl)
-
-	var n_art_bg := Panel.new()
-	n_art_bg.position = Vector2(16, 62)
-	n_art_bg.size = Vector2(288, 186)
-	var n_art_sb := StyleBoxFlat.new()
-	n_art_sb.bg_color = Color("0c1324")
-	n_art_sb.set_corner_radius_all(8)
-	n_art_sb.set_border_width_all(2)
-	n_art_sb.border_color = Color("367888")
-	n_art_bg.add_theme_stylebox_override("panel", n_art_sb)
-	n_root.add_child(n_art_bg)
+	n_root.add_child(_make_px_icon("res://assets/original/ui/icon_night.png", Rect2(151, 33, 18, 18)))
 
 	_night_art = NightArtCanvas.new()
-	_night_art.position = Vector2(2, 2)
-	_night_art.size = Vector2(284, 182)
-	n_art_bg.add_child(_night_art)
+	_night_portrait = _build_art_window(n_root, "res://assets/original/cutscenes/origin_2.png", Color("4ad8b4"), _night_art)
 
-	_night_portrait = AnimatedPopushokPortrait.new()
-	_night_portrait.pixel_scale = 2
-	_night_portrait.set_species("player_baby")
-	n_art_bg.add_child(_night_portrait)
-	_night_portrait.position = Vector2(84, 54)
+	_night_owner_val = PopuhovoTheme.make_label("Хранитель Искр", 20, Color("e4fff7"), HORIZONTAL_ALIGNMENT_CENTER, true)
+	_night_owner_val.position = Vector2(28, 245)
+	_night_owner_val.size = Vector2(264, 28)
+	n_root.add_child(_night_owner_val)
 
-	var n_title := PopuhovoTheme.make_label("Свет Болот", 28, Color("e8fff8"), HORIZONTAL_ALIGNMENT_LEFT, true)
-	n_title.position = Vector2(18, 254)
-	n_root.add_child(n_title)
+	_night_call_val = _add_ledger_item(n_root, Vector2(28, 294), "res://assets/original/ui/icon_night.png", "ЗОВ ЧАЩИ", "Свет болот", true)["label"]
+	_night_state_val = _add_ledger_item(n_root, Vector2(168, 294), "res://assets/original/ui/icon_fluff.png", "ПУХЁНОСТЬ", "90%", true)["label"]
+	_night_berries_val = _add_ledger_item(n_root, Vector2(28, 348), "res://assets/original/icons/berry_cloudberry.png", "ЗАПАС ЯГОД", "0 шт.", true)["label"]
+	_night_time_val = _add_ledger_item(n_root, Vector2(168, 348), "res://assets/original/ui/icon_day.png", "ЧАС СУТОК", "Утро", true)["label"]
 
-	var n_stamp := PopuhovoTheme.make_label("'26", 26, Color("66f2cb"), HORIZONTAL_ALIGNMENT_RIGHT, true)
-	n_stamp.position = Vector2(228, 256)
-	n_stamp.size = Vector2(74, 34)
-	n_root.add_child(n_stamp)
-
-	var n_sep := ColorRect.new()
-	n_sep.position = Vector2(18, 294)
-	n_sep.size = Vector2(284, 1)
-	n_sep.color = Color("243c4c")
-	n_root.add_child(n_sep)
-
-	_night_owner_val = _add_meta_pair(n_root, Vector2(18, 304), "ОБЛИК В ЧАЩЕ", "Королевский", true)
-	_night_state_val = _add_meta_pair(n_root, Vector2(180, 304), "ПУХЁНОСТЬ", "90%", true)
-	_night_berries_val = _add_meta_pair(n_root, Vector2(18, 352), "ЗАПАС ЯГОД", "0 шт.", true)
-	_night_time_val = _add_meta_pair(n_root, Vector2(180, 352), "СУТКИ В МИРЕ", "Утро", true)
+	var n_motto := PopuhovoTheme.make_label("СВЕТ ХРУСТАЛЬНОГО БЕРЕГА", 9, Color("7ad4c2"), HORIZONTAL_ALIGNMENT_CENTER, true)
+	n_motto.position = Vector2(24, 398)
+	n_motto.size = Vector2(272, 14)
+	n_root.add_child(n_motto)
 
 
-func _add_meta_pair(parent: Control, pos: Vector2, kicker: String, value: String, dark: bool) -> Label:
-	var k_col := Color("6e9aa8") if dark else Color("7d7265")
-	var v_col := Color("ecfff8") if dark else Color("241e19")
-	var k_lbl := PopuhovoTheme.make_label(kicker, 10, k_col)
-	k_lbl.position = pos
+func _build_art_window(parent: Control, img_path: String, border_col: Color, canvas: Control) -> AnimatedPopushokPortrait:
+	var frame := Panel.new()
+	frame.position = Vector2(24, 60)
+	frame.size = Vector2(272, 176)
+	var frame_sb := StyleBoxFlat.new()
+	frame_sb.bg_color = Color(0.08, 0.06, 0.05, 1.0)
+	frame_sb.set_corner_radius_all(6)
+	frame_sb.set_border_width_all(2)
+	frame_sb.border_color = border_col
+	frame.add_theme_stylebox_override("panel", frame_sb)
+	parent.add_child(frame)
+
+	var clip_box := Control.new()
+	clip_box.position = Vector2(2, 2)
+	clip_box.size = ART_WINDOW_SIZE
+	clip_box.clip_contents = true
+	frame.add_child(clip_box)
+
+	var bg_tex := TextureRect.new()
+	if ResourceLoader.exists(img_path):
+		bg_tex.texture = load(img_path)
+	bg_tex.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	bg_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg_tex.size = ART_WINDOW_SIZE
+	clip_box.add_child(bg_tex)
+
+	canvas.position = Vector2.ZERO
+	canvas.size = ART_WINDOW_SIZE
+	clip_box.add_child(canvas)
+
+	var portrait := AnimatedPopushokPortrait.new()
+	portrait.pixel_scale = 2
+	portrait.set_species("player_baby")
+	clip_box.add_child(portrait)
+	_center_portrait(portrait, ART_WINDOW_SIZE)
+	return portrait
+
+
+func _center_portrait(portrait: AnimatedPopushokPortrait, win_size: Vector2) -> void:
+	if portrait == null:
+		return
+	var ps := portrait.custom_minimum_size
+	if ps.x <= 0.0:
+		ps = portrait.size
+	portrait.position = Vector2(round((win_size.x - ps.x) * 0.5), round(win_size.y - ps.y - 10.0))
+
+
+func _make_px_icon(path: String, rect: Rect2) -> TextureRect:
+	var tr := TextureRect.new()
+	if ResourceLoader.exists(path):
+		tr.texture = load(path)
+	tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.position = rect.position
+	tr.size = rect.size
+	return tr
+
+
+func _add_ledger_item(parent: Control, pos: Vector2, icon_path: String, kicker: String, value: String, dark: bool) -> Dictionary:
+	var icon := _make_px_icon(icon_path, Rect2(pos + Vector2(0, 6), Vector2(16, 16)))
+	parent.add_child(icon)
+
+	var k_col := Color("6bb8a8") if dark else Color("846238")
+	var v_col := Color("ebfff8") if dark else Color("261106")
+	var k_lbl := PopuhovoTheme.make_label(kicker, 9, k_col, HORIZONTAL_ALIGNMENT_LEFT, true)
+	k_lbl.position = pos + Vector2(22, 0)
 	parent.add_child(k_lbl)
 
-	var v_lbl := PopuhovoTheme.make_label(value, 14, v_col, HORIZONTAL_ALIGNMENT_LEFT, true)
-	v_lbl.position = pos + Vector2(0, 14)
-	v_lbl.size = Vector2(132, 22)
+	var v_lbl := PopuhovoTheme.make_label(value, 13, v_col, HORIZONTAL_ALIGNMENT_LEFT, true)
+	v_lbl.position = pos + Vector2(22, 13)
+	v_lbl.size = Vector2(108, 20)
 	parent.add_child(v_lbl)
-	return v_lbl
+	return {"icon": icon, "label": v_lbl}
 
 
 func _build_shader_stage() -> void:
@@ -435,27 +482,36 @@ func refresh_data() -> void:
 	var is_gold := FluffSystem.is_gold_crown()
 	var is_trep := FluffSystem.is_trepuh_state()
 	var acc := "crown_gold" if is_gold else "crown_grey"
+	var sp := "trepuh_state" if is_trep else ("player_gold" if is_gold else "player_baby")
+	var sp_acc := "trepuh_burrs" if is_trep else acc
 	if _day_portrait != null:
-		_day_portrait.set_species("trepuh_state" if is_trep else ("player_gold" if is_gold else "player_baby"), acc if not is_trep else "trepuh_burrs")
-		_day_portrait.position = Vector2(84, 54)
+		_day_portrait.set_species(sp, sp_acc)
+		_center_portrait(_day_portrait, ART_WINDOW_SIZE)
 	if _night_portrait != null:
-		_night_portrait.set_species("trepuh_state" if is_trep else ("player_gold" if is_gold else "player_baby"), acc if not is_trep else "trepuh_burrs")
-		_night_portrait.position = Vector2(84, 54)
+		_night_portrait.set_species(sp, sp_acc)
+		_center_portrait(_night_portrait, ART_WINDOW_SIZE)
 
-	var title_txt := "Королевский попух" if is_gold else ("Затрепушённый..." if is_trep else "Юный Королевский")
+	var crown_ico_path := "res://assets/original/ui/%s.png" % ("icon_crown_gold" if is_gold else "icon_crown_grey")
+	if ResourceLoader.exists(crown_ico_path):
+		var crown_tex := load(crown_ico_path)
+		if _day_crest_icon != null:
+			_day_crest_icon.texture = crown_tex
+		if _day_crown_icon != null:
+			_day_crown_icon.texture = crown_tex
+
 	if _day_owner_val != null:
-		_day_owner_val.text = title_txt
-	if _day_chip_lbl != null:
-		_day_chip_lbl.text = "★ ЗОЛОТОЙ СТАТУС" if is_gold else "КОРОЛЕВСКИЙ"
+		_day_owner_val.text = "Королевский попух" if is_gold else ("Затрепушённый..." if is_trep else "Юный Королевский")
 	if _day_crown_val != null:
-		_day_crown_val.text = "%d%% · %s" % [FluffSystem.crown_progress, "Золотая" if is_gold else "Обычная"]
+		_day_crown_val.text = "%d%% · %s" % [FluffSystem.crown_progress, "Золото" if is_gold else "Серебро"]
+	if _day_fluff_val != null:
+		_day_fluff_val.text = "%d%%" % FluffSystem.fluffiness
 
 	var roman := ["I", "II", "III", "IV"]
 	var unlocked_arcs: Array[String] = []
 	for i in range(clampi(FluffSystem.story_arc, 1, 4)):
 		unlocked_arcs.append(roman[i])
 	if _day_arcs_val != null:
-		_day_arcs_val.text = " · ".join(unlocked_arcs) + ("  ★" if (FluffSystem.story_arc >= 5 or FluffSystem.completed_arcs.has(4)) else "")
+		_day_arcs_val.text = "Главы " + "·".join(unlocked_arcs) + (" ★" if (FluffSystem.story_arc >= 5 or FluffSystem.completed_arcs.has(4)) else "")
 
 	var sq_done := 0
 	if FluffSystem.poetry_quest_stage >= 5:
@@ -463,17 +519,19 @@ func refresh_data() -> void:
 	if FluffSystem.snowflake_quest_stage >= 3:
 		sq_done += 1
 	if _day_clues_val != null:
-		_day_clues_val.text = "%d / 2 расслед." % sq_done
+		_day_clues_val.text = "%d из 2" % sq_done
 
-	if _day_seal != null:
-		_day_seal.is_gold = is_gold
-		_day_seal.queue_redraw()
-	if _night_seal != null:
-		_night_seal.is_gold = is_gold
-		_night_seal.queue_redraw()
+	if _day_frame != null:
+		_day_frame.is_gold = is_gold
+		_day_frame.queue_redraw()
+	if _night_frame != null:
+		_night_frame.is_gold = is_gold
+		_night_frame.queue_redraw()
 
 	if _night_owner_val != null:
-		_night_owner_val.text = "Трепух в репьях" if is_trep else ("Золотой страж" if is_gold else "Хранитель искр")
+		_night_owner_val.text = "Дитя Терновника" if is_trep else ("Владыка Купола" if is_gold else "Хранитель Искр")
+	if _night_call_val != null:
+		_night_call_val.text = "Шёпот репьёв" if is_trep else ("Золотой свет" if is_gold else "Свет болот")
 	if _night_state_val != null:
 		_night_state_val.text = "%d%% %s" % [FluffSystem.fluffiness, "(трепух!)" if is_trep else ""]
 	var total_berries := 0

@@ -496,9 +496,9 @@ DLG_FIRE_POPUH_1,"Пых-пых! Аккуратней, не обожги уси�
 DLG_FIRE_POPUH_2,"А наш Лечебный опять ворчит и колючки собрал... Как принесёшь ему мира, шепни мне: я для него самый лучший пломбир и тёплое молочко поберегу!","And our grumpy Healer went and tangled himself in burrs again... Once you help him calm down, tell me—I'm saving the best warm milk and ice cream treats for him!"
 DLG_FIRE_CLEAN_1,"Ура-искра! Ты всё-таки отмыл нашего Лечебного ворчуна и вывел правду наружу! Смотри, как весело затрещали угольки!","Spark-hurray! You washed our grumpy Healer clean and cleared up that whole poetry mess! Look how happily the campfire embers crackle!"
 DLG_FIRE_CLEAN_2,"Теперь у меня вдвое больше дел: в театре софиты зажечь, пироги подрумянить и налить Лечебному кружку мятного отвара!","Now I've got double the errands—lighting the theater stage, browning fresh pies, and brewing mint tea for the Healer!"
-JOURNAL_TAB_PASS,Паспорт,Pass
+JOURNAL_TAB_PASS,Грамота,Charter
 PASS_BTN_DEMO,▶ Демо,▶ Demo
 PASS_BTN_PAUSE,⏸ Пауза,⏸ Pause
 PASS_BTN_FLIP,☾ Ночной слой,☾ Night Flip
 PASS_BTN_DAY,☀ Дневной слой,☀ Day View
-PASS_HINT,"Води мышкой, тяни или жми стрелки ←→↑↓. Резкий наклон влево включает ночной лентикулярный перелив!","Hover, drag, or use arrow keys ←→↑↓. Tilt steeply left for the lenticular night aurora flip!"
+PASS_HINT,"Води мышкой, тяни или жми стрелки ←→↑↓. Резкий наклон влево открывает ночную сторону Волшебных болот!","Hover, drag, or use arrow keys ←→↑↓. Tilt steeply left to reveal the Magic Marshes night face!"

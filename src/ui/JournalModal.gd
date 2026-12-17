@@ -278,22 +278,29 @@ func _build_ui() -> void:
 	var pass_stage := PanelContainer.new()
 	pass_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pass_stage.custom_minimum_size = Vector2(468, 496)
-	var stage_sb := StyleBoxFlat.new()
-	stage_sb.bg_color = Color("0b0d14")
-	stage_sb.set_corner_radius_all(14)
-	stage_sb.set_border_width_all(3)
-	stage_sb.border_color = Color("3b2c20")
-	stage_sb.content_margin_left = 10
-	stage_sb.content_margin_right = 10
-	stage_sb.content_margin_top = 4
-	stage_sb.content_margin_bottom = 4
-	pass_stage.add_theme_stylebox_override("panel", stage_sb)
+	pass_stage.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	pass_stage.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(8, 8))
 	pass_page.add_child(pass_stage)
+
+	var pass_velvet := PanelContainer.new()
+	pass_velvet.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pass_velvet.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var stage_sb := StyleBoxFlat.new()
+	stage_sb.bg_color = Color("1a120d")
+	stage_sb.set_corner_radius_all(8)
+	stage_sb.set_border_width_all(1)
+	stage_sb.border_color = Color("4a321e")
+	stage_sb.content_margin_left = 4
+	stage_sb.content_margin_right = 4
+	stage_sb.content_margin_top = 2
+	stage_sb.content_margin_bottom = 2
+	pass_velvet.add_theme_stylebox_override("panel", stage_sb)
+	pass_stage.add_child(pass_velvet)
 
 	var stage_center := CenterContainer.new()
 	stage_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stage_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	pass_stage.add_child(stage_center)
+	pass_velvet.add_child(stage_center)
 
 	_holo_pass = HoloPassCard.new()
 	stage_center.add_child(_holo_pass)
@@ -308,8 +315,8 @@ func _build_ui() -> void:
 	p_col.add_theme_constant_override("separation", 12)
 	pass_info_card.add_child(p_col)
 
-	p_col.add_child(PopuhovoTheme.make_label("Пухо-паспорт жителя", 24, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true))
-	var p_sub := PopuhovoTheme.make_label("Голографический пропуск Попухово с живым 3D-наклоном, пиксельным глиттером и лентикулярным переворотом на Волшебные болота.", 16, PopuhovoTheme.INK_MUTED)
+	p_col.add_child(PopuhovoTheme.make_label("Королевская грамота", 24, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true))
+	var p_sub := PopuhovoTheme.make_label("Волшебная голографическая грамота жителя Попухово. На свету переливается радужным куполом и пыльцой, а при наклоне влево открывает тайную сторону Волшебных болот.", 16, PopuhovoTheme.INK_MUTED)
 	p_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	p_col.add_child(p_sub)
 

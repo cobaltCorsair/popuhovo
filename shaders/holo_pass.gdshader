@@ -21,10 +21,10 @@ float hash12(vec2 p) {
 
 vec3 holo_palette(float t) {
 	float x = fract(t) * 4.0;
-	vec3 pink = vec3(1.0, 0.31, 0.64);   // #FF4FA3
-	vec3 gold = vec3(1.0, 0.85, 0.30);   // #FFD84D
-	vec3 mint = vec3(0.31, 0.89, 0.76);  // #4FE3C1
-	vec3 indi = vec3(0.42, 0.48, 1.0);   // #6C7BFF
+	vec3 pink = vec3(1.0, 0.42, 0.70);   // Warm rose
+	vec3 gold = vec3(1.0, 0.85, 0.34);   // Honey gold
+	vec3 mint = vec3(0.35, 0.91, 0.77);  // Marsh mint
+	vec3 indi = vec3(0.52, 0.56, 1.0);   // Twilight iris
 	if (x < 1.0) return mix(pink, gold, x);
 	if (x < 2.0) return mix(gold, mint, x - 1.0);
 	if (x < 3.0) return mix(mint, indi, x - 2.0);
@@ -32,16 +32,7 @@ vec3 holo_palette(float t) {
 }
 
 float pass_sdf(vec2 lp, vec2 half_sz) {
-	float base = sd_round_box(lp, half_sz, 0.026);
-	// Top lanyard slot cutout
-	vec2 slot_p = lp - vec2(0.0, -half_sz.y + 0.036);
-	float slot = sd_round_box(slot_p, vec2(0.048, 0.011), 0.010);
-	// Left & right tear-off stub notches near lower third
-	float ny = lp.y - (half_sz.y * 0.34);
-	float n_left = length(vec2((lp.x + half_sz.x) * 1.15, ny)) - 0.018;
-	float n_right = length(vec2((lp.x - half_sz.x) * 1.15, ny)) - 0.018;
-	float cut = min(slot, min(n_left, n_right));
-	return max(base, -cut);
+	return sd_round_box(lp, half_sz, 0.032);
 }
 
 vec2 project_to_card(vec2 screen_p, vec2 tilt, vec2 half_sz, out float depth_fade) {
@@ -103,24 +94,29 @@ void fragment() {
 		float flip_band = flip_prog * (1.0 - flip_prog) * 4.0;
 		card_rgb += holo_palette(sample_uv.x * 2.4 + u_tilt.x * 1.5 + stripe) * flip_band * 0.22;
 
-		// Holographic foil zones: top-left chip, '26 badge, circular seal, and artwork border
-		float chip_mask = 1.0 - smoothstep(-0.006, 0.008, sd_round_box(sample_uv - vec2(0.24, 0.084), vec2(0.165, 0.022), 0.01));
-		float year_mask = 1.0 - smoothstep(-0.006, 0.010, sd_round_box(sample_uv - vec2(0.84, 0.578), vec2(0.10, 0.042), 0.012));
-		float seal_d = length((sample_uv - vec2(0.845, 0.918)) * vec2(1.0, 1.5)) - 0.068;
-		float seal_mask = 1.0 - smoothstep(-0.008, 0.006, seal_d);
+		// Holographic foil zones: ornate border rim, top crown/moon crest, diorama gilt frame, and wax/crystal seal
+		float outer_d = sd_round_box(sample_uv - vec2(0.5), vec2(0.478, 0.484), 0.032);
+		float inner_d = sd_round_box(sample_uv - vec2(0.5), vec2(0.440, 0.452), 0.020);
+		float border_foil = (1.0 - smoothstep(-0.004, 0.004, outer_d)) * smoothstep(-0.004, 0.004, inner_d);
 
-		float art_outer = sd_round_box(sample_uv - vec2(0.50, 0.325), vec2(0.455, 0.195), 0.02);
-		float art_inner = sd_round_box(sample_uv - vec2(0.50, 0.325), vec2(0.440, 0.184), 0.016);
+		float crest_d = length((sample_uv - vec2(0.50, 0.088)) * vec2(1.0, 1.5)) - 0.052;
+		float crest_mask = 1.0 - smoothstep(-0.008, 0.006, crest_d);
+
+		float art_outer = sd_round_box(sample_uv - vec2(0.50, 0.306), vec2(0.438, 0.194), 0.018);
+		float art_inner = sd_round_box(sample_uv - vec2(0.50, 0.306), vec2(0.420, 0.180), 0.014);
 		float frame_rim = (1.0 - smoothstep(-0.004, 0.004, art_outer)) * smoothstep(-0.004, 0.004, art_inner);
+
+		float seal_d = length((sample_uv - vec2(0.50, 0.900)) * vec2(1.0, 1.5)) - 0.068;
+		float seal_mask = 1.0 - smoothstep(-0.008, 0.006, seal_d);
 
 		float foil_phase = sample_uv.x * 1.35 - sample_uv.y * 0.95 + u_tilt.x * 1.45 + u_tilt.y * 0.85 + u_time * 0.10;
 		vec3 foil_col = holo_palette(foil_phase);
 		float foil_strength = 0.42 + u_is_gold * 0.18 + 0.25 * clamp(length(u_tilt), 0.0, 1.0);
 
-		card_rgb = mix(card_rgb, foil_col, chip_mask * 0.36 * foil_strength);
-		card_rgb = mix(card_rgb, mix(card_rgb, foil_col, 0.52), year_mask * 0.50);
-		card_rgb = mix(card_rgb, foil_col * 1.08, seal_mask * 0.48);
-		card_rgb += foil_col * frame_rim * (0.28 + u_is_gold * 0.25);
+		card_rgb += foil_col * border_foil * (0.24 * foil_strength);
+		card_rgb = mix(card_rgb, foil_col, crest_mask * 0.38 * foil_strength);
+		card_rgb += foil_col * frame_rim * (0.34 + u_is_gold * 0.26);
+		card_rgb = mix(card_rgb, foil_col * 1.08, seal_mask * 0.52);
 
 		// Diagonal specular light streak + rainbow fringe (boosted on rightward tilt)
 		float diag = sample_uv.x * 0.78 - sample_uv.y * 0.54;
@@ -142,7 +138,7 @@ void fragment() {
 		float ptr_glow = exp(-ptr_dist * 4.4);
 		float wave = 0.5 + 0.5 * sin(rnd * 6.283 + u_tilt.x * 11.0 + u_tilt.y * 9.0 + u_time * 3.4);
 		float spark_mask = step(0.86 - ptr_glow * 0.24 - u_is_gold * 0.04, rnd) * smoothstep(0.66, 0.98, wave);
-		float text_quiet = 1.0 - smoothstep(0.56, 0.64, sample_uv.y) * (1.0 - smoothstep(0.80, 0.88, sample_uv.y)) * 0.72;
+		float text_quiet = 1.0 - smoothstep(0.50, 0.56, sample_uv.y) * (1.0 - smoothstep(0.78, 0.84, sample_uv.y)) * 0.72;
 		float glitter_amt = spark_mask * (0.28 + ptr_glow * 0.95) * text_quiet;
 		card_rgb += holo_palette(rnd * 3.7 + foil_phase) * glitter_amt * 0.82;
 
