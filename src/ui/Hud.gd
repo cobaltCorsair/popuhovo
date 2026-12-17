@@ -171,6 +171,13 @@ func _build_ui() -> void:
 	var crown_head := HBoxContainer.new()
 	crown_head.add_theme_constant_override("separation", 5)
 	crown_head.alignment = BoxContainer.ALIGNMENT_CENTER
+	crown_head.mouse_filter = Control.MOUSE_FILTER_STOP
+	crown_head.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	crown_head.tooltip_text = "Открыть Пухо-паспорт"
+	crown_head.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and not _dialogue_open:
+			EventBus.journal_open_tab_requested.emit(4)
+	)
 	crown_group.add_child(crown_head)
 
 	_crown_icon = TextureRect.new()

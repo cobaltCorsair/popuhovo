@@ -20,6 +20,10 @@ var _satiety_note: Label
 var _map_canvas: VillageMapCanvas
 var _folk_grid: GridContainer
 var _chapters_vbox: VBoxContainer
+var _holo_pass: HoloPassCard
+var _pass_summary: Label
+var _pass_demo_btn: Button
+var _pass_flip_btn: Button
 
 
 class VillageMapCanvas extends Control:
@@ -95,6 +99,19 @@ func _ready() -> void:
 	_build_ui()
 
 	EventBus.journal_toggle_requested.connect(_toggle_journal)
+	EventBus.journal_open_tab_requested.connect(_open_tab)
+	EventBus.crown_changed.connect(func(_p: int, _g: bool) -> void:
+		if _holo_pass != null:
+			_holo_pass.refresh_data()
+		if visible and _active_tab == 4:
+			_refresh_pass_panel()
+	)
+	EventBus.fluffiness_changed.connect(func(_v: int, _t: bool) -> void:
+		if _holo_pass != null:
+			_holo_pass.refresh_data()
+		if visible and _active_tab == 4:
+			_refresh_pass_panel()
+	)
 	EventBus.item_collected.connect(func(_i: String, _a: int) -> void:
 		if visible:
 			_refresh_basket()
@@ -110,6 +127,8 @@ func _ready() -> void:
 	EventBus.story_arc_changed.connect(func(_a: int, _c: int) -> void:
 		if visible:
 			_refresh_chapters()
+			if _active_tab == 4:
+				_refresh_pass_panel()
 	)
 	EventBus.story_stage_changed.connect(func(_s: int, _b: int) -> void:
 		if visible:
@@ -119,6 +138,8 @@ func _ready() -> void:
 		if visible:
 			_refresh_chapters()
 			_refresh_folk()
+			if _active_tab == 4:
+				_refresh_pass_panel()
 	)
 
 
@@ -152,10 +173,11 @@ func _build_ui() -> void:
 		["JOURNAL_TAB_MAP", "%sicon_journal.png" % PopuhovoTheme.UI_DIR],
 		["JOURNAL_TAB_FOLK", "%sicon_fluff.png" % PopuhovoTheme.UI_DIR],
 		["JOURNAL_TAB_CHAPTERS", "%sicon_crown_gold.png" % PopuhovoTheme.UI_DIR],
+		["JOURNAL_TAB_PASS", "%sicon_crown_grey.png" % PopuhovoTheme.UI_DIR],
 	]
 	for idx in range(tab_specs.size()):
 		var spec: Array = tab_specs[idx]
-		var btn := PopuhovoTheme.make_button(DataRegistry.loc(spec[0]), spec[1], 19, Vector2(126, 48), 14, true)
+		var btn := PopuhovoTheme.make_button(DataRegistry.loc(spec[0]), spec[1], 18, Vector2(114, 48), 12, true)
 		var t_idx := idx
 		btn.pressed.connect(func() -> void: _switch_tab(t_idx))
 		top_bar.add_child(btn)
@@ -247,6 +269,86 @@ func _build_ui() -> void:
 	chap_scroll.add_child(_chapters_vbox)
 	_tab_pages.append(chap_scroll)
 
+	# Page 5: Interactive Holographic Popushok Pass ("Пухо-паспорт")
+	var pass_page := HBoxContainer.new()
+	pass_page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pass_page.add_theme_constant_override("separation", 18)
+	pages_holder.add_child(pass_page)
+
+	var pass_stage := PanelContainer.new()
+	pass_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pass_stage.custom_minimum_size = Vector2(468, 496)
+	var stage_sb := StyleBoxFlat.new()
+	stage_sb.bg_color = Color("0b0d14")
+	stage_sb.set_corner_radius_all(14)
+	stage_sb.set_border_width_all(3)
+	stage_sb.border_color = Color("3b2c20")
+	stage_sb.content_margin_left = 10
+	stage_sb.content_margin_right = 10
+	stage_sb.content_margin_top = 4
+	stage_sb.content_margin_bottom = 4
+	pass_stage.add_theme_stylebox_override("panel", stage_sb)
+	pass_page.add_child(pass_stage)
+
+	var stage_center := CenterContainer.new()
+	stage_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stage_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pass_stage.add_child(stage_center)
+
+	_holo_pass = HoloPassCard.new()
+	stage_center.add_child(_holo_pass)
+
+	var pass_info_card := PanelContainer.new()
+	pass_info_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pass_info_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pass_info_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(20, 18))
+	pass_page.add_child(pass_info_card)
+
+	var p_col := VBoxContainer.new()
+	p_col.add_theme_constant_override("separation", 12)
+	pass_info_card.add_child(p_col)
+
+	p_col.add_child(PopuhovoTheme.make_label("Пухо-паспорт жителя", 24, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true))
+	var p_sub := PopuhovoTheme.make_label("Голографический пропуск Попухово с живым 3D-наклоном, пиксельным глиттером и лентикулярным переворотом на Волшебные болота.", 16, PopuhovoTheme.INK_MUTED)
+	p_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	p_col.add_child(p_sub)
+
+	_pass_summary = PopuhovoTheme.make_label("", 17, PopuhovoTheme.INK_DARK)
+	_pass_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	p_col.add_child(_pass_summary)
+
+	var p_sp := Control.new()
+	p_sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	p_col.add_child(p_sp)
+
+	var btn_row := HBoxContainer.new()
+	btn_row.add_theme_constant_override("separation", 10)
+	p_col.add_child(btn_row)
+
+	_pass_demo_btn = PopuhovoTheme.make_button(DataRegistry.loc("PASS_BTN_PAUSE"), "", 16, Vector2(148, 44), 12)
+	_pass_demo_btn.pressed.connect(func() -> void:
+		if _holo_pass == null:
+			return
+		_holo_pass.set_demo_playing(not _holo_pass.demo_playing)
+		_refresh_pass_panel()
+	)
+	btn_row.add_child(_pass_demo_btn)
+
+	_pass_flip_btn = PopuhovoTheme.make_button(DataRegistry.loc("PASS_BTN_FLIP"), "", 16, Vector2(178, 44), 12)
+	_pass_flip_btn.pressed.connect(func() -> void:
+		if _holo_pass == null:
+			return
+		_holo_pass.set_force_night(not _holo_pass.force_night)
+		_refresh_pass_panel()
+	)
+	btn_row.add_child(_pass_flip_btn)
+
+	var p_hint := PopuhovoTheme.make_label(DataRegistry.loc("PASS_HINT"), 15, PopuhovoTheme.INK_MUTED)
+	p_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	p_col.add_child(p_hint)
+
+	_tab_pages.append(pass_page)
+
 	_switch_tab(0)
 
 
@@ -329,11 +431,31 @@ func _toggle_journal() -> void:
 		_refresh_basket()
 		_refresh_folk()
 		_refresh_chapters()
+		_refresh_pass_panel()
+		if _holo_pass != null:
+			_holo_pass.set_active_rendering(_active_tab == 4)
 		PopuhovoTheme.sync_modal_lock(get_parent())
+
+
+func _open_tab(tab_idx: int) -> void:
+	var target := clampi(tab_idx, 0, maxi(0, _tab_pages.size() - 1))
+	_switch_tab(target)
+	if not visible:
+		visible = true
+		AudioSystem.play_page_turn()
+		_refresh_basket()
+		_refresh_folk()
+		_refresh_chapters()
+		PopuhovoTheme.sync_modal_lock(get_parent())
+	_refresh_pass_panel()
+	if _holo_pass != null:
+		_holo_pass.set_active_rendering(visible and _active_tab == 4)
 
 
 func _close_journal() -> void:
 	visible = false
+	if _holo_pass != null:
+		_holo_pass.set_active_rendering(false)
 	PopuhovoTheme.sync_modal_lock(get_parent())
 
 
@@ -347,6 +469,23 @@ func _switch_tab(idx: int) -> void:
 		_refresh_folk()
 	elif idx == 3:
 		_refresh_chapters()
+	elif idx == 4:
+		_refresh_pass_panel()
+	if _holo_pass != null:
+		_holo_pass.set_active_rendering(visible and idx == 4)
+
+
+func _refresh_pass_panel() -> void:
+	if _holo_pass != null:
+		_holo_pass.refresh_data()
+	if _pass_summary != null:
+		var crown_s := "Золотая (100%)" if FluffSystem.is_gold_crown() else ("%d%%" % FluffSystem.crown_progress)
+		var state_s := "Затрепушён!" if FluffSystem.is_trepuh_state() else ("Пухёность %d%%" % FluffSystem.fluffiness)
+		_pass_summary.text = "• Корона: %s\n• Состояние: %s\n• Глава сюжета: %d / 4" % [crown_s, state_s, FluffSystem.story_arc]
+	if _pass_demo_btn != null and _holo_pass != null:
+		_pass_demo_btn.text = DataRegistry.loc("PASS_BTN_PAUSE" if _holo_pass.demo_playing else "PASS_BTN_DEMO")
+	if _pass_flip_btn != null and _holo_pass != null:
+		_pass_flip_btn.text = DataRegistry.loc("PASS_BTN_DAY" if _holo_pass.force_night else "PASS_BTN_FLIP")
 
 
 func _refresh_basket() -> void:
