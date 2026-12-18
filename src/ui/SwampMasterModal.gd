@@ -69,6 +69,7 @@ const PEA_ROUND_DURATIONS: Array[float] = [0.24, 0.18, 0.13]
 
 var _panel: PanelContainer
 var _portrait: AnimatedPopushokPortrait
+var _mood_label: Label
 var _hearts_label: Label
 var _tab_btns: Array[Button] = []
 var _tab_pages: Array[Control] = []
@@ -145,13 +146,13 @@ func _build_ui() -> void:
 	add_child(center)
 
 	_panel = PanelContainer.new()
-	_panel.custom_minimum_size = Vector2(980.0, 644.0)
+	_panel.custom_minimum_size = Vector2(980.0, 660.0)
 	_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_panel.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(22, 14))
+	_panel.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(20, 10))
 	center.add_child(_panel)
 
 	var root_vbox := VBoxContainer.new()
-	root_vbox.add_theme_constant_override("separation", 10)
+	root_vbox.add_theme_constant_override("separation", 7)
 	_panel.add_child(root_vbox)
 
 	# --- HEADER ---
@@ -160,7 +161,7 @@ func _build_ui() -> void:
 	root_vbox.add_child(hdr)
 
 	var p_frame := PanelContainer.new()
-	p_frame.custom_minimum_size = Vector2(88.0, 76.0)
+	p_frame.custom_minimum_size = Vector2(146.0, 136.0)
 	var p_sb := StyleBoxFlat.new()
 	p_sb.bg_color = Color(0.86, 0.92, 0.82, 0.95)
 	p_sb.border_color = Color(0.32, 0.46, 0.28, 0.95)
@@ -172,23 +173,27 @@ func _build_ui() -> void:
 
 	var p_center := CenterContainer.new()
 	p_frame.add_child(p_center)
-	_portrait = PopuhovoTheme.make_popushok_portrait("swamp_master", "", 1, false)
+	_portrait = PopuhovoTheme.make_popushok_portrait("swamp_master", "", 2, true)
 	_portrait.show_player_wardrobe = false
 	p_center.add_child(_portrait)
 
 	var title_box := VBoxContainer.new()
 	title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_box.add_theme_constant_override("separation", 2)
+	title_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	title_box.add_theme_constant_override("separation", 4)
 	hdr.add_child(title_box)
 
-	var title_lbl := PopuhovoTheme.make_label("Хозяин Болот · Избушка на мху", 24, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true, true)
+	var title_lbl := PopuhovoTheme.make_label("Хозяин Болот · Избушка на мху", 25, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true, true)
 	title_box.add_child(title_lbl)
 	var sub_lbl := _mk_lbl("Хранитель болотных троп, Тёплого купола, большого корыта и книги «Попуховедение»", 14, PopuhovoTheme.INK_MUTED)
 	title_box.add_child(sub_lbl)
+	_mood_label = _mk_lbl("Настроение: спокойное созерцание болот", 14, Color(0.20, 0.44, 0.26), true)
+	title_box.add_child(_mood_label)
 	_hearts_label = _mk_lbl("Дружба: 0 / 5 ♥", 15, Color("#8c2a3a"), true)
 	title_box.add_child(_hearts_label)
 
 	var close_btn := _mk_btn("✕ [Esc]", 16, 112.0, 42.0)
+	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close_btn.pressed.connect(close_modal)
 	hdr.add_child(close_btn)
 
@@ -372,7 +377,7 @@ func _build_tab_pea_game(parent: Control) -> void:
 	_pea_stage_area = Control.new()
 	_pea_stage_area.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_pea_stage_area.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_pea_stage_area.custom_minimum_size = Vector2(820.0, 220.0)
+	_pea_stage_area.custom_minimum_size = Vector2(820.0, 178.0)
 	stage_card.add_child(_pea_stage_area)
 
 	_pea_icon = TextureRect.new()
@@ -445,7 +450,7 @@ func _build_tab_council(parent: Control) -> void:
 	hdr.add_child(_council_progress_lbl)
 
 	var rows := VBoxContainer.new()
-	rows.add_theme_constant_override("separation", 10)
+	rows.add_theme_constant_override("separation", 7)
 	rows.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	page.add_child(rows)
 
@@ -467,6 +472,7 @@ func _build_tab_council(parent: Control) -> void:
 	_mole_btn = _mk_btn("🌿 Успокоить кротиков", 15, 220.0, 42.0)
 	_mole_btn.pressed.connect(func() -> void:
 		if FluffSystem.complete_swamp_mole_peace():
+			_set_expression("swamp_master_happy", "Малыш успокоил кротиков!", true)
 			_refresh_all()
 	)
 	h1.add_child(_mole_btn)
@@ -489,6 +495,7 @@ func _build_tab_council(parent: Control) -> void:
 	_coffee_btn = _mk_btn("☕ Сварить кофе", 15, 220.0, 42.0)
 	_coffee_btn.pressed.connect(func() -> void:
 		if FluffSystem.brew_swamp_coffee_cup():
+			_set_expression("swamp_master_coffee", "М-м, свежий крепкий болотный кофе!", true)
 			_refresh_all()
 	)
 	h2.add_child(_coffee_btn)
@@ -511,6 +518,7 @@ func _build_tab_council(parent: Control) -> void:
 	_blessing_btn = _mk_btn("✨ Принять Купол", 15, 220.0, 42.0)
 	_blessing_btn.pressed.connect(func() -> void:
 		if FluffSystem.claim_swamp_master_blessing():
+			_set_expression("swamp_master_happy", "Даровано благословение «Тёплого купола»!", true)
 			_refresh_all()
 	)
 	h3.add_child(_blessing_btn)
@@ -531,11 +539,36 @@ func close_modal() -> void:
 	PopuhovoTheme.sync_modal_lock(get_parent())
 
 
+func _set_expression(species_key: String, mood_txt: String, react: bool = false) -> void:
+	if _portrait != null:
+		_portrait.set_species(species_key)
+		if react:
+			_portrait.trigger_react(0.75)
+	if _mood_label != null and not mood_txt.is_empty():
+		_mood_label.text = mood_txt
+
+
+func _sync_portrait_for_tab() -> void:
+	match _active_tab:
+		0:
+			_set_expression("swamp_master", "Настроение: тихий шелест мха и рожек")
+		1:
+			_set_expression("swamp_master_happy", "Настроение: радость от тёплого корыта и гребешков")
+		2:
+			_set_expression("swamp_master_mischief", "Настроение: озорная игра в прятки с горошком!")
+		3:
+			if FluffSystem.swamp_blessing_done:
+				_set_expression("swamp_master_happy", "Настроение: счастлив и оберегает Тёплым куполом!")
+			else:
+				_set_expression("swamp_master_coffee", "Настроение: неспешные дела Болотного совета за кофе")
+
+
 func select_tab(idx: int) -> void:
 	_active_tab = clampi(idx, 0, _tab_pages.size() - 1)
 	for i in range(_tab_pages.size()):
 		_tab_pages[i].visible = (i == _active_tab)
 		_tab_btns[i].modulate = Color(1.06, 0.98, 0.78, 1.0) if i == _active_tab else Color(0.84, 0.80, 0.74, 1.0)
+	_sync_portrait_for_tab()
 	if _active_tab == 2:
 		call_deferred("_layout_pea_cups")
 	_refresh_all()
@@ -661,12 +694,14 @@ func _on_perch_pressed() -> void:
 func _on_wash_tub_pressed() -> void:
 	FluffSystem.activate_swamp_wash_tub_and_dome()
 	AudioSystem.play_wash_splash()
+	_set_expression("swamp_master_happy", "Чистая шёрстка и Тёплый купол готовы!", true)
 	_refresh_all()
 
 
 func _on_gift_comb_pressed() -> void:
 	if FluffSystem.gift_swamp_wooden_comb():
 		AudioSystem.play_celebrate_chord()
+		_set_expression("swamp_master_happy", "Новый деревянный гребешок — на почётную полку!", true)
 		_refresh_all()
 
 
@@ -769,6 +804,7 @@ func _on_pea_cup_picked(cup_id: int) -> void:
 	if picked_slot == _pea_true_slot:
 		FluffSystem.record_swamp_pea_win(_pea_round)
 		AudioSystem.play_celebrate_chord()
+		_set_expression("swamp_master_happy", "Попался! Горошек найден!", true)
 		if _pea_round < 3:
 			_pea_info_lbl.text = "🎉 Верно! Горошек нашёлся! Готов к раунду %d?" % (_pea_round + 1)
 			_pea_round += 1

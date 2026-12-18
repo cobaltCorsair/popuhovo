@@ -48,6 +48,9 @@ const PORTRAIT_MAP := {
 	"grove_trepuh": "portrait_grove_trepuh.png",
 	"bog_berry_trepuh": "portrait_bog_berry_trepuh.png",
 	"swamp_master": "portrait_swamp_master.png",
+	"swamp_master_happy": "portrait_swamp_master_happy.png",
+	"swamp_master_coffee": "portrait_swamp_master_coffee.png",
+	"swamp_master_mischief": "portrait_swamp_master_mischief.png",
 }
 
 

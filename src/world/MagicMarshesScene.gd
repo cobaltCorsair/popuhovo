@@ -442,13 +442,13 @@ func _spawn_marsh_entities() -> void:
 		keeper.visual.set_facing(1.0)
 
 	# Swamp Master's Mossy Hut & Wash Tub porch on the dry west bank above the bridge
-	var swamp_hut_pos := Vector2(278.0, 156.0)
-	_spawn_static_prop("res://assets/original/buildings/swamp_master_hut.png", swamp_hut_pos, 32.0, 16.0, 0.96, 0.86)
-	_add_static_light(swamp_hut_pos + Vector2(0.0, -24.0), 108.0, 0.96, Vector4(1.0, 0.84, 0.48, 1.0), true)
+	var swamp_hut_pos := Vector2(278.0, 158.0)
+	_spawn_static_prop("res://assets/original/buildings/swamp_master_hut.png", swamp_hut_pos, 34.0, 16.0, 0.96, 0.92)
+	_add_static_light(swamp_hut_pos + Vector2(0.0, -28.0), 118.0, 1.0, Vector4(1.0, 0.84, 0.48, 1.0), true)
 
 	var swamp_master := SwampMasterNpc.new()
 	swamp_master.name = "Npc_swamp_master"
-	swamp_master.position = Vector2(284.0, 188.0)
+	swamp_master.position = Vector2(288.0, 192.0)
 	_ysort.add_child(swamp_master)
 	_add_static_light(swamp_master.position + Vector2(0.0, -40.0), 68.0, 0.84, Vector4(0.68, 1.0, 0.78, 1.0), true)
 

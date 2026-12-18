@@ -515,8 +515,8 @@
       ],
       "line_speakers": [
         {"speaker_key": "CHAR_SWAMP_MASTER", "portrait": "swamp_master", "acc": ""},
-        {"speaker_key": "CHAR_SWAMP_MASTER", "portrait": "swamp_master", "acc": ""},
-        {"speaker_key": "CHAR_SWAMP_MASTER", "portrait": "swamp_master", "acc": ""}
+        {"speaker_key": "CHAR_SWAMP_MASTER", "portrait": "swamp_master_coffee", "acc": ""},
+        {"speaker_key": "CHAR_SWAMP_MASTER", "portrait": "swamp_master_mischief", "acc": ""}
       ],
       "action": {
         "id": "open_swamp_master",
@@ -530,8 +530,8 @@
         "DLG_SWAMP_MASTER_BLESSED_2"
       ],
       "line_speakers": [
-        {"speaker_key": "CHAR_SWAMP_MASTER", "portrait": "swamp_master", "acc": ""},
-        {"speaker_key": "CHAR_SWAMP_MASTER", "portrait": "swamp_master", "acc": ""}
+        {"speaker_key": "CHAR_SWAMP_MASTER", "portrait": "swamp_master_happy", "acc": ""},
+        {"speaker_key": "CHAR_SWAMP_MASTER", "portrait": "swamp_master_coffee", "acc": ""}
       ],
       "action": {
         "id": "open_swamp_master",

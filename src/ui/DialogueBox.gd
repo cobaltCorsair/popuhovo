@@ -109,7 +109,7 @@ const POPUSHOK_PORTRAIT_MAP := {
 	"school_book_quest_complete": "mint_popuh",
 	"school_book_happy_after": "mint_popuh",
 	"swamp_master_greet": "swamp_master",
-	"swamp_master_blessed": "swamp_master",
+	"swamp_master_blessed": "swamp_master_happy",
 }
 
 var _panel: PanelContainer
