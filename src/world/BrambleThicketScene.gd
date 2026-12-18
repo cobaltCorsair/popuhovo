@@ -171,7 +171,11 @@ class BrambleTrepuh extends StaticBody2D:
 		add_child(area)
 
 		_pause_timer = 0.8 + fmod(_home_pos.x * 0.13 + _home_pos.y * 0.07, 2.2)
+		if FluffSystem.is_wild_popushok_groomed(species_id):
+			is_shy = false
+			visual.set_groomed_clean(true)
 		EventBus.popushok_puffed.connect(_on_world_puff)
+		EventBus.wild_popushok_groomed.connect(_on_wild_groomed)
 
 	func _process(delta: float) -> void:
 		var p_node := get_tree().get_first_node_in_group("player") as PlayerPopushok
@@ -210,6 +214,8 @@ class BrambleTrepuh extends StaticBody2D:
 				_is_moving = true
 
 	func get_prompt() -> String:
+		if not FluffSystem.is_wild_popushok_groomed(species_id) and not FluffSystem.get_owned_care_items().is_empty():
+			return DataRegistry.loc("PROMPT_TALK_OR_CARE")
 		return DataRegistry.loc("PROMPT_TALK")
 
 	func interact(p: Node) -> void:
@@ -227,7 +233,18 @@ class BrambleTrepuh extends StaticBody2D:
 		var dlg_id := dialogue_id
 		if name == "Trepuh_grump" and FluffSystem.snowflake_quest_stage == 1:
 			dlg_id = "bramble_snowflake_thief"
+		elif FluffSystem.is_wild_popushok_groomed(species_id):
+			dlg_id = dialogue_id + "_clean"
 		EventBus.dialogue_requested.emit(dlg_id, self)
+
+	func _on_wild_groomed(sp_id: String, _care_item_id: String) -> void:
+		if sp_id != species_id:
+			return
+		is_shy = false
+		if visual != null:
+			visual.set_groomed_clean(true)
+			visual.play_action("groom", 1.35)
+			visual.trigger_puff("Пиии-мух! ✨")
 
 
 	func perform_action(act: String) -> void:

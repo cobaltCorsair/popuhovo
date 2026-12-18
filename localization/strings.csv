@@ -542,3 +542,24 @@ TOAST_GIFT_LOVE,♥ %s в восторге от угощения! (+2 дружб
 TOAST_GIFT_LIKE,♥ %s очень рад подарку! (+1 дружбы),♥ %s liked your gift! (+1 friendship)
 TOAST_BEST_FRIEND,★ Вы стали лучшими друзьями с жителем! (+3% Короны),★ Best friends forever! (+3% Crown)
 TOAST_ORDER_DONE,★ Поручение выполнено! +%d%% Короны,★ Order complete! +%d%% Crown
+PROMPT_TALK_OR_CARE,[E] Поговорить / Уход за пухом,[E] Talk / Groom Fluff
+DLG_BTN_CARE,✨ Уход за пухом,✨ Groom Fluff
+DLG_BTN_CARE_NEED,✨ Нужна чесалка,✨ Need Comb/Balm
+TOAST_WILD_GROOM_ONE,"✨ %s распушён и сияет! (+2%% Короны · %d/%d)","✨ %s is combed & glowing! (+2%% Crown · %d/%d)"
+TOAST_WILD_GROOM_ALL_7,"★ Все 7 попушков чащи и болот ухожены! (+5% Короны)","★ All 7 thicket & marsh Popushki groomed! (+5% Crown)"
+QUEST_WILD_GROOM_TITLE,Уход за попушками чащи и болот,Grooming Thicket & Marsh Popushki
+DLG_GROOM_REPLY_BRAMBLE_TREPUH,"Кхм!.. Ой... Колючки-то сами отвалились! И шёрстка за ушками больше не тянет... Ну, спасибо, коронованный! Пи-мух!","Hmph!.. Oh... The brambles fell right out! Even behind my ears feels light... Well, thank you, crowned one! Pi-mukh!"
+DLG_GROOM_REPLY_PLUM_TREPUH,"Ой-ой... Как нежно и совсем не щиплет!.. Посмотри, узелки из лозы распутались, и пух стал как сливочное облачко!","Oh my... That felt so gentle and didn't pinch at all!.. Look, the bramble knots untangled and my fluff is soft as a cloud!"
+DLG_GROOM_REPLY_PINE_TREPUH,"Фух! Вся сажа и сухие иголки осыпались, а запах мяты какой! Лапки в тепле, шёрстка пушистая — давай греться у углей вместе!","Phew! Every bit of soot and dry pine needle brushed away, and oh that mint scent! Warm paws and fluffy fur—sit by the embers with me!"
+DLG_GROOM_REPLY_GROVE_TREPUH,"Ух ты!! Все засохшие ежевичные пятна отошли, а дубовые листики теперь сидят как праздничная брошка! Ягодная рощица сияет вместе со мной!","Whoa!! Every dried blackberry stain vanished, and my oak leaves look like a festival brooch now! The whole berry grove sparkles!"
+DLG_GROOM_REPLY_SLEEPY_TREPUH,"Зе-е-ев... м-м-м... Как мягко расчесали пух под кленовым листочком... Теперь сны на мху будут вдвое слаще, мух-мух!","Yaaawn... mmm... How softly you combed the fluff under my maple leaf... Now my moss naps will be twice as sweet, mukh-mukh!"
+DLG_GROOM_REPLY_BOG_TREPUH,"Шур-шур!.. Грибочек на макушке аж засветился, а болотный мох на ушках стал ровным и шёлковым! Огоньки танцуют вокруг тебя!","Shur-shur!.. My little mushroom cap is practically glowing, and the ear moss turned silky smooth! The marsh wisps are dancing for you!"
+DLG_GROOM_REPLY_BOG_BERRY_TREPUH,"Ой, какая свежесть! Все стебельки рогоза вычесались, а золотистая морошка за ушком так и сияет! Бери горсточку ягод с кочки!","Oh, how fresh! Every reed tangle brushed right out, and the golden cloudberry behind my ear shines! Help yourself to berries on the hummocks!"
+DLG_GROOM_REPLY_DEFAULT,"Ух ты, какой мягкий, чистый и душистый пух! Спасибо, добрый малыш!","Oh my, what soft, clean, fragrant fluff! Thank you, kind little one!"
+DLG_TREPUH_GRUMP_CLEAN_1,"С тех пор как ты вытащил все репьи, даже в Терновой чаще дышится легко! Забегай поворчать по-соседски, коронованный!","Ever since you pulled out all those thorns, even Bramble Thicket feels airy! Drop by anytime for a cozy grumble, crowned one!"
+DLG_TREPUH_SHY_CLEAN_1,"П-пи... Я больше не прячусь в тени бубенца! С расчёсанной шёрсткой так смело и уютно — спасибо тебе огромное!","P-pi... I don't hide behind the shrine shadow anymore! With combed fluff I feel brave and cozy—thank you so much!"
+DLG_TREPUH_FIRE_CLEAN_1,"Угли трещат веселее, когда в шёрстке ни единой колючки! Присаживайся к костерку, согреем лапки!","The embers crackle happier with zero burrs in my fur! Pull up a log by the fire and warm your paws!"
+DLG_TREPUH_GROVE_CLEAN_1,"Привет, друг! Моя ягодная рощица сегодня особенно урожайная — и всё благодаря твоей чудесной заботе о пухе!","Hi, friend! My berry grove is bursting with fruit today—all thanks to your wonderful fluff care!"
+DLG_TREPUH_SLEEPY_CLEAN_1,"Зе-е-ев... Подуй ветерок, а шёрстка всё равно мягкая-мягкая... Если захочешь подремать на мху, местечко рядом всегда свободно!","Yaaawn... Even the breeze feels softer through freshly combed fur... If you want a moss nap, the spot beside me is always open!"
+DLG_MARSH_WISPS_CLEAN_1,"Смотри, как наш изумрудный огонёк переливается в чистом мху на ушках! Туман болот теперь совсем дружелюбный.","Look how our emerald wisp shimmers in my tidy ear moss! The marsh mist feels gentler than ever."
+DLG_MARSH_BERRY_CLEAN_1,"На кочках зацвела свежая морошка! После твоего ухода и прыгать по болоту, и собирать лунные грибы стало вдвое легче!","Fresh cloudberries are blooming on the hummocks! Hopping across the marsh and gathering glowcap mushrooms feels twice as easy now!"

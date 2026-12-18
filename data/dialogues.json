@@ -351,6 +351,34 @@
         "id": "reclaim_snowflake",
         "label_key": "ACT_RECLAIM_SNOWFLAKE"
       }
+    },
+    "bramble_trepuh_grump_clean": {
+      "speaker_key": "CHAR_BRAMBLE_TREPUH",
+      "lines": ["DLG_TREPUH_GRUMP_CLEAN_1"]
+    },
+    "bramble_trepuh_shy_clean": {
+      "speaker_key": "CHAR_PLUM_TREPUH",
+      "lines": ["DLG_TREPUH_SHY_CLEAN_1"]
+    },
+    "bramble_trepuh_fire_clean": {
+      "speaker_key": "CHAR_PINE_TREPUH",
+      "lines": ["DLG_TREPUH_FIRE_CLEAN_1"]
+    },
+    "bramble_trepuh_grove_clean": {
+      "speaker_key": "CHAR_GROVE_TREPUH",
+      "lines": ["DLG_TREPUH_GROVE_CLEAN_1"]
+    },
+    "bramble_trepuh_sleepy_clean": {
+      "speaker_key": "CHAR_SLEEPY_TREPUH",
+      "lines": ["DLG_TREPUH_SLEEPY_CLEAN_1"]
+    },
+    "marsh_trepuh_wisps_clean": {
+      "speaker_key": "CHAR_BOG_TREPUH",
+      "lines": ["DLG_MARSH_WISPS_CLEAN_1"]
+    },
+    "marsh_trepuh_berry_clean": {
+      "speaker_key": "CHAR_BOG_BERRY_TREPUH",
+      "lines": ["DLG_MARSH_BERRY_CLEAN_1"]
     }
   }
 }

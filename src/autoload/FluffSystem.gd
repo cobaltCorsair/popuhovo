@@ -9,6 +9,11 @@ const NEED_LOW_THRESHOLD := 25
 const GOLD_CROWN_THRESHOLD := 85
 const FLIGHT_CROWN_THRESHOLD := 40
 const STORY_BERRY_GOAL := 3
+const WILD_TREPUH_SPECIES: Array[String] = [
+	"bramble_trepuh", "plum_trepuh", "pine_trepuh", "grove_trepuh", "sleepy_trepuh",
+	"bog_trepuh", "bog_berry_trepuh",
+]
+const CARE_ITEMS: Array[String] = ["silk_shampoo", "mint_balm", "fluff_comb"]
 
 var fluffiness: int = 85
 var fruit_streak: int = 0
@@ -42,6 +47,7 @@ var discovered_favorites: Dictionary = {}
 var active_order_ids: Array[String] = []
 var completed_orders_count: int = 0
 var order_cursor: int = 0
+var groomed_wild_popushki: Array[String] = []
 
 var _was_trepuh: bool = false
 var _ui_modal_open: bool = false
@@ -447,6 +453,74 @@ func wash_healer_trepuh() -> void:
 	award_crown_milestone("wash_healer_trepuh", 4)
 	EventBus.side_quest_changed.emit("healer", 1)
 	EventBus.toast_message.emit(DataRegistry.loc("TOAST_HEALER_WASHED"))
+
+
+func is_wild_trepuh_species(species_id: String) -> bool:
+	return WILD_TREPUH_SPECIES.has(species_id)
+
+
+func is_wild_popushok_groomed(species_id: String) -> bool:
+	return groomed_wild_popushki.has(species_id)
+
+
+func get_groomed_wild_count() -> int:
+	return groomed_wild_popushki.size()
+
+
+func get_owned_care_items() -> Array[String]:
+	var owned: Array[String] = []
+	for cid in CARE_ITEMS:
+		if int(inventory.get(cid, 0)) > 0:
+			owned.append(cid)
+	return owned
+
+
+func groom_wild_popushok(species_id: String, care_item_id: String) -> Dictionary:
+	if not is_wild_trepuh_species(species_id) or is_wild_popushok_groomed(species_id):
+		return {"ok": false}
+	if not CARE_ITEMS.has(care_item_id) or int(inventory.get(care_item_id, 0)) <= 0:
+		return {"ok": false}
+
+	inventory[care_item_id] = int(inventory.get(care_item_id, 0)) - 1
+	groomed_wild_popushki.append(species_id)
+
+	var h_bonus := 3 if care_item_id == "silk_shampoo" else 2
+	var new_hearts := add_villager_hearts(species_id, h_bonus)
+	award_crown_milestone("groom_wild_" + species_id, 2)
+	restore_groom(15.0)
+	change_fluffiness(10)
+
+	if species_id in ["bramble_trepuh", "plum_trepuh", "pine_trepuh", "grove_trepuh", "sleepy_trepuh"]:
+		mark_arc_flag("arc3_trepuh_talked")
+
+	var all_done := groomed_wild_popushki.size() >= WILD_TREPUH_SPECIES.size()
+	if all_done:
+		award_crown_milestone("groom_all_wild_7", 5)
+
+	var reply_key := "DLG_GROOM_REPLY_" + species_id.to_upper()
+	var reply := DataRegistry.loc(reply_key)
+	if reply == reply_key:
+		reply = DataRegistry.loc("DLG_GROOM_REPLY_DEFAULT")
+
+	var pop_def := DataRegistry.get_popushok(species_id)
+	var pop_name := DataRegistry.loc(str(pop_def.get("name_key", species_id)))
+	EventBus.item_collected.emit(care_item_id, 0)
+	EventBus.wild_popushok_groomed.emit(species_id, care_item_id)
+	if all_done:
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_WILD_GROOM_ALL_7"))
+	else:
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_WILD_GROOM_ONE") % [pop_name, groomed_wild_popushki.size(), WILD_TREPUH_SPECIES.size()])
+
+	return {
+		"ok": true,
+		"species_id": species_id,
+		"care_item": care_item_id,
+		"hearts": new_hearts,
+		"hearts_delta": h_bonus,
+		"groomed_count": groomed_wild_popushki.size(),
+		"all_done": all_done,
+		"reply": reply,
+	}
 
 
 func advance_snowflake_quest(new_stage: int) -> void:
@@ -926,6 +1000,7 @@ func reset_for_new_game() -> void:
 	active_order_ids.clear()
 	completed_orders_count = 0
 	order_cursor = 0
+	groomed_wild_popushki.clear()
 	ensure_active_orders()
 	_was_trepuh = false
 	_rested_broadcast_accum = 0.0
@@ -992,6 +1067,7 @@ func export_state() -> Dictionary:
 		"active_order_ids": active_order_ids.duplicate(),
 		"completed_orders_count": completed_orders_count,
 		"order_cursor": order_cursor,
+		"groomed_wild_popushki": groomed_wild_popushki.duplicate(),
 	}
 
 
@@ -1046,6 +1122,11 @@ func import_state(data: Dictionary) -> void:
 			active_order_ids.append(oid)
 	completed_orders_count = int(data.get("completed_orders_count", 0))
 	order_cursor = int(data.get("order_cursor", 0))
+	groomed_wild_popushki.clear()
+	for gw_val in data.get("groomed_wild_popushki", []):
+		var gw := str(gw_val)
+		if is_wild_trepuh_species(gw) and not groomed_wild_popushki.has(gw):
+			groomed_wild_popushki.append(gw)
 	ensure_active_orders()
 	if data.has("story_arc"):
 		story_arc = int(data.get("story_arc", 1))

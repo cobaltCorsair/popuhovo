@@ -236,6 +236,7 @@ var species_id: String = "player_baby"
 var is_moving: bool = false
 var is_sleeping: bool = false
 var is_flying: bool = false
+var is_groomed_clean: bool = false
 
 var _body: Sprite2D
 var _acc: Sprite2D
@@ -404,6 +405,11 @@ func _configure_ambient_fx(fx_kind: String) -> void:
 			_ambient_fx.gravity = Vector2(2.0, 10.0)
 			_ambient_fx.amount = 3
 			_ambient_fx.emitting = true
+		"clean_sparkle":
+			_ambient_fx.color = Color(1.0, 0.95, 0.68, 0.85)
+			_ambient_fx.gravity = Vector2(0.0, -9.0)
+			_ambient_fx.amount = 5
+			_ambient_fx.emitting = true
 		_:
 			_ambient_fx.emitting = false
 
@@ -458,8 +464,19 @@ func apply_species(new_species_id: String, override_accessory: String = "") -> v
 		_acc.visible = false
 	_acc.position = _body.position
 
-	_configure_ambient_fx(str(cfg.get("ambient_fx", "none")))
+	_configure_ambient_fx("clean_sparkle" if is_groomed_clean else str(cfg.get("ambient_fx", "none")))
 	_particles.color = Color(str(pal.get("sparkle_2", "#ffffff")))
+
+
+func set_groomed_clean(clean: bool) -> void:
+	is_groomed_clean = clean
+	if _body != null:
+		_body.modulate = Color(1.12, 1.10, 1.08, 1.0) if clean else Color.WHITE
+	if clean:
+		_configure_ambient_fx("clean_sparkle")
+	else:
+		var cfg := DataRegistry.get_popushok(species_id)
+		_configure_ambient_fx(str(cfg.get("ambient_fx", "none")))
 
 
 func trigger_puff(phrase: String = "") -> void:
@@ -504,6 +521,8 @@ func clear_action() -> void:
 
 
 func _get_speech_theme_kind() -> String:
+	if is_groomed_clean:
+		return "forest"
 	match species_id:
 		"wild_trepuh", "trepuh_state", "healer_trepuh", "bramble_trepuh", "plum_trepuh", "bog_trepuh", "pine_trepuh", "sleepy_trepuh", "grove_trepuh", "bog_berry_trepuh":
 			return "trepuh"

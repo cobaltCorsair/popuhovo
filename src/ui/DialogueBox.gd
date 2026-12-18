@@ -82,6 +82,13 @@ const POPUSHOK_PORTRAIT_MAP := {
 	"snezhinka_wait_snowflake": "snezhik_nostar",
 	"snezhinka_snowflake_returned": "snezhik",
 	"bramble_snowflake_thief": "bramble_trepuh",
+	"bramble_trepuh_grump_clean": "bramble_trepuh",
+	"bramble_trepuh_shy_clean": "plum_trepuh",
+	"bramble_trepuh_fire_clean": "pine_trepuh",
+	"bramble_trepuh_grove_clean": "grove_trepuh",
+	"bramble_trepuh_sleepy_clean": "sleepy_trepuh",
+	"marsh_trepuh_wisps_clean": "bog_trepuh",
+	"marsh_trepuh_berry_clean": "bog_berry_trepuh",
 }
 
 var _panel: PanelContainer
@@ -95,6 +102,7 @@ var _gift_tray: PanelContainer
 var _gift_flow: HFlowContainer
 var _order_btn: Button
 var _gift_btn: Button
+var _care_btn: Button
 var _action_btn: Button
 var _next_btn: Button
 
@@ -103,6 +111,7 @@ var _line_speakers: Array = []
 var _current_dialogue_id: String = ""
 var _current_npc_species: String = ""
 var _active_order_id: String = ""
+var _tray_mode: String = "gift"
 var _line_idx: int = 0
 var _full_text: String = ""
 var _reveal_pos: float = 0.0
@@ -217,6 +226,11 @@ func _build_ui() -> void:
 	_gift_btn.pressed.connect(_toggle_gift_tray)
 	btn_row.add_child(_gift_btn)
 
+	_care_btn = _make_dlg_btn(DataRegistry.loc("DLG_BTN_CARE"), Vector2(138, 40))
+	_care_btn.visible = false
+	_care_btn.pressed.connect(_on_care_btn_pressed)
+	btn_row.add_child(_care_btn)
+
 	_action_btn = PopuhovoTheme.make_button("", "", 15, Vector2(140, 42), 30)
 	_action_btn.visible = false
 	_action_btn.pressed.connect(_on_action_pressed)
@@ -266,7 +280,7 @@ func _on_dialogue_requested(dialogue_id: String, npc_ref: Node) -> void:
 		_gift_tray.visible = false
 	_current_npc_species = ""
 	_active_order_id = ""
-	if npc_ref != null and npc_ref is NpcPopushok:
+	if npc_ref != null and (npc_ref is NpcPopushok or (npc_ref.get("species_id") != null and not str(npc_ref.get("species_id")).is_empty())):
 		_current_npc_species = str(npc_ref.get("species_id"))
 	var giftable := (not _current_npc_species.is_empty()) and (dialogue_id != "trepuh_dirty" and dialogue_id != "trepuh_follow_to_bath")
 	if _hearts_lbl != null:
@@ -275,6 +289,7 @@ func _on_dialogue_requested(dialogue_id: String, npc_ref: Node) -> void:
 			_hearts_lbl.text = _format_hearts(FluffSystem.get_villager_hearts(_current_npc_species))
 	if _gift_btn != null:
 		_gift_btn.visible = giftable
+	_refresh_care_button()
 	if _order_btn != null:
 		_order_btn.visible = false
 		if giftable:
@@ -318,8 +333,10 @@ func _sync_portrait_anchors() -> void:
 		_portrait_popushok.position = Vector2(2.0, _panel.position.y + 4.0)
 	if _portrait_prop_frame != null:
 		_portrait_prop_frame.position = Vector2(18.0, _panel.position.y + 10.0)
-	if _gift_tray != null:
-		_gift_tray.offset_bottom = _panel.position.y - 6.0
+	if _gift_tray != null and _gift_tray.get_parent_control() != null:
+		var rel_bottom := _panel.position.y - _gift_tray.get_parent_control().size.y - 6.0
+		_gift_tray.offset_bottom = rel_bottom
+		_gift_tray.offset_top = rel_bottom - 48.0
 
 
 func _make_dlg_btn(label: String, min_sz: Vector2) -> Button:
@@ -333,9 +350,11 @@ func _make_dlg_btn(label: String, min_sz: Vector2) -> Button:
 	btn.add_theme_font_size_override("font_size", 14)
 	btn.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
 	btn.add_theme_color_override("font_hover_color", Color(0.08, 0.03, 0.01, 1.0))
-	btn.add_theme_stylebox_override("normal", PopuhovoTheme.make_button_style("ui_btn_compact_normal.png", 12, 7, true))
-	btn.add_theme_stylebox_override("hover", PopuhovoTheme.make_button_style("ui_btn_compact_hover.png", 12, 7, true))
-	btn.add_theme_stylebox_override("pressed", PopuhovoTheme.make_button_style("ui_btn_compact_pressed.png", 12, 8, true))
+	btn.add_theme_color_override("font_disabled_color", Color(0.35, 0.24, 0.16, 0.78))
+	btn.add_theme_stylebox_override("normal", PopuhovoTheme.make_button_style("ui_btn_compact_normal.png", 16, 7, true))
+	btn.add_theme_stylebox_override("hover", PopuhovoTheme.make_button_style("ui_btn_compact_hover.png", 16, 7, true))
+	btn.add_theme_stylebox_override("pressed", PopuhovoTheme.make_button_style("ui_btn_compact_pressed.png", 16, 8, true))
+	btn.add_theme_stylebox_override("disabled", PopuhovoTheme.make_button_style("ui_btn_compact_disabled.png", 16, 7, true))
 	return btn
 
 
@@ -350,9 +369,97 @@ func _toggle_gift_tray() -> void:
 	if _gift_tray == null:
 		return
 	AudioSystem.play_ui_click()
-	_gift_tray.visible = not _gift_tray.visible
-	if _gift_tray.visible:
-		_populate_gift_tray()
+	if _gift_tray.visible and _tray_mode == "gift":
+		_gift_tray.visible = false
+		return
+	_tray_mode = "gift"
+	_gift_tray.visible = true
+	_populate_gift_tray()
+
+
+func _refresh_care_button() -> void:
+	if _care_btn == null:
+		return
+	var show_care := FluffSystem.is_wild_trepuh_species(_current_npc_species) and not FluffSystem.is_wild_popushok_groomed(_current_npc_species) and _current_dialogue_id != "bramble_snowflake_thief"
+	_care_btn.visible = show_care
+	if not show_care:
+		return
+	var care_owned := FluffSystem.get_owned_care_items()
+	if care_owned.is_empty():
+		_care_btn.disabled = true
+		_care_btn.text = DataRegistry.loc("DLG_BTN_CARE_NEED")
+		_care_btn.tooltip_text = "Смастери Пуховую чесалку, Мятный бальзам или Шёлковый шампунь во вкладке «Рецепты»"
+	elif care_owned.size() == 1:
+		var cid := care_owned[0]
+		var cdef := DataRegistry.get_item(cid)
+		var cname := DataRegistry.loc(str(cdef.get("name_key", cid)))
+		_care_btn.disabled = false
+		_care_btn.text = "✨ %s" % cname
+		_care_btn.tooltip_text = "Применить %s для ухода за пухом" % cname
+	else:
+		_care_btn.disabled = false
+		_care_btn.text = DataRegistry.loc("DLG_BTN_CARE")
+		_care_btn.tooltip_text = "Выбрать средство ухода (чесалка, бальзам или шампунь)"
+
+
+func _on_care_btn_pressed() -> void:
+	var care_owned := FluffSystem.get_owned_care_items()
+	if care_owned.is_empty():
+		return
+	if care_owned.size() == 1:
+		_on_care_chosen(care_owned[0])
+		return
+	if _gift_tray == null:
+		return
+	AudioSystem.play_ui_click()
+	if _gift_tray.visible and _tray_mode == "care":
+		_gift_tray.visible = false
+		return
+	_tray_mode = "care"
+	_gift_tray.visible = true
+	_populate_care_tray()
+
+
+func _populate_care_tray() -> void:
+	if _gift_flow == null:
+		return
+	for ch in _gift_flow.get_children():
+		ch.queue_free()
+	var care_owned := FluffSystem.get_owned_care_items()
+	if care_owned.is_empty():
+		_gift_flow.add_child(PopuhovoTheme.make_label("Нет средств ухода — загляни в «Рецепты»!", 14, PopuhovoTheme.INK_MUTED))
+		return
+	for cid in care_owned:
+		var def := DataRegistry.get_item(cid)
+		var cname := DataRegistry.loc(str(def.get("name_key", cid)))
+		var cnt := int(FluffSystem.inventory.get(cid, 0))
+		var h_hint := "+3 ♥" if cid == "silk_shampoo" else "+2 ♥"
+		var cbtn := _make_dlg_btn("%s (×%d · %s)" % [cname, cnt, h_hint], Vector2(0, 36))
+		var ip := str(def.get("icon", ""))
+		if ResourceLoader.exists(ip):
+			cbtn.icon = load(ip)
+		cbtn.tooltip_text = "Применить %s для бережного ухода за пухом" % cname
+		var chosen := cid
+		cbtn.pressed.connect(func() -> void: _on_care_chosen(chosen))
+		_gift_flow.add_child(cbtn)
+
+
+func _on_care_chosen(care_item_id: String) -> void:
+	if _current_npc_species.is_empty():
+		return
+	var res := FluffSystem.groom_wild_popushok(_current_npc_species, care_item_id)
+	if not bool(res.get("ok", false)):
+		return
+	if _gift_tray != null:
+		_gift_tray.visible = false
+	if _care_btn != null:
+		_care_btn.visible = false
+	if _hearts_lbl != null:
+		_hearts_lbl.text = _format_hearts(int(res.get("hearts", 0)))
+	AudioSystem.play_celebrate_chord()
+	_full_text = str(res.get("reply", "Пиии-мух! Спасибо за мягкий и чистый пух!"))
+	_body.text = _full_text
+	_body.visible_characters = -1
 
 
 func _populate_gift_tray() -> void:
@@ -519,7 +626,7 @@ func _close() -> void:
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_INTRO_HINT"))
 	elif closing_id == "crystal_shore_mint":
 		FluffSystem.mark_arc_flag("arc2_mint_talked")
-	elif closing_id in ["bramble_thicket_berry", "bramble_trepuh_grump", "bramble_trepuh_shy", "bramble_trepuh_fire", "bramble_trepuh_grove", "bramble_trepuh_sleepy"]:
+	elif closing_id in ["bramble_thicket_berry", "bramble_trepuh_grump", "bramble_trepuh_shy", "bramble_trepuh_fire", "bramble_trepuh_grove", "bramble_trepuh_sleepy", "bramble_trepuh_grump_clean", "bramble_trepuh_shy_clean", "bramble_trepuh_fire_clean", "bramble_trepuh_grove_clean", "bramble_trepuh_sleepy_clean"]:
 		FluffSystem.mark_arc_flag("arc3_trepuh_talked")
 	elif closing_id == "marsh_keeper_greet":
 		FluffSystem.mark_arc_flag("arc4_keeper_talked")

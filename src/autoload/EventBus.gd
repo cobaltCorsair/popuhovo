@@ -82,6 +82,8 @@ signal friendship_changed(species_id: String, hearts: int, delta: int)
 signal orders_changed()
 @warning_ignore("unused_signal")
 signal order_board_requested()
+@warning_ignore("unused_signal")
+signal wild_popushok_groomed(species_id: String, care_item_id: String)
 
 
 func _enter_tree() -> void:

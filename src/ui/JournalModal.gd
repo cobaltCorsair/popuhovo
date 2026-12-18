@@ -252,6 +252,14 @@ func _ready() -> void:
 			if _active_tab == TAB_PASS:
 				_refresh_pass_panel()
 	)
+	EventBus.wild_popushok_groomed.connect(func(_s: String, _c: String) -> void:
+		if visible:
+			_refresh_folk()
+			_refresh_chapters()
+			_refresh_basket()
+			if _active_tab == TAB_PASS:
+				_refresh_pass_panel()
+	)
 
 
 func _build_ui() -> void:
@@ -831,7 +839,7 @@ func _refresh_pass_panel() -> void:
 	if _pass_summary != null:
 		var crown_s := "Золотая (100%)" if FluffSystem.is_gold_crown() else ("%d%%" % FluffSystem.crown_progress)
 		var state_s := "Затрепушён!" if FluffSystem.is_trepuh_state() else ("Пухёность %d%%" % FluffSystem.fluffiness)
-		_pass_summary.text = "• Корона: %s\n• Состояние: %s\n• Глава сюжета: %d / 4" % [crown_s, state_s, FluffSystem.story_arc]
+		_pass_summary.text = "• Корона: %s\n• Состояние: %s\n• Глава сюжета: %d / 4\n• Уход в чаще и болотах: %d / 7" % [crown_s, state_s, FluffSystem.story_arc, FluffSystem.get_groomed_wild_count()]
 	if _pass_demo_btn != null and _holo_pass != null:
 		_pass_demo_btn.text = DataRegistry.loc("PASS_BTN_PAUSE" if _holo_pass.demo_playing else "PASS_BTN_DEMO")
 	if _pass_flip_btn != null and _holo_pass != null:
@@ -1183,56 +1191,63 @@ func _refresh_folk() -> void:
 			"species": "bramble_trepuh",
 			"acc": "none",
 			"name": DataRegistry.loc("CHAR_BRAMBLE_TREPUH"),
-			"status": "Затрепушённый · Терновая чаща",
-			"desc": "Ершистый попух, ушедший в Терновую чащу и обросший колючими веточками тёрна. Принципиально не моется и ворчит на гостей.",
+			"status": "✨ Ухожен · Терновая чаща" if FluffSystem.is_wild_popushok_groomed("bramble_trepuh") else "Затрепушённый · Терновая чаща",
+			"status_color": Color(0.18, 0.50, 0.26, 1.0) if FluffSystem.is_wild_popushok_groomed("bramble_trepuh") else Color("8a5a2b"),
+			"desc": "Расчёсанный попух из Терновой чащи без единой колючки. Иногда всё ещё по-свойски ворчит, но уже пускает гостей поближе и охотно болтает." if FluffSystem.is_wild_popushok_groomed("bramble_trepuh") else "Ершистый попух, ушедший в Терновую чащу и обросший колючими веточками тёрна. Принципиально не моется и ворчит на гостей.",
 		},
 		{
 			"type": "popushok",
 			"species": "plum_trepuh",
 			"acc": "none",
 			"name": DataRegistry.loc("CHAR_PLUM_TREPUH"),
-			"status": "Затрепушённый · Терновая чаща",
-			"desc": "Застенчивый попушок, сбежавший от мыльной пены в сумрачную чащу. Запутался в лозе ежевики, но в тени бубенца чувствует себя уютно.",
+			"status": "✨ Ухожен · Терновая чаща" if FluffSystem.is_wild_popushok_groomed("plum_trepuh") else "Затрепушённый · Терновая чаща",
+			"status_color": Color(0.18, 0.50, 0.26, 1.0) if FluffSystem.is_wild_popushok_groomed("plum_trepuh") else Color("8a5a2b"),
+			"desc": "Нежный сиреневый попушок со свежей ежевичной шёрсткой, распутанной чесалкой и бальзамом. Больше не прячется в тени бубенца и смело выходит поздороваться." if FluffSystem.is_wild_popushok_groomed("plum_trepuh") else "Застенчивый попушок, сбежавший от мыльной пены в сумрачную чащу. Запутался в лозе ежевики, но в тени бубенца чувствует себя уютно.",
 		},
 		{
 			"type": "popushok",
 			"species": "bog_trepuh",
 			"acc": "none",
 			"name": DataRegistry.loc("CHAR_BOG_TREPUH"),
-			"status": "Затрепушённый · Волшебные болота",
-			"desc": "Попух с Волшебных болот со светящимся грибочком на макушке. Специально не счёсывает мягкий мох с ушек, чтобы в тумане было теплее.",
+			"status": "✨ Ухожен · Волшебные болота" if FluffSystem.is_wild_popushok_groomed("bog_trepuh") else "Затрепушённый · Волшебные болота",
+			"status_color": Color(0.18, 0.50, 0.26, 1.0) if FluffSystem.is_wild_popushok_groomed("bog_trepuh") else Color("8a5a2b"),
+			"desc": "Попух с Волшебных болот с сияющим грибочком на макушке и ровным шёлковым мхом на ушках. Изумрудный болотный огонёк теперь с радостью кружит рядом." if FluffSystem.is_wild_popushok_groomed("bog_trepuh") else "Попух с Волшебных болот со светящимся грибочком на макушке. Специально не счёсывает мягкий мох с ушек, чтобы в тумане было теплее.",
 		},
 		{
 			"type": "popushok",
 			"species": "bog_berry_trepuh",
 			"acc": "none",
 			"name": DataRegistry.loc("CHAR_BOG_BERRY_TREPUH"),
-			"status": "Затрепушённый · Волшебные болота",
-			"desc": "Добродушный попух с торфяных кочек, слегка затрепушившийся в рогозе. Носит золотистую морошку за ушком и знает все ягодные места.",
+			"status": "✨ Ухожен · Волшебные болота" if FluffSystem.is_wild_popushok_groomed("bog_berry_trepuh") else "Затрепушённый · Волшебные болота",
+			"status_color": Color(0.18, 0.50, 0.26, 1.0) if FluffSystem.is_wild_popushok_groomed("bog_berry_trepuh") else Color("8a5a2b"),
+			"desc": "Ухоженный торфяной попух с блестящей золотистой морошкой за ушком. Теперь все сухие стебельки рогоза вычесаны, и прыгать по кочкам вдвое легче!" if FluffSystem.is_wild_popushok_groomed("bog_berry_trepuh") else "Добродушный попух с торфяных кочек, слегка затрепушившийся в рогозе. Носит золотистую морошку за ушком и знает все ягодные места.",
 		},
 		{
 			"type": "popushok",
 			"species": "pine_trepuh",
 			"acc": "none",
 			"name": DataRegistry.loc("CHAR_PINE_TREPUH"),
-			"status": "Затрепушённый · Терновая чаща",
-			"desc": "Ворчливый попух у костерка Терновой чащи, прокопчённый дымком и обросший сосновой хвоей с шишкой на лбу. Любит греть лапки у углей.",
+			"status": "✨ Ухожен · Терновая чаща" if FluffSystem.is_wild_popushok_groomed("pine_trepuh") else "Затрепушённый · Терновая чаща",
+			"status_color": Color(0.18, 0.50, 0.26, 1.0) if FluffSystem.is_wild_popushok_groomed("pine_trepuh") else Color("8a5a2b"),
+			"desc": "Тёплый лесной попух у костерка чащи без сажи и сухих иголок. Шишка на лбу блестит, а пахнет от него душистой мятой и сосновой смолкой." if FluffSystem.is_wild_popushok_groomed("pine_trepuh") else "Ворчливый попух у костерка Терновой чащи, прокопчённый дымком и обросший сосновой хвоей с шишкой на лбу. Любит греть лапки у углей.",
 		},
 		{
 			"type": "popushok",
 			"species": "sleepy_trepuh",
 			"acc": "none",
 			"name": DataRegistry.loc("CHAR_SLEEPY_TREPUH"),
-			"status": "Затрепушённый · Терновая чаща",
-			"desc": "Уютный соня-попушок, который так сладко спал в мягком мху, что затрепушился и обзавёлся рыжим кленовым листом набекрень.",
+			"status": "✨ Ухожен · Терновая чаща" if FluffSystem.is_wild_popushok_groomed("sleepy_trepuh") else "Затрепушённый · Терновая чаща",
+			"status_color": Color(0.18, 0.50, 0.26, 1.0) if FluffSystem.is_wild_popushok_groomed("sleepy_trepuh") else Color("8a5a2b"),
+			"desc": "Бархатный соня-попушок с бережно расчёсанным пухом под кленовым листочком набекрень. Его мягкий мох и шёрстка сияют даже в полудрёме." if FluffSystem.is_wild_popushok_groomed("sleepy_trepuh") else "Уютный соня-попушок, который так сладко спал в мягком мху, что затрепушился и обзавёлся рыжим кленовым листом набекрень.",
 		},
 		{
 			"type": "popushok",
 			"species": "grove_trepuh",
 			"acc": "none",
 			"name": DataRegistry.loc("CHAR_GROVE_TREPUH"),
-			"status": "Затрепушённый · Терновая чаща",
-			"desc": "Лесной собиратель-попух, измазанный ежевикой и обросший дубовыми листиками с ягодками. Охраняет тайную ягодную рощицу за ручьём.",
+			"status": "✨ Ухожен · Терновая чаща" if FluffSystem.is_wild_popushok_groomed("grove_trepuh") else "Затрепушённый · Терновая чаща",
+			"status_color": Color(0.18, 0.50, 0.26, 1.0) if FluffSystem.is_wild_popushok_groomed("grove_trepuh") else Color("8a5a2b"),
+			"desc": "Нарядный лесной собиратель в рощице за ручьём: ежевичные пятна смыты, дубовые листики и алые ягодки на макушке аккуратно уложены." if FluffSystem.is_wild_popushok_groomed("grove_trepuh") else "Лесной собиратель-попух, измазанный ежевикой и обросший дубовыми листиками с ягодками. Охраняет тайную ягодную рощицу за ручьём.",
 		},
 		{
 			"type": "sprite",
@@ -1276,7 +1291,10 @@ func _refresh_folk() -> void:
 		vbox.add_child(name_lbl)
 		var status_txt := str(e.get("status", ""))
 		if not status_txt.is_empty():
-			vbox.add_child(PopuhovoTheme.make_label(status_txt, 13, Color("8a5a2b"), HORIZONTAL_ALIGNMENT_LEFT, true))
+			var st_col: Color = e.get("status_color", Color("8a5a2b"))
+			var st_lbl := PopuhovoTheme.make_label(status_txt, 13, st_col, HORIZONTAL_ALIGNMENT_LEFT, true)
+			st_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			vbox.add_child(st_lbl)
 		if str(e["type"]) == "popushok":
 			var sp_id := str(e["species"])
 			if sp_id != "player_baby" and sp_id != "trepuh_state":
@@ -1605,6 +1623,66 @@ func _refresh_chapters() -> void:
 	]:
 		var ok := bool(chk[1])
 		sv.add_child(PopuhovoTheme.make_label("   %s%s" % ["✓ " if ok else "○ ", str(chk[0])], 15, Color(0.22, 0.52, 0.28, 1.0) if ok else PopuhovoTheme.INK_DARK))
+
+	# Side-Quest 3: Grooming all 7 Wild Thicket & Marsh Popushki
+	var g_count := FluffSystem.get_groomed_wild_count()
+	var g_total := FluffSystem.WILD_TREPUH_SPECIES.size()
+	var g_card := PanelContainer.new()
+	g_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	g_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	g_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(16, 12))
+	_chapters_vbox.add_child(g_card)
+
+	var gv := VBoxContainer.new()
+	gv.add_theme_constant_override("separation", 6)
+	g_card.add_child(gv)
+
+	var g_top := HBoxContainer.new()
+	g_top.add_theme_constant_override("separation", 10)
+	gv.add_child(g_top)
+	var g_ico := TextureRect.new()
+	var comb_ico_p := "res://assets/original/icons/craft_fluff_comb.png"
+	if ResourceLoader.exists(comb_ico_p):
+		g_ico.texture = load(comb_ico_p)
+	g_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	g_ico.custom_minimum_size = Vector2(28, 28)
+	g_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	g_top.add_child(g_ico)
+	g_top.add_child(PopuhovoTheme.make_label(DataRegistry.loc("QUEST_WILD_GROOM_TITLE"), 20, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true))
+	var g_sp := Control.new()
+	g_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	g_top.add_child(g_sp)
+	var g_badge := "✓ Все 7 ухожены! (+5% Короны)" if g_count >= g_total else ("★ Ухожено: %d / %d" % [g_count, g_total])
+	var g_bcol := Color(0.22, 0.52, 0.28, 1.0) if g_count >= g_total else (Color(0.62, 0.38, 0.06, 1.0) if g_count > 0 else PopuhovoTheme.INK_MUTED)
+	g_top.add_child(PopuhovoTheme.make_label(g_badge, 16, g_bcol, HORIZONTAL_ALIGNMENT_RIGHT, false, true))
+
+	var g_hint := PopuhovoTheme.make_label("Смастери Пуховую чесалку, Мятный бальзам или Шёлковый шампунь во вкладке «Рецепты» и расчеши попушков в Терновой чаще и на Болотах.", 14, PopuhovoTheme.INK_MUTED)
+	g_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	gv.add_child(g_hint)
+
+	var g_grid := GridContainer.new()
+	g_grid.columns = 2
+	g_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	g_grid.add_theme_constant_override("h_separation", 18)
+	g_grid.add_theme_constant_override("v_separation", 4)
+	gv.add_child(g_grid)
+
+	var wild_specs := [
+		["bramble_trepuh", "CHAR_BRAMBLE_TREPUH", "Терновая чаща"],
+		["plum_trepuh", "CHAR_PLUM_TREPUH", "Терновая чаща"],
+		["pine_trepuh", "CHAR_PINE_TREPUH", "Терновая чаща"],
+		["grove_trepuh", "CHAR_GROVE_TREPUH", "Терновая чаща"],
+		["sleepy_trepuh", "CHAR_SLEEPY_TREPUH", "Терновая чаща"],
+		["bog_trepuh", "CHAR_BOG_TREPUH", "Волшебные болота"],
+		["bog_berry_trepuh", "CHAR_BOG_BERRY_TREPUH", "Волшебные болота"],
+	]
+	for ws: Array in wild_specs:
+		var sp_id := str(ws[0])
+		var w_ok := FluffSystem.is_wild_popushok_groomed(sp_id)
+		var w_lbl := PopuhovoTheme.make_label("%s%s (%s)" % ["✓ " if w_ok else "○ ", DataRegistry.loc(str(ws[1])), str(ws[2])], 14, Color(0.22, 0.52, 0.28, 1.0) if w_ok else PopuhovoTheme.INK_DARK)
+		w_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		w_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		g_grid.add_child(w_lbl)
 
 
 func _process(delta: float) -> void:

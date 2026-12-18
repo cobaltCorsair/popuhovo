@@ -182,7 +182,10 @@ class MarshDweller extends StaticBody2D:
 		add_child(area)
 
 		_pause_timer = 0.9 + fmod(_home_pos.x * 0.11 + _home_pos.y * 0.09, 2.0)
+		if FluffSystem.is_wild_popushok_groomed(species_id):
+			visual.set_groomed_clean(true)
 		EventBus.popushok_puffed.connect(_on_world_puff)
+		EventBus.wild_popushok_groomed.connect(_on_wild_groomed)
 
 	func _process(delta: float) -> void:
 		var p_node := get_tree().get_first_node_in_group("player") as PlayerPopushok
@@ -213,6 +216,8 @@ class MarshDweller extends StaticBody2D:
 				_is_moving = true
 
 	func get_prompt() -> String:
+		if not FluffSystem.is_wild_popushok_groomed(species_id) and not FluffSystem.get_owned_care_items().is_empty():
+			return DataRegistry.loc("PROMPT_TALK_OR_CARE")
 		return DataRegistry.loc("PROMPT_TALK")
 
 	func interact(p: Node) -> void:
@@ -224,7 +229,16 @@ class MarshDweller extends StaticBody2D:
 			visual.play_action("greet", 0.85, dir_x)
 		if p != null and p.has_method("play_interaction_emote"):
 			p.play_interaction_emote("greet", 0.85, global_position)
-		EventBus.dialogue_requested.emit(dialogue_id, self)
+		var dlg_id := (dialogue_id + "_clean") if FluffSystem.is_wild_popushok_groomed(species_id) else dialogue_id
+		EventBus.dialogue_requested.emit(dlg_id, self)
+
+	func _on_wild_groomed(sp_id: String, _care_item_id: String) -> void:
+		if sp_id != species_id:
+			return
+		if visual != null:
+			visual.set_groomed_clean(true)
+			visual.play_action("groom", 1.35)
+			visual.trigger_puff("Пиии-мух! ✨")
 
 	func _on_world_puff(origin: Vector2, _src_species: String) -> void:
 		if global_position.distance_to(origin) <= 96.0:
