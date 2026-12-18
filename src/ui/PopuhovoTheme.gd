@@ -338,11 +338,81 @@ static func make_popushok_portrait(
 	return p
 
 
+static func get_bust_frame_assets(species_id: String) -> Dictionary:
+	if species_id.begins_with("larn"):
+		return {
+			"frame": "%sui_portrait_frame_larn.png" % UI_DIR,
+			"bg": "%sui_portrait_bg_larn.png" % UI_DIR,
+			"clip": Rect2(11.0 / 160.0, 19.0 / 156.0, 138.0 / 160.0, 122.0 / 156.0),
+			"fit_mul": 1.0,
+		}
+	if species_id.begins_with("otsi"):
+		return {
+			"frame": "%sui_portrait_frame_otsi.png" % UI_DIR,
+			"bg": "%sui_portrait_bg_otsi.png" % UI_DIR,
+			"clip": Rect2(17.0 / 160.0, 21.0 / 156.0, 126.0 / 160.0, 119.0 / 156.0),
+			"fit_mul": 0.94,
+		}
+	return {
+		"frame": "%sui_portrait_frame_swamp.png" % UI_DIR,
+		"bg": "%sui_portrait_bg_swamp.png" % UI_DIR,
+		"clip": Rect2(20.0 / 160.0, 24.0 / 156.0, 120.0 / 160.0, 118.0 / 156.0),
+		"fit_mul": 0.90,
+	}
+
+
+static func apply_bust_frame_theme(frame_root: Control, species_id: String) -> void:
+	if frame_root == null:
+		return
+	var meta := get_bust_frame_assets(species_id)
+	var outer := frame_root.size if frame_root.size.x > 0.0 else frame_root.custom_minimum_size
+	var clip_n: Rect2 = meta["clip"]
+	var clip_rect := Rect2(
+		roundf(outer.x * clip_n.position.x),
+		roundf(outer.y * clip_n.position.y),
+		roundf(outer.x * clip_n.size.x),
+		roundf(outer.y * clip_n.size.y)
+	)
+	var clip_panel := frame_root.get_node_or_null("ClipPanel") as Control
+	var bg_rect := frame_root.get_node_or_null("ClipPanel/BgRect") as TextureRect
+	var portrait := frame_root.get_node_or_null("ClipPanel/BustPortrait") as AnimatedPopushokPortrait
+	var frame_overlay := frame_root.get_node_or_null("FrameOverlay") as TextureRect
+
+	if clip_panel != null:
+		clip_panel.position = clip_rect.position
+		clip_panel.size = clip_rect.size
+	if bg_rect != null:
+		var bp := str(meta["bg"])
+		if ResourceLoader.exists(bp):
+			bg_rect.texture = load(bp)
+		bg_rect.position = Vector2.ZERO
+		bg_rect.size = clip_rect.size
+	if portrait != null:
+		var ps := portrait.custom_minimum_size
+		if ps.x <= 0.0:
+			ps = Vector2(136.0, 128.0)
+		var fit := minf(float(meta["fit_mul"]), minf((clip_rect.size.x + 2.0) / ps.x, (clip_rect.size.y + 8.0) / ps.y))
+		fit = clampf(fit, 0.72, 1.0)
+		portrait.scale = Vector2(fit, fit)
+		var scaled_w := ps.x * fit
+		var scaled_h := ps.y * fit
+		portrait.position = Vector2(
+			roundf((clip_rect.size.x - scaled_w) * 0.5),
+			roundf(clip_rect.size.y - scaled_h + 1.0)
+		)
+	if frame_overlay != null:
+		var fp := str(meta["frame"])
+		if ResourceLoader.exists(fp):
+			frame_overlay.texture = load(fp)
+		frame_overlay.position = Vector2.ZERO
+		frame_overlay.size = outer
+
+
 static func make_bust_portrait_frame(
 	species_id: String,
-	bg_col: Color,
-	border_col: Color,
-	outer_size: Vector2 = Vector2(144.0, 140.0),
+	_bg_col: Color,
+	_border_col: Color,
+	outer_size: Vector2 = Vector2(160.0, 156.0),
 	pixel_scale: int = 2,
 	allow_pet: bool = false
 ) -> Dictionary:
@@ -351,44 +421,42 @@ static func make_bust_portrait_frame(
 	root.size = outer_size
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	var clip_panel := Panel.new()
+	var clip_panel := Control.new()
 	clip_panel.name = "ClipPanel"
-	clip_panel.position = Vector2(2.0, 2.0)
-	clip_panel.size = outer_size - Vector2(4.0, 4.0)
 	clip_panel.clip_contents = true
 	clip_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var clip_sb := StyleBoxFlat.new()
-	clip_sb.bg_color = bg_col
-	clip_sb.set_corner_radius_all(6)
-	clip_sb.corner_detail = 8
-	clip_panel.add_theme_stylebox_override("panel", clip_sb)
 	root.add_child(clip_panel)
 
+	var bg_rect := TextureRect.new()
+	bg_rect.name = "BgRect"
+	bg_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	bg_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clip_panel.add_child(bg_rect)
+
 	var portrait := AnimatedPopushokPortrait.new()
+	portrait.name = "BustPortrait"
 	portrait.pixel_scale = maxi(1, pixel_scale)
 	portrait.show_player_wardrobe = false
 	portrait.align_bottom = true
 	portrait.allow_pet_click = allow_pet
 	portrait.position = Vector2.ZERO
-	portrait.size = clip_panel.size
 	portrait.set_species(species_id, "")
-	portrait.size = clip_panel.size
 	clip_panel.add_child(portrait)
 
-	var border_panel := Panel.new()
-	border_panel.name = "BorderPanel"
-	border_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
-	border_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var border_sb := StyleBoxFlat.new()
-	border_sb.draw_center = false
-	border_sb.set_border_width_all(2)
-	border_sb.border_color = border_col
-	border_sb.set_corner_radius_all(8)
-	border_sb.corner_detail = 8
-	border_panel.add_theme_stylebox_override("panel", border_sb)
-	root.add_child(border_panel)
+	var frame_overlay := TextureRect.new()
+	frame_overlay.name = "FrameOverlay"
+	frame_overlay.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	frame_overlay.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	frame_overlay.stretch_mode = TextureRect.STRETCH_SCALE
+	frame_overlay.position = Vector2.ZERO
+	frame_overlay.size = outer_size
+	frame_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(frame_overlay)
 
-	return {"frame": root, "portrait": portrait, "clip_panel": clip_panel, "border_panel": border_panel}
+	apply_bust_frame_theme(root, species_id)
+	return {"frame": root, "portrait": portrait, "clip_panel": clip_panel, "bg_rect": bg_rect, "frame_overlay": frame_overlay}
 
 
 static func update_popushok_portrait(ctrl: Control, species_id: String, override_acc: String = "") -> void:

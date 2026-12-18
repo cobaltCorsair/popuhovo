@@ -1793,20 +1793,20 @@ func _refresh_folk() -> void:
 				elif sp_id_p.begins_with("swamp_master"):
 					b_bg = Color(0.86, 0.92, 0.82, 1.0)
 					b_border = Color(0.32, 0.46, 0.28, 0.96)
-				var b_slot := PopuhovoTheme.make_bust_portrait_frame(sp_id_p, b_bg, b_border, Vector2(144.0, 138.0), 2, false)
+				var b_slot := PopuhovoTheme.make_bust_portrait_frame(sp_id_p, b_bg, b_border, Vector2(152.0, 148.0), 2, false)
 				var b_frame: Control = b_slot["frame"]
 				b_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 				hbox.add_child(b_frame)
 			else:
 				var p_center := CenterContainer.new()
-				p_center.custom_minimum_size = Vector2(144.0, 128.0)
+				p_center.custom_minimum_size = Vector2(152.0, 136.0)
 				p_center.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 				var p := PopuhovoTheme.make_popushok_portrait(sp_id_p, str(e["acc"]), 2)
 				p_center.add_child(p)
 				hbox.add_child(p_center)
 		else:
 			var s_center := CenterContainer.new()
-			s_center.custom_minimum_size = Vector2(144.0, 128.0)
+			s_center.custom_minimum_size = Vector2(152.0, 136.0)
 			s_center.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			var spr := PopuhovoTheme.make_prop_medallion(str(e["path"]), 108)
 			s_center.add_child(spr)

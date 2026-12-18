@@ -123,8 +123,6 @@ var _panel: PanelContainer
 var _portrait_popushok: AnimatedPopushokPortrait
 var _portrait_bust_frame: Control
 var _portrait_bust: AnimatedPopushokPortrait
-var _portrait_bust_clip: Panel
-var _portrait_bust_border: Panel
 var _portrait_prop_frame: Control
 var _portrait_prop: TextureRect
 var _speaker: Label
@@ -201,14 +199,12 @@ func _build_ui() -> void:
 		"larn",
 		Color(0.95, 0.91, 0.82, 1.0),
 		Color(0.42, 0.25, 0.12, 1.0),
-		Vector2(144.0, 142.0),
+		Vector2(160.0, 156.0),
 		2,
 		false
 	)
 	_portrait_bust_frame = bust_slot["frame"]
 	_portrait_bust = bust_slot["portrait"]
-	_portrait_bust_clip = bust_slot["clip_panel"]
-	_portrait_bust_border = bust_slot["border_panel"]
 	_portrait_bust_frame.visible = false
 	dlg_root.add_child(_portrait_bust_frame)
 
@@ -364,26 +360,8 @@ func _set_speaker_portrait(sp_id: String, acc_id: String = "") -> void:
 	if _portrait_prop_frame != null:
 		_portrait_prop_frame.visible = false
 	if AnimatedPopushokPortrait.is_bust_species(sp_id) and _portrait_bust_frame != null:
-		var bg_col := Color(0.95, 0.91, 0.82, 1.0)
-		var border_col := Color(0.42, 0.25, 0.12, 1.0)
-		if sp_id.begins_with("larn"):
-			bg_col = Color(0.89, 0.93, 0.98, 1.0)
-			border_col = Color(0.30, 0.44, 0.66, 0.96)
-		elif sp_id.begins_with("otsi"):
-			bg_col = Color(0.98, 0.92, 0.86, 1.0)
-			border_col = Color(0.66, 0.24, 0.24, 0.96)
-		elif sp_id.begins_with("swamp_master"):
-			bg_col = Color(0.86, 0.92, 0.82, 1.0)
-			border_col = Color(0.32, 0.46, 0.28, 0.96)
-		if _portrait_bust_clip != null:
-			var csb := _portrait_bust_clip.get_theme_stylebox("panel") as StyleBoxFlat
-			if csb != null:
-				csb.bg_color = bg_col
-		if _portrait_bust_border != null:
-			var bsb := _portrait_bust_border.get_theme_stylebox("panel") as StyleBoxFlat
-			if bsb != null:
-				bsb.border_color = border_col
 		PopuhovoTheme.update_popushok_portrait(_portrait_bust, sp_id, acc_id)
+		PopuhovoTheme.apply_bust_frame_theme(_portrait_bust_frame, sp_id)
 		_portrait_bust_frame.visible = true
 		if _portrait_popushok != null:
 			_portrait_popushok.visible = false
@@ -428,7 +406,7 @@ func _sync_portrait_anchors() -> void:
 			roundf(panel_cy - ps.y * fit * 0.5)
 		)
 	if _portrait_bust_frame != null:
-		_portrait_bust_frame.position = Vector2(16.0, _panel.position.y + roundf((_panel.size.y - 142.0) * 0.5))
+		_portrait_bust_frame.position = Vector2(8.0, _panel.position.y + roundf((_panel.size.y - 156.0) * 0.5))
 	if _portrait_prop_frame != null:
 		_portrait_prop_frame.position = Vector2(14.0, _panel.position.y + roundf((_panel.size.y - 148.0) * 0.5))
 	if _gift_tray != null and _gift_tray.get_parent_control() != null:

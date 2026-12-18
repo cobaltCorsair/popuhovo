@@ -310,7 +310,7 @@ func _build_ui() -> void:
 		"swamp_master",
 		Color(0.86, 0.92, 0.82, 0.95),
 		Color(0.32, 0.46, 0.28, 0.95),
-		Vector2(146.0, 140.0),
+		Vector2(156.0, 152.0),
 		2,
 		true
 	)

@@ -603,7 +603,7 @@ func _make_portrait_slot(species_key: String, caption: String, bg_col: Color, bo
 	wrap.alignment = BoxContainer.ALIGNMENT_CENTER
 	wrap.add_theme_constant_override("separation", 2)
 
-	var slot := PopuhovoTheme.make_bust_portrait_frame(species_key, bg_col, border_col, Vector2(144.0, 140.0), 2, true)
+	var slot := PopuhovoTheme.make_bust_portrait_frame(species_key, bg_col, border_col, Vector2(156.0, 152.0), 2, true)
 	var p_frame: Control = slot["frame"]
 	wrap.add_child(p_frame)
 	var portrait: AnimatedPopushokPortrait = slot["portrait"]
