@@ -593,3 +593,38 @@ TOAST_DECOR_PLACED,"✨ Украшение «%s» поставлено! (Уют:
 TOAST_DECOR_UNLOCKED,"🎁 Открыт новый сувенир для гнёздышка: «%s»!","🎁 Unlocked new nest keepsake: '%s'!"
 TOAST_DECOR_FULL_8,"★ Королевское гнёздышко полностью обустроено! (+5% Короны)","★ Royal Nest is 100% decorated! (+5% Crown)"
 TOAST_SLEPT_COZY_BONUS,"★ Сон в уютном гнёздышке (Уют %d ★): бодрость продлена на +%d сек!","★ Slept in cozy nest (Cozy %d ★): Well-Rested extended by +%ds!"
+ZONE_SNOW_PEAKS,Северные Снежные вершины,Northern Snow Peaks
+PROMPT_TRAVEL_SNOW,[E] Полететь на Северные вершины,[E] Fly to Northern Snow Peaks
+TOAST_GATE_LOCKED_ARC5,"Ледяная арка спит под инеем — сначала заверши Главу IV на Волшебных болотах!","The Frost Arch sleeps in rime—complete Chapter IV in Magic Marshes first!"
+PROMPT_AURORA_BEACON,[E] Зажечь Маяк Северного сияния,[E] Kindle Aurora Beacon
+TOAST_AURORA_BEACON,"★ Маяк Северного сияния вспыхнул изумрудно-бирюзовым огнём! Дорога между Попухово и Севером открыта! (+8% Короны)","★ The Aurora Beacon blazed with emerald-cyan light! Popuhovo & the North are united! (+8% Crown)"
+PROMPT_SNOW_CHALET_HEARTH,[E] Погреться у печки снежного домика,[E] Warm up at Snow Chalet Hearth
+TOAST_SNOW_CHALET_HEARTH,"Аромат кедра, тёплый очаг и звон инея за окном согрели пух! (+20% пуш.)","Cedar warmth and crackling hearth embers thawed your fluff! (+20% fluff)"
+ARC_TITLE_5,Глава V · Северные Снежные вершины,Chapter V · Northern Snow Peaks
+ARC_DESC_5,"Древняя Ледяная арка на севере ведёт на родину Снежинки — в край полярного сияния, снежных елей и мудрых Снежиков.","The ancient Frost Arch in the north leads to Snezhinka's homeland—a realm of aurora skies, snow pines, and wise Snezhyki."
+CHAR_FROST_ELDER,Морозный Старейшина,Frost Elder
+CHAR_AURORA_SNEZHIK,Сияющая Снежинка,Aurora Snezhik
+CHAR_PINE_SNEZHIK,Кедровый Снежик,Cedar Snezhik
+CHIRP_SNOW_CHIME,Дзынь-снежок!.. мух!,Chime-flurry!.. mukh!
+ITEM_FROST_CRANBERRY,Морозная клюква,Frost Cranberry
+ITEM_ICE_CRYSTAL,Полярный льдин-кристалл,Polar Ice Crystal
+ITEM_CEDAR_CONE,Кедровая шишечка,Cedar Pine Cone
+ITEM_AURORA_TEA,Чай Северного сияния,Aurora Borealis Tea
+ITEM_FROST_COOKIE,Снежное печенье,Snowflake Crisp Cookie
+ITEM_WINTER_MUFF,Пуховая муфточка,Fluffy Winter Muff
+DECOR_AURORA_PRISM,Кристалл Северного сияния,Aurora Prism Crystal
+DECOR_AURORA_PRISM_DESC,Переливается изумрудно-бирюзовым светом за Маяк Северного сияния,Shimmers with aurora light unlocked by the Aurora Beacon
+DECOR_FROST_ELDER_BELL,Ледяной колокольчик Старейшины,Frost Elder Snow Bell
+DECOR_FROST_ELDER_BELL_DESC,Серебряный звонкий подарок Морозного Старейшины за 5 ♥ дружбы,Silver wind-bell keepsake from Frost Elder at 5 ♥ friendship
+TOAST_ADMIRE_AURORA_PRISM,"Волны полярного сияния нежно танцуют на стенах твоего гнёздышка (+8% пуш.)","Aurora waves dance gently across your nest walls (+8% fluff)"
+TOAST_ADMIRE_FROST_ELDER_BELL,"Колокольчик поёт чистым хрустальным голосом: «Дзынь-мух!» (+8% пуш.)","The silver snow bell rings out clearly: 'Ding-mukh!' (+8% fluff)"
+DLG_SNOW_ELDER_1,"Ох, к нам прилетел юный Королевский попушочек из самого Попухово! И привёз благие вести о нашей маленькой Снежинке — говорят, она согрелась под хвостом доброго Гнездюха!","Oh, the young Royal Popushok flew all the way from Popuhovo! And with warm tidings of our little Snezhinka safe with kind Gnezdyuh!"
+DLG_SNOW_ELDER_2,"Пойдём на восточный берег Зеркального озера — там стоит уснувший Маяк Северного сияния. Прикоснись к нему крылышком, и небо ответит нам зелёно-лазурным чудом!","Cross the bridge to the eastern shore of Mirror Lake—there stands our sleeping Aurora Beacon. Touch it with a wing and the sky will answer!"
+DLG_SNOW_ELDER_LIT_1,"Смотри вверх, друг!! Маяк Северного сияния поёт так же звонко, как в древние зимы! Теперь ледяной мост между Попухово и нашими вершинами сияет вечно!","Look up, friend!! The Aurora Beacon sings as brightly as in winters of old! Now the bridge between Popuhovo and our peaks shines forever!"
+DLG_SNOW_ELDER_LIT_2,"Заглядывай в Попухово на почту и к себе в гнёздышко — там тебя уже ждёт полярный кристалл в память о нашей встрече!","Check your nest loft and village mail—our aurora crystal awaits to commemorate this day!"
+DLG_SNOW_AURORA_1,"Привет, чёрненький уголёк! Как чудесно видеть твою тёмную шёрстку среди белого искристого снега! Собирай у берега полярные льдинки и морозную клюкву.","Hello, little charcoal spark! How lovely to see your dark fur against glistening snow! Gather polar ice crystals and frost cranberries along the shore."
+DLG_SNOW_AURORA_2,"Если зажжёшь наш Маяк за мостиком, по небу пойдут цветные ленты сияния, прямо как на открытках, которые мы слали в Попухово!","Light our Beacon across the bridge and colorful aurora ribbons will swirl above, just like the postcards we mailed to Popuhovo!"
+DLG_SNOW_AURORA_LIT_1,"Ура-а!! Посмотри на озеро — в нём отражается всё Северное сияние! Как же красиво! Теперь мы будем чаще прилетать в Попухово в гости!","Hooray!! Look at the lake—it mirrors the whole Aurora! Now we'll visit Popuhovo often!"
+DLG_SNOW_PINE_1,"Дзынь-мух! Прячь лапки в тепло — у нашего кедрового домика всегда топится печка! Подкидывай шишечки и заваривай полярный чай!","Chime-mukh! Tuck your paws into warmth—our cedar cabin hearth never goes cold! Gather cedar cones and brew aurora tea here!"
+DLG_SNOW_PINE_2,"С тех пор как ты спас нашу Снежинку, вся поляна только о тебе и щебечет! Если устанешь в пути, забирайся в мягкий мох у домика!","Ever since you rescued little Snezhinka, the whole ridge chirps about you! Rest in the soft moss beds anytime you get chilly!"
+DLG_SNOW_PINE_LIT_1,"Печка поёт, снег серебрится, а сияние прямо над крышей! В честь дружбы двух краёв угощайся кедровыми шишками и заглядывай на огонёк!","The hearth sings, snow sparkles, and the aurora dances overhead! Celebrate our united lands with warm cedar treats!"

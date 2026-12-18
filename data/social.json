@@ -77,6 +77,27 @@
       "love_reply": "Тр-рп?! Это что, для моей шёрстки?.. Ну... ладно, пахнет вкусно, репьи даже мягче стали!",
       "like_reply": "Хм... шур-шур! Вкуснота в глуши лишней не бывает, спасибо, коронованный!",
       "normal_reply": "П-пи... спасибо. В наших колючках редко приносят такие гостинцы."
+    },
+    "frost_elder": {
+      "loves": ["aurora_tea", "cedar_cone"],
+      "likes": ["frost_cookie", "warm_bun", "cloudberry"],
+      "love_reply": "Пи-мух!.. Настоящий аромат полярного чая и кедровых орешков! Северное сияние сразу заиграло ярче!",
+      "like_reply": "Благодарю, юный король! На вершинах такие гостинцы согревают даже ледник.",
+      "normal_reply": "Спасибо, малыш. Храни тепло под крылышками, когда гуляешь по нашему снегу."
+    },
+    "aurora_snezhik": {
+      "loves": ["frost_cookie", "snow_icecream"],
+      "likes": ["aurora_tea", "frost_cranberry", "ice_crystal"],
+      "love_reply": "Ах!! Снежное печенье и мороженое — прямо как в сказках нашей Снежинки! Искры полярного неба танцуют!",
+      "like_reply": "Какая хрустящая нежность! Спасибо, друг из тёплой долины!",
+      "normal_reply": "П-пи! Как мило с твоей стороны принести нам весточку из Попухово!"
+    },
+    "pine_snezhik": {
+      "loves": ["winter_muff", "nut_berry_mix"],
+      "likes": ["cedar_cone", "frost_cookie", "berry_pie"],
+      "love_reply": "Ух ты, какая мягкая пуховая муфточка! Ушки и лапки в полном восторге — совсем не страшен никакой мороз!",
+      "like_reply": "Хрум-хрум! Вкуснейший кедровый перекус у зимнего домика, спасибо!",
+      "normal_reply": "Спасибо, пушочек! Заглядывай к нашей печке погреть носик."
     }
   },
   "orders": [
@@ -222,6 +243,42 @@
       "hearts_reward": 2,
       "crown_reward": 3,
       "reward_item": "clover",
+      "reward_count": 2
+    },
+    {
+      "id": "order_frost_elder_tea",
+      "villager": "frost_elder",
+      "title": "Полярный чай для Старейшины",
+      "desc": "Морозный Старейшина на Северных вершинах ждёт кружку Чая Северного сияния.",
+      "item_id": "aurora_tea",
+      "count": 1,
+      "hearts_reward": 2,
+      "crown_reward": 3,
+      "reward_item": "frost_cranberry",
+      "reward_count": 2
+    },
+    {
+      "id": "order_aurora_cookie",
+      "villager": "aurora_snezhik",
+      "title": "Печенье под сиянием",
+      "desc": "Сияющая Снежинка просит испечь в Пекарне ароматное Снежное печенье.",
+      "item_id": "frost_cookie",
+      "count": 1,
+      "hearts_reward": 2,
+      "crown_reward": 3,
+      "reward_item": "cedar_cone",
+      "reward_count": 2
+    },
+    {
+      "id": "order_pine_muff",
+      "villager": "pine_snezhik",
+      "title": "Тёплая муфточка на перевал",
+      "desc": "Кедровый Снежик просит сшить в Лечебной мягкую Пуховую муфточку.",
+      "item_id": "winter_muff",
+      "count": 1,
+      "hearts_reward": 2,
+      "crown_reward": 3,
+      "reward_item": "ice_crystal",
       "reward_count": 2
     }
   ]

@@ -481,6 +481,29 @@
         "g": 1.0,
         "b": 0.84
       }
+    },
+    {
+      "id": "snow_peaks_gate",
+      "sprite": "village/landmark_frost_arch.png",
+      "x": 560,
+      "y": 156,
+      "prompt_key": "PROMPT_TRAVEL_SNOW",
+      "travel_dest": "snow_peaks",
+      "required_arc": 5,
+      "locked_toast_key": "TOAST_GATE_LOCKED_ARC5",
+      "return_dx": 0,
+      "return_dy": 32,
+      "col_w": 38,
+      "col_h": 16,
+      "light": {
+        "dx": 0,
+        "dy": -24,
+        "radius": 78,
+        "intensity": 0.96,
+        "r": 0.54,
+        "g": 0.94,
+        "b": 1.0
+      }
     }
   ],
   "plaza_lobes": [

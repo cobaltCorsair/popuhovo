@@ -585,6 +585,87 @@
         "sparkle_2": "#7ef5c4"
       },
       "chirp_keys": ["CHIRP_TREPUH", "CHIRP_MARSH_WISP"]
+    },
+    "frost_elder": {
+      "name_key": "CHAR_FROST_ELDER",
+      "scale": 1.02,
+      "accessory": "none",
+      "body_sprite": "res://assets/original/sprites/species/frost_elder_40x40.png",
+      "body_offset_y": -15.0,
+      "ambient_fx": "snow_sparkles",
+      "palette": {
+        "outline": "#20304c",
+        "fur_hi": "#f6fbff",
+        "fur_mid": "#d4eafc",
+        "fur_sh": "#9ec2e8",
+        "ear_in": "#f8c0ce",
+        "blush": "#fcaebe",
+        "eye_dk": "#1c56b2",
+        "eye_mid": "#4a96ee",
+        "eye_lt": "#bae2ff",
+        "nose": "#5e6a86",
+        "mouth": "#3a4864",
+        "wing_lt": "#e4f2ff",
+        "wing_md": "#b2d4f4",
+        "wing_ol": "#2e4874",
+        "sparkle_1": "#ffffff",
+        "sparkle_2": "#9eeeff"
+      },
+      "chirp_keys": ["CHIRP_SNOW_CHIME", "CHIRP_MUKH"]
+    },
+    "aurora_snezhik": {
+      "name_key": "CHAR_AURORA_SNEZHIK",
+      "scale": 0.94,
+      "accessory": "none",
+      "body_sprite": "res://assets/original/sprites/species/aurora_snezhik_40x40.png",
+      "body_offset_y": -15.0,
+      "ambient_fx": "aurora_motes",
+      "palette": {
+        "outline": "#302252",
+        "fur_hi": "#f4eeff",
+        "fur_mid": "#d6c6f8",
+        "fur_sh": "#a490da",
+        "ear_in": "#f8c0ce",
+        "blush": "#fcaebe",
+        "eye_dk": "#1c6a66",
+        "eye_mid": "#38ccb8",
+        "eye_lt": "#befff4",
+        "nose": "#6a5892",
+        "mouth": "#463868",
+        "wing_lt": "#e6dafe",
+        "wing_md": "#bca4ec",
+        "wing_ol": "#3a2a62",
+        "sparkle_1": "#d4fff6",
+        "sparkle_2": "#6cf5dc"
+      },
+      "chirp_keys": ["CHIRP_SNOW_CHIME", "CHIRP_TIN"]
+    },
+    "pine_snezhik": {
+      "name_key": "CHAR_PINE_SNEZHIK",
+      "scale": 0.96,
+      "accessory": "none",
+      "body_sprite": "res://assets/original/sprites/species/pine_snezhik_40x40.png",
+      "body_offset_y": -15.0,
+      "ambient_fx": "snow_sparkles",
+      "palette": {
+        "outline": "#40221c",
+        "fur_hi": "#fff8ea",
+        "fur_mid": "#f4e0c2",
+        "fur_sh": "#d4b28e",
+        "ear_in": "#f8c0ce",
+        "blush": "#fcaebe",
+        "eye_dk": "#482c1c",
+        "eye_mid": "#8c5434",
+        "eye_lt": "#ecc69c",
+        "nose": "#724436",
+        "mouth": "#4c2c22",
+        "wing_lt": "#faf0dc",
+        "wing_md": "#e2c49c",
+        "wing_ol": "#4c2a20",
+        "sparkle_1": "#fff8e8",
+        "sparkle_2": "#ffd27a"
+      },
+      "chirp_keys": ["CHIRP_PUFF", "CHIRP_MUKH", "CHIRP_SNOW_CHIME"]
     }
   }
 }

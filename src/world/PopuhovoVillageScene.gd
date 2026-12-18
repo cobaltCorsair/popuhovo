@@ -360,6 +360,13 @@ class NestTransitionController extends Node:
 			village.get_parent().add_child(_remote_zone)
 			if village.get_parent() != null:
 				village.get_parent().move_child(_remote_zone, 1)
+		elif dest_id == "snow_peaks":
+			_remote_zone = SnowPeaksScene.new()
+			_remote_zone.name = "SnowPeaksScene"
+			_remote_zone_id = "snow_peaks"
+			village.get_parent().add_child(_remote_zone)
+			if village.get_parent() != null:
+				village.get_parent().move_child(_remote_zone, 1)
 		else:
 			_remote_zone_id = ""
 			village.set_village_active(true, _travel_return_pos if _travel_return_pos != Vector2.ZERO else Vector2(1542.0, 560.0))
@@ -1151,6 +1158,18 @@ func _spawn_landmarks(map_data: Dictionary) -> void:
 			bog_wisps.scale_amount_max = 1.6
 			bog_wisps.color = Color(0.56, 1.0, 0.86, 0.86)
 			body.add_child(bog_wisps)
+		elif lm_id == "snow_peaks_gate":
+			var snow_glints := CPUParticles2D.new()
+			snow_glints.position = Vector2(0.0, -32.0)
+			snow_glints.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+			snow_glints.emission_sphere_radius = 20.0
+			snow_glints.amount = 10
+			snow_glints.lifetime = 2.1
+			snow_glints.gravity = Vector2(0.0, -4.0)
+			snow_glints.scale_amount_min = 1.0
+			snow_glints.scale_amount_max = 1.7
+			snow_glints.color = Color(0.62, 0.96, 1.0, 0.90)
+			body.add_child(snow_glints)
 
 		var light_cfg: Dictionary = lm.get("light", {})
 		if not light_cfg.is_empty():

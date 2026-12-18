@@ -639,6 +639,7 @@ func _load_map_nests() -> void:
 		"crystal_shore_gate": "Хрустальная арка",
 		"bramble_thicket_gate": "Терновая арка",
 		"magic_marshes_gate": "Арка Болот",
+		"snow_peaks_gate": "Ледяная арка",
 	}
 	var lm_offsets := {
 		"school_class": Vector2(24, -22),
@@ -647,6 +648,7 @@ func _load_map_nests() -> void:
 		"spirit_wigwam": Vector2(0, 10),
 		"hot_spring": Vector2(0, 10),
 		"magic_marshes_gate": Vector2(-22, 10),
+		"snow_peaks_gate": Vector2(0, 12),
 		"barrier_edge": Vector2(10, 10),
 		"stage_teatralnaya": Vector2(-10, 10),
 		"salon_puhmuh": Vector2(-14, 12),
@@ -661,6 +663,7 @@ func _load_map_nests() -> void:
 		"crystal_shore_gate": true,
 		"bramble_thicket_gate": true,
 		"magic_marshes_gate": true,
+		"snow_peaks_gate": true,
 	}
 	_map_canvas.landmark_items.clear()
 	for lm in map_data.get("landmarks", []):
@@ -852,8 +855,8 @@ func _refresh_pass_panel() -> void:
 	if _pass_summary != null:
 		var crown_s := "Золотая (100%)" if FluffSystem.is_gold_crown() else ("%d%%" % FluffSystem.crown_progress)
 		var state_s := "Затрепушён!" if FluffSystem.is_trepuh_state() else ("Пухёность %d%%" % FluffSystem.fluffiness)
-		_pass_summary.text = "• Корона: %s\n• Состояние: %s\n• Глава сюжета: %d / 4\n• Уход в чаще и болотах: %d / 7\n• Уют гнёздышка: %d / %d ★" % [
-			crown_s, state_s, FluffSystem.story_arc, FluffSystem.get_groomed_wild_count(),
+		_pass_summary.text = "• Корона: %s\n• Состояние: %s\n• Глава сюжета: %d / 5\n• Уход в чаще и болотах: %d / 7\n• Уют гнёздышка: %d / %d ★" % [
+			crown_s, state_s, mini(FluffSystem.story_arc, 5), FluffSystem.get_groomed_wild_count(),
 			FluffSystem.get_nest_cozy_score(), FluffSystem.get_max_nest_cozy_score(),
 		]
 	if _pass_demo_btn != null and _holo_pass != null:
@@ -1049,7 +1052,10 @@ func _refresh_nest_decor_cards() -> void:
 			var vname := DataRegistry.loc(str(pdef.get("name_key", vid)))
 			src_txt = "Дружба: %s (%d/5 ♥)" % [vname, FluffSystem.get_villager_hearts(vid)]
 		elif st == "milestone":
-			src_txt = "Уход в чаще и болотах: %d/7" % FluffSystem.get_groomed_wild_count()
+			if str(d.get("milestone", "")) == "aurora_beacon":
+				src_txt = "Маяк Северного сияния (Глава V)"
+			else:
+				src_txt = "Уход в чаще и болотах: %d/7" % FluffSystem.get_groomed_wild_count()
 
 		var src_lbl := PopuhovoTheme.make_label(src_txt, 12, src_col)
 		src_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1307,6 +1313,33 @@ func _refresh_folk() -> void:
 			"acc": "none",
 			"name": DataRegistry.loc("CHAR_MARSH_POPUH"),
 			"desc": "Спокойный хранитель Волшебных болот на севере-востоке за Ивовой аркой. Носит кувшинку и дружит с изумрудным болотным огоньком.",
+		},
+		{
+			"type": "popushok",
+			"species": "frost_elder",
+			"acc": "none",
+			"name": DataRegistry.loc("CHAR_FROST_ELDER"),
+			"status": "Северные Снежные вершины",
+			"status_color": Color(0.24, 0.44, 0.68, 1.0),
+			"desc": "Мудрый бело-голубой Снежик в сапфировом шарфике с ледяной снежинкой на лбу. Хранит Маяк Северного сияния и ждёт вестей о маленькой Снежинке.",
+		},
+		{
+			"type": "popushok",
+			"species": "aurora_snezhik",
+			"acc": "none",
+			"name": DataRegistry.loc("CHAR_AURORA_SNEZHIK"),
+			"status": "Северные Снежные вершины",
+			"status_color": Color(0.24, 0.44, 0.68, 1.0),
+			"desc": "Нежная сиренево-бирюзовая Снежинка с мерцающим ажурным ореолом. Собирает полярные льдинки у Зеркального озера и рисует узоры на инее.",
+		},
+		{
+			"type": "popushok",
+			"species": "pine_snezhik",
+			"acc": "none",
+			"name": DataRegistry.loc("CHAR_PINE_SNEZHIK"),
+			"status": "Северные Снежные вершины",
+			"status_color": Color(0.24, 0.44, 0.68, 1.0),
+			"desc": "Уютный кремовый Снежик в красной вязаной шапочке с помпоном! Топит кедровый домик на перевале и печёт сдобное печенье с кедровыми шишками.",
 		},
 		{
 			"type": "popushok",
@@ -1588,6 +1621,16 @@ func _refresh_chapters() -> void:
 				["Перелететь на Волшебные болота через Арку Болот на северо-востоке", FluffSystem.has_arc_flag("arc4_visited") or cur_arc > 4],
 				["Поговорить с Хранителем болот", FluffSystem.has_arc_flag("arc4_keeper_talked") or cur_arc > 4],
 				["Зажечь древнее Сердце Ивы на восточном островке", FluffSystem.has_arc_flag("arc4_willow_lit") or cur_arc > 4],
+			],
+		},
+		{
+			"num": 5,
+			"title": DataRegistry.loc("ARC_TITLE_5"),
+			"desc": DataRegistry.loc("ARC_DESC_5"),
+			"checks": [
+				["Перелететь на Северные вершины через Ледяную арку на севере", FluffSystem.has_arc_flag("arc5_visited") or cur_arc > 5],
+				["Поговорить со Старейшиной или Снежиками за Зеркальным озером", FluffSystem.has_arc_flag("arc5_elder_talked") or cur_arc > 5],
+				["Зажечь Маяк Северного сияния на восточном берегу [E]", FluffSystem.has_arc_flag("arc5_beacon_lit") or cur_arc > 5],
 			],
 		},
 	]

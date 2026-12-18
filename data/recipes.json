@@ -120,6 +120,30 @@
       "result_count": 1,
       "ingredients": { "rosehip": 2, "mint": 1, "strawberry": 1 },
       "crown_first_bonus": 2
+    },
+    {
+      "id": "aurora_tea",
+      "station": "hearth",
+      "result_item": "aurora_tea",
+      "result_count": 1,
+      "ingredients": { "frost_cranberry": 2, "ice_crystal": 1, "mint": 1 },
+      "crown_first_bonus": 3
+    },
+    {
+      "id": "frost_cookie",
+      "station": "bakery",
+      "result_item": "frost_cookie",
+      "result_count": 1,
+      "ingredients": { "cedar_cone": 2, "frost_cranberry": 1, "clover": 1 },
+      "crown_first_bonus": 3
+    },
+    {
+      "id": "winter_muff",
+      "station": "herbalist",
+      "result_item": "winter_muff",
+      "result_count": 1,
+      "ingredients": { "ice_crystal": 1, "bog_cotton": 2, "cedar_cone": 1 },
+      "crown_first_bonus": 3
     }
   ]
 }

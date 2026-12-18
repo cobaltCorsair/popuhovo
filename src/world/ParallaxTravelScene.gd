@@ -9,6 +9,7 @@ signal travel_finished(destination_id: String)
 const PARALLAX_DIR := "res://assets/original/parallax/"
 const PARALLAX_BRAMBLE_DIR := "res://assets/original/parallax_bramble/"
 const PARALLAX_MARSH_DIR := "res://assets/original/parallax_marsh/"
+const PARALLAX_SNOW_DIR := "res://assets/original/parallax_snow/"
 const BASE_VIEW := Vector2(384.0, 216.0)
 const BASE_ZOOM := 720.0 / 216.0
 const FLIGHT_DISTANCE := 1500.0
@@ -63,6 +64,8 @@ func _ready() -> void:
 		p_dir = PARALLAX_BRAMBLE_DIR
 	elif theme_id == "magic_marshes":
 		p_dir = PARALLAX_MARSH_DIR
+	elif theme_id == "snow_peaks":
+		p_dir = PARALLAX_SNOW_DIR
 	for cfg in LAYER_CONFIGS:
 		var layer := ParallaxChunkLayer.new()
 		layer.texture = load("%s%s" % [p_dir, str(cfg["file"])])
@@ -116,6 +119,10 @@ func _build_ambient_particles() -> void:
 		pollen.color = Color(1.0, 0.84, 0.42, 0.86)
 	elif theme_id == "magic_marshes":
 		pollen.color = Color(0.58, 1.0, 0.84, 0.88)
+	elif theme_id == "snow_peaks":
+		pollen.amount = 34
+		pollen.color = Color(0.88, 0.97, 1.0, 0.92)
+		pollen.gravity = Vector2(-float(direction) * 6.0, 14.0)
 	else:
 		pollen.color = Color(0.68, 0.96, 1.0, 0.82) if TimeSystem.is_night() else Color(1.0, 0.95, 0.72, 0.75)
 	pollen.emitting = true
@@ -160,6 +167,8 @@ func _spawn_sky_collectibles() -> void:
 		berry_ids = ["currant", "gooseberry", "cranberry", "raspberry", "blueberry"]
 	elif theme_id == "magic_marshes":
 		berry_ids = ["cloudberry", "cranberry", "blueberry", "lingonberry", "currant"]
+	elif theme_id == "snow_peaks":
+		berry_ids = ["frost_cranberry", "cloudberry", "cranberry", "lingonberry", "blueberry"]
 	var span := FLIGHT_DISTANCE - 240.0
 	for i in range(5):
 		var frac := (float(i) + 0.6) / 5.4
@@ -194,7 +203,7 @@ func _spawn_sky_collectibles() -> void:
 		orb.color = (
 			Color(1.0, 0.78, 0.34, 0.95)
 			if theme_id == "bramble_thicket"
-			else (Color(0.58, 1.0, 0.84, 0.95) if theme_id == "magic_marshes" else Color(1.0, 0.92, 0.42, 0.95))
+			else (Color(0.54, 0.98, 0.94, 0.95) if theme_id == "snow_peaks" else (Color(0.58, 1.0, 0.84, 0.95) if theme_id == "magic_marshes" else Color(1.0, 0.92, 0.42, 0.95)))
 		)
 		orb.position = Vector2(x_pos, y_pos)
 		orb.z_index = 9
@@ -216,6 +225,8 @@ func _zone_title(zone_id: String) -> String:
 			return DataRegistry.loc("ZONE_BRAMBLE_THICKET")
 		"magic_marshes":
 			return DataRegistry.loc("ZONE_MAGIC_MARSHES")
+		"snow_peaks":
+			return DataRegistry.loc("ZONE_SNOW_PEAKS")
 		_:
 			return DataRegistry.loc("ZONE_VILLAGE")
 

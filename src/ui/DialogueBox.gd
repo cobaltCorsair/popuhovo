@@ -89,6 +89,12 @@ const POPUSHOK_PORTRAIT_MAP := {
 	"bramble_trepuh_sleepy_clean": "sleepy_trepuh",
 	"marsh_trepuh_wisps_clean": "bog_trepuh",
 	"marsh_trepuh_berry_clean": "bog_berry_trepuh",
+	"snow_elder_greet": "frost_elder",
+	"snow_elder_beacon_lit": "frost_elder",
+	"snow_aurora_greet": "aurora_snezhik",
+	"snow_aurora_beacon_lit": "aurora_snezhik",
+	"snow_pine_greet": "pine_snezhik",
+	"snow_pine_beacon_lit": "pine_snezhik",
 }
 
 var _panel: PanelContainer
@@ -630,6 +636,8 @@ func _close() -> void:
 		FluffSystem.mark_arc_flag("arc3_trepuh_talked")
 	elif closing_id == "marsh_keeper_greet":
 		FluffSystem.mark_arc_flag("arc4_keeper_talked")
+	elif closing_id in ["snow_elder_greet", "snow_elder_beacon_lit", "snow_aurora_greet", "snow_aurora_beacon_lit", "snow_pine_greet", "snow_pine_beacon_lit"]:
+		FluffSystem.mark_arc_flag("arc5_elder_talked")
 	elif closing_id == "blueberry_quest_start":
 		FluffSystem.advance_poetry_quest(1)
 	elif closing_id == "strawberry_give_poem":

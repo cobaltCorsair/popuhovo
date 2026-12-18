@@ -379,6 +379,30 @@
     "marsh_trepuh_berry_clean": {
       "speaker_key": "CHAR_BOG_BERRY_TREPUH",
       "lines": ["DLG_MARSH_BERRY_CLEAN_1"]
+    },
+    "snow_elder_greet": {
+      "speaker_key": "CHAR_FROST_ELDER",
+      "lines": ["DLG_SNOW_ELDER_1", "DLG_SNOW_ELDER_2"]
+    },
+    "snow_elder_beacon_lit": {
+      "speaker_key": "CHAR_FROST_ELDER",
+      "lines": ["DLG_SNOW_ELDER_LIT_1", "DLG_SNOW_ELDER_LIT_2"]
+    },
+    "snow_aurora_greet": {
+      "speaker_key": "CHAR_AURORA_SNEZHIK",
+      "lines": ["DLG_SNOW_AURORA_1", "DLG_SNOW_AURORA_2"]
+    },
+    "snow_aurora_beacon_lit": {
+      "speaker_key": "CHAR_AURORA_SNEZHIK",
+      "lines": ["DLG_SNOW_AURORA_LIT_1"]
+    },
+    "snow_pine_greet": {
+      "speaker_key": "CHAR_PINE_SNEZHIK",
+      "lines": ["DLG_SNOW_PINE_1", "DLG_SNOW_PINE_2"]
+    },
+    "snow_pine_beacon_lit": {
+      "speaker_key": "CHAR_PINE_SNEZHIK",
+      "lines": ["DLG_SNOW_PINE_LIT_1"]
     }
   }
 }

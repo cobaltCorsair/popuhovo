@@ -138,6 +138,41 @@
       "milestone": "wild_groom_7",
       "particle_color": "#ffe87a",
       "toast_key": "TOAST_ADMIRE_WILD_WREATH"
+    },
+    {
+      "id": "decor_aurora_prism",
+      "name_key": "DECOR_AURORA_PRISM",
+      "desc_key": "DECOR_AURORA_PRISM_DESC",
+      "sprite": "decor_aurora_prism.png",
+      "floor": 2,
+      "x": 130,
+      "y": 62,
+      "wall": true,
+      "cozy_points": 2,
+      "rest_bonus_sec": 30,
+      "source_type": "milestone",
+      "milestone": "aurora_beacon",
+      "light_color": [0.46, 0.96, 0.92, 1.0],
+      "light_radius": 56.0,
+      "particle_color": "#86fff4",
+      "toast_key": "TOAST_ADMIRE_AURORA_PRISM"
+    },
+    {
+      "id": "decor_frost_elder_bell",
+      "name_key": "DECOR_FROST_ELDER_BELL",
+      "desc_key": "DECOR_FROST_ELDER_BELL_DESC",
+      "sprite": "decor_frost_elder_bell.png",
+      "floor": 2,
+      "x": 188,
+      "y": 62,
+      "wall": true,
+      "cozy_points": 1,
+      "rest_bonus_sec": 25,
+      "source_type": "friendship",
+      "villager": "frost_elder",
+      "hearts": 5,
+      "particle_color": "#cce8ff",
+      "toast_key": "TOAST_ADMIRE_FROST_ELDER_BELL"
     }
   ]
 }

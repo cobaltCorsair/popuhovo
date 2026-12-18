@@ -29,7 +29,7 @@ var well_rested_timer: float = 0.0
 var flight_unlocked: bool = true
 var intro_seen: bool = false
 var story_stage: int = 0  # 0=leave_nursery, 1=gather_berries, 2=find_snezhinka, 3=escort_snezhinka, 4=snezhinka_at_gnezdyuh
-var story_arc: int = 1  # 1=tutorial, 2=crystal_shore, 3=bramble_thicket, 4=magic_marshes, 5=all_complete
+var story_arc: int = 1  # 1=tutorial, 2=crystal_shore, 3=bramble_thicket, 4=magic_marshes, 5=snow_peaks, 6=all_complete
 var completed_arcs: Array[int] = []
 var arc_flags: Dictionary = {}
 var seen_cutscenes: Array[String] = []
@@ -99,6 +99,7 @@ func _process(delta: float) -> void:
 	var rest_mult := 0.65 if is_well_rested() else 1.0
 	var in_bramble := root != null and root.get_node_or_null("Main/BrambleThicketScene") != null
 	var in_marsh := root != null and root.get_node_or_null("Main/MagicMarshesScene") != null
+	var in_snow := root != null and root.get_node_or_null("Main/SnowPeaksScene") != null
 	var is_flying := false
 	var is_moving := false
 	var is_sleeping_now := false
@@ -110,7 +111,7 @@ func _process(delta: float) -> void:
 				is_moving = true
 			break
 
-	hunger = maxf(0.0, hunger - 0.42 * rest_mult * (1.22 if is_flying else 1.0) * delta)
+	hunger = maxf(0.0, hunger - 0.42 * rest_mult * (1.22 if is_flying else 1.0) * (1.15 if in_snow else 1.0) * delta)
 	groom = maxf(0.0, groom - 0.35 * rest_mult * (1.35 if in_bramble else 1.0) * delta)
 	var clean_mult := 1.45 if in_bramble else (1.25 if in_marsh else 1.0)
 	cleanliness = maxf(0.0, cleanliness - 0.28 * rest_mult * clean_mult * delta)
@@ -407,12 +408,16 @@ func mark_arc_flag(flag: String) -> void:
 	if bool(arc_flags.get(flag, false)):
 		return
 	arc_flags[flag] = true
+	if flag == "arc5_beacon_lit" and not unlocked_nest_decor.has("decor_aurora_prism"):
+		unlocked_nest_decor.append("decor_aurora_prism")
 	if story_arc == 2 and has_arc_flag("arc2_mint_talked") and has_arc_flag("arc2_crystal_chimed"):
 		_complete_arc(2, "arc2_complete", 8, 3)
 	elif story_arc == 3 and has_arc_flag("arc3_trepuh_talked") and has_arc_flag("arc3_shrine_rung"):
 		_complete_arc(3, "arc3_complete", 8, 4)
 	elif story_arc == 4 and has_arc_flag("arc4_keeper_talked") and has_arc_flag("arc4_willow_lit"):
 		_complete_arc(4, "arc4_complete", 12, 5)
+	elif story_arc == 5 and has_arc_flag("arc5_elder_talked") and has_arc_flag("arc5_beacon_lit"):
+		_complete_arc(5, "arc5_complete", 12, 6)
 	else:
 		EventBus.story_arc_changed.emit(story_arc, 0)
 
@@ -942,6 +947,8 @@ func is_nest_decor_unlocked(decor_id: String) -> bool:
 		return get_villager_hearts(str(d.get("villager", ""))) >= int(d.get("hearts", 5))
 	if st == "milestone" and str(d.get("milestone", "")) == "wild_groom_7":
 		return get_groomed_wild_count() >= WILD_TREPUH_SPECIES.size()
+	if st == "milestone" and str(d.get("milestone", "")) == "aurora_beacon":
+		return has_arc_flag("arc5_beacon_lit") or awarded_crown_milestones.has("aurora_beacon")
 	return false
 
 

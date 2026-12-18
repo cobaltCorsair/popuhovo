@@ -410,6 +410,16 @@ func _configure_ambient_fx(fx_kind: String) -> void:
 			_ambient_fx.gravity = Vector2(0.0, -9.0)
 			_ambient_fx.amount = 5
 			_ambient_fx.emitting = true
+		"aurora_motes":
+			_ambient_fx.color = Color(0.46, 0.98, 0.88, 0.88)
+			_ambient_fx.gravity = Vector2(1.0, -8.0)
+			_ambient_fx.amount = 5
+			_ambient_fx.emitting = true
+		"snow_sparkles":
+			_ambient_fx.color = Color(0.84, 0.96, 1.0, 0.86)
+			_ambient_fx.gravity = Vector2(0.0, -6.0)
+			_ambient_fx.amount = 4
+			_ambient_fx.emitting = true
 		_:
 			_ambient_fx.emitting = false
 
@@ -526,7 +536,7 @@ func _get_speech_theme_kind() -> String:
 	match species_id:
 		"wild_trepuh", "trepuh_state", "healer_trepuh", "bramble_trepuh", "plum_trepuh", "bog_trepuh", "pine_trepuh", "sleepy_trepuh", "grove_trepuh", "bog_berry_trepuh":
 			return "trepuh"
-		"snezhik":
+		"snezhik", "frost_elder", "aurora_snezhik", "pine_snezhik":
 			return "snow"
 		"player_baby", "royal_popuh":
 			return "royal"
