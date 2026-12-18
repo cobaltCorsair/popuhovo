@@ -165,7 +165,7 @@ func _build_ui() -> void:
 	_list_vbox = VBoxContainer.new()
 	_list_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list_vbox.add_theme_constant_override("separation", 8)
-	_list_scroll.add_child(_list_vbox)
+	PopuhovoTheme.add_scroll_child(_list_scroll, _list_vbox, 8)
 
 	# Right Pane: Birch-Bark Illustrated Postcard
 	var postcard_panel := PanelContainer.new()
@@ -273,7 +273,7 @@ func _build_ui() -> void:
 	_body_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body_lbl.add_theme_constant_override("line_spacing", 4)
-	_body_scroll.add_child(_body_lbl)
+	PopuhovoTheme.add_scroll_child(_body_scroll, _body_lbl, 8)
 
 	# Bottom Gift Box Row
 	_gift_panel = PanelContainer.new()

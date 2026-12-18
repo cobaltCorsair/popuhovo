@@ -256,7 +256,7 @@ func _build_ui() -> void:
 	_items_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_items_grid.add_theme_constant_override("h_separation", 12)
 	_items_grid.add_theme_constant_override("v_separation", 12)
-	_items_scroll.add_child(_items_grid)
+	PopuhovoTheme.add_scroll_child(_items_scroll, _items_grid, 10)
 
 	_refresh_all()
 

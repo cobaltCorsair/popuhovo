@@ -15,6 +15,7 @@ static var _bold_font: Font
 static var _body_font: Font
 static var _symbols_font: Font
 static var _symbols2_font: Font
+static var _scroll_theme: Theme
 
 const INK_DARK := Color(0.13, 0.06, 0.02, 1.0)
 const INK_MUTED := Color(0.36, 0.23, 0.14, 1.0)
@@ -457,6 +458,153 @@ static func make_bust_portrait_frame(
 
 	apply_bust_frame_theme(root, species_id)
 	return {"frame": root, "portrait": portrait, "clip_panel": clip_panel, "bg_rect": bg_rect, "frame_overlay": frame_overlay}
+
+
+static func get_scroll_theme() -> Theme:
+	if _scroll_theme != null:
+		return _scroll_theme
+	var t := Theme.new()
+
+	var v_track := StyleBoxTexture.new()
+	v_track.texture = load("%sui_scroll_v_track.png" % UI_DIR)
+	v_track.texture_margin_left = 4
+	v_track.texture_margin_right = 4
+	v_track.texture_margin_top = 4
+	v_track.texture_margin_bottom = 4
+	v_track.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	v_track.content_margin_left = 10
+	v_track.content_margin_right = 10
+	v_track.content_margin_top = 2
+	v_track.content_margin_bottom = 2
+
+	var h_track := StyleBoxTexture.new()
+	h_track.texture = load("%sui_scroll_h_track.png" % UI_DIR)
+	h_track.texture_margin_left = 4
+	h_track.texture_margin_right = 4
+	h_track.texture_margin_top = 4
+	h_track.texture_margin_bottom = 4
+	h_track.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	h_track.content_margin_left = 2
+	h_track.content_margin_right = 2
+	h_track.content_margin_top = 10
+	h_track.content_margin_bottom = 10
+
+	for state_pair in [
+		["grabber", "ui_scroll_v_grabber.png", "ui_scroll_h_grabber.png"],
+		["grabber_highlight", "ui_scroll_v_grabber_hover.png", "ui_scroll_h_grabber_hover.png"],
+		["grabber_pressed", "ui_scroll_v_grabber_pressed.png", "ui_scroll_h_grabber_pressed.png"],
+	]:
+		var sname := str(state_pair[0])
+		var vg := StyleBoxTexture.new()
+		vg.texture = load("%s%s" % [UI_DIR, str(state_pair[1])])
+		vg.texture_margin_left = 4
+		vg.texture_margin_right = 4
+		vg.texture_margin_top = 12
+		vg.texture_margin_bottom = 12
+		vg.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+		t.set_stylebox(sname, "VScrollBar", vg)
+
+		var hg := StyleBoxTexture.new()
+		hg.texture = load("%s%s" % [UI_DIR, str(state_pair[2])])
+		hg.texture_margin_left = 12
+		hg.texture_margin_right = 12
+		hg.texture_margin_top = 4
+		hg.texture_margin_bottom = 4
+		hg.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+		t.set_stylebox(sname, "HScrollBar", hg)
+
+	t.set_stylebox("scroll", "VScrollBar", v_track)
+	t.set_stylebox("scroll_focus", "VScrollBar", StyleBoxEmpty.new())
+	t.set_stylebox("scroll", "HScrollBar", h_track)
+	t.set_stylebox("scroll_focus", "HScrollBar", StyleBoxEmpty.new())
+	t.set_stylebox("panel", "ScrollContainer", StyleBoxEmpty.new())
+
+	t.set_icon("decrement", "VScrollBar", load("%sui_scroll_arrow_up.png" % UI_DIR))
+	t.set_icon("decrement_highlight", "VScrollBar", load("%sui_scroll_arrow_up_hover.png" % UI_DIR))
+	t.set_icon("decrement_pressed", "VScrollBar", load("%sui_scroll_arrow_up_hover.png" % UI_DIR))
+	t.set_icon("increment", "VScrollBar", load("%sui_scroll_arrow_down.png" % UI_DIR))
+	t.set_icon("increment_highlight", "VScrollBar", load("%sui_scroll_arrow_down_hover.png" % UI_DIR))
+	t.set_icon("increment_pressed", "VScrollBar", load("%sui_scroll_arrow_down_hover.png" % UI_DIR))
+
+	t.set_icon("decrement", "HScrollBar", load("%sui_scroll_arrow_left.png" % UI_DIR))
+	t.set_icon("decrement_highlight", "HScrollBar", load("%sui_scroll_arrow_left_hover.png" % UI_DIR))
+	t.set_icon("decrement_pressed", "HScrollBar", load("%sui_scroll_arrow_left_hover.png" % UI_DIR))
+	t.set_icon("increment", "HScrollBar", load("%sui_scroll_arrow_right.png" % UI_DIR))
+	t.set_icon("increment_highlight", "HScrollBar", load("%sui_scroll_arrow_right_hover.png" % UI_DIR))
+	t.set_icon("increment_pressed", "HScrollBar", load("%sui_scroll_arrow_right_hover.png" % UI_DIR))
+
+	_scroll_theme = t
+	return _scroll_theme
+
+
+static func style_scroll_container(sc: ScrollContainer, right_pad: int = 8) -> void:
+	if sc == null:
+		return
+	sc.theme = get_scroll_theme()
+	sc.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var vbar := sc.get_v_scroll_bar()
+	if vbar != null:
+		vbar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		vbar.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		vbar.custom_minimum_size.x = 20.0
+	var hbar := sc.get_h_scroll_bar()
+	if hbar != null:
+		hbar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		hbar.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		hbar.custom_minimum_size.y = 20.0
+	if right_pad > 0:
+		# Note: wrap content only if caller adds child via add_scroll_child, or apply margin when child exists
+		pass
+
+
+static func add_scroll_child(sc: ScrollContainer, child: Control, right_pad: int = 8) -> MarginContainer:
+	style_scroll_container(sc, right_pad)
+	var m := MarginContainer.new()
+	m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	m.size_flags_vertical = child.size_flags_vertical
+	m.add_theme_constant_override("margin_right", right_pad)
+	m.add_theme_constant_override("margin_top", 2)
+	m.add_theme_constant_override("margin_bottom", 4)
+	m.add_child(child)
+	sc.add_child(m)
+	return m
+
+
+static func style_hslider(slider: HSlider) -> void:
+	if slider == null:
+		return
+	slider.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	slider.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	slider.focus_mode = Control.FOCUS_NONE
+
+	var track_bg := StyleBoxTexture.new()
+	track_bg.texture = load("%sui_bar_bg.png" % UI_DIR)
+	track_bg.texture_margin_left = 4
+	track_bg.texture_margin_right = 4
+	track_bg.texture_margin_top = 4
+	track_bg.texture_margin_bottom = 4
+	track_bg.content_margin_top = 5
+	track_bg.content_margin_bottom = 5
+
+	var fill_area := StyleBoxTexture.new()
+	fill_area.texture = load("%sui_bar_crown.png" % UI_DIR)
+	fill_area.texture_margin_left = 5
+	fill_area.texture_margin_right = 5
+	fill_area.texture_margin_top = 4
+	fill_area.texture_margin_bottom = 4
+	fill_area.content_margin_top = 5
+	fill_area.content_margin_bottom = 5
+
+	var knob := load("%sui_slider_grabber.png" % UI_DIR) as Texture2D
+	var knob_hov := load("%sui_slider_grabber_hover.png" % UI_DIR) as Texture2D
+	slider.add_theme_stylebox_override("slider", track_bg)
+	slider.add_theme_stylebox_override("grabber_area", fill_area)
+	slider.add_theme_stylebox_override("grabber_area_highlight", fill_area)
+	if knob != null:
+		slider.add_theme_icon_override("grabber", knob)
+		slider.add_theme_icon_override("grabber_disabled", knob)
+	if knob_hov != null:
+		slider.add_theme_icon_override("grabber_highlight", knob_hov)
 
 
 static func update_popushok_portrait(ctrl: Control, species_id: String, override_acc: String = "") -> void:

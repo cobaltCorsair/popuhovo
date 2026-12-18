@@ -440,6 +440,7 @@ func _build_ui() -> void:
 	_zoom_slider.custom_minimum_size = Vector2(150, 24)
 	_zoom_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_zoom_slider.focus_mode = Control.FOCUS_NONE
+	PopuhovoTheme.style_hslider(_zoom_slider)
 	_zoom_slider.value_changed.connect(_on_zoom_changed)
 	row2.add_child(_zoom_slider)
 

@@ -428,7 +428,7 @@ func _build_ui() -> void:
 	_stickers_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_stickers_grid.add_theme_constant_override("h_separation", 12)
 	_stickers_grid.add_theme_constant_override("v_separation", 10)
-	st_scroll.add_child(_stickers_grid)
+	PopuhovoTheme.add_scroll_child(st_scroll, _stickers_grid, 10)
 	_tab_pages.append(stickers_page)
 
 	# Tab 1: Collections
@@ -446,7 +446,7 @@ func _build_ui() -> void:
 	_collections_vbox = VBoxContainer.new()
 	_collections_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_collections_vbox.add_theme_constant_override("separation", 12)
-	coll_scroll.add_child(_collections_vbox)
+	PopuhovoTheme.add_scroll_child(coll_scroll, _collections_vbox, 10)
 	_tab_pages.append(coll_page)
 
 	# Tab 2: Photo Album
@@ -480,7 +480,7 @@ func _build_ui() -> void:
 	ph_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ph_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	ph_holder.add_theme_constant_override("separation", 10)
-	ph_scroll.add_child(ph_holder)
+	PopuhovoTheme.add_scroll_child(ph_scroll, ph_holder, 10)
 
 	_photos_empty_box = PanelContainer.new()
 	_photos_empty_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL

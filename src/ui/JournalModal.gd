@@ -414,7 +414,7 @@ func _build_ui() -> void:
 	_basket_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_basket_grid.add_theme_constant_override("h_separation", 12)
 	_basket_grid.add_theme_constant_override("v_separation", 10)
-	basket_scroll.add_child(_basket_grid)
+	PopuhovoTheme.add_scroll_child(basket_scroll, _basket_grid, 10)
 
 	_satiety_note = PopuhovoTheme.make_label("", 16, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
 	basket_page.add_child(_satiety_note)
@@ -482,7 +482,7 @@ func _build_ui() -> void:
 	_craft_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_craft_grid.add_theme_constant_override("h_separation", 12)
 	_craft_grid.add_theme_constant_override("v_separation", 10)
-	craft_scroll.add_child(_craft_grid)
+	PopuhovoTheme.add_scroll_child(craft_scroll, _craft_grid, 10)
 	_tab_pages.append(craft_page)
 
 	# Page 2: World Atlas (5 illustrated zone maps)
@@ -553,7 +553,7 @@ func _build_ui() -> void:
 	_folk_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_folk_grid.add_theme_constant_override("h_separation", 16)
 	_folk_grid.add_theme_constant_override("v_separation", 14)
-	folk_scroll.add_child(_folk_grid)
+	PopuhovoTheme.add_scroll_child(folk_scroll, _folk_grid, 10)
 	_tab_pages.append(folk_scroll)
 
 	# Page 4: Story Chapters & Cutscene Archive
@@ -565,7 +565,7 @@ func _build_ui() -> void:
 	_chapters_vbox = VBoxContainer.new()
 	_chapters_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_chapters_vbox.add_theme_constant_override("separation", 12)
-	_chapters_scroll.add_child(_chapters_vbox)
+	PopuhovoTheme.add_scroll_child(_chapters_scroll, _chapters_vbox, 10)
 	_tab_pages.append(_chapters_scroll)
 
 	# Page 5: Interactive Holographic Popushok Pass ("Пухо-паспорт")

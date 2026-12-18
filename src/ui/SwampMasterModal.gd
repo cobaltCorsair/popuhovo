@@ -425,7 +425,7 @@ func _build_tab_antlers_and_lore(parent: Control) -> void:
 	_lore_list_vbox = VBoxContainer.new()
 	_lore_list_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lore_list_vbox.add_theme_constant_override("separation", 8)
-	scroll.add_child(_lore_list_vbox)
+	PopuhovoTheme.add_scroll_child(scroll, _lore_list_vbox, 10)
 
 
 func _build_tab_tub_and_dome(parent: Control) -> void:

@@ -199,32 +199,7 @@ func _make_volume_row(label_text: String, initial_val: float, on_change: Callabl
 	slider.focus_mode = Control.FOCUS_NONE
 	slider.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
-	var track_bg := StyleBoxFlat.new()
-	track_bg.bg_color = Color(0.14, 0.07, 0.03, 0.95)
-	track_bg.border_color = Color(0.42, 0.25, 0.12, 0.9)
-	track_bg.set_border_width_all(1)
-	track_bg.set_corner_radius_all(3)
-	track_bg.content_margin_top = 4
-	track_bg.content_margin_bottom = 4
-
-	var fill_area := StyleBoxFlat.new()
-	fill_area.bg_color = Color(0.92, 0.75, 0.30, 1.0)
-	fill_area.set_corner_radius_all(3)
-	fill_area.content_margin_top = 4
-	fill_area.content_margin_bottom = 4
-
-	var fill_hi := StyleBoxFlat.new()
-	fill_hi.bg_color = Color(0.99, 0.85, 0.38, 1.0)
-	fill_hi.set_corner_radius_all(3)
-	fill_hi.content_margin_top = 4
-	fill_hi.content_margin_bottom = 4
-
-	var grab := _get_grabber_tex()
-	slider.add_theme_stylebox_override("slider", track_bg)
-	slider.add_theme_stylebox_override("grabber_area", fill_area)
-	slider.add_theme_stylebox_override("grabber_area_highlight", fill_hi)
-	slider.add_theme_icon_override("grabber", grab)
-	slider.add_theme_icon_override("grabber_highlight", grab)
+	PopuhovoTheme.style_hslider(slider)
 	slider.value_changed.connect(on_change)
 	row.add_child(slider)
 
