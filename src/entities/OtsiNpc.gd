@@ -6,7 +6,7 @@ extends StaticBody2D
 
 const SPRITE_PATH := "res://assets/original/sprites/species/otsi_48x64.png"
 const AMBIENT_LINES: Array[String] = [
-	"Осторожнее, на макушке уже спят пушистики!",
+	"Осторожно, не запутайся в моей длинной косе!",
 	"Попробуй тёплый ягодный пирог — я старался!",
 	"Длинная тёмная коса не для драк, а для уюта!",
 ]
