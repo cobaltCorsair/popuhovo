@@ -48,6 +48,8 @@ var active_order_ids: Array[String] = []
 var completed_orders_count: int = 0
 var order_cursor: int = 0
 var groomed_wild_popushki: Array[String] = []
+var unlocked_nest_decor: Array[String] = []
+var placed_nest_decor: Array[String] = []
 
 var _was_trepuh: bool = false
 var _ui_modal_open: bool = false
@@ -258,12 +260,14 @@ func is_well_rested() -> bool:
 
 func apply_sleep_rest() -> void:
 	fruit_streak = 0
+	var cozy := get_nest_cozy_score()
+	var bonus_sec := float(get_nest_rest_bonus_sec())
 	groom = 100.0
-	cleanliness = clampf(cleanliness + 25.0, 0.0, 100.0)
-	hunger = maxf(hunger, 45.0)
+	cleanliness = clampf(cleanliness + 25.0 + float(cozy) * 5.0, 0.0, 100.0)
+	hunger = maxf(hunger, clampf(45.0 + float(cozy) * 4.0, 45.0, 85.0))
 	energy = 100.0
 	change_fluffiness(100 - fluffiness)
-	well_rested_timer = 150.0
+	well_rested_timer = 150.0 + bonus_sec
 	_rested_broadcast_accum = 0.0
 	_emit_needs()
 	award_crown_milestone("first_sleep", 2)
@@ -496,6 +500,8 @@ func groom_wild_popushok(species_id: String, care_item_id: String) -> Dictionary
 	var all_done := groomed_wild_popushki.size() >= WILD_TREPUH_SPECIES.size()
 	if all_done:
 		award_crown_milestone("groom_all_wild_7", 5)
+		if not unlocked_nest_decor.has("decor_wild_wreath"):
+			unlocked_nest_decor.append("decor_wild_wreath")
 
 	var reply_key := "DLG_GROOM_REPLY_" + species_id.to_upper()
 	var reply := DataRegistry.loc(reply_key)
@@ -806,6 +812,13 @@ func add_villager_hearts(species_id: String, delta: int) -> int:
 	if cur < 5 and next_v >= 5:
 		if award_crown_milestone("best_friend_" + vid, 3):
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_BEST_FRIEND"))
+		for d: Dictionary in DataRegistry.nest_decor:
+			if str(d.get("source_type", "")) == "friendship" and str(d.get("villager", "")) == vid:
+				var did := str(d.get("id", ""))
+				if not did.is_empty() and not unlocked_nest_decor.has(did):
+					unlocked_nest_decor.append(did)
+					var dname := DataRegistry.loc(str(d.get("name_key", did)))
+					EventBus.toast_message.emit(DataRegistry.loc("TOAST_DECOR_UNLOCKED") % dname)
 	EventBus.friendship_changed.emit(vid, next_v, delta)
 	return next_v
 
@@ -918,6 +931,105 @@ func complete_order(order_id: String) -> Dictionary:
 	return {"ok": true, "order": od}
 
 
+func is_nest_decor_unlocked(decor_id: String) -> bool:
+	if unlocked_nest_decor.has(decor_id):
+		return true
+	var d := DataRegistry.get_nest_decor(decor_id)
+	if d.is_empty():
+		return false
+	var st := str(d.get("source_type", ""))
+	if st == "friendship":
+		return get_villager_hearts(str(d.get("villager", ""))) >= int(d.get("hearts", 5))
+	if st == "milestone" and str(d.get("milestone", "")) == "wild_groom_7":
+		return get_groomed_wild_count() >= WILD_TREPUH_SPECIES.size()
+	return false
+
+
+func is_nest_decor_placed(decor_id: String) -> bool:
+	return placed_nest_decor.has(decor_id)
+
+
+func can_place_nest_decor(decor_id: String) -> bool:
+	var d := DataRegistry.get_nest_decor(decor_id)
+	if d.is_empty() or is_nest_decor_placed(decor_id):
+		return false
+	if is_nest_decor_unlocked(decor_id):
+		return true
+	if str(d.get("source_type", "")) == "craft_item":
+		return int(inventory.get(str(d.get("item_id", "")), 0)) > 0
+	return false
+
+
+func get_nest_cozy_score() -> int:
+	var total := 0
+	for did in placed_nest_decor:
+		var d := DataRegistry.get_nest_decor(did)
+		total += int(d.get("cozy_points", 1))
+	return total
+
+
+func get_max_nest_cozy_score() -> int:
+	var total := 0
+	for d: Dictionary in DataRegistry.nest_decor:
+		total += int(d.get("cozy_points", 1))
+	return total
+
+
+func get_nest_rest_bonus_sec() -> int:
+	var total := 0
+	for did in placed_nest_decor:
+		var d := DataRegistry.get_nest_decor(did)
+		total += int(d.get("rest_bonus_sec", 0))
+	return total
+
+
+func get_placed_decor_count() -> int:
+	return placed_nest_decor.size()
+
+
+func toggle_nest_decor(decor_id: String) -> Dictionary:
+	var d := DataRegistry.get_nest_decor(decor_id)
+	if d.is_empty():
+		return {"ok": false}
+	if is_nest_decor_placed(decor_id):
+		placed_nest_decor.erase(decor_id)
+		EventBus.nest_decor_changed.emit(decor_id, false)
+		return {
+			"ok": true,
+			"placed": false,
+			"cozy": get_nest_cozy_score(),
+			"rest_bonus_sec": get_nest_rest_bonus_sec(),
+		}
+	if not can_place_nest_decor(decor_id):
+		return {"ok": false}
+	var st := str(d.get("source_type", ""))
+	if not unlocked_nest_decor.has(decor_id):
+		if st == "craft_item":
+			var iid := str(d.get("item_id", ""))
+			inventory[iid] = int(inventory.get(iid, 0)) - 1
+			EventBus.item_collected.emit(iid, 0)
+		unlocked_nest_decor.append(decor_id)
+	placed_nest_decor.append(decor_id)
+	if placed_nest_decor.size() >= 1:
+		award_crown_milestone("nest_decor_first", 2)
+	if placed_nest_decor.size() >= 4:
+		award_crown_milestone("nest_decor_cozy_4", 3)
+	if not DataRegistry.nest_decor.is_empty() and placed_nest_decor.size() >= DataRegistry.nest_decor.size():
+		award_crown_milestone("nest_decor_full_8", 5)
+	var dname := DataRegistry.loc(str(d.get("name_key", decor_id)))
+	EventBus.nest_decor_changed.emit(decor_id, true)
+	if not DataRegistry.nest_decor.is_empty() and placed_nest_decor.size() >= DataRegistry.nest_decor.size():
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_DECOR_FULL_8"))
+	else:
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_DECOR_PLACED") % [dname, get_nest_cozy_score(), get_max_nest_cozy_score()])
+	return {
+		"ok": true,
+		"placed": true,
+		"cozy": get_nest_cozy_score(),
+		"rest_bonus_sec": get_nest_rest_bonus_sec(),
+	}
+
+
 func wash_self() -> void:
 	fruit_streak = 0
 	cleanliness = 100.0
@@ -1001,6 +1113,8 @@ func reset_for_new_game() -> void:
 	completed_orders_count = 0
 	order_cursor = 0
 	groomed_wild_popushki.clear()
+	unlocked_nest_decor.clear()
+	placed_nest_decor.clear()
 	ensure_active_orders()
 	_was_trepuh = false
 	_rested_broadcast_accum = 0.0
@@ -1068,6 +1182,8 @@ func export_state() -> Dictionary:
 		"completed_orders_count": completed_orders_count,
 		"order_cursor": order_cursor,
 		"groomed_wild_popushki": groomed_wild_popushki.duplicate(),
+		"unlocked_nest_decor": unlocked_nest_decor.duplicate(),
+		"placed_nest_decor": placed_nest_decor.duplicate(),
 	}
 
 
@@ -1127,6 +1243,18 @@ func import_state(data: Dictionary) -> void:
 		var gw := str(gw_val)
 		if is_wild_trepuh_species(gw) and not groomed_wild_popushki.has(gw):
 			groomed_wild_popushki.append(gw)
+	unlocked_nest_decor.clear()
+	for ud_val in data.get("unlocked_nest_decor", []):
+		var ud := str(ud_val)
+		if not DataRegistry.get_nest_decor(ud).is_empty() and not unlocked_nest_decor.has(ud):
+			unlocked_nest_decor.append(ud)
+	placed_nest_decor.clear()
+	for pd_val in data.get("placed_nest_decor", []):
+		var pd := str(pd_val)
+		if not DataRegistry.get_nest_decor(pd).is_empty() and not placed_nest_decor.has(pd):
+			if not unlocked_nest_decor.has(pd):
+				unlocked_nest_decor.append(pd)
+			placed_nest_decor.append(pd)
 	ensure_active_orders()
 	if data.has("story_arc"):
 		story_arc = int(data.get("story_arc", 1))

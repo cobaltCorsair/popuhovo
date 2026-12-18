@@ -84,6 +84,10 @@ signal orders_changed()
 signal order_board_requested()
 @warning_ignore("unused_signal")
 signal wild_popushok_groomed(species_id: String, care_item_id: String)
+@warning_ignore("unused_signal")
+signal nest_decor_changed(decor_id: String, placed: bool)
+@warning_ignore("unused_signal")
+signal nest_decor_requested()
 
 
 func _enter_tree() -> void:

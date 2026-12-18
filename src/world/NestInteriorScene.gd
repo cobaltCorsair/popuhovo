@@ -58,6 +58,8 @@ var _current_room_shape: String = ""
 var _doorway_stopper: CollisionShape2D
 var _exit_node: NestExitInteractable
 var _floor_nodes: Array[Node] = []
+var _decor_nodes: Array[Node] = []
+var _decor_lights: Array[Array] = []
 var _lullaby_layer: CanvasLayer
 var _lullaby_rect: ColorRect
 var _lullaby_lbl: Label
@@ -272,6 +274,7 @@ func _ready() -> void:
 
 	EventBus.ui_modal_changed.connect(_on_modal_changed)
 	EventBus.zoom_delta_requested.connect(_on_zoom_delta)
+	EventBus.nest_decor_changed.connect(_on_nest_decor_changed)
 	_update_lighting()
 
 
@@ -417,7 +420,18 @@ func _build_room_bounds(room_shape: String = "round") -> void:
 	_room_bounds.add_child(_doorway_stopper)
 
 
+func _clear_decor_nodes() -> void:
+	for dn in _decor_nodes:
+		if is_instance_valid(dn):
+			if dn.get_parent() != null:
+				dn.get_parent().remove_child(dn)
+			dn.queue_free()
+	_decor_nodes.clear()
+	_decor_lights.clear()
+
+
 func _clear_floor_nodes() -> void:
+	_clear_decor_nodes()
 	for n in _floor_nodes:
 		if is_instance_valid(n):
 			if n.get_parent() != null:
@@ -470,6 +484,7 @@ func _build_floor(floor_idx: int, spawn_pos: Vector2, show_floor_only: bool = tr
 		_exit_node.set_active(_current_floor == 1)
 
 	_spawn_props(fcfg)
+	_spawn_royal_decor(_current_floor)
 	_spawn_interior_npcs()
 	if player != null:
 		player.position = spawn_pos
@@ -594,6 +609,8 @@ func _spawn_props(cfg: Dictionary) -> void:
 		var sc := float(p.get("scale", 1.0))
 		if decor_only:
 			var dec := Sprite2D.new()
+			if sprite_name == "prop_wall_wreath.png":
+				dec.name = "PropWallWreath"
 			dec.texture = tex
 			dec.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			dec.flip_h = bool(p.get("flip_h", false))
@@ -828,6 +845,94 @@ func _spawn_props(cfg: Dictionary) -> void:
 
 		_ysort.add_child(body)
 		_floor_nodes.append(body)
+
+
+func _spawn_royal_decor(floor_idx: int) -> void:
+	_clear_decor_nodes()
+	if nest_id != "royal":
+		return
+	for n in _floor_nodes:
+		if is_instance_valid(n) and n.name == "PropWallWreath":
+			n.visible = not FluffSystem.is_nest_decor_placed("decor_wild_wreath")
+	for d: Dictionary in DataRegistry.nest_decor:
+		var did := str(d.get("id", ""))
+		if int(d.get("floor", 1)) != floor_idx or not FluffSystem.is_nest_decor_placed(did):
+			continue
+		var tex: Texture2D = load("%s%s" % [INT_DIR, str(d.get("sprite", ""))])
+		if tex == null:
+			continue
+		var pos := Vector2(float(d.get("x", 160)), float(d.get("y", 110)))
+		var is_wall := bool(d.get("wall", false))
+
+		if not is_wall:
+			var shadow := PropShadowOval.new()
+			shadow.position = pos + Vector2(0.0, -2.0)
+			shadow.rx = float(tex.get_width()) * 0.42
+			shadow.ry = 4.5
+			shadow.z_index = -10
+			add_child(shadow)
+			_decor_nodes.append(shadow)
+
+		var holder := Node2D.new()
+		holder.position = pos
+		if is_wall:
+			holder.z_index = -11
+			add_child(holder)
+		else:
+			_ysort.add_child(holder)
+		_decor_nodes.append(holder)
+
+		var spr := Sprite2D.new()
+		spr.texture = tex
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		spr.position = Vector2(0.0, -float(tex.get_height()) * 0.48)
+		holder.add_child(spr)
+
+		var pcol := Color.from_string(str(d.get("particle_color", "#ffe896")), Color(1.0, 0.92, 0.62, 1.0))
+		pcol.a = 0.72
+		var fx := CPUParticles2D.new()
+		fx.position = Vector2(0.0, -float(tex.get_height()) * 0.52)
+		fx.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+		fx.emission_sphere_radius = 6.0
+		fx.amount = 3
+		fx.lifetime = 1.65
+		fx.gravity = Vector2(0.0, -6.0)
+		fx.initial_velocity_min = 0.8
+		fx.initial_velocity_max = 2.4
+		fx.scale_amount_min = 0.8
+		fx.scale_amount_max = 1.3
+		fx.color = pcol
+		holder.add_child(fx)
+
+		var inter := InteriorPropInteractable.new()
+		inter.prompt_key = "PROMPT_ADMIRE_DECOR"
+		inter.action = "admire_decor"
+		inter.diary_id = did
+		inter.owner_scene = self
+		inter.position = Vector2(0.0, 16.0 if is_wall else 3.0)
+		holder.add_child(inter)
+
+		if d.has("light_color") and typeof(d.get("light_color")) == TYPE_ARRAY:
+			var lc: Array = d.get("light_color", [])
+			if lc.size() >= 4:
+				_decor_lights.append([
+					pos + Vector2(0.0, -10.0),
+					float(d.get("light_radius", 54.0)),
+					0.88,
+					Vector4(float(lc[0]), float(lc[1]), float(lc[2]), float(lc[3])),
+				])
+
+
+func _on_nest_decor_changed(decor_id: String, placed: bool) -> void:
+	if nest_id != "royal":
+		return
+	_spawn_royal_decor(_current_floor)
+	_update_lighting()
+	if placed:
+		var d := DataRegistry.get_nest_decor(decor_id)
+		if int(d.get("floor", 1)) == _current_floor:
+			var bpos := Vector2(float(d.get("x", 160)), float(d.get("y", 110)) - 10.0)
+			_spawn_burst(bpos, Color(1.0, 0.90, 0.48, 0.96))
 
 
 func _spawn_exit_mat() -> void:
@@ -1081,6 +1186,17 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		AudioSystem.play_celebrate_chord()
 		_spawn_burst(burst_pos, Color(1.0, 0.88, 0.42, 0.96))
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_ROYAL_THRONE"))
+		if nest_id == "royal":
+			EventBus.nest_decor_requested.emit()
+	elif act == "admire_decor":
+		var d := DataRegistry.get_nest_decor(diary_id)
+		_emote_player("greet", 1.0, prop_pos)
+		FluffSystem.change_fluffiness(8)
+		AudioSystem.play_ui_click()
+		var bcol := Color.from_string(str(d.get("particle_color", "#ffe896")), Color(1.0, 0.90, 0.56, 0.96))
+		bcol.a = 0.95
+		_spawn_burst(burst_pos, bcol)
+		EventBus.toast_message.emit(DataRegistry.loc(str(d.get("toast_key", "TOAST_ADMIRE_DECOR_DEFAULT"))))
 	elif act == "rock_nursery_cradle":
 		_emote_player("play", 1.2, prop_pos)
 		FluffSystem.change_fluffiness(15)
@@ -1338,8 +1454,11 @@ func _play_sleep_sequence(burst_pos: Vector2) -> void:
 		player._refresh_prompt()
 	_busy = false
 	_update_lighting()
-	var toast_key := "TOAST_SLEPT_MORNING" if sleep_kind == "morning" else "TOAST_SLEPT_NAP"
-	EventBus.toast_message.emit(DataRegistry.loc(toast_key))
+	if nest_id == "royal" and FluffSystem.get_nest_rest_bonus_sec() > 0:
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_SLEPT_COZY_BONUS") % [FluffSystem.get_nest_cozy_score(), FluffSystem.get_nest_rest_bonus_sec()])
+	else:
+		var toast_key := "TOAST_SLEPT_MORNING" if sleep_kind == "morning" else "TOAST_SLEPT_NAP"
+		EventBus.toast_message.emit(DataRegistry.loc(toast_key))
 
 
 func _spawn_burst(pos: Vector2, col: Color) -> void:
@@ -1418,6 +1537,8 @@ func _update_lighting() -> void:
 		lights.append([_mirror_pos + Vector2(0.0, -22.0), 54.0, 0.80, Vector4(0.62, 0.86, 1.0, 1.0)])
 	if _lamp_pos != Vector2.ZERO and _lamp_lit:
 		lights.append([_lamp_pos + Vector2(0.0, -14.0), 76.0, 0.92 * flick, Vector4(1.0, 0.84, 0.42, 1.0)])
+	for dl in _decor_lights:
+		lights.append([dl[0], dl[1], float(dl[2]) * flick, dl[3]])
 
 	var pos_rad: Array[Vector4] = []
 	var cols: Array[Vector4] = []

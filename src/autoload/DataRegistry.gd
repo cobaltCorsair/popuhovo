@@ -9,6 +9,8 @@ var recipes_by_id: Dictionary = {}
 var villager_prefs: Dictionary = {}
 var orders: Array[Dictionary] = []
 var orders_by_id: Dictionary = {}
+var nest_decor: Array[Dictionary] = []
+var nest_decor_by_id: Dictionary = {}
 var dialogues: Dictionary = {}
 var strings: Dictionary = {}
 var _translations: Dictionary = {}
@@ -22,6 +24,7 @@ func _ready() -> void:
 	items = _load_json("res://data/items.json").get("items", {})
 	_load_recipes("res://data/recipes.json")
 	_load_social("res://data/social.json")
+	_load_nest_decor("res://data/nest_decor.json")
 	dialogues = _load_json("res://data/dialogues.json").get("dialogues", {})
 
 
@@ -147,6 +150,23 @@ func get_villager_prefs(species_id: String) -> Dictionary:
 
 func get_order(order_id: String) -> Dictionary:
 	return orders_by_id.get(order_id, {})
+
+
+func _load_nest_decor(path: String) -> void:
+	nest_decor.clear()
+	nest_decor_by_id.clear()
+	var root := _load_json(path)
+	for entry in root.get("decor", []):
+		if typeof(entry) == TYPE_DICTIONARY:
+			var dd := entry as Dictionary
+			var did := str(dd.get("id", ""))
+			if not did.is_empty():
+				nest_decor.append(dd)
+				nest_decor_by_id[did] = dd
+
+
+func get_nest_decor(decor_id: String) -> Dictionary:
+	return nest_decor_by_id.get(decor_id, {})
 
 
 func get_dialogue(dialogue_id: String) -> Dictionary:

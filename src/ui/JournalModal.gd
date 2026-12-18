@@ -260,6 +260,13 @@ func _ready() -> void:
 			if _active_tab == TAB_PASS:
 				_refresh_pass_panel()
 	)
+	EventBus.nest_decor_requested.connect(_open_nest_decor)
+	EventBus.nest_decor_changed.connect(func(_d: String, _p: bool) -> void:
+		if visible:
+			_refresh_basket()
+			if _active_tab == TAB_PASS:
+				_refresh_pass_panel()
+	)
 
 
 func _build_ui() -> void:
@@ -332,8 +339,9 @@ func _build_ui() -> void:
 		["forage", "Дары леса"],
 		["dish", "Блюда"],
 		["craft", "Снадобья"],
+		["decor", "🏠 Уют дома"],
 	]:
-		var fbtn := _make_compact_tab_btn(str(fspec[1]), "", 14, Vector2(72, 36), 13)
+		var fbtn := _make_compact_tab_btn(str(fspec[1]), "", 14, Vector2(64, 36), 11)
 		var fkey := str(fspec[0])
 		fbtn.pressed.connect(func() -> void:
 			_basket_filter = fkey
@@ -747,6 +755,11 @@ func _open_order_board() -> void:
 		_chapters_scroll.scroll_vertical = 0
 
 
+func _open_nest_decor() -> void:
+	_basket_filter = "decor"
+	_open_tab(TAB_BASKET)
+
+
 func _close_journal() -> void:
 	visible = false
 	_active_station = "camp"
@@ -839,7 +852,10 @@ func _refresh_pass_panel() -> void:
 	if _pass_summary != null:
 		var crown_s := "Золотая (100%)" if FluffSystem.is_gold_crown() else ("%d%%" % FluffSystem.crown_progress)
 		var state_s := "Затрепушён!" if FluffSystem.is_trepuh_state() else ("Пухёность %d%%" % FluffSystem.fluffiness)
-		_pass_summary.text = "• Корона: %s\n• Состояние: %s\n• Глава сюжета: %d / 4\n• Уход в чаще и болотах: %d / 7" % [crown_s, state_s, FluffSystem.story_arc, FluffSystem.get_groomed_wild_count()]
+		_pass_summary.text = "• Корона: %s\n• Состояние: %s\n• Глава сюжета: %d / 4\n• Уход в чаще и болотах: %d / 7\n• Уют гнёздышка: %d / %d ★" % [
+			crown_s, state_s, FluffSystem.story_arc, FluffSystem.get_groomed_wild_count(),
+			FluffSystem.get_nest_cozy_score(), FluffSystem.get_max_nest_cozy_score(),
+		]
 	if _pass_demo_btn != null and _holo_pass != null:
 		_pass_demo_btn.text = DataRegistry.loc("PASS_BTN_PAUSE" if _holo_pass.demo_playing else "PASS_BTN_DEMO")
 	if _pass_flip_btn != null and _holo_pass != null:
@@ -856,6 +872,10 @@ func _refresh_basket() -> void:
 		var fb := _basket_filter_btns[fk] as Button
 		if fb != null:
 			fb.modulate = Color(1.0, 0.96, 0.72, 1.0) if str(fk) == _basket_filter else Color(0.88, 0.84, 0.80, 0.88)
+
+	if _basket_filter == "decor":
+		_refresh_nest_decor_cards()
+		return
 
 	var total_owned := 0
 	var display_owned: Array[String] = []
@@ -949,6 +969,108 @@ func _refresh_basket() -> void:
 			hbox.add_child(tag_wrap)
 
 	_satiety_note.text = "Сладкие ягоды подряд: %d / 3 (3-я вызывает боль; блюда, чай, орешки и горох сбрасывают счётчик)" % FluffSystem.fruit_streak
+
+
+func _refresh_nest_decor_cards() -> void:
+	var cozy := FluffSystem.get_nest_cozy_score()
+	var max_cozy := FluffSystem.get_max_nest_cozy_score()
+	var bonus_sec := FluffSystem.get_nest_rest_bonus_sec()
+	if _basket_count_lbl != null:
+		_basket_count_lbl.text = "Уют: %d/%d ★ · +%dс сна" % [cozy, max_cozy, bonus_sec]
+
+	for d: Dictionary in DataRegistry.nest_decor:
+		var did := str(d.get("id", ""))
+		var placed := FluffSystem.is_nest_decor_placed(did)
+		var unlocked := FluffSystem.is_nest_decor_unlocked(did)
+		var can_place := FluffSystem.can_place_nest_decor(did)
+		var dname := DataRegistry.loc(str(d.get("name_key", did)))
+		var floor_num := int(d.get("floor", 1))
+		var pts := int(d.get("cozy_points", 1))
+		var rest_s := int(d.get("rest_bonus_sec", 0))
+		var st := str(d.get("source_type", ""))
+
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(16, 12))
+		_basket_grid.add_child(card)
+
+		var hbox := HBoxContainer.new()
+		hbox.add_theme_constant_override("separation", 8)
+		card.add_child(hbox)
+
+		var slot := PanelContainer.new()
+		slot.custom_minimum_size = Vector2(46, 46)
+		slot.add_theme_stylebox_override("panel", PopuhovoTheme.make_slot_style(placed or unlocked or can_place))
+		hbox.add_child(slot)
+
+		var spr_p := "res://assets/original/interior/%s" % str(d.get("sprite", ""))
+		var ico := TextureRect.new()
+		if ResourceLoader.exists(spr_p):
+			ico.texture = load(spr_p)
+		ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ico.custom_minimum_size = Vector2(34, 34)
+		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ico.modulate.a = 1.0 if (placed or unlocked or can_place) else 0.45
+		slot.add_child(ico)
+
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.add_theme_constant_override("separation", 2)
+		hbox.add_child(info)
+
+		var title_s := ("✓ " + dname) if placed else dname
+		var title_lbl := PopuhovoTheme.make_label(title_s, 15, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+		title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info.add_child(title_lbl)
+
+		var meta_lbl := PopuhovoTheme.make_label("%d-й эт. · +%d ★ · +%dс бодрости" % [floor_num, pts, rest_s], 12, Color(0.62, 0.38, 0.06, 1.0), HORIZONTAL_ALIGNMENT_LEFT, false, true)
+		info.add_child(meta_lbl)
+
+		var src_txt := ""
+		var src_col := PopuhovoTheme.INK_MUTED
+		if placed:
+			src_txt = "Стоит в Королевском гнёздышке"
+			src_col = Color(0.18, 0.50, 0.26, 1.0)
+		elif unlocked:
+			src_txt = "Открыто · можно поставить"
+			src_col = Color(0.18, 0.50, 0.26, 1.0)
+		elif st == "craft_item":
+			var iid := str(d.get("item_id", ""))
+			var idef := DataRegistry.get_item(iid)
+			var iname := DataRegistry.loc(str(idef.get("name_key", iid)))
+			var have := int(FluffSystem.inventory.get(iid, 0))
+			src_txt = "Нужно: %s (%d/1)" % [iname, have]
+			src_col = Color(0.18, 0.50, 0.26, 1.0) if have > 0 else PopuhovoTheme.WARN_TEXT
+		elif st == "friendship":
+			var vid := str(d.get("villager", ""))
+			var pdef := DataRegistry.get_popushok(vid)
+			var vname := DataRegistry.loc(str(pdef.get("name_key", vid)))
+			src_txt = "Дружба: %s (%d/5 ♥)" % [vname, FluffSystem.get_villager_hearts(vid)]
+		elif st == "milestone":
+			src_txt = "Уход в чаще и болотах: %d/7" % FluffSystem.get_groomed_wild_count()
+
+		var src_lbl := PopuhovoTheme.make_label(src_txt, 12, src_col)
+		src_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info.add_child(src_lbl)
+
+		var btn_txt := "Убрать" if placed else ("Поставить" if can_place else ("Нужен крафт" if st == "craft_item" else "Закрыто"))
+		var act_btn := _make_compact_tab_btn(btn_txt, "", 13, Vector2(96, 38), 11)
+		act_btn.disabled = (not placed) and (not can_place)
+		var c_did := did
+		act_btn.pressed.connect(func() -> void:
+			var res := FluffSystem.toggle_nest_decor(c_did)
+			if bool(res.get("ok", false)):
+				if bool(res.get("placed", false)):
+					AudioSystem.play_celebrate_chord()
+				_refresh_basket()
+				_refresh_pass_panel()
+		)
+		hbox.add_child(act_btn)
+
+	if _satiety_note != null:
+		_satiety_note.text = "Украшай Королевское гнёздышко — уют продлевает «Бодрость» и усиливает отдых после сна!"
 
 
 func _refresh_craft() -> void:

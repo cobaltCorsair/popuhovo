@@ -289,7 +289,7 @@ TOAST_LEAD_TREPUH_TO_BATH,"Трепух побежал следом на лап�
 TOAST_WAIT_TREPUH_BATH,"Подожди чуть-чуть — трепух бежит следом пешком и ещё не добежал до ванночки!","Wait a moment — the Trepuh is running behind on foot and hasn't reached the tub yet!"
 PROMPT_WASH_TREPUH_TUB,"[E] Помыть трепуха в ванночке","[E] Wash the Trepuh in the tub"
 PROMPT_WASH_TREPUH_SPRING,"[E] Искупать трепуха в Тёплом источнике","[E] Wash the Trepuh in the Warm Spring"
-PROMPT_ROYAL_THRONE,"[E] Присесть на королевский трон-подушку","[E] Sit on Royal Cushion Throne"
+PROMPT_ROYAL_THRONE,"[E] Присесть на трон и обустроить гнёздышко","[E] Sit on throne & decorate nest"
 TOAST_ROYAL_THRONE,"Мягкий бархатный трон-подушка! Маленькая корона ощущается по-настоящему гордой (+15% Пушёность)","Plush velvet cushion throne! Your little crown feels extra proud (+15% Fluffiness)"
 PROMPT_NURSERY_CRADLE,"[E] Покачать колыбельку с мобилем","[E] Rock the Cradle Nest"
 TOAST_NURSERY_CRADLE,"Облачка и луны тихонько кружатся над мягкой колыбелькой (+15% Пушёность)","Soft clouds and moons swirl gently above the wicker cradle (+15% Fluffiness)"
@@ -563,3 +563,33 @@ DLG_TREPUH_GROVE_CLEAN_1,"Привет, друг! Моя ягодная рощи
 DLG_TREPUH_SLEEPY_CLEAN_1,"Зе-е-ев... Подуй ветерок, а шёрстка всё равно мягкая-мягкая... Если захочешь подремать на мху, местечко рядом всегда свободно!","Yaaawn... Even the breeze feels softer through freshly combed fur... If you want a moss nap, the spot beside me is always open!"
 DLG_MARSH_WISPS_CLEAN_1,"Смотри, как наш изумрудный огонёк переливается в чистом мху на ушках! Туман болот теперь совсем дружелюбный.","Look how our emerald wisp shimmers in my tidy ear moss! The marsh mist feels gentler than ever."
 DLG_MARSH_BERRY_CLEAN_1,"На кочках зацвела свежая морошка! После твоего ухода и прыгать по болоту, и собирать лунные грибы стало вдвое легче!","Fresh cloudberries are blooming on the hummocks! Hopping across the marsh and gathering glowcap mushrooms feels twice as easy now!"
+PROMPT_ADMIRE_DECOR,[E] Полюбоваться уютом,[E] Admire cozy decor
+DECOR_MOSS_PILLOW,Подушечка из мха,Moss & Cotton Pillow
+DECOR_MOSS_PILLOW_DESC,Мягчайшая подушечка у кроватки для сладкого сна,Plush bedside pillow for extra sweet sleep
+DECOR_MARSH_CHARM,Огонёк-оберег,Marsh Wisp Lantern
+DECOR_MARSH_CHARM_DESC,Изумрудный болотный светлячок освещает первый этаж,Emerald marsh wisp illuminating the parlor
+DECOR_SILK_TRAY,Пуховый туалетный столик,Silk Grooming Tray
+DECOR_SILK_TRAY_DESC,Флакон шёлкового шампуня и деревянная чесалка у кроватки,Rose silk shampoo and comb beside the bed
+DECOR_GNEZDYUH_PORTRAIT,Портрет Гнездюха,Gnezdyuh Portrait
+DECOR_GNEZDYUH_PORTRAIT_DESC,Тёплый подарок от воспитателя за 5 ♥ дружбы,Heartwarming gift from Gnezdyuh at 5 ♥ friendship
+DECOR_LAVENDER_VASE,Ваза с лавандой,Lavender Ribbon Vase
+DECOR_LAVENDER_VASE_DESC,Ароматный букет от Клубничной за 5 ♥ дружбы,Fragrant gift from Strawberry at 5 ♥ friendship
+DECOR_SNOWGLOBE,Снежный шар Снежинки,Snezhinka Snowglobe
+DECOR_SNOWGLOBE_DESC,Северная снежинка в хрустале за 5 ♥ дружбы,Glowing frost keepsake from Snezhinka at 5 ♥ friendship
+DECOR_RUBY_LANTERN,Рубиновый фонарик,Ruby Ember Lantern
+DECOR_RUBY_LANTERN_DESC,Тёплый уголёк от Огонёчка за 5 ♥ дружбы,Cozy ruby flame lantern from Flamelet at 5 ♥ friendship
+DECOR_WILD_WREATH,Венок друзей чащи и болот,Wild Friends Wreath
+DECOR_WILD_WREATH_DESC,Праздничный венок за уход за всеми 7 дикими попушками,Festival wreath for grooming all 7 wild popushki
+TOAST_ADMIRE_MOSS_PILLOW,"Мягкий мох и пушица пахнут свежим лесом — спать здесь одно удовольствие! (+8% пуш.)","Soft moss and bog cotton smell like fresh forest! (+8% fluff)"
+TOAST_ADMIRE_MARSH_CHARM,"Изумрудный огонёк ласково подмигивает из стеклянной колбы (+8% пуш.)","The emerald marsh wisp winks warmly inside its glass orb (+8% fluff)"
+TOAST_ADMIRE_SILK_TRAY,"Шёлковый шампунь переливается жемчугом, а чесалка всегда под лапкой (+8% пуш.)","Silky shampoo shimmers like pearl beside your comb (+8% fluff)"
+TOAST_ADMIRE_GNEZDYUH_PORTRAIT,"С портрета тепло улыбается добрый Гнездюх — словно ты снова в садике (+8% пуш.)","Kind Gnezdyuh smiles warmly from the frame (+8% fluff)"
+TOAST_ADMIRE_LAVENDER_VASE,"Свежая лаванда Клубничной наполняет всю комнату нежным ароматом (+8% пуш.)","Strawberry's lavender fills the nest with sweet calm (+8% fluff)"
+TOAST_ADMIRE_SNOWGLOBE,"Ажурная снежинка медленно кружится в морозном хрустале (+8% пуш.)","A delicate snowflake swirls inside the frost crystal (+8% fluff)"
+TOAST_ADMIRE_RUBY_LANTERN,"Рубиновый фонарик Огонёчка согревает стены даже в холодную ночь (+8% пуш.)","Flamelet's ruby lantern warms the walls even on cold nights (+8% fluff)"
+TOAST_ADMIRE_WILD_WREATH,"Над дверью сияет венок благодарных попушков из Терновой чащи и Болот! (+8% пуш.)","The wreath from your thicket and marsh friends glows with pride! (+8% fluff)"
+TOAST_ADMIRE_DECOR_DEFAULT,"Как уютно в собственном Королевском гнёздышке! (+8% пуш.)","So cozy inside your very own Royal Nest! (+8% fluff)"
+TOAST_DECOR_PLACED,"✨ Украшение «%s» поставлено! (Уют: %d/%d ★)","✨ Placed '%s'! (Cozy: %d/%d ★)"
+TOAST_DECOR_UNLOCKED,"🎁 Открыт новый сувенир для гнёздышка: «%s»!","🎁 Unlocked new nest keepsake: '%s'!"
+TOAST_DECOR_FULL_8,"★ Королевское гнёздышко полностью обустроено! (+5% Короны)","★ Royal Nest is 100% decorated! (+5% Crown)"
+TOAST_SLEPT_COZY_BONUS,"★ Сон в уютном гнёздышке (Уют %d ★): бодрость продлена на +%d сек!","★ Slept in cozy nest (Cozy %d ★): Well-Rested extended by +%ds!"
