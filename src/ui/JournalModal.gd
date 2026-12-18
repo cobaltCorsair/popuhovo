@@ -301,6 +301,10 @@ func _ready() -> void:
 			if _active_tab == TAB_PASS:
 				_refresh_pass_panel()
 	)
+	EventBus.achievement_unlocked.connect(func(_id: String) -> void:
+		if visible and _active_tab == TAB_PASS:
+			_refresh_pass_panel()
+	)
 	EventBus.wardrobe_changed.connect(func() -> void:
 		_refresh_map_player_icon()
 		if _holo_pass != null:
@@ -650,6 +654,24 @@ func _build_ui() -> void:
 	)
 	btn_row.add_child(pass_wardrobe_btn)
 
+	var btn_row2 := HBoxContainer.new()
+	btn_row2.add_theme_constant_override("separation", 10)
+	p_col.add_child(btn_row2)
+
+	var pass_album_btn := PopuhovoTheme.make_button(DataRegistry.loc("HUD_BTN_ALBUM"), "", 15, Vector2(160, 40), 12)
+	pass_album_btn.pressed.connect(func() -> void:
+		_close_journal()
+		EventBus.album_requested.emit()
+	)
+	btn_row2.add_child(pass_album_btn)
+
+	var pass_photo_btn := PopuhovoTheme.make_button("%s [P]" % DataRegistry.loc("HUD_BTN_PHOTO"), "", 15, Vector2(160, 40), 12)
+	pass_photo_btn.pressed.connect(func() -> void:
+		_close_journal()
+		EventBus.photo_mode_requested.emit()
+	)
+	btn_row2.add_child(pass_photo_btn)
+
 	var p_hint := PopuhovoTheme.make_label(DataRegistry.loc("PASS_HINT"), 15, PopuhovoTheme.INK_MUTED)
 	p_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	p_col.add_child(p_hint)
@@ -972,8 +994,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			var mini := parent.get_node_or_null("MinigamesModal") as Control
 			var gar := parent.get_node_or_null("GreenhouseGardenModal") as Control
 			var post := parent.get_node_or_null("PostboxModal") as Control
+			var album := parent.get_node_or_null("AlbumModal") as Control
+			var photo := parent.get_node_or_null("PhotoModeOverlay") as Control
 			var sc_open := sc != null and sc.has_method("is_modal_open") and bool(sc.is_modal_open())
-			if (pause != null and pause.visible) or (dlg != null and dlg.visible) or (pfx != null and pfx.visible) or (salon != null and salon.visible) or (mini != null and mini.visible) or (gar != null and gar.visible) or (post != null and post.visible) or sc_open:
+			if (pause != null and pause.visible) or (dlg != null and dlg.visible) or (pfx != null and pfx.visible) or (salon != null and salon.visible) or (mini != null and mini.visible) or (gar != null and gar.visible) or (post != null and post.visible) or (album != null and album.visible) or (photo != null and photo.visible) or sc_open:
 				return
 		get_viewport().set_input_as_handled()
 		_toggle_journal()
@@ -1125,9 +1149,11 @@ func _refresh_pass_panel() -> void:
 	if _pass_summary != null:
 		var crown_s := "Золотая (100%)" if FluffSystem.is_gold_crown() else ("%d%%" % FluffSystem.crown_progress)
 		var state_s := "Затрепушён!" if FluffSystem.is_trepuh_state() else ("Пухёность %d%%" % FluffSystem.fluffiness)
-		_pass_summary.text = "• Корона: %s\n• Состояние: %s\n• Глава сюжета: %d / 5\n• Уход в чаще и болотах: %d / 7\n• Уют гнёздышка: %d / %d ★" % [
+		var ach_total := maxi(16, DataRegistry.achievements.size())
+		_pass_summary.text = "• Корона: %s\n• Состояние: %s\n• Глава сюжета: %d / 5\n• Уход в чаще и болотах: %d / 7\n• Уют гнёздышка: %d / %d ★\n• Наклейки в Альбоме: %d / %d 🏅" % [
 			crown_s, state_s, mini(FluffSystem.story_arc, 5), FluffSystem.get_groomed_wild_count(),
 			FluffSystem.get_nest_cozy_score(), FluffSystem.get_max_nest_cozy_score(),
+			FluffSystem.unlocked_achievements.size(), ach_total,
 		]
 	if _pass_demo_btn != null and _holo_pass != null:
 		_pass_demo_btn.text = DataRegistry.loc("PASS_BTN_PAUSE" if _holo_pass.demo_playing else "PASS_BTN_DEMO")
@@ -2118,6 +2144,83 @@ func _refresh_chapters() -> void:
 		w_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		w_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		g_grid.add_child(w_lbl)
+
+	# Side-Quests 4-6: Warm Spring, Festival Pie, Starry Fluff Book
+	var new_quest_specs := [
+		{
+			"title": "Тайна Тёплого источника",
+			"icon": "res://assets/original/icons/craft_mint_balm.png",
+			"stage": FluffSystem.fire_spring_quest_stage,
+			"done_badge": "✓ Источник отогрет! (+6% Короны)",
+			"active_badge": "★ Ищем камень в источнике",
+			"idle_badge": "○ Поговори с Огненным попухом",
+			"steps": [
+				["Поговорить с Огненным попухом о стынущем источнике", FluffSystem.fire_spring_quest_stage >= 1],
+				["Отогреть камень у Тёплого источника (северо-восток деревни)", FluffSystem.fire_spring_quest_stage >= 2],
+				["Вернуться к Огненному попуху за наградой и рецептом фонаря", FluffSystem.fire_spring_quest_stage >= 3],
+			],
+		},
+		{
+			"title": "Главный пирог Пухстиваля",
+			"icon": "res://assets/original/icons/berry_strawberry.png",
+			"stage": FluffSystem.pie_festival_quest_stage,
+			"done_badge": "✓ Пирог готов, Пухстеваль сияет! (+6%)",
+			"active_badge": "★ Печём торт в Пекарне в дупле",
+			"idle_badge": "○ Загляни к Гнездюху в Садик (после спасения Снежинки)",
+			"steps": [
+				["Взять задание у Гнездюха в Садике Гнездюха", FluffSystem.pie_festival_quest_stage >= 1],
+				["Принести 2 Клубники + 2 Черники (или Ягодный пирог) к Пекарне в дупле", FluffSystem.pie_festival_quest_stage >= 2],
+				["Отнести праздничный торт Гнездюху и зажечь Пухстеваль", FluffSystem.pie_festival_quest_stage >= 3],
+			],
+		},
+		{
+			"title": "Пропавшая книга звёздного пуха",
+			"icon": "%sicon_journal.png" % PopuhovoTheme.UI_DIR,
+			"stage": FluffSystem.school_book_quest_stage,
+			"done_badge": "✓ Книга вернулась в школу! (+5%)",
+			"active_badge": "★ Ищем у Волшебного пруда",
+			"idle_badge": "○ Поговори с Мятным попухом",
+			"steps": [
+				["Узнать у Мятного попуха о пропаже книжки с картинками", FluffSystem.school_book_quest_stage >= 1],
+				["Проверить бережок Волшебного пруда на востоке деревни", FluffSystem.school_book_quest_stage >= 2],
+				["Вернуть книгу Мятному попуху и получить 2 Шёлковых шампуня", FluffSystem.school_book_quest_stage >= 3],
+			],
+		},
+	]
+	for nq: Dictionary in new_quest_specs:
+		var st_val := int(nq.get("stage", 0))
+		var q_card := PanelContainer.new()
+		q_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		q_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		q_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(16, 12))
+		_chapters_vbox.add_child(q_card)
+
+		var qv := VBoxContainer.new()
+		qv.add_theme_constant_override("separation", 6)
+		q_card.add_child(qv)
+
+		var q_top := HBoxContainer.new()
+		q_top.add_theme_constant_override("separation", 10)
+		qv.add_child(q_top)
+		var q_ico := TextureRect.new()
+		var q_ico_p := str(nq.get("icon", ""))
+		if ResourceLoader.exists(q_ico_p):
+			q_ico.texture = load(q_ico_p)
+		q_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		q_ico.custom_minimum_size = Vector2(28, 28)
+		q_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		q_top.add_child(q_ico)
+		q_top.add_child(PopuhovoTheme.make_label(str(nq.get("title", "")), 20, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true))
+		var q_sp := Control.new()
+		q_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		q_top.add_child(q_sp)
+		var q_badge := str(nq["done_badge"]) if st_val >= 3 else (str(nq["active_badge"]) if st_val >= 1 else str(nq["idle_badge"]))
+		var q_bcol := Color(0.28, 0.56, 0.32, 1.0) if st_val >= 3 else (Color(0.58, 0.34, 0.06, 1.0) if st_val >= 1 else PopuhovoTheme.INK_MUTED)
+		q_top.add_child(PopuhovoTheme.make_label(q_badge, 15, q_bcol, HORIZONTAL_ALIGNMENT_RIGHT, false, true))
+
+		for qchk in nq.get("steps", []):
+			var qok := bool(qchk[1])
+			qv.add_child(PopuhovoTheme.make_label("   %s%s" % ["✓ " if qok else "○ ", str(qchk[0])], 15, Color(0.22, 0.52, 0.28, 1.0) if qok else PopuhovoTheme.INK_DARK))
 
 
 func _process(delta: float) -> void:

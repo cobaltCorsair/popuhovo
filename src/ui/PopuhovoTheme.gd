@@ -361,6 +361,8 @@ static func sync_modal_lock(ui_layer: Node) -> void:
 	var minigames := ui_layer.get_node_or_null("MinigamesModal") as Control
 	var garden := ui_layer.get_node_or_null("GreenhouseGardenModal") as Control
 	var postbox := ui_layer.get_node_or_null("PostboxModal") as Control
+	var album := ui_layer.get_node_or_null("AlbumModal") as Control
+	var photo := ui_layer.get_node_or_null("PhotoModeOverlay") as Control
 	var hud := ui_layer.get_node_or_null("Hud") as Control
 
 	var title_open := title != null and title.visible
@@ -372,8 +374,10 @@ static func sync_modal_lock(ui_layer: Node) -> void:
 	var mini_open := minigames != null and minigames.visible
 	var garden_open := garden != null and garden.visible
 	var post_open := postbox != null and postbox.visible
-	var blocking := title_open or pause_open or journal_open or puhflix_open or cutscene_open or salon_open or mini_open or garden_open or post_open
+	var album_open := album != null and album.visible
+	var photo_open := photo != null and photo.visible
+	var blocking := title_open or pause_open or journal_open or puhflix_open or cutscene_open or salon_open or mini_open or garden_open or post_open or album_open or photo_open
 
 	if hud != null:
-		hud.visible = not title_open
+		hud.visible = (not title_open) and (not photo_open)
 	EventBus.ui_modal_changed.emit(blocking)

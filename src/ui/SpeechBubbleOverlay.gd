@@ -17,10 +17,12 @@ const MIN_BUBBLE_W := 88.0
 const POP_IN_TIME := 0.18
 const FADE_OUT_TIME := 0.24
 
-var _label: Label
+var _para: TextParagraph
 var _font: Font
 var _box_w: float = MIN_BUBBLE_W
 var _box_h: float = 48.0
+var _text_w: float = MIN_BUBBLE_W
+var _text_h: float = 24.0
 var _duration: float = 1.8
 var _elapsed: float = 0.0
 var _theme_kind: String = "forest"
@@ -29,21 +31,6 @@ var _theme_kind: String = "forest"
 func _init() -> void:
 	mouse_filter_ignore()
 	_font = load(FONT_BOLD_PATH) as Font
-	_label = Label.new()
-	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_label.add_theme_font_override("font", _font)
-	_label.add_theme_font_size_override("font_size", FONT_SIZE)
-	_label.add_theme_color_override("font_color", Color(0.16, 0.08, 0.03, 1.0))
-	_label.add_theme_color_override("font_shadow_color", Color(1.0, 0.98, 0.92, 0.65))
-	_label.add_theme_constant_override("shadow_offset_x", 0)
-	_label.add_theme_constant_override("shadow_offset_y", 2)
-	_label.add_theme_constant_override("shadow_outline_size", 0)
-	_label.add_theme_constant_override("line_spacing", LINE_SPACING)
-	_label.clip_text = false
-	_label.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	add_child(_label)
 
 
 func mouse_filter_ignore() -> void:
@@ -52,36 +39,38 @@ func mouse_filter_ignore() -> void:
 
 
 func show_bubble(text: String, duration: float = 1.8, theme_kind: String = "forest") -> void:
-	if _label == null:
-		return
 	if _font == null:
 		_font = load(FONT_BOLD_PATH) as Font
+	if _font == null:
+		return
 
 	_theme_kind = theme_kind
 	_duration = maxf(1.1, duration)
 	_elapsed = 0.0
 
-	var para := TextParagraph.new()
-	para.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	para.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND
-	para.add_string(text, _font, FONT_SIZE)
-	para.width = -1.0
-	var unwrapped_sz := para.get_size()
+	_para = TextParagraph.new()
+	_para.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_para.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND
+	_para.add_string(text, _font, FONT_SIZE)
+	_para.width = -1.0
+	var unwrapped_sz := _para.get_size()
 	var label_w := ceilf(unwrapped_sz.x) + 8.0
 	var label_h := ceilf(unwrapped_sz.y) + 4.0
 
 	if unwrapped_sz.x > MAX_TEXT_W:
-		_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		para.width = MAX_TEXT_W
-		var line_count := maxi(1, para.get_line_count())
+		_para.width = MAX_TEXT_W
+		var line_count := maxi(1, _para.get_line_count())
 		var max_lw := 0.0
 		for i in range(line_count):
-			max_lw = maxf(max_lw, para.get_line_size(i).x)
-		label_w = maxf(ceilf(max_lw) + 16.0, minf(MAX_TEXT_W + 8.0, ceilf(unwrapped_sz.x) + 8.0))
-		var para_sz := para.get_size()
-		label_h = ceilf(para_sz.y) + float(maxi(0, line_count - 1)) * float(LINE_SPACING) + 8.0
+			max_lw = maxf(max_lw, _para.get_line_size(i).x)
+		_para.width = maxf(MIN_BUBBLE_W - (BORDER_PX + INNER_PAD_X) * 2.0, ceilf(max_lw) + 8.0)
+		var para_sz := _para.get_size()
+		label_w = ceilf(_para.width)
+		label_h = ceilf(para_sz.y) + 4.0
 	else:
-		_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+		_para.width = maxf(MIN_BUBBLE_W - (BORDER_PX + INNER_PAD_X) * 2.0, ceilf(unwrapped_sz.x) + 8.0)
+		label_w = ceilf(_para.width)
+		label_h = ceilf(_para.get_size().y) + 4.0
 
 	var raw_w := maxf(MIN_BUBBLE_W, label_w + (BORDER_PX + INNER_PAD_X) * 2.0)
 	var raw_h := maxf(56.0, label_h + (BORDER_PX + INNER_PAD_Y) * 2.0)
@@ -90,13 +79,8 @@ func show_bubble(text: String, duration: float = 1.8, theme_kind: String = "fore
 	_box_w = ceilf(raw_w / step_w) * step_w
 	_box_h = ceilf(raw_h / PIX) * PIX
 
-	var avail_w := _box_w - (BORDER_PX + INNER_PAD_X - 4.0) * 2.0
-	var avail_h := _box_h - (BORDER_PX + INNER_PAD_Y - 2.0) * 2.0
-	_label.custom_minimum_size = Vector2.ZERO
-	_label.text = text
-	_label.custom_minimum_size = Vector2(avail_w, avail_h)
-	_label.size = Vector2(avail_w, avail_h)
-	_label.position = Vector2(-avail_w * 0.5, -TAIL_H - _box_h + (_box_h - avail_h) * 0.5)
+	_text_w = _para.width
+	_text_h = _para.get_size().y
 
 	visible = true
 	modulate = Color(1.0, 1.0, 1.0, 1.0)
@@ -239,3 +223,11 @@ func _draw() -> void:
 			draw_rect(Rect2(ax, ay - p, p * 2.0, p), leaf_dk)
 			draw_rect(Rect2(ax, ay, p, p), leaf_lt)
 			draw_rect(Rect2(ax + p, ay - p * 2.0, p, p), leaf_lt)
+
+	# 7. Crisp centered text rendered directly onto the bubble canvas item
+	if _para != null:
+		var tx := -_text_w * 0.5
+		var ty := y_top + (_box_h - _text_h) * 0.5
+		var ci := get_canvas_item()
+		_para.draw(ci, Vector2(tx, ty + 2.0), Color(1.0, 0.98, 0.92, 0.72))
+		_para.draw(ci, Vector2(tx, ty), Color(0.16, 0.08, 0.03, 1.0))

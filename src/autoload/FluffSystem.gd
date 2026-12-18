@@ -60,8 +60,16 @@ var garden_plots: Array[Dictionary] = []
 var read_letter_ids: Array[String] = []
 var claimed_letter_ids: Array[String] = []
 var active_companion_id: String = ""
+var fire_spring_quest_stage: int = 0  # 0=none, 1=asked_by_fire, 2=warmed_at_spring, 3=complete
+var pie_festival_quest_stage: int = 0  # 0=none, 1=asked_by_gnezdyuh, 2=baked_at_bakery, 3=complete
+var school_book_quest_stage: int = 0  # 0=none, 1=asked_by_mint, 2=found_at_pond, 3=complete
+var discovered_items: Array[String] = []
+var unlocked_achievements: Array[String] = []
+var photo_album: Array[Dictionary] = []
+var photo_count_total: int = 0
 
 var _was_trepuh: bool = false
+var _suppress_ach_check: bool = false
 var _ui_modal_open: bool = false
 var _dialogue_open: bool = false
 var _rested_broadcast_accum: float = 0.0
@@ -349,6 +357,8 @@ func get_total_berries() -> int:
 
 func add_item(item_id: String, amount: int = 1, silent_toast: bool = false) -> void:
 	inventory[item_id] = int(inventory.get(item_id, 0)) + amount
+	if amount > 0 and not item_id.is_empty() and not discovered_items.has(item_id):
+		discovered_items.append(item_id)
 	var item_def := DataRegistry.get_item(item_id)
 	var item_name := DataRegistry.loc(str(item_def.get("name_key", item_id)))
 	EventBus.item_collected.emit(item_id, amount)
@@ -359,6 +369,7 @@ func add_item(item_id: String, amount: int = 1, silent_toast: bool = false) -> v
 		if story_stage == 1 and story_berries_gathered >= STORY_BERRY_GOAL:
 			story_stage = 2
 		EventBus.story_stage_changed.emit(story_stage, story_berries_gathered)
+	check_achievements()
 
 
 func forage_item(item_id: String) -> int:
@@ -443,6 +454,7 @@ func _complete_arc(arc_num: int, milestone_id: String, crown_bonus: int, next_ar
 	if story_arc < next_arc:
 		story_arc = next_arc
 	EventBus.story_arc_changed.emit(story_arc, arc_num)
+	check_achievements()
 
 
 func mark_cutscene_seen(cutscene_id: String) -> void:
@@ -467,6 +479,7 @@ func advance_poetry_quest(new_stage: int, clue_id: String = "") -> void:
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_POETRY_SOLVED"))
 	if changed:
 		EventBus.side_quest_changed.emit("poetry", poetry_quest_stage)
+		check_achievements()
 
 
 func wash_healer_trepuh() -> void:
@@ -535,6 +548,7 @@ func groom_wild_popushok(species_id: String, care_item_id: String) -> Dictionary
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_WILD_GROOM_ALL_7"))
 	else:
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_WILD_GROOM_ONE") % [pop_name, groomed_wild_popushki.size(), WILD_TREPUH_SPECIES.size()])
+	check_achievements()
 
 	return {
 		"ok": true,
@@ -558,6 +572,73 @@ func advance_snowflake_quest(new_stage: int) -> void:
 		award_crown_milestone("quest_snowflake_returned", 6)
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_SNOWFLAKE_RETURNED"))
 	EventBus.side_quest_changed.emit("snowflake", snowflake_quest_stage)
+	check_achievements()
+
+
+func advance_fire_spring_quest(new_stage: int) -> void:
+	if new_stage <= fire_spring_quest_stage:
+		return
+	fire_spring_quest_stage = new_stage
+	if fire_spring_quest_stage == 2:
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_FIRE_SPRING_WARMED"))
+	elif fire_spring_quest_stage == 3:
+		award_crown_milestone("quest_fire_spring", 6)
+		add_villager_hearts("fire_popuh", 2)
+		if not unlocked_nest_decor.has("decor_ruby_lantern"):
+			unlocked_nest_decor.append("decor_ruby_lantern")
+		add_item("mint_balm", 2, true)
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_FIRE_SPRING_DONE"))
+	EventBus.side_quest_changed.emit("fire_spring", fire_spring_quest_stage)
+	check_achievements()
+
+
+func can_bake_festival_pie() -> bool:
+	return (int(inventory.get("strawberry", 0)) >= 2 and int(inventory.get("blueberry", 0)) >= 2) \
+		or int(inventory.get("berry_pie", 0)) >= 1 \
+		or int(inventory.get("strawberry_cake", 0)) >= 1
+
+
+func advance_pie_festival_quest(new_stage: int) -> void:
+	if new_stage <= pie_festival_quest_stage:
+		return
+	pie_festival_quest_stage = new_stage
+	if pie_festival_quest_stage == 2:
+		if int(inventory.get("strawberry_cake", 0)) <= 0:
+			if int(inventory.get("berry_pie", 0)) >= 1:
+				inventory["berry_pie"] = int(inventory.get("berry_pie", 0)) - 1
+				EventBus.item_collected.emit("berry_pie", 0)
+			elif int(inventory.get("strawberry", 0)) >= 2 and int(inventory.get("blueberry", 0)) >= 2:
+				inventory["strawberry"] = int(inventory.get("strawberry", 0)) - 2
+				inventory["blueberry"] = int(inventory.get("blueberry", 0)) - 2
+				EventBus.item_collected.emit("strawberry", 0)
+			add_item("strawberry_cake", 1, true)
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_PIE_FESTIVAL_BAKED"))
+	elif pie_festival_quest_stage == 3:
+		if int(inventory.get("strawberry_cake", 0)) >= 1:
+			inventory["strawberry_cake"] = int(inventory.get("strawberry_cake", 0)) - 1
+			EventBus.item_collected.emit("strawberry_cake", 0)
+		award_crown_milestone("quest_pie_festival", 6)
+		add_villager_hearts("royal_popuh", 2)
+		add_villager_hearts("strawberry_popuh", 2)
+		set_festival_active(true)
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_PIE_FESTIVAL_DONE"))
+	EventBus.side_quest_changed.emit("pie_festival", pie_festival_quest_stage)
+	check_achievements()
+
+
+func advance_school_book_quest(new_stage: int) -> void:
+	if new_stage <= school_book_quest_stage:
+		return
+	school_book_quest_stage = new_stage
+	if school_book_quest_stage == 2:
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_SCHOOL_BOOK_FOUND"))
+	elif school_book_quest_stage == 3:
+		award_crown_milestone("quest_school_book", 5)
+		add_villager_hearts("mint_popuh", 2)
+		add_item("silk_shampoo", 2, true)
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_SCHOOL_BOOK_DONE"))
+	EventBus.side_quest_changed.emit("school_book", school_book_quest_stage)
+	check_achievements()
 
 
 func share_one_berry() -> String:
@@ -702,6 +783,8 @@ func craft_recipe(recipe_id: String, at_station: bool = false) -> Dictionary:
 		amount += 1
 		got_bonus = true
 	inventory[result_item] = int(inventory.get(result_item, 0)) + amount
+	if not result_item.is_empty() and not discovered_items.has(result_item):
+		discovered_items.append(result_item)
 
 	var is_first := not crafted_recipes.has(recipe_id)
 	if is_first:
@@ -715,6 +798,7 @@ func craft_recipe(recipe_id: String, at_station: bool = false) -> Dictionary:
 	EventBus.item_collected.emit(result_item, amount)
 	EventBus.item_crafted.emit(recipe_id, result_item, amount, is_first)
 	EventBus.toast_message.emit(DataRegistry.loc("TOAST_CRAFTED_BONUS" if got_bonus else "TOAST_CRAFTED") % rname)
+	check_achievements()
 	return {"ok": true, "result_item": result_item, "amount": amount, "bonus": got_bonus, "first_time": is_first}
 
 
@@ -839,6 +923,7 @@ func add_villager_hearts(species_id: String, delta: int) -> int:
 					var dname := DataRegistry.loc(str(d.get("name_key", did)))
 					EventBus.toast_message.emit(DataRegistry.loc("TOAST_DECOR_UNLOCKED") % dname)
 	EventBus.friendship_changed.emit(vid, next_v, delta)
+	check_achievements()
 	return next_v
 
 
@@ -947,6 +1032,7 @@ func complete_order(order_id: String) -> Dictionary:
 	EventBus.item_collected.emit(req_item, 0)
 	EventBus.orders_changed.emit()
 	EventBus.toast_message.emit(DataRegistry.loc("TOAST_ORDER_DONE") % crown_rew)
+	check_achievements()
 	return {"ok": true, "order": od}
 
 
@@ -1043,6 +1129,7 @@ func toggle_nest_decor(decor_id: String) -> Dictionary:
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_DECOR_FULL_8"))
 	else:
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_DECOR_PLACED") % [dname, get_nest_cozy_score(), get_max_nest_cozy_score()])
+	check_achievements()
 	return {
 		"ok": true,
 		"placed": true,
@@ -1119,6 +1206,7 @@ func harvest_garden_plot(idx: int) -> Dictionary:
 	var item_cfg := DataRegistry.get_item(crop)
 	var cname := DataRegistry.loc(str(item_cfg.get("name_key", crop)))
 	EventBus.toast_message.emit(DataRegistry.loc("TOAST_GREENHOUSE_HARVEST") % [qty, cname])
+	check_achievements()
 	return {"ok": true, "crop": crop, "qty": qty}
 
 
@@ -1137,6 +1225,7 @@ func record_minigame_score(game_id: String, score: int) -> bool:
 	elif game_id == "moth_catch" and caught_moths.size() >= 3:
 		if award_crown_milestone("moth_catcher", 3):
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_MINIGAME_MILESTONE"))
+	check_achievements()
 	return is_new_best
 
 
@@ -1147,6 +1236,7 @@ func record_caught_moth(moth_id: String) -> bool:
 	if caught_moths.size() >= 3:
 		if award_crown_milestone("moth_catcher", 3):
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_MINIGAME_MILESTONE"))
+	check_achievements()
 	return is_new
 
 
@@ -1198,6 +1288,7 @@ func get_unread_letter_count() -> int:
 func mark_letter_read(letter_id: String) -> void:
 	if not letter_id.is_empty() and not read_letter_ids.has(letter_id):
 		read_letter_ids.append(letter_id)
+		check_achievements()
 
 
 func claim_letter_gift(letter_id: String) -> Dictionary:
@@ -1271,6 +1362,7 @@ func unlock_wardrobe_item(item_id: String) -> bool:
 	if not unlocked_wardrobe.has(item_id):
 		unlocked_wardrobe.append(item_id)
 		EventBus.wardrobe_changed.emit()
+		check_achievements()
 		return true
 	return false
 
@@ -1370,6 +1462,103 @@ func unlock_flight(show_celebration: bool = true) -> void:
 	if show_celebration:
 		AudioSystem.play_celebrate_chord()
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_FLIGHT_UNLOCKED"))
+	check_achievements()
+
+
+func get_achievement_progress(ach_id: String) -> Dictionary:
+	var ad := DataRegistry.get_achievement(ach_id)
+	var target := maxi(1, int(ad.get("target", 1)))
+	var current := 0
+	match ach_id:
+		"first_wings":
+			current = 1 if (flight_unlocked or crown_progress >= FLIGHT_CROWN_THRESHOLD) else 0
+		"explorer_5_zones":
+			var z := 1
+			for arc_n in [2, 3, 4, 5]:
+				if completed_arcs.has(arc_n) or story_arc > arc_n:
+					z += 1
+			current = mini(target, z)
+		"quest_fire_spring":
+			current = 1 if fire_spring_quest_stage >= 3 else 0
+		"quest_pie_festival":
+			current = 1 if pie_festival_quest_stage >= 3 else 0
+		"quest_school_book":
+			current = 1 if school_book_quest_stage >= 3 else 0
+		"basket_collector":
+			var b_cnt := 0
+			for iid in DataRegistry.items.keys():
+				var id_str := str(iid)
+				var cat := str(DataRegistry.get_item(id_str).get("category", "berry"))
+				if cat in ["berry", "forage"] and (discovered_items.has(id_str) or int(inventory.get(id_str, 0)) > 0):
+					b_cnt += 1
+			current = mini(target, b_cnt)
+		"master_chef":
+			current = mini(target, crafted_recipes.size())
+		"green_paws":
+			current = 1 if awarded_crown_milestones.has("greenhouse_gardener") else 0
+		"wild_groomer_7":
+			current = mini(target, get_groomed_wild_count())
+		"best_friend_5":
+			var bf := 0
+			for v in villager_hearts.values():
+				if int(v) >= 5:
+					bf += 1
+			current = mini(target, bf)
+		"fashion_star":
+			current = mini(target, get_unlocked_wardrobe_count())
+		"postcard_reader":
+			current = mini(target, read_letter_ids.size())
+		"puhraoke_star":
+			current = mini(target, int(minigame_best_scores.get("puhraoke", 0)))
+		"puhdyuna_architect":
+			current = 1 if (awarded_crown_milestones.has("sandbox_pearl") or placed_nest_decor.size() >= 4) else 0
+		"moth_catcher":
+			current = mini(target, caught_moths.size())
+		"village_photographer":
+			current = mini(target, maxi(photo_count_total, photo_album.size()))
+		_:
+			current = 1 if unlocked_achievements.has(ach_id) else 0
+	var done := unlocked_achievements.has(ach_id) or current >= target
+	if done:
+		current = target
+	return {"current": current, "target": target, "done": done}
+
+
+func check_achievements() -> Array[String]:
+	if _suppress_ach_check or DataRegistry.achievements.is_empty():
+		return []
+	var newly: Array[String] = []
+	for ad: Dictionary in DataRegistry.achievements:
+		var aid := str(ad.get("id", ""))
+		if aid.is_empty() or unlocked_achievements.has(aid):
+			continue
+		var prog := get_achievement_progress(aid)
+		if bool(prog.get("done", false)):
+			unlocked_achievements.append(aid)
+			newly.append(aid)
+			award_crown_milestone("ach_" + aid, 1)
+			EventBus.achievement_unlocked.emit(aid)
+			var title := DataRegistry.loc(str(ad.get("title_key", ad.get("title", aid))))
+			EventBus.toast_message.emit("🏅 %s: %s!" % [DataRegistry.loc("TOAST_ACHIEVEMENT_UNLOCKED"), title])
+	return newly
+
+
+func record_photo_memory(entry: Dictionary) -> void:
+	var item := {
+		"path": str(entry.get("path", "")),
+		"zone": str(entry.get("zone", "village")),
+		"phase": str(entry.get("phase", "day")),
+		"pose": str(entry.get("pose", "idle")),
+		"frame": str(entry.get("frame", "oak_postcard")),
+		"caption": str(entry.get("caption", "Сказочное Попухово")),
+		"timestamp": str(entry.get("timestamp", "")),
+	}
+	photo_album.insert(0, item)
+	while photo_album.size() > 12:
+		photo_album.pop_back()
+	photo_count_total += 1
+	EventBus.photo_captured.emit(item)
+	check_achievements()
 
 
 func change_fluffiness(delta: int) -> void:
@@ -1427,6 +1616,13 @@ func reset_for_new_game() -> void:
 	read_letter_ids.clear()
 	claimed_letter_ids.clear()
 	active_companion_id = ""
+	fire_spring_quest_stage = 0
+	pie_festival_quest_stage = 0
+	school_book_quest_stage = 0
+	discovered_items.clear()
+	unlocked_achievements.clear()
+	photo_album.clear()
+	photo_count_total = 0
 	ensure_active_orders()
 	_was_trepuh = false
 	_rested_broadcast_accum = 0.0
@@ -1456,6 +1652,9 @@ func _broadcast() -> void:
 	EventBus.story_arc_changed.emit(story_arc, 0)
 	EventBus.side_quest_changed.emit("poetry", poetry_quest_stage)
 	EventBus.side_quest_changed.emit("snowflake", snowflake_quest_stage)
+	EventBus.side_quest_changed.emit("fire_spring", fire_spring_quest_stage)
+	EventBus.side_quest_changed.emit("pie_festival", pie_festival_quest_stage)
+	EventBus.side_quest_changed.emit("school_book", school_book_quest_stage)
 	EventBus.wardrobe_changed.emit()
 	EventBus.festival_changed.emit(festival_active)
 	EventBus.companion_changed.emit(active_companion_id)
@@ -1509,10 +1708,18 @@ func export_state() -> Dictionary:
 		"read_letter_ids": read_letter_ids.duplicate(),
 		"claimed_letter_ids": claimed_letter_ids.duplicate(),
 		"active_companion_id": active_companion_id,
+		"fire_spring_quest_stage": fire_spring_quest_stage,
+		"pie_festival_quest_stage": pie_festival_quest_stage,
+		"school_book_quest_stage": school_book_quest_stage,
+		"discovered_items": discovered_items.duplicate(),
+		"unlocked_achievements": unlocked_achievements.duplicate(),
+		"photo_album": photo_album.duplicate(true),
+		"photo_count_total": photo_count_total,
 	}
 
 
 func import_state(data: Dictionary) -> void:
+	_suppress_ach_check = true
 	fluffiness = int(data.get("fluffiness", 85))
 	fruit_streak = int(data.get("fruit_streak", 0))
 	crown_progress = int(data.get("crown_progress", 5))
@@ -1628,6 +1835,30 @@ func import_state(data: Dictionary) -> void:
 			claimed_letter_ids.append(cl)
 	var saved_comp := str(data.get("active_companion_id", ""))
 	active_companion_id = saved_comp if can_invite_companion(saved_comp) else ""
+	fire_spring_quest_stage = int(data.get("fire_spring_quest_stage", 0))
+	pie_festival_quest_stage = int(data.get("pie_festival_quest_stage", 0))
+	school_book_quest_stage = int(data.get("school_book_quest_stage", 0))
+	discovered_items.clear()
+	for di_val in data.get("discovered_items", []):
+		var di := str(di_val)
+		if not di.is_empty() and not discovered_items.has(di):
+			discovered_items.append(di)
+	for ik in inventory.keys():
+		var iks := str(ik)
+		if int(inventory.get(ik, 0)) > 0 and not discovered_items.has(iks):
+			discovered_items.append(iks)
+	unlocked_achievements.clear()
+	for ua_val in data.get("unlocked_achievements", []):
+		var ua := str(ua_val)
+		if not ua.is_empty() and not unlocked_achievements.has(ua):
+			unlocked_achievements.append(ua)
+	photo_album.clear()
+	var saved_photos: Variant = data.get("photo_album", [])
+	if typeof(saved_photos) == TYPE_ARRAY:
+		for ph_val in (saved_photos as Array):
+			if typeof(ph_val) == TYPE_DICTIONARY:
+				photo_album.append((ph_val as Dictionary).duplicate())
+	photo_count_total = int(data.get("photo_count_total", photo_album.size()))
 	ensure_active_orders()
 	if data.has("story_arc"):
 		story_arc = int(data.get("story_arc", 1))
@@ -1648,4 +1879,5 @@ func import_state(data: Dictionary) -> void:
 	_tarnish_accum = 0.0
 	_collapse_accum = 0.0
 	_care_crown_accum = 0.0
+	_suppress_ach_check = false
 	_broadcast()

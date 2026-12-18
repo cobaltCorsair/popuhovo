@@ -5,6 +5,7 @@ extends StaticBody2D
 
 @export var species_id: String = "snezhik"
 @export var dialogue_id: String = "snezhik_greet"
+@export var enable_schedule: bool = false
 
 var visual: PopushokVisual
 var is_washed: bool = false
@@ -18,11 +19,22 @@ var _shy_whispered: bool = false
 var _follow_chirp_timer: float = 4.5
 var _follow_flying: bool = false
 var _is_washing_at_bath: bool = false
+var _schedule_phase: String = ""
+var _schedule_target: Vector2 = Vector2.ZERO
+var _ambient_timer: float = 0.0
+var _complimented_outfit_key: String = ""
+var _schedule_initialized: bool = false
+var _has_schedule_target: bool = false
+var _is_walking_to_schedule: bool = false
+var _last_schedule_hour: float = -1.0
+var _dialogue_open: bool = false
+var _ui_modal_open: bool = false
 
 
 func _ready() -> void:
 	_home_pos = position
 	_initial_home_pos = position
+	_ambient_timer = randf_range(6.0, 18.0)
 	collision_layer = 1
 	collision_mask = 0
 
@@ -50,7 +62,13 @@ func _ready() -> void:
 	EventBus.popushok_puffed.connect(_on_world_puff)
 	EventBus.trepuh_washed.connect(_on_trepuh_washed)
 	EventBus.side_quest_changed.connect(_sync_quest_visual)
+	EventBus.time_updated.connect(_on_time_updated)
+	EventBus.game_loaded.connect(_on_game_loaded)
+	EventBus.dialogue_requested.connect(_on_dialogue_requested)
+	EventBus.dialogue_closed.connect(_on_dialogue_closed)
+	EventBus.ui_modal_changed.connect(_on_ui_modal_changed)
 	_sync_quest_visual("", 0)
+	call_deferred("_sync_schedule_initial")
 
 
 func _process(delta: float) -> void:
@@ -95,6 +113,33 @@ func _process(delta: float) -> void:
 							visual.show_speech(DataRegistry.loc("CHIRP_FOLLOW_FAST" if dist > 56.0 else "CHIRP_FOLLOW_CLOSE"), 1.8)
 		return
 
+	if _can_follow_schedule():
+		_tick_ambient_chatter(delta)
+		if _is_walking_to_schedule and _has_schedule_target:
+			var p_walk := get_tree().get_first_node_in_group("player") as Node2D
+			var player_close := p_walk != null and global_position.distance_to(p_walk.global_position) < 48.0
+			if _is_dialogue_or_modal_open() or player_close:
+				if visual != null:
+					visual.is_moving = false
+					if player_close:
+						visual.set_facing(p_walk.global_position.x - global_position.x)
+				return
+			var diff_wp := _schedule_target - position
+			var dist_wp := diff_wp.length()
+			if dist_wp <= 2.5:
+				position = _schedule_target
+				_home_pos = _schedule_target
+				_is_walking_to_schedule = false
+				if visual != null:
+					visual.is_moving = false
+			else:
+				var step := minf(dist_wp, 36.0 * delta)
+				position += diff_wp.normalized() * step
+				if visual != null:
+					visual.is_moving = true
+					visual.set_facing(diff_wp.x)
+			return
+
 	# Gentle tiny idle sway / occasional step around home spot
 	_wander_clock += delta
 	var drift := sin(_wander_clock * 0.7 + _home_pos.x * 0.1) * 1.5
@@ -106,6 +151,231 @@ func _process(delta: float) -> void:
 			if visual != null:
 				visual.play_action("peek", 0.9, -(p_node.global_position.x - global_position.x))
 				visual.show_speech(DataRegistry.loc("CHIRP_SHY_SNEZHINKA"), 2.4)
+
+
+func _can_follow_schedule() -> bool:
+	if not enable_schedule:
+		return false
+	if is_following_player or _is_washing_at_bath:
+		return false
+	if species_id == "wild_trepuh" and not is_washed:
+		return false
+	return true
+
+
+func _is_dialogue_or_modal_open() -> bool:
+	if _dialogue_open or _ui_modal_open:
+		return true
+	var p_node := get_tree().get_first_node_in_group("player")
+	if p_node is PlayerPopushok:
+		var pp := p_node as PlayerPopushok
+		if pp.dialogue_open or pp.ui_locked:
+			return true
+	var dlg := get_tree().root.get_node_or_null("Main/UILayer/DialogueBox") as Control
+	if dlg != null and dlg.visible:
+		return true
+	return false
+
+
+func _sync_schedule_initial() -> void:
+	if not is_inside_tree() or not _can_follow_schedule():
+		return
+	_last_schedule_hour = TimeSystem.hour_48
+	_apply_schedule_phase(TimeSystem.get_phase(), true)
+
+
+func _on_time_updated(hour_48: float, phase: String, _is_night: bool) -> void:
+	if not enable_schedule:
+		return
+	if phase == _schedule_phase:
+		_last_schedule_hour = hour_48
+		return
+	var hour_diff := absf(hour_48 - _last_schedule_hour)
+	var abs_hour_jump := _last_schedule_hour >= 0.0 and minf(hour_diff, 48.0 - hour_diff) > 1.5
+	_last_schedule_hour = hour_48
+	_apply_schedule_phase(phase, abs_hour_jump)
+
+
+func _apply_schedule_phase(phase: String, allow_instant_snap: bool) -> void:
+	if not _can_follow_schedule():
+		return
+	var sched := DataRegistry.get_villager_schedule(species_id)
+	var wp_raw: Variant = sched.get(phase, {})
+	if typeof(wp_raw) != TYPE_DICTIONARY or (wp_raw as Dictionary).is_empty():
+		_schedule_phase = phase
+		_schedule_initialized = true
+		return
+	var wp := wp_raw as Dictionary
+	if not wp.has("x") or not wp.has("y"):
+		_schedule_phase = phase
+		_schedule_initialized = true
+		return
+	var target := Vector2(float(wp["x"]), float(wp["y"]))
+	_schedule_phase = phase
+	_schedule_target = target
+	_has_schedule_target = true
+
+	var p_node := get_tree().get_first_node_in_group("player") as Node2D
+	var far_from_player := p_node == null or (global_position.distance_to(p_node.global_position) > 220.0 and target.distance_to(p_node.global_position) > 120.0)
+	var should_snap := (not _schedule_initialized) or (allow_instant_snap and position.distance_to(target) > 420.0 and far_from_player)
+	_schedule_initialized = true
+	if should_snap:
+		position = target
+		_home_pos = target
+		_is_walking_to_schedule = false
+		if visual != null:
+			visual.is_moving = false
+	else:
+		_is_walking_to_schedule = position.distance_to(target) > 3.0
+		if not _is_walking_to_schedule:
+			position = target
+			_home_pos = target
+			if visual != null:
+				visual.is_moving = false
+
+
+func _on_game_loaded() -> void:
+	if not enable_schedule:
+		return
+	_schedule_initialized = false
+	_schedule_phase = ""
+	_is_walking_to_schedule = false
+	_complimented_outfit_key = ""
+	_last_schedule_hour = TimeSystem.hour_48
+	call_deferred("_sync_schedule_initial")
+
+
+func _on_dialogue_requested(_id: String, _npc: Node) -> void:
+	_dialogue_open = true
+
+
+func _on_dialogue_closed() -> void:
+	_dialogue_open = false
+	if enable_schedule and _can_follow_schedule():
+		var phase := TimeSystem.get_phase()
+		if phase != _schedule_phase:
+			_apply_schedule_phase(phase, false)
+
+
+func _on_ui_modal_changed(is_blocking: bool) -> void:
+	_ui_modal_open = is_blocking
+
+
+func _tick_ambient_chatter(delta: float) -> void:
+	if not visible or not is_visible_in_tree() or _is_dialogue_or_modal_open():
+		return
+	if visual == null:
+		return
+	var p_node := get_tree().get_first_node_in_group("player") as Node2D
+	if p_node == null:
+		return
+	var dist_player := global_position.distance_to(p_node.global_position)
+	if dist_player >= 260.0:
+		return
+	_ambient_timer -= delta
+	if _ambient_timer > 0.0:
+		return
+	_ambient_timer = randf_range(14.0, 24.0)
+
+	# 1. Wardrobe outfit compliment when player is close (< 110 px)
+	if dist_player < 110.0:
+		var eq_ids: Array[String] = []
+		for slot_key in ["head", "neck", "face", "aura"]:
+			var wid := str(FluffSystem.equipped_wardrobe.get(slot_key, ""))
+			if not wid.is_empty():
+				eq_ids.append(wid)
+		if not eq_ids.is_empty():
+			var outfit_key := "|".join(eq_ids)
+			if outfit_key != _complimented_outfit_key:
+				var pick_id := eq_ids[randi() % eq_ids.size()]
+				var wcfg := DataRegistry.get_wardrobe_item(pick_id)
+				if not wcfg.is_empty():
+					var item_name := DataRegistry.loc(str(wcfg.get("name_key", pick_id)))
+					if not item_name.is_empty():
+						_complimented_outfit_key = outfit_key
+						visual.play_action("greet", 0.75, p_node.global_position.x - global_position.x)
+						visual.show_speech("Ой, какой чудесный наряд: %s!" % item_name, 2.5)
+						return
+
+	# 2. Weather reaction or 3. Nearby villager banter (< 92 px)
+	var sched := DataRegistry.get_villager_schedule(species_id)
+	var wlines_raw: Variant = sched.get("weather_lines", {})
+	var wlines: Dictionary = wlines_raw as Dictionary if typeof(wlines_raw) == TYPE_DICTIONARY else {}
+	var wid_weather := TimeSystem.weather_id
+	var has_weather_line := wid_weather != "clear" and wlines.has(wid_weather) and not str(wlines[wid_weather]).is_empty()
+	var partner := _find_nearby_banter_partner()
+	if has_weather_line and (partner == null or randf() < 0.45):
+		visual.show_speech(str(wlines[wid_weather]), 2.6)
+		return
+	if partner != null:
+		_trigger_banter_with(partner)
+
+
+func _find_nearby_banter_partner() -> NpcPopushok:
+	var parent_node := get_parent()
+	if parent_node == null:
+		return null
+	var candidates: Array[NpcPopushok] = []
+	for child in parent_node.get_children():
+		if child == self or not (child is NpcPopushok):
+			continue
+		var other := child as NpcPopushok
+		if not is_instance_valid(other) or not other.visible or not other.is_visible_in_tree():
+			continue
+		if other.is_following_player or other._is_washing_at_bath:
+			continue
+		if other.species_id == "wild_trepuh" and not other.is_washed:
+			continue
+		if global_position.distance_to(other.global_position) < 92.0:
+			candidates.append(other)
+	if candidates.is_empty():
+		return null
+	return candidates[randi() % candidates.size()]
+
+
+func _trigger_banter_with(partner: NpcPopushok) -> void:
+	var matches: Array[Dictionary] = []
+	for raw_entry in DataRegistry.get_schedule_banter():
+		if typeof(raw_entry) != TYPE_DICTIONARY:
+			continue
+		var entry := raw_entry as Dictionary
+		var a := str(entry.get("a", ""))
+		var b := str(entry.get("b", ""))
+		if a == species_id and b == partner.species_id:
+			matches.append({
+				"self": str(entry.get("line_a", "")),
+				"partner": str(entry.get("line_b", "")),
+			})
+		elif b == species_id and a == partner.species_id:
+			matches.append({
+				"self": str(entry.get("line_b", "")),
+				"partner": str(entry.get("line_a", "")),
+			})
+
+	var line_self := "Пиии, уютный день в Попухово!"
+	var line_partner := "И не говори, мух-мух!"
+	if not matches.is_empty():
+		var chosen := matches[randi() % matches.size()]
+		if not str(chosen.get("self", "")).is_empty() and not str(chosen.get("partner", "")).is_empty():
+			line_self = str(chosen["self"])
+			line_partner = str(chosen["partner"])
+
+	if visual != null:
+		visual.set_facing(partner.global_position.x - global_position.x)
+		visual.show_speech(line_self, 2.4)
+	partner._ambient_timer = maxf(partner._ambient_timer, 6.0)
+
+	var timer := get_tree().create_timer(2.2)
+	timer.timeout.connect(func() -> void:
+		if not is_instance_valid(partner) or not partner.visible or not partner.is_visible_in_tree():
+			return
+		if partner._is_dialogue_or_modal_open():
+			return
+		if partner.visual != null:
+			if is_instance_valid(self):
+				partner.visual.set_facing(global_position.x - partner.global_position.x)
+			partner.visual.show_speech(line_partner, 2.4)
+	)
 
 
 func get_prompt() -> String:
@@ -170,7 +440,37 @@ func _resolve_dialogue_id() -> String:
 			_:
 				return "trepuh_clean"
 	elif species_id == "fire_popuh":
-		return "fire_popuh_healer_clean" if FluffSystem.healer_washed else "fire_popuh_greet"
+		match FluffSystem.fire_spring_quest_stage:
+			0:
+				return "fire_spring_quest_start"
+			1:
+				return "fire_spring_wait_stone"
+			2:
+				return "fire_spring_quest_complete"
+			_:
+				return "fire_spring_happy_after" if FluffSystem.healer_washed else "fire_popuh_greet"
+	elif species_id == "mint_popuh" and dialogue_id == "mint_school_greet":
+		match FluffSystem.school_book_quest_stage:
+			0:
+				return "school_book_quest_start"
+			1:
+				return "school_book_wait_clue"
+			2:
+				return "school_book_quest_complete"
+			_:
+				return "school_book_happy_after"
+	elif (species_id == "gnezdyuh" or species_id == "royal_popuh") and dialogue_id != "gnezdyuh_sandbox_greet":
+		if FluffSystem.pie_festival_quest_stage == 0:
+			if FluffSystem.story_stage >= 4:
+				return "pie_festival_quest_start"
+			return "gnezdyuh_sandbox_greet" if dialogue_id == "gnezdyuh_kindergarten_greet" else dialogue_id
+		elif FluffSystem.pie_festival_quest_stage == 1:
+			return "pie_festival_wait_ingredients"
+		elif FluffSystem.pie_festival_quest_stage == 2:
+			return "pie_festival_quest_complete"
+		elif FluffSystem.pie_festival_quest_stage >= 3:
+			return "pie_festival_happy_after"
+		return dialogue_id
 	return dialogue_id
 
 
@@ -181,6 +481,8 @@ func _sync_quest_visual(_qid: String, _st: int) -> void:
 		species_id = "healer_popuh"
 		is_washed = true
 		visual.apply_species("healer_popuh", "none")
+		if enable_schedule and _schedule_initialized:
+			_apply_schedule_phase(TimeSystem.get_phase(), false)
 	elif species_id == "snezhik":
 		visual.apply_species("snezhik", "none" if FluffSystem.is_snezhinka_missing_snowflake() else "snowflake")
 
@@ -196,6 +498,8 @@ func perform_action(act: String) -> void:
 				visual.trigger_puff(DataRegistry.loc("CHIRP_HEALER_HUM"))
 			AudioSystem.play_wash_splash()
 			FluffSystem.wash_healer_trepuh()
+			if enable_schedule and _schedule_initialized:
+				_apply_schedule_phase(TimeSystem.get_phase(), false)
 
 
 func start_leading_to_bath() -> void:
@@ -302,6 +606,10 @@ func reset_to_wild_trepuh() -> void:
 	_shy_whispered = false
 	_home_pos = _initial_home_pos
 	position = _initial_home_pos
+	_schedule_initialized = false
+	_schedule_phase = ""
+	_is_walking_to_schedule = false
+	_has_schedule_target = false
 	z_index = 0
 	species_id = "wild_trepuh"
 	dialogue_id = "trepuh_dirty"

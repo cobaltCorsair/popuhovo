@@ -500,7 +500,7 @@ func _spawn_interior_npcs() -> void:
 	var g := NpcPopushok.new()
 	g.name = "Npc_gnezdyuh"
 	g.species_id = "gnezdyuh"
-	g.dialogue_id = "gnezdyuh_sandbox_greet"
+	g.dialogue_id = "gnezdyuh_kindergarten_greet"
 	g.position = Vector2(142.0, 138.0)
 	_ysort.add_child(g)
 	_floor_nodes.append(g)

@@ -106,6 +106,16 @@ signal weather_changed(weather_id: String)
 signal companion_changed(species_id: String)
 @warning_ignore("unused_signal")
 signal fast_travel_requested(zone_id: String)
+@warning_ignore("unused_signal")
+signal zone_changed(zone_id: String)
+@warning_ignore("unused_signal")
+signal album_requested()
+@warning_ignore("unused_signal")
+signal photo_mode_requested()
+@warning_ignore("unused_signal")
+signal achievement_unlocked(achievement_id: String)
+@warning_ignore("unused_signal")
+signal photo_captured(photo_entry: Dictionary)
 
 
 func _enter_tree() -> void:
@@ -130,6 +140,7 @@ func _register_default_inputs() -> void:
 		"toggle_journal": [KEY_J, KEY_TAB],
 		"toggle_pause": [KEY_ESCAPE],
 		"toggle_flight": [KEY_F],
+		"photo_mode": [KEY_P],
 		"hotbar_1": [KEY_1],
 		"hotbar_2": [KEY_2],
 		"hotbar_3": [KEY_3],

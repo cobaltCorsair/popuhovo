@@ -1,0 +1,1090 @@
+class_name AlbumModal
+extends Control
+
+## Birch-bark Popuhovo Album & Encyclopedia Modal with 3 tabs:
+## 1) Наклейки (16 Achievements with category filters & progress bars)
+## 2) Коллекции (Berries & Forage, Dishes & Remedies, Wild Trepuhs, Moon Moths, Wardrobe)
+## 3) Фотоальбом (Captured Photo Mode memories + storybook postcard fallback previews)
+
+const TAB_STICKERS := 0
+const TAB_COLLECTIONS := 1
+const TAB_PHOTOS := 2
+
+const PANEL_SIZE := Vector2(960.0, 600.0)
+
+const CATEGORY_SPECS := [
+	["all", "Все"],
+	["story", "Сюжет"],
+	["craft", "Ремёсла"],
+	["social", "Друзья"],
+	["play", "Игры"],
+]
+
+const ZONE_NAMES := {
+	"village": "Деревня Попухово",
+	"glade_nest": "Уютное гнёздышко",
+	"nest_interior": "Внутри гнёздышка",
+	"crystal_shore": "Хрустальный берег",
+	"bramble_thicket": "Терновая чаща",
+	"magic_marshes": "Волшебные болота",
+	"snow_peaks": "Снежные пики",
+	"hozyaiskaya_yard": "Хозяйский двор",
+}
+
+const PHASE_NAMES := {
+	"morning": "Утро",
+	"day": "День",
+	"evening": "Вечер",
+	"night": "Ночь",
+}
+
+const POSE_NAMES := {
+	"smile": "Улыбка",
+	"idle": "Улыбка",
+	"puff": "Пух!",
+	"greet": "Привет",
+	"sing": "Пение",
+	"sleep": "Дрёма",
+	"fly": "Полёт",
+}
+
+const FRAME_NAMES := {
+	"oak_postcard": "Дубовая открытка",
+	"rainbow_dome": "Радужный купол",
+	"starfall_night": "Звездопад",
+	"puhsteval": "Пухстеваль",
+	"none": "Без рамки",
+}
+
+
+class WardrobeIconControl extends Control:
+	var item_id: String = ""
+	var clock: float = 0.0
+	var locked: bool = false
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(38, 38)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _draw() -> void:
+		if locked:
+			modulate = Color(0.16, 0.12, 0.10, 0.40)
+		else:
+			modulate = Color.WHITE
+		WardrobeArt.draw_item_icon(self, item_id, size, clock)
+
+
+class MothBadgeCanvas extends Control:
+	var wing_color: Color = Color("#a2f6ff")
+	var accent_color: Color = Color("#ffffff")
+	var caught: bool = false
+	var clock: float = 0.0
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(44, 44)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _draw() -> void:
+		var c := size * 0.5
+		var w_col := wing_color if caught else Color(0.24, 0.20, 0.18, 0.55)
+		var a_col := accent_color if caught else Color(0.36, 0.30, 0.26, 0.50)
+		var body_col := Color(0.14, 0.16, 0.24, 0.95) if caught else Color(0.18, 0.14, 0.12, 0.55)
+		if caught:
+			draw_circle(c, 18.0, Color(w_col.r, w_col.g, w_col.b, 0.22))
+		var flap := (0.78 + 0.22 * absf(sin(clock * 5.0))) if caught else 0.72
+		var wx := 11.0 * flap
+		draw_rect(Rect2(floorf(c.x - wx - 2.0), floorf(c.y - 8.0), ceilf(wx), 10.0), w_col)
+		draw_rect(Rect2(floorf(c.x + 2.0), floorf(c.y - 8.0), ceilf(wx), 10.0), w_col)
+		draw_rect(Rect2(floorf(c.x - wx * 0.72 - 1.0), floorf(c.y + 2.0), ceilf(wx * 0.68), 6.0), w_col)
+		draw_rect(Rect2(floorf(c.x + 1.0), floorf(c.y + 2.0), ceilf(wx * 0.68), 6.0), w_col)
+		draw_rect(Rect2(floorf(c.x - wx * 0.62 - 1.0), floorf(c.y - 5.0), 3.0, 3.0), a_col)
+		draw_rect(Rect2(floorf(c.x + wx * 0.62 - 2.0), floorf(c.y - 5.0), 3.0, 3.0), a_col)
+		draw_rect(Rect2(floorf(c.x - 1.5), floorf(c.y - 6.0), 3.0, 12.0), body_col)
+		draw_line(c + Vector2(-1.0, -6.0), c + Vector2(-4.0, -10.0), a_col, 1.5)
+		draw_line(c + Vector2(1.0, -6.0), c + Vector2(4.0, -10.0), a_col, 1.5)
+
+
+class PostcardPreviewCanvas extends Control:
+	var zone_id: String = "village"
+	var phase_id: String = "day"
+	var pose_id: String = "smile"
+	var frame_id: String = "oak_postcard"
+
+	func _init() -> void:
+		clip_contents = true
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _draw() -> void:
+		var s := size
+		if s.x <= 4.0 or s.y <= 4.0:
+			return
+		var w := s.x
+		var h := s.y
+
+		var sky_col := Color(0.58, 0.84, 0.98, 1.0)
+		var hill_back := Color(0.42, 0.70, 0.44, 1.0)
+		var hill_front := Color(0.32, 0.58, 0.34, 1.0)
+		if phase_id == "morning":
+			sky_col = Color(0.98, 0.84, 0.70, 1.0)
+		elif phase_id == "evening":
+			sky_col = Color(0.86, 0.56, 0.64, 1.0)
+			hill_back = Color(0.34, 0.46, 0.36, 1.0)
+			hill_front = Color(0.24, 0.36, 0.28, 1.0)
+		elif phase_id == "night":
+			sky_col = Color(0.14, 0.18, 0.36, 1.0)
+			hill_back = Color(0.15, 0.28, 0.26, 1.0)
+			hill_front = Color(0.10, 0.20, 0.20, 1.0)
+
+		if zone_id == "snow_peaks":
+			hill_back = Color(0.76, 0.86, 0.96, 1.0) if phase_id != "night" else Color(0.26, 0.34, 0.50, 1.0)
+			hill_front = Color(0.90, 0.95, 1.0, 1.0) if phase_id != "night" else Color(0.34, 0.44, 0.62, 1.0)
+		elif zone_id == "magic_marshes":
+			hill_back = Color(0.22, 0.44, 0.40, 1.0)
+			hill_front = Color(0.16, 0.34, 0.32, 1.0)
+		elif zone_id == "crystal_shore":
+			hill_back = Color(0.36, 0.68, 0.78, 1.0)
+			hill_front = Color(0.46, 0.74, 0.48, 1.0)
+		elif zone_id == "bramble_thicket":
+			hill_back = Color(0.28, 0.36, 0.24, 1.0)
+			hill_front = Color(0.20, 0.28, 0.18, 1.0)
+
+		draw_rect(Rect2(Vector2.ZERO, s), sky_col)
+		if phase_id == "night":
+			draw_circle(Vector2(w * 0.80, h * 0.22), 10.0, Color(1.0, 0.96, 0.78, 0.9))
+			for i in range(6):
+				draw_rect(Rect2(20.0 + float(i) * 34.0, 14.0 + float(i % 2) * 12.0, 2.0, 2.0), Color(1.0, 0.98, 0.88, 0.8))
+		else:
+			draw_circle(Vector2(w * 0.80, h * 0.22), 12.0, Color(1.0, 0.92, 0.52, 0.85))
+
+		draw_circle(Vector2(w * 0.24, h * 0.96), w * 0.45, hill_back)
+		draw_circle(Vector2(w * 0.76, h * 0.98), w * 0.48, hill_front)
+		draw_rect(Rect2(0.0, h * 0.68, w, h * 0.32), hill_front)
+
+		# Cozy miniature Popushok silhouette in center
+		var pc := Vector2(w * 0.5, h * 0.64)
+		if pose_id == "fly":
+			pc.y -= 14.0
+		draw_circle(pc + Vector2(0.0, 10.0), 11.0, Color(0.10, 0.12, 0.10, 0.24))
+		draw_circle(pc, 13.0, Color(0.32, 0.30, 0.40, 1.0))
+		draw_circle(pc + Vector2(-5.0, -10.0), 4.0, Color(0.32, 0.30, 0.40, 1.0))
+		draw_circle(pc + Vector2(5.0, -10.0), 4.0, Color(0.32, 0.30, 0.40, 1.0))
+		draw_rect(Rect2(pc.x - 4.0, pc.y - 16.0, 8.0, 4.0), Color(0.98, 0.84, 0.34, 1.0))
+		if pose_id == "sleep":
+			draw_line(pc + Vector2(-6.0, -1.0), pc + Vector2(-2.0, -1.0), Color(1.0, 0.95, 0.88, 1.0), 1.5)
+			draw_line(pc + Vector2(2.0, -1.0), pc + Vector2(6.0, -1.0), Color(1.0, 0.95, 0.88, 1.0), 1.5)
+		else:
+			draw_circle(pc + Vector2(-4.0, -1.0), 2.0, Color(1.0, 0.88, 0.38, 1.0))
+			draw_circle(pc + Vector2(4.0, -1.0), 2.0, Color(1.0, 0.88, 0.38, 1.0))
+
+		# Frame accent trim
+		match frame_id:
+			"oak_postcard":
+				draw_rect(Rect2(0.0, 0.0, w, h), Color("7a4920"), false, 6.0)
+				draw_rect(Rect2(3.0, 3.0, w - 6.0, h - 6.0), Color("d4a054"), false, 2.0)
+			"rainbow_dome":
+				draw_rect(Rect2(0.0, 0.0, w, h), Color(0.98, 0.64, 0.84, 0.90), false, 5.0)
+				draw_rect(Rect2(4.0, 4.0, w - 8.0, h - 8.0), Color(0.58, 0.92, 1.0, 0.80), false, 2.0)
+			"starfall_night":
+				draw_rect(Rect2(0.0, 0.0, w, h), Color(0.16, 0.14, 0.38, 0.95), false, 6.0)
+				draw_rect(Rect2(4.0, 4.0, w - 8.0, h - 8.0), Color(0.98, 0.88, 0.46, 0.75), false, 1.5)
+			"puhsteval":
+				draw_rect(Rect2(0.0, 0.0, w, h), Color("c4384e"), false, 5.0)
+				draw_rect(Rect2(4.0, 4.0, w - 8.0, h - 8.0), Color("f4c446"), false, 2.0)
+
+
+var _book: PanelContainer
+var _summary_lbl: Label
+var _tab_buttons: Array[Button] = []
+var _tab_pages: Array[Control] = []
+var _active_tab: int = TAB_STICKERS
+
+# Tab 0: Stickers
+var _cat_filter: String = "all"
+var _cat_btns: Dictionary = {}
+var _stickers_count_lbl: Label
+var _stickers_grid: GridContainer
+
+# Tab 1: Collections
+var _collections_vbox: VBoxContainer
+var _wardrobe_icons: Array[WardrobeIconControl] = []
+var _moth_badges: Array[MothBadgeCanvas] = []
+
+# Tab 2: Photo Album
+var _photos_empty_box: PanelContainer
+var _photos_grid: GridContainer
+var _photos_count_lbl: Label
+
+var _clock: float = 0.0
+
+
+func _ready() -> void:
+	visible = false
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_build_ui()
+
+	EventBus.album_requested.connect(func() -> void: open_modal(TAB_STICKERS))
+	EventBus.achievement_unlocked.connect(func(_aid: String) -> void:
+		if visible:
+			_refresh_all()
+	)
+	EventBus.photo_captured.connect(func(_entry: Dictionary) -> void:
+		if visible:
+			_refresh_all()
+	)
+	EventBus.item_collected.connect(func(_id: String, _amt: int) -> void:
+		if visible:
+			_refresh_summary()
+			if _active_tab == TAB_COLLECTIONS:
+				_refresh_collections()
+	)
+	EventBus.item_crafted.connect(func(_r: String, _i: String, _a: int, _f: bool) -> void:
+		if visible:
+			_refresh_summary()
+			if _active_tab == TAB_COLLECTIONS:
+				_refresh_collections()
+	)
+	EventBus.wild_popushok_groomed.connect(func(_s: String, _c: String) -> void:
+		if visible:
+			_refresh_summary()
+			if _active_tab == TAB_COLLECTIONS:
+				_refresh_collections()
+	)
+	EventBus.wardrobe_changed.connect(func() -> void:
+		if visible:
+			_refresh_summary()
+			if _active_tab == TAB_COLLECTIONS:
+				_refresh_collections()
+	)
+	get_viewport().size_changed.connect(_sync_layout)
+	resized.connect(_sync_layout)
+	call_deferred("_sync_layout")
+
+
+func open_modal(tab_idx: int = 0) -> void:
+	visible = true
+	AudioSystem.play_page_turn()
+	switch_tab(tab_idx)
+	_refresh_summary()
+	PopuhovoTheme.sync_modal_lock(get_parent())
+	EventBus.ui_modal_changed.emit(true)
+	call_deferred("_sync_layout")
+
+
+func close_modal() -> void:
+	visible = false
+	PopuhovoTheme.sync_modal_lock(get_parent())
+
+
+func switch_tab(tab_idx: int) -> void:
+	_active_tab = clampi(tab_idx, TAB_STICKERS, TAB_PHOTOS)
+	for i in range(_tab_pages.size()):
+		_tab_pages[i].visible = (i == _active_tab)
+	for i in range(_tab_buttons.size()):
+		_tab_buttons[i].modulate = Color(1.0, 0.96, 0.78, 1.0) if i == _active_tab else Color(0.88, 0.84, 0.80, 0.90)
+	if _active_tab == TAB_STICKERS:
+		_refresh_stickers()
+	elif _active_tab == TAB_COLLECTIONS:
+		_refresh_collections()
+	elif _active_tab == TAB_PHOTOS:
+		_refresh_photos()
+	_refresh_summary()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event.is_action_pressed("toggle_pause"):
+		get_viewport().set_input_as_handled()
+		close_modal()
+	elif event.is_action_pressed("photo_mode"):
+		get_viewport().set_input_as_handled()
+		_open_photo_mode_from_album()
+
+
+func _open_photo_mode_from_album() -> void:
+	close_modal()
+	EventBus.photo_mode_requested.emit()
+
+
+func _build_ui() -> void:
+	var scrim := ColorRect.new()
+	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scrim.color = Color(0.06, 0.04, 0.06, 0.60)
+	add_child(scrim)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+
+	_book = PanelContainer.new()
+	_book.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_book.custom_minimum_size = PANEL_SIZE
+	_book.add_theme_stylebox_override("panel", PopuhovoTheme.make_journal_box(28, 20))
+	center.add_child(_book)
+
+	var root_vbox := VBoxContainer.new()
+	root_vbox.add_theme_constant_override("separation", 10)
+	_book.add_child(root_vbox)
+
+	# Header Row
+	var hdr := HBoxContainer.new()
+	hdr.add_theme_constant_override("separation", 10)
+	root_vbox.add_child(hdr)
+
+	var title_lbl := PopuhovoTheme.make_label("Альбом Попухово", 25, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	title_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hdr.add_child(title_lbl)
+
+	var badge := PanelContainer.new()
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var badge_sb := StyleBoxFlat.new()
+	badge_sb.bg_color = Color(0.985, 0.945, 0.865, 1.0)
+	badge_sb.border_color = Color("cfa968")
+	badge_sb.set_border_width_all(2)
+	badge_sb.set_corner_radius_all(8)
+	badge_sb.content_margin_left = 12
+	badge_sb.content_margin_right = 12
+	badge_sb.content_margin_top = 4
+	badge_sb.content_margin_bottom = 4
+	badge.add_theme_stylebox_override("panel", badge_sb)
+	hdr.add_child(badge)
+
+	_summary_lbl = PopuhovoTheme.make_label("Наклейки: 0 / 16 · Коллекции: 0%", 14, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	badge.add_child(_summary_lbl)
+
+	var hdr_sp := Control.new()
+	hdr_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr.add_child(hdr_sp)
+
+	var photo_btn := PopuhovoTheme.make_button("📸 Фоторежим [P]", "", 15, Vector2(174, 38), 16)
+	photo_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	photo_btn.pressed.connect(_open_photo_mode_from_album)
+	hdr.add_child(photo_btn)
+
+	var close_btn := PopuhovoTheme.make_button("✕ [Esc]", "", 15, Vector2(98, 38), 16)
+	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	close_btn.pressed.connect(close_modal)
+	hdr.add_child(close_btn)
+
+	# 3 Inner Tabs Row
+	var tab_row := HBoxContainer.new()
+	tab_row.add_theme_constant_override("separation", 8)
+	root_vbox.add_child(tab_row)
+
+	var tab_titles := ["🏅 Наклейки", "🧺 Коллекции", "📸 Фотоальбом"]
+	for i in range(tab_titles.size()):
+		var t_idx := i
+		var tbtn := _make_pill_btn(tab_titles[i], 16, Vector2(168, 40), 16)
+		tbtn.pressed.connect(func() -> void: switch_tab(t_idx))
+		tab_row.add_child(tbtn)
+		_tab_buttons.append(tbtn)
+
+	# Pages Container
+	var pages_holder := Control.new()
+	pages_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pages_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root_vbox.add_child(pages_holder)
+
+	# Tab 0: Stickers (Achievements)
+	var stickers_page := VBoxContainer.new()
+	stickers_page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	stickers_page.add_theme_constant_override("separation", 8)
+	pages_holder.add_child(stickers_page)
+
+	var filter_row := HBoxContainer.new()
+	filter_row.add_theme_constant_override("separation", 6)
+	stickers_page.add_child(filter_row)
+
+	for cspec in CATEGORY_SPECS:
+		var ckey := str(cspec[0])
+		var fbtn := _make_pill_btn(str(cspec[1]), 14, Vector2(88, 34), 12)
+		fbtn.pressed.connect(func() -> void:
+			_cat_filter = ckey
+			_refresh_stickers()
+		)
+		filter_row.add_child(fbtn)
+		_cat_btns[ckey] = fbtn
+
+	var f_sp := Control.new()
+	f_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	filter_row.add_child(f_sp)
+
+	_stickers_count_lbl = PopuhovoTheme.make_label("", 14, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	filter_row.add_child(_stickers_count_lbl)
+
+	var st_scroll := ScrollContainer.new()
+	st_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	st_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	st_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	stickers_page.add_child(st_scroll)
+
+	_stickers_grid = GridContainer.new()
+	_stickers_grid.columns = 2
+	_stickers_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_stickers_grid.add_theme_constant_override("h_separation", 12)
+	_stickers_grid.add_theme_constant_override("v_separation", 10)
+	st_scroll.add_child(_stickers_grid)
+	_tab_pages.append(stickers_page)
+
+	# Tab 1: Collections
+	var coll_page := VBoxContainer.new()
+	coll_page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	coll_page.add_theme_constant_override("separation", 8)
+	pages_holder.add_child(coll_page)
+
+	var coll_scroll := ScrollContainer.new()
+	coll_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	coll_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	coll_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	coll_page.add_child(coll_scroll)
+
+	_collections_vbox = VBoxContainer.new()
+	_collections_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_collections_vbox.add_theme_constant_override("separation", 12)
+	coll_scroll.add_child(_collections_vbox)
+	_tab_pages.append(coll_page)
+
+	# Tab 2: Photo Album
+	var photo_page := VBoxContainer.new()
+	photo_page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	photo_page.add_theme_constant_override("separation", 8)
+	pages_holder.add_child(photo_page)
+
+	var photo_bar := HBoxContainer.new()
+	photo_bar.add_theme_constant_override("separation", 10)
+	photo_page.add_child(photo_bar)
+
+	_photos_count_lbl = PopuhovoTheme.make_label("Снимки в альбоме: 0 / 12", 14, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	photo_bar.add_child(_photos_count_lbl)
+
+	var ph_sp := Control.new()
+	ph_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	photo_bar.add_child(ph_sp)
+
+	var snap_top_btn := _make_pill_btn("📸 Новый снимок [P]", 14, Vector2(158, 34), 12)
+	snap_top_btn.pressed.connect(_open_photo_mode_from_album)
+	photo_bar.add_child(snap_top_btn)
+
+	var ph_scroll := ScrollContainer.new()
+	ph_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ph_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	ph_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	photo_page.add_child(ph_scroll)
+
+	var ph_holder := VBoxContainer.new()
+	ph_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ph_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	ph_holder.add_theme_constant_override("separation", 10)
+	ph_scroll.add_child(ph_holder)
+
+	_photos_empty_box = PanelContainer.new()
+	_photos_empty_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_photos_empty_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_photos_empty_box.custom_minimum_size = Vector2(0, 320)
+	var emp_sb := StyleBoxFlat.new()
+	emp_sb.bg_color = Color(0.985, 0.955, 0.895, 1.0)
+	emp_sb.border_color = Color("cfa968")
+	emp_sb.set_border_width_all(2)
+	emp_sb.set_corner_radius_all(12)
+	emp_sb.content_margin_left = 28
+	emp_sb.content_margin_right = 28
+	emp_sb.content_margin_top = 28
+	emp_sb.content_margin_bottom = 28
+	_photos_empty_box.add_theme_stylebox_override("panel", emp_sb)
+	ph_holder.add_child(_photos_empty_box)
+
+	var emp_center := CenterContainer.new()
+	emp_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	emp_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_photos_empty_box.add_child(emp_center)
+
+	var emp_v := VBoxContainer.new()
+	emp_v.add_theme_constant_override("separation", 12)
+	emp_center.add_child(emp_v)
+
+	var emp_title := PopuhovoTheme.make_label("📸 Фотоальбом пока пуст", 22, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, true)
+	emp_v.add_child(emp_title)
+
+	var emp_desc := PopuhovoTheme.make_label(
+		"Выберите позу попушка, сказочную рамку и сохраните тёплое воспоминание из Попухово!",
+		15,
+		PopuhovoTheme.INK_MUTED,
+		HORIZONTAL_ALIGNMENT_CENTER
+	)
+	emp_desc.custom_minimum_size = Vector2(460, 0)
+	emp_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	emp_v.add_child(emp_desc)
+
+	var emp_btn_wrap := CenterContainer.new()
+	emp_v.add_child(emp_btn_wrap)
+
+	var first_shot_btn := PopuhovoTheme.make_button("📸 Сделать первый снимок!", "", 17, Vector2(264, 46), 20, true)
+	first_shot_btn.pressed.connect(_open_photo_mode_from_album)
+	emp_btn_wrap.add_child(first_shot_btn)
+
+	_photos_grid = GridContainer.new()
+	_photos_grid.columns = 3
+	_photos_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_photos_grid.add_theme_constant_override("h_separation", 12)
+	_photos_grid.add_theme_constant_override("v_separation", 12)
+	ph_holder.add_child(_photos_grid)
+
+	_tab_pages.append(photo_page)
+	_refresh_all()
+
+
+func _make_pill_btn(text: String, font_size: int = 15, min_size: Vector2 = Vector2(96, 36), pad_x: int = 14) -> Button:
+	var btn := Button.new()
+	btn.text = text
+	btn.custom_minimum_size = min_size
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.add_theme_font_override("font", PopuhovoTheme.get_display_font())
+	btn.add_theme_font_size_override("font_size", font_size)
+	btn.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
+	btn.add_theme_color_override("font_hover_color", Color(0.08, 0.03, 0.01, 1.0))
+	btn.add_theme_color_override("font_pressed_color", PopuhovoTheme.INK_DARK)
+	btn.add_theme_stylebox_override("normal", PopuhovoTheme.make_button_style("ui_btn_compact_normal.png", pad_x, 7, true))
+	btn.add_theme_stylebox_override("hover", PopuhovoTheme.make_button_style("ui_btn_compact_hover.png", pad_x, 7, true))
+	btn.add_theme_stylebox_override("pressed", PopuhovoTheme.make_button_style("ui_btn_compact_pressed.png", pad_x, 8, true))
+	btn.add_theme_stylebox_override("disabled", PopuhovoTheme.make_button_style("ui_btn_compact_disabled.png", pad_x, 7, true))
+	btn.pressed.connect(func() -> void: AudioSystem.play_ui_click())
+	return btn
+
+
+func _sync_layout() -> void:
+	if _book == null:
+		return
+	var vp := get_viewport_rect().size
+	if vp.x <= 0.0 or vp.y <= 0.0:
+		return
+	var s := clampf(minf((vp.x - 24.0) / PANEL_SIZE.x, (vp.y - 24.0) / PANEL_SIZE.y), 0.45, 1.0)
+	_book.pivot_offset = PANEL_SIZE * 0.5
+	_book.scale = Vector2(s, s)
+
+
+func _refresh_all() -> void:
+	_refresh_summary()
+	_refresh_stickers()
+	_refresh_collections()
+	_refresh_photos()
+
+
+func _compute_collection_totals() -> Dictionary:
+	var found := 0
+	var total := 0
+
+	for iid_k in DataRegistry.items.keys():
+		var iid := str(iid_k)
+		var def := DataRegistry.get_item(iid)
+		var cat := str(def.get("category", "berry"))
+		if cat in ["berry", "forage", "dish", "craft"]:
+			total += 1
+			if _is_item_discovered(iid, cat):
+				found += 1
+
+	for sp_id in FluffSystem.WILD_TREPUH_SPECIES:
+		total += 1
+		if FluffSystem.is_wild_popushok_groomed(sp_id):
+			found += 1
+
+	for m: Dictionary in DataRegistry.moth_species:
+		total += 1
+		if FluffSystem.caught_moths.has(str(m.get("id", ""))):
+			found += 1
+
+	for wd: Dictionary in DataRegistry.wardrobe_items:
+		total += 1
+		if FluffSystem.is_wardrobe_unlocked(str(wd.get("id", ""))):
+			found += 1
+
+	var pct := int(round((float(found) / float(maxi(1, total))) * 100.0))
+	return {"found": found, "total": total, "pct": pct}
+
+
+func _is_item_discovered(item_id: String, cat: String) -> bool:
+	if FluffSystem.discovered_items.has(item_id) or int(FluffSystem.inventory.get(item_id, 0)) > 0:
+		return true
+	if cat in ["dish", "craft"] and FluffSystem.crafted_recipes.has(item_id):
+		return true
+	return false
+
+
+func _refresh_summary() -> void:
+	if _summary_lbl == null:
+		return
+	var total_ach := DataRegistry.achievements.size()
+	var done_ach := 0
+	for ad: Dictionary in DataRegistry.achievements:
+		var aid := str(ad.get("id", ""))
+		var prog := FluffSystem.get_achievement_progress(aid)
+		if bool(prog.get("done", false)):
+			done_ach += 1
+	var col_info := _compute_collection_totals()
+	_summary_lbl.text = "Наклейки: %d / %d · Коллекции: %d%%" % [
+		done_ach, maxi(16, total_ach), int(col_info.get("pct", 0))
+	]
+
+
+func _refresh_stickers() -> void:
+	if _stickers_grid == null:
+		return
+	for ck in _cat_btns.keys():
+		var cb: Button = _cat_btns[ck]
+		if cb != null:
+			cb.modulate = Color(1.0, 0.96, 0.72, 1.0) if str(ck) == _cat_filter else Color(0.88, 0.84, 0.80, 0.88)
+
+	for ch in _stickers_grid.get_children():
+		ch.queue_free()
+
+	var shown_count := 0
+	var done_count := 0
+	for ad: Dictionary in DataRegistry.achievements:
+		var cat := str(ad.get("category", "story"))
+		if _cat_filter != "all" and cat != _cat_filter:
+			continue
+		shown_count += 1
+		var aid := str(ad.get("id", ""))
+		var prog := FluffSystem.get_achievement_progress(aid)
+		var cur := int(prog.get("current", 0))
+		var tgt := maxi(1, int(prog.get("target", 1)))
+		var done := bool(prog.get("done", false))
+		if done:
+			done_count += 1
+
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var card_sb := StyleBoxFlat.new()
+		card_sb.bg_color = Color(1.0, 0.96, 0.86, 1.0) if done else Color(0.955, 0.925, 0.875, 0.96)
+		card_sb.border_color = Color("d89a2c") if done else Color("bfa988")
+		card_sb.set_border_width_all(3 if done else 2)
+		card_sb.set_corner_radius_all(9)
+		card_sb.content_margin_left = 12
+		card_sb.content_margin_right = 12
+		card_sb.content_margin_top = 10
+		card_sb.content_margin_bottom = 10
+		card.add_theme_stylebox_override("panel", card_sb)
+		_stickers_grid.add_child(card)
+
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		card.add_child(row)
+
+		var badge := PanelContainer.new()
+		badge.custom_minimum_size = Vector2(54, 54)
+		badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var b_sb := StyleBoxFlat.new()
+		b_sb.bg_color = Color(1.0, 0.93, 0.72, 1.0) if done else Color(0.87, 0.83, 0.78, 1.0)
+		b_sb.border_color = Color("d89a2c") if done else Color("a89b8a")
+		b_sb.set_border_width_all(2)
+		b_sb.set_corner_radius_all(10)
+		b_sb.content_margin_left = 7
+		b_sb.content_margin_right = 7
+		b_sb.content_margin_top = 7
+		b_sb.content_margin_bottom = 7
+		badge.add_theme_stylebox_override("panel", b_sb)
+		row.add_child(badge)
+
+		var ico := TextureRect.new()
+		ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var icon_path := str(ad.get("icon", ""))
+		if not icon_path.is_empty() and ResourceLoader.exists(icon_path):
+			ico.texture = load(icon_path)
+		ico.modulate = Color.WHITE if done else Color(0.45, 0.40, 0.36, 0.65)
+		badge.add_child(ico)
+
+		var body_col := VBoxContainer.new()
+		body_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		body_col.add_theme_constant_override("separation", 4)
+		row.add_child(body_col)
+
+		var top_line := HBoxContainer.new()
+		top_line.add_theme_constant_override("separation", 6)
+		body_col.add_child(top_line)
+
+		var title_txt := DataRegistry.loc(str(ad.get("title_key", ad.get("title", aid))))
+		var t_lbl := PopuhovoTheme.make_label(title_txt, 16, PopuhovoTheme.INK_DARK if done else PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+		t_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		t_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		top_line.add_child(t_lbl)
+
+		var stamp := PanelContainer.new()
+		stamp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var st_sb := StyleBoxFlat.new()
+		st_sb.bg_color = Color("dff4d8") if done else Color("efe7d8")
+		st_sb.border_color = Color("4c9646") if done else Color("bfa988")
+		st_sb.set_border_width_all(1)
+		st_sb.set_corner_radius_all(6)
+		st_sb.content_margin_left = 8
+		st_sb.content_margin_right = 8
+		st_sb.content_margin_top = 2
+		st_sb.content_margin_bottom = 2
+		stamp.add_theme_stylebox_override("panel", st_sb)
+		top_line.add_child(stamp)
+
+		var st_lbl := PopuhovoTheme.make_label(
+			"✓ Получено" if done else "В процессе",
+			12,
+			Color("256828") if done else PopuhovoTheme.INK_MUTED,
+			HORIZONTAL_ALIGNMENT_CENTER,
+			false,
+			true
+		)
+		stamp.add_child(st_lbl)
+
+		var desc_txt := DataRegistry.loc(str(ad.get("desc_key", ad.get("desc", ""))))
+		var d_lbl := PopuhovoTheme.make_label(desc_txt, 13, PopuhovoTheme.INK_MUTED)
+		d_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body_col.add_child(d_lbl)
+
+		var prog_row := HBoxContainer.new()
+		prog_row.add_theme_constant_override("separation", 8)
+		body_col.add_child(prog_row)
+
+		var bar := ProgressBar.new()
+		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		bar.custom_minimum_size = Vector2(0, 12)
+		bar.max_value = float(tgt)
+		bar.value = float(cur)
+		bar.show_percentage = false
+		bar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var bar_styles := PopuhovoTheme.make_bar_styles("ui_bar_crown.png" if done else "ui_bar_fluff.png")
+		bar.add_theme_stylebox_override("background", bar_styles["bg"])
+		bar.add_theme_stylebox_override("fill", bar_styles["fill"])
+		prog_row.add_child(bar)
+
+		var num_lbl := PopuhovoTheme.make_label("%d / %d" % [cur, tgt], 12, PopuhovoTheme.INK_DARK if done else PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+		num_lbl.custom_minimum_size = Vector2(48, 0)
+		prog_row.add_child(num_lbl)
+
+	if _stickers_count_lbl != null:
+		_stickers_count_lbl.text = "Открыто: %d / %d" % [done_count, shown_count]
+
+
+func _refresh_collections() -> void:
+	if _collections_vbox == null:
+		return
+	_wardrobe_icons.clear()
+	_moth_badges.clear()
+	for ch in _collections_vbox.get_children():
+		ch.queue_free()
+
+	# 1. Ягоды и дары
+	var berries_forage: Array[Dictionary] = []
+	var dishes_crafts: Array[Dictionary] = []
+	var sorted_ids: Array[String] = []
+	for ik in DataRegistry.items.keys():
+		sorted_ids.append(str(ik))
+	for iid in sorted_ids:
+		var def := DataRegistry.get_item(iid)
+		var cat := str(def.get("category", "berry"))
+		if cat in ["berry", "forage"]:
+			berries_forage.append({"id": iid, "def": def, "cat": cat})
+		elif cat in ["dish", "craft"]:
+			dishes_crafts.append({"id": iid, "def": def, "cat": cat})
+
+	_add_item_collection_section("🍓 Ягоды и дары леса", berries_forage)
+	_add_item_collection_section("🥧 Блюда и снадобья", dishes_crafts)
+	_add_wild_popushki_section()
+	_add_moths_section()
+	_add_wardrobe_section()
+
+
+func _make_section_header(title: String, found: int, total: int) -> GridContainer:
+	var sec := VBoxContainer.new()
+	sec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sec.add_theme_constant_override("separation", 6)
+	_collections_vbox.add_child(sec)
+
+	var hdr_panel := PanelContainer.new()
+	hdr_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var h_sb := StyleBoxFlat.new()
+	h_sb.bg_color = Color(0.95, 0.90, 0.80, 1.0)
+	h_sb.border_color = Color("cfa968")
+	h_sb.set_border_width_all(2)
+	h_sb.set_corner_radius_all(8)
+	h_sb.content_margin_left = 12
+	h_sb.content_margin_right = 12
+	h_sb.content_margin_top = 5
+	h_sb.content_margin_bottom = 5
+	hdr_panel.add_theme_stylebox_override("panel", h_sb)
+	sec.add_child(hdr_panel)
+
+	var hrow := HBoxContainer.new()
+	hdr_panel.add_child(hrow)
+
+	var tl := PopuhovoTheme.make_label(title, 16, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hrow.add_child(tl)
+
+	var cnt := PopuhovoTheme.make_label("%d / %d" % [found, total], 14, Color("256828") if found >= total and total > 0 else PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	hrow.add_child(cnt)
+
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	sec.add_child(grid)
+	return grid
+
+
+func _make_collection_tile(unlocked: bool) -> Dictionary:
+	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.custom_minimum_size = Vector2(0, 92)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.99, 0.965, 0.905, 1.0) if unlocked else Color(0.90, 0.87, 0.83, 0.88)
+	sb.border_color = Color("cfa968") if unlocked else Color("a99d8f")
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 6
+	card.add_theme_stylebox_override("panel", sb)
+
+	var vbox := VBoxContainer.new()
+	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vbox.add_theme_constant_override("separation", 4)
+	card.add_child(vbox)
+
+	var icon_wrap := CenterContainer.new()
+	icon_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	icon_wrap.custom_minimum_size = Vector2(44, 44)
+	vbox.add_child(icon_wrap)
+
+	var lbl := PopuhovoTheme.make_label("", 12, PopuhovoTheme.INK_DARK if unlocked else PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, unlocked)
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	vbox.add_child(lbl)
+
+	return {"card": card, "icon_wrap": icon_wrap, "label": lbl}
+
+
+func _add_item_collection_section(title: String, entries: Array[Dictionary]) -> void:
+	var found := 0
+	for e in entries:
+		if _is_item_discovered(str(e["id"]), str(e["cat"])):
+			found += 1
+	var grid := _make_section_header(title, found, entries.size())
+	for e in entries:
+		var iid := str(e["id"])
+		var def: Dictionary = e["def"]
+		var cat := str(e["cat"])
+		var unlocked := _is_item_discovered(iid, cat)
+		var tile := _make_collection_tile(unlocked)
+		var card: PanelContainer = tile["card"]
+		var icon_wrap: CenterContainer = tile["icon_wrap"]
+		var lbl: Label = tile["label"]
+		grid.add_child(card)
+
+		var ico := TextureRect.new()
+		ico.custom_minimum_size = Vector2(36, 36)
+		ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var ipath := str(def.get("icon", ""))
+		if not ipath.is_empty() and ResourceLoader.exists(ipath):
+			ico.texture = load(ipath)
+		ico.modulate = Color.WHITE if unlocked else Color(0.14, 0.11, 0.10, 0.35)
+		icon_wrap.add_child(ico)
+
+		lbl.text = DataRegistry.loc(str(def.get("name_key", iid))) if unlocked else "???"
+
+
+func _add_wild_popushki_section() -> void:
+	var found := 0
+	for sp_id in FluffSystem.WILD_TREPUH_SPECIES:
+		if FluffSystem.is_wild_popushok_groomed(sp_id):
+			found += 1
+	var grid := _make_section_header("🐾 Дикие попушки", found, FluffSystem.WILD_TREPUH_SPECIES.size())
+	for sp_id in FluffSystem.WILD_TREPUH_SPECIES:
+		var unlocked := FluffSystem.is_wild_popushok_groomed(sp_id)
+		var tile := _make_collection_tile(unlocked)
+		var card: PanelContainer = tile["card"]
+		var icon_wrap: CenterContainer = tile["icon_wrap"]
+		var lbl: Label = tile["label"]
+		grid.add_child(card)
+
+		var ico := TextureRect.new()
+		ico.custom_minimum_size = Vector2(40, 40)
+		ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var p_path := PopuhovoTheme.get_portrait_path(sp_id)
+		if ResourceLoader.exists(p_path):
+			ico.texture = load(p_path)
+		ico.modulate = Color.WHITE if unlocked else Color(0.14, 0.11, 0.10, 0.35)
+		icon_wrap.add_child(ico)
+
+		var pop_def := DataRegistry.get_popushok(sp_id)
+		lbl.text = DataRegistry.loc(str(pop_def.get("name_key", sp_id))) if unlocked else "???"
+
+
+func _add_moths_section() -> void:
+	var moths := DataRegistry.moth_species
+	var found := 0
+	for m: Dictionary in moths:
+		if FluffSystem.caught_moths.has(str(m.get("id", ""))):
+			found += 1
+	var grid := _make_section_header("🦋 Лунные мотыльки", found, moths.size())
+	for m: Dictionary in moths:
+		var mid := str(m.get("id", ""))
+		var unlocked := FluffSystem.caught_moths.has(mid)
+		var tile := _make_collection_tile(unlocked)
+		var card: PanelContainer = tile["card"]
+		var icon_wrap: CenterContainer = tile["icon_wrap"]
+		var lbl: Label = tile["label"]
+		grid.add_child(card)
+
+		var badge := MothBadgeCanvas.new()
+		badge.wing_color = Color(str(m.get("color", "#a2f6ff")))
+		badge.accent_color = Color(str(m.get("accent", "#ffffff")))
+		badge.caught = unlocked
+		icon_wrap.add_child(badge)
+		_moth_badges.append(badge)
+
+		lbl.text = str(m.get("name", mid)) if unlocked else "???"
+
+
+func _add_wardrobe_section() -> void:
+	var witems := DataRegistry.wardrobe_items
+	var found := FluffSystem.get_unlocked_wardrobe_count()
+	var grid := _make_section_header("🎀 Гардероб", found, witems.size())
+	for wd: Dictionary in witems:
+		var wid := str(wd.get("id", ""))
+		var unlocked := FluffSystem.is_wardrobe_unlocked(wid)
+		var tile := _make_collection_tile(unlocked)
+		var card: PanelContainer = tile["card"]
+		var icon_wrap: CenterContainer = tile["icon_wrap"]
+		var lbl: Label = tile["label"]
+		grid.add_child(card)
+
+		var ico := WardrobeIconControl.new()
+		ico.item_id = wid
+		ico.locked = not unlocked
+		icon_wrap.add_child(ico)
+		_wardrobe_icons.append(ico)
+
+		lbl.text = DataRegistry.loc(str(wd.get("name_key", wid))) if unlocked else "???"
+
+
+func _refresh_photos() -> void:
+	if _photos_grid == null:
+		return
+	for ch in _photos_grid.get_children():
+		ch.queue_free()
+
+	var photos: Array[Dictionary] = FluffSystem.photo_album
+	if _photos_count_lbl != null:
+		_photos_count_lbl.text = "Снимки в альбоме: %d / 12 (всего снято: %d)" % [photos.size(), FluffSystem.photo_count_total]
+
+	var is_empty := photos.is_empty()
+	if _photos_empty_box != null:
+		_photos_empty_box.visible = is_empty
+	_photos_grid.visible = not is_empty
+	if is_empty:
+		return
+
+	for entry: Dictionary in photos:
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var card_sb := StyleBoxFlat.new()
+		card_sb.bg_color = Color(0.99, 0.965, 0.905, 1.0)
+		card_sb.border_color = Color("cfa968")
+		card_sb.set_border_width_all(2)
+		card_sb.set_corner_radius_all(9)
+		card_sb.content_margin_left = 10
+		card_sb.content_margin_right = 10
+		card_sb.content_margin_top = 10
+		card_sb.content_margin_bottom = 10
+		card.add_theme_stylebox_override("panel", card_sb)
+		_photos_grid.add_child(card)
+
+		var v := VBoxContainer.new()
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.add_theme_constant_override("separation", 6)
+		card.add_child(v)
+
+		var thumb_frame := PanelContainer.new()
+		thumb_frame.custom_minimum_size = Vector2(0, 148)
+		thumb_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var tf_sb := StyleBoxFlat.new()
+		tf_sb.bg_color = Color(0.14, 0.12, 0.14, 1.0)
+		tf_sb.border_color = Color("8c6638")
+		tf_sb.set_border_width_all(2)
+		tf_sb.set_corner_radius_all(6)
+		thumb_frame.add_theme_stylebox_override("panel", tf_sb)
+		v.add_child(thumb_frame)
+
+		var thumb_tex: Texture2D = null
+		var fpath := str(entry.get("path", ""))
+		if not fpath.is_empty() and FileAccess.file_exists(fpath):
+			var img := Image.load_from_file(fpath)
+			if img != null and not img.is_empty():
+				thumb_tex = ImageTexture.create_from_image(img)
+
+		var zone_id := str(entry.get("zone", "village"))
+		var phase_id := str(entry.get("phase", "day"))
+		var pose_id := str(entry.get("pose", "smile"))
+		var frame_id := str(entry.get("frame", "oak_postcard"))
+
+		if thumb_tex != null:
+			var tr := TextureRect.new()
+			tr.texture = thumb_tex
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+			thumb_frame.add_child(tr)
+		else:
+			var preview := PostcardPreviewCanvas.new()
+			preview.zone_id = zone_id
+			preview.phase_id = phase_id
+			preview.pose_id = pose_id
+			preview.frame_id = frame_id
+			preview.set_anchors_preset(Control.PRESET_FULL_RECT)
+			thumb_frame.add_child(preview)
+
+		var cap_lbl := PopuhovoTheme.make_label(str(entry.get("caption", "Сказочное Попухово")), 15, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+		cap_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(cap_lbl)
+
+		var z_name := str(ZONE_NAMES.get(zone_id, zone_id))
+		var ph_name := str(PHASE_NAMES.get(phase_id, phase_id))
+		var po_name := str(POSE_NAMES.get(pose_id, pose_id))
+		var fr_name := str(FRAME_NAMES.get(frame_id, frame_id))
+		var meta_lbl := PopuhovoTheme.make_label("%s · %s\nПоза: %s · %s" % [z_name, ph_name, po_name, fr_name], 12, PopuhovoTheme.INK_MUTED)
+		meta_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(meta_lbl)
+
+		var ts := str(entry.get("timestamp", ""))
+		if not ts.is_empty():
+			var ts_lbl := PopuhovoTheme.make_label(ts, 11, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
+			v.add_child(ts_lbl)
+
+
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	_clock += delta
+	if _active_tab == TAB_COLLECTIONS:
+		for ico in _wardrobe_icons:
+			if is_instance_valid(ico):
+				ico.clock = _clock
+				ico.queue_redraw()
+		for mb in _moth_badges:
+			if is_instance_valid(mb) and mb.caught:
+				mb.clock = _clock
+				mb.queue_redraw()

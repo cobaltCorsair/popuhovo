@@ -17,6 +17,9 @@ var letters: Array[Dictionary] = []
 var letters_by_id: Dictionary = {}
 var quiz_questions: Array[Dictionary] = []
 var moth_species: Array[Dictionary] = []
+var schedules: Dictionary = {}
+var achievements: Array[Dictionary] = []
+var achievements_by_id: Dictionary = {}
 var dialogues: Dictionary = {}
 var strings: Dictionary = {}
 var _translations: Dictionary = {}
@@ -34,6 +37,8 @@ func _ready() -> void:
 	_load_wardrobe("res://data/wardrobe.json")
 	_load_letters("res://data/letters.json")
 	_load_minigames("res://data/minigames.json")
+	schedules = _load_json("res://data/schedules.json").get("schedules", {})
+	_load_achievements("res://data/achievements.json")
 	dialogues = _load_json("res://data/dialogues.json").get("dialogues", {})
 
 
@@ -238,6 +243,32 @@ func get_quiz_questions() -> Array[Dictionary]:
 
 func get_moth_species() -> Array[Dictionary]:
 	return moth_species
+
+
+func get_villager_schedule(species_id: String) -> Dictionary:
+	return schedules.get(species_id, {})
+
+
+func get_schedule_banter() -> Array:
+	var raw: Variant = schedules.get("_banter", [])
+	return raw as Array if typeof(raw) == TYPE_ARRAY else []
+
+
+func _load_achievements(path: String) -> void:
+	achievements.clear()
+	achievements_by_id.clear()
+	var root := _load_json(path)
+	for entry in root.get("achievements", []):
+		if typeof(entry) == TYPE_DICTIONARY:
+			var ad := entry as Dictionary
+			var aid := str(ad.get("id", ""))
+			if not aid.is_empty():
+				achievements.append(ad)
+				achievements_by_id[aid] = ad
+
+
+func get_achievement(ach_id: String) -> Dictionary:
+	return achievements_by_id.get(ach_id, {})
 
 
 func get_dialogue(dialogue_id: String) -> Dictionary:

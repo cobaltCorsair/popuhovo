@@ -18,6 +18,7 @@ func save_game() -> void:
 		"schema_version": SCHEMA_VERSION,
 		"time": TimeSystem.export_state(),
 		"fluff": FluffSystem.export_state(),
+		"audio": AudioSystem.export_state() if AudioSystem.has_method("export_state") else {},
 	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file == null:
@@ -44,5 +45,7 @@ func load_game() -> void:
 	# Future migrations hook here based on int(data.get("schema_version", 1))
 	TimeSystem.import_state(data.get("time", {}))
 	FluffSystem.import_state(data.get("fluff", {}))
+	if data.has("audio") and AudioSystem.has_method("import_state"):
+		AudioSystem.import_state(data.get("audio", {}))
 	EventBus.game_loaded.emit()
 	EventBus.toast_message.emit(DataRegistry.loc("TOAST_LOADED"))

@@ -117,6 +117,8 @@ class NestDoorInteractable extends Node2D:
 	func get_prompt() -> String:
 		if nest_id == "kindergarten" and FluffSystem.story_stage == 3:
 			return DataRegistry.loc("PROMPT_ENTER_NURSERY_ESCORT")
+		if nest_id == "stump_bakery" and FluffSystem.pie_festival_quest_stage == 1 and FluffSystem.can_bake_festival_pie():
+			return DataRegistry.loc("PROMPT_BAKE_FESTIVAL_PIE")
 		if not prompt_key.is_empty():
 			return DataRegistry.loc(prompt_key)
 		return DataRegistry.loc("PROMPT_ENTER_NEST")
@@ -124,6 +126,9 @@ class NestDoorInteractable extends Node2D:
 	func interact(player: Node) -> void:
 		if player != null and player.has_method("play_interaction_emote"):
 			player.play_interaction_emote("greet", 0.35, global_position)
+		if nest_id == "stump_bakery" and FluffSystem.pie_festival_quest_stage == 1 and FluffSystem.can_bake_festival_pie():
+			EventBus.dialogue_requested.emit("pie_festival_bake", self)
+			return
 		EventBus.nest_enter_requested.emit(nest_id, variant, return_pos)
 
 
@@ -388,6 +393,7 @@ class NestTransitionController extends Node:
 			if village.get_parent() != null:
 				village.get_parent().move_child(_remote_zone, 1)
 			_decorate_remote_zone(_remote_zone)
+			EventBus.zone_changed.emit("crystal_shore")
 		elif dest_id == "bramble_thicket":
 			_remote_zone = BrambleThicketScene.new()
 			_remote_zone.name = "BrambleThicketScene"
@@ -396,6 +402,7 @@ class NestTransitionController extends Node:
 			if village.get_parent() != null:
 				village.get_parent().move_child(_remote_zone, 1)
 			_decorate_remote_zone(_remote_zone)
+			EventBus.zone_changed.emit("bramble_thicket")
 		elif dest_id == "magic_marshes":
 			_remote_zone = MagicMarshesScene.new()
 			_remote_zone.name = "MagicMarshesScene"
@@ -404,6 +411,7 @@ class NestTransitionController extends Node:
 			if village.get_parent() != null:
 				village.get_parent().move_child(_remote_zone, 1)
 			_decorate_remote_zone(_remote_zone)
+			EventBus.zone_changed.emit("magic_marshes")
 		elif dest_id == "snow_peaks":
 			_remote_zone = SnowPeaksScene.new()
 			_remote_zone.name = "SnowPeaksScene"
@@ -412,6 +420,7 @@ class NestTransitionController extends Node:
 			if village.get_parent() != null:
 				village.get_parent().move_child(_remote_zone, 1)
 			_decorate_remote_zone(_remote_zone)
+			EventBus.zone_changed.emit("snow_peaks")
 		else:
 			_remote_zone_id = ""
 			village.set_village_active(true, _travel_return_pos if _travel_return_pos != Vector2.ZERO else Vector2(1542.0, 560.0))
@@ -463,8 +472,13 @@ class DialogueInteractable extends Node2D:
 		return null
 
 	func get_prompt() -> String:
-		if action_id == "hot_spring_bath" and _get_following_trepuh() != null:
-			return DataRegistry.loc("PROMPT_WASH_TREPUH_SPRING")
+		if action_id == "hot_spring_bath":
+			if _get_following_trepuh() != null:
+				return DataRegistry.loc("PROMPT_WASH_TREPUH_SPRING")
+			if FluffSystem.fire_spring_quest_stage == 1:
+				return DataRegistry.loc("PROMPT_WARM_SPRING_STONE")
+		elif dialogue_id == "magic_pond_shore" and FluffSystem.school_book_quest_stage == 1:
+			return DataRegistry.loc("PROMPT_POND_SEARCH_BOOK")
 		return DataRegistry.loc(prompt_key)
 
 	func interact(player: Node) -> void:
@@ -478,6 +492,13 @@ class DialogueInteractable extends Node2D:
 						trepuh.visual.show_speech(DataRegistry.loc("CHIRP_TREPUH_RUN_FAST"), 2.0)
 					return
 				trepuh.wash_at_bath(focus_pos + Vector2(0.0, -28.0), player)
+				return
+			if FluffSystem.fire_spring_quest_stage == 1:
+				if player != null and player.has_method("play_interaction_emote"):
+					player.play_interaction_emote("warm", 1.1, focus_pos)
+				if owner_village != null:
+					owner_village._spawn_landmark_burst(focus_pos + Vector2(0.0, -24.0), Color(1.0, 0.78, 0.34, 0.96))
+				EventBus.dialogue_requested.emit("fire_spring_warm_stone", self)
 				return
 		if player != null and player.has_method("play_interaction_emote"):
 			var anim := "peek"
@@ -497,6 +518,11 @@ class DialogueInteractable extends Node2D:
 			EventBus.minigame_requested.emit("puhraoke")
 			return
 		elif dialogue_id == "magic_pond_shore":
+			if FluffSystem.school_book_quest_stage == 1:
+				if owner_village != null:
+					owner_village._spawn_landmark_burst(focus_pos + Vector2(0.0, -24.0), Color(0.62, 0.94, 1.0, 0.96))
+				EventBus.dialogue_requested.emit("school_book_found_pond", self)
+				return
 			EventBus.minigame_requested.emit("moth_catch")
 			return
 		elif dialogue_id == "altar_puhaltar":
@@ -742,6 +768,7 @@ func _ready() -> void:
 	_sync_companion()
 	_sync_festival_guests(FluffSystem.festival_active)
 	call_deferred("_install_transition_controller")
+	EventBus.zone_changed.emit.call_deferred("village")
 
 
 func _install_transition_controller() -> void:
@@ -774,6 +801,7 @@ func set_village_active(active: bool, return_pos: Vector2 = Vector2.ZERO) -> voi
 			_snezhinka_npc.position = player.position + Vector2(-20.0, 4.0)
 		_apply_zoom(_zoom_level)
 		_update_lighting_shader()
+		EventBus.zone_changed.emit("village")
 		if _pending_squeak_dialogue:
 			_pending_squeak_dialogue = false
 			call_deferred("_trigger_squeak_dialogue_now")
@@ -1544,6 +1572,7 @@ func _spawn_npcs(map_data: Dictionary) -> void:
 		npc.name = "Npc_%s" % npc_id
 		npc.species_id = npc_id
 		npc.dialogue_id = str(n.get("dialogue", "gnezdyuh_sandbox_greet"))
+		npc.enable_schedule = (npc_id != "wild_trepuh")
 		npc.position = Vector2(float(n["x"]), float(n["y"]))
 		_ysort.add_child(npc)
 		_npc_nodes.append(npc)

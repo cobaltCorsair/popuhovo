@@ -13,6 +13,8 @@
 [ext_resource type="Script" path="res://src/ui/MinigamesModal.gd" id="11_mini"]
 [ext_resource type="Script" path="res://src/ui/GreenhouseGardenModal.gd" id="12_garden"]
 [ext_resource type="Script" path="res://src/ui/PostboxModal.gd" id="13_postbox"]
+[ext_resource type="Script" path="res://src/ui/AlbumModal.gd" id="14_album"]
+[ext_resource type="Script" path="res://src/ui/PhotoModeOverlay.gd" id="15_photo"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_light"]
 shader = ExtResource("4_light_sh")
@@ -135,3 +137,21 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("13_postbox")
+
+[node name="AlbumModal" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("14_album")
+
+[node name="PhotoModeOverlay" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("15_photo")

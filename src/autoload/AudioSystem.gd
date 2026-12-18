@@ -1,22 +1,58 @@
 extends Node
 
-## Cozy audio manager: Ninja Adventure (CC0) day/night OGG crossfade + procedural SFX.
+## Cozy audio manager: zone-aware BGM crossfades, procedural nature ambience, and procedural SFX.
 
 const MIX_RATE := 22050.0
 const BGM_DAY_PATH := "res://assets/original/audio/popuhovo_day_gentle.wav"
 const BGM_NIGHT_PATH := "res://assets/original/audio/popuhovo_night_lullaby.wav"
-const BGM_ACTIVE_DB := -17.5
-const BGM_INDOOR_DB := -21.0
+const ZONE_BGM_PATHS := {
+	"village_day": BGM_DAY_PATH,
+	"village_night": BGM_NIGHT_PATH,
+	"crystal_shore": "res://assets/original/audio/zone_crystal_shore.wav",
+	"bramble_thicket": "res://assets/original/audio/zone_bramble_thicket.wav",
+	"magic_marshes": "res://assets/original/audio/zone_magic_marshes.wav",
+	"snow_peaks": "res://assets/original/audio/zone_snow_peaks.wav",
+}
+const VALID_ZONES := ["village", "crystal_shore", "bramble_thicket", "magic_marshes", "snow_peaks"]
+const BGM_BASE_DB := -16.0
+const BGM_INDOOR_DUCK_DB := 3.5
 const BGM_SILENT_DB := -60.0
+const SFX_BASE_DB := -11.5
 
 var muted: bool = false
+var music_volume: float = 0.85
+var ambience_volume: float = 0.75
+var sfx_volume: float = 0.90
+
 var _player: AudioStreamPlayer
 var _playback: AudioStreamGeneratorPlayback
 var _voices: Array[Dictionary] = []
-var _is_headless: bool = false
 
-var _bgm_day: AudioStreamPlayer
-var _bgm_night: AudioStreamPlayer
+var _amb_player: AudioStreamPlayer
+var _amb_playback: AudioStreamGeneratorPlayback
+var _amb_rng: int = 135792468
+var _amb_t: float = 0.0
+var _amb_lp1: float = 0.0
+var _amb_lp2: float = 0.0
+var _amb_rain_lp: float = 0.0
+var _amb_gain_smooth: float = 0.75
+var _amb_rain_blend: float = 0.0
+var _amb_event_timer: float = 2.0
+var _amb_event_kind: String = ""
+var _amb_event_t: float = 0.0
+var _amb_event_dur: float = 0.0
+var _amb_event_f0: float = 0.0
+var _amb_event_f1: float = 0.0
+var _amb_event_phase: float = 0.0
+var _amb_drop_timer: float = 0.25
+var _amb_drop_t: float = 0.0
+var _amb_drop_dur: float = 0.0
+var _amb_drop_freq: float = 0.0
+var _amb_drop_phase: float = 0.0
+
+var _is_headless: bool = false
+var _bgm_players: Dictionary = {}
+var _current_zone: String = "village"
 var _target_night: bool = false
 var _indoor_bgm: bool = false
 
@@ -32,37 +68,74 @@ func _ready() -> void:
 	gen.mix_rate = MIX_RATE
 	gen.buffer_length = 0.12
 	_player.stream = gen
-	_player.volume_db = -12.5
+	_sync_sfx_volume()
 	add_child(_player)
 	_player.play()
 	_playback = _player.get_stream_playback() as AudioStreamGeneratorPlayback
 
-	# Gentle original fairytale day & night background music
-	_bgm_day = _make_bgm_player(BGM_DAY_PATH, BGM_ACTIVE_DB)
-	_bgm_night = _make_bgm_player(BGM_NIGHT_PATH, BGM_SILENT_DB)
+	# Procedural per-zone nature ambience player
+	_amb_player = AudioStreamPlayer.new()
+	var amb_gen := AudioStreamGenerator.new()
+	amb_gen.mix_rate = MIX_RATE
+	amb_gen.buffer_length = 0.14
+	_amb_player.stream = amb_gen
+	_amb_player.volume_db = -3.0
+	add_child(_amb_player)
+	_amb_player.play()
+	_amb_playback = _amb_player.get_stream_playback() as AudioStreamGeneratorPlayback
+
+	# Cozy BGM players (village day/night + 4 adventure zones)
 	_target_night = TimeSystem.is_night()
+	var initial_key := "village_night" if _target_night else "village_day"
+	var initial_active_db := BGM_BASE_DB + linear_to_db(clampf(music_volume, 0.001, 1.0))
+	for key in ZONE_BGM_PATHS.keys():
+		var start_db := initial_active_db if str(key) == initial_key else BGM_SILENT_DB
+		var p := _make_bgm_player(str(ZONE_BGM_PATHS[key]), start_db)
+		if p != null:
+			_bgm_players[str(key)] = p
+
 	EventBus.time_updated.connect(_on_time_updated)
+	EventBus.zone_changed.connect(set_zone)
 	EventBus.nest_enter_requested.connect(func(_id: String, _v: String, _r: Vector2) -> void: _indoor_bgm = true)
 	EventBus.nest_exit_requested.connect(func() -> void: _indoor_bgm = false)
-	EventBus.return_to_title_requested.connect(func() -> void: _indoor_bgm = false)
+	EventBus.return_to_title_requested.connect(func() -> void:
+		_indoor_bgm = false
+		set_zone("village")
+	)
 
 
 func _make_bgm_player(path: String, initial_db: float) -> AudioStreamPlayer:
-	var p := AudioStreamPlayer.new()
+	var stream: AudioStream = null
 	if ResourceLoader.exists(path):
-		var stream := load(path)
-		if stream is AudioStreamOggVorbis:
-			(stream as AudioStreamOggVorbis).loop = true
-		elif stream is AudioStreamWAV:
-			var wav := stream as AudioStreamWAV
-			wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
-			wav.loop_begin = 0
+		stream = load(path)
+	elif FileAccess.file_exists(path):
+		stream = AudioStreamWAV.load_from_file(path)
+	if stream == null:
+		return null
+
+	var p := AudioStreamPlayer.new()
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = true
+	elif stream is AudioStreamWAV:
+		var wav := stream as AudioStreamWAV
+		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		wav.loop_begin = 0
+		var frame_count := 1
+		if wav.format == AudioStreamWAV.FORMAT_16_BITS:
+			var bytes_per_frame := 4 if wav.stereo else 2
 			@warning_ignore("integer_division")
-			wav.loop_end = maxi(1, wav.data.size() / 4)
-		p.stream = stream
-		p.volume_db = initial_db
-		add_child(p)
-		p.play()
+			frame_count = wav.data.size() / bytes_per_frame
+		elif wav.format == AudioStreamWAV.FORMAT_8_BITS:
+			var bytes_per_frame := 2 if wav.stereo else 1
+			@warning_ignore("integer_division")
+			frame_count = wav.data.size() / bytes_per_frame
+		elif wav.get_length() > 0.0:
+			frame_count = int(round(wav.get_length() * float(wav.mix_rate)))
+		wav.loop_end = maxi(1, frame_count)
+	p.stream = stream
+	p.volume_db = initial_db
+	add_child(p)
+	p.play()
 	return p
 
 
@@ -77,22 +150,97 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func toggle_mute() -> void:
 	muted = not muted
+	_sync_sfx_volume()
 	var key := "TOAST_MUTED" if muted else "TOAST_UNMUTED"
 	EventBus.toast_message.emit(DataRegistry.loc(key))
+
+
+func set_music_volume(v: float) -> void:
+	music_volume = clampf(v, 0.0, 1.0)
+
+
+func set_ambience_volume(v: float) -> void:
+	ambience_volume = clampf(v, 0.0, 1.0)
+
+
+func set_sfx_volume(v: float) -> void:
+	sfx_volume = clampf(v, 0.0, 1.0)
+	_sync_sfx_volume()
+
+
+func set_zone(zone_id: String) -> void:
+	var target := zone_id if VALID_ZONES.has(zone_id) else "village"
+	if _current_zone == target:
+		return
+	_current_zone = target
+	_amb_event_timer = 1.2
+	_amb_event_t = _amb_event_dur
+
+
+func get_current_zone() -> String:
+	return _current_zone
+
+
+func export_state() -> Dictionary:
+	return {
+		"muted": muted,
+		"music_volume": music_volume,
+		"ambience_volume": ambience_volume,
+		"sfx_volume": sfx_volume,
+	}
+
+
+func import_state(data: Dictionary) -> void:
+	if data.has("muted"):
+		muted = bool(data.get("muted", false))
+	if data.has("music_volume"):
+		set_music_volume(float(data.get("music_volume", 0.85)))
+	if data.has("ambience_volume"):
+		set_ambience_volume(float(data.get("ambience_volume", 0.75)))
+	if data.has("sfx_volume"):
+		set_sfx_volume(float(data.get("sfx_volume", 0.90)))
+	_sync_sfx_volume()
+
+
+func _sync_sfx_volume() -> void:
+	if _player == null:
+		return
+	if muted or sfx_volume <= 0.001:
+		_player.volume_db = BGM_SILENT_DB
+	else:
+		_player.volume_db = SFX_BASE_DB + linear_to_db(clampf(sfx_volume, 0.001, 1.0))
+
+
+func _get_active_bgm_key() -> String:
+	if _current_zone != "village" and _bgm_players.has(_current_zone):
+		return _current_zone
+	return "village_night" if _target_night else "village_day"
 
 
 func _process(delta: float) -> void:
 	if _is_headless:
 		return
 
-	# Smoothly crossfade day <-> night music and honor mute & cozy indoor ducking
-	if _bgm_day != null and _bgm_night != null:
-		var active_db := BGM_INDOOR_DB if _indoor_bgm else BGM_ACTIVE_DB
-		var target_day_db := BGM_SILENT_DB if (muted or _target_night) else active_db
-		var target_night_db := BGM_SILENT_DB if (muted or not _target_night) else active_db
-		_bgm_day.volume_db = move_toward(_bgm_day.volume_db, target_day_db, delta * 24.0)
-		_bgm_night.volume_db = move_toward(_bgm_night.volume_db, target_night_db, delta * 24.0)
+	# Smoothly crossfade active zone / day-night music and honor mute, music_volume & indoor ducking
+	if not _bgm_players.is_empty():
+		var active_key := _get_active_bgm_key()
+		var active_db := BGM_SILENT_DB
+		if not muted and music_volume > 0.001:
+			active_db = BGM_BASE_DB + linear_to_db(clampf(music_volume, 0.001, 1.0))
+			if _indoor_bgm:
+				active_db -= BGM_INDOOR_DUCK_DB
+		for key in _bgm_players.keys():
+			var p := _bgm_players[key] as AudioStreamPlayer
+			if p == null:
+				continue
+			var target_db := active_db if str(key) == active_key else BGM_SILENT_DB
+			p.volume_db = move_toward(p.volume_db, target_db, delta * 24.0)
 
+	_process_sfx()
+	_process_ambience(delta)
+
+
+func _process_sfx() -> void:
 	if _playback == null and _player != null and _player.playing:
 		_playback = _player.get_stream_playback() as AudioStreamGeneratorPlayback
 	if _playback == null:
@@ -101,11 +249,17 @@ func _process(delta: float) -> void:
 	if frames_avail <= 0:
 		return
 
+	var dt := 1.0 / MIX_RATE
+	var sfx_off := muted or sfx_volume <= 0.001
 	for _i in range(frames_avail):
 		var sample := 0.0
-		if not muted and not _voices.is_empty():
+		if not sfx_off and not _voices.is_empty():
 			for v_idx in range(_voices.size() - 1, -1, -1):
 				var v: Dictionary = _voices[v_idx]
+				var dly: float = float(v.get("delay", 0.0))
+				if dly > 0.0:
+					v["delay"] = dly - dt
+					continue
 				var t: float = float(v["t"])
 				var dur: float = float(v["dur"])
 				if t >= dur:
@@ -114,21 +268,199 @@ func _process(delta: float) -> void:
 				var progress := t / dur
 				var freq: float = lerpf(float(v["f0"]), float(v["f1"]), progress)
 				var env := sin(minf(progress * 6.0, 1.0) * PI * 0.5) * pow(1.0 - progress, 1.6)
-				var phase: float = float(v["phase"]) + freq / MIX_RATE
+				var phase: float = float(v["phase"]) + freq * dt
 				v["phase"] = fmod(phase, 1.0)
-				v["t"] = t + 1.0 / MIX_RATE
+				v["t"] = t + dt
 				var wave := sin(phase * TAU)
-				if str(v.get("shape", "sine")) == "tri":
+				var shape := str(v.get("shape", "sine"))
+				if shape == "tri":
 					wave = 4.0 * absf(phase - 0.5) - 1.0
-				elif str(v.get("shape", "sine")) == "rasp":
+				elif shape == "rasp":
 					wave = sin(phase * TAU) * 0.6 + (4.0 * absf(fmod(phase * 2.1, 1.0) - 0.5) - 1.0) * 0.4
 				sample += wave * env * float(v["gain"])
 		sample = clampf(sample, -0.75, 0.75)
 		_playback.push_frame(Vector2(sample, sample))
 
 
-func _push_tone(f0: float, f1: float, dur: float, gain: float = 0.22, shape: String = "sine") -> void:
-	if _is_headless or muted:
+func _next_amb_rand() -> float:
+	_amb_rng = (_amb_rng * 1664525 + 1013904223) & 0x7FFFFFFF
+	return float(_amb_rng) / 2147483647.0
+
+
+func _process_ambience(delta: float) -> void:
+	if _amb_playback == null and _amb_player != null and _amb_player.playing:
+		_amb_playback = _amb_player.get_stream_playback() as AudioStreamGeneratorPlayback
+	if _amb_playback == null:
+		return
+	var frames_avail := _amb_playback.get_frames_available()
+	if frames_avail <= 0:
+		return
+
+	var target_gain := 0.0 if (muted or ambience_volume <= 0.001) else ambience_volume
+	if _indoor_bgm:
+		target_gain *= 0.42
+	var is_rain := TimeSystem.weather_id == "mushroom_rain"
+	_amb_rain_blend = move_toward(_amb_rain_blend, 1.0 if is_rain else 0.0, delta * 0.9)
+
+	var dt := 1.0 / MIX_RATE
+	var zone := _current_zone
+	var is_night := _target_night
+
+	for _i in range(frames_avail):
+		_amb_gain_smooth = lerpf(_amb_gain_smooth, target_gain, 0.004)
+		_amb_t = fmod(_amb_t + dt, 3600.0)
+
+		if _amb_gain_smooth <= 0.0005:
+			_amb_playback.push_frame(Vector2.ZERO)
+			continue
+
+		var white := _next_amb_rand() * 2.0 - 1.0
+		_amb_lp1 = lerpf(_amb_lp1, white, 0.085)
+		_amb_lp2 = lerpf(_amb_lp2, _amb_lp1, 0.16)
+		_amb_rain_lp = lerpf(_amb_rain_lp, white, 0.34)
+
+		var out := 0.0
+		match zone:
+			"crystal_shore":
+				# Slow swelling surf wash + faint crystal bell shimmer
+				var wave_env := pow(0.5 - 0.5 * cos(_amb_t * 0.52), 1.65)
+				var surf := lerpf(_amb_lp2, _amb_lp1, wave_env) * (0.045 + 0.115 * wave_env)
+				out += surf
+				_amb_event_timer -= dt
+				if _amb_event_timer <= 0.0:
+					_amb_event_timer = 3.2 + _next_amb_rand() * 3.4
+					_amb_event_kind = "crystal"
+					_amb_event_t = 0.0
+					_amb_event_dur = 0.85
+					var notes := [1318.51, 1567.98, 1760.0, 1975.53]
+					_amb_event_f0 = notes[int(_next_amb_rand() * 4.0) % 4]
+					_amb_event_phase = 0.0
+			"bramble_thicket":
+				# Deep leafy rustle + rare distant soft owl-coo two-tone
+				var gust := 0.45 + 0.55 * sin(_amb_t * 0.38) * sin(_amb_t * 0.17)
+				var rustle := (_amb_lp1 - _amb_lp2) * (0.085 * gust) + _amb_lp2 * 0.035
+				out += rustle
+				_amb_event_timer -= dt
+				if _amb_event_timer <= 0.0:
+					_amb_event_timer = 5.5 + _next_amb_rand() * 4.5
+					_amb_event_kind = "owl"
+					_amb_event_t = 0.0
+					_amb_event_dur = 0.72
+					_amb_event_f0 = 392.0 + _next_amb_rand() * 28.0
+					_amb_event_phase = 0.0
+			"magic_marshes":
+				# Humid marsh breeze + soft firefly harmonic shimmer
+				var swell := 0.6 + 0.4 * sin(_amb_t * 0.33)
+				out += _amb_lp2 * (0.065 * swell)
+				_amb_event_timer -= dt
+				if _amb_event_timer <= 0.0:
+					_amb_event_timer = 2.6 + _next_amb_rand() * 2.4
+					_amb_event_kind = "firefly"
+					_amb_event_t = 0.0
+					_amb_event_dur = 0.78
+					var notes := [659.25, 739.99, 987.77, 1108.73]
+					_amb_event_f0 = notes[int(_next_amb_rand() * 4.0) % 4]
+					_amb_event_phase = 0.0
+			"snow_peaks":
+				# Airy mountain wind whistle + crisp frost chime sparkles
+				var gust := 0.5 + 0.5 * sin(_amb_t * 0.42)
+				var whistle_f := 480.0 + 75.0 * sin(_amb_t * 0.29)
+				_amb_event_f1 = fmod(_amb_event_f1 + whistle_f * dt, 1.0)
+				out += _amb_lp1 * (0.04 + 0.055 * gust) + sin(_amb_event_f1 * TAU) * (0.012 * gust)
+				_amb_event_timer -= dt
+				if _amb_event_timer <= 0.0:
+					_amb_event_timer = 2.4 + _next_amb_rand() * 2.8
+					_amb_event_kind = "frost"
+					_amb_event_t = 0.0
+					_amb_event_dur = 0.55
+					var notes := [1760.0, 2093.0, 2349.32, 2637.02]
+					_amb_event_f0 = notes[int(_next_amb_rand() * 4.0) % 4]
+					_amb_event_phase = 0.0
+			_:
+				# Village: soft meadow breeze + gentle bird chirp (day) or cricket pulse (night)
+				var breeze := 0.55 + 0.45 * sin(_amb_t * 0.44)
+				out += _amb_lp2 * (0.058 * breeze)
+				_amb_event_timer -= dt
+				if _amb_event_timer <= 0.0:
+					_amb_event_t = 0.0
+					_amb_event_phase = 0.0
+					if is_night:
+						_amb_event_timer = 1.6 + _next_amb_rand() * 1.6
+						_amb_event_kind = "cricket"
+						_amb_event_dur = 0.44
+						_amb_event_f0 = 3750.0 + _next_amb_rand() * 250.0
+					else:
+						_amb_event_timer = 3.4 + _next_amb_rand() * 3.8
+						_amb_event_kind = "bird"
+						_amb_event_dur = 0.28
+						_amb_event_f0 = 1320.0 + _next_amb_rand() * 260.0
+
+		# Render active zone detail voice
+		if _amb_event_t < _amb_event_dur:
+			var p := _amb_event_t / _amb_event_dur
+			_amb_event_t += dt
+			match _amb_event_kind:
+				"bird":
+					# Gentle two-chirp overtone
+					var sub := fmod(p * 2.0, 1.0)
+					var env := sin(sub * PI) * (1.0 - p * 0.35)
+					var freq := _amb_event_f0 * (1.0 + 0.28 * sub)
+					_amb_event_phase = fmod(_amb_event_phase + freq * dt, 1.0)
+					out += (sin(_amb_event_phase * TAU) + 0.25 * sin(_amb_event_phase * TAU * 2.0)) * env * 0.028
+				"cricket":
+					var pulse := maxf(0.0, sin(p * PI * 6.0))
+					var env := sin(p * PI) * pulse
+					_amb_event_phase = fmod(_amb_event_phase + _amb_event_f0 * dt, 1.0)
+					out += sin(_amb_event_phase * TAU) * env * 0.016
+				"crystal":
+					var env := sin(minf(p * 12.0, 1.0) * PI * 0.5) * pow(1.0 - p, 2.2)
+					_amb_event_phase = fmod(_amb_event_phase + _amb_event_f0 * dt, 1.0)
+					out += (sin(_amb_event_phase * TAU) * 0.7 + sin(_amb_event_phase * TAU * 1.5) * 0.3) * env * 0.022
+				"owl":
+					# Soft two-note coo: first short coo, gap, longer coo
+					var coo_env := 0.0
+					var coo_f := _amb_event_f0
+					if p < 0.28:
+						coo_env = sin((p / 0.28) * PI)
+					elif p > 0.44:
+						var q := (p - 0.44) / 0.56
+						coo_env = sin(q * PI)
+						coo_f *= (1.0 - 0.11 * q)
+					_amb_event_phase = fmod(_amb_event_phase + coo_f * dt, 1.0)
+					out += sin(_amb_event_phase * TAU) * coo_env * 0.036
+				"firefly":
+					var env := sin(p * PI) * sin(p * PI)
+					_amb_event_phase = fmod(_amb_event_phase + _amb_event_f0 * dt, 1.0)
+					out += (sin(_amb_event_phase * TAU) * 0.75 + sin(_amb_event_phase * TAU * 1.5) * 0.25) * env * 0.024
+				"frost":
+					var env := sin(minf(p * 16.0, 1.0) * PI * 0.5) * pow(1.0 - p, 2.4)
+					_amb_event_phase = fmod(_amb_event_phase + _amb_event_f0 * dt, 1.0)
+					out += sin(_amb_event_phase * TAU) * env * 0.022
+
+		# Mushroom rain gentle soft patter texture
+		if _amb_rain_blend > 0.005:
+			var rain_tex := (_amb_rain_lp - _amb_lp1) * 0.07 + _amb_lp2 * 0.03
+			_amb_drop_timer -= dt
+			if _amb_drop_timer <= 0.0:
+				_amb_drop_timer = 0.09 + _next_amb_rand() * 0.24
+				_amb_drop_t = 0.0
+				_amb_drop_dur = 0.032
+				_amb_drop_freq = 620.0 + _next_amb_rand() * 520.0
+				_amb_drop_phase = 0.0
+			var drop_smp := 0.0
+			if _amb_drop_t < _amb_drop_dur:
+				var dp := _amb_drop_t / _amb_drop_dur
+				_amb_drop_t += dt
+				_amb_drop_phase = fmod(_amb_drop_phase + (_amb_drop_freq * (1.0 + 0.3 * dp)) * dt, 1.0)
+				drop_smp = sin(_amb_drop_phase * TAU) * pow(1.0 - dp, 2.2) * 0.032
+			out += (rain_tex + drop_smp) * _amb_rain_blend
+
+		var final_smp := clampf(out * _amb_gain_smooth, -0.55, 0.55)
+		_amb_playback.push_frame(Vector2(final_smp, final_smp))
+
+
+func _push_tone(f0: float, f1: float, dur: float, gain: float = 0.22, shape: String = "sine", delay: float = 0.0) -> void:
+	if _is_headless or muted or sfx_volume <= 0.001:
 		return
 	_voices.append({
 		"f0": f0,
@@ -138,6 +470,7 @@ func _push_tone(f0: float, f1: float, dur: float, gain: float = 0.22, shape: Str
 		"shape": shape,
 		"t": 0.0,
 		"phase": 0.0,
+		"delay": delay,
 	})
 
 
@@ -175,3 +508,12 @@ func play_ui_click() -> void:
 func play_page_turn() -> void:
 	_push_tone(360.0, 520.0, 0.075, 0.09, "sine")
 	_push_tone(620.0, 740.0, 0.065, 0.07, "sine")
+
+
+func play_camera_shutter() -> void:
+	# Crisp mechanical two-click shutter + bright confirmation sparkle
+	_push_tone(1480.0, 420.0, 0.024, 0.24, "tri", 0.0)
+	_push_tone(220.0, 110.0, 0.028, 0.16, "rasp", 0.0)
+	_push_tone(1780.0, 560.0, 0.022, 0.22, "tri", 0.045)
+	_push_tone(1046.5, 1318.51, 0.11, 0.14, "sine", 0.095)
+	_push_tone(1567.98, 1567.98, 0.14, 0.11, "sine", 0.125)

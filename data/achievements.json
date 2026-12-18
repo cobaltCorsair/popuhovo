@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "achievements": [
+    {
+      "id": "first_wings",
+      "category": "story",
+      "title": "Первые крылышки",
+      "desc": "Раскрой пушистые крылышки и поднимись в небо над Попухово.",
+      "icon": "res://assets/original/ui/icon_fluff.png",
+      "target": 1
+    },
+    {
+      "id": "explorer_5_zones",
+      "category": "story",
+      "title": "Путешественник сказок",
+      "desc": "Открой все пять краёв — от Попухово до северных Снежных пиков.",
+      "icon": "res://assets/original/ui/icon_journal.png",
+      "target": 5
+    },
+    {
+      "id": "quest_fire_spring",
+      "category": "story",
+      "title": "Огонёк у тёплого ключа",
+      "desc": "Согрей озябшего Огонёчка у горячих источников и помоги ему вернуться домой.",
+      "icon": "res://assets/original/icons/craft_aurora_tea.png",
+      "target": 1
+    },
+    {
+      "id": "quest_pie_festival",
+      "category": "story",
+      "title": "Пирог к Пухстевалю",
+      "desc": "Испеки ягодный торт в пекарне-дупле и зажги праздник «Пухстеваль».",
+      "icon": "res://assets/original/icons/berry_strawberry.png",
+      "target": 1
+    },
+    {
+      "id": "quest_school_book",
+      "category": "story",
+      "title": "Потерянный учебник",
+      "desc": "Отыщи книгу Мятного попушка у Волшебного пруда и верни её в Лесную школу.",
+      "icon": "res://assets/original/icons/clue_poem.png",
+      "target": 1
+    },
+    {
+      "id": "basket_collector",
+      "category": "craft",
+      "title": "Собиратель корзинки",
+      "desc": "Найди и положи в корзинку не меньше 14 видов ягод и лесных даров.",
+      "icon": "res://assets/original/icons/berry_cloudberry.png",
+      "target": 14
+    },
+    {
+      "id": "master_chef",
+      "category": "craft",
+      "title": "Мастер-пекарь Попухово",
+      "desc": "Приготовь 10 разных блюд, чаёв или целебных снадобий по рецептам.",
+      "icon": "res://assets/original/icons/craft_frost_cookie.png",
+      "target": 10
+    },
+    {
+      "id": "green_paws",
+      "category": "craft",
+      "title": "Зелёные лапки",
+      "desc": "Вырасти и собери сочный урожай на грядке Волшебной оранжереи.",
+      "icon": "res://assets/original/icons/forage_mint.png",
+      "target": 1
+    },
+    {
+      "id": "wild_groomer_7",
+      "category": "social",
+      "title": "Цирюльник лесных трепухов",
+      "desc": "Причеши и подружись со всеми 7 дикими трепухами Чащи и Болот.",
+      "icon": "res://assets/original/icons/craft_silk_shampoo.png",
+      "target": 7
+    },
+    {
+      "id": "best_friend_5",
+      "category": "social",
+      "title": "Лучший друг деревни",
+      "desc": "Подними дружбу с любым жителем Попухово до 5 сердечек.",
+      "icon": "res://assets/original/ui/icon_crown_gold.png",
+      "target": 1
+    },
+    {
+      "id": "fashion_star",
+      "category": "social",
+      "title": "Звезда салона «Пухмух»",
+      "desc": "Собери в гардеробе не меньше 6 нарядов и волшебных аур.",
+      "icon": "res://assets/original/icons/craft_winter_muff.png",
+      "target": 6
+    },
+    {
+      "id": "postcard_reader",
+      "category": "social",
+      "title": "Читатель Гнездо-почты",
+      "desc": "Прочитай 4 тёплые открытки от друзей из почтового ящика.",
+      "icon": "res://assets/original/icons/clue_snowflake.png",
+      "target": 4
+    },
+    {
+      "id": "puhraoke_star",
+      "category": "play",
+      "title": "Соловей Пухраоке",
+      "desc": "Набери от 8 очков в ритм-игре на Театральной полянке.",
+      "icon": "res://assets/original/icons/craft_meadow_tea.png",
+      "target": 8
+    },
+    {
+      "id": "puhdyuna_architect",
+      "category": "play",
+      "title": "Зодчий Пухдюны",
+      "desc": "Сотвори песчаную жемчужину в «Пухдюне» или укрась гнёздышко 4 вещами уюта.",
+      "icon": "res://assets/original/icons/craft_moss_pillow.png",
+      "target": 1
+    },
+    {
+      "id": "moth_catcher",
+      "category": "play",
+      "title": "Ловец лунных мотыльков",
+      "desc": "Поймай сачком 4 разных вида сияющих мотыльков у Волшебного пруда.",
+      "icon": "res://assets/original/ui/icon_night.png",
+      "target": 4
+    },
+    {
+      "id": "village_photographer",
+      "category": "play",
+      "title": "Фотограф Попухово",
+      "desc": "Сделай свой первый памятный снимок в Фоторежиме.",
+      "icon": "res://assets/original/ui/icon_day.png",
+      "target": 1
+    }
+  ]
+}

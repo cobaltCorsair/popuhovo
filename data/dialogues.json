@@ -403,6 +403,108 @@
     "snow_pine_beacon_lit": {
       "speaker_key": "CHAR_PINE_SNEZHIK",
       "lines": ["DLG_SNOW_PINE_LIT_1"]
+    },
+    "fire_spring_quest_start": {
+      "speaker_key": "CHAR_FIRE_POPUH",
+      "lines": ["DLG_FIRE_SPRING_START_1", "DLG_FIRE_SPRING_START_2"],
+      "line_speakers": [
+        {"speaker_key": "CHAR_FIRE_POPUH", "portrait": "fire_popuh", "acc": ""},
+        {"speaker_key": "CHAR_FIRE_POPUH", "portrait": "fire_popuh", "acc": ""}
+      ]
+    },
+    "fire_spring_wait_stone": {
+      "speaker_key": "CHAR_FIRE_POPUH",
+      "lines": ["DLG_FIRE_SPRING_WAIT"],
+      "line_speakers": [
+        {"speaker_key": "CHAR_FIRE_POPUH", "portrait": "fire_popuh", "acc": ""}
+      ]
+    },
+    "fire_spring_warm_stone": {
+      "speaker_key": "CHAR_PLAYER",
+      "lines": ["DLG_FIRE_SPRING_WARM_1", "DLG_FIRE_SPRING_WARM_2"]
+    },
+    "fire_spring_quest_complete": {
+      "speaker_key": "CHAR_FIRE_POPUH",
+      "lines": ["DLG_FIRE_SPRING_DONE_1", "DLG_FIRE_SPRING_DONE_2"],
+      "line_speakers": [
+        {"speaker_key": "CHAR_FIRE_POPUH", "portrait": "fire_popuh", "acc": ""},
+        {"speaker_key": "CHAR_FIRE_POPUH", "portrait": "fire_popuh", "acc": ""}
+      ]
+    },
+    "fire_spring_happy_after": {
+      "speaker_key": "CHAR_FIRE_POPUH",
+      "lines": ["DLG_FIRE_SPRING_AFTER"],
+      "line_speakers": [
+        {"speaker_key": "CHAR_FIRE_POPUH", "portrait": "fire_popuh", "acc": ""}
+      ]
+    },
+    "pie_festival_quest_start": {
+      "speaker_key": "CHAR_BABY_GNEZDYUH",
+      "lines": ["DLG_PIE_FEST_START_1", "DLG_PIE_FEST_START_2"],
+      "line_speakers": [
+        {"speaker_key": "CHAR_BABY_GNEZDYUH", "portrait": "gnezdyuh", "acc": "gnezdyuh_tail"},
+        {"speaker_key": "CHAR_BABY_GNEZDYUH", "portrait": "gnezdyuh", "acc": "gnezdyuh_tail"}
+      ]
+    },
+    "pie_festival_wait_ingredients": {
+      "speaker_key": "CHAR_BABY_GNEZDYUH",
+      "lines": ["DLG_PIE_FEST_WAIT"],
+      "line_speakers": [
+        {"speaker_key": "CHAR_BABY_GNEZDYUH", "portrait": "gnezdyuh", "acc": "gnezdyuh_tail"}
+      ]
+    },
+    "pie_festival_bake": {
+      "speaker_key": "CHAR_PLAYER",
+      "lines": ["DLG_PIE_FEST_BAKE_1", "DLG_PIE_FEST_BAKE_2"]
+    },
+    "pie_festival_quest_complete": {
+      "speaker_key": "CHAR_BABY_GNEZDYUH",
+      "lines": ["DLG_PIE_FEST_DONE_1", "DLG_PIE_FEST_DONE_2"],
+      "line_speakers": [
+        {"speaker_key": "CHAR_BABY_GNEZDYUH", "portrait": "gnezdyuh", "acc": "gnezdyuh_tail"},
+        {"speaker_key": "CHAR_BABY_GNEZDYUH", "portrait": "gnezdyuh", "acc": "gnezdyuh_tail"}
+      ]
+    },
+    "pie_festival_happy_after": {
+      "speaker_key": "CHAR_BABY_GNEZDYUH",
+      "lines": ["DLG_PIE_FEST_AFTER"],
+      "line_speakers": [
+        {"speaker_key": "CHAR_BABY_GNEZDYUH", "portrait": "gnezdyuh", "acc": "gnezdyuh_tail"}
+      ]
+    },
+    "school_book_quest_start": {
+      "speaker_key": "CHAR_MINT_POPUH",
+      "lines": ["DLG_SCHOOL_BOOK_START_1", "DLG_SCHOOL_BOOK_START_2"],
+      "line_speakers": [
+        {"speaker_key": "CHAR_MINT_POPUH", "portrait": "mint_popuh", "acc": ""},
+        {"speaker_key": "CHAR_MINT_POPUH", "portrait": "mint_popuh", "acc": ""}
+      ]
+    },
+    "school_book_wait_clue": {
+      "speaker_key": "CHAR_MINT_POPUH",
+      "lines": ["DLG_SCHOOL_BOOK_WAIT"],
+      "line_speakers": [
+        {"speaker_key": "CHAR_MINT_POPUH", "portrait": "mint_popuh", "acc": ""}
+      ]
+    },
+    "school_book_found_pond": {
+      "speaker_key": "CHAR_PLAYER",
+      "lines": ["DLG_SCHOOL_BOOK_FOUND_1", "DLG_SCHOOL_BOOK_FOUND_2"]
+    },
+    "school_book_quest_complete": {
+      "speaker_key": "CHAR_MINT_POPUH",
+      "lines": ["DLG_SCHOOL_BOOK_DONE_1", "DLG_SCHOOL_BOOK_DONE_2"],
+      "line_speakers": [
+        {"speaker_key": "CHAR_MINT_POPUH", "portrait": "mint_popuh", "acc": ""},
+        {"speaker_key": "CHAR_MINT_POPUH", "portrait": "mint_popuh", "acc": ""}
+      ]
+    },
+    "school_book_happy_after": {
+      "speaker_key": "CHAR_MINT_POPUH",
+      "lines": ["DLG_SCHOOL_BOOK_AFTER"],
+      "line_speakers": [
+        {"speaker_key": "CHAR_MINT_POPUH", "portrait": "mint_popuh", "acc": ""}
+      ]
     }
   }
 }

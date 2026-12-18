@@ -454,6 +454,22 @@ func _build_ui() -> void:
 	_sync_weather_btn()
 	_sync_mail_btn()
 
+	var sub_row2 := HBoxContainer.new()
+	sub_row2.add_theme_constant_override("separation", 6)
+	clock_vbox.add_child(sub_row2)
+
+	var album_btn := PopuhovoTheme.make_button(DataRegistry.loc("HUD_BTN_ALBUM"), "", 13, Vector2(126, 30), 14)
+	album_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	album_btn.tooltip_text = "Альбом достижений и коллекций"
+	album_btn.pressed.connect(func() -> void: EventBus.album_requested.emit())
+	sub_row2.add_child(album_btn)
+
+	var photo_btn := PopuhovoTheme.make_button("%s [P]" % DataRegistry.loc("HUD_BTN_PHOTO"), "", 13, Vector2(126, 30), 14)
+	photo_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	photo_btn.tooltip_text = "Сказочный фоторежим [P]"
+	photo_btn.pressed.connect(func() -> void: EventBus.photo_mode_requested.emit())
+	sub_row2.add_child(photo_btn)
+
 	# 3. Bottom-Center Compact Interaction Pill + 6-Slot Berry Basket
 	var bottom_center := VBoxContainer.new()
 	bottom_center.mouse_filter = Control.MOUSE_FILTER_IGNORE

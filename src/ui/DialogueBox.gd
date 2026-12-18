@@ -95,6 +95,19 @@ const POPUSHOK_PORTRAIT_MAP := {
 	"snow_aurora_beacon_lit": "aurora_snezhik",
 	"snow_pine_greet": "pine_snezhik",
 	"snow_pine_beacon_lit": "pine_snezhik",
+	"gnezdyuh_kindergarten_greet": "gnezdyuh",
+	"fire_spring_quest_start": "fire_popuh",
+	"fire_spring_wait_stone": "fire_popuh",
+	"fire_spring_quest_complete": "fire_popuh",
+	"fire_spring_happy_after": "fire_popuh",
+	"pie_festival_quest_start": "gnezdyuh",
+	"pie_festival_wait_ingredients": "gnezdyuh",
+	"pie_festival_quest_complete": "gnezdyuh",
+	"pie_festival_happy_after": "gnezdyuh",
+	"school_book_quest_start": "mint_popuh",
+	"school_book_wait_clue": "mint_popuh",
+	"school_book_quest_complete": "mint_popuh",
+	"school_book_happy_after": "mint_popuh",
 }
 
 var _panel: PanelContainer
@@ -679,3 +692,21 @@ func _close() -> void:
 		FluffSystem.advance_snowflake_quest(1)
 	elif closing_id == "snezhinka_snowflake_returned":
 		FluffSystem.advance_snowflake_quest(3)
+	elif closing_id == "fire_spring_quest_start":
+		FluffSystem.advance_fire_spring_quest(1)
+	elif closing_id == "fire_spring_warm_stone":
+		FluffSystem.advance_fire_spring_quest(2)
+	elif closing_id == "fire_spring_quest_complete":
+		FluffSystem.advance_fire_spring_quest(3)
+	elif closing_id == "pie_festival_quest_start":
+		FluffSystem.advance_pie_festival_quest(1)
+	elif closing_id == "pie_festival_bake":
+		FluffSystem.advance_pie_festival_quest(2)
+	elif closing_id == "pie_festival_quest_complete":
+		FluffSystem.advance_pie_festival_quest(3)
+	elif closing_id == "school_book_quest_start":
+		FluffSystem.advance_school_book_quest(1)
+	elif closing_id == "school_book_found_pond":
+		FluffSystem.advance_school_book_quest(2)
+	elif closing_id == "school_book_quest_complete":
+		FluffSystem.advance_school_book_quest(3)

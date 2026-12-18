@@ -708,3 +708,44 @@ TOAST_PUHSTEVAL_OFF,Праздник «Пухстеваль» тихо угас 
 TOAST_GREENHOUSE_HARVEST,★ Урожай из Оранжереи собран! (+%d %s),★ Greenhouse harvest gathered! (+%d %s)
 TOAST_LETTER_CLAIMED,🎁 Подарок из открытки добавлен в корзинку!,🎁 Postcard gift added to your basket!
 TOAST_MINIGAME_MILESTONE,★ Мастерство! Получена награда к Короне (+3%%) и открыт сувенир!,★ Mastery achieved! +3%% Crown progress!
+CHAR_PLAYER,Юный Королевский попушочек,Young Royal Popushok
+DLG_FIRE_SPRING_START_1,"Пых-фрр!.. Беда в горах, малыш! После туманного дождика наш Тёплый источник к северо-востоку от деревни совсем остыл — погас его светящийся камень-уголёк!","Puff-frr!.. Trouble up northeast, little one! After the misty rain, the Warm Spring's glowing ember stone cooled right down!"
+DLG_FIRE_SPRING_START_2,"Слетай к Тёплому источнику, коснись каменной чаши и разогрей её своим королевским пухом и золотыми искорками!","Fly over to the Warm Spring, touch its stone basin, and rekindle it with your warm royal fluff and golden sparks!"
+DLG_FIRE_SPRING_WAIT,"Тёплый источник шумит к северо-востоку от деревни — прямо над Грибной лечебной. Прикоснись к его каменной чаше, чтобы вернуть воде тёплый пар!","The Warm Spring sits northeast of the village, right above the Mushroom Healer. Touch its stone basin to bring back the warm steam!"
+DLG_FIRE_SPRING_WARM_1,"Камень у края Тёплого источника совсем прохладный... Королевский попушочек прижимает к нему лапки, распушает крылышки и выпускает мягкие золотые искорки!","The spring's rim stone feels chilly... Popushok presses warm paws against it, fluffs both wings, and lets gentle golden sparks rise!"
+DLG_FIRE_SPRING_WARM_2,"Огоньки пробежали по мху — и из бирюзовой воды снова весело заклубился золотистый тёплый пар! Пора обрадовать Огонёчка!","Sparks ripple across the moss—and golden warm steam bubbles up from the turquoise water once more! Time to tell Flamelet!"
+DLG_FIRE_SPRING_DONE_1,"Пиии-фрр!! Я видел золотой пар прямо отсюда! Тёплый источник снова поёт и греет всю поляну — вот это настоящее королевское тепло!","Piii-frr!! I saw the golden steam rising all the way from here! The Warm Spring sings and warms the glade again—true royal warmth!"
+DLG_FIRE_SPRING_DONE_2,"Спасибо тебе, пушистый друг! Держи два душистых Мятных бальзама и чертёж Рубинового фонарика для твоего Королевского гнёздышка!","Thank you, fluffy friend! Take two Mint Purifying Balms and my Ruby Lantern blueprint for your Royal Nest!"
+DLG_FIRE_SPRING_AFTER,"Смотри, как славно клубится пар над Тёплым источником! У моих углей будто второе дыхание открылось, пых-пых!","Look how cozily the steam curls above the Warm Spring! My embers feel twice as lively now, puff-puff!"
+DLG_PIE_FEST_START_1,"Мух-мух! Попухово уже давно ждёт настоящего, незабываемого Пухстиваля — с фонариками, песнями и огромным угощением для всех соседей!","Mukh-mukh! Popuhovo is ready for an unforgettable Puhsteval celebration—with glowing lanterns, songs, and a grand treat for every neighbor!"
+DLG_PIE_FEST_START_2,"Принеси 2 Клубники и 2 Черники (или готовый Ягодный пирог) в Пекарню в дупле и испеки Главный пирог Пухстиваля!","Bring 2 Strawberries and 2 Blueberries (or a ready Berry Pie) to the Hollow-Stump Bakery and bake the Grand Puhsteval Cake!"
+DLG_PIE_FEST_WAIT,"Пекарня в дупле ждёт тебя в деревне! Собери 2 Клубники и 2 Черники (или возьми готовый Ягодный пирог), чтобы испечь Главный пирог к празднику.","The Hollow-Stump Bakery is waiting in the village! Gather 2 Strawberries and 2 Blueberries (or bring a Berry Pie) to bake the festival cake."
+DLG_PIE_FEST_BAKE_1,"Из тёплой печки в дупле поднимается чудесный аромат спелых ягод, лесного мёда и щепотки душистой корицы...","A wonderful aroma of warm berries, wild honey, and a pinch of sweet cinnamon drifts from the hollow-stump oven..."
+DLG_PIE_FEST_BAKE_2,"Пышный «Клубничный торт Пухстиваля» готов! Скорее несём это лакомство Гнездюху!","The fluffy 'Puhsteval Strawberry Cake' is ready! Let's carry this treat straight back to Gnezdyuh!"
+DLG_PIE_FEST_DONE_1,"Ох, какой румяный и душистый «Клубничный торт Пухстиваля»!! Весь садик и вся площадь уже сбегаются на этот медово-ягодный запах!","Oh, what a golden, fragrant 'Puhsteval Strawberry Cake'!! The whole nursery and village square can smell that honey-berry magic!"
+DLG_PIE_FEST_DONE_2,"Объявляю праздник Пухстиваль торжественно открытым! Гуляйте, пойте и угощайтесь, пушистые друзья!","I hereby declare the Puhsteval Festival officially open! Celebrate, sing, and feast, fluffy friends!"
+DLG_PIE_FEST_AFTER,"Вот это Пухстиваль удался! Все малыши в садике до сих пор облизывают усики после твоего ягодного торта!","What a marvelous Puhsteval! All the little ones in the nursery are still licking their whiskers after your berry cake!"
+DLG_SCHOOL_BOOK_START_1,"Ох, мух-мух... Я рисовал кувшинки у Волшебного пруда к востоку от деревни и где-то выронил иллюстрированную «Книгу звёздного пуха»!","Oh, mukh-mukh... I was sketching water lilies at the Magic Pond east of the village and misplaced our illustrated 'Starry Fluff Book'!"
+DLG_SCHOOL_BOOK_START_2,"Поищи её, пожалуйста, вдоль берега Волшебного пруда — без неё малыши не смогут повторить узоры созвездий к уроку.","Please check along the Magic Pond shore—without it, the little pupils can't study the starlit fluff patterns for class."
+DLG_SCHOOL_BOOK_WAIT,"Волшебный пруд блестит к востоку от Грибной лечебной. Загляни на берег у кувшинок — вдруг «Книга звёздного пуха» лежит там!","The Magic Pond shimmers just east of the Mushroom Healer. Search along the shore by the lilypads—the 'Starry Fluff Book' might be waiting there!"
+DLG_SCHOOL_BOOK_FOUND_1,"Вот она! Бархатная книга, перевязанная атласной ленточкой, пряталась прямо возле светящихся кувшинок!","There it is! The ribbon-tied velvet book was tucked right beside the glowing lilypads!"
+DLG_SCHOOL_BOOK_FOUND_2,"Серебристый листок лопуха бережно укрыл страницы от росы — книга осталась совсем сухой! Пора вернуть её Мятному попушку.","A silver burdock leaf sheltered every page from the dew—it's completely dry! Time to return it to Mint Popuh."
+DLG_SCHOOL_BOOK_DONE_1,"Моя «Книга звёздного пуха»!! И ни капельки не намокла! Теперь мы снова проведём самые светлые уроки звёздного пуха в Лесном классе!","My 'Starry Fluff Book'!! And not a single damp spot! Now we can teach starlit fluff lessons at Woodland School once more!"
+DLG_SCHOOL_BOOK_DONE_2,"Прими в знак благодарности два флакончика Шёлкового шампуня — пусть твой королевский пух сияет ярче созвездий!","Please accept two bottles of Silky Salon Shampoo in thanks—may your royal fluff shine brighter than the stars!"
+DLG_SCHOOL_BOOK_AFTER,"Малыши на пеньках с таким восторгом разглядывают картинки в «Книге звёздного пуха»! Заглядывай на урок в любое время!","The pupils on the stumps are gazing with such joy at the pictures in the 'Starry Fluff Book'! Drop into class anytime!"
+TOAST_FIRE_SPRING_WARMED,"Тёплый источник ожил и заклубился золотистым паром! Вернись к Огонёчку.","The Warm Spring sparked back to life with golden steam! Return to Flamelet."
+TOAST_FIRE_SPRING_DONE,"Тайна Тёплого источника раскрыта! Получены 2 Мятных бальзама и Рубиновый фонарик (+6% Короны)","Warm Spring Mystery solved! Received 2 Mint Balms & Ruby Lantern (+6% Crown)"
+TOAST_PIE_FESTIVAL_BAKED,"Испечён «Клубничный торт Пухстиваля»! Отнеси его Гнездюху.","Baked the Grand Puhsteval Strawberry Cake! Bring it to Gnezdyuh."
+TOAST_PIE_FESTIVAL_DONE,"Праздник «Пухстиваль» открыт! (+6% Короны)","The Puhsteval Festival has begun! (+6% Crown)"
+TOAST_SCHOOL_BOOK_FOUND,"Найдена «Книга звёздного пуха» у берега Волшебного пруда! Верни её Мятному попушку.","Found the Starry Fluff Book by the Magic Pond shore! Return it to Mint Popuh."
+TOAST_SCHOOL_BOOK_DONE,"Уроки звёздного пуха спасены! Получены 2 Шёлковых шампуня (+5% Короны)","Starry Fluff lessons saved! Received 2 Silk Shampoos (+5% Crown)"
+TOAST_ACHIEVEMENT_UNLOCKED,Достижение открыто,Achievement Unlocked
+PROMPT_BAKE_FESTIVAL_PIE,[E] Испечь Главный пирог Пухстиваля,[E] Bake Grand Puhsteval Pie
+PROMPT_WARM_SPRING_STONE,[E] Отогреть камень Тёплого источника,[E] Rekindle Warm Spring Stone
+PROMPT_POND_SEARCH_BOOK,[E] Поискать «Книгу звёздного пуха»,[E] Search for Starry Fluff Book
+HUD_BTN_ALBUM,🏅 Альбом,🏅 Album
+HUD_BTN_PHOTO,📸 Фото,📸 Photo
+PAUSE_MIXER_TITLE,Громкость,Volume
+PAUSE_MIXER_MUSIC,Музыка,Music
+PAUSE_MIXER_AMBIENCE,Природа,Nature
+PAUSE_MIXER_SFX,Эффекты,SFX
