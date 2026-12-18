@@ -31,13 +31,20 @@ var _groom_bar: ProgressBar
 var _clean_bar: ProgressBar
 var _energy_bar: ProgressBar
 
-var _clock_card: PanelContainer
+var _clock_card: Control
+var _clock_plaque: PanelContainer
+var _sky_medallion_wrap: Control
+var _sky_disc: TextureRect
+var _sky_dial_overlay: Control
 var _phase_icon: TextureRect
 var _time_label: Label
+var _time_cap_label: Label
 var _day_btn: Button
 var _sound_btn: Button
 var _weather_btn: Button
 var _mail_btn: Button
+var _mail_badge_wrap: Control
+var _mail_badge_label: Label
 
 var _prompt_panel: PanelContainer
 var _prompt_label: Label
@@ -93,6 +100,7 @@ func _ready() -> void:
 	EventBus.time_updated.connect(_on_time_updated)
 	EventBus.weather_changed.connect(func(_w: String) -> void: _sync_weather_btn())
 	EventBus.mailbox_requested.connect(func() -> void: _sync_mail_btn())
+	EventBus.ui_modal_changed.connect(func(_open: bool) -> void: _sync_mail_btn())
 	EventBus.festival_changed.connect(func(_a: bool) -> void: _sync_mail_btn())
 	EventBus.crown_changed.connect(func(_p: int, _g: bool) -> void: _sync_mail_btn())
 	EventBus.well_rested_changed.connect(_on_well_rested_changed)
@@ -360,115 +368,308 @@ func _build_ui() -> void:
 	_quest_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	q_vbox.add_child(_quest_label)
 
-	# 2. Top-Right Compact 48h Sky Clock & Clickable Controls
-	_clock_card = PanelContainer.new()
+	# 2. Top-Right Celestial Sky Clock Medallion, Carved Birch Plaque & Quick-Action Dock
+	_clock_card = Control.new()
+	_clock_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_clock_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_clock_card.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_clock_card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_clock_card.offset_left = -460
-	_clock_card.offset_top = 8
-	_clock_card.offset_right = -10
-	var clock_style := PopuhovoTheme.make_birch_box(12, 8)
-	clock_style.content_margin_left = 24
-	clock_style.content_margin_right = 24
-	clock_style.content_margin_top = 20
-	clock_style.content_margin_bottom = 20
-	_clock_card.add_theme_stylebox_override("panel", clock_style)
+	_clock_card.anchor_left = 1.0
+	_clock_card.anchor_right = 1.0
+	_clock_card.anchor_top = 0.0
+	_clock_card.anchor_bottom = 0.0
+	_clock_card.offset_left = -378.0
+	_clock_card.offset_right = -10.0
+	_clock_card.offset_top = 8.0
+	_clock_card.offset_bottom = 154.0
+	_clock_card.custom_minimum_size = Vector2(368, 146)
 	add_child(_clock_card)
 
-	var clock_vbox := VBoxContainer.new()
-	clock_vbox.add_theme_constant_override("separation", 5)
-	_clock_card.add_child(clock_vbox)
+	# 2a. Left Carved Birch Time & Weather Plaque (tucked seamlessly behind right Celestial Medallion)
+	_clock_plaque = PanelContainer.new()
+	_clock_plaque.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_clock_plaque.position = Vector2(0, 6)
+	_clock_plaque.custom_minimum_size = Vector2(308, 96)
+	_clock_plaque.size = Vector2(308, 96)
+	var clock_style := PopuhovoTheme.make_birch_box(12, 8)
+	clock_style.content_margin_left = 23
+	clock_style.content_margin_right = 62
+	clock_style.content_margin_top = 16
+	clock_style.content_margin_bottom = 16
+	_clock_plaque.add_theme_stylebox_override("panel", clock_style)
+	_clock_card.add_child(_clock_plaque)
 
+	var clock_vbox := VBoxContainer.new()
+	clock_vbox.add_theme_constant_override("separation", 4)
+	clock_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	_clock_plaque.add_child(clock_vbox)
+
+	# Row 1: Phase Icon + 48h Time Readout + Compact [-][+] Zoom Buttons
 	var clock_top := HBoxContainer.new()
-	clock_top.add_theme_constant_override("separation", 6)
+	clock_top.add_theme_constant_override("separation", 4)
+	clock_top.alignment = BoxContainer.ALIGNMENT_CENTER
 	clock_vbox.add_child(clock_top)
 
 	_phase_icon = TextureRect.new()
 	_phase_icon.texture = load("%sicon_day.png" % PopuhovoTheme.UI_DIR)
 	_phase_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_phase_icon.custom_minimum_size = Vector2(22, 22)
+	_phase_icon.custom_minimum_size = Vector2(20, 20)
 	_phase_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_phase_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	clock_top.add_child(_phase_icon)
 
-	_time_label = PopuhovoTheme.make_label("День · 12:00 / 48", 18, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
-	_time_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_time_label = PopuhovoTheme.make_label("День · 12:00", 17, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
 	clock_top.add_child(_time_label)
 
-	var zoom_out := PopuhovoTheme.make_icon_button("%sicon_zoom_out.png" % PopuhovoTheme.UI_DIR, Vector2(38, 38))
-	zoom_out.tooltip_text = "Отдалить (-)"
+	_time_cap_label = PopuhovoTheme.make_label("/48", 12, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_time_cap_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	clock_top.add_child(_time_cap_label)
+
+	var zoom_out := PopuhovoTheme.make_hud_square_button("%sicon_zoom_out.png" % PopuhovoTheme.UI_DIR, Vector2(28, 28))
+	zoom_out.tooltip_text = "Отдалить камеру (-)"
 	zoom_out.pressed.connect(func() -> void: EventBus.zoom_delta_requested.emit(-0.25))
 	clock_top.add_child(zoom_out)
 
-	var zoom_in := PopuhovoTheme.make_icon_button("%sicon_zoom_in.png" % PopuhovoTheme.UI_DIR, Vector2(38, 38))
-	zoom_in.tooltip_text = "Приблизить (+)"
+	var zoom_in := PopuhovoTheme.make_hud_square_button("%sicon_zoom_in.png" % PopuhovoTheme.UI_DIR, Vector2(28, 28))
+	zoom_in.tooltip_text = "Приблизить камеру (+)"
 	zoom_in.pressed.connect(func() -> void: EventBus.zoom_delta_requested.emit(0.25))
 	clock_top.add_child(zoom_in)
 
-	var action_row := HBoxContainer.new()
-	action_row.add_theme_constant_override("separation", 4)
-	clock_vbox.add_child(action_row)
+	# Row 2: Clickable Dark-Oak Weather Pill + Sound [M] + Pause Menu [Esc]
+	var utility_row := HBoxContainer.new()
+	utility_row.add_theme_constant_override("separation", 4)
+	utility_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	clock_vbox.add_child(utility_row)
 
-	_day_btn = PopuhovoTheme.make_button(DataRegistry.loc("HUD_BTN_DAYNIGHT"), "%sicon_night.png" % PopuhovoTheme.UI_DIR, 14, Vector2(104, 40), 30)
-	_day_btn.tooltip_text = "День / Ночь [N]"
-	_day_btn.pressed.connect(func() -> void: TimeSystem.toggle_day_night())
-	action_row.add_child(_day_btn)
-
-	_sound_btn = PopuhovoTheme.make_button(DataRegistry.loc("HUD_BTN_SOUND"), "%sicon_sound_on.png" % PopuhovoTheme.UI_DIR, 14, Vector2(104, 40), 30)
-	_sound_btn.tooltip_text = "Звук [M]"
-	_sound_btn.pressed.connect(func() -> void:
-		AudioSystem.toggle_mute()
-		_sync_audio_icon()
+	_weather_btn = PopuhovoTheme.make_hud_pill_button(
+		_clean_hud_text(DataRegistry.loc("WEATHER_CLEAR")),
+		"%sicon_weather_clear.png" % PopuhovoTheme.UI_DIR,
+		12,
+		Vector2(148, 30),
+		true,
+		8
 	)
-	action_row.add_child(_sound_btn)
-
-	var journal_btn := PopuhovoTheme.make_button(DataRegistry.loc("HUD_BTN_JOURNAL"), "%sicon_journal.png" % PopuhovoTheme.UI_DIR, 14, Vector2(116, 40), 30)
-	journal_btn.tooltip_text = "Дневник Попухово [J / Tab]"
-	journal_btn.pressed.connect(func() -> void: EventBus.journal_toggle_requested.emit())
-	action_row.add_child(journal_btn)
-
-	var menu_btn := PopuhovoTheme.make_icon_button("%sicon_menu.png" % PopuhovoTheme.UI_DIR, Vector2(38, 38))
-	menu_btn.tooltip_text = "Меню паузы [Esc]"
-	menu_btn.pressed.connect(func() -> void: EventBus.pause_toggle_requested.emit())
-	action_row.add_child(menu_btn)
-
-	var sub_row := HBoxContainer.new()
-	sub_row.add_theme_constant_override("separation", 6)
-	clock_vbox.add_child(sub_row)
-
-	_weather_btn = PopuhovoTheme.make_button(DataRegistry.loc("WEATHER_CLEAR"), "", 13, Vector2(142, 32), 14)
+	_weather_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_weather_btn.add_theme_constant_override("h_separation", 6)
 	_weather_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_weather_btn.tooltip_text = "Погода в Попухово (нажми чтобы сменить)"
+	_weather_btn.tooltip_text = "Погода в Попухово (нажми, чтобы сменить)"
 	_weather_btn.pressed.connect(func() -> void:
 		var nw := TimeSystem.cycle_weather()
 		_sync_weather_btn()
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_WEATHER_" + nw.to_upper()))
 	)
-	sub_row.add_child(_weather_btn)
+	utility_row.add_child(_weather_btn)
 
-	_mail_btn = PopuhovoTheme.make_button(DataRegistry.loc("JOURNAL_BTN_POSTBOX"), "", 13, Vector2(118, 32), 14)
+	var w_cycle_hint := PopuhovoTheme.make_label("↻", 12, Color(0.99, 0.85, 0.42, 0.78), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	w_cycle_hint.anchor_left = 1.0
+	w_cycle_hint.anchor_right = 1.0
+	w_cycle_hint.anchor_top = 0.0
+	w_cycle_hint.anchor_bottom = 1.0
+	w_cycle_hint.offset_left = -22.0
+	w_cycle_hint.offset_right = -7.0
+	w_cycle_hint.offset_top = 0.0
+	w_cycle_hint.offset_bottom = 0.0
+	w_cycle_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_weather_btn.add_child(w_cycle_hint)
+
+	_sound_btn = PopuhovoTheme.make_hud_square_button("%sicon_sound_on.png" % PopuhovoTheme.UI_DIR, Vector2(30, 30))
+	_sound_btn.tooltip_text = "%s [M]" % DataRegistry.loc("HUD_BTN_SOUND")
+	_sound_btn.pressed.connect(func() -> void:
+		AudioSystem.toggle_mute()
+		_sync_audio_icon()
+	)
+	utility_row.add_child(_sound_btn)
+
+	var menu_btn := PopuhovoTheme.make_hud_square_button("%sicon_hud_gear.png" % PopuhovoTheme.UI_DIR, Vector2(30, 30))
+	menu_btn.tooltip_text = "Меню паузы [Esc]"
+	menu_btn.pressed.connect(func() -> void: EventBus.pause_toggle_requested.emit())
+	utility_row.add_child(menu_btn)
+
+	# 2b. Right Overlapping Celestial Sky Clock Medallion (Day/Night [N] Interactive Dial)
+	_sky_medallion_wrap = Control.new()
+	_sky_medallion_wrap.position = Vector2(257, 0)
+	_sky_medallion_wrap.size = Vector2(111, 108)
+	_sky_medallion_wrap.custom_minimum_size = Vector2(111, 108)
+	_sky_medallion_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_clock_card.add_child(_sky_medallion_wrap)
+
+	_sky_disc = TextureRect.new()
+	_sky_disc.texture = load("%sui_sky_day.png" % PopuhovoTheme.UI_DIR)
+	_sky_disc.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_sky_disc.position = Vector2(14, 14)
+	_sky_disc.size = Vector2(82, 82)
+	_sky_disc.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	_sky_disc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sky_medallion_wrap.add_child(_sky_disc)
+
+	_sky_dial_overlay = SkyClockDialOverlay.new()
+	_sky_dial_overlay.position = Vector2(14, 14)
+	_sky_dial_overlay.size = Vector2(82, 82)
+	_sky_dial_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sky_medallion_wrap.add_child(_sky_dial_overlay)
+
+	var sky_frame := TextureRect.new()
+	sky_frame.texture = load("%sui_sky_clock_frame.png" % PopuhovoTheme.UI_DIR)
+	sky_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sky_frame.position = Vector2.ZERO
+	sky_frame.size = Vector2(111, 108)
+	sky_frame.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	sky_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sky_medallion_wrap.add_child(sky_frame)
+
+	# Mini Sun/Moon [N] crest badge on the bottom rim of the Celestial Medallion
+	var sky_crest := PanelContainer.new()
+	sky_crest.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sky_crest.position = Vector2(35, 84)
+	sky_crest.custom_minimum_size = Vector2(41, 22)
+	sky_crest.size = Vector2(41, 22)
+	sky_crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sky_crest.add_theme_stylebox_override("panel", PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_normal.png", 5, 2))
+	_sky_medallion_wrap.add_child(sky_crest)
+
+	var crest_hbox := HBoxContainer.new()
+	crest_hbox.add_theme_constant_override("separation", 3)
+	crest_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	crest_hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sky_crest.add_child(crest_hbox)
+
+	var crest_ico := TextureRect.new()
+	crest_ico.texture = load("%sicon_hud_daynight.png" % PopuhovoTheme.UI_DIR)
+	crest_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	crest_ico.custom_minimum_size = Vector2(16, 16)
+	crest_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	crest_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	crest_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	crest_hbox.add_child(crest_ico)
+
+	var crest_lbl := PopuhovoTheme.make_label("N", 11, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	crest_lbl.add_theme_color_override("font_outline_color", Color(0.12, 0.05, 0.02, 0.95))
+	crest_lbl.add_theme_constant_override("outline_size", 2)
+	crest_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	crest_hbox.add_child(crest_lbl)
+
+	_day_btn = Button.new()
+	_day_btn.flat = true
+	_day_btn.position = Vector2.ZERO
+	_day_btn.size = Vector2(111, 108)
+	_day_btn.focus_mode = Control.FOCUS_NONE
+	_day_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_day_btn.tooltip_text = "Небесные часы · Сменить День / Ночь [N]"
+	var empty_sb := StyleBoxEmpty.new()
+	for st in ["normal", "hover", "pressed", "disabled", "focus"]:
+		_day_btn.add_theme_stylebox_override(st, empty_sb)
+	_day_btn.mouse_entered.connect(func() -> void:
+		_sky_medallion_wrap.modulate = Color(1.07, 1.05, 0.99, 1.0)
+	)
+	_day_btn.mouse_exited.connect(func() -> void:
+		_sky_medallion_wrap.modulate = Color.WHITE
+	)
+	_day_btn.button_down.connect(func() -> void:
+		_sky_medallion_wrap.modulate = Color(0.92, 0.90, 0.86, 1.0)
+	)
+	_day_btn.button_up.connect(func() -> void:
+		_sky_medallion_wrap.modulate = Color(1.07, 1.05, 0.99, 1.0)
+	)
+	_day_btn.pressed.connect(func() -> void:
+		AudioSystem.play_ui_click()
+		TimeSystem.toggle_day_night()
+	)
+	_sky_medallion_wrap.add_child(_day_btn)
+
+	# 2c. Bottom Storybook Quick-Action Dock: Journal [J] · Postbox (+ Seal Badge) · Album · Photo [P]
+	var dock_row := HBoxContainer.new()
+	dock_row.position = Vector2(0, 111)
+	dock_row.size = Vector2(368, 34)
+	dock_row.custom_minimum_size = Vector2(368, 34)
+	dock_row.add_theme_constant_override("separation", 5)
+	dock_row.alignment = BoxContainer.ALIGNMENT_END
+	_clock_card.add_child(dock_row)
+
+	var journal_btn := PopuhovoTheme.make_hud_pill_button(
+		_clean_hud_text(DataRegistry.loc("HUD_BTN_JOURNAL")),
+		"%sicon_hud_journal.png" % PopuhovoTheme.UI_DIR,
+		13,
+		Vector2(92, 34),
+		false,
+		8
+	)
+	journal_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	journal_btn.tooltip_text = "Дневник Попухово [J / Tab]"
+	journal_btn.pressed.connect(func() -> void: EventBus.journal_toggle_requested.emit())
+	dock_row.add_child(journal_btn)
+
+	var mail_wrap := Control.new()
+	mail_wrap.custom_minimum_size = Vector2(84, 34)
+	mail_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mail_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dock_row.add_child(mail_wrap)
+
+	_mail_btn = PopuhovoTheme.make_hud_pill_button(
+		_clean_hud_text(DataRegistry.loc("JOURNAL_BTN_POSTBOX")),
+		"%sicon_hud_mail.png" % PopuhovoTheme.UI_DIR,
+		13,
+		Vector2(84, 34),
+		false,
+		8
+	)
+	_mail_btn.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_mail_btn.tooltip_text = "Открытки Гнездо-почты"
 	_mail_btn.pressed.connect(func() -> void: EventBus.mailbox_requested.emit())
-	sub_row.add_child(_mail_btn)
-	_sync_weather_btn()
-	_sync_mail_btn()
+	mail_wrap.add_child(_mail_btn)
 
-	var sub_row2 := HBoxContainer.new()
-	sub_row2.add_theme_constant_override("separation", 6)
-	clock_vbox.add_child(sub_row2)
+	_mail_badge_wrap = Control.new()
+	_mail_badge_wrap.anchor_left = 1.0
+	_mail_badge_wrap.anchor_right = 1.0
+	_mail_badge_wrap.anchor_top = 0.0
+	_mail_badge_wrap.anchor_bottom = 0.0
+	_mail_badge_wrap.offset_left = -16.0
+	_mail_badge_wrap.offset_right = 6.0
+	_mail_badge_wrap.offset_top = -6.0
+	_mail_badge_wrap.offset_bottom = 16.0
+	_mail_badge_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mail_wrap.add_child(_mail_badge_wrap)
 
-	var album_btn := PopuhovoTheme.make_button(DataRegistry.loc("HUD_BTN_ALBUM"), "", 13, Vector2(126, 30), 14)
+	var seal_tex := TextureRect.new()
+	seal_tex.texture = load("%sui_mail_seal_badge.png" % PopuhovoTheme.UI_DIR)
+	seal_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	seal_tex.set_anchors_preset(Control.PRESET_FULL_RECT)
+	seal_tex.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	seal_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mail_badge_wrap.add_child(seal_tex)
+
+	_mail_badge_label = PopuhovoTheme.make_label("1", 11, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	_mail_badge_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_mail_badge_label.add_theme_color_override("font_outline_color", Color(0.24, 0.03, 0.03, 0.96))
+	_mail_badge_label.add_theme_constant_override("outline_size", 2)
+	_mail_badge_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mail_badge_wrap.add_child(_mail_badge_label)
+
+	var album_btn := PopuhovoTheme.make_hud_pill_button(
+		_clean_hud_text(DataRegistry.loc("HUD_BTN_ALBUM")),
+		"%sicon_hud_album.png" % PopuhovoTheme.UI_DIR,
+		13,
+		Vector2(88, 34),
+		false,
+		8
+	)
 	album_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	album_btn.tooltip_text = "Альбом достижений и коллекций"
 	album_btn.pressed.connect(func() -> void: EventBus.album_requested.emit())
-	sub_row2.add_child(album_btn)
+	dock_row.add_child(album_btn)
 
-	var photo_btn := PopuhovoTheme.make_button("%s [P]" % DataRegistry.loc("HUD_BTN_PHOTO"), "", 13, Vector2(126, 30), 14)
+	var photo_btn := PopuhovoTheme.make_hud_pill_button(
+		_clean_hud_text(DataRegistry.loc("HUD_BTN_PHOTO")),
+		"%sicon_hud_camera.png" % PopuhovoTheme.UI_DIR,
+		13,
+		Vector2(80, 34),
+		false,
+		8
+	)
 	photo_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	photo_btn.tooltip_text = "Сказочный фоторежим [P]"
 	photo_btn.pressed.connect(func() -> void: EventBus.photo_mode_requested.emit())
-	sub_row2.add_child(photo_btn)
+	dock_row.add_child(photo_btn)
+
+	_sync_weather_btn()
+	_sync_mail_btn()
 
 	# 3. Bottom-Center Compact Interaction Pill + 6-Slot Berry Basket
 	var bottom_center := VBoxContainer.new()
@@ -910,6 +1111,22 @@ func _on_well_rested_changed(is_active: bool, remaining_sec: float) -> void:
 	call_deferred("_sync_quest_pill_pos")
 
 
+func _clean_hud_text(raw: String) -> String:
+	var s := raw.strip_edges()
+	var sp := s.find(" ")
+	if sp > 0 and sp <= 4:
+		var prefix := s.substr(0, sp)
+		var has_letter := false
+		for i in range(prefix.length()):
+			var code := prefix.unicode_at(i)
+			if (code >= 65 and code <= 90) or (code >= 97 and code <= 122) or (code >= 1040 and code <= 1105):
+				has_letter = true
+				break
+		if not has_letter:
+			return s.substr(sp + 1).strip_edges()
+	return s
+
+
 func _on_time_updated(hour_48: float, phase: String, is_night: bool) -> void:
 	var hh := int(floor(hour_48))
 	var mm := int(floor((hour_48 - hh) * 60.0))
@@ -918,36 +1135,59 @@ func _on_time_updated(hour_48: float, phase: String, is_night: bool) -> void:
 		tag = DataRegistry.loc("HUD_MORNING")
 	elif phase == "evening":
 		tag = DataRegistry.loc("HUD_EVENING")
-	_time_label.text = "%s · %02d:%02d / 48" % [tag, hh, mm]
+	if _time_label != null:
+		_time_label.text = "%s · %02d:%02d" % [tag, hh, mm]
 
 	var ico_name := "icon_day.png"
+	var sky_name := "ui_sky_day.png"
 	if phase == "night":
 		ico_name = "icon_night.png"
+		sky_name = "ui_sky_night.png"
 	elif phase == "morning":
 		ico_name = "icon_morning.png"
+		sky_name = "ui_sky_morning.png"
 	elif phase == "evening":
 		ico_name = "icon_evening.png"
-	_phase_icon.texture = load("%s%s" % [PopuhovoTheme.UI_DIR, ico_name])
-
-	if is_night != _last_night:
-		_last_night = is_night
-		_day_btn.icon = load("%s%s" % [PopuhovoTheme.UI_DIR, "icon_day.png" if is_night else "icon_night.png"])
+		sky_name = "ui_sky_evening.png"
+	if _phase_icon != null:
+		_phase_icon.texture = load("%s%s" % [PopuhovoTheme.UI_DIR, ico_name])
+	if _sky_disc != null:
+		var sky_tex := load("%s%s" % [PopuhovoTheme.UI_DIR, sky_name]) as Texture2D
+		if _sky_disc.texture != sky_tex:
+			_sky_disc.texture = sky_tex
+	if _sky_dial_overlay != null:
+		_sky_dial_overlay.call("set_hour_48", hour_48)
+	_last_night = is_night
 
 
 func _sync_audio_icon() -> void:
 	_last_muted = AudioSystem.muted
-	_sound_btn.icon = load("%s%s" % [PopuhovoTheme.UI_DIR, "icon_sound_off.png" if AudioSystem.muted else "icon_sound_on.png"])
+	if _sound_btn != null:
+		_sound_btn.icon = load("%s%s" % [PopuhovoTheme.UI_DIR, "icon_sound_off.png" if AudioSystem.muted else "icon_sound_on.png"])
 
 
 func _sync_weather_btn() -> void:
 	if _weather_btn != null:
-		_weather_btn.text = DataRegistry.loc("WEATHER_" + TimeSystem.weather_id.to_upper())
+		var wid := TimeSystem.weather_id
+		_weather_btn.text = _clean_hud_text(DataRegistry.loc("WEATHER_" + wid.to_upper()))
+		var w_ico := "%sicon_weather_%s.png" % [PopuhovoTheme.UI_DIR, wid]
+		if ResourceLoader.exists(w_ico):
+			_weather_btn.icon = load(w_ico)
 
 
 func _sync_mail_btn() -> void:
 	if _mail_btn != null:
+		_mail_btn.text = _clean_hud_text(DataRegistry.loc("JOURNAL_BTN_POSTBOX"))
 		var unread := FluffSystem.get_unread_letter_count()
-		_mail_btn.text = "%s (%d)" % [DataRegistry.loc("JOURNAL_BTN_POSTBOX"), unread] if unread > 0 else DataRegistry.loc("JOURNAL_BTN_POSTBOX")
+		if _mail_badge_wrap != null:
+			_mail_badge_wrap.visible = unread > 0
+		if _mail_badge_label != null and unread > 0:
+			_mail_badge_label.text = "9+" if unread > 9 else str(unread)
+		_mail_btn.tooltip_text = (
+			"Открытки Гнездо-почты (новых: %d)" % unread
+			if unread > 0
+			else "Открытки Гнездо-почты"
+		)
 
 
 func _on_prompt_changed(text: String) -> void:
@@ -992,10 +1232,10 @@ func _sync_toast_pos() -> void:
 	var hero_w := maxf(_hero_card.size.x, _hero_card.get_combined_minimum_size().x) if _hero_card != null else 238.0
 	var left_bound := (_hero_wrap.position.x + _hero_card.position.x + hero_w + 14.0) if (_hero_wrap != null and _hero_card != null) else 354.0
 
-	var clock_w := maxf(_clock_card.size.x, _clock_card.get_combined_minimum_size().x) if _clock_card != null else 480.0
-	var clock_h := maxf(_clock_card.size.y, _clock_card.get_combined_minimum_size().y) if _clock_card != null else 124.0
-	var clock_left := minf(_clock_card.position.x, vp_w - 10.0 - clock_w) if _clock_card != null else (vp_w - 490.0)
-	var clock_bottom := (_clock_card.position.y + clock_h) if _clock_card != null else 132.0
+	var clock_w := maxf(_clock_card.size.x, _clock_card.get_combined_minimum_size().x) if _clock_card != null else 368.0
+	var clock_h := maxf(_clock_card.size.y, _clock_card.get_combined_minimum_size().y) if _clock_card != null else 146.0
+	var clock_left := minf(_clock_card.position.x, vp_w - 10.0 - clock_w) if _clock_card != null else (vp_w - 378.0)
+	var clock_bottom := (_clock_card.position.y + clock_h) if _clock_card != null else 154.0
 	var right_bound := clock_left - 14.0
 	var gap := right_bound - left_bound
 
@@ -1050,3 +1290,27 @@ func _process(delta: float) -> void:
 		_toast_timer -= delta
 		if _toast_timer <= 0.0:
 			_toast_panel.visible = false
+
+
+class SkyClockDialOverlay:
+	extends Control
+
+	var _hour_48: float = 12.0
+
+	func set_hour_48(h: float) -> void:
+		if absf(h - _hour_48) > 0.02:
+			_hour_48 = h
+			queue_redraw()
+
+	func _draw() -> void:
+		var c := size * 0.5
+		# 24:00 (high noon of 48h cycle) points straight UP toward the sun crest; 00:00 points DOWN.
+		var ang := (_hour_48 / 48.0) * TAU + PI * 0.5
+		var dir := Vector2(cos(ang), sin(ang))
+		var tail := c - dir * 4.0
+		var tip := c + dir * 20.0
+		draw_line(tail, tip, Color(0.14, 0.06, 0.02, 0.90), 3.0, false)
+		draw_line(tail, tip, Color(1.0, 0.87, 0.44, 0.96), 1.4, false)
+		draw_circle(c, 3.6, Color(0.14, 0.06, 0.02, 0.95))
+		draw_circle(c, 2.4, Color(0.96, 0.78, 0.34, 1.0))
+		draw_circle(c + Vector2(-0.5, -0.5), 1.1, Color(0.86, 0.20, 0.18, 1.0))
