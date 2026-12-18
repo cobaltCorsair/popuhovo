@@ -382,7 +382,7 @@ ARC_COMPLETE_BADGE_4,✦ ГЛАВА IV ЗАВЕРШЕНА ✦,✦ CHAPTER IV COM
 ARC_UNLOCK_BANNER_2,Открыта Глава II · Хрустальный берег,Unlocked Chapter II · Crystal Shore
 ARC_UNLOCK_BANNER_3,Открыта Глава III · Терновая чаща,Unlocked Chapter III · Bramble Thicket
 ARC_UNLOCK_BANNER_4,Открыта Глава IV · Волшебные болота!,Unlocked Chapter IV · The Magic Marshes!
-ARC_UNLOCK_FINALE,★ Все 4 главы Попухово пройдены!,★ All 4 Chapters of Popuhovo Complete!
+ARC_UNLOCK_FINALE,★ Все 6 глав Попухово пройдены!,★ All 6 Chapters of Popuhovo Complete!
 TOAST_GATE_LOCKED_GENERIC,Эта тропа откроется чуть позже по сюжету!,This path will unlock later in the story!
 TOAST_GATE_LOCKED_ARC2,Арка откроется в Главе II: сначала помоги Снежинке добраться до садика Гнездюха!,Unlocks in Chapter II: first guide Snezhinka safely to Gnezdyuh's nursery!
 TOAST_GATE_LOCKED_ARC3,Терновая арка откроется в Главе III: сначала спой с Хрустальными иглами на озере!,Unlocks in Chapter III: first chime the Singing Crystals at Firefly Lake!
@@ -764,3 +764,51 @@ WARDROBE_SWAMP_DOME_AURA,Тёплый купол Болот,Swamp Warm Dome
 WARDROBE_SWAMP_DOME_AURA_DESC,"Мягкое защитное сияние Хозяина Болот, укрывающее от дождя и холода.","Gentle protective aura of the Swamp Master, shielding against rain and chill."
 WARDROBE_LOCK_SWAMP_BLESSING,Получить Тёплый купол от Хозяина Болот,Earn Warm Dome from Swamp Master
 LANDMARK_SWAMP_HUT,Избушка Хозяина Болот,Swamp Master's Hut
+ZONE_DRAGON_CASTLE,Замок Дракона · Дворец Ларна и Оци,Dragon Castle · Palace of Larn & Otsi
+ARC_TITLE_6,Глава VI · Замок Дракона,Chapter VI · Dragon Castle
+ARC_DESC_6,"Пройди за сияющие врата в тёплый замок Ларна и Оци: разгадай тайну колючего «Трепухокоса», загляни в волшебное зеркальце и пройди Испытание Пирогом.","Step beyond the gleaming gates into Larn & Otsi's warm castle: uncover the prickly Trepuhokos secret, call through the magic mirror, and pass the Pie Trial."
+ARC_COMPLETE_BADGE_6,✦ ГЛАВА VI ЗАВЕРШЕНА ✦,✦ CHAPTER VI COMPLETE ✦
+ARC_UNLOCK_BANNER_6,Открыта Глава VI · Замок Дракона!,Unlocked Chapter VI · Dragon Castle!
+CHAR_LARN,Ларн,Larn
+CHAR_OTSI,Оци,Otsi
+PROMPT_TRAVEL_CASTLE,[E] Отправиться в Замок Дракона,[E] Travel to Dragon Castle
+TOAST_GATE_LOCKED_ARC6,"Врата Замка Дракона пока спят — сначала заверши Главу V на Снежных вершинах!","The Dragon Castle gates still slumber—complete Chapter V in Snow Peaks first!"
+PROMPT_CASTLE_HEARTH,[E] Погреться у драконьего очага,[E] Warm up by the dragon hearth
+PROMPT_CASTLE_TABLE,[E] Осмотреть пиршественный стол с пирогами,[E] Inspect the pie banquet table
+PROMPT_CASTLE_MIRROR,[E] Позвонить в волшебное зеркальце Оци,[E] Call through Otsi's magic mirror
+PROMPT_CASTLE_VANITY,[E] Проверить туалетный столик с «Трепухокосом»,[E] Check vanity table & Trepuhokos
+PROMPT_CASTLE_LIBRARY,[E] Почитать истории Ларна в библиотеке,[E] Read Larn's stories in the library
+PROMPT_CASTLE_FROST,[E] Подзарядиться у морозного кристалла,[E] Recharge at the frost crystal
+PROMPT_CASTLE_CHANDELIER,[E] Полюбоваться хрустальной люстрой,[E] Admire the crystal chandelier
+PROMPT_LARN_TALK,[E] Поговорить с Ларном,[E] Talk to Larn
+PROMPT_OTSI_TALK,[E] Поговорить с Оци,[E] Talk to Otsi
+PROMPT_CASTLE_PLAY,[E] Посмотреть спектакль в 4 действиях,[E] Watch the 4-Act Castle Play
+ITEM_OTSI_BERRY_PIE,Ягодный пирог Оци,Otsi's Berry Pie
+ITEM_SOUTHERN_PEACH,Южный персик,Southern Peach
+ITEM_COCONUT_TREPUHOKOS,Трепухокос (кокос),Trepuhokos (Coconut)
+ITEM_SWEET_COCONUT_WATER,Сладкая кокосовая водичка,Sweet Coconut Water
+WARDROBE_OTSI_GOLD_RIBBON,Рубиновая лента Оци,Otsi's Ruby Ribbon
+WARDROBE_OTSI_GOLD_RIBBON_DESC,"Шёлковая алая лента с золотой пряжкой с косы Оци — награда за победу в кофейной гонке.","A crimson silk ribbon with a gold clasp from Otsi's braid, awarded for winning the coffee race."
+WARDROBE_LOCK_COFFEE_RACE,Победи в кофейной гонке в Замке Дракона,Win the coffee race in Dragon Castle
+WARDROBE_LARN_DRAGON_SPARKS,Искры льда Ларна,Larn's Frost Sparks
+WARDROBE_LARN_DRAGON_SPARKS_DESC,"Серебристо-голубые ледяные искорки древнего дракона Ларна, освежающие пух в любую жару.","Silver-blue frost dragon sparks from Larn that keep your fluff cool and sparkling."
+WARDROBE_LOCK_PIE_TRIAL,Пройди Испытание Пирогом в Замке Дракона,Complete the Pie Trial in Dragon Castle
+ACT_OPEN_DRAGON_CASTLE,Открыть дела Замка Дракона,Open Dragon Castle Activities
+ACT_OPEN_CASTLE_TREPUHOKOS,Осмотреть кокос и зеркальце,Inspect Coconut & Mirror
+ACT_OPEN_CASTLE_TRIAL,Начать Испытание Пирогом,Start the Pie Trial
+DLG_LARN_GREET_1,"А, маленький попушочек! Заходи, не стесняйся — у нас в замке тепло от очага и пахнет свежими ягодами.","Ah, little popushok! Come on in—our castle is warm by the hearth and smells of fresh berries."
+DLG_LARN_GREET_2,"Хочешь послушать мои истории из библиотеки, подзарядиться у морозного кристалла или испытать смелость в Испытании Пирогом?","Care to hear a story from my library, recharge by the frost crystal, or try the Pie Trial?"
+DLG_OTSI_GREET_1,"Привет, пушистик! Осторожнее, не запутайся в моей длинной косе — хотя прокатиться на ней можно!","Hi, little puff! Mind my long braid—though you're very welcome to ride on it!"
+DLG_OTSI_GREET_2,"У нас тут и кофейная гонка, и странный колючий кокос на столике, и зеркальце для быстрой связи. Заглядывай!","We've got a coffee race, a very suspicious prickly coconut on the vanity, and a calling mirror. Make yourself at home!"
+DLG_CASTLE_PIE_BASKET_1,"Ягодный пирог почти остыл — берём самую румяную корочку и угощаем всех гостей замка!","The berry pie has nearly cooled—let's grab the golden crust and share it with every guest in the castle!"
+DLG_CASTLE_PIE_BASKET_2,"Только сначала проверь, не спрятал ли кто ещё один кусочек за корзиной с южными персиками.","Just check first that nobody tucked an extra slice behind the basket of southern peaches."
+DLG_CASTLE_TREPUHOKOS_1,"Ой... На туалетном столике лежит что-то ужасно колючее и лохматое! Неужели сюда забрался крошечный трепух?","Oh... There's something terribly prickly and shaggy on the vanity! Did a tiny trepuh sneak in here?"
+DLG_CASTLE_TREPUHOKOS_2,"Пора его как следует намылить и расчесать — вдруг под колючками прячется совсем не трепух!","Time to soap it up and comb it gently—maybe it isn't a trepuh hiding under those bristles after all!"
+DLG_CASTLE_MIRROR_1,"Трень-динь! В зеркальце закружились золотые огоньки — связь с Оци и Ларном установлена!","Chime-ding! Golden ripples swirl across the mirror—Otsi and Larn are on the line!"
+DLG_CASTLE_MIRROR_2,"Мы уже рядом! Заглядывай в зал — и не забудь проверить «Трепухокоса» и ягодный пирог.","We're right nearby! Drop into the hall—and don't forget to check the Trepuhokos and the berry pie."
+DLG_CASTLE_TRIAL_1,"Готов к великому Испытанию Пирогом? Нужно не сбиться с ритма, удержать ароматный ягодный пирог и не расплескать ни крошки!","Ready for the grand Pie Trial? Keep your balance, guard the warm berry pie, and don't drop a single crumb!"
+DLG_CASTLE_TRIAL_2,"Если справишься, Ларн подарит тебе тёплые драконьи искорки, а я положу целых три пирога в твою корзинку!","Pass the trial and Larn will share his warm dragon sparks, while I'll pack three berry pies into your basket!"
+DLG_CASTLE_PLAY_ACT1,"Действие I · Коса Оци: пушистый клубочек взбирается по длинной тёмной косе, будто по шёлковой лестнице до самых облаков.","Act I · Otsi's Braid: a tiny puff climbs the long dark braid as if it were a silken ladder to the clouds."
+DLG_CASTLE_PLAY_ACT2,"Действие II · Крылья Ларна: над замком раскрывается огромная тень крыльев — не грозная, а тёплая, как одеяло у камина.","Act II · Larn's Wings: a vast shadow of wings opens above the castle—not fierce at all, but warm as a fireside blanket."
+DLG_CASTLE_PLAY_ACT3,"Действие III · Недоразумение: кто-то на секунду приревновал — чьи объятья пушистее и кому достанется первый кусочек пирога!","Act III · A Little Jealousy: for a brief moment someone wonders whose hugs are fluffier—and who gets the first slice of pie!"
+DLG_CASTLE_PLAY_ACT4,"Действие IV · Танец теней: недоразумение тает от смеха, и все трое кружатся в тёплом танце теней на стене зала. Занавес!","Act IV · Shadow Dance: the mix-up melts into laughter, and all three twirl in a warm shadow dance across the hall wall. Curtain!"

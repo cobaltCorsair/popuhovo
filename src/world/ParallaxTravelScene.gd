@@ -66,6 +66,8 @@ func _ready() -> void:
 		p_dir = PARALLAX_MARSH_DIR
 	elif theme_id == "snow_peaks":
 		p_dir = PARALLAX_SNOW_DIR
+	elif theme_id == "dragon_castle":
+		p_dir = PARALLAX_BRAMBLE_DIR
 	for cfg in LAYER_CONFIGS:
 		var layer := ParallaxChunkLayer.new()
 		layer.texture = load("%s%s" % [p_dir, str(cfg["file"])])
@@ -124,6 +126,10 @@ func _build_ambient_particles() -> void:
 		pollen.amount = 34
 		pollen.color = Color(0.88, 0.97, 1.0, 0.92)
 		pollen.gravity = Vector2(-float(direction) * 6.0, 14.0)
+	elif theme_id == "dragon_castle":
+		pollen.amount = 28
+		pollen.color = Color(1.0, 0.80, 0.36, 0.92)
+		pollen.gravity = Vector2(-float(direction) * 7.0, -4.0)
 	else:
 		pollen.color = Color(0.68, 0.96, 1.0, 0.82) if TimeSystem.is_night() else Color(1.0, 0.95, 0.72, 0.75)
 	pollen.emitting = true
@@ -170,6 +176,8 @@ func _spawn_sky_collectibles() -> void:
 		berry_ids = ["cloudberry", "cranberry", "blueberry", "lingonberry", "currant"]
 	elif theme_id == "snow_peaks":
 		berry_ids = ["frost_cranberry", "cloudberry", "cranberry", "lingonberry", "blueberry"]
+	elif theme_id == "dragon_castle":
+		berry_ids = ["southern_peach", "otsi_berry_pie", "strawberry", "blueberry", "cloudberry"]
 	var span := FLIGHT_DISTANCE - 240.0
 	for i in range(5):
 		var frac := (float(i) + 0.6) / 5.4
@@ -228,6 +236,8 @@ func _zone_title(zone_id: String) -> String:
 			return DataRegistry.loc("ZONE_MAGIC_MARSHES")
 		"snow_peaks":
 			return DataRegistry.loc("ZONE_SNOW_PEAKS")
+		"dragon_castle":
+			return DataRegistry.loc("ZONE_DRAGON_CASTLE")
 		_:
 			return DataRegistry.loc("ZONE_VILLAGE")
 

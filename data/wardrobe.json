@@ -136,6 +136,22 @@
       "desc_key": "WARDROBE_SWAMP_DOME_AURA_DESC",
       "lock_key": "WARDROBE_LOCK_SWAMP_BLESSING",
       "unlock": "milestone:swamp_blessing"
+    },
+    {
+      "id": "otsi_gold_ribbon",
+      "slot": "head",
+      "name_key": "WARDROBE_OTSI_GOLD_RIBBON",
+      "desc_key": "WARDROBE_OTSI_GOLD_RIBBON_DESC",
+      "lock_key": "WARDROBE_LOCK_COFFEE_RACE",
+      "unlock": "milestone:castle_coffee_race"
+    },
+    {
+      "id": "larn_dragon_sparks",
+      "slot": "aura",
+      "name_key": "WARDROBE_LARN_DRAGON_SPARKS",
+      "desc_key": "WARDROBE_LARN_DRAGON_SPARKS_DESC",
+      "lock_key": "WARDROBE_LOCK_PIE_TRIAL",
+      "unlock": "milestone:castle_pie_trial"
     }
   ]
 }

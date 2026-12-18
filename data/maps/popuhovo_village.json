@@ -504,6 +504,29 @@
         "g": 0.94,
         "b": 1.0
       }
+    },
+    {
+      "id": "dragon_castle_gate",
+      "sprite": "res://assets/original/buildings/dragon_castle_arch.png",
+      "x": 258,
+      "y": 344,
+      "prompt_key": "PROMPT_TRAVEL_CASTLE",
+      "travel_dest": "dragon_castle",
+      "required_arc": 6,
+      "locked_toast_key": "TOAST_GATE_LOCKED_ARC6",
+      "return_dx": 44,
+      "return_dy": 16,
+      "col_w": 42,
+      "col_h": 18,
+      "light": {
+        "dx": 0,
+        "dy": -26,
+        "radius": 84,
+        "intensity": 0.98,
+        "r": 1.0,
+        "g": 0.78,
+        "b": 0.42
+      }
     }
   ],
   "plaza_lobes": [

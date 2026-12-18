@@ -809,6 +809,8 @@ func _refresh_story_objective() -> void:
 				_quest_kicker.text = "ГЛАВА IV · ВОЛШЕБНЫЕ БОЛОТА"
 			5:
 				_quest_kicker.text = "ГЛАВА V · СЕВЕРНЫЕ ВЕРШИНЫ"
+			6:
+				_quest_kicker.text = "ГЛАВА VI · ЗАМОК ЛАРНА И ОЦИ"
 			_:
 				_quest_kicker.text = "★ ФИНАЛ · КОРОНА ПОПУХОВО" if FluffSystem.is_gold_crown() else "★ ЭПИЛОГ · КОРОНА"
 
@@ -854,9 +856,18 @@ func _refresh_story_objective() -> void:
 			_quest_label.text = "Поговори со Старейшиной или Снежиками за озером"
 		else:
 			_quest_label.text = "Зажги Маяк Северного сияния [E]"
+	elif arc == 6:
+		if not FluffSystem.has_arc_flag("arc6_visited"):
+			_quest_label.text = "Войди в Проход Ларна на западной поляне"
+		elif not FluffSystem.has_arc_flag("arc6_trepuhokos_done"):
+			_quest_label.text = "Отмой загадочного Трепухокоса на столе Оци"
+		elif not FluffSystem.has_arc_flag("arc6_mirror_called"):
+			_quest_label.text = "Позвони в Попухово по зеркальцу Оци"
+		else:
+			_quest_label.text = "Заверши Пироговый суд Хозяина Болот"
 	else:
 		if FluffSystem.is_gold_crown():
-			_quest_label.text = "Все 5 глав пройдены! Корона сияет золотом!"
+			_quest_label.text = "Все 6 глав пройдены! Корона сияет золотом!"
 		else:
 			_quest_label.text = "Все главы открыты! Наполни Корону (%d%% / %d%%)" % [FluffSystem.crown_progress, FluffSystem.GOLD_CROWN_THRESHOLD]
 

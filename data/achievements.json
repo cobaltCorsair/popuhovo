@@ -144,6 +144,22 @@
       "desc": "Выиграй 3 раунда игры «Прятки с горошком» у Хозяина Болот.",
       "icon": "res://assets/original/icons/pea.png",
       "target": 3
+    },
+    {
+      "id": "castle_trepuhokos",
+      "category": "story",
+      "title": "Тайна Трепухокоса",
+      "desc": "Отмой колючего «трепуха» в замке Ларна и Оци и узнай, что это сладкий кокос!",
+      "icon": "res://assets/original/icons/coconut_trepuhokos.png",
+      "target": 1
+    },
+    {
+      "id": "castle_pie_trial",
+      "category": "story",
+      "title": "Чемпион пирога Оци",
+      "desc": "Пройди Пироговый суд Хозяина Болот и отведай ягодных пирогов в Замке Ларна и Оци.",
+      "icon": "res://assets/original/icons/otsi_berry_pie.png",
+      "target": 1
     }
   ]
 }

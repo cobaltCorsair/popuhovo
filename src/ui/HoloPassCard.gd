@@ -507,12 +507,12 @@ func refresh_data() -> void:
 	if _day_fluff_val != null:
 		_day_fluff_val.text = "%d%%" % FluffSystem.fluffiness
 
-	var roman := ["I", "II", "III", "IV", "V"]
+	var roman := ["I", "II", "III", "IV", "V", "VI"]
 	var unlocked_arcs: Array[String] = []
-	for i in range(clampi(FluffSystem.story_arc, 1, 5)):
+	for i in range(clampi(FluffSystem.story_arc, 1, 6)):
 		unlocked_arcs.append(roman[i])
 	if _day_arcs_val != null:
-		_day_arcs_val.text = "Главы " + "·".join(unlocked_arcs) + (" ★" if (FluffSystem.story_arc >= 6 or FluffSystem.completed_arcs.has(5)) else "")
+		_day_arcs_val.text = "Главы " + "·".join(unlocked_arcs) + (" ★" if (FluffSystem.story_arc >= 7 or FluffSystem.completed_arcs.has(6)) else "")
 
 	var sq_done := 0
 	if FluffSystem.poetry_quest_stage >= 5:

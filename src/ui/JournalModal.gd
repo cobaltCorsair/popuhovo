@@ -15,6 +15,7 @@ const MAP_TEXTURES := {
 	"bramble_thicket": "res://assets/original/ui/map_bramble_thicket_illustrated.png",
 	"magic_marshes": "res://assets/original/ui/map_magic_marshes_illustrated.png",
 	"snow_peaks": "res://assets/original/ui/map_snow_peaks_illustrated.png",
+	"dragon_castle": "res://assets/original/ui/map_dragon_castle_illustrated.png",
 }
 const MAP_ZONE_SPECS := [
 	{"id": "village", "title": "Попухово", "arc": 1},
@@ -22,6 +23,7 @@ const MAP_ZONE_SPECS := [
 	{"id": "bramble_thicket", "title": "Терновая чаща", "arc": 3},
 	{"id": "magic_marshes", "title": "Болота", "arc": 4},
 	{"id": "snow_peaks", "title": "Снежные пики", "arc": 5},
+	{"id": "dragon_castle", "title": "Замок Ларна", "arc": 6},
 ]
 
 const TAB_BASKET := 0
@@ -737,6 +739,7 @@ func _load_map_nests() -> void:
 		"bramble_thicket_gate": "Терновая арка",
 		"magic_marshes_gate": "Арка Болот",
 		"snow_peaks_gate": "Ледяная арка",
+		"dragon_castle_gate": "Проход Ларна",
 	}
 	var lm_offsets := {
 		"school_class": Vector2(24, -22),
@@ -746,6 +749,7 @@ func _load_map_nests() -> void:
 		"hot_spring": Vector2(0, 10),
 		"magic_marshes_gate": Vector2(-22, 10),
 		"snow_peaks_gate": Vector2(-10, 16),
+		"dragon_castle_gate": Vector2(18, 14),
 		"barrier_edge": Vector2(10, 10),
 		"stage_teatralnaya": Vector2(-10, 10),
 		"salon_puhmuh": Vector2(-14, 12),
@@ -761,6 +765,7 @@ func _load_map_nests() -> void:
 		"bramble_thicket_gate": true,
 		"magic_marshes_gate": true,
 		"snow_peaks_gate": true,
+		"dragon_castle_gate": true,
 	}
 	_map_canvas.landmark_items.clear()
 	for lm in map_data.get("landmarks", []):
@@ -803,6 +808,8 @@ func _detect_current_zone() -> String:
 		return "village"
 	if root.find_child("SnowPeaksScene", true, false) != null:
 		return "snow_peaks"
+	if root.find_child("DragonCastleScene", true, false) != null:
+		return "dragon_castle"
 	if root.find_child("MagicMarshesScene", true, false) != null:
 		return "magic_marshes"
 	if root.find_child("BrambleThicketScene", true, false) != null:
@@ -822,6 +829,7 @@ func _find_zone_player(zone_id: String) -> Node2D:
 		"bramble_thicket": "BrambleThicketScene",
 		"magic_marshes": "MagicMarshesScene",
 		"snow_peaks": "SnowPeaksScene",
+		"dragon_castle": "DragonCastleScene",
 	}.get(zone_id, ""))
 	if scene_name != "":
 		var zone_node := root.find_child(scene_name, true, false)
@@ -922,6 +930,7 @@ func _on_map_portal_clicked(pin_id: String) -> void:
 		"bramble_thicket_gate": "bramble_thicket",
 		"magic_marshes_gate": "magic_marshes",
 		"snow_peaks_gate": "snow_peaks",
+		"dragon_castle_gate": "dragon_castle",
 		"travel_arch": "village",
 	}
 	var dest := str(dest_map.get(pin_id, ""))
@@ -970,6 +979,15 @@ func _populate_remote_zone_pins(zone_id: String) -> void:
 			{"id": "hearth", "pos": Vector2(198, 308), "label": "Кедровый домик и очаг", "kind": "nest", "offset": Vector2(0, 14)},
 			{"id": "bridge", "pos": Vector2(371, 242), "label": "Мост через Зеркальное озеро", "kind": "landmark", "offset": Vector2(0, 14)},
 			{"id": "beacon", "pos": Vector2(552, 180), "label": "Маяк Северного сияния", "kind": "landmark", "offset": Vector2(-38, 18)},
+		]
+	elif zone_id == "dragon_castle":
+		raw_pins = [
+			{"id": "travel_arch", "pos": Vector2(96, 224), "label": "Проход Ларна в Попухово", "kind": "portal", "offset": Vector2(26, 16)},
+			{"id": "hearth", "pos": Vector2(246, 174), "label": "Камин и книги Ларна", "kind": "nest", "offset": Vector2(0, -16)},
+			{"id": "vanity", "pos": Vector2(204, 342), "label": "Пуховка и варенье", "kind": "landmark", "offset": Vector2(0, 16)},
+			{"id": "table", "pos": Vector2(362, 312), "label": "Пироги и Трепухокос", "kind": "landmark", "offset": Vector2(0, 16)},
+			{"id": "mirror", "pos": Vector2(442, 228), "label": "Зеркальце связи Оци", "kind": "landmark", "offset": Vector2(-12, -16)},
+			{"id": "frost", "pos": Vector2(560, 212), "label": "Кристалл холода (балкон)", "kind": "landmark", "offset": Vector2(-34, 16)},
 		]
 	for p: Dictionary in raw_pins:
 		var k := str(p.get("kind", "landmark"))
@@ -1623,6 +1641,24 @@ func _refresh_folk() -> void:
 		},
 		{
 			"type": "popushok",
+			"species": "larn",
+			"acc": "none",
+			"name": DataRegistry.loc("CHAR_LARN"),
+			"status": "⚖️ Пироговый суд пройден" if FluffSystem.castle_pie_trial_done else "Драконий замок (Глава VI)",
+			"status_color": Color(0.24, 0.48, 0.74, 1.0) if FluffSystem.castle_pie_trial_done else PopuhovoTheme.INK_MUTED,
+			"desc": "Древний ледяной дракон с длинными иссиня-чёрными волосами, светло-голубыми глазами и тёмно-синим плащом с мехом. Архитектор и хранитель летописей, спокойно проходит сквозь болотный барьер и оберегает Оци.",
+		},
+		{
+			"type": "popushok",
+			"species": "otsi",
+			"acc": "none",
+			"name": DataRegistry.loc("CHAR_OTSI"),
+			"status": "🎭 Спектакль в 4 актах открыт" if FluffSystem.castle_pie_trial_done else "Драконий замок (Глава VI)",
+			"status_color": Color(0.76, 0.24, 0.28, 1.0) if FluffSystem.castle_pie_trial_done else PopuhovoTheme.INK_MUTED,
+			"desc": "Наследный принц-повелитель огня с очень длинной тяжёлой тёмной косой до щиколоток, дымчато-серыми глазами и в багряном кафтане с золотой вышивкой. Печёт ягодные пироги и носит на макушке попушочков.",
+		},
+		{
+			"type": "popushok",
 			"species": "frost_elder",
 			"acc": "none",
 			"name": DataRegistry.loc("CHAR_FROST_ELDER"),
@@ -1938,6 +1974,17 @@ func _refresh_chapters() -> void:
 				["Перелететь на Северные вершины через Ледяную арку на севере", FluffSystem.has_arc_flag("arc5_visited") or cur_arc > 5],
 				["Поговорить со Старейшиной или Снежиками за Зеркальным озером", FluffSystem.has_arc_flag("arc5_elder_talked") or cur_arc > 5],
 				["Зажечь Маяк Северного сияния на восточном берегу [E]", FluffSystem.has_arc_flag("arc5_beacon_lit") or cur_arc > 5],
+			],
+		},
+		{
+			"num": 6,
+			"title": DataRegistry.loc("ARC_TITLE_6"),
+			"desc": DataRegistry.loc("ARC_DESC_6"),
+			"checks": [
+				["Войти в Проход Ларна на западной поляне", FluffSystem.has_arc_flag("arc6_visited") or cur_arc > 6],
+				["Отмыть загадочного Трепухокоса на столе Оци", FluffSystem.has_arc_flag("arc6_trepuhokos_done") or cur_arc > 6],
+				["Позвонить в Попухово по зеркальцу Оци", FluffSystem.has_arc_flag("arc6_mirror_called") or cur_arc > 6],
+				["Пройти Пироговый суд Хозяина Болот", FluffSystem.has_arc_flag("arc6_trial_done") or cur_arc > 6],
 			],
 		},
 	]

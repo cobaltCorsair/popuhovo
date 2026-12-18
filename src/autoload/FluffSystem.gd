@@ -29,7 +29,7 @@ var well_rested_timer: float = 0.0
 var flight_unlocked: bool = true
 var intro_seen: bool = false
 var story_stage: int = 0  # 0=leave_nursery, 1=gather_berries, 2=find_snezhinka, 3=escort_snezhinka, 4=snezhinka_at_gnezdyuh
-var story_arc: int = 1  # 1=tutorial, 2=crystal_shore, 3=bramble_thicket, 4=magic_marshes, 5=snow_peaks, 6=all_complete
+var story_arc: int = 1  # 1=tutorial, 2=crystal_shore, 3=bramble_thicket, 4=magic_marshes, 5=snow_peaks, 6=dragon_castle, 7=all_complete
 var completed_arcs: Array[int] = []
 var arc_flags: Dictionary = {}
 var seen_cutscenes: Array[String] = []
@@ -73,6 +73,15 @@ var swamp_blessing_done: bool = false
 var swamp_lore_unlocked: Array[String] = []
 var swamp_pea_wins: int = 0
 var swamp_comb_gifted: bool = false
+var castle_braid_rides: int = 0
+var castle_coffee_race_wins: int = 0
+var castle_coffee_race_best: int = 0
+var castle_stories_read: Array[String] = []
+var castle_trepuhokos_stage: int = 0  # 0=unwashed, 1=soaped, 2=combed_coconut
+var castle_mirror_called: bool = false
+var castle_pie_trial_done: bool = false
+var castle_play_watched: bool = false
+var castle_frost_recharged: bool = false
 
 var _was_trepuh: bool = false
 var _suppress_ach_check: bool = false
@@ -449,6 +458,8 @@ func mark_arc_flag(flag: String) -> void:
 		_complete_arc(4, "arc4_complete", 12, 5)
 	elif story_arc == 5 and has_arc_flag("arc5_elder_talked") and has_arc_flag("arc5_beacon_lit"):
 		_complete_arc(5, "arc5_complete", 12, 6)
+	elif story_arc == 6 and has_arc_flag("arc6_trepuhokos_done") and has_arc_flag("arc6_mirror_called") and has_arc_flag("arc6_trial_done"):
+		_complete_arc(6, "arc6_complete", 15, 7)
 	else:
 		EventBus.story_arc_changed.emit(story_arc, 0)
 
@@ -1533,6 +1544,10 @@ func get_achievement_progress(ach_id: String) -> Dictionary:
 			current = mini(target, sc)
 		"swamp_pea_master":
 			current = mini(target, swamp_pea_wins)
+		"castle_trepuhokos":
+			current = 1 if castle_trepuhokos_stage >= 2 else 0
+		"castle_pie_trial":
+			current = 1 if castle_pie_trial_done else 0
 		_:
 			current = 1 if unlocked_achievements.has(ach_id) else 0
 	var done := unlocked_achievements.has(ach_id) or current >= target
@@ -1716,6 +1731,130 @@ func claim_swamp_master_blessing() -> bool:
 	return true
 
 
+func perform_otsi_braid_ride() -> void:
+	castle_braid_rides += 1
+	change_fluffiness(25)
+	restore_groom(25.0)
+	restore_energy(20.0)
+	add_villager_hearts("otsi", 1)
+	award_crown_milestone("otsi_braid_first", 4)
+	EventBus.toast_message.emit("Оци покатала тебя на мягкой косе! (+25 пушёности, +1♥)")
+	check_achievements()
+	_broadcast()
+
+
+func advance_trepuhokos_wash() -> int:
+	if castle_trepuhokos_stage <= 0:
+		castle_trepuhokos_stage = 1
+		EventBus.toast_message.emit("Ты намылил колючий «трепух» — пора как следует его прочесать!")
+		return 1
+	if castle_trepuhokos_stage == 1:
+		castle_trepuhokos_stage = 2
+		add_item("sweet_coconut_water", 2, true)
+		add_item("southern_peach", 2, true)
+		change_fluffiness(20)
+		add_villager_hearts("otsi", 1)
+		add_villager_hearts("larn", 1)
+		award_crown_milestone("castle_trepuhokos", 5)
+		mark_arc_flag("arc6_trepuhokos_done")
+		EventBus.toast_message.emit("Это же не трепух, а сладкий Трепухокос! +2 Кокосовая водичка и +2 Южный персик (+5% Короны)")
+		check_achievements()
+		_broadcast()
+		return 2
+	return 2
+
+
+func perform_otsi_mirror_call() -> bool:
+	var is_first := not castle_mirror_called
+	castle_mirror_called = true
+	if is_first:
+		add_villager_hearts("otsi", 1)
+		add_villager_hearts("larn", 1)
+		award_crown_milestone("castle_mirror_call", 4)
+		mark_arc_flag("arc6_mirror_called")
+		EventBus.toast_message.emit("Зеркальце засияло тёплым приветом от Оци и Ларна! (+4% Короны)")
+		check_achievements()
+		_broadcast()
+	return is_first
+
+
+func record_coffee_race_result(score: int, won: bool) -> Dictionary:
+	var new_best := score > castle_coffee_race_best
+	if new_best:
+		castle_coffee_race_best = score
+	var first_win := false
+	if won:
+		first_win = castle_coffee_race_wins == 0
+		castle_coffee_race_wins += 1
+		unlock_wardrobe_item("otsi_gold_ribbon")
+		add_item("otsi_berry_pie", 1, true)
+		award_crown_milestone("castle_coffee_race", 5)
+		change_fluffiness(15)
+		add_villager_hearts("larn", 1)
+		add_villager_hearts("otsi", 1)
+		EventBus.toast_message.emit("Победа в кофейной гонке! Лента Оци открыта и +1 Ягодный пирог!")
+		check_achievements()
+		_broadcast()
+	return {"won": won, "new_best": new_best, "first_win": first_win, "score": score}
+
+
+func read_larn_story(story_id: String) -> bool:
+	if story_id.is_empty() or castle_stories_read.has(story_id):
+		return false
+	castle_stories_read.append(story_id)
+	add_villager_hearts("larn", 1)
+	change_fluffiness(10)
+	if castle_stories_read.size() <= 4:
+		award_crown_milestone("larn_story_" + story_id, 2)
+	EventBus.toast_message.emit("Новая история Ларна прочитана! (+10 пушёности, +1♥)")
+	check_achievements()
+	_broadcast()
+	return true
+
+
+func perform_frost_recharge() -> bool:
+	var is_first := not castle_frost_recharged
+	castle_frost_recharged = true
+	energy = 100.0
+	change_fluffiness(20)
+	restore_cleanliness(15.0)
+	_emit_needs()
+	if is_first:
+		award_crown_milestone("castle_frost_recharge", 3)
+	EventBus.toast_message.emit("Морозный кристалл вернул бодрость и свежесть! (Энергия 100%)")
+	check_achievements()
+	_broadcast()
+	return is_first
+
+
+func complete_pie_trial() -> bool:
+	var is_first := not castle_pie_trial_done
+	castle_pie_trial_done = true
+	if is_first:
+		unlock_wardrobe_item("larn_dragon_sparks")
+		add_item("otsi_berry_pie", 3, true)
+		add_villager_hearts("larn", 2)
+		add_villager_hearts("otsi", 2)
+		add_villager_hearts("swamp_master", 2)
+		award_crown_milestone("castle_pie_trial", 8)
+		mark_arc_flag("arc6_trial_done")
+		EventBus.toast_message.emit("Испытание Пирогом пройдено! Открыта аура Искр Ларна и +3 Пирога Оци! (+8% Короны)")
+		check_achievements()
+		_broadcast()
+	return is_first
+
+
+func mark_castle_play_watched() -> void:
+	var is_first := not castle_play_watched
+	castle_play_watched = true
+	if is_first:
+		award_crown_milestone("castle_play_4acts", 5)
+		change_fluffiness(15)
+		EventBus.toast_message.emit("Спектакль в 4 действиях окончен! Браво! (+15 пушёности, +5% Короны)")
+		check_achievements()
+		_broadcast()
+
+
 func change_fluffiness(delta: int) -> void:
 	fluffiness = clampi(fluffiness + delta, 0, 100)
 	var now_trepuh := is_trepuh_state()
@@ -1784,6 +1923,15 @@ func reset_for_new_game() -> void:
 	swamp_lore_unlocked.clear()
 	swamp_pea_wins = 0
 	swamp_comb_gifted = false
+	castle_braid_rides = 0
+	castle_coffee_race_wins = 0
+	castle_coffee_race_best = 0
+	castle_stories_read.clear()
+	castle_trepuhokos_stage = 0
+	castle_mirror_called = false
+	castle_pie_trial_done = false
+	castle_play_watched = false
+	castle_frost_recharged = false
 	ensure_active_orders()
 	_was_trepuh = false
 	_rested_broadcast_accum = 0.0
@@ -1882,6 +2030,15 @@ func export_state() -> Dictionary:
 		"swamp_lore_unlocked": swamp_lore_unlocked.duplicate(),
 		"swamp_pea_wins": swamp_pea_wins,
 		"swamp_comb_gifted": swamp_comb_gifted,
+		"castle_braid_rides": castle_braid_rides,
+		"castle_coffee_race_wins": castle_coffee_race_wins,
+		"castle_coffee_race_best": castle_coffee_race_best,
+		"castle_stories_read": castle_stories_read.duplicate(),
+		"castle_trepuhokos_stage": castle_trepuhokos_stage,
+		"castle_mirror_called": castle_mirror_called,
+		"castle_pie_trial_done": castle_pie_trial_done,
+		"castle_play_watched": castle_play_watched,
+		"castle_frost_recharged": castle_frost_recharged,
 	}
 
 
@@ -2036,6 +2193,19 @@ func import_state(data: Dictionary) -> void:
 			swamp_lore_unlocked.append(sl)
 	swamp_pea_wins = int(data.get("swamp_pea_wins", 0))
 	swamp_comb_gifted = bool(data.get("swamp_comb_gifted", false))
+	castle_braid_rides = int(data.get("castle_braid_rides", 0))
+	castle_coffee_race_wins = int(data.get("castle_coffee_race_wins", 0))
+	castle_coffee_race_best = int(data.get("castle_coffee_race_best", 0))
+	castle_stories_read.clear()
+	for csr_val in data.get("castle_stories_read", []):
+		var csr := str(csr_val)
+		if not csr.is_empty() and not castle_stories_read.has(csr):
+			castle_stories_read.append(csr)
+	castle_trepuhokos_stage = int(data.get("castle_trepuhokos_stage", 0))
+	castle_mirror_called = bool(data.get("castle_mirror_called", false))
+	castle_pie_trial_done = bool(data.get("castle_pie_trial_done", false))
+	castle_play_watched = bool(data.get("castle_play_watched", false))
+	castle_frost_recharged = bool(data.get("castle_frost_recharged", false))
 	ensure_active_orders()
 	if data.has("story_arc"):
 		story_arc = int(data.get("story_arc", 1))

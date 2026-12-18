@@ -521,7 +521,9 @@ func _on_story_arc_changed(current_arc: int, completed_arc: int) -> void:
 		return
 	AudioSystem.play_celebrate_chord()
 	_banner_kicker.text = DataRegistry.loc("ARC_COMPLETE_BADGE_%d" % completed_arc)
-	if current_arc >= 5:
+	if current_arc >= 6:
+		_banner_title.text = DataRegistry.loc("ARC_UNLOCK_BANNER_6" if current_arc == 6 else "ARC_UNLOCK_FINALE")
+	elif current_arc == 5:
 		_banner_title.text = DataRegistry.loc("ARC_UNLOCK_FINALE")
 	else:
 		_banner_title.text = DataRegistry.loc("ARC_UNLOCK_BANNER_%d" % current_arc)

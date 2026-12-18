@@ -110,6 +110,13 @@ const POPUSHOK_PORTRAIT_MAP := {
 	"school_book_happy_after": "mint_popuh",
 	"swamp_master_greet": "swamp_master",
 	"swamp_master_blessed": "swamp_master_happy",
+	"larn_greet": "larn",
+	"otsi_greet": "otsi",
+	"castle_pie_basket_intro": "otsi_pie",
+	"castle_trepuhokos_inspect": "otsi_dramatic",
+	"castle_mirror_call": "otsi_dramatic",
+	"castle_pie_trial": "swamp_master_happy",
+	"castle_play_4acts": "otsi_happy",
 }
 
 var _panel: PanelContainer
@@ -655,6 +662,18 @@ func _on_action_pressed() -> void:
 		_close()
 		EventBus.swamp_master_requested.emit(0)
 		return
+	elif _action_id == "open_dragon_castle":
+		_close()
+		EventBus.dragon_castle_requested.emit(0)
+		return
+	elif _action_id == "open_dragon_castle_trepuhokos":
+		_close()
+		EventBus.dragon_castle_requested.emit(1)
+		return
+	elif _action_id == "open_dragon_castle_trial":
+		_close()
+		EventBus.dragon_castle_requested.emit(3)
+		return
 	elif not _action_id.is_empty() and _npc_ref != null and _npc_ref.has_method("perform_action"):
 		_npc_ref.perform_action(_action_id)
 	_close()
@@ -716,3 +735,5 @@ func _close() -> void:
 		FluffSystem.advance_school_book_quest(2)
 	elif closing_id == "school_book_quest_complete":
 		FluffSystem.advance_school_book_quest(3)
+	elif closing_id == "castle_play_4acts":
+		FluffSystem.mark_castle_play_watched()

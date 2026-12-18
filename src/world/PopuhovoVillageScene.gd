@@ -151,7 +151,7 @@ class TravelGateInteractable extends Node2D:
 		add_child(area)
 
 		var visited_flag := "arc%d_visited" % required_arc
-		if required_arc >= 2 and required_arc <= 5:
+		if required_arc >= 2 and required_arc <= 6:
 			var beacon := QuestBeacon.new()
 			beacon.base_y = -78.0
 			beacon.hide_when_flag = visited_flag
@@ -318,6 +318,7 @@ class NestTransitionController extends Node:
 			"bramble_thicket": Vector2(1460.0, 932.0),
 			"magic_marshes": Vector2(1490.0, 210.0),
 			"snow_peaks": Vector2(560.0, 196.0),
+			"dragon_castle": Vector2(302.0, 360.0),
 		}
 		var ret := _travel_return_pos
 		if zone_id != "village":
@@ -431,6 +432,15 @@ class NestTransitionController extends Node:
 				village.get_parent().move_child(_remote_zone, 1)
 			_decorate_remote_zone(_remote_zone)
 			EventBus.zone_changed.emit("snow_peaks")
+		elif dest_id == "dragon_castle":
+			_remote_zone = DragonCastleScene.new()
+			_remote_zone.name = "DragonCastleScene"
+			_remote_zone_id = "dragon_castle"
+			village.get_parent().add_child(_remote_zone)
+			if village.get_parent() != null:
+				village.get_parent().move_child(_remote_zone, 1)
+			_decorate_remote_zone(_remote_zone)
+			EventBus.zone_changed.emit("dragon_castle")
 		else:
 			_remote_zone_id = ""
 			village.set_village_active(true, _travel_return_pos if _travel_return_pos != Vector2.ZERO else Vector2(1542.0, 560.0))
@@ -525,6 +535,9 @@ class DialogueInteractable extends Node2D:
 					anim = "sing"
 			player.play_interaction_emote(anim, 0.85, focus_pos)
 		if dialogue_id == "stage_teatralnaya":
+			if FluffSystem.castle_pie_trial_done:
+				EventBus.dialogue_requested.emit("castle_play_4acts", self)
+				return
 			EventBus.minigame_requested.emit("puhraoke")
 			return
 		elif dialogue_id == "magic_pond_shore":
@@ -1133,7 +1146,7 @@ func _spawn_ponds(map_data: Dictionary) -> void:
 func _spawn_landmarks(map_data: Dictionary) -> void:
 	for lm in map_data.get("landmarks", []):
 		var sprite_rel := str(lm.get("sprite", ""))
-		var full_path := "%s%s" % [NEST_DIR, sprite_rel]
+		var full_path := sprite_rel if sprite_rel.begins_with("res://") else "%s%s" % [NEST_DIR, sprite_rel]
 		if not ResourceLoader.exists(full_path):
 			continue
 		var tex: Texture2D = load(full_path)
@@ -1272,6 +1285,18 @@ func _spawn_landmarks(map_data: Dictionary) -> void:
 			snow_glints.scale_amount_max = 1.7
 			snow_glints.color = Color(0.62, 0.96, 1.0, 0.90)
 			body.add_child(snow_glints)
+		elif lm_id == "dragon_castle_gate":
+			var castle_sparks := CPUParticles2D.new()
+			castle_sparks.position = Vector2(0.0, -34.0)
+			castle_sparks.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+			castle_sparks.emission_sphere_radius = 22.0
+			castle_sparks.amount = 10
+			castle_sparks.lifetime = 2.0
+			castle_sparks.gravity = Vector2(0.0, -6.0)
+			castle_sparks.scale_amount_min = 1.0
+			castle_sparks.scale_amount_max = 1.8
+			castle_sparks.color = Color(1.0, 0.80, 0.38, 0.92)
+			body.add_child(castle_sparks)
 
 		var light_cfg: Dictionary = lm.get("light", {})
 		if not light_cfg.is_empty():
@@ -1592,6 +1617,15 @@ func _spawn_npcs(map_data: Dictionary) -> void:
 	swamp_master.name = "Npc_swamp_master_barrier"
 	swamp_master.position = Vector2(176.0, 462.0)
 	_ysort.add_child(swamp_master)
+	if FluffSystem.castle_pie_trial_done:
+		var larn_vis := LarnNpc.new()
+		larn_vis.name = "Npc_larn_visitor"
+		larn_vis.position = Vector2(214.0, 386.0)
+		_ysort.add_child(larn_vis)
+		var otsi_vis := OtsiNpc.new()
+		otsi_vis.name = "Npc_otsi_visitor"
+		otsi_vis.position = Vector2(288.0, 392.0)
+		_ysort.add_child(otsi_vis)
 	_sync_snezhinka_from_save()
 
 

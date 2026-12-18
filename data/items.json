@@ -479,6 +479,61 @@
       "well_rested_sec": 140,
       "resets_streak": true,
       "crown_bonus": 0
+    },
+    "otsi_berry_pie": {
+      "name_key": "ITEM_OTSI_BERRY_PIE",
+      "icon": "res://assets/original/icons/otsi_berry_pie.png",
+      "category": "dish",
+      "usable": true,
+      "is_fruit": false,
+      "is_pea": false,
+      "hunger": 80,
+      "energy": 40,
+      "fluff_delta": 44,
+      "well_rested_sec": 150,
+      "resets_streak": true,
+      "crown_bonus": 0
+    },
+    "southern_peach": {
+      "name_key": "ITEM_SOUTHERN_PEACH",
+      "icon": "res://assets/original/icons/southern_peach.png",
+      "category": "berry",
+      "usable": true,
+      "is_fruit": true,
+      "is_pea": false,
+      "hunger": 34,
+      "energy": 14,
+      "fluff_delta": 20,
+      "resets_streak": false,
+      "crown_bonus": 0
+    },
+    "coconut_trepuhokos": {
+      "name_key": "ITEM_COCONUT_TREPUHOKOS",
+      "icon": "res://assets/original/icons/coconut_trepuhokos.png",
+      "category": "forage",
+      "usable": false,
+      "is_fruit": false,
+      "is_pea": false,
+      "hunger": 0,
+      "energy": 0,
+      "fluff_delta": 0,
+      "resets_streak": false,
+      "crown_bonus": 0
+    },
+    "sweet_coconut_water": {
+      "name_key": "ITEM_SWEET_COCONUT_WATER",
+      "icon": "res://assets/original/icons/sweet_coconut_water.png",
+      "category": "dish",
+      "usable": true,
+      "is_fruit": false,
+      "is_pea": false,
+      "hunger": 28,
+      "energy": 48,
+      "cleanliness": 25,
+      "fluff_delta": 30,
+      "well_rested_sec": 120,
+      "resets_streak": true,
+      "crown_bonus": 0
     }
   }
 }

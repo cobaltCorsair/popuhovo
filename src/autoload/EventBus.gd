@@ -120,6 +120,12 @@ signal photo_captured(photo_entry: Dictionary)
 signal swamp_master_requested(tab_idx: int)
 @warning_ignore("unused_signal")
 signal swamp_master_perch_requested()
+@warning_ignore("unused_signal")
+signal dragon_castle_requested(tab_idx: int)
+@warning_ignore("unused_signal")
+signal otsi_braid_perch_requested()
+@warning_ignore("unused_signal")
+signal castle_theater_play_requested()
 
 
 func _enter_tree() -> void:

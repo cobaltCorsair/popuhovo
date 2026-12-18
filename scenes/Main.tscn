@@ -16,6 +16,7 @@
 [ext_resource type="Script" path="res://src/ui/AlbumModal.gd" id="14_album"]
 [ext_resource type="Script" path="res://src/ui/PhotoModeOverlay.gd" id="15_photo"]
 [ext_resource type="Script" path="res://src/ui/SwampMasterModal.gd" id="16_swamp"]
+[ext_resource type="Script" path="res://src/ui/DragonCastleModal.gd" id="17_castle"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_light"]
 shader = ExtResource("4_light_sh")
@@ -165,3 +166,12 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("16_swamp")
+
+[node name="DragonCastleModal" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("17_castle")

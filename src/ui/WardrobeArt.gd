@@ -67,6 +67,14 @@ static func get_aura_config(aura_id: String) -> Dictionary:
 				"gravity": Vector2(0.0, -8.0),
 				"amount": 8,
 			}
+		"larn_dragon_sparks":
+			return {
+				"primary": Color("#70d4ff"),
+				"secondary": Color("#dceeff"),
+				"ring": Color(0.46, 0.80, 1.0, 0.46),
+				"gravity": Vector2(1.0, -9.0),
+				"amount": 9,
+			}
 		_:
 			return {}
 
@@ -173,6 +181,12 @@ static func draw_sprite_overlay(
 		_px(ci, -2.0, -8.0 + dy, 2.0, 2.0, Color("#5cf2ce"))
 		_px(ci, 2.0, -8.0 + dy, 2.0, 2.0, Color("#ffe458"))
 		_px(ci, 5.0, -9.0 + dy, 2.0, 2.0, Color("#ff6ea8"))
+	elif head_id == "otsi_gold_ribbon":
+		_px(ci, -7.0, -8.0 + dy, 14.0, 2.0, Color("#a86e18"))
+		_px(ci, -6.0, -8.0 + dy, 12.0, 2.0, Color("#f4c442"))
+		_px(ci, 3.0, -10.0 + dy, 6.0, 4.0, Color("#d63242"))
+		_px(ci, 4.0, -9.0 + dy, 4.0, 2.0, Color("#ffdc6e"))
+		_px(ci, 7.0, -6.0 + dy, 2.0, 3.0, Color("#c42838"))
 
 
 static func draw_portrait_overlay(
@@ -299,6 +313,11 @@ static func draw_portrait_overlay(
 		p.call(30.0, 11.0, 4.0, 4.0, Color("#5cf2ce"))
 		p.call(39.0, 11.0, 4.0, 4.0, Color("#ffe458"))
 		p.call(47.0, 9.0, 4.0, 4.0, Color("#ff6ea8"))
+	elif head_id == "otsi_gold_ribbon":
+		p.call(22.0, 11.0, 30.0, 3.0, Color("#f4c442"))
+		p.call(42.0, 8.0, 9.0, 6.0, Color("#d63242"))
+		p.call(44.0, 9.0, 5.0, 4.0, Color("#ffdc6e"))
+		p.call(47.0, 14.0, 3.0, 6.0, Color("#c42838"))
 
 
 static func draw_medallion_overlay(
@@ -396,6 +415,11 @@ static func draw_item_icon(ci: CanvasItem, item_id: String, box_size: Vector2, c
 			b.call(-7, -4, 4, 4, Color("#ffe458"))
 			b.call(-2, -3, 4, 4, Color("#5cf2ce"))
 			b.call(3, -4, 4, 4, Color("#ff6ea8"))
+		"otsi_gold_ribbon":
+			b.call(-8, -1, 16, 3, Color("#f4c442"))
+			b.call(-2, -5, 10, 6, Color("#d63242"))
+			b.call(0, -4, 6, 4, Color("#ffdc6e"))
+			b.call(4, 1, 3, 6, Color("#c42838"))
 		"mint_ribbon":
 			b.call(-8, -2, 16, 3, Color("#205c4e"))
 			b.call(-7, -2, 14, 2, Color("#6ef2c8"))
@@ -436,7 +460,7 @@ static func draw_item_icon(ci: CanvasItem, item_id: String, box_size: Vector2, c
 			b.call(-1, -1, 2, 2, Color("#3e9234"))
 			b.call(1, -3, 7, 6, Color("#2f7828"))
 			b.call(2, -2, 5, 4, Color("#98f2a2"))
-		"meadow_pollen", "rose_petals", "marsh_fireflies", "aurora_shimmer", "puhraoke_star", "swamp_dome_aura":
+		"meadow_pollen", "rose_petals", "marsh_fireflies", "aurora_shimmer", "puhraoke_star", "swamp_dome_aura", "larn_dragon_sparks":
 			var cfg := get_aura_config(item_id)
 			var c1: Color = cfg.get("primary", Color.WHITE)
 			var c2: Color = cfg.get("secondary", Color.WHITE)

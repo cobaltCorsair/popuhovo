@@ -537,6 +537,103 @@
         "id": "open_swamp_master",
         "label_key": "ACT_OPEN_SWAMP_MASTER"
       }
+    },
+    "larn_greet": {
+      "speaker_key": "CHAR_LARN",
+      "lines": [
+        "DLG_LARN_GREET_1",
+        "DLG_LARN_GREET_2"
+      ],
+      "line_speakers": [
+        {"speaker_key": "CHAR_LARN", "portrait": "larn", "acc": ""},
+        {"speaker_key": "CHAR_LARN", "portrait": "larn", "acc": ""}
+      ],
+      "action": {
+        "id": "open_dragon_castle",
+        "label_key": "ACT_OPEN_DRAGON_CASTLE"
+      }
+    },
+    "otsi_greet": {
+      "speaker_key": "CHAR_OTSI",
+      "lines": [
+        "DLG_OTSI_GREET_1",
+        "DLG_OTSI_GREET_2"
+      ],
+      "line_speakers": [
+        {"speaker_key": "CHAR_OTSI", "portrait": "otsi", "acc": ""},
+        {"speaker_key": "CHAR_OTSI", "portrait": "otsi", "acc": ""}
+      ],
+      "action": {
+        "id": "open_dragon_castle",
+        "label_key": "ACT_OPEN_DRAGON_CASTLE"
+      }
+    },
+    "castle_pie_basket_intro": {
+      "speaker_key": "CHAR_OTSI",
+      "lines": [
+        "DLG_CASTLE_PIE_BASKET_1",
+        "DLG_CASTLE_PIE_BASKET_2"
+      ],
+      "line_speakers": [
+        {"speaker_key": "CHAR_OTSI", "portrait": "otsi", "acc": ""},
+        {"speaker_key": "CHAR_LARN", "portrait": "larn", "acc": ""}
+      ]
+    },
+    "castle_trepuhokos_inspect": {
+      "speaker_key": "CHAR_PLAYER_BABY",
+      "lines": [
+        "DLG_CASTLE_TREPUHOKOS_1",
+        "DLG_CASTLE_TREPUHOKOS_2"
+      ],
+      "action": {
+        "id": "open_dragon_castle_trepuhokos",
+        "label_key": "ACT_OPEN_CASTLE_TREPUHOKOS"
+      }
+    },
+    "castle_mirror_call": {
+      "speaker_key": "CHAR_OTSI",
+      "lines": [
+        "DLG_CASTLE_MIRROR_1",
+        "DLG_CASTLE_MIRROR_2"
+      ],
+      "line_speakers": [
+        {"speaker_key": "CHAR_OTSI", "portrait": "otsi", "acc": ""},
+        {"speaker_key": "CHAR_LARN", "portrait": "larn", "acc": ""}
+      ],
+      "action": {
+        "id": "open_dragon_castle_trepuhokos",
+        "label_key": "ACT_OPEN_CASTLE_TREPUHOKOS"
+      }
+    },
+    "castle_pie_trial": {
+      "speaker_key": "CHAR_LARN",
+      "lines": [
+        "DLG_CASTLE_TRIAL_1",
+        "DLG_CASTLE_TRIAL_2"
+      ],
+      "line_speakers": [
+        {"speaker_key": "CHAR_LARN", "portrait": "larn", "acc": ""},
+        {"speaker_key": "CHAR_OTSI", "portrait": "otsi", "acc": ""}
+      ],
+      "action": {
+        "id": "open_dragon_castle_trial",
+        "label_key": "ACT_OPEN_CASTLE_TRIAL"
+      }
+    },
+    "castle_play_4acts": {
+      "speaker_key": "CHAR_OTSI",
+      "lines": [
+        "DLG_CASTLE_PLAY_ACT1",
+        "DLG_CASTLE_PLAY_ACT2",
+        "DLG_CASTLE_PLAY_ACT3",
+        "DLG_CASTLE_PLAY_ACT4"
+      ],
+      "line_speakers": [
+        {"speaker_key": "CHAR_OTSI", "portrait": "otsi", "acc": ""},
+        {"speaker_key": "CHAR_LARN", "portrait": "larn", "acc": ""},
+        {"speaker_key": "CHAR_PLAYER_BABY", "portrait": "player_baby", "acc": "crown_grey"},
+        {"speaker_key": "CHAR_OTSI", "portrait": "otsi", "acc": ""}
+      ]
     }
   }
 }
