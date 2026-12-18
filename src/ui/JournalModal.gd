@@ -607,7 +607,7 @@ func _build_ui() -> void:
 	var pass_info_card := PanelContainer.new()
 	pass_info_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pass_info_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	pass_info_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(20, 18))
+	pass_info_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box(34, 28))
 	pass_page.add_child(pass_info_card)
 
 	var p_col := VBoxContainer.new()
@@ -1231,7 +1231,7 @@ func _refresh_basket() -> void:
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(16, 12))
+		card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box())
 		_basket_grid.add_child(card)
 
 		var hbox := HBoxContainer.new()
@@ -1240,6 +1240,7 @@ func _refresh_basket() -> void:
 
 		var slot := PanelContainer.new()
 		slot.custom_minimum_size = Vector2(46, 46)
+		slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		slot.add_theme_stylebox_override("panel", PopuhovoTheme.make_slot_style(count > 0))
 		hbox.add_child(slot)
 
@@ -1269,6 +1270,7 @@ func _refresh_basket() -> void:
 			pin_btn.modulate = Color(1.0, 0.92, 0.45, 1.0) if pinned else Color(0.84, 0.80, 0.76, 0.88)
 			pin_btn.tooltip_text = "Закрепить в быстром слоте [1–6]"
 			var p_iid := item_id
+			pin_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			pin_btn.pressed.connect(func() -> void:
 				FluffSystem.toggle_hotbar_pin(p_iid)
 				_refresh_basket()
@@ -1277,6 +1279,7 @@ func _refresh_basket() -> void:
 
 			var verb := "Взять" if cat == "craft" else DataRegistry.loc("JOURNAL_EAT")
 			var use_btn := _make_compact_tab_btn(verb, "", 14, Vector2(78, 38), 11)
+			use_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			use_btn.disabled = count <= 0
 			var u_iid := item_id
 			use_btn.pressed.connect(func() -> void: FluffSystem.use_item(u_iid))
@@ -1311,7 +1314,7 @@ func _refresh_nest_decor_cards() -> void:
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(16, 12))
+		card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box())
 		_basket_grid.add_child(card)
 
 		var hbox := HBoxContainer.new()
@@ -1320,6 +1323,7 @@ func _refresh_nest_decor_cards() -> void:
 
 		var slot := PanelContainer.new()
 		slot.custom_minimum_size = Vector2(46, 46)
+		slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		slot.add_theme_stylebox_override("panel", PopuhovoTheme.make_slot_style(placed or unlocked or can_place))
 		hbox.add_child(slot)
 
@@ -1446,15 +1450,17 @@ func _refresh_craft() -> void:
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(16, 12))
+		card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box())
 		_craft_grid.add_child(card)
 
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 10)
 		card.add_child(row)
 
 		var slot := PanelContainer.new()
 		slot.custom_minimum_size = Vector2(44, 44)
+		slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		slot.add_theme_stylebox_override("panel", PopuhovoTheme.make_slot_style(FluffSystem.can_craft(rid)))
 		row.add_child(slot)
 
@@ -1516,7 +1522,8 @@ func _refresh_craft() -> void:
 		var btn_label := ("Готовить" if r_cat == "dish" else "Сделать") if station_ok else str(station_need.get(st, "Нужна печь"))
 		if station_ok and not FluffSystem.can_craft(rid):
 			btn_label = "Мало даров"
-		var make_btn := _make_compact_tab_btn(btn_label, "", 13, Vector2(96, 38), 12)
+		var make_btn := _make_compact_tab_btn(btn_label, "", 13, Vector2(114, 40), 16)
+		make_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		make_btn.disabled = not can_make
 		var c_rid := rid
 		var c_at_st := (_active_station == st)
@@ -1765,7 +1772,7 @@ func _refresh_folk() -> void:
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(16, 12))
+		card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box())
 		_folk_grid.add_child(card)
 
 		var hbox := HBoxContainer.new()
@@ -1773,11 +1780,37 @@ func _refresh_folk() -> void:
 		card.add_child(hbox)
 
 		if str(e["type"]) == "popushok":
-			var p := PopuhovoTheme.make_popushok_portrait(str(e["species"]), str(e["acc"]), 2)
-			hbox.add_child(p)
+			var sp_id_p := str(e["species"])
+			if AnimatedPopushokPortrait.is_bust_species(sp_id_p):
+				var b_bg := Color(0.95, 0.91, 0.82, 1.0)
+				var b_border := Color(0.42, 0.25, 0.12, 1.0)
+				if sp_id_p.begins_with("larn"):
+					b_bg = Color(0.89, 0.93, 0.98, 1.0)
+					b_border = Color(0.30, 0.44, 0.66, 0.96)
+				elif sp_id_p.begins_with("otsi"):
+					b_bg = Color(0.98, 0.92, 0.86, 1.0)
+					b_border = Color(0.66, 0.24, 0.24, 0.96)
+				elif sp_id_p.begins_with("swamp_master"):
+					b_bg = Color(0.86, 0.92, 0.82, 1.0)
+					b_border = Color(0.32, 0.46, 0.28, 0.96)
+				var b_slot := PopuhovoTheme.make_bust_portrait_frame(sp_id_p, b_bg, b_border, Vector2(144.0, 138.0), 2, false)
+				var b_frame: Control = b_slot["frame"]
+				b_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				hbox.add_child(b_frame)
+			else:
+				var p_center := CenterContainer.new()
+				p_center.custom_minimum_size = Vector2(144.0, 128.0)
+				p_center.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				var p := PopuhovoTheme.make_popushok_portrait(sp_id_p, str(e["acc"]), 2)
+				p_center.add_child(p)
+				hbox.add_child(p_center)
 		else:
+			var s_center := CenterContainer.new()
+			s_center.custom_minimum_size = Vector2(144.0, 128.0)
+			s_center.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			var spr := PopuhovoTheme.make_prop_medallion(str(e["path"]), 108)
-			hbox.add_child(spr)
+			s_center.add_child(spr)
+			hbox.add_child(s_center)
 
 		var vbox := VBoxContainer.new()
 		vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1846,19 +1879,25 @@ func _refresh_chapters() -> void:
 		var o_card := PanelContainer.new()
 		o_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		o_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		o_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(14, 10))
+		o_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box())
 		_chapters_vbox.add_child(o_card)
 
 		var o_row := HBoxContainer.new()
-		o_row.add_theme_constant_override("separation", 12)
+		o_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		o_row.add_theme_constant_override("separation", 14)
 		o_card.add_child(o_row)
 
+		var vp_center := CenterContainer.new()
+		vp_center.custom_minimum_size = Vector2(78.0, 68.0)
+		vp_center.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var vp := PopuhovoTheme.make_popushok_portrait(vid, "", 1)
-		o_row.add_child(vp)
+		vp_center.add_child(vp)
+		o_row.add_child(vp_center)
 
 		var o_mid := VBoxContainer.new()
 		o_mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		o_mid.add_theme_constant_override("separation", 2)
+		o_mid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		o_mid.add_theme_constant_override("separation", 4)
 		o_row.add_child(o_mid)
 
 		o_mid.add_child(PopuhovoTheme.make_label("%s  —  %s" % [str(od.get("title", "")), vname], 17, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true))
@@ -1867,7 +1906,8 @@ func _refresh_chapters() -> void:
 		o_mid.add_child(o_desc)
 
 		var req_row := HBoxContainer.new()
-		req_row.add_theme_constant_override("separation", 8)
+		req_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		req_row.add_theme_constant_override("separation", 6)
 		o_mid.add_child(req_row)
 		var r_ico := TextureRect.new()
 		var rp := str(req_def.get("icon", ""))
@@ -1875,15 +1915,20 @@ func _refresh_chapters() -> void:
 			r_ico.texture = load(rp)
 		r_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		r_ico.custom_minimum_size = Vector2(18, 18)
+		r_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		r_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		r_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		req_row.add_child(r_ico)
 		var req_col := Color(0.18, 0.48, 0.22, 1.0) if ready else PopuhovoTheme.WARN_TEXT
 		req_row.add_child(PopuhovoTheme.make_label("Нужно: %s (%d/%d)" % [req_name, have, req_cnt], 14, req_col, HORIZONTAL_ALIGNMENT_LEFT, false, true))
 		var rew_str := "· Награда: +%d ♥ · +%d%% Короны · +%d %s" % [int(od.get("hearts_reward", 2)), int(od.get("crown_reward", 2)), int(od.get("reward_count", 1)), rew_name]
-		req_row.add_child(PopuhovoTheme.make_label(rew_str, 13, Color("6c5234")))
+		var rew_lbl := PopuhovoTheme.make_label(rew_str, 13, Color("6c5234"))
+		rew_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		rew_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		req_row.add_child(rew_lbl)
 
 		var turn_btn := _make_compact_tab_btn("Выполнить" if ready else "Соберу", "", 14, Vector2(114, 42), 12)
+		turn_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		turn_btn.disabled = not ready
 		var c_oid := oid
 		turn_btn.pressed.connect(func() -> void:
@@ -1900,16 +1945,18 @@ func _refresh_chapters() -> void:
 	var intro_card := PanelContainer.new()
 	intro_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	intro_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	intro_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(16, 12))
+	intro_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box())
 	_chapters_vbox.add_child(intro_card)
 
 	var intro_row := HBoxContainer.new()
-	intro_row.add_theme_constant_override("separation", 12)
+	intro_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	intro_row.add_theme_constant_override("separation", 16)
 	intro_card.add_child(intro_row)
 
 	var intro_txt := VBoxContainer.new()
 	intro_txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	intro_txt.add_theme_constant_override("separation", 3)
+	intro_txt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	intro_txt.add_theme_constant_override("separation", 4)
 	intro_row.add_child(intro_txt)
 	intro_txt.add_child(PopuhovoTheme.make_label(DataRegistry.loc("JOURNAL_ORIGIN_CARD_TITLE"), 20, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true))
 	var intro_desc := PopuhovoTheme.make_label(DataRegistry.loc("JOURNAL_ORIGIN_CARD_DESC"), 15, PopuhovoTheme.INK_MUTED)
@@ -1917,6 +1964,7 @@ func _refresh_chapters() -> void:
 	intro_txt.add_child(intro_desc)
 
 	var intro_btn := PopuhovoTheme.make_button(DataRegistry.loc("JOURNAL_WATCH_ORIGIN_INTRO"), "", 16, Vector2(240, 44), 14)
+	intro_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	intro_btn.pressed.connect(func() -> void:
 		_close_journal()
 		EventBus.story_cutscene_requested.emit("popuhovo_origin")
@@ -1998,7 +2046,7 @@ func _refresh_chapters() -> void:
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(16, 12))
+		card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box())
 		_chapters_vbox.add_child(card)
 
 		var cvbox := VBoxContainer.new()
@@ -2050,7 +2098,7 @@ func _refresh_chapters() -> void:
 	var p_card := PanelContainer.new()
 	p_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	p_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(16, 12))
+	p_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box())
 	_chapters_vbox.add_child(p_card)
 
 	var pv := VBoxContainer.new()
@@ -2109,7 +2157,7 @@ func _refresh_chapters() -> void:
 	var s_card := PanelContainer.new()
 	s_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	s_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(16, 12))
+	s_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box())
 	_chapters_vbox.add_child(s_card)
 
 	var sv := VBoxContainer.new()
@@ -2149,7 +2197,7 @@ func _refresh_chapters() -> void:
 	var g_card := PanelContainer.new()
 	g_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	g_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	g_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(16, 12))
+	g_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box())
 	_chapters_vbox.add_child(g_card)
 
 	var gv := VBoxContainer.new()
@@ -2263,7 +2311,7 @@ func _refresh_chapters() -> void:
 		var q_card := PanelContainer.new()
 		q_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		q_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		q_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(16, 12))
+		q_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box())
 		_chapters_vbox.add_child(q_card)
 
 		var qv := VBoxContainer.new()

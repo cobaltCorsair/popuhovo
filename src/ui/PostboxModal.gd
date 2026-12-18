@@ -67,6 +67,11 @@ var _summary_lbl: Label
 var _list_vbox: VBoxContainer
 var _list_scroll: ScrollContainer
 var _portrait: AnimatedPopushokPortrait
+var _portrait_wrap: CenterContainer
+var _bust_frame: Control
+var _bust_portrait: AnimatedPopushokPortrait
+var _bust_clip: Panel
+var _bust_border: Panel
 var _sender_lbl: Label
 var _title_lbl: Label
 var _body_lbl: Label
@@ -194,9 +199,29 @@ func _build_ui() -> void:
 	sender_row.add_theme_constant_override("separation", 12)
 	_postcard_content.add_child(sender_row)
 
+	_portrait_wrap = CenterContainer.new()
+	_portrait_wrap.custom_minimum_size = Vector2(144.0, 136.0)
+	_portrait_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sender_row.add_child(_portrait_wrap)
+
 	_portrait = PopuhovoTheme.make_popushok_portrait("gnezdyuh", "", 2)
-	_portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	sender_row.add_child(_portrait)
+	_portrait_wrap.add_child(_portrait)
+
+	var pb_slot := PopuhovoTheme.make_bust_portrait_frame(
+		"larn",
+		Color(0.95, 0.91, 0.82, 1.0),
+		Color(0.42, 0.25, 0.12, 1.0),
+		Vector2(144.0, 136.0),
+		2,
+		false
+	)
+	_bust_frame = pb_slot["frame"]
+	_bust_portrait = pb_slot["portrait"]
+	_bust_clip = pb_slot["clip_panel"]
+	_bust_border = pb_slot["border_panel"]
+	_bust_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_bust_frame.visible = false
+	sender_row.add_child(_bust_frame)
 
 	var sender_col := VBoxContainer.new()
 	sender_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -491,7 +516,33 @@ func _refresh_postcard(unlocked: Array[Dictionary]) -> void:
 	var gift_item := str(ld.get("gift_item", ""))
 	var gift_amount := maxi(1, int(ld.get("gift_amount", 1)))
 
-	PopuhovoTheme.update_popushok_portrait(_portrait, sender, "")
+	if AnimatedPopushokPortrait.is_bust_species(sender) and _bust_frame != null:
+		var bg_col := Color(0.95, 0.91, 0.82, 1.0)
+		var border_col := Color(0.42, 0.25, 0.12, 1.0)
+		if sender.begins_with("larn"):
+			bg_col = Color(0.89, 0.93, 0.98, 1.0)
+			border_col = Color(0.30, 0.44, 0.66, 0.96)
+		elif sender.begins_with("otsi"):
+			bg_col = Color(0.98, 0.92, 0.86, 1.0)
+			border_col = Color(0.66, 0.24, 0.24, 0.96)
+		elif sender.begins_with("swamp_master"):
+			bg_col = Color(0.86, 0.92, 0.82, 1.0)
+			border_col = Color(0.32, 0.46, 0.28, 0.96)
+		var csb := _bust_clip.get_theme_stylebox("panel") as StyleBoxFlat
+		if csb != null:
+			csb.bg_color = bg_col
+		var bsb := _bust_border.get_theme_stylebox("panel") as StyleBoxFlat
+		if bsb != null:
+			bsb.border_color = border_col
+		PopuhovoTheme.update_popushok_portrait(_bust_portrait, sender, "")
+		_bust_frame.visible = true
+		_portrait_wrap.visible = false
+	else:
+		PopuhovoTheme.update_popushok_portrait(_portrait, sender, "")
+		if _portrait_wrap != null:
+			_portrait_wrap.visible = true
+		if _bust_frame != null:
+			_bust_frame.visible = false
 	_sender_lbl.text = _get_sender_display_name(sender)
 	_title_lbl.text = title
 	_body_lbl.text = body

@@ -21,6 +21,7 @@ class PortraitWardrobeLayer extends Control:
 var is_talking: bool = false
 var pixel_scale: int = 2
 var show_player_wardrobe: bool = true
+var align_bottom: bool = false
 var allow_pet_click: bool = false:
 	set(val):
 		allow_pet_click = val
@@ -77,6 +78,22 @@ func refresh_wardrobe() -> void:
 	_wardrobe_layer.queue_redraw()
 
 
+static func is_bust_species(sp_id: String) -> bool:
+	return sp_id.begins_with("larn") or sp_id.begins_with("otsi") or sp_id.begins_with("swamp_master")
+
+
+func _get_tex_base_pos() -> Vector2:
+	if _frame_size == Vector2.ZERO:
+		return Vector2.ZERO
+	var box := Vector2(
+		size.x if size.x >= _frame_size.x else _frame_size.x,
+		size.y if size.y >= _frame_size.y else _frame_size.y
+	)
+	var bx := roundf((box.x - _frame_size.x) * 0.5)
+	var by := (box.y - _frame_size.y) if align_bottom else roundf((box.y - _frame_size.y) * 0.5)
+	return Vector2(bx, by)
+
+
 func set_species(species_id: String, override_acc: String = "") -> void:
 	_species_id = species_id
 	var idle_path := PopuhovoTheme.get_portrait_path(species_id, override_acc)
@@ -97,8 +114,10 @@ func set_species(species_id: String, override_acc: String = "") -> void:
 	if max_w > 0 and max_h > 0:
 		_frame_size = Vector2(max_w * pixel_scale, max_h * pixel_scale)
 		custom_minimum_size = _frame_size
-		size = _frame_size
+		if size.x < _frame_size.x or size.y < _frame_size.y:
+			size = _frame_size
 		_tex.size = _frame_size
+		_tex.position = _get_tex_base_pos()
 		_tex.texture = _tex_idle
 	refresh_wardrobe()
 
@@ -140,7 +159,7 @@ func _process(delta: float) -> void:
 	if _react_timer > 0.0:
 		_react_timer = maxf(0.0, _react_timer - delta)
 		var p := 1.0 - (_react_timer / _react_duration)
-		off_y = -roundf(sin(p * PI) * 8.0)
+		off_y = 0.0 if is_bust_species(_species_id) else -roundf(sin(p * PI) * 8.0)
 		active_tex = _tex_blink if _tex_blink != null else _tex_idle
 	elif is_talking:
 		_talk_clock += delta
@@ -153,14 +172,16 @@ func _process(delta: float) -> void:
 		if _blink_timer > 0.0 and _tex_blink != null:
 			active_tex = _tex_blink
 
+	var base_pos := _get_tex_base_pos()
 	_tex.texture = active_tex if active_tex != null else _tex_idle
 	if _frame_size != Vector2.ZERO:
 		_tex.size = _frame_size
-	_tex.position = Vector2(0.0, off_y)
+	_tex.position = Vector2(base_pos.x, base_pos.y + off_y)
 	_tex.scale = Vector2.ONE
 	_tex.rotation = 0.0
 	if _wardrobe_layer != null and _wardrobe_layer.active:
 		_wardrobe_layer.size = _frame_size if _frame_size != Vector2.ZERO else size
+		_wardrobe_layer.position = base_pos
 		_wardrobe_layer.y_offset_px = off_y
 		_wardrobe_layer.clock = _clock
 		_wardrobe_layer.queue_redraw()

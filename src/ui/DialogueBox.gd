@@ -121,6 +121,10 @@ const POPUSHOK_PORTRAIT_MAP := {
 
 var _panel: PanelContainer
 var _portrait_popushok: AnimatedPopushokPortrait
+var _portrait_bust_frame: Control
+var _portrait_bust: AnimatedPopushokPortrait
+var _portrait_bust_clip: Panel
+var _portrait_bust_border: Panel
 var _portrait_prop_frame: Control
 var _portrait_prop: TextureRect
 var _speaker: Label
@@ -192,9 +196,25 @@ func _build_ui() -> void:
 	_portrait_popushok.scale = Vector2(0.84, 0.84)
 	dlg_root.add_child(_portrait_popushok)
 
+	# Clipped bottom-aligned bust portrait frame for humanoid speakers (Larn, Otsi, Swamp Master)
+	var bust_slot := PopuhovoTheme.make_bust_portrait_frame(
+		"larn",
+		Color(0.95, 0.91, 0.82, 1.0),
+		Color(0.42, 0.25, 0.12, 1.0),
+		Vector2(144.0, 142.0),
+		2,
+		false
+	)
+	_portrait_bust_frame = bust_slot["frame"]
+	_portrait_bust = bust_slot["portrait"]
+	_portrait_bust_clip = bust_slot["clip_panel"]
+	_portrait_bust_border = bust_slot["border_panel"]
+	_portrait_bust_frame.visible = false
+	dlg_root.add_child(_portrait_bust_frame)
+
 	_portrait_prop_frame = PopuhovoTheme.make_prop_medallion("", 148)
 	_portrait_prop_frame.visible = false
-	_portrait_prop_frame.position = Vector2(18, 10)
+	_portrait_prop_frame.position = Vector2(14, 10)
 	dlg_root.add_child(_portrait_prop_frame)
 	_portrait_prop = _portrait_prop_frame.get_node("Icon") as TextureRect
 
@@ -289,17 +309,15 @@ func _on_dialogue_requested(dialogue_id: String, npc_ref: Node) -> void:
 	if POPUSHOK_PORTRAIT_MAP.has(dialogue_id):
 		var sp_id := str(POPUSHOK_PORTRAIT_MAP[dialogue_id])
 		var acc_id := ("crown_gold" if FluffSystem.is_gold_crown() else "crown_grey") if sp_id == "player_baby" else ""
-		PopuhovoTheme.update_popushok_portrait(_portrait_popushok, sp_id, acc_id)
-		_portrait_popushok.visible = true
-		_portrait_prop_frame.visible = false
+		_set_speaker_portrait(sp_id, acc_id)
 	elif NEST_ICON_MAP.has(dialogue_id) and ResourceLoader.exists(str(NEST_ICON_MAP[dialogue_id])):
 		_portrait_prop.texture = load(str(NEST_ICON_MAP[dialogue_id]))
 		_portrait_prop_frame.visible = true
 		_portrait_popushok.visible = false
+		if _portrait_bust_frame != null:
+			_portrait_bust_frame.visible = false
 	else:
-		PopuhovoTheme.update_popushok_portrait(_portrait_popushok, "player_baby", "crown_gold" if FluffSystem.is_gold_crown() else "crown_grey")
-		_portrait_popushok.visible = true
-		_portrait_prop_frame.visible = false
+		_set_speaker_portrait("player_baby", "crown_gold" if FluffSystem.is_gold_crown() else "crown_grey")
 
 	var act: Dictionary = cfg.get("action", {})
 	if not act.is_empty():
@@ -342,6 +360,41 @@ func _on_dialogue_requested(dialogue_id: String, npc_ref: Node) -> void:
 	visible = true
 
 
+func _set_speaker_portrait(sp_id: String, acc_id: String = "") -> void:
+	if _portrait_prop_frame != null:
+		_portrait_prop_frame.visible = false
+	if AnimatedPopushokPortrait.is_bust_species(sp_id) and _portrait_bust_frame != null:
+		var bg_col := Color(0.95, 0.91, 0.82, 1.0)
+		var border_col := Color(0.42, 0.25, 0.12, 1.0)
+		if sp_id.begins_with("larn"):
+			bg_col = Color(0.89, 0.93, 0.98, 1.0)
+			border_col = Color(0.30, 0.44, 0.66, 0.96)
+		elif sp_id.begins_with("otsi"):
+			bg_col = Color(0.98, 0.92, 0.86, 1.0)
+			border_col = Color(0.66, 0.24, 0.24, 0.96)
+		elif sp_id.begins_with("swamp_master"):
+			bg_col = Color(0.86, 0.92, 0.82, 1.0)
+			border_col = Color(0.32, 0.46, 0.28, 0.96)
+		if _portrait_bust_clip != null:
+			var csb := _portrait_bust_clip.get_theme_stylebox("panel") as StyleBoxFlat
+			if csb != null:
+				csb.bg_color = bg_col
+		if _portrait_bust_border != null:
+			var bsb := _portrait_bust_border.get_theme_stylebox("panel") as StyleBoxFlat
+			if bsb != null:
+				bsb.border_color = border_col
+		PopuhovoTheme.update_popushok_portrait(_portrait_bust, sp_id, acc_id)
+		_portrait_bust_frame.visible = true
+		if _portrait_popushok != null:
+			_portrait_popushok.visible = false
+	else:
+		PopuhovoTheme.update_popushok_portrait(_portrait_popushok, sp_id, acc_id)
+		if _portrait_popushok != null:
+			_portrait_popushok.visible = true
+		if _portrait_bust_frame != null:
+			_portrait_bust_frame.visible = false
+
+
 func _show_current_line() -> void:
 	if _line_idx < _line_speakers.size():
 		var ls: Dictionary = _line_speakers[_line_idx]
@@ -350,9 +403,7 @@ func _show_current_line() -> void:
 			_speaker.text = DataRegistry.loc(sp_key)
 		var port_id := str(ls.get("portrait", "player_baby"))
 		var acc_id := str(ls.get("acc", ""))
-		PopuhovoTheme.update_popushok_portrait(_portrait_popushok, port_id, acc_id)
-		_portrait_popushok.visible = true
-		_portrait_prop_frame.visible = false
+		_set_speaker_portrait(port_id, acc_id)
 	if _line_idx < _lines.size():
 		_full_text = DataRegistry.loc(str(_lines[_line_idx]))
 		_reveal_pos = 0.0
@@ -364,10 +415,22 @@ func _show_current_line() -> void:
 func _sync_portrait_anchors() -> void:
 	if _panel == null:
 		return
+	var slot_cx := 88.0
+	var panel_cy := _panel.position.y + _panel.size.y * 0.5
 	if _portrait_popushok != null:
-		_portrait_popushok.position = Vector2(2.0, _panel.position.y + 4.0)
+		var ps := _portrait_popushok.custom_minimum_size
+		if ps.x <= 0.0:
+			ps = _portrait_popushok.size
+		var fit := minf(0.86, minf(152.0 / maxf(1.0, ps.x), 146.0 / maxf(1.0, ps.y)))
+		_portrait_popushok.scale = Vector2(fit, fit)
+		_portrait_popushok.position = Vector2(
+			roundf(slot_cx - ps.x * fit * 0.5),
+			roundf(panel_cy - ps.y * fit * 0.5)
+		)
+	if _portrait_bust_frame != null:
+		_portrait_bust_frame.position = Vector2(16.0, _panel.position.y + roundf((_panel.size.y - 142.0) * 0.5))
 	if _portrait_prop_frame != null:
-		_portrait_prop_frame.position = Vector2(18.0, _panel.position.y + 10.0)
+		_portrait_prop_frame.position = Vector2(14.0, _panel.position.y + roundf((_panel.size.y - 148.0) * 0.5))
 	if _gift_tray != null and _gift_tray.get_parent_control() != null:
 		var rel_bottom := _panel.position.y - _gift_tray.get_parent_control().size.y - 6.0
 		_gift_tray.offset_bottom = rel_bottom
@@ -608,7 +671,9 @@ func _process(delta: float) -> void:
 		else:
 			typing = true
 	if _portrait_popushok != null:
-		_portrait_popushok.is_talking = typing
+		_portrait_popushok.is_talking = typing and _portrait_popushok.visible
+	if _portrait_bust != null:
+		_portrait_bust.is_talking = typing and _portrait_bust_frame != null and _portrait_bust_frame.visible
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -688,6 +753,8 @@ func _close() -> void:
 		_gift_tray.visible = false
 	if _portrait_popushok != null:
 		_portrait_popushok.is_talking = false
+	if _portrait_bust != null:
+		_portrait_bust.is_talking = false
 	visible = false
 	_npc_ref = null
 	EventBus.dialogue_closed.emit()

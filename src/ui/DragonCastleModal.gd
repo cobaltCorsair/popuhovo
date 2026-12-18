@@ -603,22 +603,10 @@ func _make_portrait_slot(species_key: String, caption: String, bg_col: Color, bo
 	wrap.alignment = BoxContainer.ALIGNMENT_CENTER
 	wrap.add_theme_constant_override("separation", 2)
 
-	var p_frame := PanelContainer.new()
-	p_frame.custom_minimum_size = Vector2(142.0, 134.0)
-	var p_sb := StyleBoxFlat.new()
-	p_sb.bg_color = bg_col
-	p_sb.border_color = border_col
-	p_sb.set_border_width_all(2)
-	p_sb.set_corner_radius_all(8)
-	p_sb.set_content_margin_all(3)
-	p_frame.add_theme_stylebox_override("panel", p_sb)
+	var slot := PopuhovoTheme.make_bust_portrait_frame(species_key, bg_col, border_col, Vector2(144.0, 140.0), 2, true)
+	var p_frame: Control = slot["frame"]
 	wrap.add_child(p_frame)
-
-	var p_center := CenterContainer.new()
-	p_frame.add_child(p_center)
-	var portrait := PopuhovoTheme.make_popushok_portrait(species_key, "", 2, true)
-	portrait.show_player_wardrobe = false
-	p_center.add_child(portrait)
+	var portrait: AnimatedPopushokPortrait = slot["portrait"]
 
 	if is_larn:
 		_portrait_larn = portrait

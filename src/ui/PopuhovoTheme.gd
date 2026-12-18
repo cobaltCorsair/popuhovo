@@ -59,6 +59,9 @@ const PORTRAIT_MAP := {
 	"otsi_happy": "portrait_otsi_happy.png",
 	"otsi_pie": "portrait_otsi_pie.png",
 	"otsi_dramatic": "portrait_otsi_dramatic.png",
+	"frost_elder": "portrait_snezhik.png",
+	"aurora_snezhik": "portrait_snezhik.png",
+	"pine_snezhik": "portrait_snezhik.png",
 }
 
 
@@ -122,6 +125,22 @@ static func make_birch_box(pad_x: int = 18, pad_y: int = 14) -> StyleBoxTexture:
 	s.content_margin_right = maxi(pad_x + 8, 22)
 	s.content_margin_top = maxi(pad_y + 8, 18)
 	s.content_margin_bottom = maxi(pad_y + 8, 18)
+	return s
+
+
+static func make_birch_card_box(pad_x: int = 34, pad_y: int = 28) -> StyleBoxTexture:
+	var s := StyleBoxTexture.new()
+	s.texture = load("%sui_hud_frame.png" % UI_DIR)
+	s.texture_margin_left = 54
+	s.texture_margin_right = 54
+	s.texture_margin_top = 34
+	s.texture_margin_bottom = 34
+	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	s.content_margin_left = maxi(pad_x, 34)
+	s.content_margin_right = maxi(pad_x, 34)
+	s.content_margin_top = maxi(pad_y, 28)
+	s.content_margin_bottom = maxi(pad_y, 28)
 	return s
 
 
@@ -317,6 +336,59 @@ static func make_popushok_portrait(
 	p.allow_pet_click = allow_pet
 	p.set_species(species_id, override_acc)
 	return p
+
+
+static func make_bust_portrait_frame(
+	species_id: String,
+	bg_col: Color,
+	border_col: Color,
+	outer_size: Vector2 = Vector2(144.0, 140.0),
+	pixel_scale: int = 2,
+	allow_pet: bool = false
+) -> Dictionary:
+	var root := Control.new()
+	root.custom_minimum_size = outer_size
+	root.size = outer_size
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var clip_panel := Panel.new()
+	clip_panel.name = "ClipPanel"
+	clip_panel.position = Vector2(2.0, 2.0)
+	clip_panel.size = outer_size - Vector2(4.0, 4.0)
+	clip_panel.clip_contents = true
+	clip_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var clip_sb := StyleBoxFlat.new()
+	clip_sb.bg_color = bg_col
+	clip_sb.set_corner_radius_all(6)
+	clip_sb.corner_detail = 8
+	clip_panel.add_theme_stylebox_override("panel", clip_sb)
+	root.add_child(clip_panel)
+
+	var portrait := AnimatedPopushokPortrait.new()
+	portrait.pixel_scale = maxi(1, pixel_scale)
+	portrait.show_player_wardrobe = false
+	portrait.align_bottom = true
+	portrait.allow_pet_click = allow_pet
+	portrait.position = Vector2.ZERO
+	portrait.size = clip_panel.size
+	portrait.set_species(species_id, "")
+	portrait.size = clip_panel.size
+	clip_panel.add_child(portrait)
+
+	var border_panel := Panel.new()
+	border_panel.name = "BorderPanel"
+	border_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	border_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var border_sb := StyleBoxFlat.new()
+	border_sb.draw_center = false
+	border_sb.set_border_width_all(2)
+	border_sb.border_color = border_col
+	border_sb.set_corner_radius_all(8)
+	border_sb.corner_detail = 8
+	border_panel.add_theme_stylebox_override("panel", border_sb)
+	root.add_child(border_panel)
+
+	return {"frame": root, "portrait": portrait, "clip_panel": clip_panel, "border_panel": border_panel}
 
 
 static func update_popushok_portrait(ctrl: Control, species_id: String, override_acc: String = "") -> void:

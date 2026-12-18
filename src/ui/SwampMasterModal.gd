@@ -306,22 +306,17 @@ func _build_ui() -> void:
 	hdr.add_theme_constant_override("separation", 14)
 	root_vbox.add_child(hdr)
 
-	var p_frame := PanelContainer.new()
-	p_frame.custom_minimum_size = Vector2(146.0, 136.0)
-	var p_sb := StyleBoxFlat.new()
-	p_sb.bg_color = Color(0.86, 0.92, 0.82, 0.95)
-	p_sb.border_color = Color(0.32, 0.46, 0.28, 0.95)
-	p_sb.set_border_width_all(2)
-	p_sb.set_corner_radius_all(8)
-	p_sb.set_content_margin_all(4)
-	p_frame.add_theme_stylebox_override("panel", p_sb)
+	var p_slot := PopuhovoTheme.make_bust_portrait_frame(
+		"swamp_master",
+		Color(0.86, 0.92, 0.82, 0.95),
+		Color(0.32, 0.46, 0.28, 0.95),
+		Vector2(146.0, 140.0),
+		2,
+		true
+	)
+	var p_frame: Control = p_slot["frame"]
 	hdr.add_child(p_frame)
-
-	var p_center := CenterContainer.new()
-	p_frame.add_child(p_center)
-	_portrait = PopuhovoTheme.make_popushok_portrait("swamp_master", "", 2, true)
-	_portrait.show_player_wardrobe = false
-	p_center.add_child(_portrait)
+	_portrait = p_slot["portrait"]
 
 	var title_box := VBoxContainer.new()
 	title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
