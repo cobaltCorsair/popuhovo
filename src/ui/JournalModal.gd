@@ -9,6 +9,20 @@ extends Control
 const MEADOW_TILE_PATH := "res://assets/placeholder/glade_nest/glade_meadow_tiles.png"
 const PATHS_OVERLAY_PATH := "res://assets/placeholder/glade_nest/popuhovo_paths_overlay.png"
 const ILLUSTRATED_MAP_PATH := "res://assets/original/ui/map_popuhovo_illustrated.png"
+const MAP_TEXTURES := {
+	"village": "res://assets/original/ui/map_popuhovo_illustrated.png",
+	"crystal_shore": "res://assets/original/ui/map_crystal_shore_illustrated.png",
+	"bramble_thicket": "res://assets/original/ui/map_bramble_thicket_illustrated.png",
+	"magic_marshes": "res://assets/original/ui/map_magic_marshes_illustrated.png",
+	"snow_peaks": "res://assets/original/ui/map_snow_peaks_illustrated.png",
+}
+const MAP_ZONE_SPECS := [
+	{"id": "village", "title": "Попухово", "arc": 1},
+	{"id": "crystal_shore", "title": "Хр. берег", "arc": 2},
+	{"id": "bramble_thicket", "title": "Терновая чаща", "arc": 3},
+	{"id": "magic_marshes", "title": "Болота", "arc": 4},
+	{"id": "snow_peaks", "title": "Снежные пики", "arc": 5},
+]
 
 const TAB_BASKET := 0
 const TAB_CRAFT := 1
@@ -38,6 +52,11 @@ var _craft_filter: String = "all"
 var _craft_filter_btns: Dictionary = {}
 
 var _map_canvas: VillageMapCanvas
+var _map_aspect: AspectRatioContainer
+var _map_zone_row: HBoxContainer
+var _map_zone_btns: Dictionary = {}
+var _map_hint_lbl: Label
+var _active_map_zone: String = "village"
 var _folk_grid: GridContainer
 var _chapters_scroll: ScrollContainer
 var _chapters_vbox: VBoxContainer
@@ -48,6 +67,7 @@ var _pass_flip_btn: Button
 
 
 class VillageMapCanvas extends Control:
+	var show_player_marker: bool = true
 	var meadow_tex: Texture2D
 	var paths_tex: Texture2D
 	var illustrated_map_tex: Texture2D
@@ -124,16 +144,17 @@ class VillageMapCanvas extends Control:
 				_draw_label_tag(all_pins[_hovered_idx], sx, sy, s, font, true)
 
 		# Live pulsing Popushok medallion
-		var mp := Vector2(player_norm.x * s.x, player_norm.y * s.y)
-		var ring_r := 17.0 + 3.0 * sin(pulse * 5.0)
-		draw_circle(mp, ring_r, Color(1.0, 0.85, 0.32, 0.34))
-		draw_circle(mp, 15.5, PopuhovoTheme.INK_DARK)
-		draw_circle(mp, 14.0, Color(0.98, 0.94, 0.82, 1.0))
-		draw_arc(mp, 13.5, 0.0, TAU, 24, Color("c8942c"), 1.6)
-		if player_icon_tex != null:
-			draw_texture_rect(player_icon_tex, Rect2(mp.x - 11.0, mp.y - 11.0, 22.0, 22.0), false)
-		else:
-			draw_circle(mp, 5.2, Color(1.0, 0.96, 0.82, 1.0))
+		if show_player_marker:
+			var mp := Vector2(player_norm.x * s.x, player_norm.y * s.y)
+			var ring_r := 17.0 + 3.0 * sin(pulse * 5.0)
+			draw_circle(mp, ring_r, Color(1.0, 0.85, 0.32, 0.34))
+			draw_circle(mp, 15.5, PopuhovoTheme.INK_DARK)
+			draw_circle(mp, 14.0, Color(0.98, 0.94, 0.82, 1.0))
+			draw_arc(mp, 13.5, 0.0, TAU, 24, Color("c8942c"), 1.6)
+			if player_icon_tex != null:
+				draw_texture_rect(player_icon_tex, Rect2(mp.x - 11.0, mp.y - 11.0, 22.0, 22.0), false)
+			else:
+				draw_circle(mp, 5.2, Color(1.0, 0.96, 0.82, 1.0))
 
 	func _draw_pin(pin: Dictionary, sx: float, sy: float, hovered: bool) -> void:
 		var wp := pin["pos"] as Vector2
@@ -438,34 +459,43 @@ func _build_ui() -> void:
 	craft_scroll.add_child(_craft_grid)
 	_tab_pages.append(craft_page)
 
-	# Page 2: Live Village Map
+	# Page 2: World Atlas (5 illustrated zone maps)
 	var map_page := VBoxContainer.new()
 	map_page.set_anchors_preset(Control.PRESET_FULL_RECT)
-	map_page.add_theme_constant_override("separation", 8)
+	map_page.add_theme_constant_override("separation", 6)
 	pages_holder.add_child(map_page)
+
+	_map_zone_row = HBoxContainer.new()
+	_map_zone_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_map_zone_row.add_theme_constant_override("separation", 6)
+	map_page.add_child(_map_zone_row)
+	for zspec: Dictionary in MAP_ZONE_SPECS:
+		var zid := str(zspec["id"])
+		var zbtn := _make_compact_tab_btn(str(zspec["title"]), "", 14, Vector2(96, 32), 11)
+		zbtn.pressed.connect(func() -> void: _select_map_zone(zid))
+		_map_zone_row.add_child(zbtn)
+		_map_zone_btns[zid] = zbtn
 
 	var map_frame := PanelContainer.new()
 	map_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	map_frame.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(8, 8))
 	map_page.add_child(map_frame)
 
-	var aspect := AspectRatioContainer.new()
-	aspect.ratio = _map_pixel_size.x / maxf(1.0, _map_pixel_size.y)
-	aspect.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	aspect.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	map_frame.add_child(aspect)
+	_map_aspect = AspectRatioContainer.new()
+	_map_aspect.ratio = _map_pixel_size.x / maxf(1.0, _map_pixel_size.y)
+	_map_aspect.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_map_aspect.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	map_frame.add_child(_map_aspect)
 
 	_map_canvas = VillageMapCanvas.new()
 	_map_canvas.illustrated_map_tex = load(ILLUSTRATED_MAP_PATH) if ResourceLoader.exists(ILLUSTRATED_MAP_PATH) else null
 	_map_canvas.meadow_tex = load(MEADOW_TILE_PATH)
 	_map_canvas.paths_tex = load(PATHS_OVERLAY_PATH)
-	aspect.add_child(_map_canvas)
-	_load_map_nests()
-	_refresh_map_player_icon()
-	aspect.ratio = _map_pixel_size.x / maxf(1.0, _map_pixel_size.y)
+	_map_aspect.add_child(_map_canvas)
 
-	var map_hint := PopuhovoTheme.make_label("Медальон с попушком — где ты сейчас · Наведи на метку для подсветки", 16, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
-	map_page.add_child(map_hint)
+	_map_hint_lbl = PopuhovoTheme.make_label("Медальон с попушком — где ты сейчас · Наведи на метку для подсветки", 16, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	map_page.add_child(_map_hint_lbl)
+	_sync_map_to_current_zone()
 	_tab_pages.append(map_page)
 
 	# Page 3: Villagers Almanac
@@ -648,7 +678,7 @@ func _load_map_nests() -> void:
 		"spirit_wigwam": Vector2(0, 10),
 		"hot_spring": Vector2(0, 10),
 		"magic_marshes_gate": Vector2(-22, 10),
-		"snow_peaks_gate": Vector2(0, 12),
+		"snow_peaks_gate": Vector2(-10, 16),
 		"barrier_edge": Vector2(10, 10),
 		"stage_teatralnaya": Vector2(-10, 10),
 		"salon_puhmuh": Vector2(-14, 12),
@@ -691,6 +721,164 @@ func _refresh_map_player_icon() -> void:
 	_map_canvas.queue_redraw()
 
 
+func _is_map_zone_unlocked(zone_id: String) -> bool:
+	for zspec: Dictionary in MAP_ZONE_SPECS:
+		if str(zspec["id"]) == zone_id:
+			return FluffSystem.is_gate_unlocked(int(zspec.get("arc", 1)))
+	return zone_id == "village"
+
+
+func _detect_current_zone() -> String:
+	var tree := get_tree()
+	var root := tree.root if tree != null else null
+	if root == null:
+		return "village"
+	if root.find_child("SnowPeaksScene", true, false) != null:
+		return "snow_peaks"
+	if root.find_child("MagicMarshesScene", true, false) != null:
+		return "magic_marshes"
+	if root.find_child("BrambleThicketScene", true, false) != null:
+		return "bramble_thicket"
+	if root.find_child("CrystalShoreScene", true, false) != null:
+		return "crystal_shore"
+	return "village"
+
+
+func _find_zone_player(zone_id: String) -> Node2D:
+	var tree := get_tree()
+	var root := tree.root if tree != null else null
+	if root == null:
+		return null
+	var scene_name := str({
+		"crystal_shore": "CrystalShoreScene",
+		"bramble_thicket": "BrambleThicketScene",
+		"magic_marshes": "MagicMarshesScene",
+		"snow_peaks": "SnowPeaksScene",
+	}.get(zone_id, ""))
+	if scene_name != "":
+		var zone_node := root.find_child(scene_name, true, false)
+		if zone_node != null:
+			return zone_node.find_child("PlayerPopushok", true, false) as Node2D
+		return null
+	return root.find_child("PlayerPopushok", true, false) as Node2D
+
+
+func _refresh_map_zone_tabs() -> void:
+	for zspec: Dictionary in MAP_ZONE_SPECS:
+		var zid := str(zspec["id"])
+		var btn: Button = _map_zone_btns.get(zid, null)
+		if btn == null:
+			continue
+		var unlocked := _is_map_zone_unlocked(zid)
+		btn.disabled = not unlocked
+		if unlocked:
+			btn.text = str(zspec["title"])
+			btn.tooltip_text = ""
+		else:
+			btn.text = "🔒 " + str(zspec["title"])
+			btn.tooltip_text = "Откроется в Главе %d" % int(zspec.get("arc", 1))
+		btn.modulate = Color(1.0, 0.96, 0.78, 1.0) if zid == _active_map_zone else (Color(0.88, 0.84, 0.78, 0.92) if unlocked else Color(0.70, 0.68, 0.64, 0.65))
+
+
+func _sync_map_to_current_zone() -> void:
+	_select_map_zone(_detect_current_zone())
+
+
+func _select_map_zone(zone_id: String) -> void:
+	var target := zone_id if _is_map_zone_unlocked(zone_id) else "village"
+	_active_map_zone = target
+	_refresh_map_zone_tabs()
+	if _map_canvas == null:
+		return
+	var tex_path := str(MAP_TEXTURES.get(target, ILLUSTRATED_MAP_PATH))
+	_map_canvas.illustrated_map_tex = load(tex_path) if ResourceLoader.exists(tex_path) else null
+	_map_canvas.meadow_tex = load(MEADOW_TILE_PATH) if target == "village" else null
+	_map_canvas.paths_tex = load(PATHS_OVERLAY_PATH) if target == "village" else null
+	_map_canvas.nest_items.clear()
+	_map_canvas.landmark_items.clear()
+	_map_canvas.all_pins.clear()
+	_map_canvas._hovered_idx = -1
+	if target == "village":
+		_map_pixel_size = Vector2(1664.0, 1152.0)
+		_load_map_nests()
+	else:
+		_map_pixel_size = Vector2(640.0, 440.0)
+		_map_canvas.map_pixel_size = _map_pixel_size
+		_populate_remote_zone_pins(target)
+	if _map_aspect != null:
+		_map_aspect.ratio = _map_pixel_size.x / maxf(1.0, _map_pixel_size.y)
+	var cur_zone := _detect_current_zone()
+	var is_here := (target == cur_zone)
+	_map_canvas.show_player_marker = is_here
+	if is_here:
+		var zp := _find_zone_player(target)
+		if zp != null:
+			_map_canvas.player_norm = Vector2(
+				clampf(zp.position.x / maxf(1.0, _map_pixel_size.x), 0.0, 1.0),
+				clampf(zp.position.y / maxf(1.0, _map_pixel_size.y), 0.0, 1.0)
+			)
+		elif target != "village":
+			_map_canvas.player_norm = Vector2(0.18, 0.54)
+		if _map_hint_lbl != null:
+			_map_hint_lbl.text = "Медальон с попушком — где ты сейчас · Наведи на метку для подсветки"
+	else:
+		var cur_title := "Попухово"
+		for zspec: Dictionary in MAP_ZONE_SPECS:
+			if str(zspec["id"]) == cur_zone:
+				cur_title = str(zspec["title"])
+				break
+		if _map_hint_lbl != null:
+			_map_hint_lbl.text = "Сейчас ты в локации «%s» · Наведи на метку для подсветки" % cur_title
+	_refresh_map_player_icon()
+
+
+func _populate_remote_zone_pins(zone_id: String) -> void:
+	var raw_pins: Array = []
+	if zone_id == "crystal_shore":
+		raw_pins = [
+			{"id": "travel_arch", "pos": Vector2(70, 229), "label": "Арка в Попухово", "kind": "portal", "offset": Vector2(22, 14)},
+			{"id": "wash_tub", "pos": Vector2(200, 136), "label": "Купель у берега", "kind": "landmark", "offset": Vector2(0, -14)},
+			{"id": "crystals", "pos": Vector2(358, 141), "label": "Поющие кристаллы", "kind": "landmark", "offset": Vector2(0, -16)},
+			{"id": "pier", "pos": Vector2(422, 229), "label": "Причал Мятного попуха", "kind": "nest", "offset": Vector2(0, -14)},
+			{"id": "campfire", "pos": Vector2(326, 330), "label": "Костерок у ягод", "kind": "landmark", "offset": Vector2(0, 14)},
+			{"id": "islet", "pos": Vector2(538, 79), "label": "Хрустальные островки", "kind": "landmark", "offset": Vector2(-24, 14)},
+		]
+	elif zone_id == "bramble_thicket":
+		raw_pins = [
+			{"id": "travel_arch", "pos": Vector2(70, 246), "label": "Арка в Попухово", "kind": "portal", "offset": Vector2(22, 14)},
+			{"id": "wash_tub", "pos": Vector2(166, 167), "label": "Лесная купель", "kind": "landmark", "offset": Vector2(0, -14)},
+			{"id": "shrine", "pos": Vector2(275, 123), "label": "Святилище колокольчика", "kind": "landmark", "offset": Vector2(0, -15)},
+			{"id": "campfire", "pos": Vector2(262, 334), "label": "Костерок Шишечного", "kind": "landmark", "offset": Vector2(0, 14)},
+			{"id": "bridge", "pos": Vector2(365, 246), "label": "Мостик Ягодного попуха", "kind": "nest", "offset": Vector2(0, -14)},
+			{"id": "grove", "pos": Vector2(499, 176), "label": "Ягодная рощица", "kind": "landmark", "offset": Vector2(-14, -14)},
+			{"id": "moss", "pos": Vector2(550, 321), "label": "Мшистый сон Сонного", "kind": "landmark", "offset": Vector2(-24, 14)},
+		]
+	elif zone_id == "magic_marshes":
+		raw_pins = [
+			{"id": "travel_arch", "pos": Vector2(96, 220), "label": "Арка в Попухово", "kind": "portal", "offset": Vector2(22, 14)},
+			{"id": "wash_tub", "pos": Vector2(179, 321), "label": "Тёплая купель", "kind": "landmark", "offset": Vector2(0, 14)},
+			{"id": "campfire", "pos": Vector2(275, 216), "label": "Костерок на кочке", "kind": "landmark", "offset": Vector2(0, -15)},
+			{"id": "boardwalk", "pos": Vector2(390, 251), "label": "Гать через протоку", "kind": "landmark", "offset": Vector2(0, 14)},
+			{"id": "keeper", "pos": Vector2(525, 188), "label": "Хранитель болот · Сердце Ивы", "kind": "nest", "offset": Vector2(-28, 16)},
+		]
+	elif zone_id == "snow_peaks":
+		raw_pins = [
+			{"id": "travel_arch", "pos": Vector2(77, 211), "label": "Ледяная арка в Попухово", "kind": "portal", "offset": Vector2(26, 14)},
+			{"id": "wash_tub", "pos": Vector2(160, 141), "label": "Снежная купель", "kind": "landmark", "offset": Vector2(0, -15)},
+			{"id": "crystals", "pos": Vector2(282, 167), "label": "Полянка Сияющей Снежинки", "kind": "nest", "offset": Vector2(18, 16)},
+			{"id": "hearth", "pos": Vector2(198, 308), "label": "Кедровый домик и очаг", "kind": "nest", "offset": Vector2(0, 14)},
+			{"id": "bridge", "pos": Vector2(371, 242), "label": "Мост через Зеркальное озеро", "kind": "landmark", "offset": Vector2(0, 14)},
+			{"id": "beacon", "pos": Vector2(552, 180), "label": "Маяк Северного сияния", "kind": "landmark", "offset": Vector2(-38, 18)},
+		]
+	for p: Dictionary in raw_pins:
+		var k := str(p.get("kind", "landmark"))
+		if k == "nest":
+			_map_canvas.nest_items.append(p)
+		else:
+			_map_canvas.landmark_items.append(p)
+		_map_canvas.all_pins.append(p)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed("toggle_pause"):
 		get_viewport().set_input_as_handled()
@@ -718,7 +906,7 @@ func _toggle_journal() -> void:
 		AudioSystem.play_page_turn()
 		_refresh_basket()
 		_refresh_craft()
-		_refresh_map_player_icon()
+		_sync_map_to_current_zone()
 		_refresh_folk()
 		_refresh_chapters()
 		_refresh_pass_panel()
@@ -735,7 +923,8 @@ func _open_tab(tab_idx: int) -> void:
 		AudioSystem.play_page_turn()
 		_refresh_basket()
 		_refresh_craft()
-		_refresh_map_player_icon()
+		if target != TAB_MAP:
+			_sync_map_to_current_zone()
 		_refresh_folk()
 		_refresh_chapters()
 		PopuhovoTheme.sync_modal_lock(get_parent())
@@ -784,7 +973,7 @@ func _switch_tab(idx: int) -> void:
 	elif idx == TAB_CRAFT:
 		_refresh_craft()
 	elif idx == TAB_MAP:
-		_refresh_map_player_icon()
+		_sync_map_to_current_zone()
 	elif idx == TAB_FOLK:
 		_refresh_folk()
 	elif idx == TAB_CHAPTERS:
@@ -1854,10 +2043,11 @@ func _process(delta: float) -> void:
 	if not visible or _active_tab != TAB_MAP or _map_canvas == null:
 		return
 	_map_canvas.pulse += delta
-	var village_player := get_tree().root.find_child("PlayerPopushok", true, false) as Node2D
-	if village_player != null:
-		_map_canvas.player_norm = Vector2(
-			clampf(village_player.position.x / maxf(1.0, _map_pixel_size.x), 0.0, 1.0),
-			clampf(village_player.position.y / maxf(1.0, _map_pixel_size.y), 0.0, 1.0)
-		)
+	if _map_canvas.show_player_marker:
+		var zone_player := _find_zone_player(_active_map_zone)
+		if zone_player != null:
+			_map_canvas.player_norm = Vector2(
+				clampf(zone_player.position.x / maxf(1.0, _map_pixel_size.x), 0.0, 1.0),
+				clampf(zone_player.position.y / maxf(1.0, _map_pixel_size.y), 0.0, 1.0)
+			)
 	_map_canvas.queue_redraw()
