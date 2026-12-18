@@ -113,6 +113,7 @@ class TravelBackArch extends Node2D:
 
 class AuroraBeaconShrine extends StaticBody2D:
 	var owner_snow: SnowPeaksScene
+	var _beacon: QuestBeacon
 
 	func _ready() -> void:
 		collision_layer = 1
@@ -145,14 +146,23 @@ class AuroraBeaconShrine extends StaticBody2D:
 		glints.emitting = true
 		add_child(glints)
 
+		_beacon = QuestBeacon.new()
+		_beacon.label_text = "Маяк сияния [E]"
+		_beacon.base_y = -68.0
+		_beacon.hide_when_flag = "arc5_beacon_lit"
+		_beacon.fill_color = Color(0.56, 1.0, 0.92, 0.96)
+		_beacon.glow_color = Color(0.46, 0.96, 0.88, 0.44)
+		_beacon.label_color = Color(0.84, 1.0, 0.96)
+		add_child(_beacon)
+
 		var area := Area2D.new()
 		area.collision_layer = 4
 		area.collision_mask = 0
 		var acol := CollisionShape2D.new()
 		var ashape := CircleShape2D.new()
-		ashape.radius = 30.0
+		ashape.radius = 42.0
 		acol.shape = ashape
-		acol.position = Vector2(0.0, -8.0)
+		acol.position = Vector2(0.0, -6.0)
 		area.add_child(acol)
 		add_child(area)
 
@@ -162,6 +172,8 @@ class AuroraBeaconShrine extends StaticBody2D:
 	func interact(p: Node) -> void:
 		if owner_snow != null:
 			owner_snow.light_aurora_beacon(p, global_position)
+		if _beacon != null:
+			_beacon.sync_visibility()
 
 
 class SnowChaletHearth extends Node2D:

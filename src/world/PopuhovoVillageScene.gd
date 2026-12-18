@@ -150,6 +150,16 @@ class TravelGateInteractable extends Node2D:
 		area.add_child(col)
 		add_child(area)
 
+		var visited_flag := "arc%d_visited" % required_arc
+		if required_arc >= 2 and required_arc <= 5:
+			var beacon := QuestBeacon.new()
+			beacon.base_y = -78.0
+			beacon.hide_when_flag = visited_flag
+			beacon.only_when_arc = required_arc
+			beacon.fill_color = Color(0.62, 1.0, 0.84, 0.96)
+			beacon.glow_color = Color(1.0, 0.88, 0.40, 0.46)
+			add_child(beacon)
+
 	func get_prompt() -> String:
 		if not FluffSystem.is_gate_unlocked(required_arc):
 			return "🔒 %s" % DataRegistry.loc(prompt_key)

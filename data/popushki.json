@@ -30,6 +30,35 @@
         "CHIRP_PI"
       ]
     },
+    "player_gold": {
+      "name_key": "CHAR_PLAYER_BABY",
+      "scale": 0.92,
+      "accessory": "crown_gold",
+      "trepuh_palette_id": "trepuh_state",
+      "palette": {
+        "outline": "#12111a",
+        "fur_hi": "#525066",
+        "fur_mid": "#363446",
+        "fur_sh": "#22212e",
+        "ear_in": "#d08694",
+        "blush": "#c67286",
+        "eye_dk": "#221812",
+        "eye_mid": "#e8a226",
+        "eye_lt": "#ffe472",
+        "nose": "#d48494",
+        "mouth": "#a892a6",
+        "wing_lt": "#5c5872",
+        "wing_md": "#3a384c",
+        "wing_ol": "#14121e",
+        "sparkle_1": "#ffec8c",
+        "sparkle_2": "#ffb85c"
+      },
+      "chirp_keys": [
+        "CHIRP_MUKH",
+        "CHIRP_PUFF",
+        "CHIRP_PI"
+      ]
+    },
     "snezhik": {
       "name_key": "CHAR_SNEZHIK",
       "scale": 0.86,

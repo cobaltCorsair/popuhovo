@@ -1334,15 +1334,15 @@
       "flip_h": false
     },
     {
-      "x": 1522,
-      "y": 324,
+      "x": 1446,
+      "y": 318,
       "variant": "birch",
       "scale": 0.86,
       "flip_h": true
     },
     {
       "x": 1574,
-      "y": 462,
+      "y": 496,
       "variant": "willow",
       "scale": 1.0,
       "flip_h": false

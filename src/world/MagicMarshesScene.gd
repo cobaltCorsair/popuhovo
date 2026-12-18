@@ -29,6 +29,9 @@ var _static_lights_flicker: Array[bool] = []
 var _wisps: CPUParticles2D
 var _ripples: Array[Dictionary] = []
 var _shadow_entries: Array[Vector3] = []
+var _shrine: MarshHeartShrine
+var _edge_hint_panel: PanelContainer
+var _edge_hint_label: Label
 
 
 class MarshShadowLayer extends Node2D:
@@ -90,6 +93,7 @@ class TravelBackArch extends Node2D:
 
 class MarshHeartShrine extends StaticBody2D:
 	var owner_marsh: MagicMarshesScene
+	var _beacon: QuestBeacon
 
 	func _ready() -> void:
 		collision_layer = 1
@@ -122,14 +126,19 @@ class MarshHeartShrine extends StaticBody2D:
 		glints.emitting = true
 		add_child(glints)
 
+		_beacon = QuestBeacon.new()
+		_beacon.label_text = "Сердце Ивы [E]"
+		_beacon.hide_when_flag = "arc4_willow_lit"
+		add_child(_beacon)
+
 		var area := Area2D.new()
 		area.collision_layer = 4
 		area.collision_mask = 0
 		var acol := CollisionShape2D.new()
 		var ashape := CircleShape2D.new()
-		ashape.radius = 30.0
+		ashape.radius = 44.0
 		acol.shape = ashape
-		acol.position = Vector2(0.0, -8.0)
+		acol.position = Vector2(0.0, -6.0)
 		area.add_child(acol)
 		add_child(area)
 
@@ -139,6 +148,8 @@ class MarshHeartShrine extends StaticBody2D:
 	func interact(p: Node) -> void:
 		if owner_marsh != null:
 			owner_marsh.light_marsh_heart(p, global_position)
+		if _beacon != null:
+			_beacon.sync_visibility()
 
 
 class MarshDweller extends StaticBody2D:
@@ -264,6 +275,7 @@ func _ready() -> void:
 	_finalize_shadows()
 	_spawn_player()
 	_build_particles()
+	_build_edge_hint_hud()
 
 	var overlay := get_tree().root.get_node_or_null("Main/LightingLayer/LightingOverlay") as ColorRect
 	if overlay != null:
@@ -368,8 +380,8 @@ func _build_bounds() -> void:
 	marsh_bounds.collision_layer = 1
 	marsh_bounds.collision_mask = 0
 	var water_rects := [
-		Rect2(CHANNEL_X, 0.0, CHANNEL_W, 214.0),
-		Rect2(CHANNEL_X, 250.0, CHANNEL_W, MAP_H - 250.0),
+		Rect2(CHANNEL_X, 0.0, CHANNEL_W, 208.0),
+		Rect2(CHANNEL_X, 256.0, CHANNEL_W, MAP_H - 256.0),
 	]
 	for r: Rect2 in water_rects:
 		var col := CollisionShape2D.new()
@@ -427,6 +439,7 @@ func _spawn_marsh_entities() -> void:
 	var shrine := MarshHeartShrine.new()
 	shrine.owner_marsh = self
 	shrine.position = Vector2(524.0, 224.0)
+	_shrine = shrine
 	_ysort.add_child(shrine)
 	_shadow_entries.append(Vector3(shrine.position.x, shrine.position.y + 2.0, 26.0))
 	_add_static_light(shrine.position + Vector2(0, -28), 124.0, 1.0, Vector4(0.58, 1.0, 0.84, 1.0), true)
@@ -466,7 +479,7 @@ func _spawn_marsh_entities() -> void:
 		_ysort.add_child(bog)
 
 	# WashTub & Bog Lanterns
-	for mpos: Vector2 in [Vector2(236.0, 268.0), Vector2(496.0, 194.0)]:
+	for mpos: Vector2 in [Vector2(236.0, 268.0), Vector2(548.0, 312.0)]:
 		var moss := SoftMossBed.new()
 		moss.position = mpos
 		_ysort.add_child(moss)
@@ -503,7 +516,7 @@ func _spawn_marsh_entities() -> void:
 	# Harvestable Bog Berry Bushes (Cloudberry, Cranberry, Blueberry)
 	for b in [
 		[Vector2(226, 122), "cloudberry"],
-		[Vector2(522, 152), "cloudberry"],
+		[Vector2(576, 138), "cloudberry"],
 		[Vector2(294, 336), "cranberry"],
 		[Vector2(514, 314), "cranberry"],
 		[Vector2(174, 148), "blueberry"],
@@ -521,7 +534,7 @@ func _spawn_marsh_entities() -> void:
 		fn_c.position = rpos
 		_ysort.add_child(fn_c)
 		_shadow_entries.append(Vector3(rpos.x, rpos.y + 1.0, 11.0))
-	for mp in [Vector2(224, 198), Vector2(488, 256)]:
+	for mp in [Vector2(224, 198), Vector2(458, 326)]:
 		var fn_m := ForageNode.new()
 		fn_m.item_id = "bog_mushroom"
 		fn_m.position = mp
@@ -662,12 +675,67 @@ func _unhandled_input(event: InputEvent) -> void:
 				_apply_zoom(_zoom_level - 0.25)
 
 
+func _build_edge_hint_hud() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "MarshObjectiveHintLayer"
+	layer.layer = 6
+	add_child(layer)
+
+	_edge_hint_panel = PanelContainer.new()
+	_edge_hint_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_edge_hint_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.08, 0.20, 0.14, 0.90)
+	sb.border_color = Color(0.56, 0.96, 0.78, 0.92)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(6)
+	sb.content_margin_left = 12
+	sb.content_margin_right = 12
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	_edge_hint_panel.add_theme_stylebox_override("panel", sb)
+	_edge_hint_panel.visible = false
+	layer.add_child(_edge_hint_panel)
+
+	_edge_hint_label = PopuhovoTheme.make_label("Хранитель и Сердце Ивы за мостиком →", 13, Color(0.88, 1.0, 0.90), HORIZONTAL_ALIGNMENT_RIGHT, true)
+	_edge_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_edge_hint_panel.add_child(_edge_hint_label)
+
+
+func _update_edge_hint() -> void:
+	if _edge_hint_panel == null or _shrine == null or _cam == null:
+		return
+	var dialogue_busy := player != null and player.dialogue_open
+	if _ui_locked or dialogue_busy or FluffSystem.has_arc_flag("arc4_willow_lit"):
+		_edge_hint_panel.visible = false
+		return
+	var vp_size := get_viewport_rect().size
+	var cam_center := _cam.get_screen_center_position()
+	var shrine_screen_x := (_shrine.global_position.x - cam_center.x) * _zoom_level + vp_size.x * 0.5
+	if shrine_screen_x <= vp_size.x - 36.0:
+		_edge_hint_panel.visible = false
+		return
+	if _edge_hint_label != null:
+		_edge_hint_label.text = (
+			"Сердце Ивы за мостиком →"
+			if FluffSystem.has_arc_flag("arc4_keeper_talked")
+			else "Хранитель и Сердце Ивы за мостиком →"
+		)
+	_edge_hint_panel.reset_size()
+	var pw := _edge_hint_panel.size.x
+	var ph := _edge_hint_panel.size.y
+	var bob_x := sin(_clock * 3.2) * 3.5
+	_edge_hint_panel.position = Vector2(vp_size.x - pw - 14.0 + bob_x, vp_size.y * 0.5 - ph * 0.5)
+	_edge_hint_panel.visible = true
+
+
 func _process(delta: float) -> void:
 	_clock += delta
 	for r in _ripples:
 		var n := r["node"] as Node2D
 		if is_instance_valid(n):
 			n.position.x = float(r["base_x"]) + sin(_clock * 1.7 + float(r["phase"])) * 3.5
+	_update_edge_hint()
 	_update_lighting_shader()
 
 

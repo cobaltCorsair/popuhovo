@@ -78,6 +78,7 @@ func _ready() -> void:
 		_layers.append(layer)
 
 	_visual = PopushokVisual.new()
+	_visual.is_player_visual = true
 	if FluffSystem.is_trepuh_state():
 		_visual.species_id = "trepuh_state"
 	elif FluffSystem.is_gold_crown():

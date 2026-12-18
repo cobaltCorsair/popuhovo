@@ -959,7 +959,8 @@ func _populate_remote_zone_pins(zone_id: String) -> void:
 			{"id": "campfire", "pos": Vector2(275, 216), "label": "Костерок на кочке", "kind": "landmark", "offset": Vector2(0, -15)},
 			{"id": "boardwalk", "pos": Vector2(390, 251), "label": "Гать через протоку", "kind": "landmark", "offset": Vector2(0, 14)},
 			{"id": "swamp_hut", "pos": Vector2(278, 156), "label": "Избушка Хозяина Болот", "kind": "nest", "offset": Vector2(0, -16)},
-			{"id": "keeper", "pos": Vector2(525, 188), "label": "Хранитель болот · Сердце Ивы", "kind": "nest", "offset": Vector2(-28, 16)},
+			{"id": "keeper", "pos": Vector2(476, 272), "label": "Хранитель болот", "kind": "nest", "offset": Vector2(-10, 16)},
+			{"id": "shrine", "pos": Vector2(524, 224), "label": "Сердце Ивы", "kind": "landmark", "offset": Vector2(-14, -16)},
 		]
 	elif zone_id == "snow_peaks":
 		raw_pins = [

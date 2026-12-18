@@ -75,6 +75,7 @@ class TravelBackArch extends Node2D:
 
 class SingingCrystals extends StaticBody2D:
 	var owner_shore: CrystalShoreScene
+	var _beacon: QuestBeacon
 
 	func _ready() -> void:
 		collision_layer = 1
@@ -107,14 +108,23 @@ class SingingCrystals extends StaticBody2D:
 		glints.emitting = true
 		add_child(glints)
 
+		_beacon = QuestBeacon.new()
+		_beacon.label_text = "Поющие кристаллы [E]"
+		_beacon.base_y = -62.0
+		_beacon.hide_when_flag = "arc2_crystal_chimed"
+		_beacon.fill_color = Color(0.68, 0.96, 1.0, 0.96)
+		_beacon.glow_color = Color(0.54, 0.92, 1.0, 0.42)
+		_beacon.label_color = Color(0.86, 0.98, 1.0)
+		add_child(_beacon)
+
 		var area := Area2D.new()
 		area.collision_layer = 4
 		area.collision_mask = 0
 		var acol := CollisionShape2D.new()
 		var ashape := CircleShape2D.new()
-		ashape.radius = 30.0
+		ashape.radius = 42.0
 		acol.shape = ashape
-		acol.position = Vector2(0.0, -8.0)
+		acol.position = Vector2(0.0, -6.0)
 		area.add_child(acol)
 		add_child(area)
 
@@ -124,6 +134,8 @@ class SingingCrystals extends StaticBody2D:
 	func interact(p: Node) -> void:
 		if owner_shore != null:
 			owner_shore.chime_crystals(p, global_position)
+		if _beacon != null:
+			_beacon.sync_visibility()
 
 
 func _ready() -> void:

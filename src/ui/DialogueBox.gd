@@ -678,7 +678,7 @@ func _close() -> void:
 		FluffSystem.mark_arc_flag("arc2_mint_talked")
 	elif closing_id in ["bramble_thicket_berry", "bramble_trepuh_grump", "bramble_trepuh_shy", "bramble_trepuh_fire", "bramble_trepuh_grove", "bramble_trepuh_sleepy", "bramble_trepuh_grump_clean", "bramble_trepuh_shy_clean", "bramble_trepuh_fire_clean", "bramble_trepuh_grove_clean", "bramble_trepuh_sleepy_clean"]:
 		FluffSystem.mark_arc_flag("arc3_trepuh_talked")
-	elif closing_id == "marsh_keeper_greet":
+	elif closing_id == "marsh_keeper_greet" or (closing_id in ["swamp_master_greet", "swamp_master_blessed"] and get_tree().root.get_node_or_null("Main/MagicMarshesScene") != null):
 		FluffSystem.mark_arc_flag("arc4_keeper_talked")
 	elif closing_id in ["snow_elder_greet", "snow_elder_beacon_lit", "snow_aurora_greet", "snow_aurora_beacon_lit", "snow_pine_greet", "snow_pine_beacon_lit"]:
 		FluffSystem.mark_arc_flag("arc5_elder_talked")
