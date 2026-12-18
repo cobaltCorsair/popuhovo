@@ -873,10 +873,10 @@ func _build_edge_hint_hud() -> void:
 	sb.border_color = Color(0.96, 0.78, 0.42, 0.94)
 	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(6)
-	sb.content_margin_left = 12
-	sb.content_margin_right = 12
-	sb.content_margin_top = 6
-	sb.content_margin_bottom = 6
+	sb.content_margin_left = 14
+	sb.content_margin_right = 14
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 8
 	_edge_hint_panel.add_theme_stylebox_override("panel", sb)
 	_edge_hint_panel.visible = false
 	layer.add_child(_edge_hint_panel)

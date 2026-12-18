@@ -111,10 +111,10 @@ func _build_speech_bubble() -> void:
 	sb.border_color = Color(0.28, 0.44, 0.24, 0.95)
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(6)
-	sb.content_margin_left = 7
-	sb.content_margin_right = 7
-	sb.content_margin_top = 4
-	sb.content_margin_bottom = 4
+	sb.content_margin_left = 9
+	sb.content_margin_right = 9
+	sb.content_margin_top = 5
+	sb.content_margin_bottom = 5
 	_speech_panel.add_theme_stylebox_override("panel", sb)
 
 	_speech_label = PopuhovoTheme.make_label("", 10, Color(0.16, 0.20, 0.12))
@@ -172,7 +172,8 @@ func show_speech(msg: String, duration: float = 2.6) -> void:
 		return
 	_speech_label.text = msg
 	_speech_panel.reset_size()
-	_speech_panel.position = Vector2(-_speech_panel.size.x * 0.5, -88.0)
+	var sz := _speech_panel.get_combined_minimum_size()
+	_speech_panel.position = Vector2(-sz.x * 0.5, -sz.y - 68.0)
 	_speech_panel.visible = true
 	_speech_timer = duration
 

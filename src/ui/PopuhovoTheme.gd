@@ -113,7 +113,7 @@ static func get_portrait_path(species_id: String, override_acc: String = "") -> 
 	return "%s%s" % [UI_DIR, fname]
 
 
-static func make_birch_box(pad_x: int = 18, pad_y: int = 14) -> StyleBoxTexture:
+static func make_birch_box(pad_x: int = 24, pad_y: int = 18) -> StyleBoxTexture:
 	var s := StyleBoxTexture.new()
 	s.texture = load("%sui_hud_frame.png" % UI_DIR)
 	s.texture_margin_left = 54
@@ -122,10 +122,10 @@ static func make_birch_box(pad_x: int = 18, pad_y: int = 14) -> StyleBoxTexture:
 	s.texture_margin_bottom = 34
 	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
-	s.content_margin_left = maxi(pad_x + 8, 22)
-	s.content_margin_right = maxi(pad_x + 8, 22)
-	s.content_margin_top = maxi(pad_y + 8, 18)
-	s.content_margin_bottom = maxi(pad_y + 8, 18)
+	s.content_margin_left = maxi(pad_x + 8, 32)
+	s.content_margin_right = maxi(pad_x + 8, 32)
+	s.content_margin_top = maxi(pad_y + 8, 26)
+	s.content_margin_bottom = maxi(pad_y + 8, 26)
 	return s
 
 
@@ -145,7 +145,7 @@ static func make_birch_card_box(pad_x: int = 34, pad_y: int = 28) -> StyleBoxTex
 	return s
 
 
-static func make_dialogue_box(pad_x: int = 22, pad_y: int = 14) -> StyleBoxTexture:
+static func make_dialogue_box(pad_x: int = 28, pad_y: int = 26) -> StyleBoxTexture:
 	var s := StyleBoxTexture.new()
 	s.texture = load("%sui_dialogue_frame.png" % UI_DIR)
 	s.texture_margin_left = 80
@@ -154,28 +154,28 @@ static func make_dialogue_box(pad_x: int = 22, pad_y: int = 14) -> StyleBoxTextu
 	s.texture_margin_bottom = 32
 	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
-	s.content_margin_left = maxi(pad_x + 10, 26)
-	s.content_margin_right = maxi(pad_x + 10, 26)
-	s.content_margin_top = maxi(pad_y + 10, 22)
-	s.content_margin_bottom = maxi(pad_y + 10, 20)
+	s.content_margin_left = maxi(pad_x + 10, 38)
+	s.content_margin_right = maxi(pad_x + 10, 38)
+	s.content_margin_top = maxi(pad_y + 10, 36)
+	s.content_margin_bottom = maxi(pad_y + 10, 32)
 	return s
 
 
-static func make_wood_box(pad_x: int = 16, pad_y: int = 7) -> StyleBoxTexture:
+static func make_wood_box(pad_x: int = 18, pad_y: int = 10) -> StyleBoxTexture:
 	var s := StyleBoxTexture.new()
 	s.texture = load("%sui_panel_darkwood.png" % UI_DIR)
 	s.texture_margin_left = 12
 	s.texture_margin_right = 12
 	s.texture_margin_top = 12
 	s.texture_margin_bottom = 12
-	s.content_margin_left = pad_x
-	s.content_margin_right = pad_x
-	s.content_margin_top = pad_y
-	s.content_margin_bottom = pad_y
+	s.content_margin_left = maxi(pad_x, 12)
+	s.content_margin_right = maxi(pad_x, 12)
+	s.content_margin_top = maxi(pad_y, 9)
+	s.content_margin_bottom = maxi(pad_y, 9)
 	return s
 
 
-static func make_journal_box(pad_x: int = 32, pad_y: int = 24) -> StyleBoxTexture:
+static func make_journal_box(pad_x: int = 34, pad_y: int = 28) -> StyleBoxTexture:
 	var s := StyleBoxTexture.new()
 	s.texture = load("%sui_journal_spread.png" % UI_DIR)
 	s.texture_margin_left = 54
@@ -184,10 +184,10 @@ static func make_journal_box(pad_x: int = 32, pad_y: int = 24) -> StyleBoxTextur
 	s.texture_margin_bottom = 34
 	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
-	s.content_margin_left = pad_x
-	s.content_margin_right = pad_x
-	s.content_margin_top = pad_y
-	s.content_margin_bottom = pad_y
+	s.content_margin_left = maxi(pad_x, 34)
+	s.content_margin_right = maxi(pad_x, 34)
+	s.content_margin_top = maxi(pad_y, 28)
+	s.content_margin_bottom = maxi(pad_y, 28)
 	return s
 
 
@@ -198,10 +198,10 @@ static func make_slot_style(active: bool = false) -> StyleBoxTexture:
 	s.texture_margin_right = 12
 	s.texture_margin_top = 12
 	s.texture_margin_bottom = 12
-	s.content_margin_left = 8
-	s.content_margin_right = 8
-	s.content_margin_top = 8
-	s.content_margin_bottom = 8
+	s.content_margin_left = 6
+	s.content_margin_right = 6
+	s.content_margin_top = 6
+	s.content_margin_bottom = 6
 	return s
 
 
@@ -238,15 +238,15 @@ static func make_button_style(state_file: String, pad_x: int = 30, pad_y: int = 
 	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 	if compact:
-		s.content_margin_left = maxi(pad_x, 9)
-		s.content_margin_right = maxi(pad_x, 9)
-		s.content_margin_top = maxi(pad_y, 7)
-		s.content_margin_bottom = maxi(pad_y, 8)
+		s.content_margin_left = maxi(pad_x, 14)
+		s.content_margin_right = maxi(pad_x, 14)
+		s.content_margin_top = maxi(pad_y, 9)
+		s.content_margin_bottom = maxi(pad_y + 1, 10)
 	else:
-		s.content_margin_left = maxi(pad_x, 22)
-		s.content_margin_right = maxi(pad_x, 22)
-		s.content_margin_top = maxi(pad_y, 8)
-		s.content_margin_bottom = maxi(pad_y + 1, 9)
+		s.content_margin_left = maxi(pad_x, 28)
+		s.content_margin_right = maxi(pad_x, 28)
+		s.content_margin_top = maxi(pad_y, 10)
+		s.content_margin_bottom = maxi(pad_y + 1, 11)
 	return s
 
 
@@ -261,7 +261,7 @@ static func make_button(
 	var btn := Button.new()
 	btn.text = text
 	btn.custom_minimum_size = Vector2(maxf(min_size.x, 88.0), maxf(min_size.y, 40.0))
-	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.add_theme_font_override("font", get_display_font() if is_display else get_bold_font())
@@ -273,12 +273,12 @@ static func make_button(
 	btn.add_theme_color_override("font_outline_color", Color(1.0, 0.96, 0.86, 0.45))
 	btn.add_theme_constant_override("outline_size", 1)
 	btn.add_theme_constant_override("h_separation", 6)
-	var py := 8 if min_size.y <= 44.0 else 10
+	var py := 10
 	btn.add_theme_stylebox_override("normal", make_button_style("ui_btn_normal.png", pad_x, py))
 	btn.add_theme_stylebox_override("hover", make_button_style("ui_btn_hover.png", pad_x, py))
 	var pressed_style := make_button_style("ui_btn_pressed.png", pad_x, py)
 	pressed_style.content_margin_top += 1
-	pressed_style.content_margin_bottom = maxf(8.0, pressed_style.content_margin_bottom - 1.0)
+	pressed_style.content_margin_bottom = maxf(9.0, pressed_style.content_margin_bottom - 1.0)
 	btn.add_theme_stylebox_override("pressed", pressed_style)
 	btn.add_theme_stylebox_override("disabled", make_button_style("ui_btn_disabled.png", pad_x, py))
 	if not icon_path.is_empty() and ResourceLoader.exists(icon_path):
@@ -295,10 +295,13 @@ static func make_icon_button(icon_path: String, min_size: Vector2 = Vector2(50, 
 	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn.focus_mode = Control.FOCUS_NONE
-	var ipad := 7 if min_size.x <= 42.0 else 10
+	var ipad := 10 if min_size.x <= 42.0 else 12
 	btn.add_theme_stylebox_override("normal", make_button_style("ui_btn_compact_normal.png", ipad, ipad, true))
 	btn.add_theme_stylebox_override("hover", make_button_style("ui_btn_compact_hover.png", ipad, ipad, true))
-	btn.add_theme_stylebox_override("pressed", make_button_style("ui_btn_compact_pressed.png", ipad, ipad + 1, true))
+	var p_ico := make_button_style("ui_btn_compact_pressed.png", ipad, ipad, true)
+	p_ico.content_margin_top += 1
+	p_ico.content_margin_bottom = maxf(8.0, p_ico.content_margin_bottom - 1.0)
+	btn.add_theme_stylebox_override("pressed", p_ico)
 	btn.add_theme_stylebox_override("disabled", make_button_style("ui_btn_compact_disabled.png", ipad, ipad, true))
 	if not icon_path.is_empty() and ResourceLoader.exists(icon_path):
 		btn.icon = load(icon_path)
@@ -382,8 +385,8 @@ static func make_hud_pill_button(
 	mc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mc.add_theme_constant_override("margin_left", pad_x)
 	mc.add_theme_constant_override("margin_right", pad_x)
-	mc.add_theme_constant_override("margin_top", 3)
-	mc.add_theme_constant_override("margin_bottom", 3)
+	mc.add_theme_constant_override("margin_top", 4)
+	mc.add_theme_constant_override("margin_bottom", 4)
 	btn.add_child(mc)
 
 	var hbox := HBoxContainer.new()
@@ -442,12 +445,12 @@ static func make_hud_pill_button(
 	btn.set_meta("pill_icon", ico)
 	btn.set_meta("pill_label", lbl)
 	btn.button_down.connect(func() -> void:
-		mc.add_theme_constant_override("margin_top", 4)
-		mc.add_theme_constant_override("margin_bottom", 2)
+		mc.add_theme_constant_override("margin_top", 5)
+		mc.add_theme_constant_override("margin_bottom", 3)
 	)
 	btn.button_up.connect(func() -> void:
-		mc.add_theme_constant_override("margin_top", 3)
-		mc.add_theme_constant_override("margin_bottom", 3)
+		mc.add_theme_constant_override("margin_top", 4)
+		mc.add_theme_constant_override("margin_bottom", 4)
 	)
 	btn.pressed.connect(func() -> void: AudioSystem.play_ui_click())
 	return btn
@@ -482,17 +485,17 @@ static func make_hud_square_button(
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn.focus_mode = Control.FOCUS_NONE
 	var prefix := "ui_hud_darkpill" if dark_wood else "ui_hud_pill"
-	btn.add_theme_stylebox_override("normal", make_hud_pill_style("%s_normal.png" % prefix, 3, 3))
-	btn.add_theme_stylebox_override("hover", make_hud_pill_style("%s_hover.png" % prefix, 3, 3))
-	var p_sq := make_hud_pill_style("%s_pressed.png" % prefix, 3, 3)
+	btn.add_theme_stylebox_override("normal", make_hud_pill_style("%s_normal.png" % prefix, 4, 4))
+	btn.add_theme_stylebox_override("hover", make_hud_pill_style("%s_hover.png" % prefix, 4, 4))
+	var p_sq := make_hud_pill_style("%s_pressed.png" % prefix, 4, 4)
 	p_sq.content_margin_top += 1
-	p_sq.content_margin_bottom = 2
+	p_sq.content_margin_bottom = 3
 	btn.add_theme_stylebox_override("pressed", p_sq)
-	btn.add_theme_stylebox_override("disabled", make_hud_pill_style("%s_normal.png" % prefix, 3, 3))
+	btn.add_theme_stylebox_override("disabled", make_hud_pill_style("%s_normal.png" % prefix, 4, 4))
 	if not icon_path.is_empty() and ResourceLoader.exists(icon_path):
 		btn.icon = load(icon_path)
 		btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		btn.expand_icon = false
+		btn.expand_icon = true
 	btn.pressed.connect(func() -> void: AudioSystem.play_ui_click())
 	return btn
 
@@ -514,7 +517,7 @@ static func make_label(
 	l.add_theme_font_override("font", font)
 	l.add_theme_font_size_override("font_size", size_px)
 	l.add_theme_color_override("font_color", color)
-	l.add_theme_constant_override("line_spacing", -2 if not (is_display or is_bold) else 1)
+	l.add_theme_constant_override("line_spacing", 2 if not (is_display or is_bold) else 1)
 	return l
 
 
@@ -581,14 +584,14 @@ static func apply_bust_frame_theme(frame_root: Control, species_id: String) -> v
 		var ps := portrait.custom_minimum_size
 		if ps.x <= 0.0:
 			ps = Vector2(136.0, 128.0)
-		var fit := minf(float(meta["fit_mul"]), minf((clip_rect.size.x + 2.0) / ps.x, (clip_rect.size.y + 8.0) / ps.y))
+		var fit := minf(float(meta["fit_mul"]), minf((clip_rect.size.x + 2.0) / ps.x, clip_rect.size.y / ps.y))
 		fit = clampf(fit, 0.72, 1.0)
 		portrait.scale = Vector2(fit, fit)
 		var scaled_w := ps.x * fit
 		var scaled_h := ps.y * fit
 		portrait.position = Vector2(
 			roundf((clip_rect.size.x - scaled_w) * 0.5),
-			roundf(clip_rect.size.y - scaled_h + 1.0)
+			maxf(0.0, roundf(clip_rect.size.y - scaled_h + 1.0))
 		)
 	if frame_overlay != null:
 		var fp := str(meta["frame"])
@@ -726,11 +729,10 @@ static func get_scroll_theme() -> Theme:
 	return _scroll_theme
 
 
-static func style_scroll_container(sc: ScrollContainer, right_pad: int = 8) -> void:
+static func style_scroll_container(sc: ScrollContainer, _right_pad: int = 10) -> void:
 	if sc == null:
 		return
 	sc.theme = get_scroll_theme()
-	sc.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var vbar := sc.get_v_scroll_bar()
 	if vbar != null:
 		vbar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -741,19 +743,16 @@ static func style_scroll_container(sc: ScrollContainer, right_pad: int = 8) -> v
 		hbar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		hbar.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		hbar.custom_minimum_size.y = 20.0
-	if right_pad > 0:
-		# Note: wrap content only if caller adds child via add_scroll_child, or apply margin when child exists
-		pass
 
 
-static func add_scroll_child(sc: ScrollContainer, child: Control, right_pad: int = 8) -> MarginContainer:
+static func add_scroll_child(sc: ScrollContainer, child: Control, right_pad: int = 10) -> MarginContainer:
 	style_scroll_container(sc, right_pad)
 	var m := MarginContainer.new()
 	m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	m.size_flags_vertical = child.size_flags_vertical
-	m.add_theme_constant_override("margin_right", right_pad)
-	m.add_theme_constant_override("margin_top", 2)
-	m.add_theme_constant_override("margin_bottom", 4)
+	m.add_theme_constant_override("margin_right", maxi(right_pad, 10))
+	m.add_theme_constant_override("margin_top", 3)
+	m.add_theme_constant_override("margin_bottom", 6)
 	m.add_child(child)
 	sc.add_child(m)
 	return m
@@ -765,6 +764,7 @@ static func style_hslider(slider: HSlider) -> void:
 	slider.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	slider.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	slider.focus_mode = Control.FOCUS_NONE
+	slider.custom_minimum_size.y = maxf(slider.custom_minimum_size.y, 20.0)
 
 	var track_bg := StyleBoxTexture.new()
 	track_bg.texture = load("%sui_bar_bg.png" % UI_DIR)

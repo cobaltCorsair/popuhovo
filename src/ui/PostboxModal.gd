@@ -102,8 +102,8 @@ func _build_ui() -> void:
 
 	var book := PanelContainer.new()
 	book.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	book.custom_minimum_size = Vector2(920, 550)
-	book.add_theme_stylebox_override("panel", PopuhovoTheme.make_journal_box(30, 22))
+	book.custom_minimum_size = Vector2(944, 592)
+	book.add_theme_stylebox_override("panel", PopuhovoTheme.make_journal_box(34, 28))
 	center.add_child(book)
 
 	var root_vbox := VBoxContainer.new()
@@ -140,7 +140,7 @@ func _build_ui() -> void:
 	_summary_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hdr.add_child(_summary_lbl)
 
-	var close_btn := PopuhovoTheme.make_button("✕ [Esc]", "", 16, Vector2(98, 38), 16)
+	var close_btn := PopuhovoTheme.make_button("✕ [Esc]", "", 16, Vector2(118, 40), 28)
 	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close_btn.pressed.connect(_close_mailbox)
 	hdr.add_child(close_btn)
@@ -165,14 +165,14 @@ func _build_ui() -> void:
 	_list_vbox = VBoxContainer.new()
 	_list_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list_vbox.add_theme_constant_override("separation", 8)
-	PopuhovoTheme.add_scroll_child(_list_scroll, _list_vbox, 8)
+	PopuhovoTheme.add_scroll_child(_list_scroll, _list_vbox, 10)
 
 	# Right Pane: Birch-Bark Illustrated Postcard
 	var postcard_panel := PanelContainer.new()
 	postcard_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	postcard_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	postcard_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	postcard_panel.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(20, 16))
+	postcard_panel.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box(34, 28))
 	split.add_child(postcard_panel)
 
 	_empty_lbl = PopuhovoTheme.make_label(
@@ -181,6 +181,7 @@ func _build_ui() -> void:
 		PopuhovoTheme.INK_MUTED,
 		HORIZONTAL_ALIGNMENT_CENTER
 	)
+	_empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_empty_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_empty_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_empty_lbl.visible = false
@@ -198,7 +199,7 @@ func _build_ui() -> void:
 	_postcard_content.add_child(sender_row)
 
 	_portrait_wrap = CenterContainer.new()
-	_portrait_wrap.custom_minimum_size = Vector2(144.0, 136.0)
+	_portrait_wrap.custom_minimum_size = Vector2(152.0, 120.0)
 	_portrait_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sender_row.add_child(_portrait_wrap)
 
@@ -273,7 +274,7 @@ func _build_ui() -> void:
 	_body_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body_lbl.add_theme_constant_override("line_spacing", 4)
-	PopuhovoTheme.add_scroll_child(_body_scroll, _body_lbl, 8)
+	PopuhovoTheme.add_scroll_child(_body_scroll, _body_lbl, 10)
 
 	# Bottom Gift Box Row
 	_gift_panel = PanelContainer.new()
@@ -307,13 +308,13 @@ func _build_ui() -> void:
 	_gift_icon.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	icon_frame.add_child(_gift_icon)
 
-	_gift_lbl = PopuhovoTheme.make_label("", 16, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_gift_lbl = PopuhovoTheme.make_label("", 15, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	_gift_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_gift_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_gift_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	gift_row.add_child(_gift_lbl)
 
-	_claim_btn = PopuhovoTheme.make_button("🎁 Забрать подарок", "", 15, Vector2(204, 40), 16)
+	_claim_btn = PopuhovoTheme.make_button("🎁 Забрать подарок", "", 15, Vector2(224, 40), 28)
 	_claim_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_claim_btn.pressed.connect(_on_claim_pressed)
 	gift_row.add_child(_claim_btn)

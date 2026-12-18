@@ -13,7 +13,6 @@ var _sfx_slider: HSlider
 var _music_pct_lbl: Label
 var _amb_pct_lbl: Label
 var _sfx_pct_lbl: Label
-var _grabber_tex: Texture2D
 var _last_muted: bool = false
 var _last_night: bool = false
 
@@ -39,19 +38,19 @@ func _build_ui() -> void:
 
 	_card = PanelContainer.new()
 	_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_card.custom_minimum_size = Vector2(360, 0)
-	_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(22, 18))
+	_card.custom_minimum_size = Vector2(372, 0)
+	_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box(34, 28))
 	add_child(_card)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 8)
+	vbox.add_theme_constant_override("separation", 9)
 	_card.add_child(vbox)
 
 	var head_center := CenterContainer.new()
 	vbox.add_child(head_center)
 	var badge := PanelContainer.new()
 	badge.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	badge.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(28, 7))
+	badge.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(28, 10))
 	head_center.add_child(badge)
 	var pause_lbl := PopuhovoTheme.make_label(DataRegistry.loc("UI_PAUSE"), 28, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_CENTER, true)
 	pause_lbl.add_theme_color_override("font_outline_color", Color(0.18, 0.09, 0.04, 1.0))
@@ -59,14 +58,14 @@ func _build_ui() -> void:
 	badge.add_child(pause_lbl)
 
 	var resume_btn := PopuhovoTheme.make_button(
-		DataRegistry.loc("UI_RESUME"), "%sicon_fluff.png" % PopuhovoTheme.UI_DIR, 21, Vector2(288, 50), 22
+		DataRegistry.loc("UI_RESUME"), "%sicon_fluff.png" % PopuhovoTheme.UI_DIR, 21, Vector2(298, 50), 30
 	)
 	resume_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	resume_btn.pressed.connect(_close_pause)
 	vbox.add_child(resume_btn)
 
 	var save_btn := PopuhovoTheme.make_button(
-		DataRegistry.loc("UI_SAVE"), "%sicon_save.png" % PopuhovoTheme.UI_DIR, 19, Vector2(288, 48), 22
+		DataRegistry.loc("UI_SAVE"), "%sicon_save.png" % PopuhovoTheme.UI_DIR, 19, Vector2(298, 48), 30
 	)
 	save_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	save_btn.pressed.connect(func() -> void:
@@ -76,7 +75,7 @@ func _build_ui() -> void:
 	vbox.add_child(save_btn)
 
 	_load_btn = PopuhovoTheme.make_button(
-		DataRegistry.loc("UI_LOAD"), "%sicon_load.png" % PopuhovoTheme.UI_DIR, 19, Vector2(288, 48), 22
+		DataRegistry.loc("UI_LOAD"), "%sicon_load.png" % PopuhovoTheme.UI_DIR, 19, Vector2(298, 48), 30
 	)
 	_load_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_load_btn.pressed.connect(func() -> void:
@@ -86,7 +85,7 @@ func _build_ui() -> void:
 	vbox.add_child(_load_btn)
 
 	_day_btn = PopuhovoTheme.make_button(
-		"День / Ночь [N]", "%sicon_night.png" % PopuhovoTheme.UI_DIR, 19, Vector2(288, 48), 22
+		"День / Ночь [N]", "%sicon_night.png" % PopuhovoTheme.UI_DIR, 19, Vector2(298, 48), 30
 	)
 	_day_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_day_btn.pressed.connect(func() -> void:
@@ -96,7 +95,7 @@ func _build_ui() -> void:
 	vbox.add_child(_day_btn)
 
 	_sound_btn = PopuhovoTheme.make_button(
-		"Звук: Вкл [M]", "%sicon_sound_on.png" % PopuhovoTheme.UI_DIR, 19, Vector2(288, 48), 22
+		"Звук: Вкл [M]", "%sicon_sound_on.png" % PopuhovoTheme.UI_DIR, 19, Vector2(298, 48), 30
 	)
 	_sound_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_sound_btn.pressed.connect(func() -> void:
@@ -108,13 +107,13 @@ func _build_ui() -> void:
 	# Compact volume mixer card above Title button
 	var vol_box := PanelContainer.new()
 	vol_box.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	vol_box.custom_minimum_size = Vector2(288, 0)
+	vol_box.custom_minimum_size = Vector2(298, 0)
 	vol_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	vol_box.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(12, 8))
+	vol_box.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(16, 11))
 	vbox.add_child(vol_box)
 
 	var vol_vbox := VBoxContainer.new()
-	vol_vbox.add_theme_constant_override("separation", 4)
+	vol_vbox.add_theme_constant_override("separation", 6)
 	vol_box.add_child(vol_vbox)
 
 	var vol_title := PopuhovoTheme.make_label("Громкость", 15, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_CENTER, false, true)
@@ -148,7 +147,7 @@ func _build_ui() -> void:
 	vol_vbox.add_child(s_row["row"] as Control)
 
 	var title_btn := PopuhovoTheme.make_button(
-		DataRegistry.loc("UI_TO_TITLE"), "%sicon_menu.png" % PopuhovoTheme.UI_DIR, 19, Vector2(288, 48), 22
+		DataRegistry.loc("UI_TO_TITLE"), "%sicon_menu.png" % PopuhovoTheme.UI_DIR, 19, Vector2(298, 48), 30
 	)
 	title_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	title_btn.pressed.connect(func() -> void:
@@ -156,28 +155,6 @@ func _build_ui() -> void:
 		EventBus.return_to_title_requested.emit()
 	)
 	vbox.add_child(title_btn)
-
-
-func _get_grabber_tex() -> Texture2D:
-	if _grabber_tex != null:
-		return _grabber_tex
-	var img := Image.create(12, 14, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	var border := Color(0.24, 0.12, 0.04, 1.0)
-	var fill := Color(0.99, 0.85, 0.38, 1.0)
-	var hi := Color(1.0, 0.96, 0.78, 1.0)
-	for y in range(14):
-		for x in range(12):
-			if (x == 0 or x == 11) and (y == 0 or y == 13):
-				continue
-			if x == 0 or x == 11 or y == 0 or y == 13:
-				img.set_pixel(x, y, border)
-			elif y <= 3:
-				img.set_pixel(x, y, hi)
-			else:
-				img.set_pixel(x, y, fill)
-	_grabber_tex = ImageTexture.create_from_image(img)
-	return _grabber_tex
 
 
 func _make_volume_row(label_text: String, initial_val: float, on_change: Callable) -> Dictionary:

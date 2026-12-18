@@ -23,6 +23,7 @@ func _ready() -> void:
 		lbl.add_theme_color_override("font_outline_color", Color(0.06, 0.12, 0.08, 0.96))
 		lbl.position = Vector2(-72.0, -20.0)
 		lbl.custom_minimum_size = Vector2(144.0, 14.0)
+		lbl.grow_horizontal = Control.GROW_DIRECTION_BOTH
 		add_child(lbl)
 	sync_visibility()
 

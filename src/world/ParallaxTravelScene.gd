@@ -254,17 +254,17 @@ func _build_flight_hud() -> void:
 	wrap.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	wrap.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	wrap.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	wrap.offset_left = -280
-	wrap.offset_right = 280
-	wrap.offset_top = -126
+	wrap.offset_left = -330
+	wrap.offset_right = 330
+	wrap.offset_top = -134
 	wrap.offset_bottom = -20
 	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui_layer.add_child(wrap)
 
 	var panel := PanelContainer.new()
 	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	panel.custom_minimum_size = Vector2(520, 0)
-	panel.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(18, 10))
+	panel.custom_minimum_size = Vector2(600, 0)
+	panel.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(20, 12))
 	wrap.add_child(panel)
 
 	var vbox := VBoxContainer.new()
@@ -280,6 +280,8 @@ func _build_flight_hud() -> void:
 		15, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_LEFT, false, true
 	)
 	route_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	route_lbl.clip_text = true
+	route_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	top_row.add_child(route_lbl)
 
 	_zoom_lbl = PopuhovoTheme.make_label("Колесо / ±: зум", 12, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
@@ -303,9 +305,11 @@ func _build_flight_hud() -> void:
 		13, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_LEFT
 	)
 	_hint_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bot_row.add_child(_hint_lbl)
 
-	var skip_btn := PopuhovoTheme.make_button("Прилететь [E]", "", 13, Vector2(148, 40), 16)
+	var skip_btn := PopuhovoTheme.make_button("Прилететь [E]", "", 13, Vector2(172, 40), 28)
+	skip_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	skip_btn.pressed.connect(_finish_travel)
 	bot_row.add_child(skip_btn)
 

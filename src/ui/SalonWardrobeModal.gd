@@ -89,8 +89,8 @@ func _build_ui() -> void:
 
 	var book := PanelContainer.new()
 	book.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	book.custom_minimum_size = Vector2(936, 566)
-	book.add_theme_stylebox_override("panel", PopuhovoTheme.make_journal_box(30, 22))
+	book.custom_minimum_size = Vector2(972, 596)
+	book.add_theme_stylebox_override("panel", PopuhovoTheme.make_journal_box(34, 28))
 	center.add_child(book)
 
 	var root_vbox := VBoxContainer.new()
@@ -114,7 +114,7 @@ func _build_ui() -> void:
 	_unlocked_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hdr.add_child(_unlocked_lbl)
 
-	var close_btn := PopuhovoTheme.make_button("✕ [Esc]", "", 16, Vector2(98, 38), 16)
+	var close_btn := PopuhovoTheme.make_button("✕ [Esc]", "", 16, Vector2(118, 40), 28)
 	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close_btn.pressed.connect(_close_salon)
 	hdr.add_child(close_btn)
@@ -127,18 +127,22 @@ func _build_ui() -> void:
 
 	# Left Column: Mirror Stage + Parchment Outfit Ledger + Uniform Action Buttons
 	var left_col := VBoxContainer.new()
-	left_col.custom_minimum_size = Vector2(292, 0)
+	left_col.custom_minimum_size = Vector2(318, 0)
 	left_col.add_theme_constant_override("separation", 10)
 	split.add_child(left_col)
 
 	var mirror_frame := PanelContainer.new()
 	mirror_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mirror_frame.custom_minimum_size = Vector2(292, 234)
+	mirror_frame.custom_minimum_size = Vector2(318, 234)
 	var m_sb := StyleBoxFlat.new()
 	m_sb.bg_color = Color(0.99, 0.94, 0.96, 1.0)
 	m_sb.border_color = Color("d8a45c")
 	m_sb.set_border_width_all(3)
 	m_sb.set_corner_radius_all(10)
+	m_sb.content_margin_left = 3
+	m_sb.content_margin_right = 3
+	m_sb.content_margin_top = 3
+	m_sb.content_margin_bottom = 3
 	mirror_frame.add_theme_stylebox_override("panel", m_sb)
 	left_col.add_child(mirror_frame)
 
@@ -200,7 +204,7 @@ func _build_ui() -> void:
 	act_grid.add_theme_constant_override("separation", 8)
 	left_col.add_child(act_grid)
 
-	var rand_btn := PopuhovoTheme.make_button(DataRegistry.loc("SALON_BTN_RANDOM"), "", 15, Vector2(96, 38), 16)
+	var rand_btn := PopuhovoTheme.make_button(DataRegistry.loc("SALON_BTN_RANDOM"), "", 14, Vector2(150, 40), 28)
 	rand_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rand_btn.pressed.connect(func() -> void:
 		FluffSystem.randomize_wardrobe()
@@ -210,14 +214,14 @@ func _build_ui() -> void:
 	)
 	act_grid.add_child(rand_btn)
 
-	var clear_btn := PopuhovoTheme.make_button(DataRegistry.loc("SALON_BTN_CLEAR"), "", 15, Vector2(96, 38), 16)
+	var clear_btn := PopuhovoTheme.make_button(DataRegistry.loc("SALON_BTN_CLEAR"), "", 14, Vector2(146, 40), 28)
 	clear_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	clear_btn.pressed.connect(func() -> void:
 		FluffSystem.clear_wardrobe()
 	)
 	act_grid.add_child(clear_btn)
 
-	var puff_btn := PopuhovoTheme.make_button(DataRegistry.loc("SALON_BTN_PUFF"), "", 15, Vector2(292, 38), 18)
+	var puff_btn := PopuhovoTheme.make_button(DataRegistry.loc("SALON_BTN_PUFF"), "", 15, Vector2(318, 40), 28)
 	puff_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	puff_btn.pressed.connect(func() -> void:
 		AudioSystem.play_chirp("trepuh_state" if FluffSystem.is_trepuh_state() else "player_baby")
@@ -239,7 +243,7 @@ func _build_ui() -> void:
 	right_col.add_child(slot_bar)
 
 	for slot_id in SLOT_ORDER:
-		var sbtn := PopuhovoTheme.make_button(DataRegistry.loc(str(SLOT_KEYS[slot_id])), "", 16, Vector2(96, 38), 16)
+		var sbtn := PopuhovoTheme.make_button(DataRegistry.loc(str(SLOT_KEYS[slot_id])), "", 15, Vector2(114, 40), 28)
 		sbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sbtn.pressed.connect(func() -> void: _switch_slot(slot_id))
 		slot_bar.add_child(sbtn)
@@ -350,7 +354,7 @@ func _refresh_items_grid() -> void:
 
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.custom_minimum_size = Vector2(0, 178)
+		card.custom_minimum_size = Vector2(0, 198)
 		var card_sb := StyleBoxFlat.new()
 		card_sb.bg_color = Color(1.0, 0.955, 0.855, 1.0) if equipped else (Color(0.98, 0.955, 0.90, 1.0) if unlocked else Color(0.90, 0.87, 0.83, 0.92))
 		card_sb.border_color = Color("d89a2c") if equipped else (Color("b59068") if unlocked else Color("9e9488"))
@@ -435,8 +439,8 @@ func _refresh_items_grid() -> void:
 			DataRegistry.loc("SALON_UNEQUIP" if equipped else "SALON_EQUIP") if unlocked else "Закрыто",
 			"",
 			14,
-			Vector2(154, 34),
-			16
+			Vector2(158, 40),
+			28
 		)
 		btn.disabled = not unlocked
 		btn.pressed.connect(func() -> void:

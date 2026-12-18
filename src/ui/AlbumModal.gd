@@ -10,7 +10,7 @@ const TAB_STICKERS := 0
 const TAB_COLLECTIONS := 1
 const TAB_PHOTOS := 2
 
-const PANEL_SIZE := Vector2(960.0, 600.0)
+const PANEL_SIZE := Vector2(980.0, 620.0)
 
 const CATEGORY_SPECS := [
 	["all", "Все"],
@@ -324,7 +324,7 @@ func _build_ui() -> void:
 	_book = PanelContainer.new()
 	_book.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_book.custom_minimum_size = PANEL_SIZE
-	_book.add_theme_stylebox_override("panel", PopuhovoTheme.make_journal_box(28, 20))
+	_book.add_theme_stylebox_override("panel", PopuhovoTheme.make_journal_box(34, 28))
 	center.add_child(_book)
 
 	var root_vbox := VBoxContainer.new()
@@ -361,12 +361,12 @@ func _build_ui() -> void:
 	hdr_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hdr.add_child(hdr_sp)
 
-	var photo_btn := PopuhovoTheme.make_button("📸 Фоторежим [P]", "", 15, Vector2(174, 38), 16)
+	var photo_btn := PopuhovoTheme.make_button("📸 Фоторежим [P]", "", 15, Vector2(188, 40), 28)
 	photo_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	photo_btn.pressed.connect(_open_photo_mode_from_album)
 	hdr.add_child(photo_btn)
 
-	var close_btn := PopuhovoTheme.make_button("✕ [Esc]", "", 15, Vector2(98, 38), 16)
+	var close_btn := PopuhovoTheme.make_button("✕ [Esc]", "", 15, Vector2(116, 40), 28)
 	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close_btn.pressed.connect(close_modal)
 	hdr.add_child(close_btn)
@@ -379,7 +379,7 @@ func _build_ui() -> void:
 	var tab_titles := ["🏅 Наклейки", "🧺 Коллекции", "📸 Фотоальбом"]
 	for i in range(tab_titles.size()):
 		var t_idx := i
-		var tbtn := _make_pill_btn(tab_titles[i], 16, Vector2(168, 40), 16)
+		var tbtn := _make_pill_btn(tab_titles[i], 16, Vector2(174, 42), 18)
 		tbtn.pressed.connect(func() -> void: switch_tab(t_idx))
 		tab_row.add_child(tbtn)
 		_tab_buttons.append(tbtn)
@@ -402,7 +402,7 @@ func _build_ui() -> void:
 
 	for cspec in CATEGORY_SPECS:
 		var ckey := str(cspec[0])
-		var fbtn := _make_pill_btn(str(cspec[1]), 14, Vector2(88, 34), 12)
+		var fbtn := _make_pill_btn(str(cspec[1]), 14, Vector2(96, 38), 16)
 		fbtn.pressed.connect(func() -> void:
 			_cat_filter = ckey
 			_refresh_stickers()
@@ -466,7 +466,7 @@ func _build_ui() -> void:
 	ph_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	photo_bar.add_child(ph_sp)
 
-	var snap_top_btn := _make_pill_btn("📸 Новый снимок [P]", 14, Vector2(158, 34), 12)
+	var snap_top_btn := _make_pill_btn("📸 Новый снимок [P]", 14, Vector2(178, 38), 16)
 	snap_top_btn.pressed.connect(_open_photo_mode_from_album)
 	photo_bar.add_child(snap_top_btn)
 
@@ -523,7 +523,7 @@ func _build_ui() -> void:
 	var emp_btn_wrap := CenterContainer.new()
 	emp_v.add_child(emp_btn_wrap)
 
-	var first_shot_btn := PopuhovoTheme.make_button("📸 Сделать первый снимок!", "", 17, Vector2(264, 46), 20, true)
+	var first_shot_btn := PopuhovoTheme.make_button("📸 Сделать первый снимок!", "", 17, Vector2(284, 46), 28, true)
 	first_shot_btn.pressed.connect(_open_photo_mode_from_album)
 	emp_btn_wrap.add_child(first_shot_btn)
 
@@ -538,11 +538,11 @@ func _build_ui() -> void:
 	_refresh_all()
 
 
-func _make_pill_btn(text: String, font_size: int = 15, min_size: Vector2 = Vector2(96, 36), pad_x: int = 14) -> Button:
+func _make_pill_btn(text: String, font_size: int = 15, min_size: Vector2 = Vector2(96, 38), pad_x: int = 16) -> Button:
 	var btn := Button.new()
 	btn.text = text
 	btn.custom_minimum_size = min_size
-	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.add_theme_font_override("font", PopuhovoTheme.get_display_font())
@@ -550,10 +550,13 @@ func _make_pill_btn(text: String, font_size: int = 15, min_size: Vector2 = Vecto
 	btn.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
 	btn.add_theme_color_override("font_hover_color", Color(0.08, 0.03, 0.01, 1.0))
 	btn.add_theme_color_override("font_pressed_color", PopuhovoTheme.INK_DARK)
-	btn.add_theme_stylebox_override("normal", PopuhovoTheme.make_button_style("ui_btn_compact_normal.png", pad_x, 7, true))
-	btn.add_theme_stylebox_override("hover", PopuhovoTheme.make_button_style("ui_btn_compact_hover.png", pad_x, 7, true))
-	btn.add_theme_stylebox_override("pressed", PopuhovoTheme.make_button_style("ui_btn_compact_pressed.png", pad_x, 8, true))
-	btn.add_theme_stylebox_override("disabled", PopuhovoTheme.make_button_style("ui_btn_compact_disabled.png", pad_x, 7, true))
+	btn.add_theme_stylebox_override("normal", PopuhovoTheme.make_button_style("ui_btn_compact_normal.png", pad_x, 9, true))
+	btn.add_theme_stylebox_override("hover", PopuhovoTheme.make_button_style("ui_btn_compact_hover.png", pad_x, 9, true))
+	var p_pill := PopuhovoTheme.make_button_style("ui_btn_compact_pressed.png", pad_x, 9, true)
+	p_pill.content_margin_top += 1
+	p_pill.content_margin_bottom = maxf(8.0, p_pill.content_margin_bottom - 1.0)
+	btn.add_theme_stylebox_override("pressed", p_pill)
+	btn.add_theme_stylebox_override("disabled", PopuhovoTheme.make_button_style("ui_btn_compact_disabled.png", pad_x, 9, true))
 	btn.pressed.connect(func() -> void: AudioSystem.play_ui_click())
 	return btn
 
@@ -564,8 +567,9 @@ func _sync_layout() -> void:
 	var vp := get_viewport_rect().size
 	if vp.x <= 0.0 or vp.y <= 0.0:
 		return
-	var s := clampf(minf((vp.x - 24.0) / PANEL_SIZE.x, (vp.y - 24.0) / PANEL_SIZE.y), 0.45, 1.0)
-	_book.pivot_offset = PANEL_SIZE * 0.5
+	var bsz := _book.size if _book.size.x > 0.0 else PANEL_SIZE
+	var s := clampf(minf((vp.x - 24.0) / bsz.x, (vp.y - 24.0) / bsz.y), 0.45, 1.0)
+	_book.pivot_offset = bsz * 0.5
 	_book.scale = Vector2(s, s)
 
 
@@ -725,8 +729,8 @@ func _refresh_stickers() -> void:
 		st_sb.set_corner_radius_all(6)
 		st_sb.content_margin_left = 8
 		st_sb.content_margin_right = 8
-		st_sb.content_margin_top = 2
-		st_sb.content_margin_bottom = 2
+		st_sb.content_margin_top = 3
+		st_sb.content_margin_bottom = 3
 		stamp.add_theme_stylebox_override("panel", st_sb)
 		top_line.add_child(stamp)
 
@@ -763,7 +767,7 @@ func _refresh_stickers() -> void:
 		prog_row.add_child(bar)
 
 		var num_lbl := PopuhovoTheme.make_label("%d / %d" % [cur, tgt], 12, PopuhovoTheme.INK_DARK if done else PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
-		num_lbl.custom_minimum_size = Vector2(48, 0)
+		num_lbl.custom_minimum_size = Vector2(54, 0)
 		prog_row.add_child(num_lbl)
 
 	if _stickers_count_lbl != null:
@@ -814,8 +818,8 @@ func _make_section_header(title: String, found: int, total: int) -> GridContaine
 	h_sb.set_corner_radius_all(8)
 	h_sb.content_margin_left = 12
 	h_sb.content_margin_right = 12
-	h_sb.content_margin_top = 5
-	h_sb.content_margin_bottom = 5
+	h_sb.content_margin_top = 7
+	h_sb.content_margin_bottom = 7
 	hdr_panel.add_theme_stylebox_override("panel", h_sb)
 	sec.add_child(hdr_panel)
 
@@ -841,7 +845,7 @@ func _make_section_header(title: String, found: int, total: int) -> GridContaine
 func _make_collection_tile(unlocked: bool) -> Dictionary:
 	var card := PanelContainer.new()
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.custom_minimum_size = Vector2(0, 92)
+	card.custom_minimum_size = Vector2(0, 108)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.99, 0.965, 0.905, 1.0) if unlocked else Color(0.90, 0.87, 0.83, 0.88)
 	sb.border_color = Color("cfa968") if unlocked else Color("a99d8f")
@@ -850,7 +854,7 @@ func _make_collection_tile(unlocked: bool) -> Dictionary:
 	sb.content_margin_left = 8
 	sb.content_margin_right = 8
 	sb.content_margin_top = 8
-	sb.content_margin_bottom = 6
+	sb.content_margin_bottom = 8
 	card.add_theme_stylebox_override("panel", sb)
 
 	var vbox := VBoxContainer.new()
@@ -1026,6 +1030,10 @@ func _refresh_photos() -> void:
 		tf_sb.border_color = Color("8c6638")
 		tf_sb.set_border_width_all(2)
 		tf_sb.set_corner_radius_all(6)
+		tf_sb.content_margin_left = 2
+		tf_sb.content_margin_right = 2
+		tf_sb.content_margin_top = 2
+		tf_sb.content_margin_bottom = 2
 		thumb_frame.add_theme_stylebox_override("panel", tf_sb)
 		v.add_child(thumb_frame)
 

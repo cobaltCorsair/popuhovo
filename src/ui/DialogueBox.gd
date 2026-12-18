@@ -164,7 +164,7 @@ func _build_ui() -> void:
 	dlg_root.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	dlg_root.offset_left = 96
 	dlg_root.offset_right = -96
-	dlg_root.offset_top = -240
+	dlg_root.offset_top = -300
 	dlg_root.offset_bottom = -14
 	add_child(dlg_root)
 
@@ -174,18 +174,19 @@ func _build_ui() -> void:
 	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_panel.offset_left = 48
 	_panel.offset_right = 0
-	_panel.offset_top = -172
+	_panel.offset_top = -224
 	_panel.offset_bottom = 0
-	var dlg_style := PopuhovoTheme.make_dialogue_box(18, 10)
-	dlg_style.content_margin_left = 132
-	dlg_style.content_margin_top = 18
-	dlg_style.content_margin_bottom = 16
+	var dlg_style := PopuhovoTheme.make_dialogue_box(28, 26)
+	dlg_style.content_margin_left = 134
+	dlg_style.content_margin_right = 40
+	dlg_style.content_margin_top = 36
+	dlg_style.content_margin_bottom = 32
 	_panel.add_theme_stylebox_override("panel", dlg_style)
 	dlg_root.add_child(_panel)
 
 	var right_vbox := VBoxContainer.new()
 	right_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_vbox.add_theme_constant_override("separation", 5)
+	right_vbox.add_theme_constant_override("separation", 6)
 	_panel.add_child(right_vbox)
 
 	# Compact frameless speaker portrait sitting cleanly on the left edge
@@ -220,7 +221,7 @@ func _build_ui() -> void:
 
 	var nameplate := PanelContainer.new()
 	nameplate.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	nameplate.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(16, 4))
+	nameplate.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(18, 9))
 	name_row.add_child(nameplate)
 
 	_speaker = PopuhovoTheme.make_label("", 20, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_LEFT, true)
@@ -245,9 +246,9 @@ func _build_ui() -> void:
 	_gift_tray.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_gift_tray.offset_left = 142
 	_gift_tray.offset_right = 0
-	_gift_tray.offset_top = -242
-	_gift_tray.offset_bottom = -176
-	_gift_tray.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(12, 8))
+	_gift_tray.offset_top = -230
+	_gift_tray.offset_bottom = -230
+	_gift_tray.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(16, 12))
 	dlg_root.add_child(_gift_tray)
 
 	_gift_flow = HFlowContainer.new()
@@ -256,37 +257,39 @@ func _build_ui() -> void:
 	_gift_flow.add_theme_constant_override("v_separation", 6)
 	_gift_tray.add_child(_gift_flow)
 
-	var btn_row := HBoxContainer.new()
-	btn_row.alignment = BoxContainer.ALIGNMENT_END
-	btn_row.add_theme_constant_override("separation", 8)
+	var btn_row := HFlowContainer.new()
+	btn_row.alignment = FlowContainer.ALIGNMENT_END
+	btn_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn_row.add_theme_constant_override("h_separation", 8)
+	btn_row.add_theme_constant_override("v_separation", 6)
 	right_vbox.add_child(btn_row)
 
-	_order_btn = _make_dlg_btn(DataRegistry.loc("DLG_BTN_ORDER"), Vector2(126, 40))
+	_order_btn = _make_dlg_btn(DataRegistry.loc("DLG_BTN_ORDER"), Vector2(132, 42))
 	_order_btn.visible = false
 	_order_btn.pressed.connect(_on_order_pressed)
 	btn_row.add_child(_order_btn)
 
-	_gift_btn = _make_dlg_btn(DataRegistry.loc("DLG_BTN_GIFT"), Vector2(114, 40))
+	_gift_btn = _make_dlg_btn(DataRegistry.loc("DLG_BTN_GIFT"), Vector2(118, 42))
 	_gift_btn.visible = false
 	_gift_btn.pressed.connect(_toggle_gift_tray)
 	btn_row.add_child(_gift_btn)
 
-	_care_btn = _make_dlg_btn(DataRegistry.loc("DLG_BTN_CARE"), Vector2(138, 40))
+	_care_btn = _make_dlg_btn(DataRegistry.loc("DLG_BTN_CARE"), Vector2(142, 42))
 	_care_btn.visible = false
 	_care_btn.pressed.connect(_on_care_btn_pressed)
 	btn_row.add_child(_care_btn)
 
-	_companion_btn = _make_dlg_btn(DataRegistry.loc("DLG_BTN_COMPANION_INVITE"), Vector2(132, 40))
+	_companion_btn = _make_dlg_btn(DataRegistry.loc("DLG_BTN_COMPANION_INVITE"), Vector2(136, 42))
 	_companion_btn.visible = false
 	_companion_btn.pressed.connect(_on_companion_btn_pressed)
 	btn_row.add_child(_companion_btn)
 
-	_action_btn = PopuhovoTheme.make_button("", "", 15, Vector2(140, 42), 30)
+	_action_btn = PopuhovoTheme.make_button("", "", 15, Vector2(148, 46), 30)
 	_action_btn.visible = false
 	_action_btn.pressed.connect(_on_action_pressed)
 	btn_row.add_child(_action_btn)
 
-	_next_btn = PopuhovoTheme.make_button("%s [E / Space]" % DataRegistry.loc("DLG_NEXT"), "", 15, Vector2(176, 42), 26)
+	_next_btn = PopuhovoTheme.make_button("%s [E / Space]" % DataRegistry.loc("DLG_NEXT"), "", 15, Vector2(198, 46), 30)
 	_next_btn.pressed.connect(_advance_or_skip)
 	btn_row.add_child(_next_btn)
 
@@ -410,16 +413,17 @@ func _sync_portrait_anchors() -> void:
 	if _portrait_prop_frame != null:
 		_portrait_prop_frame.position = Vector2(14.0, _panel.position.y + roundf((_panel.size.y - 148.0) * 0.5))
 	if _gift_tray != null and _gift_tray.get_parent_control() != null:
-		var rel_bottom := _panel.position.y - _gift_tray.get_parent_control().size.y - 6.0
+		var rel_bottom := _panel.position.y - _gift_tray.get_parent_control().size.y - 8.0
+		var tray_h := maxf(54.0, _gift_tray.get_combined_minimum_size().y)
 		_gift_tray.offset_bottom = rel_bottom
-		_gift_tray.offset_top = rel_bottom - 48.0
+		_gift_tray.offset_top = rel_bottom - tray_h
 
 
 func _make_dlg_btn(label: String, min_sz: Vector2) -> Button:
 	var btn := Button.new()
 	btn.text = label
 	btn.custom_minimum_size = min_sz
-	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.add_theme_font_override("font", PopuhovoTheme.get_bold_font())
@@ -427,10 +431,13 @@ func _make_dlg_btn(label: String, min_sz: Vector2) -> Button:
 	btn.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
 	btn.add_theme_color_override("font_hover_color", Color(0.08, 0.03, 0.01, 1.0))
 	btn.add_theme_color_override("font_disabled_color", Color(0.35, 0.24, 0.16, 0.78))
-	btn.add_theme_stylebox_override("normal", PopuhovoTheme.make_button_style("ui_btn_compact_normal.png", 16, 7, true))
-	btn.add_theme_stylebox_override("hover", PopuhovoTheme.make_button_style("ui_btn_compact_hover.png", 16, 7, true))
-	btn.add_theme_stylebox_override("pressed", PopuhovoTheme.make_button_style("ui_btn_compact_pressed.png", 16, 8, true))
-	btn.add_theme_stylebox_override("disabled", PopuhovoTheme.make_button_style("ui_btn_compact_disabled.png", 16, 7, true))
+	btn.add_theme_stylebox_override("normal", PopuhovoTheme.make_button_style("ui_btn_compact_normal.png", 16, 9, true))
+	btn.add_theme_stylebox_override("hover", PopuhovoTheme.make_button_style("ui_btn_compact_hover.png", 16, 9, true))
+	var p_dlg := PopuhovoTheme.make_button_style("ui_btn_compact_pressed.png", 16, 9, true)
+	p_dlg.content_margin_top += 1
+	p_dlg.content_margin_bottom = maxf(8.0, p_dlg.content_margin_bottom - 1.0)
+	btn.add_theme_stylebox_override("pressed", p_dlg)
+	btn.add_theme_stylebox_override("disabled", PopuhovoTheme.make_button_style("ui_btn_compact_disabled.png", 16, 9, true))
 	return btn
 
 
@@ -576,7 +583,7 @@ func _populate_gift_tray() -> void:
 		var iname := DataRegistry.loc(str(def.get("name_key", iid)))
 		var cnt := int(FluffSystem.inventory.get(iid, 0))
 		var is_fav := favs.has(iid)
-		var gbtn := _make_dlg_btn("%s×%d" % ["★ " if is_fav else "", cnt], Vector2(64, 34))
+		var gbtn := _make_dlg_btn("%s×%d" % ["★ " if is_fav else "", cnt], Vector2(78, 40))
 		var ip := str(def.get("icon", ""))
 		if ResourceLoader.exists(ip):
 			gbtn.icon = load(ip)

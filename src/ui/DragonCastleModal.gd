@@ -8,7 +8,7 @@ extends Control
 ## 3: Сказки Ларна и Суд (4 fairytale cards + frost recharge artifact + Pie Trial finale)
 
 const BASE_W := 1040.0
-const BASE_H := 668.0
+const BASE_H := 688.0
 
 const TAB_TITLES: Array[String] = [
 	"🧺 Коса и Пироги",
@@ -93,7 +93,7 @@ class ChandelierRaceCanvas extends Control:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		mouse_default_cursor_shape = Control.CURSOR_CROSS
 		clip_contents = true
-		custom_minimum_size = Vector2(880.0, 272.0)
+		custom_minimum_size = Vector2(880.0, 236.0)
 
 	func start_race() -> void:
 		running = true
@@ -477,10 +477,10 @@ class ChandelierRaceCanvas extends Control:
 
 		# Idle / result center plaque overlay
 		if not running:
-			var box_w := 430.0
+			var box_w := 468.0
 			var box_h := 96.0
 			var box_r := Rect2((w - box_w) * 0.5, (h - box_h) * 0.5, box_w, box_h)
-			draw_rect(box_r, Color(0.14, 0.05, 0.08, 0.84))
+			draw_rect(box_r, Color(0.14, 0.05, 0.08, 0.86))
 			draw_rect(box_r, Color(0.92, 0.72, 0.30, 0.90), false, 2.5)
 			var fnt := PopuhovoTheme.get_bold_font()
 			var title_txt := "Готов к кофейному полёту?"
@@ -492,8 +492,8 @@ class ChandelierRaceCanvas extends Control:
 				else:
 					title_txt = "✨ Финиш! Счёт: %d / %d" % [score, RACE_TARGET_SCORE]
 					sub_txt = "Почти получилось! Попробуй ещё кружок!"
-			draw_string(fnt, Vector2(box_r.position.x, box_r.position.y + 39.0), title_txt, HORIZONTAL_ALIGNMENT_CENTER, box_w, 22, Color(1.0, 0.92, 0.62))
-			draw_string(PopuhovoTheme.get_body_font(), Vector2(box_r.position.x, box_r.position.y + 72.0), sub_txt, HORIZONTAL_ALIGNMENT_CENTER, box_w, 15, Color(0.98, 0.94, 0.86))
+			draw_string(fnt, Vector2(box_r.position.x + 12.0, box_r.position.y + 39.0), title_txt, HORIZONTAL_ALIGNMENT_CENTER, box_w - 24.0, 21, Color(1.0, 0.92, 0.62))
+			draw_string(PopuhovoTheme.get_body_font(), Vector2(box_r.position.x + 12.0, box_r.position.y + 72.0), sub_txt, HORIZONTAL_ALIGNMENT_CENTER, box_w - 24.0, 14, Color(0.98, 0.94, 0.86))
 
 
 var _backdrop: ColorRect
@@ -523,6 +523,7 @@ var _trep_btn: Button
 var _trep_icon_main: TextureRect
 var _mirror_status_lbl: Label
 var _mirror_transcript_box: PanelContainer
+var _mirror_spacer: Control
 var _mirror_btn: Button
 
 # Tab 2: Chandelier Coffee Race
@@ -571,7 +572,7 @@ static func _mk_lbl(txt: String, sz: int, col: Color, bold: bool = false, align:
 
 
 static func _mk_btn(txt: String, sz: int, w: float, h: float) -> Button:
-	return PopuhovoTheme.make_button(txt, "", sz, Vector2(w, h), 14, false)
+	return PopuhovoTheme.make_button(txt, "", sz, Vector2(w, h), 28, false)
 
 
 static func _mk_icon_rect(path: String, sz: float) -> TextureRect:
@@ -603,7 +604,7 @@ func _make_portrait_slot(species_key: String, caption: String, bg_col: Color, bo
 	wrap.alignment = BoxContainer.ALIGNMENT_CENTER
 	wrap.add_theme_constant_override("separation", 2)
 
-	var slot := PopuhovoTheme.make_bust_portrait_frame(species_key, bg_col, border_col, Vector2(156.0, 152.0), 2, true)
+	var slot := PopuhovoTheme.make_bust_portrait_frame(species_key, bg_col, border_col, Vector2(138.0, 134.0), 2, true)
 	var p_frame: Control = slot["frame"]
 	wrap.add_child(p_frame)
 	var portrait: AnimatedPopushokPortrait = slot["portrait"]
@@ -638,7 +639,7 @@ func _build_ui() -> void:
 	_panel.clip_contents = true
 	_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	_panel.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(18, 10))
+	_panel.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box(34, 28))
 	add_child(_panel)
 
 	var root_vbox := VBoxContainer.new()
@@ -692,7 +693,7 @@ func _build_ui() -> void:
 
 	var close_wrap := CenterContainer.new()
 	title_box.add_child(close_wrap)
-	var close_btn := _mk_btn("✕ Закрыть [Esc]", 14, 152.0, 36.0)
+	var close_btn := _mk_btn("✕ Закрыть [Esc]", 14, 174.0, 40.0)
 	close_btn.pressed.connect(close_modal)
 	close_wrap.add_child(close_btn)
 
@@ -710,7 +711,7 @@ func _build_ui() -> void:
 	tab_bar.add_theme_constant_override("separation", 8)
 	root_vbox.add_child(tab_bar)
 	for i in range(TAB_TITLES.size()):
-		var b := _mk_btn(TAB_TITLES[i], 14, 210.0, 38.0)
+		var b := _mk_btn(TAB_TITLES[i], 13, 210.0, 40.0)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var idx := i
 		b.pressed.connect(func() -> void: select_tab(idx))
@@ -753,7 +754,9 @@ func _build_tab_braid_and_pies(parent: Control) -> void:
 	var v1 := VBoxContainer.new()
 	v1.add_theme_constant_override("separation", 7)
 	c1.add_child(v1)
-	v1.add_child(_mk_lbl("🎀 Прокатиться на косичке Оци", 17, PopuhovoTheme.INK_DARK, true, HORIZONTAL_ALIGNMENT_CENTER))
+	var c1_title := _mk_lbl("🎀 Прокатиться на косичке Оци", 16, PopuhovoTheme.INK_DARK, true, HORIZONTAL_ALIGNMENT_CENTER)
+	c1_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v1.add_child(c1_title)
 
 	var b_badge := PanelContainer.new()
 	var b_sb := StyleBoxFlat.new()
@@ -798,7 +801,9 @@ func _build_tab_braid_and_pies(parent: Control) -> void:
 	var v2 := VBoxContainer.new()
 	v2.add_theme_constant_override("separation", 7)
 	c2.add_child(v2)
-	v2.add_child(_mk_lbl("🥧 Ягодный пирог из корзинки", 17, PopuhovoTheme.INK_DARK, true, HORIZONTAL_ALIGNMENT_CENTER))
+	var c2_title := _mk_lbl("🥧 Ягодный пирог из корзинки", 16, PopuhovoTheme.INK_DARK, true, HORIZONTAL_ALIGNMENT_CENTER)
+	c2_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v2.add_child(c2_title)
 
 	var pie_center := CenterContainer.new()
 	v2.add_child(pie_center)
@@ -817,7 +822,8 @@ func _build_tab_braid_and_pies(parent: Control) -> void:
 	sp2.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v2.add_child(sp2)
 
-	_pie_status_lbl = _mk_lbl("Пушистость: 100% · Сытость: 100%", 14, Color(0.56, 0.22, 0.14), true, HORIZONTAL_ALIGNMENT_CENTER)
+	_pie_status_lbl = _mk_lbl("Пушистость: 100% · Сытость: 100%", 13, Color(0.56, 0.22, 0.14), true, HORIZONTAL_ALIGNMENT_CENTER)
+	_pie_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v2.add_child(_pie_status_lbl)
 
 	_pie_btn = _mk_btn("🥧 Попробовать пирог", 14, 220.0, 40.0)
@@ -833,7 +839,9 @@ func _build_tab_braid_and_pies(parent: Control) -> void:
 	var v3 := VBoxContainer.new()
 	v3.add_theme_constant_override("separation", 7)
 	c3.add_child(v3)
-	v3.add_child(_mk_lbl("✨ Пуховка и банка варенья", 17, PopuhovoTheme.INK_DARK, true, HORIZONTAL_ALIGNMENT_CENTER))
+	var c3_title := _mk_lbl("✨ Пуховка и банка варенья", 16, PopuhovoTheme.INK_DARK, true, HORIZONTAL_ALIGNMENT_CENTER)
+	c3_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v3.add_child(c3_title)
 
 	var d3 := _mk_lbl(
 		"Знаменитая пудреница Оци и пустая банка малинового варенья, в которой упрямый попушок прожил три дня!",
@@ -917,6 +925,7 @@ func _build_tab_trepuhokos_and_mirror(parent: Control) -> void:
 		PopuhovoTheme.INK_MUTED
 	)
 	_trep_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_trep_desc_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_trep_desc_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	lv.add_child(_trep_desc_lbl)
 
@@ -934,9 +943,9 @@ func _build_tab_trepuhokos_and_mirror(parent: Control) -> void:
 	page.add_child(right)
 
 	var rv := VBoxContainer.new()
-	rv.add_theme_constant_override("separation", 10)
+	rv.add_theme_constant_override("separation", 7)
 	right.add_child(rv)
-	rv.add_child(_mk_lbl("🪞 Зеркальце связи Оци", 19, PopuhovoTheme.INK_DARK, true))
+	rv.add_child(_mk_lbl("🪞 Зеркальце связи Оци", 18, PopuhovoTheme.INK_DARK, true))
 
 	var m_desc := _mk_lbl(
 		"Волшебное зеркальце соединяет замок прямо с площадью Попухово. Пора успокоить друзей — или узнать, не случился ли там переполох!",
@@ -958,7 +967,7 @@ func _build_tab_trepuhokos_and_mirror(parent: Control) -> void:
 	rv.add_child(_mirror_transcript_box)
 
 	var mv := VBoxContainer.new()
-	mv.add_theme_constant_override("separation", 8)
+	mv.add_theme_constant_override("separation", 5)
 	_mirror_transcript_box.add_child(mv)
 
 	mv.add_child(_mk_lbl("✦ Прямая связь с Попухово:", 14, PopuhovoTheme.GOLD_ACCENT, true))
@@ -971,6 +980,10 @@ func _build_tab_trepuhokos_and_mirror(parent: Control) -> void:
 	var line3 := _mk_lbl("Хозяин Болот: «Так-так! Собирайте пироги, будет Пироговый суд!»", 14, Color(0.78, 0.98, 0.82))
 	line3.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	mv.add_child(line3)
+
+	_mirror_spacer = Control.new()
+	_mirror_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rv.add_child(_mirror_spacer)
 
 	_mirror_status_lbl = _mk_lbl("Зеркальце пока спит — нажми кнопку вызова!", 14, Color(0.38, 0.20, 0.48), true, HORIZONTAL_ALIGNMENT_CENTER)
 	_mirror_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1001,11 +1014,12 @@ func _build_tab_coffee_race(parent: Control) -> void:
 
 	var hint_lbl := _mk_lbl(
 		"Управление: W/S, ↑/↓ или веди курсором мыши. Лови сахарные звёзды (+10), облетай подвески люстры (−5). Цель: 80+ очков!",
-		14,
+		13,
 		PopuhovoTheme.INK_MUTED,
 		false,
 		HORIZONTAL_ALIGNMENT_CENTER
 	)
+	hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	page.add_child(hint_lbl)
 
 	var frame := PanelContainer.new()
@@ -1033,11 +1047,13 @@ func _build_tab_coffee_race(parent: Control) -> void:
 	_race_best_lbl = _mk_lbl("Рекорд: 0 · Побед: 0", 15, PopuhovoTheme.INK_DARK, true)
 	bottom_row.add_child(_race_best_lbl)
 
-	_race_result_lbl = _mk_lbl("Награда за 1-ю победу: лента Оци + тёплый пирог!", 14, Color(0.46, 0.22, 0.14), true, HORIZONTAL_ALIGNMENT_CENTER)
+	_race_result_lbl = _mk_lbl("Награда за 1-ю победу: лента Оци + тёплый пирог!", 13, Color(0.46, 0.22, 0.14), true, HORIZONTAL_ALIGNMENT_CENTER)
 	_race_result_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_race_result_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bottom_row.add_child(_race_result_lbl)
 
-	_race_start_btn = _mk_btn("☕ Старт гонки!", 15, 200.0, 40.0)
+	_race_start_btn = _mk_btn("☕ Старт гонки!", 14, 206.0, 40.0)
+	_race_start_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_race_start_btn.pressed.connect(_on_start_race_pressed)
 	bottom_row.add_child(_race_start_btn)
 
@@ -1072,7 +1088,8 @@ func _build_tab_stories_and_trial(parent: Control) -> void:
 
 	for entry in LARN_STORIES:
 		var sid := str(entry["id"])
-		var b := _mk_btn("%s\n%s" % [str(entry["tag"]), str(entry["title"])], 13, 210.0, 62.0)
+		var b := _mk_btn("%s\n%s" % [str(entry["tag"]), str(entry["title"])], 13, 224.0, 64.0)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(func() -> void: _on_story_clicked(sid))
 		grid.add_child(b)
@@ -1093,41 +1110,48 @@ func _build_tab_stories_and_trial(parent: Control) -> void:
 		PopuhovoTheme.INK_MUTED
 	)
 	_story_reader_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_story_reader_body.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_story_reader_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rv.add_child(_story_reader_body)
 
-	# Right column: Frost recharge artifact + Pie Trial finale
+	# Right column: Frost recharge artifact + Pie Trial finale inside ScrollContainer
+	var right_scroll := ScrollContainer.new()
+	right_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right_scroll.size_flags_stretch_ratio = 1.0
+	right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	page.add_child(right_scroll)
+
 	var right_col := VBoxContainer.new()
 	right_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_col.size_flags_stretch_ratio = 1.0
-	right_col.add_theme_constant_override("separation", 10)
-	page.add_child(right_col)
+	right_col.add_theme_constant_override("separation", 8)
+	PopuhovoTheme.add_scroll_child(right_scroll, right_col, 10)
 
 	# Frost recharge card
 	var frost_card := _make_card_box(Color(0.90, 0.95, 0.99, 0.96), Color(0.30, 0.48, 0.68, 0.68))
 	right_col.add_child(frost_card)
 	var fv := VBoxContainer.new()
-	fv.add_theme_constant_override("separation", 6)
+	fv.add_theme_constant_override("separation", 5)
 	frost_card.add_child(fv)
-	fv.add_child(_mk_lbl("❄️ Артефакт подзарядки холодом", 17, Color(0.14, 0.28, 0.44), true))
+	fv.add_child(_mk_lbl("❄️ Артефакт подзарядки холодом", 16, Color(0.14, 0.28, 0.44), true))
 	var f_desc := _mk_lbl("Дракон Ларн бережёт северный кристалл: он мгновенно освежает шёрстку, даёт +20 пуш. и восстанавливает энергию до 100%!", 13, PopuhovoTheme.INK_MUTED)
 	f_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fv.add_child(f_desc)
 	_frost_status_lbl = _mk_lbl("Кристалл мерцает мягким инеем", 13, Color(0.18, 0.40, 0.56), true)
+	_frost_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fv.add_child(_frost_status_lbl)
-	_frost_btn = _mk_btn("❄️ Подзарядиться холодом", 14, 280.0, 38.0)
+	_frost_btn = _mk_btn("❄️ Подзарядиться холодом", 14, 280.0, 40.0)
 	_frost_btn.pressed.connect(_on_frost_recharge_pressed)
 	fv.add_child(_frost_btn)
 
 	# Pie Trial finale card
 	var trial_card := _make_card_box(Color(0.99, 0.94, 0.86, 0.98), Color(0.72, 0.40, 0.22, 0.78))
-	trial_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right_col.add_child(trial_card)
 
 	var tv := VBoxContainer.new()
-	tv.add_theme_constant_override("separation", 7)
+	tv.add_theme_constant_override("separation", 6)
 	trial_card.add_child(tv)
-	tv.add_child(_mk_lbl("⚖️ Пироговый суд Хозяина Болот", 17, PopuhovoTheme.INK_DARK, true))
+	tv.add_child(_mk_lbl("⚖️ Пироговый суд Хозяина Болот", 16, PopuhovoTheme.INK_DARK, true))
 
 	_trial_check_lbl = _mk_lbl("Трепухокос отмыт: ✗ · Звонок по зеркальцу: ✗", 13, PopuhovoTheme.INK_MUTED, true)
 	_trial_check_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1155,15 +1179,11 @@ func _build_tab_stories_and_trial(parent: Control) -> void:
 	b_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_trial_banner_box.add_child(b_lbl)
 
-	var btn_spacer := Control.new()
-	btn_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	tv.add_child(btn_spacer)
-
-	_trial_btn = _mk_btn("⚖️ Провести Пироговый суд", 14, 280.0, 38.0)
+	_trial_btn = _mk_btn("⚖️ Провести Пироговый суд", 14, 280.0, 40.0)
 	_trial_btn.pressed.connect(_on_pie_trial_pressed)
 	tv.add_child(_trial_btn)
 
-	_play_btn = _mk_btn("🎭 Посмотреть спектакль в 4 актах", 14, 280.0, 38.0)
+	_play_btn = _mk_btn("🎭 Посмотреть спектакль в 4 актах", 13, 304.0, 40.0)
 	_play_btn.pressed.connect(_on_watch_play_pressed)
 	tv.add_child(_play_btn)
 
@@ -1278,6 +1298,8 @@ func _refresh_all() -> void:
 
 	var m_called := FluffSystem.castle_mirror_called
 	_mirror_transcript_box.visible = m_called
+	if _mirror_spacer != null:
+		_mirror_spacer.visible = not m_called
 	if m_called:
 		_mirror_status_lbl.text = "✓ Связь с Попухово установлена — все в курсе!"
 		_mirror_btn.text = "🪞 Перезвонить в Попухово"

@@ -227,18 +227,18 @@ class PuhraokeStageCanvas extends Control:
 		# 8. Ready / Finished spotlight prompt inside stage
 		if not is_playing and bold_font != null:
 			var banner_y := h * 0.40
-			draw_rect(Rect2(w * 0.20, banner_y - 34.0, w * 0.60, 74.0), Color(0.12, 0.05, 0.09, 0.84))
-			draw_rect(Rect2(w * 0.20, banner_y - 34.0, w * 0.60, 74.0), Color(0.95, 0.78, 0.34, 0.85), false, 2.0)
+			draw_rect(Rect2(w * 0.16, banner_y - 34.0, w * 0.68, 76.0), Color(0.12, 0.05, 0.09, 0.86))
+			draw_rect(Rect2(w * 0.16, banner_y - 34.0, w * 0.68, 76.0), Color(0.95, 0.78, 0.34, 0.85), false, 2.0)
 			if is_finished:
 				var res_title := "Браво! Итоговый счёт: %d" % score
 				var res_sub := "★ Звезда сцены! Набери 8+ для короны и ауры." if score < 8 else "★ Бис! Звёздная аура и награда Короны сияют!"
-				draw_string(bold_font, Vector2(w * 0.21, banner_y - 4.0), res_title, HORIZONTAL_ALIGNMENT_CENTER, w * 0.58, 21, Color(1.0, 0.92, 0.58, 1.0))
+				draw_string(bold_font, Vector2(w * 0.18, banner_y - 4.0), res_title, HORIZONTAL_ALIGNMENT_CENTER, w * 0.64, 21, Color(1.0, 0.92, 0.58, 1.0))
 				if body_font != null:
-					draw_string(body_font, Vector2(w * 0.21, banner_y + 24.0), res_sub, HORIZONTAL_ALIGNMENT_CENTER, w * 0.58, 15, Color(0.98, 0.94, 0.86, 0.95))
+					draw_string(body_font, Vector2(w * 0.18, banner_y + 24.0), res_sub, HORIZONTAL_ALIGNMENT_CENTER, w * 0.64, 15, Color(0.98, 0.94, 0.86, 0.95))
 			else:
-				draw_string(bold_font, Vector2(w * 0.21, banner_y - 4.0), "Театральная сцена «Пухраоке»", HORIZONTAL_ALIGNMENT_CENTER, w * 0.58, 20, Color(1.0, 0.92, 0.58, 1.0))
+				draw_string(bold_font, Vector2(w * 0.18, banner_y - 4.0), "Театральная сцена «Пухраоке»", HORIZONTAL_ALIGNMENT_CENTER, w * 0.64, 20, Color(1.0, 0.92, 0.58, 1.0))
 				if body_font != null:
-					draw_string(body_font, Vector2(w * 0.21, banner_y + 24.0), "Нажмите «▶ Старт», ловите нотки клавишами 1–4 / A–F или кликом!", HORIZONTAL_ALIGNMENT_CENTER, w * 0.58, 14, Color(0.98, 0.94, 0.86, 0.95))
+					draw_string(body_font, Vector2(w * 0.18, banner_y + 24.0), "Нажмите «▶ Старт», ловите нотки клавишами 1–4 / A–F или кликом!", HORIZONTAL_ALIGNMENT_CENTER, w * 0.64, 14, Color(0.98, 0.94, 0.86, 0.95))
 
 
 class MothIconControl extends Control:
@@ -470,12 +470,12 @@ class MothPondCanvas extends Control:
 		# 8. Finished overlay prompt
 		if is_finished and bold_font != null:
 			var by := h * 0.42
-			draw_rect(Rect2(w * 0.22, by - 32.0, w * 0.56, 68.0), Color(0.04, 0.14, 0.18, 0.88))
-			draw_rect(Rect2(w * 0.22, by - 32.0, w * 0.56, 68.0), Color(0.64, 0.94, 0.96, 0.85), false, 2.0)
-			draw_string(bold_font, Vector2(w * 0.23, by - 2.0), "Ловля завершена! Очки: %d" % score, HORIZONTAL_ALIGNMENT_CENTER, w * 0.54, 21, Color(0.96, 0.99, 0.86, 1.0))
+			draw_rect(Rect2(w * 0.16, by - 34.0, w * 0.68, 72.0), Color(0.04, 0.14, 0.18, 0.88))
+			draw_rect(Rect2(w * 0.16, by - 34.0, w * 0.68, 72.0), Color(0.64, 0.94, 0.96, 0.85), false, 2.0)
+			draw_string(bold_font, Vector2(w * 0.18, by - 2.0), "Ловля завершена! Очки: %d" % score, HORIZONTAL_ALIGNMENT_CENTER, w * 0.64, 21, Color(0.96, 0.99, 0.86, 1.0))
 			var body_font := PopuhovoTheme.get_body_font()
 			if body_font != null:
-				draw_string(body_font, Vector2(w * 0.23, by + 24.0), "Нажмите «↻ Сыграть ещё», чтобы поймать редких мотыльков!", HORIZONTAL_ALIGNMENT_CENTER, w * 0.54, 15, Color(0.76, 0.96, 0.98, 0.95))
+				draw_string(body_font, Vector2(w * 0.18, by + 24.0), "Нажмите «↻ Сыграть ещё», чтобы поймать редких мотыльков!", HORIZONTAL_ALIGNMENT_CENTER, w * 0.64, 15, Color(0.76, 0.96, 0.98, 0.95))
 
 
 var _active_mode: String = "puhraoke"
@@ -602,8 +602,8 @@ func _build_ui() -> void:
 
 	var book := PanelContainer.new()
 	book.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	book.custom_minimum_size = Vector2(936, 576)
-	book.add_theme_stylebox_override("panel", PopuhovoTheme.make_journal_box(30, 22))
+	book.custom_minimum_size = Vector2(972, 608)
+	book.add_theme_stylebox_override("panel", PopuhovoTheme.make_journal_box(36, 30))
 	center.add_child(book)
 
 	var root_vbox := VBoxContainer.new()
@@ -624,13 +624,13 @@ func _build_ui() -> void:
 	hdr.add_child(hdr_sp)
 
 	for mid in MODE_ORDER:
-		var mbtn := PopuhovoTheme.make_button(str(MODE_TITLES[mid]), "", 15, Vector2(124, 38), 14)
+		var mbtn := PopuhovoTheme.make_button(str(MODE_TITLES[mid]), "", 14, Vector2(146, 40), 28)
 		mbtn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		mbtn.pressed.connect(func() -> void: _switch_mode(mid))
 		hdr.add_child(mbtn)
 		_mode_btns[mid] = mbtn
 
-	var close_btn := PopuhovoTheme.make_button("✕ [Esc]", "", 15, Vector2(96, 38), 14)
+	var close_btn := PopuhovoTheme.make_button("✕ [Esc]", "", 14, Vector2(120, 40), 28)
 	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close_btn.pressed.connect(_close_modal)
 	hdr.add_child(close_btn)
@@ -699,8 +699,9 @@ func _build_puhraoke_panel() -> VBoxContainer:
 	top_bar.add_theme_constant_override("separation", 14)
 	box.add_child(top_bar)
 
-	var sub_lbl := PopuhovoTheme.make_label("Ритм-сцена: нажимайте 1–4, A/S/D/F или кнопки в такт нотам!", 15, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	var sub_lbl := PopuhovoTheme.make_label("Ритм-сцена: нажимайте 1–4, A/S/D/F или кнопки в такт нотам!", 14, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	sub_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	top_bar.add_child(sub_lbl)
 
 	_puh_score_lbl = PopuhovoTheme.make_label("Счёт: 0", 16, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
@@ -713,7 +714,7 @@ func _build_puhraoke_panel() -> VBoxContainer:
 	_puh_time_lbl.custom_minimum_size = Vector2(60, 0)
 	top_bar.add_child(_puh_time_lbl)
 
-	_puh_start_btn = PopuhovoTheme.make_button("▶ Старт", "", 15, Vector2(132, 38), 16)
+	_puh_start_btn = PopuhovoTheme.make_button("▶ Старт", "", 14, Vector2(164, 40), 28)
 	_puh_start_btn.pressed.connect(_start_puhraoke_round)
 	top_bar.add_child(_puh_start_btn)
 
@@ -740,7 +741,7 @@ func _build_puhraoke_panel() -> VBoxContainer:
 	_puh_lane_btns.clear()
 	for i in range(4):
 		var lane_idx := i
-		var lbtn := PopuhovoTheme.make_button(LANE_LABELS[i], "", 16, Vector2(140, 44), 14)
+		var lbtn := PopuhovoTheme.make_button(LANE_LABELS[i], "", 15, Vector2(160, 44), 28)
 		lbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		lbtn.modulate = LANE_COLORS[i].lerp(Color.WHITE, 0.45)
 		lbtn.pressed.connect(func() -> void: _hit_puhraoke_lane(lane_idx))
@@ -993,7 +994,7 @@ func _build_quiz_panel() -> VBoxContainer:
 	_quiz_choice_btns.clear()
 	for i in range(4):
 		var c_idx := i
-		var cbtn := PopuhovoTheme.make_button("", "", 16, Vector2(360, 58), 18)
+		var cbtn := PopuhovoTheme.make_button("", "", 15, Vector2(360, 64), 28)
 		cbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cbtn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cbtn.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -1010,12 +1011,12 @@ func _build_quiz_panel() -> VBoxContainer:
 	foot_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(foot_sp)
 
-	_quiz_next_btn = PopuhovoTheme.make_button("Следующий вопрос →", "", 16, Vector2(210, 42), 18)
+	_quiz_next_btn = PopuhovoTheme.make_button("Следующий вопрос →", "", 15, Vector2(236, 42), 28)
 	_quiz_next_btn.visible = false
 	_quiz_next_btn.pressed.connect(_advance_quiz)
 	foot.add_child(_quiz_next_btn)
 
-	_quiz_replay_btn = PopuhovoTheme.make_button("↻ Новый урок", "", 16, Vector2(180, 42), 18)
+	_quiz_replay_btn = PopuhovoTheme.make_button("↻ Новый урок", "", 15, Vector2(194, 42), 28)
 	_quiz_replay_btn.pressed.connect(_start_quiz_round)
 	foot.add_child(_quiz_replay_btn)
 
@@ -1182,8 +1183,9 @@ func _build_moth_panel() -> VBoxContainer:
 	top_bar.add_theme_constant_override("separation", 12)
 	box.add_child(top_bar)
 
-	var sub_lbl := PopuhovoTheme.make_label("Кликайте по светящимся мотылькам над прудом (20 сек)!", 15, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	var sub_lbl := PopuhovoTheme.make_label("Кликайте по светящимся мотылькам над прудом (20 сек)!", 14, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	sub_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	top_bar.add_child(sub_lbl)
 
 	_moth_score_lbl = PopuhovoTheme.make_label("Очки: 0", 16, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
@@ -1196,7 +1198,7 @@ func _build_moth_panel() -> VBoxContainer:
 	_moth_time_lbl.custom_minimum_size = Vector2(58, 0)
 	top_bar.add_child(_moth_time_lbl)
 
-	_moth_replay_btn = PopuhovoTheme.make_button("↻ Сыграть ещё", "", 15, Vector2(148, 38), 14)
+	_moth_replay_btn = PopuhovoTheme.make_button("↻ Сыграть ещё", "", 14, Vector2(174, 40), 28)
 	_moth_replay_btn.pressed.connect(_start_moth_round)
 	top_bar.add_child(_moth_replay_btn)
 
@@ -1216,10 +1218,12 @@ func _build_moth_panel() -> VBoxContainer:
 	_moth_pond.moth_clicked.connect(_on_pond_clicked)
 	pond_frame.add_child(_moth_pond)
 
-	# 6-Badge Collection Strip
-	var strip := HBoxContainer.new()
+	# 6-Badge Collection Grid (3x2 so full Russian species names never truncate)
+	var strip := GridContainer.new()
+	strip.columns = 3
 	strip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	strip.add_theme_constant_override("separation", 8)
+	strip.add_theme_constant_override("h_separation", 10)
+	strip.add_theme_constant_override("v_separation", 6)
 	box.add_child(strip)
 
 	_moth_badge_items.clear()
@@ -1233,15 +1237,15 @@ func _build_moth_panel() -> VBoxContainer:
 		c_sb.border_color = Color("b59068")
 		c_sb.set_border_width_all(2)
 		c_sb.set_corner_radius_all(7)
-		c_sb.content_margin_left = 6
-		c_sb.content_margin_right = 6
-		c_sb.content_margin_top = 4
-		c_sb.content_margin_bottom = 4
+		c_sb.content_margin_left = 10
+		c_sb.content_margin_right = 10
+		c_sb.content_margin_top = 6
+		c_sb.content_margin_bottom = 6
 		card.add_theme_stylebox_override("panel", c_sb)
 		strip.add_child(card)
 
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 4)
+		row.add_theme_constant_override("separation", 6)
 		card.add_child(row)
 
 		var icon := MothIconControl.new()
@@ -1251,14 +1255,14 @@ func _build_moth_panel() -> VBoxContainer:
 
 		var text_col := VBoxContainer.new()
 		text_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		text_col.add_theme_constant_override("separation", 0)
+		text_col.add_theme_constant_override("separation", 1)
 		row.add_child(text_col)
 
-		var name_lbl := PopuhovoTheme.make_label(str(m_sp.get("name", mid)), 11, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+		var name_lbl := PopuhovoTheme.make_label(str(m_sp.get("name", mid)), 12, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 		name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		text_col.add_child(name_lbl)
 
-		var st_lbl := PopuhovoTheme.make_label("", 10, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+		var st_lbl := PopuhovoTheme.make_label("", 11, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
 		text_col.add_child(st_lbl)
 
 		_moth_badge_items.append({

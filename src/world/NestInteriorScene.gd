@@ -335,17 +335,14 @@ func _build_lullaby_overlay() -> void:
 	_lullaby_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_lullaby_layer.add_child(_lullaby_rect)
 
-	_lullaby_lbl = Label.new()
+	_lullaby_lbl = PopuhovoTheme.make_label("", 24, Color("#F8EFE0"), HORIZONTAL_ALIGNMENT_CENTER, true)
 	_lullaby_lbl.set_anchors_preset(Control.PRESET_CENTER)
-	_lullaby_lbl.offset_left = -280
-	_lullaby_lbl.offset_right = 280
-	_lullaby_lbl.offset_top = -36
-	_lullaby_lbl.offset_bottom = 36
-	_lullaby_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lullaby_lbl.offset_left = -360
+	_lullaby_lbl.offset_right = 360
+	_lullaby_lbl.offset_top = -60
+	_lullaby_lbl.offset_bottom = 60
 	_lullaby_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_lullaby_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_lullaby_lbl.add_theme_font_size_override("font_size", 24)
-	_lullaby_lbl.add_theme_color_override("font_color", Color("#F8EFE0"))
 	_lullaby_lbl.modulate.a = 0.0
 	_lullaby_layer.add_child(_lullaby_lbl)
 

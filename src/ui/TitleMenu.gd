@@ -48,12 +48,12 @@ func _build_ui() -> void:
 
 	var scroll_box := VBoxContainer.new()
 	scroll_box.set_anchors_preset(Control.PRESET_FULL_RECT)
-	scroll_box.offset_left = 96
-	scroll_box.offset_right = -96
-	scroll_box.offset_top = 66
-	scroll_box.offset_bottom = -64
+	scroll_box.offset_left = 88
+	scroll_box.offset_right = -88
+	scroll_box.offset_top = 74
+	scroll_box.offset_bottom = -62
 	scroll_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	scroll_box.add_theme_constant_override("separation", 2)
+	scroll_box.add_theme_constant_override("separation", 5)
 	crest_holder.add_child(scroll_box)
 
 	var title_lbl := PopuhovoTheme.make_label(
@@ -74,23 +74,23 @@ func _build_ui() -> void:
 
 	var card := PanelContainer.new()
 	card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	card.custom_minimum_size = Vector2(296, 0)
-	card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(18, 12))
+	card.custom_minimum_size = Vector2(334, 0)
+	card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box(34, 28))
 	card_center.add_child(card)
 
 	var btns := VBoxContainer.new()
-	btns.add_theme_constant_override("separation", 7)
+	btns.add_theme_constant_override("separation", 9)
 	card.add_child(btns)
 
 	var play_btn := PopuhovoTheme.make_button(
-		DataRegistry.loc("UI_PLAY"), "%sicon_fluff.png" % PopuhovoTheme.UI_DIR, 21, Vector2(262, 50), 26
+		DataRegistry.loc("UI_PLAY"), "%sicon_fluff.png" % PopuhovoTheme.UI_DIR, 21, Vector2(266, 50), 30
 	)
 	play_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	play_btn.pressed.connect(_start_new_game)
 	btns.add_child(play_btn)
 
 	_continue_btn = PopuhovoTheme.make_button(
-		DataRegistry.loc("UI_CONTINUE"), "%sicon_load.png" % PopuhovoTheme.UI_DIR, 20, Vector2(262, 48), 26
+		DataRegistry.loc("UI_CONTINUE"), "%sicon_load.png" % PopuhovoTheme.UI_DIR, 20, Vector2(266, 48), 30
 	)
 	_continue_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_continue_btn.pressed.connect(func() -> void:
@@ -100,14 +100,14 @@ func _build_ui() -> void:
 	btns.add_child(_continue_btn)
 
 	var journal_btn := PopuhovoTheme.make_button(
-		DataRegistry.loc("HUD_BTN_JOURNAL"), "%sicon_journal.png" % PopuhovoTheme.UI_DIR, 20, Vector2(262, 48), 26
+		DataRegistry.loc("HUD_BTN_JOURNAL"), "%sicon_journal.png" % PopuhovoTheme.UI_DIR, 20, Vector2(266, 48), 30
 	)
 	journal_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	journal_btn.pressed.connect(func() -> void: EventBus.journal_toggle_requested.emit())
 	btns.add_child(journal_btn)
 
 	_sound_btn = PopuhovoTheme.make_button(
-		_sound_label_text(), "%sicon_sound_on.png" % PopuhovoTheme.UI_DIR, 19, Vector2(262, 48), 26
+		_sound_label_text(), "%sicon_sound_on.png" % PopuhovoTheme.UI_DIR, 19, Vector2(266, 48), 30
 	)
 	_sound_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_sound_btn.pressed.connect(func() -> void:
@@ -117,7 +117,7 @@ func _build_ui() -> void:
 	btns.add_child(_sound_btn)
 
 	var quit_btn := PopuhovoTheme.make_button(
-		DataRegistry.loc("UI_QUIT"), "", 19, Vector2(262, 48), 26
+		DataRegistry.loc("UI_QUIT"), "", 19, Vector2(266, 48), 30
 	)
 	quit_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	quit_btn.visible = not OS.has_feature("web")

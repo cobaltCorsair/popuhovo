@@ -344,8 +344,8 @@ class PuhflixScreenCanvas extends Control:
 			_draw_spr_ex(tex_seed, Vector2(dx, dy), Vector2(1.2, 1.2), false, Color(1.0, 1.0, 0.94, 0.82))
 
 		# Live TV badge top-left
-		draw_rect(Rect2(10, 10, 118, 22), Color(0.11, 0.07, 0.04, 0.82))
-		draw_rect(Rect2(10, 10, 118, 22), Color(0.95, 0.78, 0.34, 0.85), false, 1.5)
+		draw_rect(Rect2(10, 10, 136, 22), Color(0.11, 0.07, 0.04, 0.82))
+		draw_rect(Rect2(10, 10, 136, 22), Color(0.95, 0.78, 0.34, 0.85), false, 1.5)
 		var rec_a := 0.45 + 0.55 * absf(sin(t * 2.8))
 		draw_circle(Vector2(21, 21), 4.0, Color(0.96, 0.24, 0.20, rec_a))
 		if font != null:
@@ -559,32 +559,36 @@ func _build_ui() -> void:
 
 	var frame := PanelContainer.new()
 	frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	frame.custom_minimum_size = Vector2(560, 0)
-	frame.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(22, 18))
+	frame.custom_minimum_size = Vector2(676, 0)
+	frame.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box(34, 28))
 	center.add_child(frame)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 10)
+	vbox.add_theme_constant_override("separation", 11)
 	frame.add_child(vbox)
 
 	var header_center := CenterContainer.new()
 	vbox.add_child(header_center)
 	var badge := PanelContainer.new()
-	badge.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(22, 6))
+	badge.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(26, 10))
 	header_center.add_child(badge)
 	_title_lbl = PopuhovoTheme.make_label("", 22, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_CENTER, true)
 	badge.add_child(_title_lbl)
 
+	var mirror_center := CenterContainer.new()
+	vbox.add_child(mirror_center)
 	var mirror_box := PanelContainer.new()
-	mirror_box.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(8, 8))
-	vbox.add_child(mirror_box)
+	mirror_box.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(12, 12))
+	mirror_center.add_child(mirror_box)
 
 	_screen = PuhflixScreenCanvas.new()
-	_screen.custom_minimum_size = Vector2(460, 240)
+	_screen.custom_minimum_size = Vector2(540, 270)
 	mirror_box.add_child(_screen)
 
 	_desc_lbl = PopuhovoTheme.make_label("", 18, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER)
 	_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_desc_lbl.add_theme_constant_override("line_spacing", 2)
+	_desc_lbl.custom_minimum_size = Vector2(560, 56)
 	vbox.add_child(_desc_lbl)
 
 	var btns := HBoxContainer.new()
@@ -592,11 +596,11 @@ func _build_ui() -> void:
 	btns.add_theme_constant_override("separation", 14)
 	vbox.add_child(btns)
 
-	var next_btn := PopuhovoTheme.make_button(DataRegistry.loc("PUHFLIX_BTN_NEXT"), "", 18, Vector2(210, 50), 20)
+	var next_btn := PopuhovoTheme.make_button(DataRegistry.loc("PUHFLIX_BTN_NEXT"), "", 18, Vector2(246, 50), 30)
 	next_btn.pressed.connect(_next_channel)
 	btns.add_child(next_btn)
 
-	var close_btn := PopuhovoTheme.make_button(DataRegistry.loc("PUHFLIX_BTN_CLOSE"), "", 18, Vector2(180, 50), 20)
+	var close_btn := PopuhovoTheme.make_button(DataRegistry.loc("PUHFLIX_BTN_CLOSE"), "", 18, Vector2(278, 50), 30)
 	close_btn.pressed.connect(_close_puhflix)
 	btns.add_child(close_btn)
 

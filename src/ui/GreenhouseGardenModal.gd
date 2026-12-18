@@ -290,8 +290,8 @@ func _build_ui() -> void:
 
 	var book := PanelContainer.new()
 	book.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	book.custom_minimum_size = Vector2(920, 560)
-	book.add_theme_stylebox_override("panel", PopuhovoTheme.make_journal_box(30, 22))
+	book.custom_minimum_size = Vector2(960, 592)
+	book.add_theme_stylebox_override("panel", PopuhovoTheme.make_journal_box(36, 30))
 	center.add_child(book)
 
 	var root_vbox := VBoxContainer.new()
@@ -321,7 +321,7 @@ func _build_ui() -> void:
 	_counter_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hdr.add_child(_counter_lbl)
 
-	var close_btn := PopuhovoTheme.make_button("✕ [Esc]", "", 16, Vector2(98, 38), 16)
+	var close_btn := PopuhovoTheme.make_button("✕ [Esc]", "", 15, Vector2(124, 40), 28)
 	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close_btn.pressed.connect(_close_garden)
 	hdr.add_child(close_btn)
@@ -343,8 +343,8 @@ func _build_ui() -> void:
 		var pbtn := Button.new()
 		pbtn.text = crop_name
 		pbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pbtn.custom_minimum_size = Vector2(0, 38)
-		pbtn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		pbtn.custom_minimum_size = Vector2(0, 40)
+		pbtn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		pbtn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		pbtn.focus_mode = Control.FOCUS_NONE
 		pbtn.add_theme_font_override("font", PopuhovoTheme.get_bold_font())
@@ -424,6 +424,7 @@ func _build_ui() -> void:
 		top_row.add_child(bed_tag)
 
 		var status_lbl := PopuhovoTheme.make_label("Пустая грядка", 14, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+		status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		info_col.add_child(status_lbl)
 
 		var hint_lbl := PopuhovoTheme.make_label("", 12, PopuhovoTheme.INK_MUTED)
@@ -449,7 +450,7 @@ func _build_ui() -> void:
 		btn_row.add_theme_constant_override("separation", 8)
 		info_col.add_child(btn_row)
 
-		var plant_btn := PopuhovoTheme.make_button("🌱 Посадить", "", 14, Vector2(156, 36), 14)
+		var plant_btn := PopuhovoTheme.make_button("🌱 Посадить", "", 14, Vector2(168, 40), 28)
 		plant_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		plant_btn.pressed.connect(func() -> void:
 			if FluffSystem.plant_garden_crop(idx, _selected_seed):
@@ -457,7 +458,7 @@ func _build_ui() -> void:
 		)
 		btn_row.add_child(plant_btn)
 
-		var water_btn := PopuhovoTheme.make_button("💧 Полить", "", 14, Vector2(156, 36), 14)
+		var water_btn := PopuhovoTheme.make_button("💧 Полить", "", 14, Vector2(168, 40), 28)
 		water_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		water_btn.pressed.connect(func() -> void:
 			var plots := FluffSystem.garden_plots
@@ -468,7 +469,7 @@ func _build_ui() -> void:
 		)
 		btn_row.add_child(water_btn)
 
-		var harvest_btn := PopuhovoTheme.make_button("★ Собрать урожай", "", 14, Vector2(176, 36), 14)
+		var harvest_btn := PopuhovoTheme.make_button("★ Собрать урожай", "", 14, Vector2(194, 40), 28)
 		harvest_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		harvest_btn.pressed.connect(func() -> void:
 			var res := FluffSystem.harvest_garden_plot(idx)
@@ -526,7 +527,7 @@ func _make_seed_pill_style(selected: bool, hover: bool = false) -> StyleBoxFlat:
 	if selected:
 		sb.bg_color = Color(1.0, 0.94, 0.72, 1.0)
 		sb.border_color = Color("c88a22")
-		sb.set_border_width_all(3)
+		sb.set_border_width_all(2)
 	elif hover:
 		sb.bg_color = Color(0.99, 0.96, 0.86, 1.0)
 		sb.border_color = Color("b69968")
@@ -536,10 +537,10 @@ func _make_seed_pill_style(selected: bool, hover: bool = false) -> StyleBoxFlat:
 		sb.border_color = Color("cbb692")
 		sb.set_border_width_all(2)
 	sb.set_corner_radius_all(18)
-	sb.content_margin_left = 10
-	sb.content_margin_right = 10
-	sb.content_margin_top = 6
-	sb.content_margin_bottom = 6
+	sb.content_margin_left = 12
+	sb.content_margin_right = 12
+	sb.content_margin_top = 7
+	sb.content_margin_bottom = 7
 	return sb
 
 

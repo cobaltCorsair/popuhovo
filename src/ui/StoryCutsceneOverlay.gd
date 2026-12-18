@@ -385,8 +385,8 @@ func is_modal_open() -> bool:
 func _build_banner() -> void:
 	var banner_center := CenterContainer.new()
 	banner_center.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	banner_center.offset_top = 82
-	banner_center.offset_bottom = 176
+	banner_center.offset_top = 160
+	banner_center.offset_bottom = 256
 	banner_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(banner_center)
 
@@ -394,20 +394,22 @@ func _build_banner() -> void:
 	_banner_panel.visible = false
 	_banner_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_banner_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_banner_panel.custom_minimum_size = Vector2(540, 0)
+	_banner_panel.custom_minimum_size = Vector2(520, 0)
 	_banner_panel.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(24, 12))
 	banner_center.add_child(_banner_panel)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 3)
+	vbox.add_theme_constant_override("separation", 5)
 	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_banner_panel.add_child(vbox)
 
 	_banner_kicker = PopuhovoTheme.make_label("", 15, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	_banner_kicker.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_banner_kicker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_child(_banner_kicker)
 
 	_banner_title = PopuhovoTheme.make_label("", 22, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_CENTER, true)
+	_banner_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_banner_title.add_theme_color_override("font_outline_color", Color(0.14, 0.08, 0.03, 0.96))
 	_banner_title.add_theme_constant_override("outline_size", 2)
 	_banner_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -428,8 +430,8 @@ func _build_cutscene_modal() -> void:
 
 	_frame = PanelContainer.new()
 	_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_frame.custom_minimum_size = Vector2(700, 0)
-	_frame.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(24, 16))
+	_frame.custom_minimum_size = Vector2(732, 0)
+	_frame.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box(36, 28))
 	_modal_root.add_child(_frame)
 
 	var vbox := VBoxContainer.new()
@@ -439,13 +441,13 @@ func _build_cutscene_modal() -> void:
 	var hdr_wrap := CenterContainer.new()
 	vbox.add_child(hdr_wrap)
 	var badge := PanelContainer.new()
-	badge.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(22, 6))
+	badge.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(26, 10))
 	hdr_wrap.add_child(badge)
-	_header_lbl = PopuhovoTheme.make_label("", 21, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_CENTER, true)
+	_header_lbl = PopuhovoTheme.make_label("", 20, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_CENTER, true)
 	badge.add_child(_header_lbl)
 
 	var screen_box := PanelContainer.new()
-	screen_box.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(8, 8))
+	screen_box.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(12, 12))
 	vbox.add_child(screen_box)
 
 	_canvas = MarshCutsceneCanvas.new()
@@ -453,7 +455,7 @@ func _build_cutscene_modal() -> void:
 	screen_box.add_child(_canvas)
 
 	_origin_canvas = OriginStoryCanvas.new()
-	_origin_canvas.custom_minimum_size = Vector2(640, 360)
+	_origin_canvas.custom_minimum_size = Vector2(624, 316)
 	_origin_canvas.visible = false
 	screen_box.add_child(_origin_canvas)
 
@@ -468,7 +470,8 @@ func _build_cutscene_modal() -> void:
 
 	_caption_lbl = PopuhovoTheme.make_label("", 18, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER)
 	_caption_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_caption_lbl.custom_minimum_size = Vector2(640, 56)
+	_caption_lbl.add_theme_constant_override("line_spacing", 2)
+	_caption_lbl.custom_minimum_size = Vector2(640, 108)
 	vbox.add_child(_caption_lbl)
 
 	_dots_lbl = PopuhovoTheme.make_label("", 15, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, true)
@@ -479,15 +482,15 @@ func _build_cutscene_modal() -> void:
 	btns.add_theme_constant_override("separation", 12)
 	vbox.add_child(btns)
 
-	_prev_btn = PopuhovoTheme.make_button(DataRegistry.loc("CUTSCENE_BTN_PREV"), "", 17, Vector2(150, 48), 16)
+	_prev_btn = PopuhovoTheme.make_button(DataRegistry.loc("CUTSCENE_BTN_PREV"), "", 17, Vector2(156, 48), 30)
 	_prev_btn.pressed.connect(_prev_slide)
 	btns.add_child(_prev_btn)
 
-	_next_btn = PopuhovoTheme.make_button(DataRegistry.loc("CUTSCENE_BTN_NEXT"), "", 17, Vector2(210, 48), 16)
+	_next_btn = PopuhovoTheme.make_button(DataRegistry.loc("CUTSCENE_BTN_NEXT"), "", 17, Vector2(232, 48), 30)
 	_next_btn.pressed.connect(_next_slide)
 	btns.add_child(_next_btn)
 
-	var close_btn := PopuhovoTheme.make_button(DataRegistry.loc("CUTSCENE_BTN_CLOSE"), "", 17, Vector2(160, 48), 16)
+	var close_btn := PopuhovoTheme.make_button(DataRegistry.loc("CUTSCENE_BTN_CLOSE"), "", 17, Vector2(178, 48), 30)
 	close_btn.pressed.connect(_close_cutscene)
 	btns.add_child(close_btn)
 
@@ -500,7 +503,7 @@ func _sync_modal_scale() -> void:
 		return
 	_frame.reset_size()
 	var need := _frame.get_combined_minimum_size()
-	need.x = maxf(need.x, 700.0)
+	need.x = maxf(need.x, 732.0)
 	var s := clampf(minf((vp.x - 32.0) / need.x, (vp.y - 24.0) / maxf(1.0, need.y)), 0.50, 1.0)
 	_frame.size = need
 	_frame.pivot_offset = need * 0.5

@@ -62,7 +62,19 @@ func _init() -> void:
 
 func _ready() -> void:
 	EventBus.wardrobe_changed.connect(refresh_wardrobe)
+	resized.connect(_recenter_children)
 	refresh_wardrobe()
+	_recenter_children()
+
+
+func _recenter_children() -> void:
+	if _frame_size == Vector2.ZERO:
+		return
+	var base_p := _get_tex_base_pos()
+	if _tex != null:
+		_tex.position = base_p
+	if _wardrobe_layer != null:
+		_wardrobe_layer.position = base_p
 
 
 func refresh_wardrobe() -> void:
@@ -114,11 +126,13 @@ func set_species(species_id: String, override_acc: String = "") -> void:
 	if max_w > 0 and max_h > 0:
 		_frame_size = Vector2(max_w * pixel_scale, max_h * pixel_scale)
 		custom_minimum_size = _frame_size
-		if size.x < _frame_size.x or size.y < _frame_size.y:
+		if size != _frame_size and (size.x < _frame_size.x or size.y < _frame_size.y or not is_inside_tree()):
 			size = _frame_size
 		_tex.size = _frame_size
 		_tex.position = _get_tex_base_pos()
 		_tex.texture = _tex_idle
+		if _wardrobe_layer != null:
+			_wardrobe_layer.position = _tex.position
 	refresh_wardrobe()
 
 

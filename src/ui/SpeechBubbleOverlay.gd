@@ -10,8 +10,8 @@ const FONT_SIZE := 22
 const LINE_SPACING := 2
 const TAIL_H := 12.0
 const BORDER_PX := 8.0
-const INNER_PAD_X := 12.0
-const INNER_PAD_Y := 10.0
+const INNER_PAD_X := 14.0
+const INNER_PAD_Y := 12.0
 const MAX_TEXT_W := 248.0
 const MIN_BUBBLE_W := 88.0
 const POP_IN_TIME := 0.18
@@ -26,11 +26,24 @@ var _text_h: float = 24.0
 var _duration: float = 1.8
 var _elapsed: float = 0.0
 var _theme_kind: String = "forest"
+var _text_layer: Node2D
 
 
 func _init() -> void:
 	mouse_filter_ignore()
-	_font = load(FONT_BOLD_PATH) as Font
+	_font = PopuhovoTheme.get_bold_font()
+
+
+func _ready() -> void:
+	_ensure_text_layer()
+
+
+func _ensure_text_layer() -> void:
+	if _text_layer != null:
+		return
+	_text_layer = SpeechBubbleTextLayer.new()
+	_text_layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	add_child(_text_layer)
 
 
 func mouse_filter_ignore() -> void:
@@ -40,9 +53,10 @@ func mouse_filter_ignore() -> void:
 
 func show_bubble(text: String, duration: float = 1.8, theme_kind: String = "forest") -> void:
 	if _font == null:
-		_font = load(FONT_BOLD_PATH) as Font
+		_font = PopuhovoTheme.get_bold_font()
 	if _font == null:
 		return
+	_ensure_text_layer()
 
 	_theme_kind = theme_kind
 	_duration = maxf(1.1, duration)
@@ -50,12 +64,11 @@ func show_bubble(text: String, duration: float = 1.8, theme_kind: String = "fore
 
 	_para = TextParagraph.new()
 	_para.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_para.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND
+	_para.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
 	_para.add_string(text, _font, FONT_SIZE)
 	_para.width = -1.0
 	var unwrapped_sz := _para.get_size()
 	var label_w := ceilf(unwrapped_sz.x) + 8.0
-	var label_h := ceilf(unwrapped_sz.y) + 4.0
 
 	if unwrapped_sz.x > MAX_TEXT_W:
 		_para.width = MAX_TEXT_W
@@ -64,13 +77,17 @@ func show_bubble(text: String, duration: float = 1.8, theme_kind: String = "fore
 		for i in range(line_count):
 			max_lw = maxf(max_lw, _para.get_line_size(i).x)
 		_para.width = maxf(MIN_BUBBLE_W - (BORDER_PX + INNER_PAD_X) * 2.0, ceilf(max_lw) + 8.0)
-		var para_sz := _para.get_size()
 		label_w = ceilf(_para.width)
-		label_h = ceilf(para_sz.y) + 4.0
 	else:
 		_para.width = maxf(MIN_BUBBLE_W - (BORDER_PX + INNER_PAD_X) * 2.0, ceilf(unwrapped_sz.x) + 8.0)
 		label_w = ceilf(_para.width)
-		label_h = ceilf(_para.get_size().y) + 4.0
+
+	var lc := maxi(1, _para.get_line_count())
+	var total_h := 0.0
+	for i in range(lc):
+		total_h += _para.get_line_size(i).y
+	total_h += float(lc - 1) * float(LINE_SPACING)
+	var label_h := ceilf(total_h) + 4.0
 
 	var raw_w := maxf(MIN_BUBBLE_W, label_w + (BORDER_PX + INNER_PAD_X) * 2.0)
 	var raw_h := maxf(56.0, label_h + (BORDER_PX + INNER_PAD_Y) * 2.0)
@@ -80,11 +97,13 @@ func show_bubble(text: String, duration: float = 1.8, theme_kind: String = "fore
 	_box_h = ceilf(raw_h / PIX) * PIX
 
 	_text_w = _para.width
-	_text_h = _para.get_size().y
+	_text_h = total_h
 
 	visible = true
 	modulate = Color(1.0, 1.0, 1.0, 1.0)
 	queue_redraw()
+	if _text_layer != null:
+		_text_layer.call("set_data", _para, -_text_w * 0.5, -TAIL_H - _box_h + (_box_h - _text_h) * 0.5, float(LINE_SPACING))
 
 
 func update_bubble(delta: float, anchor_pos: Vector2, parent_scale: Vector2) -> void:
@@ -224,10 +243,33 @@ func _draw() -> void:
 			draw_rect(Rect2(ax, ay, p, p), leaf_lt)
 			draw_rect(Rect2(ax + p, ay - p * 2.0, p, p), leaf_lt)
 
-	# 7. Crisp centered text rendered directly onto the bubble canvas item
-	if _para != null:
-		var tx := -_text_w * 0.5
-		var ty := y_top + (_box_h - _text_h) * 0.5
+	# 7. Crisp LINEAR text rendered on dedicated child layer
+	if _text_layer != null:
+		_text_layer.queue_redraw()
+
+
+class SpeechBubbleTextLayer:
+	extends Node2D
+
+	var _para: TextParagraph
+	var _tx: float = 0.0
+	var _ty: float = 0.0
+	var _line_spacing: float = 2.0
+
+	func set_data(para: TextParagraph, tx: float, ty: float, ls: float) -> void:
+		_para = para
+		_tx = tx
+		_ty = ty
+		_line_spacing = ls
+		queue_redraw()
+
+	func _draw() -> void:
+		if _para == null:
+			return
 		var ci := get_canvas_item()
-		_para.draw(ci, Vector2(tx, ty + 2.0), Color(1.0, 0.98, 0.92, 0.72))
-		_para.draw(ci, Vector2(tx, ty), Color(0.16, 0.08, 0.03, 1.0))
+		var y := _ty
+		var lc := _para.get_line_count()
+		for i in range(lc):
+			_para.draw_line(ci, Vector2(_tx, y + 2.0), i, Color(1.0, 0.98, 0.92, 0.72))
+			_para.draw_line(ci, Vector2(_tx, y), i, Color(0.16, 0.08, 0.03, 1.0))
+			y += _para.get_line_size(i).y + _line_spacing

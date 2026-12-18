@@ -277,7 +277,7 @@ static func _mk_lbl(txt: String, sz: int, col: Color, bold: bool = false, align:
 
 
 static func _mk_btn(txt: String, sz: int, w: float, h: float) -> Button:
-	return PopuhovoTheme.make_button(txt, "", sz, Vector2(w, h), 14, false)
+	return PopuhovoTheme.make_button(txt, "", sz, Vector2(w, h), 28, false)
 
 
 func _build_ui() -> void:
@@ -292,13 +292,13 @@ func _build_ui() -> void:
 	add_child(center)
 
 	_panel = PanelContainer.new()
-	_panel.custom_minimum_size = Vector2(980.0, 660.0)
+	_panel.custom_minimum_size = Vector2(1010.0, 672.0)
 	_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_panel.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(20, 10))
+	_panel.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box(34, 28))
 	center.add_child(_panel)
 
 	var root_vbox := VBoxContainer.new()
-	root_vbox.add_theme_constant_override("separation", 7)
+	root_vbox.add_theme_constant_override("separation", 8)
 	_panel.add_child(root_vbox)
 
 	# --- HEADER ---
@@ -310,7 +310,7 @@ func _build_ui() -> void:
 		"swamp_master",
 		Color(0.86, 0.92, 0.82, 0.95),
 		Color(0.32, 0.46, 0.28, 0.95),
-		Vector2(156.0, 152.0),
+		Vector2(144.0, 140.0),
 		2,
 		true
 	)
@@ -324,16 +324,19 @@ func _build_ui() -> void:
 	title_box.add_theme_constant_override("separation", 4)
 	hdr.add_child(title_box)
 
-	var title_lbl := PopuhovoTheme.make_label("Хозяин Болот · Избушка на мху", 25, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true, true)
+	var title_lbl := PopuhovoTheme.make_label("Хозяин Болот · Избушка на мху", 24, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true, true)
+	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title_box.add_child(title_lbl)
 	var sub_lbl := _mk_lbl("Хранитель болотных троп, Тёплого купола, большого корыта и книги «Попуховедение»", 14, PopuhovoTheme.INK_MUTED)
+	sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title_box.add_child(sub_lbl)
 	_mood_label = _mk_lbl("Настроение: спокойное созерцание болот", 14, Color(0.20, 0.44, 0.26), true)
+	_mood_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title_box.add_child(_mood_label)
 	_hearts_label = _mk_lbl("Дружба: 0 / 5 ♥", 15, Color("#8c2a3a"), true)
 	title_box.add_child(_hearts_label)
 
-	var close_btn := _mk_btn("✕ [Esc]", 16, 112.0, 42.0)
+	var close_btn := _mk_btn("✕ [Esc]", 15, 124.0, 42.0)
 	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close_btn.pressed.connect(close_modal)
 	hdr.add_child(close_btn)
@@ -343,7 +346,7 @@ func _build_ui() -> void:
 	tab_bar.add_theme_constant_override("separation", 8)
 	root_vbox.add_child(tab_bar)
 	for i in range(TAB_TITLES.size()):
-		var b := _mk_btn(TAB_TITLES[i], 15, 224.0, 38.0)
+		var b := _mk_btn(TAB_TITLES[i], 13, 224.0, 40.0)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var idx := i
 		b.pressed.connect(func() -> void: select_tab(idx))
@@ -375,7 +378,7 @@ func _make_card_box(bg_col: Color = Color(1.0, 0.98, 0.91, 0.96)) -> PanelContai
 	sb.border_color = Color(0.44, 0.36, 0.22, 0.52)
 	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(8)
-	sb.set_content_margin_all(9)
+	sb.set_content_margin_all(11)
 	card.add_theme_stylebox_override("panel", sb)
 	return card
 
@@ -401,6 +404,7 @@ func _build_tab_antlers_and_lore(parent: Control) -> void:
 		PopuhovoTheme.INK_MUTED
 	)
 	l_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l_desc.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	l_desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	lv.add_child(l_desc)
 
@@ -450,6 +454,7 @@ func _build_tab_tub_and_dome(parent: Control) -> void:
 		PopuhovoTheme.INK_MUTED
 	)
 	d1.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d1.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	d1.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	lv.add_child(d1)
 
@@ -475,13 +480,15 @@ func _build_tab_tub_and_dome(parent: Control) -> void:
 		PopuhovoTheme.INK_MUTED
 	)
 	d2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d2.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	d2.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rv.add_child(d2)
 
 	_comb_status_lbl = _mk_lbl("В сумочке: 0 × Пухогребешок", 15, PopuhovoTheme.INK_DARK, true)
+	_comb_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rv.add_child(_comb_status_lbl)
 
-	_comb_btn = _mk_btn("🪵 Подарить деревянный гребешок", 16, 340.0, 44.0)
+	_comb_btn = _mk_btn("🪵 Подарить деревянный гребешок", 15, 340.0, 44.0)
 	_comb_btn.pressed.connect(_on_gift_comb_pressed)
 	rv.add_child(_comb_btn)
 
@@ -504,11 +511,12 @@ func _build_tab_pea_game(parent: Control) -> void:
 
 	_pea_info_lbl = _mk_lbl(
 		"Нажми «Начать раунд»: Хозяин спрячет горошек под одной из пяти голографических карт!",
-		15,
+		14,
 		PopuhovoTheme.INK_MUTED,
 		false,
 		HORIZONTAL_ALIGNMENT_CENTER
 	)
+	_pea_info_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	page.add_child(_pea_info_lbl)
 
 	# Deep midnight-emerald velvet card table mat with antique gold border
@@ -524,6 +532,7 @@ func _build_tab_pea_game(parent: Control) -> void:
 	page.add_child(stage_card)
 
 	_pea_stage_area = Control.new()
+	_pea_stage_area.clip_contents = true
 	_pea_stage_area.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_pea_stage_area.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_pea_stage_area.custom_minimum_size = Vector2(820.0, 224.0)
@@ -587,8 +596,10 @@ func _build_tab_council(parent: Control) -> void:
 	q1_d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v1.add_child(q1_d)
 	_mole_status_lbl = _mk_lbl("", 14, PopuhovoTheme.INK_DARK, true)
+	_mole_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v1.add_child(_mole_status_lbl)
-	_mole_btn = _mk_btn("🌿 Успокоить кротиков", 15, 220.0, 42.0)
+	_mole_btn = _mk_btn("🌿 Успокоить кротиков", 14, 236.0, 42.0)
+	_mole_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_mole_btn.pressed.connect(func() -> void:
 		if FluffSystem.complete_swamp_mole_peace():
 			_set_expression("swamp_master_happy", "Малыш успокоил кротиков!", true)
@@ -610,8 +621,10 @@ func _build_tab_council(parent: Control) -> void:
 	q2_d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v2.add_child(q2_d)
 	_coffee_status_lbl = _mk_lbl("", 14, PopuhovoTheme.INK_DARK, true)
+	_coffee_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v2.add_child(_coffee_status_lbl)
-	_coffee_btn = _mk_btn("☕ Сварить кофе", 15, 220.0, 42.0)
+	_coffee_btn = _mk_btn("☕ Сварить кофе", 14, 236.0, 42.0)
+	_coffee_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_coffee_btn.pressed.connect(func() -> void:
 		if FluffSystem.brew_swamp_coffee_cup():
 			_set_expression("swamp_master_coffee", "М-м, свежий крепкий болотный кофе!", true)
@@ -633,8 +646,10 @@ func _build_tab_council(parent: Control) -> void:
 	q3_d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v3.add_child(q3_d)
 	_blessing_status_lbl = _mk_lbl("", 14, PopuhovoTheme.INK_DARK, true)
+	_blessing_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v3.add_child(_blessing_status_lbl)
-	_blessing_btn = _mk_btn("✨ Принять Купол", 15, 220.0, 42.0)
+	_blessing_btn = _mk_btn("✨ Принять Купол", 14, 236.0, 42.0)
+	_blessing_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_blessing_btn.pressed.connect(func() -> void:
 		if FluffSystem.claim_swamp_master_blessing():
 			_set_expression("swamp_master_happy", "Даровано благословение «Тёплого купола»!", true)
@@ -709,7 +724,9 @@ func _refresh_all() -> void:
 		cv.add_theme_constant_override("separation", 3)
 		card.add_child(cv)
 		var badge := "✅ Открыто" if unlocked else ("🔒 %s" % str(entry.get("hint", "")))
-		cv.add_child(_mk_lbl("%s  [%s]" % [str(entry["title"]), badge], 16, PopuhovoTheme.INK_DARK, true))
+		var hdr_l := _mk_lbl("%s  [%s]" % [str(entry["title"]), badge], 15, PopuhovoTheme.INK_DARK, true)
+		hdr_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cv.add_child(hdr_l)
 		var body_txt := str(entry["body"]) if unlocked else str(entry["teaser"])
 		var bl := _mk_lbl(body_txt, 14, PopuhovoTheme.INK_MUTED)
 		bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -845,7 +862,7 @@ func _start_pea_round() -> void:
 	_pea_info_lbl.text = "Раунд %d: смотри внимательно, под какой картой спрятан горошек!" % _pea_round
 
 	var tw_lift := create_tween()
-	tw_lift.tween_property(_pea_cups[true_cid], "position:y", reveal_p.y - 46.0, 0.28).set_trans(Tween.TRANS_SINE)
+	tw_lift.tween_property(_pea_cups[true_cid], "position:y", reveal_p.y - 30.0, 0.28).set_trans(Tween.TRANS_SINE)
 	await tw_lift.finished
 	if not visible or not is_instance_valid(self):
 		_pea_is_animating = false
@@ -918,9 +935,9 @@ func _on_pea_cup_picked(cup_id: int) -> void:
 	_pea_cups[true_cid].is_won = (picked_slot == _pea_true_slot)
 
 	var tw := create_tween().set_parallel(true)
-	tw.tween_property(_pea_cups[true_cid], "position:y", true_pos.y - 46.0, 0.25)
+	tw.tween_property(_pea_cups[true_cid], "position:y", true_pos.y - 30.0, 0.25)
 	if picked_slot >= 0 and cup_id != true_cid:
-		tw.tween_property(_pea_cups[cup_id], "position:y", _slot_pos(picked_slot).y - 34.0, 0.25)
+		tw.tween_property(_pea_cups[cup_id], "position:y", _slot_pos(picked_slot).y - 24.0, 0.25)
 
 	if picked_slot == _pea_true_slot:
 		FluffSystem.record_swamp_pea_win(_pea_round)

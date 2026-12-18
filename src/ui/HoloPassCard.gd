@@ -244,7 +244,7 @@ var _last_time_txt: String = "День"
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(440, 500)
+	custom_minimum_size = Vector2(400, 455)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_ALL
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -289,7 +289,7 @@ func _build_viewports() -> void:
 	d_root.add_child(_day_frame)
 
 	var d_kicker := PopuhovoTheme.make_label("✦  С К А З О Ч Н О Е   П О П У Х О В О  ✦", 10, Color("7a542c"), HORIZONTAL_ALIGNMENT_CENTER, true)
-	d_kicker.position = Vector2(24, 48)
+	d_kicker.position = Vector2(24, 50)
 	d_kicker.size = Vector2(272, 15)
 	d_root.add_child(d_kicker)
 
@@ -300,8 +300,10 @@ func _build_viewports() -> void:
 	_day_portrait = _build_art_window(d_root, "res://assets/original/cutscenes/origin_1.png", Color("b88430"), _day_art)
 
 	_day_owner_val = PopuhovoTheme.make_label("Юный Королевский", 18, Color("261106"), HORIZONTAL_ALIGNMENT_CENTER, true)
-	_day_owner_val.position = Vector2(46, 245)
-	_day_owner_val.size = Vector2(228, 26)
+	_day_owner_val.position = Vector2(50, 245)
+	_day_owner_val.size = Vector2(220, 26)
+	_day_owner_val.clip_text = true
+	_day_owner_val.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	d_root.add_child(_day_owner_val)
 
 	var crown_cell := _add_ledger_item(d_root, Vector2(30, 286), "res://assets/original/ui/icon_crown_grey.png", "КОРОНА", "10% · Серебро", false)
@@ -333,7 +335,7 @@ func _build_viewports() -> void:
 	n_root.add_child(_night_frame)
 
 	var n_kicker := PopuhovoTheme.make_label("✦  В О Л Ш Е Б Н Ы Е   Б О Л О Т А  ✦", 10, Color("82e0cc"), HORIZONTAL_ALIGNMENT_CENTER, true)
-	n_kicker.position = Vector2(24, 48)
+	n_kicker.position = Vector2(24, 50)
 	n_kicker.size = Vector2(272, 15)
 	n_root.add_child(n_kicker)
 
@@ -343,8 +345,10 @@ func _build_viewports() -> void:
 	_night_portrait = _build_art_window(n_root, "res://assets/original/cutscenes/origin_2.png", Color("4ad8b4"), _night_art)
 
 	_night_owner_val = PopuhovoTheme.make_label("Хранитель Искр", 18, Color("e4fff7"), HORIZONTAL_ALIGNMENT_CENTER, true)
-	_night_owner_val.position = Vector2(46, 245)
-	_night_owner_val.size = Vector2(228, 26)
+	_night_owner_val.position = Vector2(50, 245)
+	_night_owner_val.size = Vector2(220, 26)
+	_night_owner_val.clip_text = true
+	_night_owner_val.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	n_root.add_child(_night_owner_val)
 
 	_night_call_val = _add_ledger_item(n_root, Vector2(30, 286), "res://assets/original/ui/icon_night.png", "ЗОВ ЧАЩИ", "Свет болот", true)["label"]
@@ -443,7 +447,9 @@ func _add_ledger_item(parent: Control, pos: Vector2, icon_path: String, kicker: 
 
 	var v_lbl := PopuhovoTheme.make_label(value, 13, v_col, HORIZONTAL_ALIGNMENT_LEFT, true)
 	v_lbl.position = pos + Vector2(22, 13)
-	v_lbl.size = Vector2(108, 20)
+	v_lbl.size = Vector2(102, 20)
+	v_lbl.clip_text = true
+	v_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	parent.add_child(v_lbl)
 	return {"icon": icon, "label": v_lbl}
 
@@ -508,11 +514,10 @@ func refresh_data() -> void:
 		_day_fluff_val.text = "%d%%" % FluffSystem.fluffiness
 
 	var roman := ["I", "II", "III", "IV", "V", "VI"]
-	var unlocked_arcs: Array[String] = []
-	for i in range(clampi(FluffSystem.story_arc, 1, 6)):
-		unlocked_arcs.append(roman[i])
+	var max_arc := clampi(FluffSystem.story_arc, 1, 6)
+	var arc_span := "I" if max_arc <= 1 else ("I–%s" % roman[max_arc - 1])
 	if _day_arcs_val != null:
-		_day_arcs_val.text = "Главы " + "·".join(unlocked_arcs) + (" ★" if (FluffSystem.story_arc >= 7 or FluffSystem.completed_arcs.has(6)) else "")
+		_day_arcs_val.text = "Главы %s%s" % [arc_span, " ★" if (FluffSystem.story_arc >= 7 or FluffSystem.completed_arcs.has(6)) else ""]
 
 	var sq_done := 0
 	if FluffSystem.poetry_quest_stage >= 5:

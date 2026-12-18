@@ -111,11 +111,11 @@ class FrameOverlayCanvas extends Control:
 				if display_font != null:
 					draw_string(display_font, Vector2(rib_x, 31.0), "«Сказочное Попухово»", HORIZONTAL_ALIGNMENT_CENTER, rib_w, 19, PopuhovoTheme.INK_DARK)
 
-				# Bottom-right zone postcard stamp
+				# Top-right zone postcard stamp (clears both corner ornament and bottom control bar!)
 				if bold_font != null:
-					var badge_w := minf(260.0, w * 0.36)
-					var bx := w - badge_w - 28.0
-					var by := h - 54.0
+					var badge_w := minf(240.0, w * 0.34)
+					var bx := w - badge_w - 54.0
+					var by := 20.0
 					draw_rect(Rect2(bx, by, badge_w, 28.0), Color(0.98, 0.94, 0.84, 0.92))
 					draw_rect(Rect2(bx, by, badge_w, 28.0), Color("8e5a2b"), false, 2.0)
 					draw_string(bold_font, Vector2(bx + 8.0, by + 19.0), zone_title, HORIZONTAL_ALIGNMENT_CENTER, badge_w - 16.0, 14, PopuhovoTheme.INK_DARK)
@@ -391,7 +391,7 @@ func _build_ui() -> void:
 	_bottom_bar = PanelContainer.new()
 	_bottom_bar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_bottom_bar.mouse_filter = Control.MOUSE_FILTER_STOP
-	_bottom_bar.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(18, 12))
+	_bottom_bar.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box(34, 28))
 	_bar_wrap.add_child(_bottom_bar)
 
 	var vbox := VBoxContainer.new()
@@ -409,7 +409,7 @@ func _build_ui() -> void:
 
 	for pspec in POSE_SPECS:
 		var pid := str(pspec["id"])
-		var pbtn := _make_bar_btn(str(pspec["title"]), 14, Vector2(82, 34), 10)
+		var pbtn := _make_bar_btn(str(pspec["title"]), 14, Vector2(88, 38), 16)
 		pbtn.pressed.connect(func() -> void: _apply_pose(pid))
 		row1.add_child(pbtn)
 		_pose_btns[pid] = pbtn
@@ -418,7 +418,7 @@ func _build_ui() -> void:
 	r1_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row1.add_child(r1_sp)
 
-	_frame_btn = _make_bar_btn("Рамка: Дубовая открытка", 14, Vector2(220, 34), 12)
+	_frame_btn = _make_bar_btn("Рамка: Дубовая открытка", 14, Vector2(236, 38), 16)
 	_frame_btn.pressed.connect(_cycle_frame)
 	row1.add_child(_frame_btn)
 
@@ -448,19 +448,19 @@ func _build_ui() -> void:
 	r2_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row2.add_child(r2_sp)
 
-	_hide_btn = _make_bar_btn("[H] Скрыть панель", 14, Vector2(152, 36), 12)
+	_hide_btn = _make_bar_btn("[H] Скрыть панель", 14, Vector2(168, 38), 16)
 	_hide_btn.pressed.connect(_toggle_bar_visibility)
 	row2.add_child(_hide_btn)
 
-	var snap_btn := PopuhovoTheme.make_button("📸 Снять кадр [Space]", "", 15, Vector2(216, 38), 16, true)
+	var snap_btn := PopuhovoTheme.make_button("📸 Снять кадр [Space]", "", 15, Vector2(228, 40), 28, true)
 	snap_btn.pressed.connect(capture_photo)
 	row2.add_child(snap_btn)
 
-	var exit_btn := PopuhovoTheme.make_button("✕ [Esc]", "", 15, Vector2(96, 38), 14)
+	var exit_btn := PopuhovoTheme.make_button("✕ [Esc]", "", 15, Vector2(114, 40), 28)
 	exit_btn.pressed.connect(close_photo_mode)
 	row2.add_child(exit_btn)
 
-	_show_bar_pill = _make_bar_btn("[H] Показать панель", 13, Vector2(156, 34), 12)
+	_show_bar_pill = _make_bar_btn("[H] Показать панель", 13, Vector2(174, 38), 16)
 	_show_bar_pill.visible = false
 	_show_bar_pill.pressed.connect(_toggle_bar_visibility)
 	_bar_wrap.add_child(_show_bar_pill)
@@ -470,7 +470,7 @@ func _make_bar_btn(text: String, font_size: int, min_size: Vector2, pad_x: int) 
 	var btn := Button.new()
 	btn.text = text
 	btn.custom_minimum_size = min_size
-	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.add_theme_font_override("font", PopuhovoTheme.get_bold_font())
@@ -478,9 +478,12 @@ func _make_bar_btn(text: String, font_size: int, min_size: Vector2, pad_x: int) 
 	btn.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
 	btn.add_theme_color_override("font_hover_color", Color(0.08, 0.03, 0.01, 1.0))
 	btn.add_theme_color_override("font_pressed_color", PopuhovoTheme.INK_DARK)
-	btn.add_theme_stylebox_override("normal", PopuhovoTheme.make_button_style("ui_btn_compact_normal.png", pad_x, 7, true))
-	btn.add_theme_stylebox_override("hover", PopuhovoTheme.make_button_style("ui_btn_compact_hover.png", pad_x, 7, true))
-	btn.add_theme_stylebox_override("pressed", PopuhovoTheme.make_button_style("ui_btn_compact_pressed.png", pad_x, 8, true))
+	btn.add_theme_stylebox_override("normal", PopuhovoTheme.make_button_style("ui_btn_compact_normal.png", pad_x, 9, true))
+	btn.add_theme_stylebox_override("hover", PopuhovoTheme.make_button_style("ui_btn_compact_hover.png", pad_x, 9, true))
+	var p_bar := PopuhovoTheme.make_button_style("ui_btn_compact_pressed.png", pad_x, 9, true)
+	p_bar.content_margin_top += 1
+	p_bar.content_margin_bottom = maxf(8.0, p_bar.content_margin_bottom - 1.0)
+	btn.add_theme_stylebox_override("pressed", p_bar)
 	btn.pressed.connect(func() -> void: AudioSystem.play_ui_click())
 	return btn
 
@@ -499,7 +502,7 @@ func _sync_bar_layout() -> void:
 	_bottom_bar.scale = Vector2(s, s)
 	_bottom_bar.position = Vector2((vp.x - need.x) * 0.5, vp.y - need.y - 16.0)
 	if _show_bar_pill != null:
-		_show_bar_pill.position = Vector2(18.0, vp.y - 52.0)
+		_show_bar_pill.position = Vector2(28.0, vp.y - 62.0)
 
 
 func _sync_controls_ui() -> void:
