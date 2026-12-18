@@ -10,6 +10,13 @@ const MEADOW_TILE_PATH := "res://assets/placeholder/glade_nest/glade_meadow_tile
 const PATHS_OVERLAY_PATH := "res://assets/placeholder/glade_nest/popuhovo_paths_overlay.png"
 const ILLUSTRATED_MAP_PATH := "res://assets/original/ui/map_popuhovo_illustrated.png"
 
+const TAB_BASKET := 0
+const TAB_CRAFT := 1
+const TAB_MAP := 2
+const TAB_FOLK := 3
+const TAB_CHAPTERS := 4
+const TAB_PASS := 5
+
 var _map_pixel_size: Vector2 = Vector2(1664.0, 1152.0)
 
 var _tab_buttons: Array[Button] = []
@@ -17,7 +24,19 @@ var _tab_pages: Array[Control] = []
 var _active_tab: int = 0
 
 var _basket_grid: GridContainer
+var _basket_count_lbl: Label
 var _satiety_note: Label
+var _basket_filter: String = "all"
+var _basket_filter_btns: Dictionary = {}
+
+var _craft_grid: GridContainer
+var _craft_station_lbl: Label
+var _craft_mastery_lbl: Label
+var _craft_feedback_lbl: Label
+var _active_station: String = "camp"
+var _craft_filter: String = "all"
+var _craft_filter_btns: Dictionary = {}
+
 var _map_canvas: VillageMapCanvas
 var _folk_grid: GridContainer
 var _chapters_vbox: VBoxContainer
@@ -167,23 +186,35 @@ func _ready() -> void:
 
 	EventBus.journal_toggle_requested.connect(_toggle_journal)
 	EventBus.journal_open_tab_requested.connect(_open_tab)
+	EventBus.crafting_station_requested.connect(_open_crafting_station)
 	EventBus.crown_changed.connect(func(_p: int, _g: bool) -> void:
 		if _holo_pass != null:
 			_holo_pass.refresh_data()
-		if visible and _active_tab == 4:
+		if visible and _active_tab == TAB_PASS:
 			_refresh_pass_panel()
 	)
 	EventBus.fluffiness_changed.connect(func(_v: int, _t: bool) -> void:
 		if _holo_pass != null:
 			_holo_pass.refresh_data()
-		if visible and _active_tab == 4:
+		if visible and _active_tab == TAB_PASS:
 			_refresh_pass_panel()
 	)
 	EventBus.item_collected.connect(func(_i: String, _a: int) -> void:
 		if visible:
 			_refresh_basket()
+			_refresh_craft()
 	)
 	EventBus.item_eaten.connect(func(_i: String) -> void:
+		if visible:
+			_refresh_basket()
+			_refresh_craft()
+	)
+	EventBus.item_crafted.connect(func(_r: String, _i: String, _a: int, _f: bool) -> void:
+		if visible:
+			_refresh_basket()
+			_refresh_craft()
+	)
+	EventBus.hotbar_changed.connect(func() -> void:
 		if visible:
 			_refresh_basket()
 	)
@@ -194,7 +225,7 @@ func _ready() -> void:
 	EventBus.story_arc_changed.connect(func(_a: int, _c: int) -> void:
 		if visible:
 			_refresh_chapters()
-			if _active_tab == 4:
+			if _active_tab == TAB_PASS:
 				_refresh_pass_panel()
 	)
 	EventBus.story_stage_changed.connect(func(_s: int, _b: int) -> void:
@@ -205,7 +236,7 @@ func _ready() -> void:
 		if visible:
 			_refresh_chapters()
 			_refresh_folk()
-			if _active_tab == 4:
+			if _active_tab == TAB_PASS:
 				_refresh_pass_panel()
 	)
 
@@ -232,11 +263,12 @@ func _build_ui() -> void:
 
 	# Top Tab Bar
 	var top_bar := HBoxContainer.new()
-	top_bar.add_theme_constant_override("separation", 10)
+	top_bar.add_theme_constant_override("separation", 6)
 	root_vbox.add_child(top_bar)
 
 	var tab_specs := [
 		["JOURNAL_TAB_BASKET", "%sicon_berry_pip_full.png" % PopuhovoTheme.UI_DIR],
+		["JOURNAL_TAB_CRAFT", "res://assets/original/icons/craft_meadow_tea.png"],
 		["JOURNAL_TAB_MAP", "%sicon_journal.png" % PopuhovoTheme.UI_DIR],
 		["JOURNAL_TAB_FOLK", "%sicon_fluff.png" % PopuhovoTheme.UI_DIR],
 		["JOURNAL_TAB_CHAPTERS", "%sicon_crown_gold.png" % PopuhovoTheme.UI_DIR],
@@ -244,7 +276,7 @@ func _build_ui() -> void:
 	]
 	for idx in range(tab_specs.size()):
 		var spec: Array = tab_specs[idx]
-		var btn := PopuhovoTheme.make_button(DataRegistry.loc(spec[0]), spec[1], 18, Vector2(114, 48), 12, true)
+		var btn := _make_compact_tab_btn(DataRegistry.loc(spec[0]), spec[1])
 		var t_idx := idx
 		btn.pressed.connect(func() -> void: _switch_tab(t_idx))
 		top_bar.add_child(btn)
@@ -254,7 +286,7 @@ func _build_ui() -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_bar.add_child(spacer)
 
-	var close_btn := PopuhovoTheme.make_button("✕ [Esc / J]", "", 18, Vector2(124, 48), 16)
+	var close_btn := _make_compact_tab_btn("✕ [Esc / J]", "")
 	close_btn.pressed.connect(_close_journal)
 	top_bar.add_child(close_btn)
 
@@ -263,26 +295,119 @@ func _build_ui() -> void:
 	pages_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root_vbox.add_child(pages_holder)
 
-	# Page 1: Berry Basket
+	# Page 0: Categorized Berry Basket & Pouch
 	var basket_page := VBoxContainer.new()
 	basket_page.set_anchors_preset(Control.PRESET_FULL_RECT)
-	basket_page.add_theme_constant_override("separation", 12)
+	basket_page.add_theme_constant_override("separation", 8)
 	pages_holder.add_child(basket_page)
+
+	var b_filter_row := HBoxContainer.new()
+	b_filter_row.add_theme_constant_override("separation", 6)
+	basket_page.add_child(b_filter_row)
+
+	for fspec in [
+		["all", "Все"],
+		["berry", "Ягоды"],
+		["forage", "Дары леса"],
+		["dish", "Блюда"],
+		["craft", "Снадобья"],
+	]:
+		var fbtn := _make_compact_tab_btn(str(fspec[1]), "", 14, Vector2(72, 36), 13)
+		var fkey := str(fspec[0])
+		fbtn.pressed.connect(func() -> void:
+			_basket_filter = fkey
+			_refresh_basket()
+		)
+		b_filter_row.add_child(fbtn)
+		_basket_filter_btns[fkey] = fbtn
+
+	var b_sp := Control.new()
+	b_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_filter_row.add_child(b_sp)
+
+	_basket_count_lbl = PopuhovoTheme.make_label("", 15, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	b_filter_row.add_child(_basket_count_lbl)
 
 	var basket_scroll := ScrollContainer.new()
 	basket_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	basket_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	basket_page.add_child(basket_scroll)
 
 	_basket_grid = GridContainer.new()
-	_basket_grid.columns = 3
+	_basket_grid.columns = 2
 	_basket_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_basket_grid.add_theme_constant_override("h_separation", 14)
-	_basket_grid.add_theme_constant_override("v_separation", 12)
+	_basket_grid.add_theme_constant_override("h_separation", 12)
+	_basket_grid.add_theme_constant_override("v_separation", 10)
 	basket_scroll.add_child(_basket_grid)
 
-	_satiety_note = PopuhovoTheme.make_label("", 17, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	_satiety_note = PopuhovoTheme.make_label("", 16, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
 	basket_page.add_child(_satiety_note)
 	_tab_pages.append(basket_page)
+
+	# Page 1: Recipe Book & Cozy Crafting ("Рецепты")
+	var craft_page := VBoxContainer.new()
+	craft_page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	craft_page.add_theme_constant_override("separation", 8)
+	pages_holder.add_child(craft_page)
+
+	var craft_banner := PanelContainer.new()
+	craft_banner.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	craft_banner.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(14, 9))
+	craft_page.add_child(craft_banner)
+
+	var cb_row := HBoxContainer.new()
+	cb_row.add_theme_constant_override("separation", 10)
+	craft_banner.add_child(cb_row)
+
+	_craft_station_lbl = PopuhovoTheme.make_label("", 18, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_LEFT, true)
+	cb_row.add_child(_craft_station_lbl)
+
+	_craft_feedback_lbl = PopuhovoTheme.make_label("", 15, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_LEFT)
+	_craft_feedback_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cb_row.add_child(_craft_feedback_lbl)
+
+	_craft_mastery_lbl = PopuhovoTheme.make_label("", 16, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_RIGHT, true)
+	cb_row.add_child(_craft_mastery_lbl)
+
+	var c_filter_row := HBoxContainer.new()
+	c_filter_row.add_theme_constant_override("separation", 6)
+	craft_page.add_child(c_filter_row)
+
+	for cspec in [
+		["all", "Все рецепты"],
+		["camp", "Походные"],
+		["hearth", "Очаг"],
+		["bakery", "Пекарня"],
+		["herbalist", "Лечебная"],
+	]:
+		var cbtn := _make_compact_tab_btn(str(cspec[1]), "", 14, Vector2(76, 36), 13)
+		var ckey := str(cspec[0])
+		cbtn.pressed.connect(func() -> void:
+			_craft_filter = ckey
+			_refresh_craft()
+		)
+		c_filter_row.add_child(cbtn)
+		_craft_filter_btns[ckey] = cbtn
+
+	var c_sp := Control.new()
+	c_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c_filter_row.add_child(c_sp)
+
+	var c_tip := PopuhovoTheme.make_label("★ +2% Короны за 1-е блюдо", 14, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
+	c_filter_row.add_child(c_tip)
+
+	var craft_scroll := ScrollContainer.new()
+	craft_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	craft_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	craft_page.add_child(craft_scroll)
+
+	_craft_grid = GridContainer.new()
+	_craft_grid.columns = 2
+	_craft_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_craft_grid.add_theme_constant_override("h_separation", 12)
+	_craft_grid.add_theme_constant_override("v_separation", 10)
+	craft_scroll.add_child(_craft_grid)
+	_tab_pages.append(craft_page)
 
 	# Page 2: Live Village Map
 	var map_page := VBoxContainer.new()
@@ -558,12 +683,13 @@ func _toggle_journal() -> void:
 		visible = true
 		AudioSystem.play_page_turn()
 		_refresh_basket()
+		_refresh_craft()
 		_refresh_map_player_icon()
 		_refresh_folk()
 		_refresh_chapters()
 		_refresh_pass_panel()
 		if _holo_pass != null:
-			_holo_pass.set_active_rendering(_active_tab == 4)
+			_holo_pass.set_active_rendering(_active_tab == TAB_PASS)
 		PopuhovoTheme.sync_modal_lock(get_parent())
 
 
@@ -574,17 +700,29 @@ func _open_tab(tab_idx: int) -> void:
 		visible = true
 		AudioSystem.play_page_turn()
 		_refresh_basket()
+		_refresh_craft()
 		_refresh_map_player_icon()
 		_refresh_folk()
 		_refresh_chapters()
 		PopuhovoTheme.sync_modal_lock(get_parent())
 	_refresh_pass_panel()
 	if _holo_pass != null:
-		_holo_pass.set_active_rendering(visible and _active_tab == 4)
+		_holo_pass.set_active_rendering(visible and _active_tab == TAB_PASS)
+
+
+func _open_crafting_station(station_id: String) -> void:
+	_active_station = station_id
+	_craft_filter = station_id
+	if _craft_feedback_lbl != null:
+		_craft_feedback_lbl.text = ""
+	_open_tab(TAB_CRAFT)
 
 
 func _close_journal() -> void:
 	visible = false
+	_active_station = "camp"
+	if _craft_feedback_lbl != null:
+		_craft_feedback_lbl.text = ""
 	if _holo_pass != null:
 		_holo_pass.set_active_rendering(false)
 	PopuhovoTheme.sync_modal_lock(get_parent())
@@ -594,18 +732,76 @@ func _switch_tab(idx: int) -> void:
 	_active_tab = idx
 	for i in range(_tab_pages.size()):
 		_tab_pages[i].visible = (i == idx)
-	if idx == 0:
+	for i in range(_tab_buttons.size()):
+		_tab_buttons[i].modulate = Color(1.0, 0.96, 0.78, 1.0) if i == idx else Color(0.90, 0.86, 0.82, 0.92)
+	if idx == TAB_BASKET:
 		_refresh_basket()
-	elif idx == 1:
+	elif idx == TAB_CRAFT:
+		_refresh_craft()
+	elif idx == TAB_MAP:
 		_refresh_map_player_icon()
-	elif idx == 2:
+	elif idx == TAB_FOLK:
 		_refresh_folk()
-	elif idx == 3:
+	elif idx == TAB_CHAPTERS:
 		_refresh_chapters()
-	elif idx == 4:
+	elif idx == TAB_PASS:
 		_refresh_pass_panel()
 	if _holo_pass != null:
-		_holo_pass.set_active_rendering(visible and idx == 4)
+		_holo_pass.set_active_rendering(visible and idx == TAB_PASS)
+
+
+func _make_compact_tab_btn(text: String, icon_path: String = "", font_size: int = 16, min_size: Vector2 = Vector2(92, 42), pad_x: int = 13) -> Button:
+	var btn := Button.new()
+	btn.text = text
+	btn.custom_minimum_size = min_size
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.add_theme_font_override("font", PopuhovoTheme.get_display_font())
+	btn.add_theme_font_size_override("font_size", font_size)
+	btn.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
+	btn.add_theme_color_override("font_hover_color", Color(0.08, 0.03, 0.01, 1.0))
+	btn.add_theme_color_override("font_pressed_color", PopuhovoTheme.INK_DARK)
+	btn.add_theme_color_override("font_disabled_color", Color(0.35, 0.24, 0.16, 0.78))
+	btn.add_theme_constant_override("h_separation", 5)
+	btn.add_theme_stylebox_override("normal", PopuhovoTheme.make_button_style("ui_btn_compact_normal.png", pad_x, 8, true))
+	btn.add_theme_stylebox_override("hover", PopuhovoTheme.make_button_style("ui_btn_compact_hover.png", pad_x, 8, true))
+	var pressed_sb := PopuhovoTheme.make_button_style("ui_btn_compact_pressed.png", pad_x, 9, true)
+	btn.add_theme_stylebox_override("pressed", pressed_sb)
+	btn.add_theme_stylebox_override("disabled", PopuhovoTheme.make_button_style("ui_btn_compact_disabled.png", pad_x, 8, true))
+	if not icon_path.is_empty() and ResourceLoader.exists(icon_path):
+		btn.icon = load(icon_path)
+		btn.expand_icon = false
+	btn.pressed.connect(func() -> void: AudioSystem.play_ui_click())
+	return btn
+
+
+func _format_item_effects(def: Dictionary) -> String:
+	if not bool(def.get("usable", true)):
+		return "Ингредиент для рецептов"
+	var parts: Array[String] = []
+	var hg := int(def.get("hunger", 0))
+	var eg := int(def.get("energy", 0))
+	var gg := int(def.get("groom", 0))
+	var cg := int(def.get("cleanliness", 0))
+	var fd := int(def.get("fluff_delta", 0))
+	if hg > 0:
+		parts.append("+%d%% сыт." % hg)
+	if eg > 0:
+		parts.append("+%d%% энерг." % eg)
+	if gg > 0:
+		parts.append("+%d%% подпуш." % gg)
+	if cg > 0:
+		parts.append("+%d%% чист." % cg)
+	if fd != 0:
+		parts.append("%+d%% пуш." % fd)
+	if float(def.get("well_rested_sec", 0.0)) > 0.0:
+		parts.append("бодрость")
+	if bool(def.get("cures_trepuh", false)):
+		parts.append("снимает репьи")
+	elif bool(def.get("resets_streak", false)) or bool(def.get("is_pea", false)):
+		parts.append("сброс сладкого")
+	return " · ".join(parts) if not parts.is_empty() else "Полезный предмет"
 
 
 func _refresh_pass_panel() -> void:
@@ -627,28 +823,55 @@ func _refresh_basket() -> void:
 	for ch in _basket_grid.get_children():
 		ch.queue_free()
 
-	for item_id_v in Hud.ITEM_ORDER:
-		var item_id := str(item_id_v)
-		var def := DataRegistry.get_item(item_id)
-		if def.is_empty():
+	for fk in _basket_filter_btns.keys():
+		var fb := _basket_filter_btns[fk] as Button
+		if fb != null:
+			fb.modulate = Color(1.0, 0.96, 0.72, 1.0) if str(fk) == _basket_filter else Color(0.88, 0.84, 0.80, 0.88)
+
+	var total_owned := 0
+	var display_owned: Array[String] = []
+	var display_empty: Array[String] = []
+	for item_k in DataRegistry.items.keys():
+		var iid := str(item_k)
+		var def := DataRegistry.get_item(iid)
+		var cnt := int(FluffSystem.inventory.get(iid, 0))
+		total_owned += cnt
+		var cat := str(def.get("category", "berry"))
+		if _basket_filter != "all" and cat != _basket_filter:
 			continue
+		if cnt > 0:
+			display_owned.append(iid)
+		elif _basket_filter != "all" or cat == "berry" or cat == "forage":
+			display_empty.append(iid)
+
+	display_owned.sort()
+	display_empty.sort()
+	var ordered := display_owned
+	ordered.append_array(display_empty)
+
+	if _basket_count_lbl != null:
+		_basket_count_lbl.text = "В корзинке: %d шт." % total_owned
+
+	for item_id in ordered:
+		var def := DataRegistry.get_item(item_id)
 		var count := int(FluffSystem.inventory.get(item_id, 0))
-		var delta := int(def.get("fluff_delta", 10))
 		var icon_path := str(def.get("icon", ""))
 		var item_name := DataRegistry.loc(str(def.get("name_key", item_id)))
+		var is_usable := bool(def.get("usable", true))
+		var cat := str(def.get("category", "berry"))
 
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(12, 10))
+		card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(16, 12))
 		_basket_grid.add_child(card)
 
 		var hbox := HBoxContainer.new()
-		hbox.add_theme_constant_override("separation", 10)
+		hbox.add_theme_constant_override("separation", 8)
 		card.add_child(hbox)
 
 		var slot := PanelContainer.new()
-		slot.custom_minimum_size = Vector2(52, 52)
+		slot.custom_minimum_size = Vector2(46, 46)
 		slot.add_theme_stylebox_override("panel", PopuhovoTheme.make_slot_style(count > 0))
 		hbox.add_child(slot)
 
@@ -656,27 +879,188 @@ func _refresh_basket() -> void:
 		if ResourceLoader.exists(icon_path):
 			ico.texture = load(icon_path)
 		ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		ico.custom_minimum_size = Vector2(36, 36)
+		ico.custom_minimum_size = Vector2(32, 32)
 		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ico.modulate.a = 1.0 if count > 0 else 0.45
 		slot.add_child(ico)
 
 		var info := VBoxContainer.new()
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		info.add_theme_constant_override("separation", 2)
+		info.add_theme_constant_override("separation", 1)
 		hbox.add_child(info)
 
-		info.add_child(PopuhovoTheme.make_label("%s (×%d)" % [item_name, count], 19, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true))
-		var eff_text := "%+d%% пушёности" % delta if not bool(def.get("is_pea", false)) else "%d%% пушёности · снимает приступ" % delta
-		info.add_child(PopuhovoTheme.make_label(eff_text, 15, PopuhovoTheme.INK_MUTED))
+		var pin_prefix := "★ " if FluffSystem.is_hotbar_pinned(item_id) else ""
+		info.add_child(PopuhovoTheme.make_label("%s%s (×%d)" % [pin_prefix, item_name, count], 16, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true))
+		var eff_lbl := PopuhovoTheme.make_label(_format_item_effects(def), 13, PopuhovoTheme.INK_MUTED)
+		eff_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info.add_child(eff_lbl)
 
-		var eat_btn := PopuhovoTheme.make_button(DataRegistry.loc("JOURNAL_EAT"), "", 17, Vector2(106, 48), 14)
-		eat_btn.disabled = count <= 0
-		var iid: String = item_id
-		eat_btn.pressed.connect(func() -> void: FluffSystem.eat_item(iid))
-		hbox.add_child(eat_btn)
+		if is_usable:
+			var pinned := FluffSystem.is_hotbar_pinned(item_id)
+			var pin_btn := _make_compact_tab_btn("★" if pinned else "☆", "", 15, Vector2(38, 38), 8)
+			pin_btn.modulate = Color(1.0, 0.92, 0.45, 1.0) if pinned else Color(0.84, 0.80, 0.76, 0.88)
+			pin_btn.tooltip_text = "Закрепить в быстром слоте [1–6]"
+			var p_iid := item_id
+			pin_btn.pressed.connect(func() -> void:
+				FluffSystem.toggle_hotbar_pin(p_iid)
+				_refresh_basket()
+			)
+			hbox.add_child(pin_btn)
 
-	_satiety_note.text = "Подряд съедено фруктов: %d / 3 (от 3-го заболит животик; горох сбрасывает счётчик)" % FluffSystem.fruit_streak
+			var verb := "Взять" if cat == "craft" else DataRegistry.loc("JOURNAL_EAT")
+			var use_btn := _make_compact_tab_btn(verb, "", 14, Vector2(78, 38), 11)
+			use_btn.disabled = count <= 0
+			var u_iid := item_id
+			use_btn.pressed.connect(func() -> void: FluffSystem.use_item(u_iid))
+			hbox.add_child(use_btn)
+		else:
+			var tag_wrap := MarginContainer.new()
+			tag_wrap.add_theme_constant_override("margin_right", 8)
+			tag_wrap.add_child(PopuhovoTheme.make_label("Для рецептов", 12, Color("6c5234"), HORIZONTAL_ALIGNMENT_RIGHT, false, true))
+			hbox.add_child(tag_wrap)
+
+	_satiety_note.text = "Сладкие ягоды подряд: %d / 3 (3-я вызывает боль; блюда, чай, орешки и горох сбрасывают счётчик)" % FluffSystem.fruit_streak
+
+
+func _refresh_craft() -> void:
+	if _craft_grid == null:
+		return
+	for ch in _craft_grid.get_children():
+		ch.queue_free()
+
+	for ck in _craft_filter_btns.keys():
+		var cb := _craft_filter_btns[ck] as Button
+		if cb != null:
+			cb.modulate = Color(1.0, 0.96, 0.72, 1.0) if str(ck) == _craft_filter else Color(0.88, 0.84, 0.80, 0.88)
+
+	if _craft_station_lbl != null:
+		match _active_station:
+			"bakery":
+				_craft_station_lbl.text = "🔥 Печь Пекарни в дупле"
+			"herbalist":
+				_craft_station_lbl.text = "🧪 Котёл Грибной лечебной"
+			"hearth":
+				_craft_station_lbl.text = "🫖 Домашний очаг"
+			_:
+				_craft_station_lbl.text = "🎒 Походный крафт"
+
+	if _craft_mastery_lbl != null:
+		_craft_mastery_lbl.text = "Освоено: %d / %d ★" % [FluffSystem.crafted_recipes.size(), DataRegistry.recipes.size()]
+
+	var station_names := {
+		"camp": "Походный",
+		"hearth": "Очаг",
+		"bakery": "Пекарня",
+		"herbalist": "Лечебная",
+	}
+	var station_need := {
+		"hearth": "Нужен очаг",
+		"bakery": "Нужна Пекарня",
+		"herbalist": "Нужна Лечебная",
+	}
+
+	var list := DataRegistry.get_recipes_for_station(_craft_filter)
+	for rec: Dictionary in list:
+		var rid := str(rec.get("id", ""))
+		var st := str(rec.get("station", "camp"))
+		var res_id := str(rec.get("result_item", rid))
+		var rdef := DataRegistry.get_item(res_id)
+		var r_name := DataRegistry.loc(str(rdef.get("name_key", res_id)))
+		var r_icon := str(rdef.get("icon", ""))
+		var r_cat := str(rdef.get("category", "dish"))
+		var crafted_before := FluffSystem.is_recipe_crafted(rid)
+
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(16, 12))
+		_craft_grid.add_child(card)
+
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		card.add_child(row)
+
+		var slot := PanelContainer.new()
+		slot.custom_minimum_size = Vector2(44, 44)
+		slot.add_theme_stylebox_override("panel", PopuhovoTheme.make_slot_style(FluffSystem.can_craft(rid)))
+		row.add_child(slot)
+
+		var ico := TextureRect.new()
+		if ResourceLoader.exists(r_icon):
+			ico.texture = load(r_icon)
+		ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ico.custom_minimum_size = Vector2(30, 30)
+		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		slot.add_child(ico)
+
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.add_theme_constant_override("separation", 2)
+		row.add_child(info)
+
+		var title_row := HFlowContainer.new()
+		title_row.add_theme_constant_override("h_separation", 6)
+		title_row.add_theme_constant_override("v_separation", 1)
+		info.add_child(title_row)
+		title_row.add_child(PopuhovoTheme.make_label(r_name, 15, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true))
+		var badge_txt := "★ Освоен" if crafted_before else "+%d%% Короны" % int(rec.get("crown_first_bonus", 2))
+		var badge_col := Color(0.22, 0.52, 0.28, 1.0) if crafted_before else Color(0.68, 0.44, 0.08, 1.0)
+		title_row.add_child(PopuhovoTheme.make_label(badge_txt, 12, badge_col, HORIZONTAL_ALIGNMENT_LEFT, false, true))
+
+		var st_eff := "%s · %s" % [str(station_names.get(st, st)), _format_item_effects(rdef)]
+		var eff_lbl := PopuhovoTheme.make_label(st_eff, 12, PopuhovoTheme.INK_MUTED)
+		eff_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info.add_child(eff_lbl)
+
+		var ing_row := HFlowContainer.new()
+		ing_row.add_theme_constant_override("h_separation", 8)
+		ing_row.add_theme_constant_override("v_separation", 2)
+		info.add_child(ing_row)
+		var ings: Dictionary = rec.get("ingredients", {})
+		for ing_k in ings.keys():
+			var iid := str(ing_k)
+			var req := int(ings[ing_k])
+			var have := int(FluffSystem.inventory.get(iid, 0))
+			var idef := DataRegistry.get_item(iid)
+			var chip := HBoxContainer.new()
+			chip.add_theme_constant_override("separation", 3)
+			ing_row.add_child(chip)
+			var i_tex := TextureRect.new()
+			var ip := str(idef.get("icon", ""))
+			if ResourceLoader.exists(ip):
+				i_tex.texture = load(ip)
+			i_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			i_tex.custom_minimum_size = Vector2(14, 14)
+			i_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			i_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			chip.add_child(i_tex)
+			var iname := DataRegistry.loc(str(idef.get("name_key", iid)))
+			var col := Color(0.18, 0.48, 0.22, 1.0) if have >= req else PopuhovoTheme.WARN_TEXT
+			chip.add_child(PopuhovoTheme.make_label("%s %d/%d" % [iname, have, req], 12, col, HORIZONTAL_ALIGNMENT_LEFT, false, true))
+
+		var station_ok := (st == "camp") or (_active_station == st) or ((_active_station == "bakery" or _active_station == "herbalist") and st == "hearth")
+		var can_make := station_ok and FluffSystem.can_craft(rid)
+		var btn_label := ("Готовить" if r_cat == "dish" else "Сделать") if station_ok else str(station_need.get(st, "Нужна печь"))
+		if station_ok and not FluffSystem.can_craft(rid):
+			btn_label = "Мало даров"
+		var make_btn := _make_compact_tab_btn(btn_label, "", 13, Vector2(96, 38), 12)
+		make_btn.disabled = not can_make
+		var c_rid := rid
+		var c_at_st := (_active_station == st)
+		make_btn.pressed.connect(func() -> void:
+			var res := FluffSystem.craft_recipe(c_rid, c_at_st)
+			if bool(res.get("ok", false)):
+				if bool(res.get("first_time", false)) or bool(res.get("bonus", false)):
+					AudioSystem.play_celebrate_chord()
+				else:
+					AudioSystem.play_berry_pick()
+				if _craft_feedback_lbl != null:
+					var msg := "★ Впервые! +%d%% Короны" % int(rec.get("crown_first_bonus", 2)) if bool(res.get("first_time", false)) else ("★ Бонусная порция ×2!" if bool(res.get("bonus", false)) else "Готово!")
+					_craft_feedback_lbl.text = msg
+				_refresh_craft()
+				_refresh_basket()
+		)
+		row.add_child(make_btn)
 
 
 func _refresh_folk() -> void:
@@ -1108,7 +1492,7 @@ func _refresh_chapters() -> void:
 
 
 func _process(delta: float) -> void:
-	if not visible or _active_tab != 1 or _map_canvas == null:
+	if not visible or _active_tab != TAB_MAP or _map_canvas == null:
 		return
 	_map_canvas.pulse += delta
 	var village_player := get_tree().root.find_child("PlayerPopushok", true, false) as Node2D

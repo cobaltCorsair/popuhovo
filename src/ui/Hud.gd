@@ -76,6 +76,10 @@ func _ready() -> void:
 		if _portrait != null:
 			_portrait.trigger_react(0.65)
 	)
+	EventBus.item_crafted.connect(func(_r: String, _i: String, _a: int, _f: bool) -> void:
+		_refresh()
+	)
+	EventBus.hotbar_changed.connect(_refresh)
 	EventBus.popushok_puffed.connect(func(_o: Vector2, _s: String) -> void:
 		if _portrait != null:
 			_portrait.trigger_react(0.65)
@@ -173,10 +177,10 @@ func _build_ui() -> void:
 	crown_head.alignment = BoxContainer.ALIGNMENT_CENTER
 	crown_head.mouse_filter = Control.MOUSE_FILTER_STOP
 	crown_head.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	crown_head.tooltip_text = "Открыть Пухо-паспорт"
+	crown_head.tooltip_text = "Открыть Королевскую грамоту"
 	crown_head.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and not _dialogue_open:
-			EventBus.journal_open_tab_requested.emit(4)
+			EventBus.journal_open_tab_requested.emit(JournalModal.TAB_PASS)
 	)
 	crown_group.add_child(crown_head)
 
@@ -569,7 +573,7 @@ func _activate_slot(idx: int) -> void:
 		FluffSystem.eat_first_berry()
 	else:
 		AudioSystem.play_ui_click()
-		FluffSystem.eat_item(item_id)
+		FluffSystem.use_item(item_id)
 
 
 func _trigger_player_puff() -> void:
@@ -686,30 +690,30 @@ func _refresh() -> void:
 		else:
 			_pips[i].texture = load("%sicon_berry_pip_empty.png" % PopuhovoTheme.UI_DIR)
 
-	# Populate 6-slot woven berry basket
-	var filled: Array[String] = []
-	for item_id in ITEM_ORDER:
-		if int(FluffSystem.inventory.get(item_id, 0)) > 0:
-			filled.append(item_id)
-	for k in FluffSystem.inventory.keys():
-		var ks := str(k)
-		if int(FluffSystem.inventory[k]) > 0 and not filled.has(ks):
-			filled.append(ks)
-
+	# Populate 6-slot woven quick hotbar (pinned first, then dishes/crafts/berries)
+	var hotbar_ids := FluffSystem.get_hotbar_slots()
 	for i in range(6):
-		if i < filled.size():
-			var item_id := filled[i]
+		var item_id := hotbar_ids[i] if i < hotbar_ids.size() else ""
+		if not item_id.is_empty():
 			var count := int(FluffSystem.inventory.get(item_id, 0))
 			var def := DataRegistry.get_item(item_id)
 			var icon_path := str(def.get("icon", ""))
 			var item_name := DataRegistry.loc(str(def.get("name_key", item_id)))
-			var delta := int(def.get("fluff_delta", 10))
+			var pin_tag := "★ " if FluffSystem.is_hotbar_pinned(item_id) else ""
+			var tip_parts: Array[String] = []
+			if int(def.get("hunger", 0)) > 0:
+				tip_parts.append("+%d%% сыт." % int(def.get("hunger", 0)))
+			if int(def.get("energy", 0)) > 0:
+				tip_parts.append("+%d%% энерг." % int(def.get("energy", 0)))
+			if int(def.get("fluff_delta", 0)) != 0:
+				tip_parts.append("%+d%% пуш." % int(def.get("fluff_delta", 0)))
+			var eff_s := (" (%s)" % ", ".join(tip_parts)) if not tip_parts.is_empty() else ""
 			_slot_item_ids[i] = item_id
 			_slot_icons[i].texture = load(icon_path) if ResourceLoader.exists(icon_path) else null
 			_slot_icons[i].visible = true
 			_slot_counts[i].text = "×%d" % count
 			_slot_panels[i].add_theme_stylebox_override("panel", PopuhovoTheme.make_slot_style(true))
-			_slot_panels[i].tooltip_text = "%s (%+d %s) — [%d]" % [item_name, delta, DataRegistry.loc("HUD_FLUFF"), i + 1]
+			_slot_panels[i].tooltip_text = "%s%s%s — [%d]" % [pin_tag, item_name, eff_s, i + 1]
 		else:
 			_slot_item_ids[i] = ""
 			_slot_icons[i].texture = null

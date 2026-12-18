@@ -514,6 +514,18 @@ func _spawn_thicket_entities() -> void:
 		_ysort.add_child(bush)
 		_shadow_entries.append(Vector3(bush.position.x, bush.position.y + 1.0, 13.0))
 
+	for fspec in [
+		[Vector2(196, 168), "hazelnut"],
+		[Vector2(482, 162), "hazelnut"],
+		[Vector2(258, 258), "rosehip"],
+		[Vector2(470, 286), "bog_mushroom"],
+	]:
+		var fnode := ForageNode.new()
+		fnode.item_id = fspec[1]
+		fnode.position = fspec[0]
+		_ysort.add_child(fnode)
+		_shadow_entries.append(Vector3(fnode.position.x, fnode.position.y + 1.0, 11.0))
+
 	# Boulders & creek stones
 	for bpos in [Vector2(294, 138), Vector2(374, 174), Vector2(448, 172)]:
 		_spawn_static_prop(GLADE_DIR + "mossy_boulder.png", bpos, 10.0, 12.0, 0.85)

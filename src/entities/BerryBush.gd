@@ -95,7 +95,11 @@ func _update_visual() -> void:
 
 
 func get_prompt() -> String:
-	return DataRegistry.loc("PROMPT_PICK") if has_berry else ""
+	if not has_berry:
+		return ""
+	var item_def := DataRegistry.get_item(item_id)
+	var item_name := DataRegistry.loc(str(item_def.get("name_key", item_id)))
+	return DataRegistry.loc("PROMPT_FORAGE") % item_name
 
 
 func interact(player: Node) -> void:
@@ -104,10 +108,15 @@ func interact(player: Node) -> void:
 		_regrow_timer = 18.0
 		_shake_timer = 0.24
 		_update_visual()
+		var got := FluffSystem.forage_item(item_id)
+		_leaf_burst.color = Color(1.0, 0.88, 0.34, 0.98) if got > 1 else Color(0.56, 0.82, 0.44, 0.95)
 		_leaf_burst.restart()
 		_leaf_burst.emitting = true
 		AudioSystem.play_berry_pick()
-		FluffSystem.add_item(item_id, 1)
+		var item_def := DataRegistry.get_item(item_id)
+		var item_name := DataRegistry.loc(str(item_def.get("name_key", item_id)))
+		var pop_txt := ("★ +%d %s!" if got > 1 else "+%d %s") % [got, item_name]
+		ForageNode.spawn_floating_pickup(get_parent(), global_position + Vector2(0.0, -18.0), pop_txt, got > 1)
 		if player != null and player.has_method("play_interaction_emote"):
 			player.play_interaction_emote("pick", 0.72, global_position)
 	else:

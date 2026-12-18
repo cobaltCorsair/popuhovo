@@ -391,6 +391,18 @@ func _spawn_shore_entities() -> void:
 		_ysort.add_child(bush)
 		_shadow_entries.append(Vector3(bush.position.x, bush.position.y + 1.0, 13.0))
 
+	for fspec in [
+		[Vector2(186, 178), "mint"],
+		[Vector2(316, 294), "mint"],
+		[Vector2(232, 148), "clover"],
+		[Vector2(372, 314), "bog_cotton"],
+	]:
+		var fnode := ForageNode.new()
+		fnode.item_id = fspec[1]
+		fnode.position = fspec[0]
+		_ysort.add_child(fnode)
+		_shadow_entries.append(Vector3(fnode.position.x, fnode.position.y + 1.0, 11.0))
+
 	# Mossy boulders & shoreline stones
 	for bpos in [Vector2(286, 136), Vector2(394, 168), Vector2(388, 356)]:
 		_spawn_static_prop(GLADE_DIR + "mossy_boulder.png", bpos, 10.0, 12.0, 0.85)

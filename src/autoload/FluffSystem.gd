@@ -34,6 +34,9 @@ var healer_washed: bool = false
 var snowflake_quest_stage: int = 0  # 0=none, 1=stolen_seek_bramble, 2=recovered_return_to_snezhinka, 3=complete
 var story_berries_gathered: int = 0
 var trepuh_leading_to_bath: bool = false
+var crafted_recipes: Array[String] = []
+var hotbar_pinned: Array[String] = ["", "", "", "", "", ""]
+var total_foraged: int = 0
 
 var _was_trepuh: bool = false
 var _ui_modal_open: bool = false
@@ -313,17 +316,30 @@ func get_total_berries() -> int:
 	return total
 
 
-func add_item(item_id: String, amount: int = 1) -> void:
+func add_item(item_id: String, amount: int = 1, silent_toast: bool = false) -> void:
 	inventory[item_id] = int(inventory.get(item_id, 0)) + amount
 	var item_def := DataRegistry.get_item(item_id)
 	var item_name := DataRegistry.loc(str(item_def.get("name_key", item_id)))
 	EventBus.item_collected.emit(item_id, amount)
-	EventBus.toast_message.emit(DataRegistry.loc("TOAST_PICKED") % item_name)
+	if not silent_toast:
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_PICKED") % item_name)
 	if story_stage <= 1 and amount > 0:
 		story_berries_gathered = mini(STORY_BERRY_GOAL, story_berries_gathered + amount)
 		if story_stage == 1 and story_berries_gathered >= STORY_BERRY_GOAL:
 			story_stage = 2
 		EventBus.story_stage_changed.emit(story_stage, story_berries_gathered)
+
+
+func forage_item(item_id: String) -> int:
+	var chance := 0.40 if (is_well_rested() or is_gold_crown()) else 0.22
+	var amount := 2 if randf() < chance else 1
+	total_foraged += amount
+	add_item(item_id, amount, amount > 1)
+	if amount > 1:
+		var item_def := DataRegistry.get_item(item_id)
+		var item_name := DataRegistry.loc(str(item_def.get("name_key", item_id)))
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_DOUBLE_HARVEST") % [amount, item_name])
+	return amount
 
 
 func set_story_stage(new_stage: int) -> void:
@@ -456,51 +472,229 @@ func share_one_berry() -> String:
 
 
 func eat_first_berry() -> void:
-	var ordered := ["cloudberry", "strawberry", "blueberry", "raspberry", "cranberry", "currant", "lingonberry", "gooseberry", "pea"]
+	for slot_id in get_hotbar_slots():
+		if not slot_id.is_empty() and use_item(slot_id):
+			return
+	var ordered := ["cloudberry", "strawberry", "blueberry", "raspberry", "cranberry", "currant", "lingonberry", "gooseberry", "pea", "hazelnut"]
 	for item_id in ordered:
-		if int(inventory.get(item_id, 0)) > 0:
-			eat_item(item_id)
+		if int(inventory.get(item_id, 0)) > 0 and use_item(item_id):
 			return
 	for item_id in DataRegistry.items.keys():
-		if int(inventory.get(str(item_id), 0)) > 0:
-			eat_item(str(item_id))
+		var iid := str(item_id)
+		if int(inventory.get(iid, 0)) > 0 and use_item(iid):
 			return
 	EventBus.toast_message.emit(DataRegistry.loc("TOAST_NO_BERRIES"))
 
 
 func eat_item(item_id: String) -> void:
+	use_item(item_id)
+
+
+func use_item(item_id: String) -> bool:
 	if int(inventory.get(item_id, 0)) <= 0:
-		return
-	inventory[item_id] = int(inventory[item_id]) - 1
+		return false
 	var item_def := DataRegistry.get_item(item_id)
+	if not bool(item_def.get("usable", true)):
+		return false
+
+	inventory[item_id] = int(inventory[item_id]) - 1
 	var is_fruit := bool(item_def.get("is_fruit", false))
+	var item_name := DataRegistry.loc(str(item_def.get("name_key", item_id)))
 
 	if is_fruit:
 		fruit_streak += 1
-	else:
-		fruit_streak = 0
-
-	if fruit_streak >= 3:
-		if is_well_rested():
-			fruit_streak = 0
-			restore_hunger(20.0)
-			change_fluffiness(10)
-			EventBus.toast_message.emit(DataRegistry.loc("TOAST_RESTED_TUMMY_SAFE"))
+		if fruit_streak >= 3:
+			if is_well_rested():
+				fruit_streak = 0
+				restore_hunger(20.0)
+				change_fluffiness(10)
+				EventBus.toast_message.emit(DataRegistry.loc("TOAST_RESTED_TUMMY_SAFE"))
+			else:
+				# Canon rule: 3 fruits in a row -> tummy ache + fluffiness dip
+				restore_hunger(8.0)
+				change_fluffiness(-30)
+				EventBus.toast_message.emit(DataRegistry.loc("TOAST_TUMMY_ACHE"))
 		else:
-			# Canon rule: 3 fruits in a row -> tummy ache + fluffiness dip
-			restore_hunger(8.0)
-			change_fluffiness(-30)
-			EventBus.toast_message.emit(DataRegistry.loc("TOAST_TUMMY_ACHE"))
+			restore_hunger(float(item_def.get("hunger", 26.0)))
+			restore_energy(float(item_def.get("energy", 6.0)))
+			var delta := int(item_def.get("fluff_delta", 10))
+			if is_well_rested() and delta > 0:
+				delta = int(round(float(delta) * 1.5))
+			change_fluffiness(delta)
+			EventBus.toast_message.emit(DataRegistry.loc("TOAST_ATE_BERRY"))
 	else:
-		restore_hunger(26.0 if is_fruit else 14.0)
-		restore_energy(6.0 if is_fruit else 3.0)
-		var delta := int(item_def.get("fluff_delta", 10))
+		if bool(item_def.get("resets_streak", false)) or bool(item_def.get("is_pea", false)):
+			fruit_streak = 0
+		var hg := float(item_def.get("hunger", 0.0))
+		var eg := float(item_def.get("energy", 0.0))
+		var gg := float(item_def.get("groom", 0.0))
+		var cg := float(item_def.get("cleanliness", 0.0))
+		if hg > 0.0:
+			restore_hunger(hg)
+		if eg > 0.0:
+			restore_energy(eg)
+		if gg > 0.0:
+			restore_groom(gg)
+		if cg > 0.0:
+			restore_cleanliness(cg)
+		var delta := int(item_def.get("fluff_delta", 0))
 		if is_well_rested() and delta > 0:
 			delta = int(round(float(delta) * 1.5))
-		change_fluffiness(delta)
-		EventBus.toast_message.emit(DataRegistry.loc("TOAST_ATE_BERRY" if is_fruit else "TOAST_ATE_PEA"))
+		if delta != 0:
+			change_fluffiness(delta)
+		var cured := bool(item_def.get("cures_trepuh", false))
+		if cured:
+			fruit_streak = 0
+			cleanliness = maxf(cleanliness, 80.0)
+			if fluffiness < 75:
+				change_fluffiness(75 - fluffiness)
+		var wr := float(item_def.get("well_rested_sec", 0.0))
+		if wr > 0.0:
+			well_rested_timer = maxf(well_rested_timer, wr)
+			EventBus.well_rested_changed.emit(true, well_rested_timer)
+		if cured:
+			EventBus.toast_message.emit(DataRegistry.loc("TOAST_CURED_TREPUH") % item_name)
+		elif bool(item_def.get("is_pea", false)):
+			EventBus.toast_message.emit(DataRegistry.loc("TOAST_ATE_PEA"))
+		else:
+			EventBus.toast_message.emit(DataRegistry.loc("TOAST_USED_ITEM") % item_name)
 
+	_emit_needs()
 	EventBus.item_eaten.emit(item_id)
+	return true
+
+
+func can_craft(recipe_id: String) -> bool:
+	var rec := DataRegistry.get_recipe(recipe_id)
+	if rec.is_empty():
+		return false
+	var ings: Dictionary = rec.get("ingredients", {})
+	for ing_k in ings.keys():
+		var iid := str(ing_k)
+		var req := int(ings[ing_k])
+		if int(inventory.get(iid, 0)) < req:
+			return false
+	return true
+
+
+func is_recipe_crafted(recipe_id: String) -> bool:
+	return crafted_recipes.has(recipe_id)
+
+
+func craft_recipe(recipe_id: String, at_station: bool = false) -> Dictionary:
+	var rec := DataRegistry.get_recipe(recipe_id)
+	if rec.is_empty() or not can_craft(recipe_id):
+		return {"ok": false}
+	var ings: Dictionary = rec.get("ingredients", {})
+	for ing_k in ings.keys():
+		var iid := str(ing_k)
+		inventory[iid] = int(inventory.get(iid, 0)) - int(ings[ing_k])
+	var result_item := str(rec.get("result_item", recipe_id))
+	var station := str(rec.get("station", "camp"))
+	var amount := int(rec.get("result_count", 1))
+	var got_bonus := false
+	if at_station and station != "camp" and randf() < 0.15:
+		amount += 1
+		got_bonus = true
+	inventory[result_item] = int(inventory.get(result_item, 0)) + amount
+
+	var is_first := not crafted_recipes.has(recipe_id)
+	if is_first:
+		crafted_recipes.append(recipe_id)
+		var crown_b := int(rec.get("crown_first_bonus", 2))
+		if crown_b > 0:
+			award_crown_milestone("craft_recipe_" + recipe_id, crown_b)
+
+	var rdef := DataRegistry.get_item(result_item)
+	var rname := DataRegistry.loc(str(rdef.get("name_key", result_item)))
+	EventBus.item_collected.emit(result_item, amount)
+	EventBus.item_crafted.emit(recipe_id, result_item, amount, is_first)
+	EventBus.toast_message.emit(DataRegistry.loc("TOAST_CRAFTED_BONUS" if got_bonus else "TOAST_CRAFTED") % rname)
+	return {"ok": true, "result_item": result_item, "amount": amount, "bonus": got_bonus, "first_time": is_first}
+
+
+func is_hotbar_pinned(item_id: String) -> bool:
+	return hotbar_pinned.has(item_id)
+
+
+func toggle_hotbar_pin(item_id: String) -> bool:
+	var item_def := DataRegistry.get_item(item_id)
+	if not bool(item_def.get("usable", true)):
+		return false
+	while hotbar_pinned.size() < 6:
+		hotbar_pinned.append("")
+	var existing := hotbar_pinned.find(item_id)
+	if existing >= 0:
+		hotbar_pinned[existing] = ""
+		EventBus.hotbar_changed.emit()
+		return false
+	for i in range(6):
+		if hotbar_pinned[i].is_empty():
+			hotbar_pinned[i] = item_id
+			EventBus.hotbar_changed.emit()
+			return true
+	# All 6 slots pinned -> replace slot 5
+	hotbar_pinned[5] = item_id
+	EventBus.hotbar_changed.emit()
+	return true
+
+
+func get_hotbar_slots() -> Array[String]:
+	while hotbar_pinned.size() < 6:
+		hotbar_pinned.append("")
+	var slots: Array[String] = ["", "", "", "", "", ""]
+	var used: Dictionary = {}
+	for i in range(6):
+		var pid := hotbar_pinned[i]
+		if not pid.is_empty() and int(inventory.get(pid, 0)) > 0:
+			var def := DataRegistry.get_item(pid)
+			if bool(def.get("usable", true)):
+				slots[i] = pid
+				used[pid] = true
+
+	var candidates: Array[String] = []
+	var dishes: Array[String] = []
+	var crafts: Array[String] = []
+	var berries: Array[String] = []
+	var others: Array[String] = []
+	for k in inventory.keys():
+		var iid := str(k)
+		if used.has(iid) or int(inventory[k]) <= 0:
+			continue
+		var def := DataRegistry.get_item(iid)
+		if def.is_empty() or not bool(def.get("usable", true)):
+			continue
+		var cat := str(def.get("category", "berry"))
+		if cat == "dish":
+			dishes.append(iid)
+		elif cat == "craft":
+			crafts.append(iid)
+		elif cat == "berry":
+			berries.append(iid)
+		else:
+			others.append(iid)
+	dishes.sort()
+	crafts.sort()
+	others.sort()
+	var berry_pref := ["cloudberry", "strawberry", "blueberry", "raspberry", "cranberry", "currant", "lingonberry", "gooseberry", "pea"]
+	var sorted_berries: Array[String] = []
+	for b in berry_pref:
+		if berries.has(b):
+			sorted_berries.append(b)
+	for b in berries:
+		if not sorted_berries.has(b):
+			sorted_berries.append(b)
+	candidates.append_array(dishes)
+	candidates.append_array(crafts)
+	candidates.append_array(sorted_berries)
+	candidates.append_array(others)
+
+	var c_idx := 0
+	for i in range(6):
+		if slots[i].is_empty() and c_idx < candidates.size():
+			slots[i] = candidates[c_idx]
+			c_idx += 1
+	return slots
 
 
 func wash_self() -> void:
@@ -577,6 +771,9 @@ func reset_for_new_game() -> void:
 	snowflake_quest_stage = 0
 	story_berries_gathered = 0
 	trepuh_leading_to_bath = false
+	crafted_recipes.clear()
+	hotbar_pinned = ["", "", "", "", "", ""]
+	total_foraged = 0
 	_was_trepuh = false
 	_rested_broadcast_accum = 0.0
 	_needs_broadcast_accum = 0.0
@@ -634,6 +831,9 @@ func export_state() -> Dictionary:
 		"snowflake_quest_stage": snowflake_quest_stage,
 		"story_berries_gathered": story_berries_gathered,
 		"trepuh_leading_to_bath": trepuh_leading_to_bath,
+		"crafted_recipes": crafted_recipes.duplicate(),
+		"hotbar_pinned": hotbar_pinned.duplicate(),
+		"total_foraged": total_foraged,
 	}
 
 
@@ -670,6 +870,15 @@ func import_state(data: Dictionary) -> void:
 		poetry_clues.append(str(p_val))
 	healer_washed = bool(data.get("healer_washed", false))
 	snowflake_quest_stage = int(data.get("snowflake_quest_stage", 0))
+	crafted_recipes.clear()
+	for cr_val in data.get("crafted_recipes", []):
+		crafted_recipes.append(str(cr_val))
+	hotbar_pinned = ["", "", "", "", "", ""]
+	var saved_pins: Variant = data.get("hotbar_pinned", [])
+	if typeof(saved_pins) == TYPE_ARRAY:
+		for i in range(mini(6, (saved_pins as Array).size())):
+			hotbar_pinned[i] = str((saved_pins as Array)[i])
+	total_foraged = int(data.get("total_foraged", 0))
 	if data.has("story_arc"):
 		story_arc = int(data.get("story_arc", 1))
 	else:

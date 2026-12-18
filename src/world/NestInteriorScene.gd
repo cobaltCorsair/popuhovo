@@ -913,6 +913,7 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		AudioSystem.play_ui_click()
 		_spawn_burst(burst_pos, Color(0.92, 0.98, 0.76, 0.92))
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_DRANK_TEA"))
+		EventBus.crafting_station_requested.emit("hearth")
 	elif act == "play_basket" or act == "groom_comb":
 		_emote_player("groom", 1.05, prop_pos)
 		FluffSystem.restore_groom(30.0)
@@ -1029,6 +1030,7 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		else:
 			AudioSystem.play_ui_click()
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_BAKERY_OVEN_WARM"))
+		EventBus.crafting_station_requested.emit("bakery")
 	elif act == "inspect_bakery_counter":
 		_emote_player("sniff", 1.1, prop_pos)
 		FluffSystem.change_fluffiness(15)
@@ -1045,6 +1047,7 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		AudioSystem.play_celebrate_chord()
 		_spawn_burst(burst_pos, Color(0.56, 0.96, 0.74, 0.96))
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_HERBAL_BALM"))
+		EventBus.crafting_station_requested.emit("herbalist")
 	elif act == "sort_post_mail":
 		_emote_player("study", 1.1, prop_pos)
 		var mkeys := ["TOAST_POST_MAIL_1", "TOAST_POST_MAIL_2", "TOAST_POST_MAIL_3"]
@@ -1092,12 +1095,14 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		AudioSystem.play_ui_click()
 		_spawn_burst(burst_pos, Color(1.0, 0.95, 0.82, 0.96))
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_BAKERY_DOUGH"))
+		EventBus.crafting_station_requested.emit("bakery")
 	elif act == "inspect_herb_rack":
 		_emote_player("sniff", 1.15, prop_pos)
 		FluffSystem.change_fluffiness(15)
 		AudioSystem.play_ui_click()
 		_spawn_burst(burst_pos, Color(0.78, 0.66, 0.98, 0.96))
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_HERB_RACK"))
+		EventBus.crafting_station_requested.emit("herbalist")
 	elif act == "check_parcels":
 		_emote_player("study", 1.1, prop_pos)
 		FluffSystem.change_fluffiness(15)
@@ -1113,6 +1118,7 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		AudioSystem.play_celebrate_chord()
 		_spawn_burst(burst_pos, Color(1.0, 0.72, 0.32, 0.96))
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_PUMPKIN_TEA"))
+		EventBus.crafting_station_requested.emit("hearth")
 	elif act == "study_root_desk":
 		_emote_player("study", 1.15, prop_pos)
 		FluffSystem.change_fluffiness(15)

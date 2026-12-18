@@ -1318,8 +1318,23 @@ func _spawn_bushes(map_data: Dictionary) -> void:
 		bush.position = Vector2(float(b["x"]), float(b["y"]))
 		_ysort.add_child(bush)
 
+	var forage_map := {
+		"herbs_mint": "mint",
+		"clover_bluebells": "clover",
+		"hazelnut": "hazelnut",
+		"rosehip": "rosehip",
+		"bog_cotton_reeds": "bog_cotton",
+		"bog_mushrooms": "bog_mushroom",
+	}
 	for db in map_data.get("deco_bushes", []):
 		var species := str(db.get("type", "lilac"))
+		if forage_map.has(species):
+			var fn := ForageNode.new()
+			fn.item_id = forage_map[species]
+			fn.flip_h = bool(db.get("flip_h", false))
+			fn.position = Vector2(float(db["x"]), float(db["y"]))
+			_ysort.add_child(fn)
+			continue
 		if not DECO_BUSH_TYPES.has(species):
 			continue
 		var tex: Texture2D = load("%sbush_%s.png" % [DECO_BUSH_DIR, species])

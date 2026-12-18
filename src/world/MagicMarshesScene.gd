@@ -489,12 +489,25 @@ func _spawn_marsh_entities() -> void:
 		_ysort.add_child(bush)
 		_shadow_entries.append(Vector3(bush.position.x, bush.position.y + 1.0, 13.0))
 
-	# Bog reeds, glowing mushrooms, ferns, mossy rocks
+	# Harvestable Bog reeds, glowing mushrooms, mint, ferns, mossy rocks
 	for rpos in [Vector2(136, 134), Vector2(336, 132), Vector2(448, 304)]:
-		_spawn_static_prop(BUSH_DIR + "bush_bog_cotton_reeds.png", rpos, 8.0, 10.0, 0.85)
+		var fn_c := ForageNode.new()
+		fn_c.item_id = "bog_cotton"
+		fn_c.position = rpos
+		_ysort.add_child(fn_c)
+		_shadow_entries.append(Vector3(rpos.x, rpos.y + 1.0, 11.0))
 	for mp in [Vector2(224, 198), Vector2(488, 256)]:
-		_spawn_static_prop(BUSH_DIR + "bush_bog_mushrooms.png", mp, 0.0, 8.0, 0.85)
+		var fn_m := ForageNode.new()
+		fn_m.item_id = "bog_mushroom"
+		fn_m.position = mp
+		_ysort.add_child(fn_m)
+		_shadow_entries.append(Vector3(mp.x, mp.y + 1.0, 10.0))
 		_add_static_light(mp + Vector2(0.0, -8.0), 46.0, 0.72, Vector4(0.52, 0.98, 0.88, 1.0), true)
+	var fn_mint := ForageNode.new()
+	fn_mint.item_id = "mint"
+	fn_mint.position = Vector2(174, 244)
+	_ysort.add_child(fn_mint)
+	_shadow_entries.append(Vector3(174.0, 245.0, 10.0))
 	for fp in [Vector2(142, 266), Vector2(332, 286), Vector2(564, 186)]:
 		_spawn_static_prop(BUSH_DIR + "bush_giant_fern.png", fp, 0.0, 10.0, 0.85)
 	_spawn_static_prop(GLADE_DIR + "mossy_boulder.png", Vector2(298, 184), 10.0, 12.0, 0.85)

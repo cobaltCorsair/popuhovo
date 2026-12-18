@@ -502,3 +502,36 @@ PASS_BTN_PAUSE,⏸ Пауза,⏸ Pause
 PASS_BTN_FLIP,☾ Ночной слой,☾ Night Flip
 PASS_BTN_DAY,☀ Дневной слой,☀ Day View
 PASS_HINT,"Води мышкой, тяни или жми стрелки ←→↑↓. Резкий наклон влево открывает ночную сторону Волшебных болот!","Hover, drag, or use arrow keys ←→↑↓. Tilt steeply left to reveal the Magic Marshes night face!"
+ITEM_MINT,Душистая мята,Wild Mint
+ITEM_CLOVER,Медовый клевер,Honey Clover
+ITEM_HAZELNUT,Лесной орешек,Woodland Hazelnut
+ITEM_ROSEHIP,Яркий шиповник,Ruby Rosehip
+ITEM_BOG_COTTON,Болотная пушица,Bog Cotton
+ITEM_BOG_MUSHROOM,Лунный гриб,Glowcap Mushroom
+ITEM_NUT_BERRY_MIX,Ягодно-ореховая смесь,Berry & Nut Trail Mix
+ITEM_MEADOW_TEA,Луговой мятный чай,Meadow Mint Tea
+ITEM_BERRY_JAM,Морошковое варенье,Cloudberry Jam
+ITEM_MARSH_PUDDING,Болотный пудинг,Marsh Glow Pudding
+ITEM_WARM_BUN,Тёплая ореховая плюшка,Warm Hazelnut Bun
+ITEM_BERRY_PANCAKES,Лесные оладушки,Forest Berry Pancakes
+ITEM_BERRY_PIE,Пирог под Куполом,Rainbow Dome Berry Pie
+ITEM_STRAWBERRY_CAKE,Клубничный тортик,Strawberry Celebration Cake
+ITEM_SNOW_ICECREAM,Снежное мороженое,Frostberry Ice Cream
+ITEM_TUMMY_BROTH,Целебный отвар,Tummy Soothing Broth
+ITEM_FLUFF_COMB,Пуховая чесалка,Bog-Cotton Fluff Comb
+ITEM_MOSS_PILLOW,Подушечка из мха,Moss & Cotton Pillow
+ITEM_MINT_BALM,Мятный бальзам,Mint Purifying Balm
+ITEM_MARSH_CHARM,Огонёк-оберег,Marsh Wisp Charm
+ITEM_SILK_SHAMPOO,Шёлковый шампунь,Silky Salon Shampoo
+JOURNAL_TAB_CRAFT,Рецепты,Recipes
+CRAFT_STATION_ALL,Все,All
+CRAFT_STATION_CAMP,Походный крафт,Trail Craft
+CRAFT_STATION_HEARTH,Домашний очаг,Nest Hearth
+CRAFT_STATION_BAKERY,Пекарня в дупле,Hollow Bakery
+CRAFT_STATION_HERBALIST,Гриб-лечебная,Mushroom Apothecary
+PROMPT_FORAGE,[E] Собрать: %s,[E] Gather: %s
+TOAST_DOUBLE_HARVEST,★ Двойной урожай! +%d %s,★ Double harvest! +%d %s
+TOAST_CRAFTED,Приготовлено: %s!,Crafted: %s!
+TOAST_CRAFTED_BONUS,★ С пылу с жару! +2 %s!,★ Freshly made bonus! +2 %s!
+TOAST_USED_ITEM,Использовано: %s!,Used: %s!
+TOAST_CURED_TREPUH,%s смыл все репьи и вернул пушистость!,%s washed away every burr and restored full fluff!

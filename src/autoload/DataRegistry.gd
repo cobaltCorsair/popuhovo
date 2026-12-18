@@ -4,6 +4,8 @@ extends Node
 
 var popushki: Dictionary = {}
 var items: Dictionary = {}
+var recipes: Array[Dictionary] = []
+var recipes_by_id: Dictionary = {}
 var dialogues: Dictionary = {}
 var strings: Dictionary = {}
 var _translations: Dictionary = {}
@@ -15,6 +17,7 @@ func _ready() -> void:
 	_load_localization("res://localization/strings.csv")
 	popushki = _load_json("res://data/popushki.json").get("popushki", {})
 	items = _load_json("res://data/items.json").get("items", {})
+	_load_recipes("res://data/recipes.json")
 	dialogues = _load_json("res://data/dialogues.json").get("dialogues", {})
 
 
@@ -86,6 +89,31 @@ func get_popushok(species_id: String) -> Dictionary:
 
 func get_item(item_id: String) -> Dictionary:
 	return items.get(item_id, {})
+
+
+func _load_recipes(path: String) -> void:
+	recipes.clear()
+	recipes_by_id.clear()
+	var root := _load_json(path)
+	for entry in root.get("recipes", []):
+		if typeof(entry) == TYPE_DICTIONARY:
+			var d := entry as Dictionary
+			var rid := str(d.get("id", ""))
+			if not rid.is_empty():
+				recipes.append(d)
+				recipes_by_id[rid] = d
+
+
+func get_recipe(recipe_id: String) -> Dictionary:
+	return recipes_by_id.get(recipe_id, {})
+
+
+func get_recipes_for_station(station_id: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for r: Dictionary in recipes:
+		if station_id == "all" or str(r.get("station", "")) == station_id:
+			out.append(r)
+	return out
 
 
 func get_dialogue(dialogue_id: String) -> Dictionary:

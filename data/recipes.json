@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "recipes": [
+    {
+      "id": "nut_berry_mix",
+      "station": "camp",
+      "result_item": "nut_berry_mix",
+      "result_count": 1,
+      "ingredients": { "hazelnut": 1, "strawberry": 1 },
+      "crown_first_bonus": 2
+    },
+    {
+      "id": "fluff_comb",
+      "station": "camp",
+      "result_item": "fluff_comb",
+      "result_count": 1,
+      "ingredients": { "bog_cotton": 1, "hazelnut": 1 },
+      "crown_first_bonus": 2
+    },
+    {
+      "id": "moss_pillow",
+      "station": "camp",
+      "result_item": "moss_pillow",
+      "result_count": 1,
+      "ingredients": { "bog_cotton": 2, "clover": 1 },
+      "crown_first_bonus": 2
+    },
+    {
+      "id": "meadow_tea",
+      "station": "hearth",
+      "result_item": "meadow_tea",
+      "result_count": 1,
+      "ingredients": { "mint": 1, "clover": 1 },
+      "crown_first_bonus": 2
+    },
+    {
+      "id": "berry_jam",
+      "station": "hearth",
+      "result_item": "berry_jam",
+      "result_count": 1,
+      "ingredients": { "cloudberry": 1, "blueberry": 1, "clover": 1 },
+      "crown_first_bonus": 2
+    },
+    {
+      "id": "marsh_pudding",
+      "station": "hearth",
+      "result_item": "marsh_pudding",
+      "result_count": 1,
+      "ingredients": { "cloudberry": 1, "bog_mushroom": 1, "clover": 1 },
+      "crown_first_bonus": 2
+    },
+    {
+      "id": "warm_bun",
+      "station": "bakery",
+      "result_item": "warm_bun",
+      "result_count": 1,
+      "ingredients": { "hazelnut": 1, "clover": 1 },
+      "crown_first_bonus": 2
+    },
+    {
+      "id": "berry_pancakes",
+      "station": "bakery",
+      "result_item": "berry_pancakes",
+      "result_count": 1,
+      "ingredients": { "raspberry": 1, "lingonberry": 1, "hazelnut": 1 },
+      "crown_first_bonus": 2
+    },
+    {
+      "id": "berry_pie",
+      "station": "bakery",
+      "result_item": "berry_pie",
+      "result_count": 1,
+      "ingredients": { "blueberry": 1, "currant": 1, "strawberry": 1 },
+      "crown_first_bonus": 2
+    },
+    {
+      "id": "strawberry_cake",
+      "station": "bakery",
+      "result_item": "strawberry_cake",
+      "result_count": 1,
+      "ingredients": { "strawberry": 2, "clover": 1, "hazelnut": 1 },
+      "crown_first_bonus": 2
+    },
+    {
+      "id": "snow_icecream",
+      "station": "bakery",
+      "result_item": "snow_icecream",
+      "result_count": 1,
+      "ingredients": { "strawberry": 1, "mint": 1, "cloudberry": 1 },
+      "crown_first_bonus": 2
+    },
+    {
+      "id": "tummy_broth",
+      "station": "herbalist",
+      "result_item": "tummy_broth",
+      "result_count": 1,
+      "ingredients": { "mint": 1, "pea": 1 },
+      "crown_first_bonus": 2
+    },
+    {
+      "id": "mint_balm",
+      "station": "herbalist",
+      "result_item": "mint_balm",
+      "result_count": 1,
+      "ingredients": { "mint": 1, "rosehip": 1, "cranberry": 1 },
+      "crown_first_bonus": 2
+    },
+    {
+      "id": "marsh_charm",
+      "station": "herbalist",
+      "result_item": "marsh_charm",
+      "result_count": 1,
+      "ingredients": { "bog_mushroom": 1, "bog_cotton": 1, "rosehip": 1 },
+      "crown_first_bonus": 2
+    },
+    {
+      "id": "silk_shampoo",
+      "station": "herbalist",
+      "result_item": "silk_shampoo",
+      "result_count": 1,
+      "ingredients": { "rosehip": 2, "mint": 1, "strawberry": 1 },
+      "crown_first_bonus": 2
+    }
+  ]
+}

@@ -70,6 +70,12 @@ signal side_quest_changed(quest_id: String, stage: int)
 signal needs_changed(hunger: int, groom: int, cleanliness: int, energy: int)
 @warning_ignore("unused_signal")
 signal trepuh_collapse_triggered()
+@warning_ignore("unused_signal")
+signal item_crafted(recipe_id: String, result_item: String, amount: int, is_first_time: bool)
+@warning_ignore("unused_signal")
+signal crafting_station_requested(station_id: String)
+@warning_ignore("unused_signal")
+signal hotbar_changed()
 
 
 func _enter_tree() -> void:
