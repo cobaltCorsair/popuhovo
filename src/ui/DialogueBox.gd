@@ -89,13 +89,20 @@ var _portrait_popushok: AnimatedPopushokPortrait
 var _portrait_prop_frame: Control
 var _portrait_prop: TextureRect
 var _speaker: Label
+var _hearts_lbl: Label
 var _body: Label
+var _gift_tray: PanelContainer
+var _gift_flow: HFlowContainer
+var _order_btn: Button
+var _gift_btn: Button
 var _action_btn: Button
 var _next_btn: Button
 
 var _lines: Array = []
 var _line_speakers: Array = []
 var _current_dialogue_id: String = ""
+var _current_npc_species: String = ""
+var _active_order_id: String = ""
 var _line_idx: int = 0
 var _full_text: String = ""
 var _reveal_pos: float = 0.0
@@ -154,6 +161,7 @@ func _build_ui() -> void:
 	_portrait_prop = _portrait_prop_frame.get_node("Icon") as TextureRect
 
 	var name_row := HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 10)
 	right_vbox.add_child(name_row)
 
 	var nameplate := PanelContainer.new()
@@ -166,23 +174,55 @@ func _build_ui() -> void:
 	_speaker.add_theme_constant_override("outline_size", 2)
 	nameplate.add_child(_speaker)
 
+	_hearts_lbl = PopuhovoTheme.make_label("", 17, Color(0.84, 0.22, 0.34, 1.0), HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_hearts_lbl.visible = false
+	name_row.add_child(_hearts_lbl)
+
 	_body = PopuhovoTheme.make_label("", 18, PopuhovoTheme.INK_DARK)
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body.add_theme_constant_override("line_spacing", 2)
 	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right_vbox.add_child(_body)
 
+	_gift_tray = PanelContainer.new()
+	_gift_tray.visible = false
+	_gift_tray.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_gift_tray.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_gift_tray.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_gift_tray.offset_left = 142
+	_gift_tray.offset_right = 0
+	_gift_tray.offset_top = -242
+	_gift_tray.offset_bottom = -176
+	_gift_tray.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(12, 8))
+	dlg_root.add_child(_gift_tray)
+
+	_gift_flow = HFlowContainer.new()
+	_gift_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_gift_flow.add_theme_constant_override("h_separation", 6)
+	_gift_flow.add_theme_constant_override("v_separation", 6)
+	_gift_tray.add_child(_gift_flow)
+
 	var btn_row := HBoxContainer.new()
 	btn_row.alignment = BoxContainer.ALIGNMENT_END
-	btn_row.add_theme_constant_override("separation", 10)
+	btn_row.add_theme_constant_override("separation", 8)
 	right_vbox.add_child(btn_row)
+
+	_order_btn = _make_dlg_btn(DataRegistry.loc("DLG_BTN_ORDER"), Vector2(126, 40))
+	_order_btn.visible = false
+	_order_btn.pressed.connect(_on_order_pressed)
+	btn_row.add_child(_order_btn)
+
+	_gift_btn = _make_dlg_btn(DataRegistry.loc("DLG_BTN_GIFT"), Vector2(114, 40))
+	_gift_btn.visible = false
+	_gift_btn.pressed.connect(_toggle_gift_tray)
+	btn_row.add_child(_gift_btn)
 
 	_action_btn = PopuhovoTheme.make_button("", "", 15, Vector2(140, 42), 30)
 	_action_btn.visible = false
 	_action_btn.pressed.connect(_on_action_pressed)
 	btn_row.add_child(_action_btn)
 
-	_next_btn = PopuhovoTheme.make_button("%s [E / Space]" % DataRegistry.loc("DLG_NEXT"), "", 15, Vector2(184, 42), 30)
+	_next_btn = PopuhovoTheme.make_button("%s [E / Space]" % DataRegistry.loc("DLG_NEXT"), "", 15, Vector2(176, 42), 26)
 	_next_btn.pressed.connect(_advance_or_skip)
 	btn_row.add_child(_next_btn)
 
@@ -222,6 +262,32 @@ func _on_dialogue_requested(dialogue_id: String, npc_ref: Node) -> void:
 		_action_id = ""
 		_action_btn.visible = false
 
+	if _gift_tray != null:
+		_gift_tray.visible = false
+	_current_npc_species = ""
+	_active_order_id = ""
+	if npc_ref != null and npc_ref is NpcPopushok:
+		_current_npc_species = str(npc_ref.get("species_id"))
+	var giftable := (not _current_npc_species.is_empty()) and (dialogue_id != "trepuh_dirty" and dialogue_id != "trepuh_follow_to_bath")
+	if _hearts_lbl != null:
+		_hearts_lbl.visible = giftable
+		if giftable:
+			_hearts_lbl.text = _format_hearts(FluffSystem.get_villager_hearts(_current_npc_species))
+	if _gift_btn != null:
+		_gift_btn.visible = giftable
+	if _order_btn != null:
+		_order_btn.visible = false
+		if giftable:
+			var ord := FluffSystem.get_active_order_for_villager(_current_npc_species)
+			if not ord.is_empty():
+				var oid := str(ord.get("id", ""))
+				if FluffSystem.can_complete_order(oid):
+					_active_order_id = oid
+					var req_def := DataRegistry.get_item(str(ord.get("item_id", "")))
+					var req_name := DataRegistry.loc(str(req_def.get("name_key", "")))
+					_order_btn.text = "📦 Отдать: %s" % req_name
+					_order_btn.visible = true
+
 	_show_current_line()
 	visible = true
 
@@ -252,6 +318,139 @@ func _sync_portrait_anchors() -> void:
 		_portrait_popushok.position = Vector2(2.0, _panel.position.y + 4.0)
 	if _portrait_prop_frame != null:
 		_portrait_prop_frame.position = Vector2(18.0, _panel.position.y + 10.0)
+	if _gift_tray != null:
+		_gift_tray.offset_bottom = _panel.position.y - 6.0
+
+
+func _make_dlg_btn(label: String, min_sz: Vector2) -> Button:
+	var btn := Button.new()
+	btn.text = label
+	btn.custom_minimum_size = min_sz
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.add_theme_font_override("font", PopuhovoTheme.get_bold_font())
+	btn.add_theme_font_size_override("font_size", 14)
+	btn.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
+	btn.add_theme_color_override("font_hover_color", Color(0.08, 0.03, 0.01, 1.0))
+	btn.add_theme_stylebox_override("normal", PopuhovoTheme.make_button_style("ui_btn_compact_normal.png", 12, 7, true))
+	btn.add_theme_stylebox_override("hover", PopuhovoTheme.make_button_style("ui_btn_compact_hover.png", 12, 7, true))
+	btn.add_theme_stylebox_override("pressed", PopuhovoTheme.make_button_style("ui_btn_compact_pressed.png", 12, 8, true))
+	return btn
+
+
+func _format_hearts(hearts: int) -> String:
+	var s := ""
+	for i in range(5):
+		s += "♥" if i < hearts else "♡"
+	return s
+
+
+func _toggle_gift_tray() -> void:
+	if _gift_tray == null:
+		return
+	AudioSystem.play_ui_click()
+	_gift_tray.visible = not _gift_tray.visible
+	if _gift_tray.visible:
+		_populate_gift_tray()
+
+
+func _populate_gift_tray() -> void:
+	if _gift_flow == null:
+		return
+	for ch in _gift_flow.get_children():
+		ch.queue_free()
+
+	var dishes: Array[String] = []
+	var crafts: Array[String] = []
+	var others: Array[String] = []
+	for k in FluffSystem.inventory.keys():
+		var iid := str(k)
+		if int(FluffSystem.inventory[k]) <= 0:
+			continue
+		var def := DataRegistry.get_item(iid)
+		var cat := str(def.get("category", "berry"))
+		if cat == "dish":
+			dishes.append(iid)
+		elif cat == "craft":
+			crafts.append(iid)
+		else:
+			others.append(iid)
+	dishes.sort()
+	crafts.sort()
+	others.sort()
+	var owned := dishes
+	owned.append_array(crafts)
+	owned.append_array(others)
+
+	if owned.is_empty():
+		_gift_flow.add_child(PopuhovoTheme.make_label("Корзинка пуста — собери ягоды или приготовь блюдо!", 14, PopuhovoTheme.INK_MUTED))
+		return
+
+	var favs := FluffSystem.get_discovered_favorites(_current_npc_species)
+	for iid in owned:
+		var def := DataRegistry.get_item(iid)
+		var iname := DataRegistry.loc(str(def.get("name_key", iid)))
+		var cnt := int(FluffSystem.inventory.get(iid, 0))
+		var is_fav := favs.has(iid)
+		var gbtn := _make_dlg_btn("%s×%d" % ["★ " if is_fav else "", cnt], Vector2(64, 34))
+		var ip := str(def.get("icon", ""))
+		if ResourceLoader.exists(ip):
+			gbtn.icon = load(ip)
+		gbtn.tooltip_text = "%s (%d шт.) — подарить" % [iname, cnt]
+		var chosen := iid
+		gbtn.pressed.connect(func() -> void: _on_gift_chosen(chosen))
+		_gift_flow.add_child(gbtn)
+
+
+func _on_gift_chosen(item_id: String) -> void:
+	if _current_npc_species.is_empty():
+		return
+	var res := FluffSystem.give_gift_to_villager(_current_npc_species, item_id)
+	if not bool(res.get("ok", false)):
+		return
+	if _gift_tray != null:
+		_gift_tray.visible = false
+	if _hearts_lbl != null:
+		_hearts_lbl.text = _format_hearts(int(res.get("hearts", 0)))
+	var tier := str(res.get("tier", "normal"))
+	if tier == "love":
+		AudioSystem.play_celebrate_chord()
+	else:
+		AudioSystem.play_berry_pick()
+	if _npc_ref != null and _npc_ref.get("visual") != null:
+		_npc_ref.visual.play_action("sing" if tier == "love" else "greet", 1.1)
+	_full_text = str(res.get("reply", "Спасибо за подарок!"))
+	_body.text = _full_text
+	_body.visible_characters = -1
+
+
+func _on_order_pressed() -> void:
+	if _active_order_id.is_empty():
+		return
+	var res := FluffSystem.complete_order(_active_order_id)
+	if not bool(res.get("ok", false)):
+		return
+	var od: Dictionary = res.get("order", {})
+	_active_order_id = ""
+	if _order_btn != null:
+		_order_btn.visible = false
+	if _hearts_lbl != null and not _current_npc_species.is_empty():
+		_hearts_lbl.text = _format_hearts(FluffSystem.get_villager_hearts(_current_npc_species))
+	AudioSystem.play_celebrate_chord()
+	if _npc_ref != null and _npc_ref.get("visual") != null:
+		_npc_ref.visual.play_action("sing", 1.2)
+	var bdef := DataRegistry.get_item(str(od.get("reward_item", "")))
+	var bname := DataRegistry.loc(str(bdef.get("name_key", "")))
+	_full_text = "Ура, мой заказ «%s» готов! Вот благодарность для тебя (+%d ♥, +%d%% Короны, +%d %s)!" % [
+		str(od.get("title", "")),
+		int(od.get("hearts_reward", 2)),
+		int(od.get("crown_reward", 2)),
+		int(od.get("reward_count", 1)),
+		bname,
+	]
+	_body.text = _full_text
+	_body.visible_characters = -1
 
 
 func _process(delta: float) -> void:
@@ -307,6 +506,10 @@ func _on_action_pressed() -> void:
 func _close() -> void:
 	var closing_id := _current_dialogue_id
 	_current_dialogue_id = ""
+	_current_npc_species = ""
+	_active_order_id = ""
+	if _gift_tray != null:
+		_gift_tray.visible = false
 	if _portrait_popushok != null:
 		_portrait_popushok.is_talking = false
 	visible = false

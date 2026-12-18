@@ -476,6 +476,97 @@ class CampfireInteractable extends Node2D:
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_CAMPFIRE_WARM"))
 
 
+class OrderBoardVisual extends Node2D:
+	var has_ready: bool = false
+	var pulse: float = 0.0
+
+	func _draw() -> void:
+		var ol := Color("#2B1810")
+		var oak_d := Color("#543018")
+		var oak_l := Color("#88522A")
+		var roof := Color("#B87E34")
+		var paper := Color("#FBF0D6")
+		var wax := Color("#C93838")
+		# Shadow & oak posts
+		draw_rect(Rect2(-13, -1, 26, 4), Color(0.10, 0.16, 0.08, 0.30))
+		draw_rect(Rect2(-11, -24, 4, 24), ol)
+		draw_rect(Rect2(-10, -23, 2, 22), oak_d)
+		draw_rect(Rect2(7, -24, 4, 24), ol)
+		draw_rect(Rect2(8, -23, 2, 22), oak_d)
+		# Backboard & little gable roof
+		draw_rect(Rect2(-14, -29, 28, 18), ol)
+		draw_rect(Rect2(-13, -28, 26, 16), oak_d)
+		draw_rect(Rect2(-12, -27, 24, 14), oak_l)
+		draw_rect(Rect2(-16, -32, 32, 4), ol)
+		draw_rect(Rect2(-15, -31, 30, 2), roof)
+		# Three pinned parchment order slips
+		for sx in [-10, -2, 6]:
+			draw_rect(Rect2(sx, -25, 6, 9), paper)
+			draw_rect(Rect2(sx + 2, -25, 2, 2), wax)
+			draw_rect(Rect2(sx + 1, -21, 4, 1), oak_d)
+			draw_rect(Rect2(sx + 1, -19, 3, 1), oak_d)
+		if has_ready:
+			var by := -39.0 + sin(pulse * 5.0) * 2.0
+			draw_circle(Vector2(0.0, by), 4.0, Color(1.0, 0.86, 0.30, 0.40))
+			draw_rect(Rect2(-2.0, by - 2.0, 4.0, 4.0), Color("#FFD84D"))
+
+
+class OrderBoardInteractable extends StaticBody2D:
+	var _vis: OrderBoardVisual
+	var _clock: float = 0.0
+
+	func _ready() -> void:
+		collision_layer = 1
+		collision_mask = 0
+		var col := CollisionShape2D.new()
+		var sh := RectangleShape2D.new()
+		sh.size = Vector2(24.0, 10.0)
+		col.shape = sh
+		col.position = Vector2(0.0, -4.0)
+		add_child(col)
+
+		_vis = OrderBoardVisual.new()
+		add_child(_vis)
+
+		var area := Area2D.new()
+		area.collision_layer = 4
+		area.collision_mask = 0
+		var acol := CollisionShape2D.new()
+		var ashape := CircleShape2D.new()
+		ashape.radius = 22.0
+		acol.shape = ashape
+		acol.position = Vector2(0.0, -6.0)
+		area.add_child(acol)
+		add_child(area)
+		_sync_ready()
+
+	func _sync_ready() -> void:
+		if _vis == null:
+			return
+		var ready_any := false
+		for oid in FluffSystem.active_order_ids:
+			if FluffSystem.can_complete_order(oid):
+				ready_any = true
+				break
+		_vis.has_ready = ready_any
+		_vis.queue_redraw()
+
+	func _process(delta: float) -> void:
+		_clock += delta
+		if _vis != null and _vis.has_ready:
+			_vis.pulse = _clock
+			_vis.queue_redraw()
+
+	func get_prompt() -> String:
+		return DataRegistry.loc("PROMPT_ORDER_BOARD")
+
+	func interact(player: Node) -> void:
+		if player != null and player.has_method("play_interaction_emote"):
+			player.play_interaction_emote("study", 0.9, global_position)
+		AudioSystem.play_page_turn()
+		EventBus.order_board_requested.emit()
+
+
 class GroundShadowOval extends Node2D:
 	var rx: float = 36.0
 	var ry: float = 11.0
@@ -841,6 +932,10 @@ func _spawn_nests(map_data: Dictionary) -> void:
 		elif variant == "post":
 			_add_static_light(npos + Vector2(6.0, -24.0), 40.0, 0.86, Vector4(1.0, 0.80, 0.36, 1.0))
 			_add_static_light(npos + Vector2(2.0, -68.0), 48.0, 0.90, Vector4(1.0, 0.78, 0.34, 1.0), true)
+			var ob := OrderBoardInteractable.new()
+			ob.position = npos + Vector2(54.0, 14.0)
+			_ysort.add_child(ob)
+			_add_static_light(ob.position + Vector2(0.0, -24.0), 34.0, 0.78, Vector4(1.0, 0.86, 0.44, 1.0))
 		elif variant == "pumpkin":
 			_add_static_light(npos + Vector2(-20.0, -24.0), 46.0, 0.92, Vector4(1.0, 0.74, 0.30, 1.0))
 			_add_static_light(npos + Vector2(20.0, -24.0), 46.0, 0.92, Vector4(1.0, 0.74, 0.30, 1.0))

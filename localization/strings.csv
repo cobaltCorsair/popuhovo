@@ -535,3 +535,10 @@ TOAST_CRAFTED,Приготовлено: %s!,Crafted: %s!
 TOAST_CRAFTED_BONUS,★ С пылу с жару! +2 %s!,★ Freshly made bonus! +2 %s!
 TOAST_USED_ITEM,Использовано: %s!,Used: %s!
 TOAST_CURED_TREPUH,%s смыл все репьи и вернул пушистость!,%s washed away every burr and restored full fluff!
+PROMPT_ORDER_BOARD,[E] Доска поручений у Почты,[E] Post Office Order Board
+DLG_BTN_GIFT,🎁 Угостить,🎁 Give Gift
+DLG_BTN_ORDER,📦 Отдать заказ,📦 Complete Order
+TOAST_GIFT_LOVE,♥ %s в восторге от угощения! (+2 дружбы),♥ %s loved your gift! (+2 friendship)
+TOAST_GIFT_LIKE,♥ %s очень рад подарку! (+1 дружбы),♥ %s liked your gift! (+1 friendship)
+TOAST_BEST_FRIEND,★ Вы стали лучшими друзьями с жителем! (+3% Короны),★ Best friends forever! (+3% Crown)
+TOAST_ORDER_DONE,★ Поручение выполнено! +%d%% Короны,★ Order complete! +%d%% Crown

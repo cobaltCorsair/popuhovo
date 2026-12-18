@@ -1,0 +1,228 @@
+{
+  "schema_version": 1,
+  "villager_prefs": {
+    "gnezdyuh": {
+      "loves": ["berry_pie", "nut_berry_mix"],
+      "likes": ["warm_bun", "cloudberry", "hazelnut"],
+      "love_reply": "О-о, какой аромат! Пирог или орешки прямо как в сказке — хвостик сам пушится от счастья!",
+      "like_reply": "М-м, вкуснятина! Спасибо, малыш, поделюсь крошками со всеми птенцами.",
+      "normal_reply": "Спасибо за гостинец, пушочек! Заглядывай в садик греться под моим хвостом."
+    },
+    "snezhik": {
+      "loves": ["moss_pillow", "snow_icecream"],
+      "likes": ["cloudberry", "strawberry_cake", "fluff_comb"],
+      "love_reply": "Ух ты! Так мягко и снежно... Мои ушки сразу согрелись! Спасибо тебе огромное!",
+      "like_reply": "Ой, как нежно и вкусно! Мне очень-очень приятно!",
+      "normal_reply": "С-спасибо, что помнишь обо мне... Ты самый добрый попушочек в Попухово."
+    },
+    "strawberry_popuh": {
+      "loves": ["strawberry_cake", "silk_shampoo"],
+      "likes": ["berry_pancakes", "strawberry", "rosehip"],
+      "love_reply": "Ах, просто восхитительно! Самый модный и нежный подарок во всём Попухово!",
+      "like_reply": "Ой, какая прелесть! Для моей оранжереи и пухосалона — в самый раз!",
+      "normal_reply": "Мило с твоей стороны, пушочек! Только поосторожнее со стихами, ладно?"
+    },
+    "blueberry_popuh": {
+      "loves": ["meadow_tea", "berry_jam"],
+      "likes": ["blueberry", "berry_pancakes", "tummy_broth"],
+      "love_reply": "Ох, какое вдохновение! С таким угощением прямо сейчас сочинятся самые нежные строки!",
+      "like_reply": "Благодарю, друг! После такого перекуса крылья сами несут почту быстрее ветра.",
+      "normal_reply": "Спасибо, пушочек! Если найдёшь новые вести на Почте — обязательно шепни мне."
+    },
+    "fire_popuh": {
+      "loves": ["snow_icecream", "warm_bun"],
+      "likes": ["berry_pie", "berry_pancakes", "hazelnut"],
+      "love_reply": "Пых-ух ты!! Холодное мороженое или тёплая плюшка прямо к моему котелку — это искристый восторг!",
+      "like_reply": "О, то что надо! Подброшу угольков и сразу заварю ароматный кофе!",
+      "normal_reply": "Спасибо за угощение, пушок! Береги лапки и заходи греться к площади."
+    },
+    "healer_popuh": {
+      "loves": ["tummy_broth", "mint_balm"],
+      "likes": ["meadow_tea", "mint", "gooseberry"],
+      "love_reply": "Кхм... ну надо же! Настоящий травяной настой без единого репья! Вот это я понимаю — уважение к ремеслу.",
+      "like_reply": "Хм, свежо и полезно. Добавлю это в свой грибной сбор, спасибо.",
+      "normal_reply": "Ага, пригодится в хозяйстве. Только не ешь по три сладкие ягоды подряд!"
+    },
+    "mint_popuh": {
+      "loves": ["marsh_charm", "meadow_tea"],
+      "likes": ["fluff_comb", "mint", "clover"],
+      "love_reply": "Замечательно! Этот экземпляр достоин отдельной страницы в моей лесной тетради!",
+      "like_reply": "Весьма любопытно и освежающе! Взял на заметку для следующего урока в классе.",
+      "normal_reply": "Благодарю, юный исследователь! Пусть твой путь к Хрустальному берегу будет ясным."
+    },
+    "solar_popuh": {
+      "loves": ["berry_jam", "marsh_pudding"],
+      "likes": ["cloudberry", "strawberry_cake", "warm_bun"],
+      "love_reply": "Ха-ха, сияет как само утреннее солнце! С таким вареньем и источники греют вдвойне!",
+      "like_reply": "Замечательный подарок, малыш! Согревает не хуже тёплых ключей.",
+      "normal_reply": "Спасибо! Следи, чтобы ушки и варежки всегда оставались сухими и пушистыми."
+    },
+    "lingon_popuh": {
+      "loves": ["nut_berry_mix", "berry_pancakes"],
+      "likes": ["lingonberry", "currant", "hazelnut"],
+      "love_reply": "Ого, настоящий походный деликатес! С такой смесью можно хоть всю Терновую чащу оббежать!",
+      "like_reply": "Ой, вкуснотища! Спасибо, следопыт, на мостике сразу стало веселее.",
+      "normal_reply": "Спасибо, пушочек! Заглядывай за мостик, там в рощице всегда спеют ягоды."
+    },
+    "marsh_popuh": {
+      "loves": ["marsh_pudding", "marsh_charm"],
+      "likes": ["bog_mushroom", "bog_cotton", "cloudberry"],
+      "love_reply": "М-м... болотные огоньки так ярко затанцевали! Чудесный дар для нашего тихого края.",
+      "like_reply": "Очень тепло на душе... Возьми с собой светлячка на удачу, путник.",
+      "normal_reply": "Благодарю. Иди по дощатому настилу осторожно — и туман всегда расступится."
+    },
+    "_wild_trepuh_default": {
+      "loves": ["fluff_comb", "mint_balm"],
+      "likes": ["hazelnut", "bog_mushroom", "rosehip"],
+      "love_reply": "Тр-рп?! Это что, для моей шёрстки?.. Ну... ладно, пахнет вкусно, репьи даже мягче стали!",
+      "like_reply": "Хм... шур-шур! Вкуснота в глуши лишней не бывает, спасибо, коронованный!",
+      "normal_reply": "П-пи... спасибо. В наших колючках редко приносят такие гостинцы."
+    }
+  },
+  "orders": [
+    {
+      "id": "order_gnezdyuh_pie",
+      "villager": "gnezdyuh",
+      "title": "Пирог к вечерней сказке",
+      "desc": "Гнездюх просит испечь в Пекарне румяный Пирог под Куполом для малышей.",
+      "item_id": "berry_pie",
+      "count": 1,
+      "hearts_reward": 2,
+      "crown_reward": 3,
+      "reward_item": "bog_cotton",
+      "reward_count": 2
+    },
+    {
+      "id": "order_strawberry_cake",
+      "villager": "strawberry_popuh",
+      "title": "Тортик к открытию оранжереи",
+      "desc": "Клубничная попушечка мечтает о Клубничном тортике из Пекарни в дупле.",
+      "item_id": "strawberry_cake",
+      "count": 1,
+      "hearts_reward": 2,
+      "crown_reward": 3,
+      "reward_item": "rosehip",
+      "reward_count": 2
+    },
+    {
+      "id": "order_fire_icecream",
+      "villager": "fire_popuh",
+      "title": "Остудить жар котелка",
+      "desc": "Огонёчек у костра шутит, что мечтает попробовать Снежное мороженое!",
+      "item_id": "snow_icecream",
+      "count": 1,
+      "hearts_reward": 2,
+      "crown_reward": 3,
+      "reward_item": "hazelnut",
+      "reward_count": 2
+    },
+    {
+      "id": "order_blueberry_tea",
+      "villager": "blueberry_popuh",
+      "title": "Чай для ночного поэта",
+      "desc": "Черничный попушочек разбирает письма и просит кружку Лугового мятного чая.",
+      "item_id": "meadow_tea",
+      "count": 1,
+      "hearts_reward": 2,
+      "crown_reward": 2,
+      "reward_item": "blueberry",
+      "reward_count": 2
+    },
+    {
+      "id": "order_healer_broth",
+      "villager": "healer_popuh",
+      "title": "Запас в Грибную лечебную",
+      "desc": "Лечебному попуху нужен свежий Целебный отвар для сладкоежек.",
+      "item_id": "tummy_broth",
+      "count": 1,
+      "hearts_reward": 2,
+      "crown_reward": 2,
+      "reward_item": "mint",
+      "reward_count": 2
+    },
+    {
+      "id": "order_snezhik_pillow",
+      "villager": "snezhik",
+      "title": "Мягкая подушечка в садик",
+      "desc": "Маленькой Снежинке хочется пушистую Подушечку из мха и болотной пушицы.",
+      "item_id": "moss_pillow",
+      "count": 1,
+      "hearts_reward": 2,
+      "crown_reward": 3,
+      "reward_item": "cloudberry",
+      "reward_count": 2
+    },
+    {
+      "id": "order_solar_jam",
+      "villager": "solar_popuh",
+      "title": "Баночка варенья к источнику",
+      "desc": "Солнечный попух заваривает чай у источников — принеси Морошковое варенье!",
+      "item_id": "berry_jam",
+      "count": 1,
+      "hearts_reward": 2,
+      "crown_reward": 2,
+      "reward_item": "clover",
+      "reward_count": 2
+    },
+    {
+      "id": "order_mint_charm",
+      "villager": "mint_popuh",
+      "title": "Фонарик для лесного класса",
+      "desc": "Мятный попух изучает свет болотных огоньков — смастери в Лечебной Огонёк-оберег.",
+      "item_id": "marsh_charm",
+      "count": 1,
+      "hearts_reward": 2,
+      "crown_reward": 3,
+      "reward_item": "bog_mushroom",
+      "reward_count": 2
+    },
+    {
+      "id": "order_lingon_mix",
+      "villager": "lingon_popuh",
+      "title": "Перекус у тернового мостика",
+      "desc": "Брусничный следопыт дежурит у мостика и ждёт Ягодно-ореховую смесь.",
+      "item_id": "nut_berry_mix",
+      "count": 1,
+      "hearts_reward": 2,
+      "crown_reward": 2,
+      "reward_item": "lingonberry",
+      "reward_count": 2
+    },
+    {
+      "id": "order_marsh_pudding",
+      "villager": "marsh_popuh",
+      "title": "Угощение для огоньков",
+      "desc": "Хранитель болот просит сварить на очаге светящийся Болотный пудинг.",
+      "item_id": "marsh_pudding",
+      "count": 1,
+      "hearts_reward": 2,
+      "crown_reward": 3,
+      "reward_item": "cloudberry",
+      "reward_count": 2
+    },
+    {
+      "id": "order_strawberry_shampoo",
+      "villager": "strawberry_popuh",
+      "title": "Новая коллекция Пухосалона",
+      "desc": "Клубничная попушечка заказывает флакон Шёлкового шампуня из Лечебной.",
+      "item_id": "silk_shampoo",
+      "count": 1,
+      "hearts_reward": 2,
+      "crown_reward": 3,
+      "reward_item": "strawberry",
+      "reward_count": 3
+    },
+    {
+      "id": "order_healer_balm",
+      "villager": "healer_popuh",
+      "title": "Помощь жителям чащи",
+      "desc": "Лечебный попух просит приготовить баночку Мятного бальзама от колючих репьёв.",
+      "item_id": "mint_balm",
+      "count": 1,
+      "hearts_reward": 2,
+      "crown_reward": 3,
+      "reward_item": "clover",
+      "reward_count": 2
+    }
+  ]
+}

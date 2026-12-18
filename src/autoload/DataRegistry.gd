@@ -6,6 +6,9 @@ var popushki: Dictionary = {}
 var items: Dictionary = {}
 var recipes: Array[Dictionary] = []
 var recipes_by_id: Dictionary = {}
+var villager_prefs: Dictionary = {}
+var orders: Array[Dictionary] = []
+var orders_by_id: Dictionary = {}
 var dialogues: Dictionary = {}
 var strings: Dictionary = {}
 var _translations: Dictionary = {}
@@ -18,6 +21,7 @@ func _ready() -> void:
 	popushki = _load_json("res://data/popushki.json").get("popushki", {})
 	items = _load_json("res://data/items.json").get("items", {})
 	_load_recipes("res://data/recipes.json")
+	_load_social("res://data/social.json")
 	dialogues = _load_json("res://data/dialogues.json").get("dialogues", {})
 
 
@@ -114,6 +118,35 @@ func get_recipes_for_station(station_id: String) -> Array[Dictionary]:
 		if station_id == "all" or str(r.get("station", "")) == station_id:
 			out.append(r)
 	return out
+
+
+func _load_social(path: String) -> void:
+	villager_prefs.clear()
+	orders.clear()
+	orders_by_id.clear()
+	var root := _load_json(path)
+	var vp: Variant = root.get("villager_prefs", {})
+	if typeof(vp) == TYPE_DICTIONARY:
+		villager_prefs = vp as Dictionary
+	for entry in root.get("orders", []):
+		if typeof(entry) == TYPE_DICTIONARY:
+			var od := entry as Dictionary
+			var oid := str(od.get("id", ""))
+			if not oid.is_empty():
+				orders.append(od)
+				orders_by_id[oid] = od
+
+
+func get_villager_prefs(species_id: String) -> Dictionary:
+	if villager_prefs.has(species_id):
+		return villager_prefs[species_id]
+	if species_id.ends_with("_trepuh") and villager_prefs.has("_wild_trepuh_default"):
+		return villager_prefs["_wild_trepuh_default"]
+	return {}
+
+
+func get_order(order_id: String) -> Dictionary:
+	return orders_by_id.get(order_id, {})
 
 
 func get_dialogue(dialogue_id: String) -> Dictionary:

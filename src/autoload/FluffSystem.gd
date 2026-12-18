@@ -37,6 +37,11 @@ var trepuh_leading_to_bath: bool = false
 var crafted_recipes: Array[String] = []
 var hotbar_pinned: Array[String] = ["", "", "", "", "", ""]
 var total_foraged: int = 0
+var villager_hearts: Dictionary = {}
+var discovered_favorites: Dictionary = {}
+var active_order_ids: Array[String] = []
+var completed_orders_count: int = 0
+var order_cursor: int = 0
 
 var _was_trepuh: bool = false
 var _ui_modal_open: bool = false
@@ -59,6 +64,7 @@ func _ready() -> void:
 	EventBus.ui_modal_changed.connect(func(b: bool) -> void: _ui_modal_open = b)
 	EventBus.dialogue_requested.connect(func(_id: String, _npc: Node) -> void: _dialogue_open = true)
 	EventBus.dialogue_closed.connect(func() -> void: _dialogue_open = false)
+	call_deferred("ensure_active_orders")
 	_broadcast()
 
 
@@ -697,6 +703,147 @@ func get_hotbar_slots() -> Array[String]:
 	return slots
 
 
+func canonical_villager_id(species_id: String) -> String:
+	if species_id == "healer_trepuh":
+		return "healer_popuh"
+	if species_id == "snezhik_nostar":
+		return "snezhik"
+	if species_id == "wild_trepuh":
+		return "snezhik" if is_snezhinka_rescued() else "wild_trepuh"
+	return species_id
+
+
+func get_villager_hearts(species_id: String) -> int:
+	var vid := canonical_villager_id(species_id)
+	return clampi(int(villager_hearts.get(vid, 0)), 0, 5)
+
+
+func get_discovered_favorites(species_id: String) -> Array:
+	var vid := canonical_villager_id(species_id)
+	var arr: Variant = discovered_favorites.get(vid, [])
+	return arr as Array if typeof(arr) == TYPE_ARRAY else []
+
+
+func add_villager_hearts(species_id: String, delta: int) -> int:
+	var vid := canonical_villager_id(species_id)
+	var cur := get_villager_hearts(vid)
+	var next_v := clampi(cur + delta, 0, 5)
+	villager_hearts[vid] = next_v
+	if cur < 5 and next_v >= 5:
+		if award_crown_milestone("best_friend_" + vid, 3):
+			EventBus.toast_message.emit(DataRegistry.loc("TOAST_BEST_FRIEND"))
+	EventBus.friendship_changed.emit(vid, next_v, delta)
+	return next_v
+
+
+func give_gift_to_villager(species_id: String, item_id: String) -> Dictionary:
+	if int(inventory.get(item_id, 0)) <= 0:
+		return {"ok": false}
+	var vid := canonical_villager_id(species_id)
+	inventory[item_id] = int(inventory[item_id]) - 1
+
+	var prefs := DataRegistry.get_villager_prefs(vid)
+	var loves: Array = prefs.get("loves", []) as Array if typeof(prefs.get("loves", [])) == TYPE_ARRAY else []
+	var likes: Array = prefs.get("likes", []) as Array if typeof(prefs.get("likes", [])) == TYPE_ARRAY else []
+
+	var tier := "normal"
+	var heart_delta := 1
+	var fluff_b := 5
+	var reply := str(prefs.get("normal_reply", "Спасибо за подарок, пушочек!"))
+
+	if loves.has(item_id):
+		tier = "love"
+		heart_delta = 2
+		fluff_b = 12
+		reply = str(prefs.get("love_reply", "Ох, это же моё самое любимое лакомство!!"))
+		var favs := get_discovered_favorites(vid).duplicate()
+		if not favs.has(item_id):
+			favs.append(item_id)
+		discovered_favorites[vid] = favs
+		award_crown_milestone("loved_gift_" + vid, 1)
+	elif likes.has(item_id):
+		tier = "like"
+		heart_delta = 1
+		fluff_b = 8
+		reply = str(prefs.get("like_reply", "Ой, очень вкусно! Спасибо тебе!"))
+
+	var new_hearts := add_villager_hearts(vid, heart_delta)
+	change_fluffiness(fluff_b)
+	EventBus.item_collected.emit(item_id, 0)
+
+	var pop_def := DataRegistry.get_popushok(vid)
+	var vname := DataRegistry.loc(str(pop_def.get("name_key", vid)))
+	if tier == "love":
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_GIFT_LOVE") % vname)
+	elif tier == "like":
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_GIFT_LIKE") % vname)
+
+	return {"ok": true, "tier": tier, "reply": reply, "hearts": new_hearts, "delta": heart_delta}
+
+
+func ensure_active_orders() -> void:
+	if DataRegistry.orders.is_empty():
+		return
+	var total := DataRegistry.orders.size()
+	var safety := 0
+	while active_order_ids.size() < mini(3, total) and safety < total * 2:
+		var cand: Dictionary = DataRegistry.orders[posmod(order_cursor, total)]
+		order_cursor = (order_cursor + 1) % total
+		var cid := str(cand.get("id", ""))
+		if not cid.is_empty() and not active_order_ids.has(cid):
+			active_order_ids.append(cid)
+		safety += 1
+
+
+func get_active_order_for_villager(species_id: String) -> Dictionary:
+	var vid := canonical_villager_id(species_id)
+	for oid in active_order_ids:
+		var od := DataRegistry.get_order(oid)
+		if str(od.get("villager", "")) == vid:
+			return od
+	return {}
+
+
+func can_complete_order(order_id: String) -> bool:
+	if not active_order_ids.has(order_id):
+		return false
+	var od := DataRegistry.get_order(order_id)
+	if od.is_empty():
+		return false
+	var req_item := str(od.get("item_id", ""))
+	var req_cnt := int(od.get("count", 1))
+	return int(inventory.get(req_item, 0)) >= req_cnt
+
+
+func complete_order(order_id: String) -> Dictionary:
+	if not can_complete_order(order_id):
+		return {"ok": false}
+	var od := DataRegistry.get_order(order_id)
+	var req_item := str(od.get("item_id", ""))
+	var req_cnt := int(od.get("count", 1))
+	var vid := str(od.get("villager", ""))
+	var hearts_rew := int(od.get("hearts_reward", 2))
+	var crown_rew := int(od.get("crown_reward", 2))
+	var bonus_item := str(od.get("reward_item", ""))
+	var bonus_cnt := int(od.get("reward_count", 1))
+
+	inventory[req_item] = int(inventory.get(req_item, 0)) - req_cnt
+	completed_orders_count += 1
+	active_order_ids.erase(order_id)
+	ensure_active_orders()
+
+	add_villager_hearts(vid, hearts_rew)
+	if crown_rew > 0:
+		add_crown_progress(crown_rew)
+	if not bonus_item.is_empty() and bonus_cnt > 0:
+		add_item(bonus_item, bonus_cnt, true)
+
+	EventBus.item_collected.emit(req_item, 0)
+	EventBus.orders_changed.emit()
+	EventBus.toast_message.emit(DataRegistry.loc("TOAST_ORDER_DONE") % crown_rew)
+	return {"ok": true, "order": od}
+
+
 func wash_self() -> void:
 	fruit_streak = 0
 	cleanliness = 100.0
@@ -774,6 +921,12 @@ func reset_for_new_game() -> void:
 	crafted_recipes.clear()
 	hotbar_pinned = ["", "", "", "", "", ""]
 	total_foraged = 0
+	villager_hearts.clear()
+	discovered_favorites.clear()
+	active_order_ids.clear()
+	completed_orders_count = 0
+	order_cursor = 0
+	ensure_active_orders()
 	_was_trepuh = false
 	_rested_broadcast_accum = 0.0
 	_needs_broadcast_accum = 0.0
@@ -834,6 +987,11 @@ func export_state() -> Dictionary:
 		"crafted_recipes": crafted_recipes.duplicate(),
 		"hotbar_pinned": hotbar_pinned.duplicate(),
 		"total_foraged": total_foraged,
+		"villager_hearts": villager_hearts.duplicate(),
+		"discovered_favorites": discovered_favorites.duplicate(true),
+		"active_order_ids": active_order_ids.duplicate(),
+		"completed_orders_count": completed_orders_count,
+		"order_cursor": order_cursor,
 	}
 
 
@@ -879,6 +1037,16 @@ func import_state(data: Dictionary) -> void:
 		for i in range(mini(6, (saved_pins as Array).size())):
 			hotbar_pinned[i] = str((saved_pins as Array)[i])
 	total_foraged = int(data.get("total_foraged", 0))
+	villager_hearts = data.get("villager_hearts", {}).duplicate()
+	discovered_favorites = data.get("discovered_favorites", {}).duplicate(true)
+	active_order_ids.clear()
+	for ao_val in data.get("active_order_ids", []):
+		var oid := str(ao_val)
+		if not DataRegistry.get_order(oid).is_empty():
+			active_order_ids.append(oid)
+	completed_orders_count = int(data.get("completed_orders_count", 0))
+	order_cursor = int(data.get("order_cursor", 0))
+	ensure_active_orders()
 	if data.has("story_arc"):
 		story_arc = int(data.get("story_arc", 1))
 	else:

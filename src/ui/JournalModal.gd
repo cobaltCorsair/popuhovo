@@ -39,6 +39,7 @@ var _craft_filter_btns: Dictionary = {}
 
 var _map_canvas: VillageMapCanvas
 var _folk_grid: GridContainer
+var _chapters_scroll: ScrollContainer
 var _chapters_vbox: VBoxContainer
 var _holo_pass: HoloPassCard
 var _pass_summary: Label
@@ -187,6 +188,18 @@ func _ready() -> void:
 	EventBus.journal_toggle_requested.connect(_toggle_journal)
 	EventBus.journal_open_tab_requested.connect(_open_tab)
 	EventBus.crafting_station_requested.connect(_open_crafting_station)
+	EventBus.order_board_requested.connect(_open_order_board)
+	EventBus.friendship_changed.connect(func(_s: String, _h: int, _d: int) -> void:
+		if visible:
+			_refresh_folk()
+			_refresh_chapters()
+	)
+	EventBus.orders_changed.connect(func() -> void:
+		if visible:
+			_refresh_chapters()
+			_refresh_basket()
+			_refresh_folk()
+	)
 	EventBus.crown_changed.connect(func(_p: int, _g: bool) -> void:
 		if _holo_pass != null:
 			_holo_pass.refresh_data()
@@ -442,6 +455,7 @@ func _build_ui() -> void:
 	# Page 3: Villagers Almanac
 	var folk_scroll := ScrollContainer.new()
 	folk_scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	folk_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	pages_holder.add_child(folk_scroll)
 
 	_folk_grid = GridContainer.new()
@@ -453,15 +467,16 @@ func _build_ui() -> void:
 	_tab_pages.append(folk_scroll)
 
 	# Page 4: Story Chapters & Cutscene Archive
-	var chap_scroll := ScrollContainer.new()
-	chap_scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
-	pages_holder.add_child(chap_scroll)
+	_chapters_scroll = ScrollContainer.new()
+	_chapters_scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_chapters_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	pages_holder.add_child(_chapters_scroll)
 
 	_chapters_vbox = VBoxContainer.new()
 	_chapters_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_chapters_vbox.add_theme_constant_override("separation", 12)
-	chap_scroll.add_child(_chapters_vbox)
-	_tab_pages.append(chap_scroll)
+	_chapters_scroll.add_child(_chapters_vbox)
+	_tab_pages.append(_chapters_scroll)
 
 	# Page 5: Interactive Holographic Popushok Pass ("Пухо-паспорт")
 	var pass_page := HBoxContainer.new()
@@ -716,6 +731,12 @@ func _open_crafting_station(station_id: String) -> void:
 	if _craft_feedback_lbl != null:
 		_craft_feedback_lbl.text = ""
 	_open_tab(TAB_CRAFT)
+
+
+func _open_order_board() -> void:
+	_open_tab(TAB_CHAPTERS)
+	if _chapters_scroll != null:
+		_chapters_scroll.scroll_vertical = 0
 
 
 func _close_journal() -> void:
@@ -1231,7 +1252,7 @@ func _refresh_folk() -> void:
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(14, 12))
+		card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(16, 12))
 		_folk_grid.add_child(card)
 
 		var hbox := HBoxContainer.new()
@@ -1250,10 +1271,30 @@ func _refresh_folk() -> void:
 		vbox.add_theme_constant_override("separation", 4)
 		hbox.add_child(vbox)
 
-		vbox.add_child(PopuhovoTheme.make_label(str(e["name"]), 21, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true))
+		var name_lbl := PopuhovoTheme.make_label(str(e["name"]), 19, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+		name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vbox.add_child(name_lbl)
 		var status_txt := str(e.get("status", ""))
 		if not status_txt.is_empty():
 			vbox.add_child(PopuhovoTheme.make_label(status_txt, 13, Color("8a5a2b"), HORIZONTAL_ALIGNMENT_LEFT, true))
+		if str(e["type"]) == "popushok":
+			var sp_id := str(e["species"])
+			if sp_id != "player_baby" and sp_id != "trepuh_state":
+				var hearts := FluffSystem.get_villager_hearts(sp_id)
+				var h_str := ""
+				for hi in range(5):
+					h_str += "♥" if hi < hearts else "♡"
+				var h_note := "%s  %s" % [h_str, "★ Лучший друг" if hearts >= 5 else "(%d/5)" % hearts]
+				vbox.add_child(PopuhovoTheme.make_label(h_note, 14, Color(0.82, 0.22, 0.34, 1.0), HORIZONTAL_ALIGNMENT_LEFT, false, true))
+				var favs := FluffSystem.get_discovered_favorites(sp_id)
+				var fav_names: Array[String] = []
+				for fid in favs:
+					var fdef := DataRegistry.get_item(str(fid))
+					fav_names.append(DataRegistry.loc(str(fdef.get("name_key", fid))))
+				var fav_line := "Любит: " + (", ".join(fav_names) if not fav_names.is_empty() else "? (угости в диалоге)")
+				var fav_lbl := PopuhovoTheme.make_label(fav_line, 13, Color("6c5234"))
+				fav_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				vbox.add_child(fav_lbl)
 		var desc := PopuhovoTheme.make_label(str(e["desc"]), 16, PopuhovoTheme.INK_MUTED)
 		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vbox.add_child(desc)
@@ -1264,6 +1305,81 @@ func _refresh_chapters() -> void:
 		return
 	for ch in _chapters_vbox.get_children():
 		ch.queue_free()
+
+	FluffSystem.ensure_active_orders()
+	var ord_hdr := PopuhovoTheme.make_label("📬 Доска поручений у Почты (выполнено: %d)" % FluffSystem.completed_orders_count, 21, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, true)
+	_chapters_vbox.add_child(ord_hdr)
+
+	for oid in FluffSystem.active_order_ids:
+		var od := DataRegistry.get_order(oid)
+		if od.is_empty():
+			continue
+		var vid := str(od.get("villager", "gnezdyuh"))
+		var pop_def := DataRegistry.get_popushok(vid)
+		var vname := DataRegistry.loc(str(pop_def.get("name_key", vid)))
+		var req_id := str(od.get("item_id", ""))
+		var req_cnt := int(od.get("count", 1))
+		var have := int(FluffSystem.inventory.get(req_id, 0))
+		var req_def := DataRegistry.get_item(req_id)
+		var req_name := DataRegistry.loc(str(req_def.get("name_key", req_id)))
+		var rew_id := str(od.get("reward_item", ""))
+		var rew_def := DataRegistry.get_item(rew_id)
+		var rew_name := DataRegistry.loc(str(rew_def.get("name_key", rew_id)))
+		var ready := FluffSystem.can_complete_order(oid)
+
+		var o_card := PanelContainer.new()
+		o_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		o_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		o_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(14, 10))
+		_chapters_vbox.add_child(o_card)
+
+		var o_row := HBoxContainer.new()
+		o_row.add_theme_constant_override("separation", 12)
+		o_card.add_child(o_row)
+
+		var vp := PopuhovoTheme.make_popushok_portrait(vid, "", 1)
+		o_row.add_child(vp)
+
+		var o_mid := VBoxContainer.new()
+		o_mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		o_mid.add_theme_constant_override("separation", 2)
+		o_row.add_child(o_mid)
+
+		o_mid.add_child(PopuhovoTheme.make_label("%s  —  %s" % [str(od.get("title", "")), vname], 17, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true))
+		var o_desc := PopuhovoTheme.make_label(str(od.get("desc", "")), 14, PopuhovoTheme.INK_MUTED)
+		o_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		o_mid.add_child(o_desc)
+
+		var req_row := HBoxContainer.new()
+		req_row.add_theme_constant_override("separation", 8)
+		o_mid.add_child(req_row)
+		var r_ico := TextureRect.new()
+		var rp := str(req_def.get("icon", ""))
+		if ResourceLoader.exists(rp):
+			r_ico.texture = load(rp)
+		r_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		r_ico.custom_minimum_size = Vector2(18, 18)
+		r_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		r_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		req_row.add_child(r_ico)
+		var req_col := Color(0.18, 0.48, 0.22, 1.0) if ready else PopuhovoTheme.WARN_TEXT
+		req_row.add_child(PopuhovoTheme.make_label("Нужно: %s (%d/%d)" % [req_name, have, req_cnt], 14, req_col, HORIZONTAL_ALIGNMENT_LEFT, false, true))
+		var rew_str := "· Награда: +%d ♥ · +%d%% Короны · +%d %s" % [int(od.get("hearts_reward", 2)), int(od.get("crown_reward", 2)), int(od.get("reward_count", 1)), rew_name]
+		req_row.add_child(PopuhovoTheme.make_label(rew_str, 13, Color("6c5234")))
+
+		var turn_btn := _make_compact_tab_btn("Выполнить" if ready else "Соберу", "", 14, Vector2(114, 42), 12)
+		turn_btn.disabled = not ready
+		var c_oid := oid
+		turn_btn.pressed.connect(func() -> void:
+			var res := FluffSystem.complete_order(c_oid)
+			if bool(res.get("ok", false)):
+				AudioSystem.play_celebrate_chord()
+				_refresh_chapters()
+				_refresh_basket()
+				_refresh_folk()
+				_refresh_pass_panel()
+		)
+		o_row.add_child(turn_btn)
 
 	var intro_card := PanelContainer.new()
 	intro_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL

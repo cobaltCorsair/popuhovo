@@ -76,6 +76,12 @@ signal item_crafted(recipe_id: String, result_item: String, amount: int, is_firs
 signal crafting_station_requested(station_id: String)
 @warning_ignore("unused_signal")
 signal hotbar_changed()
+@warning_ignore("unused_signal")
+signal friendship_changed(species_id: String, hearts: int, delta: int)
+@warning_ignore("unused_signal")
+signal orders_changed()
+@warning_ignore("unused_signal")
+signal order_board_requested()
 
 
 func _enter_tree() -> void:
