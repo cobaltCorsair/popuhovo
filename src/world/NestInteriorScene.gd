@@ -1252,6 +1252,7 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		AudioSystem.play_chirp("player_baby")
 		_spawn_burst(burst_pos, Color(1.0, 0.80, 0.90, 0.96))
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_SALON_GROOM"))
+		EventBus.salon_wardrobe_requested.emit()
 	elif act == "spirit_blessing":
 		_emote_player("sing", 1.35, prop_pos)
 		FluffSystem.well_rested_timer = maxf(FluffSystem.well_rested_timer, 150.0)

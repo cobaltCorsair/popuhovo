@@ -37,6 +37,7 @@ func _ready() -> void:
 
 	visual = PopushokVisual.new()
 	visual.species_id = "player_baby"
+	visual.is_player_visual = true
 	add_child(visual)
 
 	var sensor := Area2D.new()
@@ -61,6 +62,7 @@ func _ready() -> void:
 	EventBus.flight_unlocked.connect(_on_flight_unlocked)
 	EventBus.item_eaten.connect(_on_item_eaten)
 	EventBus.trepuh_collapse_triggered.connect(_on_trepuh_collapse)
+	EventBus.wardrobe_changed.connect(_on_wardrobe_changed)
 	_update_player_appearance(FluffSystem.is_trepuh_state(), FluffSystem.is_gold_crown())
 	EventBus.flight_mode_changed.emit(is_flying)
 
@@ -460,6 +462,13 @@ func _update_player_appearance(is_trepuh: bool, is_gold: bool) -> void:
 	else:
 		var crown := "crown_gold" if is_gold else "crown_grey"
 		visual.apply_species("player_baby", crown)
+	if visual != null:
+		visual.refresh_player_wardrobe()
+
+
+func _on_wardrobe_changed() -> void:
+	if visual != null:
+		visual.refresh_player_wardrobe()
 
 
 func _on_dialogue_requested(_id: String, _npc: Node) -> void:

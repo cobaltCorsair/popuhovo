@@ -264,6 +264,7 @@ func _ready() -> void:
 	_build_viewports()
 	_build_shader_stage()
 	EventBus.time_updated.connect(_on_time_updated)
+	EventBus.wardrobe_changed.connect(refresh_data)
 	refresh_data()
 	set_active_rendering(false)
 

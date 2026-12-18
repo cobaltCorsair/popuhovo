@@ -50,6 +50,8 @@ var order_cursor: int = 0
 var groomed_wild_popushki: Array[String] = []
 var unlocked_nest_decor: Array[String] = []
 var placed_nest_decor: Array[String] = []
+var equipped_wardrobe: Dictionary = {"head": "", "neck": "", "face": "", "aura": ""}
+var unlocked_wardrobe: Array[String] = []
 
 var _was_trepuh: bool = false
 var _ui_modal_open: bool = false
@@ -1037,6 +1039,99 @@ func toggle_nest_decor(decor_id: String) -> Dictionary:
 	}
 
 
+func is_wardrobe_unlocked(item_id: String) -> bool:
+	if item_id.is_empty():
+		return true
+	var wd := DataRegistry.get_wardrobe_item(item_id)
+	if wd.is_empty():
+		return false
+	if unlocked_wardrobe.has(item_id):
+		return true
+	var rule := str(wd.get("unlock", "starter"))
+	if rule == "starter":
+		return true
+	if item_id == "snow_scarf" and (int(inventory.get("winter_muff", 0)) > 0 or crafted_recipes.has("winter_muff")):
+		return true
+	if rule.begins_with("arc:"):
+		return story_arc >= int(rule.substr(4))
+	if rule.begins_with("milestone:"):
+		return awarded_crown_milestones.has(rule.substr(10))
+	if rule.begins_with("orders:"):
+		return completed_orders_count >= int(rule.substr(7))
+	if rule.begins_with("groomed:"):
+		return get_groomed_wild_count() >= int(rule.substr(8))
+	if rule.begins_with("item:"):
+		return int(inventory.get(rule.substr(5), 0)) > 0
+	return false
+
+
+func unlock_wardrobe_item(item_id: String) -> bool:
+	if DataRegistry.get_wardrobe_item(item_id).is_empty():
+		return false
+	if not unlocked_wardrobe.has(item_id):
+		unlocked_wardrobe.append(item_id)
+		EventBus.wardrobe_changed.emit()
+		return true
+	return false
+
+
+func get_equipped_wardrobe(slot: String) -> String:
+	return str(equipped_wardrobe.get(slot, ""))
+
+
+func set_equipped_wardrobe(slot: String, item_id: String) -> bool:
+	if not slot in ["head", "neck", "face", "aura"]:
+		return false
+	if not item_id.is_empty():
+		var wd := DataRegistry.get_wardrobe_item(item_id)
+		if wd.is_empty() or str(wd.get("slot", "")) != slot:
+			return false
+		if not is_wardrobe_unlocked(item_id):
+			return false
+	equipped_wardrobe[slot] = item_id
+	if not item_id.is_empty():
+		if award_crown_milestone("salon_style", 3):
+			EventBus.toast_message.emit(DataRegistry.loc("TOAST_WARDROBE_STYLE_MILESTONE"))
+	EventBus.wardrobe_changed.emit()
+	return true
+
+
+func clear_wardrobe() -> void:
+	equipped_wardrobe = {"head": "", "neck": "", "face": "", "aura": ""}
+	EventBus.wardrobe_changed.emit()
+
+
+func randomize_wardrobe() -> void:
+	var any_picked := false
+	for slot in ["head", "neck", "face", "aura"]:
+		var choices: Array[String] = []
+		for wd: Dictionary in DataRegistry.get_wardrobe_for_slot(slot):
+			var wid := str(wd.get("id", ""))
+			if is_wardrobe_unlocked(wid):
+				choices.append(wid)
+		if choices.is_empty():
+			equipped_wardrobe[slot] = ""
+			continue
+		var cur := str(equipped_wardrobe.get(slot, ""))
+		if choices.size() > 1 and choices.has(cur):
+			var alt := choices.duplicate()
+			alt.erase(cur)
+			choices = alt
+		equipped_wardrobe[slot] = choices[randi() % choices.size()]
+		any_picked = true
+	if any_picked and award_crown_milestone("salon_style", 3):
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_WARDROBE_STYLE_MILESTONE"))
+	EventBus.wardrobe_changed.emit()
+
+
+func get_unlocked_wardrobe_count() -> int:
+	var c := 0
+	for wd: Dictionary in DataRegistry.wardrobe_items:
+		if is_wardrobe_unlocked(str(wd.get("id", ""))):
+			c += 1
+	return c
+
+
 func wash_self() -> void:
 	fruit_streak = 0
 	cleanliness = 100.0
@@ -1122,6 +1217,8 @@ func reset_for_new_game() -> void:
 	groomed_wild_popushki.clear()
 	unlocked_nest_decor.clear()
 	placed_nest_decor.clear()
+	equipped_wardrobe = {"head": "", "neck": "", "face": "", "aura": ""}
+	unlocked_wardrobe.clear()
 	ensure_active_orders()
 	_was_trepuh = false
 	_rested_broadcast_accum = 0.0
@@ -1151,6 +1248,7 @@ func _broadcast() -> void:
 	EventBus.story_arc_changed.emit(story_arc, 0)
 	EventBus.side_quest_changed.emit("poetry", poetry_quest_stage)
 	EventBus.side_quest_changed.emit("snowflake", snowflake_quest_stage)
+	EventBus.wardrobe_changed.emit()
 	_emit_needs()
 
 
@@ -1191,6 +1289,8 @@ func export_state() -> Dictionary:
 		"groomed_wild_popushki": groomed_wild_popushki.duplicate(),
 		"unlocked_nest_decor": unlocked_nest_decor.duplicate(),
 		"placed_nest_decor": placed_nest_decor.duplicate(),
+		"equipped_wardrobe": equipped_wardrobe.duplicate(),
+		"unlocked_wardrobe": unlocked_wardrobe.duplicate(),
 	}
 
 
@@ -1262,6 +1362,22 @@ func import_state(data: Dictionary) -> void:
 			if not unlocked_nest_decor.has(pd):
 				unlocked_nest_decor.append(pd)
 			placed_nest_decor.append(pd)
+	equipped_wardrobe = {"head": "", "neck": "", "face": "", "aura": ""}
+	var saved_eq: Variant = data.get("equipped_wardrobe", {})
+	if typeof(saved_eq) == TYPE_DICTIONARY:
+		for slot_key in ["head", "neck", "face", "aura"]:
+			var eq_id := str((saved_eq as Dictionary).get(slot_key, ""))
+			if eq_id.is_empty():
+				equipped_wardrobe[slot_key] = ""
+			else:
+				var wd := DataRegistry.get_wardrobe_item(eq_id)
+				if not wd.is_empty() and str(wd.get("slot", "")) == slot_key:
+					equipped_wardrobe[slot_key] = eq_id
+	unlocked_wardrobe.clear()
+	for uw_val in data.get("unlocked_wardrobe", []):
+		var uw := str(uw_val)
+		if not DataRegistry.get_wardrobe_item(uw).is_empty() and not unlocked_wardrobe.has(uw):
+			unlocked_wardrobe.append(uw)
 	ensure_active_orders()
 	if data.has("story_arc"):
 		story_arc = int(data.get("story_arc", 1))

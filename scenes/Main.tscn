@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://src/ui/TitleMenu.gd" id="7_title"]
 [ext_resource type="Script" path="res://src/ui/PuhflixOverlay.gd" id="8_puhflix"]
 [ext_resource type="Script" path="res://src/ui/StoryCutsceneOverlay.gd" id="9_cutscene"]
+[ext_resource type="Script" path="res://src/ui/SalonWardrobeModal.gd" id="10_salon"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_light"]
 shader = ExtResource("4_light_sh")
@@ -95,3 +96,12 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("9_cutscene")
+
+[node name="SalonWardrobeModal" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("10_salon")

@@ -73,6 +73,7 @@ class VillageMapCanvas extends Control:
 	var illustrated_map_tex: Texture2D
 	var player_icon_tex: Texture2D
 	var map_pixel_size: Vector2 = Vector2(1664.0, 1152.0)
+	var equipped_wardrobe: Dictionary = {}
 	var nest_items: Array[Dictionary] = []
 	var landmark_items: Array[Dictionary] = []
 	var all_pins: Array[Dictionary] = []
@@ -147,7 +148,9 @@ class VillageMapCanvas extends Control:
 		if show_player_marker:
 			var mp := Vector2(player_norm.x * s.x, player_norm.y * s.y)
 			var ring_r := 17.0 + 3.0 * sin(pulse * 5.0)
-			draw_circle(mp, ring_r, Color(1.0, 0.85, 0.32, 0.34))
+			var aura_cfg := WardrobeArt.get_aura_config(str(equipped_wardrobe.get("aura", "")))
+			var ring_col: Color = aura_cfg.get("ring", Color(1.0, 0.85, 0.32, 0.34))
+			draw_circle(mp, ring_r, ring_col)
 			draw_circle(mp, 15.5, PopuhovoTheme.INK_DARK)
 			draw_circle(mp, 14.0, Color(0.98, 0.94, 0.82, 1.0))
 			draw_arc(mp, 13.5, 0.0, TAU, 24, Color("c8942c"), 1.6)
@@ -155,6 +158,7 @@ class VillageMapCanvas extends Control:
 				draw_texture_rect(player_icon_tex, Rect2(mp.x - 11.0, mp.y - 11.0, 22.0, 22.0), false)
 			else:
 				draw_circle(mp, 5.2, Color(1.0, 0.96, 0.82, 1.0))
+			WardrobeArt.draw_medallion_overlay(self, mp, equipped_wardrobe, pulse)
 
 	func _draw_pin(pin: Dictionary, sx: float, sy: float, hovered: bool) -> void:
 		var wp := pin["pos"] as Vector2
@@ -287,6 +291,13 @@ func _ready() -> void:
 			_refresh_basket()
 			if _active_tab == TAB_PASS:
 				_refresh_pass_panel()
+	)
+	EventBus.wardrobe_changed.connect(func() -> void:
+		_refresh_map_player_icon()
+		if _holo_pass != null:
+			_holo_pass.refresh_data()
+		if visible and _active_tab == TAB_PASS:
+			_refresh_pass_panel()
 	)
 
 
@@ -605,6 +616,13 @@ func _build_ui() -> void:
 	)
 	btn_row.add_child(_pass_flip_btn)
 
+	var pass_wardrobe_btn := PopuhovoTheme.make_button(DataRegistry.loc("SALON_BTN_OPEN_FROM_PASS"), "", 16, Vector2(146, 44), 12)
+	pass_wardrobe_btn.pressed.connect(func() -> void:
+		_close_journal()
+		EventBus.salon_wardrobe_requested.emit()
+	)
+	btn_row.add_child(pass_wardrobe_btn)
+
 	var p_hint := PopuhovoTheme.make_label(DataRegistry.loc("PASS_HINT"), 15, PopuhovoTheme.INK_MUTED)
 	p_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	p_col.add_child(p_hint)
@@ -718,6 +736,7 @@ func _refresh_map_player_icon() -> void:
 	var icon_path := PopuhovoTheme.get_portrait_path(sp)
 	if ResourceLoader.exists(icon_path):
 		_map_canvas.player_icon_tex = load(icon_path)
+	_map_canvas.equipped_wardrobe = FluffSystem.equipped_wardrobe.duplicate()
 	_map_canvas.queue_redraw()
 
 
@@ -891,8 +910,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			var dlg := parent.get_node_or_null("DialogueBox") as Control
 			var pfx := parent.get_node_or_null("PuhflixOverlay") as Control
 			var sc := parent.get_node_or_null("StoryCutsceneOverlay")
+			var salon := parent.get_node_or_null("SalonWardrobeModal") as Control
 			var sc_open := sc != null and sc.has_method("is_modal_open") and bool(sc.is_modal_open())
-			if (pause != null and pause.visible) or (dlg != null and dlg.visible) or (pfx != null and pfx.visible) or sc_open:
+			if (pause != null and pause.visible) or (dlg != null and dlg.visible) or (pfx != null and pfx.visible) or (salon != null and salon.visible) or sc_open:
 				return
 		get_viewport().set_input_as_handled()
 		_toggle_journal()

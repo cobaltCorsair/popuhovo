@@ -312,7 +312,7 @@ PROMPT_ENTER_SALON,[E] Войти в Салон «Пух-мух!»,[E] Enter Puh
 PROMPT_ENTER_WIGWAM,[E] Заглянуть в Вигвам духов,[E] Enter Spirit Wigwam
 PROMPT_ENTER_SCHOOL_HOUSE,[E] Войти в Школу попушков,[E] Enter Schoolhouse
 PROMPT_GREENHOUSE_BEDS,[E] Собрать редкие ягоды с грядки,[E] Pick Rare Greenhouse Berries
-PROMPT_SALON_VANITY,[E] Причесать пух и напудриться перламутром,[E] Brush Fluff & Pearl Powder
+PROMPT_SALON_VANITY,[E] Салон «Пухмух» · Гардероб и причёска,[E] Salon Puhmuh · Wardrobe & Grooming
 PROMPT_SPIRIT_HEARTH,[E] Получить благословение добрых духов,[E] Receive Kind Spirit Blessing
 PROMPT_SCHOOL_LESSON_INDOOR,[E] Позаниматься за школьной доской,[E] Study at Classroom Board
 TOAST_SALON_GROOM,"Перламутровая пудреница и гребешок! Твой пух сияет идеальной мягкостью! (100% Пушёность, +4% Корона)","Pearl compact & wooden comb! Your fluff gleams with silky softness! (100% Fluffiness, +4% Crown)"
@@ -628,3 +628,53 @@ DLG_SNOW_AURORA_LIT_1,"Ура-а!! Посмотри на озеро — в нё�
 DLG_SNOW_PINE_1,"Дзынь-мух! Прячь лапки в тепло — у нашего кедрового домика всегда топится печка! Подкидывай шишечки и заваривай полярный чай!","Chime-mukh! Tuck your paws into warmth—our cedar cabin hearth never goes cold! Gather cedar cones and brew aurora tea here!"
 DLG_SNOW_PINE_2,"С тех пор как ты спас нашу Снежинку, вся поляна только о тебе и щебечет! Если устанешь в пути, забирайся в мягкий мох у домика!","Ever since you rescued little Snezhinka, the whole ridge chirps about you! Rest in the soft moss beds anytime you get chilly!"
 DLG_SNOW_PINE_LIT_1,"Печка поёт, снег серебрится, а сияние прямо над крышей! В честь дружбы двух краёв угощайся кедровыми шишками и заглядывай на огонёк!","The hearth sings, snow sparkles, and the aurora dances overhead! Celebrate our united lands with warm cedar treats!"
+
+SALON_MODAL_TITLE,Салон «Пухмух» · Гардероб попушочка,Salon Puhmuh · Popushok Wardrobe
+SALON_SLOT_HEAD,Ушки,Head
+SALON_SLOT_NECK,Шарфики,Neck
+SALON_SLOT_FACE,Глазки,Face
+SALON_SLOT_AURA,Аура,Aura
+SALON_BTN_RANDOM,🎲 Случайный,🎲 Randomize
+SALON_BTN_CLEAR,↺ Снять всё,↺ Clear All
+SALON_BTN_PUFF,✨ Попушиться,✨ Puff Up
+SALON_BTN_OPEN_FROM_PASS,✨ Гардероб,✨ Wardrobe
+SALON_EQUIP,Примерить,Equip
+SALON_UNEQUIP,Снять,Unequip
+SALON_LOCKED_PREFIX,🔒 ,🔒 
+TOAST_WARDROBE_STYLE_MILESTONE,★ Модный образ в салоне «Пухмух»! (+3% Короны),★ Stylish makeover at Salon Puhmuh! (+3% Crown)
+WARDROBE_LOCK_STARTER,Доступно с самого начала,Available from start
+WARDROBE_LOCK_ARC_2,Откроется в Главе II (Хрустальный берег),Unlocks in Chapter II (Crystal Shore)
+WARDROBE_LOCK_ARC_3,Откроется в Главе III (Терновая чаща),Unlocks in Chapter III (Bramble Thicket)
+WARDROBE_LOCK_ARC_4,Откроется в Главе IV (Волшебные болота),Unlocks in Chapter IV (Magic Marshes)
+WARDROBE_LOCK_ARC_5,Откроется в Главе V (Снежные пики),Unlocks in Chapter V (Snow Peaks)
+WARDROBE_LOCK_ORDERS_2,Выполни 2 поручения жителей,Complete 2 villager orders
+WARDROBE_LOCK_GROOMED_2,Расчеши 2 диких попушков,Groom 2 wild Popushki
+WARDROBE_LOCK_SALON_GROOM,Причешись у столика в Салоне «Пухмух»,Get groomed at the Salon Puhmuh vanity
+WARDROBE_FLOWER_WREATH,Цветочный веночек,Meadow Flower Wreath
+WARDROBE_FLOWER_WREATH_DESC,Нежный ободок из полевых ромашек и колокольчиков вокруг короны.,Delicate crown of meadow daisies and bluebells.
+WARDROBE_STRAWBERRY_BOW,Бантик Клубничной,Strawberry Ribbon Bow
+WARDROBE_STRAWBERRY_BOW_DESC,Алый атласный бантик с золотой бусинкой на правое ушко.,Crimson satin bow pinned neatly beside your ear.
+WARDROBE_MAPLE_LEAF,Кленовый листочек,Autumn Maple Leaf
+WARDROBE_MAPLE_LEAF_DESC,Уютный оранжевый кленовый лист набекрень как у Сонного попушка.,Cozy autumn maple leaf perched jauntily on your ear.
+WARDROBE_CLOUDBERRY_CROWN,Веночек из морошки,Cloudberry Amber Wreath
+WARDROBE_CLOUDBERRY_CROWN_DESC,Золотистые ягодки морошки и листочки с Волшебных болот.,Golden cloudberries and moss leaves from Magic Marshes.
+WARDROBE_MINT_RIBBON,Мятная ленточка,Cool Mint Ribbon
+WARDROBE_MINT_RIBBON_DESC,Шёлковая мятная ленточка с бантиком на грудке.,Crisp silk mint ribbon tied with a tidy front bow.
+WARDROBE_SNOW_SCARF,Шарфик Снежных пиков,Snow Peaks Knit Scarf
+WARDROBE_SNOW_SCARF_DESC,Тёплый полосатый бирюзово-белый шарфик от Снежного домика.,Warm striped cyan-and-snow knit scarf with cozy tail.
+WARDROBE_BERRY_COLLAR,Ягодный воротничок,Berry Stitch Collar
+WARDROBE_BERRY_COLLAR_DESC,Малиновый воротничок с ягодкой в благодарность за помощь жителям.,Crimson collar with a tiny berry charm for helpful paws.
+WARDROBE_STAR_BLUSH,Звёздная пудра,Starlight Blush Dust
+WARDROBE_STAR_BLUSH_DESC,Сияющий розовый румянец со звёздочкой на щёчке.,Shimmering rosy blush with a golden pixel star cheek.
+WARDROBE_ICE_MONOCLE,Монокль-льдинка,Frost Crystal Monocle
+WARDROBE_ICE_MONOCLE_DESC,Хрустальный голубой монокль с серебряной цепочкой.,Gleaming cyan ice-crystal monocle on a silver chain.
+WARDROBE_LEAF_GLASSES,Очки-листочки,Forest Leaf Glasses
+WARDROBE_LEAF_GLASSES_DESC,Озорные лесные очки в оправе из свежих зелёных листиков.,Playful woodland glasses framed in fresh green leaves.
+WARDROBE_MEADOW_POLLEN,Луговые искорки,Meadow Golden Pollen
+WARDROBE_MEADOW_POLLEN_DESC,Тёплая золотая пыльца Попухово тихо кружится вокруг пуха.,Warm golden meadow pollen drifting gently around you.
+WARDROBE_ROSE_PETALS,Лепестки салона,Rose Silk Petals
+WARDROBE_ROSE_PETALS_DESC,Ароматные розовые лепестки из перламутровой пудреницы «Пухмуха».,Fragrant rose petals drifting from Salon Puhmuh's vanity.
+WARDROBE_MARSH_FIREFLIES,Болотные огоньки,Will-o'-the-Wisp Glow
+WARDROBE_MARSH_FIREFLIES_DESC,Изумрудные светлячки Волшебных болот сопровождают каждый прыжок.,Emerald marsh wisps dancing playfully as you hop.
+WARDROBE_AURORA_SHIMMER,Северное сияние,Polar Aurora Shimmer
+WARDROBE_AURORA_SHIMMER_DESC,Бирюзовые и золотистые искры далёкого северного сияния.,Cyan and starry gold sparks from the Polar Aurora.

@@ -355,6 +355,7 @@ static func sync_modal_lock(ui_layer: Node) -> void:
 	var journal := ui_layer.get_node_or_null("JournalModal") as Control
 	var puhflix := ui_layer.get_node_or_null("PuhflixOverlay") as Control
 	var cutscene := ui_layer.get_node_or_null("StoryCutsceneOverlay")
+	var salon := ui_layer.get_node_or_null("SalonWardrobeModal") as Control
 	var hud := ui_layer.get_node_or_null("Hud") as Control
 
 	var title_open := title != null and title.visible
@@ -362,7 +363,8 @@ static func sync_modal_lock(ui_layer: Node) -> void:
 	var journal_open := journal != null and journal.visible
 	var puhflix_open := puhflix != null and puhflix.visible
 	var cutscene_open := cutscene != null and cutscene.has_method("is_modal_open") and bool(cutscene.is_modal_open())
-	var blocking := title_open or pause_open or journal_open or puhflix_open or cutscene_open
+	var salon_open := salon != null and salon.visible
+	var blocking := title_open or pause_open or journal_open or puhflix_open or cutscene_open or salon_open
 
 	if hud != null:
 		hud.visible = not title_open

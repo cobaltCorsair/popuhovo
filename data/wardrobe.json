@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "items": [
+    {
+      "id": "flower_wreath",
+      "slot": "head",
+      "name_key": "WARDROBE_FLOWER_WREATH",
+      "desc_key": "WARDROBE_FLOWER_WREATH_DESC",
+      "lock_key": "WARDROBE_LOCK_STARTER",
+      "unlock": "starter"
+    },
+    {
+      "id": "strawberry_bow",
+      "slot": "head",
+      "name_key": "WARDROBE_STRAWBERRY_BOW",
+      "desc_key": "WARDROBE_STRAWBERRY_BOW_DESC",
+      "lock_key": "WARDROBE_LOCK_STARTER",
+      "unlock": "starter"
+    },
+    {
+      "id": "maple_leaf",
+      "slot": "head",
+      "name_key": "WARDROBE_MAPLE_LEAF",
+      "desc_key": "WARDROBE_MAPLE_LEAF_DESC",
+      "lock_key": "WARDROBE_LOCK_ARC_3",
+      "unlock": "arc:3"
+    },
+    {
+      "id": "cloudberry_crown",
+      "slot": "head",
+      "name_key": "WARDROBE_CLOUDBERRY_CROWN",
+      "desc_key": "WARDROBE_CLOUDBERRY_CROWN_DESC",
+      "lock_key": "WARDROBE_LOCK_ARC_4",
+      "unlock": "arc:4"
+    },
+    {
+      "id": "mint_ribbon",
+      "slot": "neck",
+      "name_key": "WARDROBE_MINT_RIBBON",
+      "desc_key": "WARDROBE_MINT_RIBBON_DESC",
+      "lock_key": "WARDROBE_LOCK_STARTER",
+      "unlock": "starter"
+    },
+    {
+      "id": "snow_scarf",
+      "slot": "neck",
+      "name_key": "WARDROBE_SNOW_SCARF",
+      "desc_key": "WARDROBE_SNOW_SCARF_DESC",
+      "lock_key": "WARDROBE_LOCK_ARC_5",
+      "unlock": "arc:5"
+    },
+    {
+      "id": "berry_collar",
+      "slot": "neck",
+      "name_key": "WARDROBE_BERRY_COLLAR",
+      "desc_key": "WARDROBE_BERRY_COLLAR_DESC",
+      "lock_key": "WARDROBE_LOCK_ORDERS_2",
+      "unlock": "orders:2"
+    },
+    {
+      "id": "star_blush",
+      "slot": "face",
+      "name_key": "WARDROBE_STAR_BLUSH",
+      "desc_key": "WARDROBE_STAR_BLUSH_DESC",
+      "lock_key": "WARDROBE_LOCK_STARTER",
+      "unlock": "starter"
+    },
+    {
+      "id": "ice_monocle",
+      "slot": "face",
+      "name_key": "WARDROBE_ICE_MONOCLE",
+      "desc_key": "WARDROBE_ICE_MONOCLE_DESC",
+      "lock_key": "WARDROBE_LOCK_ARC_2",
+      "unlock": "arc:2"
+    },
+    {
+      "id": "leaf_glasses",
+      "slot": "face",
+      "name_key": "WARDROBE_LEAF_GLASSES",
+      "desc_key": "WARDROBE_LEAF_GLASSES_DESC",
+      "lock_key": "WARDROBE_LOCK_GROOMED_2",
+      "unlock": "groomed:2"
+    },
+    {
+      "id": "meadow_pollen",
+      "slot": "aura",
+      "name_key": "WARDROBE_MEADOW_POLLEN",
+      "desc_key": "WARDROBE_MEADOW_POLLEN_DESC",
+      "lock_key": "WARDROBE_LOCK_STARTER",
+      "unlock": "starter"
+    },
+    {
+      "id": "rose_petals",
+      "slot": "aura",
+      "name_key": "WARDROBE_ROSE_PETALS",
+      "desc_key": "WARDROBE_ROSE_PETALS_DESC",
+      "lock_key": "WARDROBE_LOCK_SALON_GROOM",
+      "unlock": "milestone:salon_groom"
+    },
+    {
+      "id": "marsh_fireflies",
+      "slot": "aura",
+      "name_key": "WARDROBE_MARSH_FIREFLIES",
+      "desc_key": "WARDROBE_MARSH_FIREFLIES_DESC",
+      "lock_key": "WARDROBE_LOCK_ARC_4",
+      "unlock": "arc:4"
+    },
+    {
+      "id": "aurora_shimmer",
+      "slot": "aura",
+      "name_key": "WARDROBE_AURORA_SHIMMER",
+      "desc_key": "WARDROBE_AURORA_SHIMMER_DESC",
+      "lock_key": "WARDROBE_LOCK_ARC_5",
+      "unlock": "arc:5"
+    }
+  ]
+}

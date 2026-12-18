@@ -4,8 +4,23 @@ extends Control
 ## Pixel-crisp animated Popushok UI portrait: exact integer scaling (zero blur/rotation warp),
 ## gentle pixel-snapped breathing bob, natural blinking, talking hops, and pet reactions.
 
+class PortraitWardrobeLayer extends Control:
+	var equipped: Dictionary = {}
+	var pixel_scale_val: float = 2.0
+	var x_offset_px: float = 0.0
+	var y_offset_px: float = 0.0
+	var clock: float = 0.0
+	var active: bool = false
+
+	func _draw() -> void:
+		if not active or equipped.is_empty():
+			return
+		WardrobeArt.draw_portrait_overlay(self, equipped, pixel_scale_val, x_offset_px, y_offset_px, clock)
+
+
 var is_talking: bool = false
 var pixel_scale: int = 2
+var show_player_wardrobe: bool = true
 var allow_pet_click: bool = false:
 	set(val):
 		allow_pet_click = val
@@ -13,6 +28,7 @@ var allow_pet_click: bool = false:
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if val else Control.CURSOR_ARROW
 
 var _tex: TextureRect
+var _wardrobe_layer: PortraitWardrobeLayer
 var _tex_idle: Texture2D
 var _tex_blink: Texture2D
 var _tex_talk: Texture2D
@@ -35,8 +51,30 @@ func _init() -> void:
 	_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_tex)
+	_wardrobe_layer = PortraitWardrobeLayer.new()
+	_wardrobe_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wardrobe_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(_wardrobe_layer)
 	_clock = randf() * 4.0
 	_blink_cooldown = randf_range(1.6, 3.8)
+
+
+func _ready() -> void:
+	EventBus.wardrobe_changed.connect(refresh_wardrobe)
+	refresh_wardrobe()
+
+
+func refresh_wardrobe() -> void:
+	if _wardrobe_layer == null:
+		return
+	var is_player_sp := _species_id in ["player_baby", "player_gold", "trepuh_state"]
+	_wardrobe_layer.active = show_player_wardrobe and is_player_sp
+	_wardrobe_layer.equipped = FluffSystem.equipped_wardrobe.duplicate() if _wardrobe_layer.active else {}
+	_wardrobe_layer.pixel_scale_val = float(pixel_scale)
+	_wardrobe_layer.x_offset_px = 3.0 if _species_id == "trepuh_state" else 0.0
+	if _frame_size != Vector2.ZERO:
+		_wardrobe_layer.size = _frame_size
+	_wardrobe_layer.queue_redraw()
 
 
 func set_species(species_id: String, override_acc: String = "") -> void:
@@ -62,6 +100,7 @@ func set_species(species_id: String, override_acc: String = "") -> void:
 		size = _frame_size
 		_tex.size = _frame_size
 		_tex.texture = _tex_idle
+	refresh_wardrobe()
 
 
 func trigger_react(duration: float = 0.65) -> void:
@@ -120,3 +159,8 @@ func _process(delta: float) -> void:
 	_tex.position = Vector2(0.0, off_y)
 	_tex.scale = Vector2.ONE
 	_tex.rotation = 0.0
+	if _wardrobe_layer != null and _wardrobe_layer.active:
+		_wardrobe_layer.size = _frame_size if _frame_size != Vector2.ZERO else size
+		_wardrobe_layer.y_offset_px = off_y
+		_wardrobe_layer.clock = _clock
+		_wardrobe_layer.queue_redraw()

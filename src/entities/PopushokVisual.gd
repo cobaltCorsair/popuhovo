@@ -232,7 +232,22 @@ class ActionFxOverlay extends Node2D:
 				_draw_sparkle(Vector2(9.0, base_y - 4.0), 1.0, Color(1.0, 0.94, 0.60, fade))
 
 
+class WardrobeVisualOverlay extends Node2D:
+	var head_id: String = ""
+	var neck_id: String = ""
+	var face_id: String = ""
+	var frame_idx: int = 0
+	var is_sleeping_pose: bool = false
+	var clock: float = 0.0
+
+	func _draw() -> void:
+		if head_id.is_empty() and neck_id.is_empty() and face_id.is_empty():
+			return
+		WardrobeArt.draw_sprite_overlay(self, head_id, neck_id, face_id, frame_idx, is_sleeping_pose, clock)
+
+
 var species_id: String = "player_baby"
+var is_player_visual: bool = false
 var is_moving: bool = false
 var is_sleeping: bool = false
 var is_flying: bool = false
@@ -240,6 +255,8 @@ var is_groomed_clean: bool = false
 
 var _body: Sprite2D
 var _acc: Sprite2D
+var _wardrobe_overlay: WardrobeVisualOverlay
+var _wardrobe_aura: CPUParticles2D
 var _particles: CPUParticles2D
 var _ambient_fx: CPUParticles2D
 var _fly_sparkles: CPUParticles2D
@@ -295,6 +312,26 @@ func _build_nodes() -> void:
 	_acc.hframes = 4
 	_acc.position = _body.position
 	add_child(_acc)
+
+	_wardrobe_overlay = WardrobeVisualOverlay.new()
+	_wardrobe_overlay.z_index = 2
+	_wardrobe_overlay.position = _body.position
+	_wardrobe_overlay.visible = false
+	add_child(_wardrobe_overlay)
+
+	_wardrobe_aura = CPUParticles2D.new()
+	_wardrobe_aura.emitting = false
+	_wardrobe_aura.amount = 6
+	_wardrobe_aura.lifetime = 1.5
+	_wardrobe_aura.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	_wardrobe_aura.emission_rect_extents = Vector2(12.0, 8.0)
+	_wardrobe_aura.gravity = Vector2(0.0, -7.0)
+	_wardrobe_aura.initial_velocity_min = 2.0
+	_wardrobe_aura.initial_velocity_max = 6.0
+	_wardrobe_aura.scale_amount_min = 1.1
+	_wardrobe_aura.scale_amount_max = 1.9
+	_wardrobe_aura.position = Vector2(0.0, -13.0)
+	add_child(_wardrobe_aura)
 
 	_ambient_fx = CPUParticles2D.new()
 	_ambient_fx.emitting = false
@@ -476,6 +513,32 @@ func apply_species(new_species_id: String, override_accessory: String = "") -> v
 
 	_configure_ambient_fx("clean_sparkle" if is_groomed_clean else str(cfg.get("ambient_fx", "none")))
 	_particles.color = Color(str(pal.get("sparkle_2", "#ffffff")))
+	if is_player_visual:
+		refresh_player_wardrobe()
+
+
+func refresh_player_wardrobe() -> void:
+	if not is_player_visual or _wardrobe_overlay == null:
+		return
+	var eq: Dictionary = FluffSystem.equipped_wardrobe
+	var head_id := str(eq.get("head", ""))
+	var neck_id := str(eq.get("neck", ""))
+	var face_id := str(eq.get("face", ""))
+	var aura_id := str(eq.get("aura", ""))
+	_wardrobe_overlay.head_id = head_id
+	_wardrobe_overlay.neck_id = neck_id
+	_wardrobe_overlay.face_id = face_id
+	_wardrobe_overlay.visible = not (head_id.is_empty() and neck_id.is_empty() and face_id.is_empty())
+	_wardrobe_overlay.queue_redraw()
+	if _wardrobe_aura != null:
+		var acfg := WardrobeArt.get_aura_config(aura_id)
+		if acfg.is_empty():
+			_wardrobe_aura.emitting = false
+		else:
+			_wardrobe_aura.color = acfg.get("primary", Color.WHITE)
+			_wardrobe_aura.gravity = acfg.get("gravity", Vector2(0.0, -7.0))
+			_wardrobe_aura.amount = int(acfg.get("amount", 6))
+			_wardrobe_aura.emitting = true
 
 
 func set_groomed_clean(clean: bool) -> void:
@@ -613,6 +676,8 @@ func set_facing(dir_x: float) -> void:
 	if absf(dir_x) > 0.05:
 		_body.flip_h = dir_x < 0.0
 		_acc.flip_h = dir_x < 0.0
+		if _wardrobe_overlay != null:
+			_wardrobe_overlay.scale.x = -1.0 if _body.flip_h else 1.0
 
 
 func _process(delta: float) -> void:
@@ -634,6 +699,7 @@ func _process(delta: float) -> void:
 		_acc.frame = 0
 		_body.position = Vector2(0.0, y_off)
 		_acc.position = Vector2(0.0, y_off + (4.0 if frame_idx == 1 else 5.0))
+		_sync_wardrobe_overlay(_body.position, 0.0, 0, true, delta)
 		scale = Vector2(sx, sy)
 		if _zzz != null:
 			_zzz.t += delta
@@ -843,6 +909,7 @@ func _process(delta: float) -> void:
 		_acc.position = Vector2(dx_off, y_off + dy_off)
 		_body.rotation = rot
 		_acc.rotation = rot
+		_sync_wardrobe_overlay(_body.position, rot, 0, false, delta)
 		if _fly_sparkles != null:
 			_fly_sparkles.position.y = y_off + dy_off + 2.0
 		if _fly_shadow != null:
@@ -887,5 +954,22 @@ func _process(delta: float) -> void:
 	_acc.position = Vector2(dx_off, y_off)
 	_body.rotation = rot
 	_acc.rotation = rot
+	_sync_wardrobe_overlay(_body.position, rot, frame_idx, false, delta)
 	scale = Vector2(sx, sy)
 	_update_speech_bubble(delta, y_off, Vector2(sx, sy))
+
+
+func _sync_wardrobe_overlay(pos: Vector2, rot: float, fidx: int, sleeping_now: bool, delta: float) -> void:
+	if _wardrobe_overlay == null:
+		return
+	var trep_shift := Vector2(0.0, -2.0) if (not sleeping_now and species_id == "trepuh_state") else Vector2.ZERO
+	_wardrobe_overlay.position = pos + trep_shift
+	_wardrobe_overlay.rotation = rot
+	_wardrobe_overlay.scale.x = -1.0 if (_body != null and _body.flip_h) else 1.0
+	_wardrobe_overlay.frame_idx = fidx
+	_wardrobe_overlay.is_sleeping_pose = sleeping_now
+	_wardrobe_overlay.clock += delta
+	if _wardrobe_overlay.visible:
+		_wardrobe_overlay.queue_redraw()
+	if _wardrobe_aura != null:
+		_wardrobe_aura.position = Vector2(pos.x, pos.y - 2.0)

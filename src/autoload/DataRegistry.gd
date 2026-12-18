@@ -11,6 +11,8 @@ var orders: Array[Dictionary] = []
 var orders_by_id: Dictionary = {}
 var nest_decor: Array[Dictionary] = []
 var nest_decor_by_id: Dictionary = {}
+var wardrobe_items: Array[Dictionary] = []
+var wardrobe_by_id: Dictionary = {}
 var dialogues: Dictionary = {}
 var strings: Dictionary = {}
 var _translations: Dictionary = {}
@@ -25,6 +27,7 @@ func _ready() -> void:
 	_load_recipes("res://data/recipes.json")
 	_load_social("res://data/social.json")
 	_load_nest_decor("res://data/nest_decor.json")
+	_load_wardrobe("res://data/wardrobe.json")
 	dialogues = _load_json("res://data/dialogues.json").get("dialogues", {})
 
 
@@ -167,6 +170,31 @@ func _load_nest_decor(path: String) -> void:
 
 func get_nest_decor(decor_id: String) -> Dictionary:
 	return nest_decor_by_id.get(decor_id, {})
+
+
+func _load_wardrobe(path: String) -> void:
+	wardrobe_items.clear()
+	wardrobe_by_id.clear()
+	var root := _load_json(path)
+	for entry in root.get("items", []):
+		if typeof(entry) == TYPE_DICTIONARY:
+			var wd := entry as Dictionary
+			var wid := str(wd.get("id", ""))
+			if not wid.is_empty():
+				wardrobe_items.append(wd)
+				wardrobe_by_id[wid] = wd
+
+
+func get_wardrobe_item(item_id: String) -> Dictionary:
+	return wardrobe_by_id.get(item_id, {})
+
+
+func get_wardrobe_for_slot(slot: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for item: Dictionary in wardrobe_items:
+		if slot == "all" or str(item.get("slot", "")) == slot:
+			out.append(item)
+	return out
 
 
 func get_dialogue(dialogue_id: String) -> Dictionary:
