@@ -7,8 +7,8 @@ const UI_DIR := "res://assets/original/ui/"
 const FONT_DISPLAY_PATH := "res://assets/original/fonts/Philosopher-Bold.ttf"
 const FONT_BOLD_PATH := "res://assets/original/fonts/Philosopher-Bold.ttf"
 const FONT_BODY_PATH := "res://assets/original/fonts/Kurale-Regular.ttf"
-const FONT_SYMBOLS_PATH := "res://assets/original/fonts/NotoSansSymbols-Bold.ttf"
-const FONT_SYMBOLS2_PATH := "res://assets/original/fonts/NotoSansSymbols2-Regular.ttf"
+const FONT_SYMBOLS_PATH := "res://assets/original/fonts/NotoSansSymbols-UI.ttf"
+const FONT_SYMBOLS2_PATH := "res://assets/original/fonts/NotoSansSymbols2-UI.ttf"
 
 static var _display_font: Font
 static var _bold_font: Font
@@ -208,13 +208,13 @@ static func make_button_style(state_file: String, pad_x: int = 30, pad_y: int = 
 	if compact:
 		s.content_margin_left = maxi(pad_x, 9)
 		s.content_margin_right = maxi(pad_x, 9)
-		s.content_margin_top = maxi(pad_y, 8)
-		s.content_margin_bottom = maxi(pad_y, 9)
+		s.content_margin_top = maxi(pad_y, 7)
+		s.content_margin_bottom = maxi(pad_y, 8)
 	else:
-		s.content_margin_left = maxi(pad_x, 30)
-		s.content_margin_right = maxi(pad_x, 30)
-		s.content_margin_top = maxi(pad_y, 9)
-		s.content_margin_bottom = maxi(pad_y + 2, 12)
+		s.content_margin_left = maxi(pad_x, 22)
+		s.content_margin_right = maxi(pad_x, 22)
+		s.content_margin_top = maxi(pad_y, 8)
+		s.content_margin_bottom = maxi(pad_y + 1, 9)
 	return s
 
 
@@ -241,12 +241,12 @@ static func make_button(
 	btn.add_theme_color_override("font_outline_color", Color(1.0, 0.96, 0.86, 0.45))
 	btn.add_theme_constant_override("outline_size", 1)
 	btn.add_theme_constant_override("h_separation", 6)
-	var py := 9 if min_size.y <= 44.0 else 11
+	var py := 8 if min_size.y <= 44.0 else 10
 	btn.add_theme_stylebox_override("normal", make_button_style("ui_btn_normal.png", pad_x, py))
 	btn.add_theme_stylebox_override("hover", make_button_style("ui_btn_hover.png", pad_x, py))
 	var pressed_style := make_button_style("ui_btn_pressed.png", pad_x, py)
 	pressed_style.content_margin_top += 1
-	pressed_style.content_margin_bottom = maxf(10.0, pressed_style.content_margin_bottom - 1.0)
+	pressed_style.content_margin_bottom = maxf(8.0, pressed_style.content_margin_bottom - 1.0)
 	btn.add_theme_stylebox_override("pressed", pressed_style)
 	btn.add_theme_stylebox_override("disabled", make_button_style("ui_btn_disabled.png", pad_x, py))
 	if not icon_path.is_empty() and ResourceLoader.exists(icon_path):
@@ -287,11 +287,13 @@ static func make_label(
 	var l := Label.new()
 	l.text = text
 	l.horizontal_alignment = align
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var font := get_display_font() if is_display else (get_bold_font() if is_bold else get_body_font())
 	l.add_theme_font_override("font", font)
 	l.add_theme_font_size_override("font_size", size_px)
 	l.add_theme_color_override("font_color", color)
+	l.add_theme_constant_override("line_spacing", -2 if not (is_display or is_bold) else 1)
 	return l
 
 
