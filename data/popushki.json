@@ -3,7 +3,7 @@
   "popushki": {
     "player_baby": {
       "name_key": "CHAR_PLAYER_BABY",
-      "scale": 0.90,
+      "scale": 0.9,
       "accessory": "crown_grey",
       "trepuh_palette_id": "trepuh_state",
       "palette": {
@@ -24,11 +24,15 @@
         "sparkle_1": "#ffec8c",
         "sparkle_2": "#ffb85c"
       },
-      "chirp_keys": ["CHIRP_MUKH", "CHIRP_PUFF", "CHIRP_PI"]
+      "chirp_keys": [
+        "CHIRP_MUKH",
+        "CHIRP_PUFF",
+        "CHIRP_PI"
+      ]
     },
     "snezhik": {
       "name_key": "CHAR_SNEZHIK",
-      "scale": 0.84,
+      "scale": 0.86,
       "accessory": "snowflake",
       "palette": {
         "outline": "#5b6982",
@@ -48,7 +52,11 @@
         "sparkle_1": "#ffffff",
         "sparkle_2": "#a2e2ff"
       },
-      "chirp_keys": ["CHIRP_PIPIPI", "CHIRP_TIN", "CHIRP_MUKH"]
+      "chirp_keys": [
+        "CHIRP_PIPIPI",
+        "CHIRP_TIN",
+        "CHIRP_MUKH"
+      ]
     },
     "royal_popuh": {
       "name_key": "CHAR_ROYAL_POPUH",
@@ -72,14 +80,18 @@
         "sparkle_1": "#ffec8c",
         "sparkle_2": "#ffb85c"
       },
-      "chirp_keys": ["CHIRP_MUKH_BOSS", "CHIRP_PUFF", "CHIRP_PI"]
+      "chirp_keys": [
+        "CHIRP_MUKH_BOSS",
+        "CHIRP_PUFF",
+        "CHIRP_PI"
+      ]
     },
     "trepuh_state": {
       "name_key": "CHAR_TREPUH_STATE",
       "scale": 0.92,
       "accessory": "none",
       "body_sprite": "res://assets/original/sprites/species/trepuh_state_40x40.png",
-      "body_offset_y": -15.0,
+      "body_offset_y": -14.0,
       "ambient_fx": "bramble_leaves",
       "palette": {
         "outline": "#423c38",
@@ -99,14 +111,16 @@
         "sparkle_1": "#c4b898",
         "sparkle_2": "#928872"
       },
-      "chirp_keys": ["CHIRP_TREPUH"]
+      "chirp_keys": [
+        "CHIRP_TREPUH"
+      ]
     },
     "wild_trepuh": {
       "name_key": "CHAR_WILD_TREPUH",
-      "scale": 0.84,
+      "scale": 0.88,
       "accessory": "none",
       "body_sprite": "res://assets/original/sprites/species/wild_trepuh_40x40.png",
-      "body_offset_y": -15.0,
+      "body_offset_y": -14.0,
       "ambient_fx": "bramble_leaves",
       "is_trepuh_faction": true,
       "clean_species_id": "snezhik",
@@ -128,14 +142,16 @@
         "sparkle_1": "#c4b898",
         "sparkle_2": "#928872"
       },
-      "chirp_keys": ["CHIRP_TREPUH"]
+      "chirp_keys": [
+        "CHIRP_TREPUH"
+      ]
     },
     "mint_popuh": {
       "name_key": "CHAR_MINT_POPUH",
-      "scale": 0.96,
+      "scale": 0.94,
       "accessory": "none",
       "body_sprite": "res://assets/original/sprites/species/mint_popuh_40x40.png",
-      "body_offset_y": -15.0,
+      "body_offset_y": -14.0,
       "ambient_fx": "mint_notes",
       "palette": {
         "outline": "#4b6b62",
@@ -155,11 +171,14 @@
         "sparkle_1": "#ffffff",
         "sparkle_2": "#a6f0c8"
       },
-      "chirp_keys": ["CHIRP_MUKH", "CHIRP_PIPIPI"]
+      "chirp_keys": [
+        "CHIRP_MUKH",
+        "CHIRP_PIPIPI"
+      ]
     },
     "gnezdyuh": {
       "name_key": "CHAR_BABY_GNEZDYUH",
-      "scale": 1.24,
+      "scale": 1.18,
       "accessory": "gnezdyuh_tail",
       "palette": {
         "outline": "#3b2113",
@@ -179,14 +198,18 @@
         "sparkle_1": "#fff2cc",
         "sparkle_2": "#f5c878"
       },
-      "chirp_keys": ["CHIRP_MUKH", "CHIRP_PUFF", "CHIRP_PI"]
+      "chirp_keys": [
+        "CHIRP_MUKH",
+        "CHIRP_PUFF",
+        "CHIRP_PI"
+      ]
     },
     "solar_popuh": {
       "name_key": "CHAR_SOLAR_POPUH",
-      "scale": 1.08,
+      "scale": 0.98,
       "accessory": "none",
       "body_sprite": "res://assets/original/sprites/species/solar_popuh_40x40.png",
-      "body_offset_y": -15.0,
+      "body_offset_y": -14.0,
       "ambient_fx": "sun_motes",
       "palette": {
         "outline": "#664e36",
@@ -206,14 +229,18 @@
         "sparkle_1": "#fffde0",
         "sparkle_2": "#ffd266"
       },
-      "chirp_keys": ["CHIRP_PUFF", "CHIRP_MUKH", "CHIRP_PI"]
+      "chirp_keys": [
+        "CHIRP_PUFF",
+        "CHIRP_MUKH",
+        "CHIRP_PI"
+      ]
     },
     "strawberry_popuh": {
       "name_key": "CHAR_STRAWBERRY_POPUH",
-      "scale": 0.84,
+      "scale": 0.9,
       "accessory": "none",
       "body_sprite": "res://assets/original/sprites/species/strawberry_popuh_40x40.png",
-      "body_offset_y": -15.0,
+      "body_offset_y": -14.0,
       "ambient_fx": "petals",
       "palette": {
         "outline": "#664c5a",
@@ -233,14 +260,18 @@
         "sparkle_1": "#fff8fa",
         "sparkle_2": "#ffc6d8"
       },
-      "chirp_keys": ["CHIRP_PIPIPI", "CHIRP_MUKH", "CHIRP_TIN"]
+      "chirp_keys": [
+        "CHIRP_PIPIPI",
+        "CHIRP_MUKH",
+        "CHIRP_TIN"
+      ]
     },
     "bramble_trepuh": {
       "name_key": "CHAR_BRAMBLE_TREPUH",
-      "scale": 0.90,
+      "scale": 0.92,
       "accessory": "none",
       "body_sprite": "res://assets/original/sprites/species/bramble_trepuh_40x40.png",
-      "body_offset_y": -15.0,
+      "body_offset_y": -14.0,
       "ambient_fx": "bramble_leaves",
       "palette": {
         "outline": "#322b26",
@@ -260,14 +291,17 @@
         "sparkle_1": "#b8aa88",
         "sparkle_2": "#84785e"
       },
-      "chirp_keys": ["CHIRP_TREPUH", "CHIRP_BRAMBLE_RUSTLE"]
+      "chirp_keys": [
+        "CHIRP_TREPUH",
+        "CHIRP_BRAMBLE_RUSTLE"
+      ]
     },
     "plum_trepuh": {
       "name_key": "CHAR_PLUM_TREPUH",
-      "scale": 0.86,
+      "scale": 0.9,
       "accessory": "none",
       "body_sprite": "res://assets/original/sprites/species/plum_trepuh_40x40.png",
-      "body_offset_y": -15.0,
+      "body_offset_y": -14.0,
       "ambient_fx": "bramble_leaves",
       "palette": {
         "outline": "#322938",
@@ -287,14 +321,17 @@
         "sparkle_1": "#cbb4d8",
         "sparkle_2": "#927ba4"
       },
-      "chirp_keys": ["CHIRP_TREPUH", "CHIRP_BRAMBLE_RUSTLE"]
+      "chirp_keys": [
+        "CHIRP_TREPUH",
+        "CHIRP_BRAMBLE_RUSTLE"
+      ]
     },
     "marsh_popuh": {
       "name_key": "CHAR_MARSH_POPUH",
-      "scale": 0.96,
+      "scale": 0.94,
       "accessory": "none",
       "body_sprite": "res://assets/original/sprites/species/marsh_popuh_40x40.png",
-      "body_offset_y": -15.0,
+      "body_offset_y": -14.0,
       "ambient_fx": "marsh_wisps",
       "palette": {
         "outline": "#1e3a38",
@@ -314,14 +351,17 @@
         "sparkle_1": "#e4fff4",
         "sparkle_2": "#7ef5ca"
       },
-      "chirp_keys": ["CHIRP_MARSH_WISP", "CHIRP_MUKH"]
+      "chirp_keys": [
+        "CHIRP_MARSH_WISP",
+        "CHIRP_MUKH"
+      ]
     },
     "bog_trepuh": {
       "name_key": "CHAR_BOG_TREPUH",
-      "scale": 0.88,
+      "scale": 0.92,
       "accessory": "none",
       "body_sprite": "res://assets/original/sprites/species/bog_trepuh_40x40.png",
-      "body_offset_y": -15.0,
+      "body_offset_y": -14.0,
       "ambient_fx": "bog_spores",
       "palette": {
         "outline": "#23322a",
@@ -341,14 +381,17 @@
         "sparkle_1": "#98e8c0",
         "sparkle_2": "#58b08a"
       },
-      "chirp_keys": ["CHIRP_TREPUH", "CHIRP_MARSH_WISP"]
+      "chirp_keys": [
+        "CHIRP_TREPUH",
+        "CHIRP_MARSH_WISP"
+      ]
     },
     "blueberry_popuh": {
       "name_key": "CHAR_BLUEBERRY_POPUH",
-      "scale": 1.08,
+      "scale": 0.96,
       "accessory": "none",
       "body_sprite": "res://assets/original/sprites/species/blueberry_popuh_40x40.png",
-      "body_offset_y": -15.0,
+      "body_offset_y": -14.0,
       "ambient_fx": "violet_motes",
       "palette": {
         "outline": "#1b1430",
@@ -368,14 +411,18 @@
         "sparkle_1": "#e6d8ff",
         "sparkle_2": "#a688ff"
       },
-      "chirp_keys": ["CHIRP_MUKH", "CHIRP_PUFF", "CHIRP_PI"]
+      "chirp_keys": [
+        "CHIRP_MUKH",
+        "CHIRP_PUFF",
+        "CHIRP_PI"
+      ]
     },
     "healer_trepuh": {
       "name_key": "CHAR_HEALER_TREPUH",
-      "scale": 1.04,
+      "scale": 0.98,
       "accessory": "none",
       "body_sprite": "res://assets/original/sprites/species/healer_trepuh_40x40.png",
-      "body_offset_y": -15.0,
+      "body_offset_y": -14.0,
       "ambient_fx": "none",
       "palette": {
         "outline": "#42424a",
@@ -395,14 +442,17 @@
         "sparkle_1": "#b8f4d4",
         "sparkle_2": "#7ae0a8"
       },
-      "chirp_keys": ["CHIRP_TREPUH", "CHIRP_HEALER_HUM"]
+      "chirp_keys": [
+        "CHIRP_TREPUH",
+        "CHIRP_HEALER_HUM"
+      ]
     },
     "healer_popuh": {
       "name_key": "CHAR_HEALER_POPUH",
-      "scale": 1.04,
+      "scale": 0.98,
       "accessory": "none",
       "body_sprite": "res://assets/original/sprites/species/healer_popuh_40x40.png",
-      "body_offset_y": -15.0,
+      "body_offset_y": -14.0,
       "ambient_fx": "herbal_motes",
       "palette": {
         "outline": "#4c5c78",
@@ -422,14 +472,17 @@
         "sparkle_1": "#d6fff0",
         "sparkle_2": "#8ef0be"
       },
-      "chirp_keys": ["CHIRP_HEALER_HUM", "CHIRP_MUKH"]
+      "chirp_keys": [
+        "CHIRP_HEALER_HUM",
+        "CHIRP_MUKH"
+      ]
     },
     "lingon_popuh": {
       "name_key": "CHAR_LINGON_POPUH",
       "scale": 0.92,
       "accessory": "none",
       "body_sprite": "res://assets/original/sprites/species/lingon_popuh_40x40.png",
-      "body_offset_y": -15.0,
+      "body_offset_y": -14.0,
       "ambient_fx": "none",
       "palette": {
         "outline": "#4a1c28",
@@ -449,14 +502,18 @@
         "sparkle_1": "#ffe8d4",
         "sparkle_2": "#ff9e8a"
       },
-      "chirp_keys": ["CHIRP_MUKH", "CHIRP_PI", "CHIRP_PUFF"]
+      "chirp_keys": [
+        "CHIRP_MUKH",
+        "CHIRP_PI",
+        "CHIRP_PUFF"
+      ]
     },
     "fire_popuh": {
       "name_key": "CHAR_FIRE_POPUH",
-      "scale": 0.96,
+      "scale": 0.94,
       "accessory": "none",
       "body_sprite": "res://assets/original/sprites/species/fire_popuh_40x40.png",
-      "body_offset_y": -15.0,
+      "body_offset_y": -14.0,
       "ambient_fx": "ember_motes",
       "palette": {
         "outline": "#4a1c18",
@@ -476,14 +533,18 @@
         "sparkle_1": "#fff492",
         "sparkle_2": "#ff6e24"
       },
-      "chirp_keys": ["CHIRP_FIRE_POPUH", "CHIRP_PUFF", "CHIRP_MUKH"]
+      "chirp_keys": [
+        "CHIRP_FIRE_POPUH",
+        "CHIRP_PUFF",
+        "CHIRP_MUKH"
+      ]
     },
     "pine_trepuh": {
       "name_key": "CHAR_PINE_TREPUH",
       "scale": 0.92,
       "accessory": "none",
       "body_sprite": "res://assets/original/sprites/species/pine_trepuh_40x40.png",
-      "body_offset_y": -15.0,
+      "body_offset_y": -14.0,
       "ambient_fx": "ember_motes",
       "palette": {
         "outline": "#1e1916",
@@ -503,14 +564,17 @@
         "sparkle_1": "#ffcf6e",
         "sparkle_2": "#ff7a28"
       },
-      "chirp_keys": ["CHIRP_TREPUH", "CHIRP_BRAMBLE_RUSTLE"]
+      "chirp_keys": [
+        "CHIRP_TREPUH",
+        "CHIRP_BRAMBLE_RUSTLE"
+      ]
     },
     "sleepy_trepuh": {
       "name_key": "CHAR_SLEEPY_TREPUH",
-      "scale": 0.88,
+      "scale": 0.9,
       "accessory": "none",
       "body_sprite": "res://assets/original/sprites/species/sleepy_trepuh_40x40.png",
-      "body_offset_y": -15.0,
+      "body_offset_y": -14.0,
       "ambient_fx": "bramble_leaves",
       "palette": {
         "outline": "#332c28",
@@ -530,14 +594,17 @@
         "sparkle_1": "#f6c88a",
         "sparkle_2": "#d48646"
       },
-      "chirp_keys": ["CHIRP_TREPUH", "CHIRP_BRAMBLE_RUSTLE"]
+      "chirp_keys": [
+        "CHIRP_TREPUH",
+        "CHIRP_BRAMBLE_RUSTLE"
+      ]
     },
     "grove_trepuh": {
       "name_key": "CHAR_GROVE_TREPUH",
-      "scale": 0.90,
+      "scale": 0.92,
       "accessory": "none",
       "body_sprite": "res://assets/original/sprites/species/grove_trepuh_40x40.png",
-      "body_offset_y": -15.0,
+      "body_offset_y": -14.0,
       "ambient_fx": "bramble_leaves",
       "palette": {
         "outline": "#2b261a",
@@ -557,14 +624,17 @@
         "sparkle_1": "#bce08c",
         "sparkle_2": "#e65c6c"
       },
-      "chirp_keys": ["CHIRP_TREPUH", "CHIRP_BRAMBLE_RUSTLE"]
+      "chirp_keys": [
+        "CHIRP_TREPUH",
+        "CHIRP_BRAMBLE_RUSTLE"
+      ]
     },
     "bog_berry_trepuh": {
       "name_key": "CHAR_BOG_BERRY_TREPUH",
-      "scale": 0.90,
+      "scale": 0.92,
       "accessory": "none",
       "body_sprite": "res://assets/original/sprites/species/bog_berry_trepuh_40x40.png",
-      "body_offset_y": -15.0,
+      "body_offset_y": -14.0,
       "ambient_fx": "bog_spores",
       "palette": {
         "outline": "#1b2c2c",
@@ -584,14 +654,17 @@
         "sparkle_1": "#ffd45c",
         "sparkle_2": "#7ef5c4"
       },
-      "chirp_keys": ["CHIRP_TREPUH", "CHIRP_MARSH_WISP"]
+      "chirp_keys": [
+        "CHIRP_TREPUH",
+        "CHIRP_MARSH_WISP"
+      ]
     },
     "frost_elder": {
       "name_key": "CHAR_FROST_ELDER",
-      "scale": 1.02,
+      "scale": 1.0,
       "accessory": "none",
       "body_sprite": "res://assets/original/sprites/species/frost_elder_40x40.png",
-      "body_offset_y": -15.0,
+      "body_offset_y": -14.0,
       "ambient_fx": "snow_sparkles",
       "palette": {
         "outline": "#20304c",
@@ -611,14 +684,17 @@
         "sparkle_1": "#ffffff",
         "sparkle_2": "#9eeeff"
       },
-      "chirp_keys": ["CHIRP_SNOW_CHIME", "CHIRP_MUKH"]
+      "chirp_keys": [
+        "CHIRP_SNOW_CHIME",
+        "CHIRP_MUKH"
+      ]
     },
     "aurora_snezhik": {
       "name_key": "CHAR_AURORA_SNEZHIK",
       "scale": 0.94,
       "accessory": "none",
       "body_sprite": "res://assets/original/sprites/species/aurora_snezhik_40x40.png",
-      "body_offset_y": -15.0,
+      "body_offset_y": -14.0,
       "ambient_fx": "aurora_motes",
       "palette": {
         "outline": "#302252",
@@ -638,14 +714,17 @@
         "sparkle_1": "#d4fff6",
         "sparkle_2": "#6cf5dc"
       },
-      "chirp_keys": ["CHIRP_SNOW_CHIME", "CHIRP_TIN"]
+      "chirp_keys": [
+        "CHIRP_SNOW_CHIME",
+        "CHIRP_TIN"
+      ]
     },
     "pine_snezhik": {
       "name_key": "CHAR_PINE_SNEZHIK",
-      "scale": 0.96,
+      "scale": 0.94,
       "accessory": "none",
       "body_sprite": "res://assets/original/sprites/species/pine_snezhik_40x40.png",
-      "body_offset_y": -15.0,
+      "body_offset_y": -14.0,
       "ambient_fx": "snow_sparkles",
       "palette": {
         "outline": "#40221c",
@@ -665,7 +744,11 @@
         "sparkle_1": "#fff8e8",
         "sparkle_2": "#ffd27a"
       },
-      "chirp_keys": ["CHIRP_PUFF", "CHIRP_MUKH", "CHIRP_SNOW_CHIME"]
+      "chirp_keys": [
+        "CHIRP_PUFF",
+        "CHIRP_MUKH",
+        "CHIRP_SNOW_CHIME"
+      ]
     }
   }
 }
