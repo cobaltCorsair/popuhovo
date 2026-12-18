@@ -77,12 +77,12 @@ void fragment() {
 		float aa = 1.0 - smoothstep(-0.0025, 0.0025, d_card);
 		vec2 sample_uv = clamp(cuv, vec2(0.002), vec2(0.998));
 
-		// Lenticular vertical stripe flip (steep left tilt OR Night toggle)
-		float tilt_flip = smoothstep(-0.08, -0.52, u_tilt.x);
+		// Smooth diagonal iridescent shimmer transition (steep left tilt OR Night toggle, zero stripes)
+		float tilt_flip = smoothstep(-0.26, -0.70, u_tilt.x);
 		float flip_prog = clamp(max(tilt_flip, u_force_night), 0.0, 1.0);
-		float stripe = fract(sample_uv.x * 58.0);
-		float saw = abs(stripe - 0.5) * 2.0;
-		float night_mix = smoothstep(saw * 0.72 - 0.08, saw * 0.72 + 0.08, flip_prog * 0.92);
+		float wave_coord = sample_uv.x * 0.78 + sample_uv.y * 0.22 + sin(sample_uv.y * 7.0 + u_time * 1.4) * 0.022;
+		float sweep_pos = mix(-0.18, 1.18, flip_prog);
+		float night_mix = 1.0 - smoothstep(sweep_pos - 0.14, sweep_pos + 0.14, wave_coord);
 		if (flip_prog <= 0.005) night_mix = 0.0;
 		if (flip_prog >= 0.995) night_mix = 1.0;
 
@@ -90,9 +90,13 @@ void fragment() {
 		vec3 night_rgb = texture(u_night_tex, sample_uv).rgb;
 		vec3 card_rgb = mix(day_rgb, night_rgb, night_mix);
 
-		// Subtle vertical lenticular ridge gloss during mid-flip
+		// Luminous iridescent Rainbow Dome veil gliding along the transition front
 		float flip_band = flip_prog * (1.0 - flip_prog) * 4.0;
-		card_rgb += holo_palette(sample_uv.x * 2.4 + u_tilt.x * 1.5 + stripe) * flip_band * 0.22;
+		float front_glow = exp(-pow((wave_coord - sweep_pos) * 10.5, 2.0)) * flip_band;
+		float front_fringe = exp(-pow((wave_coord - (sweep_pos + 0.038)) * 12.0, 2.0)) * flip_band;
+		vec3 veil_col = holo_palette(sample_uv.y * 1.4 + u_tilt.x * 1.2 + u_time * 0.2);
+		card_rgb = mix(card_rgb, veil_col * 0.92 + vec3(0.08), front_glow * 0.42);
+		card_rgb += holo_palette(sample_uv.y * 1.4 + 0.35 + u_tilt.x) * front_fringe * 0.14;
 
 		// Holographic foil zones: ornate border rim, top crown/moon crest, diorama gilt frame, and wax/crystal seal
 		float outer_d = sd_round_box(sample_uv - vec2(0.5), vec2(0.478, 0.484), 0.032);

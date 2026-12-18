@@ -8,6 +8,7 @@ extends Control
 
 const MEADOW_TILE_PATH := "res://assets/placeholder/glade_nest/glade_meadow_tiles.png"
 const PATHS_OVERLAY_PATH := "res://assets/placeholder/glade_nest/popuhovo_paths_overlay.png"
+const ILLUSTRATED_MAP_PATH := "res://assets/original/ui/map_popuhovo_illustrated.png"
 
 var _map_pixel_size: Vector2 = Vector2(1664.0, 1152.0)
 
@@ -29,14 +30,43 @@ var _pass_flip_btn: Button
 class VillageMapCanvas extends Control:
 	var meadow_tex: Texture2D
 	var paths_tex: Texture2D
+	var illustrated_map_tex: Texture2D
+	var player_icon_tex: Texture2D
 	var map_pixel_size: Vector2 = Vector2(1664.0, 1152.0)
 	var nest_items: Array[Dictionary] = []
 	var landmark_items: Array[Dictionary] = []
+	var all_pins: Array[Dictionary] = []
 	var player_norm: Vector2 = Vector2(0.5, 0.5)
 	var pulse: float = 0.0
+	var _hovered_idx: int = -1
 
 	func _init() -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		mouse_filter = Control.MOUSE_FILTER_PASS
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseMotion:
+			var mm := event as InputEventMouseMotion
+			var s := size
+			var sx := s.x / maxf(1.0, map_pixel_size.x)
+			var sy := s.y / maxf(1.0, map_pixel_size.y)
+			var best_idx := -1
+			var best_dist := 24.0
+			for i in range(all_pins.size()):
+				var wp := all_pins[i]["pos"] as Vector2
+				var lp := Vector2(wp.x * sx, wp.y * sy)
+				var d := lp.distance_to(mm.position)
+				if d < best_dist:
+					best_dist = d
+					best_idx = i
+			if best_idx != _hovered_idx:
+				_hovered_idx = best_idx
+				queue_redraw()
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_MOUSE_EXIT and _hovered_idx != -1:
+			_hovered_idx = -1
+			queue_redraw()
 
 	func _draw() -> void:
 		var s := size
@@ -44,52 +74,89 @@ class VillageMapCanvas extends Control:
 			return
 		var sx := s.x / maxf(1.0, map_pixel_size.x)
 		var sy := s.y / maxf(1.0, map_pixel_size.y)
-		if meadow_tex != null:
-			draw_texture_rect(meadow_tex, Rect2(Vector2.ZERO, s), true)
-		if paths_tex != null:
-			draw_texture_rect(paths_tex, Rect2(Vector2.ZERO, s), false)
+		if illustrated_map_tex != null:
+			draw_texture_rect(illustrated_map_tex, Rect2(Vector2.ZERO, s), false)
+		else:
+			if meadow_tex != null:
+				draw_texture_rect(meadow_tex, Rect2(Vector2.ZERO, s), true)
+			if paths_tex != null:
+				draw_texture_rect(paths_tex, Rect2(Vector2.ZERO, s), false)
 
+		# Subtle warm antique inner map frame hairline
+		draw_rect(Rect2(1.0, 1.0, s.x - 2.0, s.y - 2.0), Color(0.28, 0.16, 0.08, 0.55), false, 2.0)
+
+		# Pass 1: cartographic pins (non-hovered first, hovered last)
+		for i in range(all_pins.size()):
+			if i == _hovered_idx:
+				continue
+			_draw_pin(all_pins[i], sx, sy, false)
+		if _hovered_idx >= 0 and _hovered_idx < all_pins.size():
+			_draw_pin(all_pins[_hovered_idx], sx, sy, true)
+
+		# Pass 2: parchment callout labels (non-hovered first, hovered last)
 		var font := PopuhovoTheme.get_bold_font()
-		for lm: Dictionary in landmark_items:
-			var lpos := lm["pos"] as Vector2
-			var lp := Vector2(lpos.x * sx, lpos.y * sy)
-			var ltex := lm.get("tex") as Texture2D
-			if ltex != null:
-				var ltw := float(ltex.get_width()) * sx * 1.15
-				var lth := float(ltex.get_height()) * sy * 1.15
-				draw_texture_rect(ltex, Rect2(lp.x - ltw * 0.5, lp.y - lth, ltw, lth), false)
-			var l_lbl := str(lm.get("label", ""))
-			if font != null and not l_lbl.is_empty():
-				var fsize := 11
-				var t_sz := font.get_string_size(l_lbl, HORIZONTAL_ALIGNMENT_CENTER, -1, fsize)
-				var bx := lp.x - t_sz.x * 0.5 - 5.0
-				var by := lp.y + 2.0
-				draw_rect(Rect2(bx, by, t_sz.x + 10.0, 15.0), Color(0.14, 0.25, 0.24, 0.86))
-				draw_string(font, Vector2(bx + 5.0, by + 11.0), l_lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, PopuhovoTheme.CREAM_LIGHT)
+		if font != null:
+			for i in range(all_pins.size()):
+				if i == _hovered_idx:
+					continue
+				_draw_label_tag(all_pins[i], sx, sy, s, font, false)
+			if _hovered_idx >= 0 and _hovered_idx < all_pins.size():
+				_draw_label_tag(all_pins[_hovered_idx], sx, sy, s, font, true)
 
-		for nd: Dictionary in nest_items:
-			var tex := nd.get("tex") as Texture2D
-			var wpos := nd["pos"] as Vector2
-			var p := Vector2(wpos.x * sx, wpos.y * sy)
-			if tex != null:
-				var tw := float(tex.get_width()) * sx * 1.18
-				var th := float(tex.get_height()) * sy * 1.18
-				draw_texture_rect(tex, Rect2(p.x - tw * 0.5, p.y - th, tw, th), false)
-			var lbl := str(nd.get("label", ""))
-			if font != null and not lbl.is_empty():
-				var fsize := 11
-				var t_size := font.get_string_size(lbl, HORIZONTAL_ALIGNMENT_CENTER, -1, fsize)
-				var bx := p.x - t_size.x * 0.5 - 5.0
-				var by := p.y + 2.0
-				draw_rect(Rect2(bx, by, t_size.x + 10.0, 15.0), Color(0.24, 0.14, 0.09, 0.86))
-				draw_string(font, Vector2(bx + 5.0, by + 11.0), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, PopuhovoTheme.CREAM_LIGHT)
-
-		# Live pulsing player Popushok marker
+		# Live pulsing Popushok medallion
 		var mp := Vector2(player_norm.x * s.x, player_norm.y * s.y)
-		var ring_r := 11.0 + 3.0 * sin(pulse * 5.0)
-		draw_circle(mp, ring_r, Color(1.0, 0.86, 0.34, 0.35))
-		draw_circle(mp, 7.0, PopuhovoTheme.INK_DARK)
-		draw_circle(mp, 5.2, Color(1.0, 0.96, 0.82, 1.0))
+		var ring_r := 17.0 + 3.0 * sin(pulse * 5.0)
+		draw_circle(mp, ring_r, Color(1.0, 0.85, 0.32, 0.34))
+		draw_circle(mp, 15.5, PopuhovoTheme.INK_DARK)
+		draw_circle(mp, 14.0, Color(0.98, 0.94, 0.82, 1.0))
+		draw_arc(mp, 13.5, 0.0, TAU, 24, Color("c8942c"), 1.6)
+		if player_icon_tex != null:
+			draw_texture_rect(player_icon_tex, Rect2(mp.x - 11.0, mp.y - 11.0, 22.0, 22.0), false)
+		else:
+			draw_circle(mp, 5.2, Color(1.0, 0.96, 0.82, 1.0))
+
+	func _draw_pin(pin: Dictionary, sx: float, sy: float, hovered: bool) -> void:
+		var wp := pin["pos"] as Vector2
+		var lp := Vector2(wp.x * sx, wp.y * sy)
+		var kind := str(pin.get("kind", "landmark"))
+		var jewel := Color("e8b242")
+		if kind == "nest":
+			jewel = Color("e05844")
+		elif kind == "portal":
+			jewel = Color("44d4b4")
+		var r := 6.2 if hovered else 4.5
+		draw_circle(lp + Vector2(0.0, 1.2), r + 1.5, Color(0.10, 0.05, 0.02, 0.45))
+		draw_circle(lp, r + 1.4, Color("2a1408"))
+		draw_circle(lp, r, jewel)
+		draw_circle(lp + Vector2(-r * 0.28, -r * 0.28), maxf(1.2, r * 0.32), Color(1.0, 0.98, 0.90, 0.88))
+
+	func _draw_label_tag(pin: Dictionary, sx: float, sy: float, s: Vector2, font: Font, hovered: bool) -> void:
+		var lbl := str(pin.get("label", ""))
+		if lbl.is_empty():
+			return
+		var wp := pin["pos"] as Vector2
+		var lp := Vector2(wp.x * sx, wp.y * sy)
+		var off := pin.get("offset", Vector2(0.0, 8.0)) as Vector2
+		var fsize := 11
+		var t_sz := font.get_string_size(lbl, HORIZONTAL_ALIGNMENT_CENTER, -1, fsize)
+		var box_w := t_sz.x + 12.0
+		var box_h := 16.0
+		var raw_x := lp.x + off.x - box_w * 0.5
+		var raw_y := lp.y + off.y
+		var bx := clampf(raw_x, 6.0, maxf(6.0, s.x - box_w - 6.0))
+		var by := clampf(raw_y, 6.0, maxf(6.0, s.y - box_h - 6.0))
+
+		if off.length() > 10.0:
+			var anchor := Vector2(clampf(lp.x, bx + 4.0, bx + box_w - 4.0), clampf(lp.y, by + 2.0, by + box_h - 2.0))
+			draw_line(lp, anchor, Color(0.28, 0.16, 0.08, 0.65), 1.2)
+
+		var fill := Color(1.0, 0.96, 0.86, 0.98) if hovered else Color(0.97, 0.92, 0.80, 0.90)
+		var bd_col := Color("c98b24") if hovered else Color("7d5328")
+		var bd_w := 1.8 if hovered else 1.2
+		draw_rect(Rect2(bx + 1.0, by + 1.5, box_w, box_h), Color(0.14, 0.08, 0.03, 0.28))
+		draw_rect(Rect2(bx, by, box_w, box_h), fill)
+		draw_rect(Rect2(bx, by, box_w, box_h), bd_col, false, bd_w)
+		draw_string(font, Vector2(bx + 6.0, by + 12.0), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, PopuhovoTheme.INK_DARK)
 
 
 func _ready() -> void:
@@ -235,13 +302,15 @@ func _build_ui() -> void:
 	map_frame.add_child(aspect)
 
 	_map_canvas = VillageMapCanvas.new()
+	_map_canvas.illustrated_map_tex = load(ILLUSTRATED_MAP_PATH) if ResourceLoader.exists(ILLUSTRATED_MAP_PATH) else null
 	_map_canvas.meadow_tex = load(MEADOW_TILE_PATH)
 	_map_canvas.paths_tex = load(PATHS_OVERLAY_PATH)
 	aspect.add_child(_map_canvas)
 	_load_map_nests()
+	_refresh_map_player_icon()
 	aspect.ratio = _map_pixel_size.x / maxf(1.0, _map_pixel_size.y)
 
-	var map_hint := PopuhovoTheme.make_label("Светящаяся точка — где сейчас твой попушок", 16, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	var map_hint := PopuhovoTheme.make_label("Медальон с попушком — где ты сейчас · Наведи на метку для подсветки", 16, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
 	map_page.add_child(map_hint)
 	_tab_pages.append(map_page)
 
@@ -374,16 +443,30 @@ func _load_map_nests() -> void:
 		"burrow": "Мшистая нора",
 	}
 	_map_canvas.nest_items.clear()
+	_map_canvas.all_pins.clear()
+	var nest_offsets := {
+		"kindergarten": Vector2(-20, -50),
+		"royal": Vector2(22, -24),
+		"stump_bakery": Vector2(20, -24),
+		"herbalist": Vector2(-12, 12),
+		"post": Vector2(-28, 12),
+		"pumpkin": Vector2(0, 12),
+		"burrow": Vector2(22, 12),
+	}
 	for nd in map_data.get("nests", []):
 		var variant := str(nd.get("variant", "royal"))
 		var fname := str(PopuhovoVillageScene.NEST_PATHS.get(variant, "nest_royal_snezhik.png"))
 		var tex := load("%s%s" % [PopuhovoVillageScene.NEST_DIR, fname])
 		var nid := str(nd.get("id", variant))
-		_map_canvas.nest_items.append({
+		var pin_d := {
 			"tex": tex,
 			"pos": Vector2(float(nd["x"]), float(nd["y"])),
 			"label": str(label_by_id.get(nid, nid)),
-		})
+			"kind": "nest",
+			"offset": nest_offsets.get(nid, Vector2(0, 10)),
+		}
+		_map_canvas.nest_items.append(pin_d)
+		_map_canvas.all_pins.append(pin_d)
 	var lm_labels := {
 		"altar_puhaltar": "Пухалтарь",
 		"stage_teatralnaya": "Театр · Пухраоке",
@@ -391,23 +474,62 @@ func _load_map_nests() -> void:
 		"barrier_edge": "Барьер болот",
 		"bramble_hollow": "Терновник",
 		"school_class": "Лесной класс",
+		"school_house": "Школа Попухово",
 		"hot_spring": "Тёплый источник",
 		"puhdyuna_sandbox": "Пухдюна",
 		"magic_greenhouse": "Оранжерея",
+		"salon_puhmuh": "Пухосалон",
+		"spirit_wigwam": "Вигвам духов",
 		"crystal_shore_gate": "Хрустальная арка",
 		"bramble_thicket_gate": "Терновая арка",
 		"magic_marshes_gate": "Арка Болот",
+	}
+	var lm_offsets := {
+		"school_class": Vector2(24, -22),
+		"school_house": Vector2(-18, 12),
+		"altar_puhaltar": Vector2(0, 10),
+		"spirit_wigwam": Vector2(0, 10),
+		"hot_spring": Vector2(0, 10),
+		"magic_marshes_gate": Vector2(-22, 10),
+		"barrier_edge": Vector2(10, 10),
+		"stage_teatralnaya": Vector2(-10, 10),
+		"salon_puhmuh": Vector2(-14, 12),
+		"puhdyuna_sandbox": Vector2(12, 10),
+		"magic_greenhouse": Vector2(0, 12),
+		"magic_pond_shore": Vector2(6, 12),
+		"crystal_shore_gate": Vector2(-34, -22),
+		"bramble_thicket_gate": Vector2(-34, -24),
+		"bramble_hollow": Vector2(-18, 10),
+	}
+	var portal_ids := {
+		"crystal_shore_gate": true,
+		"bramble_thicket_gate": true,
+		"magic_marshes_gate": true,
 	}
 	_map_canvas.landmark_items.clear()
 	for lm in map_data.get("landmarks", []):
 		var l_id := str(lm.get("id", ""))
 		var sp_path := "%s%s" % [PopuhovoVillageScene.NEST_DIR, str(lm.get("sprite", ""))]
 		var ltex := load(sp_path) if ResourceLoader.exists(sp_path) else null
-		_map_canvas.landmark_items.append({
+		var pin_l := {
 			"tex": ltex,
 			"pos": Vector2(float(lm["x"]), float(lm["y"])),
 			"label": str(lm_labels.get(l_id, l_id)),
-		})
+			"kind": "portal" if portal_ids.has(l_id) else "landmark",
+			"offset": lm_offsets.get(l_id, Vector2(0, 10)),
+		}
+		_map_canvas.landmark_items.append(pin_l)
+		_map_canvas.all_pins.append(pin_l)
+
+
+func _refresh_map_player_icon() -> void:
+	if _map_canvas == null:
+		return
+	var sp := "trepuh_state" if FluffSystem.is_trepuh_state() else ("player_gold" if FluffSystem.is_gold_crown() else "player_baby")
+	var icon_path := PopuhovoTheme.get_portrait_path(sp)
+	if ResourceLoader.exists(icon_path):
+		_map_canvas.player_icon_tex = load(icon_path)
+	_map_canvas.queue_redraw()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -436,6 +558,7 @@ func _toggle_journal() -> void:
 		visible = true
 		AudioSystem.play_page_turn()
 		_refresh_basket()
+		_refresh_map_player_icon()
 		_refresh_folk()
 		_refresh_chapters()
 		_refresh_pass_panel()
@@ -451,6 +574,7 @@ func _open_tab(tab_idx: int) -> void:
 		visible = true
 		AudioSystem.play_page_turn()
 		_refresh_basket()
+		_refresh_map_player_icon()
 		_refresh_folk()
 		_refresh_chapters()
 		PopuhovoTheme.sync_modal_lock(get_parent())
@@ -472,6 +596,8 @@ func _switch_tab(idx: int) -> void:
 		_tab_pages[i].visible = (i == idx)
 	if idx == 0:
 		_refresh_basket()
+	elif idx == 1:
+		_refresh_map_player_icon()
 	elif idx == 2:
 		_refresh_folk()
 	elif idx == 3:
@@ -652,49 +778,56 @@ func _refresh_folk() -> void:
 			"species": "bramble_trepuh",
 			"acc": "none",
 			"name": DataRegistry.loc("CHAR_BRAMBLE_TREPUH"),
-			"desc": "Ершистый и суровый обитатель Терновой чащи с колючими веточками тёрна, янтарным взглядом и ворчливым нравом.",
+			"status": "Затрепушённый · Терновая чаща",
+			"desc": "Ершистый попух, ушедший в Терновую чащу и обросший колючими веточками тёрна. Принципиально не моется и ворчит на гостей.",
 		},
 		{
 			"type": "popushok",
 			"species": "plum_trepuh",
 			"acc": "none",
 			"name": DataRegistry.loc("CHAR_PLUM_TREPUH"),
-			"desc": "Застенчивый сливово-ежевичный трепушок с большими бирюзовыми глазками и лозой ежевики за ушком. Прячется в сумрачных зарослях.",
+			"status": "Затрепушённый · Терновая чаща",
+			"desc": "Застенчивый попушок, сбежавший от мыльной пены в сумрачную чащу. Запутался в лозе ежевики, но в тени бубенца чувствует себя уютно.",
 		},
 		{
 			"type": "popushok",
 			"species": "bog_trepuh",
 			"acc": "none",
 			"name": DataRegistry.loc("CHAR_BOG_TREPUH"),
-			"desc": "Мшистый житель Волшебных болот со светящимся болотным грибочком на макушке. Специально не счёсывает мягкий мох, чтобы в тумане было теплее.",
+			"status": "Затрепушённый · Волшебные болота",
+			"desc": "Попух с Волшебных болот со светящимся грибочком на макушке. Специально не счёсывает мягкий мох с ушек, чтобы в тумане было теплее.",
 		},
 		{
 			"type": "popushok",
 			"species": "bog_berry_trepuh",
 			"acc": "none",
 			"name": DataRegistry.loc("CHAR_BOG_BERRY_TREPUH"),
-			"desc": "Добродушный торфяной трепух с рогозом и золотистой морошкой за ушком. Знает самые ягодные кочки Волшебных болот.",
+			"status": "Затрепушённый · Волшебные болота",
+			"desc": "Добродушный попух с торфяных кочек, слегка затрепушившийся в рогозе. Носит золотистую морошку за ушком и знает все ягодные места.",
 		},
 		{
 			"type": "popushok",
 			"species": "pine_trepuh",
 			"acc": "none",
 			"name": DataRegistry.loc("CHAR_PINE_TREPUH"),
-			"desc": "Копчёный шишечный ворчун у костерка Терновой чащи с сосновой хвоей и шишкой на лбу. Любит греть лапки у углей.",
+			"status": "Затрепушённый · Терновая чаща",
+			"desc": "Ворчливый попух у костерка Терновой чащи, прокопчённый дымком и обросший сосновой хвоей с шишкой на лбу. Любит греть лапки у углей.",
 		},
 		{
 			"type": "popushok",
 			"species": "sleepy_trepuh",
 			"acc": "none",
 			"name": DataRegistry.loc("CHAR_SLEEPY_TREPUH"),
-			"desc": "Уютный соня-трепух с большим рыжим кленовым листом набекрень. Почти не расстаётся со сладкой дрёмой в мягком мху.",
+			"status": "Затрепушённый · Терновая чаща",
+			"desc": "Уютный соня-попушок, который так сладко спал в мягком мху, что затрепушился и обзавёлся рыжим кленовым листом набекрень.",
 		},
 		{
 			"type": "popushok",
 			"species": "grove_trepuh",
 			"acc": "none",
 			"name": DataRegistry.loc("CHAR_GROVE_TREPUH"),
-			"desc": "Лесной собиратель с дубовыми листиками и красными ягодками в шёрстке. Охраняет тайную ягодную рощицу за ручьём.",
+			"status": "Затрепушённый · Терновая чаща",
+			"desc": "Лесной собиратель-попух, измазанный ежевикой и обросший дубовыми листиками с ягодками. Охраняет тайную ягодную рощицу за ручьём.",
 		},
 		{
 			"type": "sprite",
@@ -734,6 +867,9 @@ func _refresh_folk() -> void:
 		hbox.add_child(vbox)
 
 		vbox.add_child(PopuhovoTheme.make_label(str(e["name"]), 21, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true))
+		var status_txt := str(e.get("status", ""))
+		if not status_txt.is_empty():
+			vbox.add_child(PopuhovoTheme.make_label(status_txt, 13, Color("8a5a2b"), HORIZONTAL_ALIGNMENT_LEFT, true))
 		var desc := PopuhovoTheme.make_label(str(e["desc"]), 16, PopuhovoTheme.INK_MUTED)
 		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vbox.add_child(desc)

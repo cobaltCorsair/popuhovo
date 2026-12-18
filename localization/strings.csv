@@ -338,8 +338,8 @@ PROMPT_BRAMBLE_SHRINE,[E] Позвонить в терновый колокол�
 TOAST_BRAMBLE_SHRINE,"Тёплый звон бубенца разносит по поляне запах ежевики и мёда! (+15% Пушёность, +3% Корона)","The warm bell chime fills the glade with wild blackberry and honey! (+15% Fluffiness, +3% Crown)"
 DLG_BRAMBLE_BERRY_1,"Ой, привет, пушочек! За терновым мостиком прячется тайная ягодная рощица — там спеет самая сладкая смородина, крыжовник и клюква!","Oh hi, little fluff! Right across the thorny footbridge hides a secret berry grove bursting with sweet currants, gooseberries, and cranberries!"
 DLG_BRAMBLE_BERRY_2,"Только не цепляйся крылышками за колючки — а если захочешь назад в Попухово, терновая арка ждёт тебя на западе.","Just watch your wings around the brambles—and whenever you want to fly home to Popuhovo, the blackthorn archway awaits to the west."
-CHAR_BRAMBLE_TREPUH,Терновый трепух,Bramble Trepuh
-CHAR_PLUM_TREPUH,Ежевичный трепух,Plum Trepuh
+CHAR_BRAMBLE_TREPUH,Терновый попух,Bramble Popuh
+CHAR_PLUM_TREPUH,Ежевичный попушок,Plum Popushok
 CHIRP_BRAMBLE_RUSTLE,Шур-шур... тр-рп!,Rustle-rustle... trrp!
 DLG_TREPUH_GRUMP_1,"Тр-рп!.. Опять кто-то шуршит в наших колючках? А, это ты, коронованный! Не рви мох с пенька!",Trrp!.. Someone rustling through our brambles again? Oh, it's you, crowned one! Don't pull the moss off my stump!
 DLG_TREPUH_GRUMP_2,"Мы специально носим в шубках репьи и веточки — зато ни одна сырая капля до шкурки не добирается.",We keep burrs and twigs in our fur on purpose—that way not a single damp drop gets through!
@@ -350,7 +350,7 @@ DLG_TREPUH_FIRE_2,"Не бойся нашей темноты — фонари в
 DLG_TREPUH_GROVE_1,"М-мх... моя шерстка вся фиолетовая от ежевики и тёрна! Мы с ребятами бережём эту тайную рощу за ручьём.",Mmh... my fur is stained purple from blackberries and sloe! Us Trepuhs guard this secret grove across the brook.
 DLG_TREPUH_GROVE_2,"Угощайся спелыми ягодами сколько хочешь — только не спугни лесных светлячков из папоротников!",Help yourself to ripe berries all you like—just don't startle the fireflies hiding in the ferns!
 DLG_TREPUH_SLEEPY_1,"З-зр... здесь под ветками ивы всегда прохладно и сумрачно... так сладко дремлется в сумерках.",Z-zrp... beneath the willow boughs it's always cool and dim... the sweetest twilight nap spot.
-DLG_TREPUH_SLEEPY_2,"Пусть в Попухово будет солнце и блеск, а нам, трепухам, милее тихий шёпот листьев и густая тень.",Let sunny Popuhovo keep all the glitter—us Trepuhs prefer whispering leaves and deep cozy shadows.
+DLG_TREPUH_SLEEPY_2,"Пусть в Попухово будет солнце и блеск, а нам, затрепушённым, милее тихий шёпот листьев и густая тень.",Let sunny Popuhovo keep all the glitter—us wild fluffballs prefer whispering leaves and deep cozy shadows.
 HUD_NEED_HUNGER,Еда,Food
 HUD_NEED_GROOM,Пух,Fluff
 HUD_NEED_CLEAN,Чисто,Clean
@@ -392,7 +392,7 @@ ZONE_MAGIC_MARSHES,Волшебные болота · Огоньки Морош�
 PROMPT_MARSH_HEART,[E] Зажечь Сердце Ивы,[E] Awaken the Willow-Heart
 TOAST_MARSH_HEART,"Изумрудное Сердце Ивы вспыхнуло мягким светом! (+20% Пушёность, +4% Корона)","The emerald Willow-Heart flares with gentle lantern light! (+20% Fluffiness, +4% Crown)"
 CHAR_MARSH_POPUH,Хранитель болот,Marsh Keeper
-CHAR_BOG_TREPUH,Болотный трепух,Bog Trepuh
+CHAR_BOG_TREPUH,Болотный попух,Bog Popuh
 CHIRP_MARSH_WISP,Буль-пи!.. огонёк!,Bloop-pi!.. wisp!
 DLG_MARSH_KEEPER_1,"Тише-тише, не замочи лапки в трясине! Добро пожаловать на Волшебные болота, где туман пахнет морошкой и старой ивой.","Softly now, mind your paws in the moss! Welcome to the Magic Marshes, where the mist smells of cloudberry and old willow."
 DLG_MARSH_KEEPER_2,"Если зажжёшь древнее Сердце Ивы на этом островке — болотные огоньки передадут своё тепло твоей короне!","Awaken the ancient Willow-Heart shrine right here on the island, and the bog wisps will share their glow with your crown!"
@@ -487,10 +487,10 @@ DLG_THIEF_1,"Хе-хе... тр-рп! Смотри-ка, кто прилетел 
 DLG_THIEF_2,"Хм... впрочем, без огонька в руках она просто колется и морозит лапки. Принёс бы ты сладкую ягодку в обмен — пожалуй, мы бы и отдали эту твою снежинку!","Hmph... though without magic, it just chills my paws anyway. Trade a sweet berry for it and maybe we'll hand your snowflake right back!"
 CHAR_LINGON_POPUH,Брусничный попушочек,Lingonberry Popushok
 CHAR_FIRE_POPUH,Огненный попух (Огонёчек),Fire Popushok (Flamelet)
-CHAR_PINE_TREPUH,Шишечный трепух,Pinecone Trepuh
-CHAR_SLEEPY_TREPUH,Сонный трепух,Sleepy Trepuh
-CHAR_GROVE_TREPUH,Ягодный трепух,Grove Trepuh
-CHAR_BOG_BERRY_TREPUH,Морошковый трепух,Cloudberry Trepuh
+CHAR_PINE_TREPUH,Шишечный попух,Pinecone Popuh
+CHAR_SLEEPY_TREPUH,Сонный попушок,Sleepy Popushok
+CHAR_GROVE_TREPUH,Ягодный попух,Grove Popuh
+CHAR_BOG_BERRY_TREPUH,Морошковый попух,Cloudberry Popuh
 CHIRP_FIRE_POPUH,Пых-искра!.. тепло!,Puff-spark!.. warm!
 DLG_FIRE_POPUH_1,"Пых-пых! Аккуратней, не обожги усики — я тут как раз кипячу воду для вечернего котелка и заряжаю тёплые рубины!","Puff-puff! Mind your whiskers—I'm boiling kettle water for evening tea and warming up the cozy ruby stones!"
 DLG_FIRE_POPUH_2,"А наш Лечебный опять ворчит и колючки собрал... Как принесёшь ему мира, шепни мне: я для него самый лучший пломбир и тёплое молочко поберегу!","And our grumpy Healer went and tangled himself in burrs again... Once you help him calm down, tell me—I'm saving the best warm milk and ice cream treats for him!"
