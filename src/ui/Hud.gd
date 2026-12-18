@@ -20,8 +20,11 @@ var _crown_icon: TextureRect
 var _crown_label: Label
 var _crown_bar: ProgressBar
 var _satiety_label: Label
+var _satiety_pill: PanelContainer
 var _pips: Array[TextureRect] = []
+var _rested_wrap: HBoxContainer
 var _rested_label: Label
+var _need_badges: Dictionary = {}
 var _hunger_lbl: Label
 var _groom_lbl: Label
 var _clean_lbl: Label
@@ -125,25 +128,32 @@ func _ready() -> void:
 
 
 func _build_ui() -> void:
-	# 1. Top-Left Carved Hero Crest & 1:1 Portrait Medallion
+	# 1. Top-Left Royal Hero Portrait Medallion, Carved Vital Plaque & 4-Need Dock
 	_hero_wrap = Control.new()
 	_hero_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hero_wrap.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_hero_wrap.position = Vector2(10, 8)
+	_hero_wrap.custom_minimum_size = Vector2(368, 146)
+	_hero_wrap.size = Vector2(368, 146)
 	add_child(_hero_wrap)
 
+	# 1a. Right-extending Carved Birch Vital Plaque (tucked seamlessly behind left Hero Medallion)
 	_hero_card = PanelContainer.new()
 	_hero_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_hero_card.position = Vector2(92, 0)
+	_hero_card.position = Vector2(60, 4)
+	_hero_card.custom_minimum_size = Vector2(308, 100)
+	_hero_card.size = Vector2(308, 100)
 	var card_style := PopuhovoTheme.make_birch_box(12, 8)
-	card_style.content_margin_left = 36
-	card_style.content_margin_right = 28
-	card_style.content_margin_top = 25
-	card_style.content_margin_bottom = 23
+	card_style.content_margin_left = 65
+	card_style.content_margin_right = 27
+	card_style.content_margin_top = 17
+	card_style.content_margin_bottom = 17
 	_hero_card.add_theme_stylebox_override("panel", card_style)
 	_hero_wrap.add_child(_hero_card)
 
 	var bars_col := VBoxContainer.new()
-	bars_col.add_theme_constant_override("separation", 4)
+	bars_col.add_theme_constant_override("separation", 5)
+	bars_col.alignment = BoxContainer.ALIGNMENT_CENTER
 	_hero_card.add_child(bars_col)
 
 	# Fluffiness group
@@ -157,9 +167,9 @@ func _build_ui() -> void:
 	fluff_group.add_child(fluff_head)
 
 	var f_ico := TextureRect.new()
-	f_ico.texture = load("%sicon_fluff.png" % PopuhovoTheme.UI_DIR)
+	f_ico.texture = load("%sicon_hud_fluff.png" % PopuhovoTheme.UI_DIR)
 	f_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	f_ico.custom_minimum_size = Vector2(20, 19)
+	f_ico.custom_minimum_size = Vector2(20, 20)
 	f_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	f_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	fluff_head.add_child(f_ico)
@@ -168,91 +178,215 @@ func _build_ui() -> void:
 	_fluff_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fluff_head.add_child(_fluff_title)
 
+	_rested_wrap = HBoxContainer.new()
+	_rested_wrap.add_theme_constant_override("separation", 2)
+	_rested_wrap.alignment = BoxContainer.ALIGNMENT_CENTER
+	_rested_wrap.visible = false
+	_rested_wrap.tooltip_text = "%s (+25%% шаг)" % DataRegistry.loc("HUD_WELL_RESTED")
+	fluff_head.add_child(_rested_wrap)
+
+	var rested_ico := TextureRect.new()
+	rested_ico.texture = load("%sicon_hud_rested.png" % PopuhovoTheme.UI_DIR)
+	rested_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	rested_ico.custom_minimum_size = Vector2(14, 14)
+	rested_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rested_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	rested_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rested_wrap.add_child(rested_ico)
+
+	_rested_label = PopuhovoTheme.make_label("", 11, Color(0.62, 0.34, 0.06, 1.0), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	_rested_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rested_wrap.add_child(_rested_label)
+
 	_fluff_label = PopuhovoTheme.make_label("85%", 14, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
 	fluff_head.add_child(_fluff_label)
 
 	_fluff_bar = ProgressBar.new()
-	_fluff_bar.custom_minimum_size = Vector2(174, 16)
+	_fluff_bar.custom_minimum_size = Vector2(214, 13)
 	_fluff_bar.max_value = 100
 	_fluff_bar.show_percentage = false
 	_fluff_bar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var f_styles := PopuhovoTheme.make_bar_styles("ui_bar_fluff.png")
+	var f_styles := PopuhovoTheme.make_hud_bar_styles("ui_hud_bar_fluff.png")
 	_fluff_bar.add_theme_stylebox_override("background", f_styles["bg"])
 	_fluff_bar.add_theme_stylebox_override("fill", f_styles["fill"])
 	fluff_group.add_child(_fluff_bar)
 
-	# Crown group
+	# Crown group (clickable -> opens Royal Charter tab in Journal)
 	var crown_group := VBoxContainer.new()
 	crown_group.add_theme_constant_override("separation", 2)
+	crown_group.mouse_filter = Control.MOUSE_FILTER_STOP
+	crown_group.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	crown_group.tooltip_text = "Открыть Королевскую грамоту"
+	crown_group.mouse_entered.connect(func() -> void: crown_group.modulate = Color(1.06, 1.03, 0.96, 1.0))
+	crown_group.mouse_exited.connect(func() -> void: crown_group.modulate = Color.WHITE)
+	crown_group.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and not _dialogue_open:
+			AudioSystem.play_ui_click()
+			EventBus.journal_open_tab_requested.emit(JournalModal.TAB_PASS)
+	)
 	bars_col.add_child(crown_group)
 
 	var crown_head := HBoxContainer.new()
 	crown_head.add_theme_constant_override("separation", 5)
 	crown_head.alignment = BoxContainer.ALIGNMENT_CENTER
-	crown_head.mouse_filter = Control.MOUSE_FILTER_STOP
-	crown_head.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	crown_head.tooltip_text = "Открыть Королевскую грамоту"
-	crown_head.gui_input.connect(func(ev: InputEvent) -> void:
-		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and not _dialogue_open:
-			EventBus.journal_open_tab_requested.emit(JournalModal.TAB_PASS)
-	)
+	crown_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	crown_group.add_child(crown_head)
 
 	_crown_icon = TextureRect.new()
-	_crown_icon.texture = load("%sicon_crown_grey.png" % PopuhovoTheme.UI_DIR)
+	_crown_icon.texture = load("%sicon_hud_crown_grey.png" % PopuhovoTheme.UI_DIR)
 	_crown_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_crown_icon.custom_minimum_size = Vector2(20, 19)
+	_crown_icon.custom_minimum_size = Vector2(20, 20)
 	_crown_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_crown_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_crown_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	crown_head.add_child(_crown_icon)
 
 	var crown_title := PopuhovoTheme.make_label(DataRegistry.loc("HUD_CROWN"), 14, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	crown_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	crown_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	crown_head.add_child(crown_title)
 
 	_crown_label = PopuhovoTheme.make_label("10%", 14, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	_crown_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	crown_head.add_child(_crown_label)
 
 	_crown_bar = ProgressBar.new()
-	_crown_bar.custom_minimum_size = Vector2(174, 16)
+	_crown_bar.custom_minimum_size = Vector2(214, 13)
 	_crown_bar.max_value = 100
 	_crown_bar.show_percentage = false
 	_crown_bar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var c_styles := PopuhovoTheme.make_bar_styles("ui_bar_crown.png")
+	_crown_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var c_styles := PopuhovoTheme.make_hud_bar_styles("ui_hud_bar_crown.png")
 	_crown_bar.add_theme_stylebox_override("background", c_styles["bg"])
 	_crown_bar.add_theme_stylebox_override("fill", c_styles["fill"])
 	crown_group.add_child(_crown_bar)
 
-	# 4-needs mini bars row: Hunger / Grooming / Cleanliness / Energy
+	# 1b. Left Overlapping Royal Hero Portrait Medallion (exact twin of Right Celestial Clock Medallion)
+	_medallion_wrap = Control.new()
+	_medallion_wrap.custom_minimum_size = Vector2(118, 108)
+	_medallion_wrap.size = Vector2(118, 108)
+	_medallion_wrap.position = Vector2(0, 0)
+	_medallion_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hero_wrap.add_child(_medallion_wrap)
+
+	var med_bg := TextureRect.new()
+	med_bg.texture = load("%sui_hero_medallion_bg.png" % PopuhovoTheme.UI_DIR)
+	med_bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	med_bg.position = Vector2(18, 15)
+	med_bg.size = Vector2(82, 82)
+	med_bg.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	med_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_medallion_wrap.add_child(med_bg)
+
+	var med_center := CenterContainer.new()
+	med_center.position = Vector2(22, 19)
+	med_center.size = Vector2(73, 72)
+	med_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_medallion_wrap.add_child(med_center)
+
+	_portrait = PopuhovoTheme.make_popushok_portrait("player_baby", "crown_grey", 1, true)
+	_portrait.tooltip_text = "Погладить попушка"
+	med_center.add_child(_portrait)
+
+	var med_frame := TextureRect.new()
+	med_frame.texture = load("%sui_hero_medallion_frame.png" % PopuhovoTheme.UI_DIR)
+	med_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	med_frame.position = Vector2.ZERO
+	med_frame.size = Vector2(118, 108)
+	med_frame.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	med_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_medallion_wrap.add_child(med_frame)
+
+	# Bottom-center Dark-Oak 3-Berry Satiety Crest Pill (exact mirror of [N] crest on Right Medallion!)
+	_satiety_pill = PanelContainer.new()
+	_satiety_pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_satiety_pill.position = Vector2(26, 84)
+	_satiety_pill.custom_minimum_size = Vector2(66, 22)
+	_satiety_pill.size = Vector2(66, 22)
+	_satiety_pill.mouse_filter = Control.MOUSE_FILTER_STOP
+	_satiety_pill.add_theme_stylebox_override("panel", PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_normal.png", 6, 2))
+	_medallion_wrap.add_child(_satiety_pill)
+
+	var pip_row := HBoxContainer.new()
+	pip_row.add_theme_constant_override("separation", 3)
+	pip_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	pip_row.mouse_filter = Control.MOUSE_FILTER_PASS
+	_satiety_pill.add_child(pip_row)
+	for _i in range(3):
+		var pip := TextureRect.new()
+		pip.texture = load("%sicon_hud_pip_empty.png" % PopuhovoTheme.UI_DIR)
+		pip.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		pip.custom_minimum_size = Vector2(16, 16)
+		pip.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pip.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pip.mouse_filter = Control.MOUSE_FILTER_PASS
+		pip_row.add_child(pip)
+		_pips.append(pip)
+
+	# 1c. Bottom 4 Carved Birch & Brass Needs Badges (368x34, exact mirror of Right Quick-Action Dock!)
 	var needs_row := HBoxContainer.new()
-	needs_row.add_theme_constant_override("separation", 4)
-	needs_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	bars_col.add_child(needs_row)
+	needs_row.position = Vector2(0, 111)
+	needs_row.size = Vector2(368, 34)
+	needs_row.custom_minimum_size = Vector2(368, 34)
+	needs_row.add_theme_constant_override("separation", 5)
+	needs_row.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_hero_wrap.add_child(needs_row)
 
 	var need_specs := [
-		["hunger", DataRegistry.loc("HUD_NEED_HUNGER"), "ui_bar_crown.png"],
-		["groom", DataRegistry.loc("HUD_NEED_GROOM"), "ui_bar_fluff.png"],
-		["clean", DataRegistry.loc("HUD_NEED_CLEAN"), "ui_bar_fluff.png"],
-		["energy", DataRegistry.loc("HUD_NEED_ENERGY"), "ui_bar_crown.png"],
+		["hunger", DataRegistry.loc("HUD_NEED_HUNGER"), "icon_need_hunger.png", "ui_hud_bar_crown.png"],
+		["groom", DataRegistry.loc("HUD_NEED_GROOM"), "icon_need_groom.png", "ui_hud_bar_fluff.png"],
+		["clean", DataRegistry.loc("HUD_NEED_CLEAN"), "icon_need_clean.png", "ui_hud_bar_fluff.png"],
+		["energy", DataRegistry.loc("HUD_NEED_ENERGY"), "icon_need_energy.png", "ui_hud_bar_crown.png"],
 	]
 	for spec in need_specs:
+		var badge := PanelContainer.new()
+		badge.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		badge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		badge.custom_minimum_size = Vector2(86, 34)
+		badge.mouse_filter = Control.MOUSE_FILTER_STOP
+		badge.add_theme_stylebox_override("panel", PopuhovoTheme.make_hud_pill_style("ui_hud_pill_normal.png", 6, 4))
+		needs_row.add_child(badge)
+		_need_badges[str(spec[0])] = badge
+
+		var nhbox := HBoxContainer.new()
+		nhbox.add_theme_constant_override("separation", 4)
+		nhbox.alignment = BoxContainer.ALIGNMENT_CENTER
+		nhbox.mouse_filter = Control.MOUSE_FILTER_PASS
+		badge.add_child(nhbox)
+
+		var nico := TextureRect.new()
+		nico.texture = load("%s%s" % [PopuhovoTheme.UI_DIR, str(spec[2])])
+		nico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		nico.custom_minimum_size = Vector2(18, 18)
+		nico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		nico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		nico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		nico.mouse_filter = Control.MOUSE_FILTER_PASS
+		nhbox.add_child(nico)
+
 		var ncol := VBoxContainer.new()
-		ncol.add_theme_constant_override("separation", 1)
+		ncol.add_theme_constant_override("separation", 2)
+		ncol.alignment = BoxContainer.ALIGNMENT_CENTER
+		ncol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ncol.mouse_filter = Control.MOUSE_FILTER_PASS
-		needs_row.add_child(ncol)
-		var nlbl := PopuhovoTheme.make_label(str(spec[1]), 11, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+		nhbox.add_child(ncol)
+
+		var nlbl := PopuhovoTheme.make_label(str(spec[1]), 11, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 		nlbl.mouse_filter = Control.MOUSE_FILTER_PASS
 		ncol.add_child(nlbl)
+
 		var nbar := ProgressBar.new()
-		nbar.custom_minimum_size = Vector2(42, 10)
+		nbar.custom_minimum_size = Vector2(46, 8)
+		nbar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nbar.max_value = 100
 		nbar.show_percentage = false
 		nbar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		nbar.mouse_filter = Control.MOUSE_FILTER_PASS
-		var nb_styles := PopuhovoTheme.make_bar_styles(str(spec[2]))
+		var nb_styles := PopuhovoTheme.make_hud_bar_styles(str(spec[3]))
 		nbar.add_theme_stylebox_override("background", nb_styles["bg"])
 		nbar.add_theme_stylebox_override("fill", nb_styles["fill"])
 		ncol.add_child(nbar)
+
 		match str(spec[0]):
 			"hunger":
 				_hunger_lbl = nlbl
@@ -267,70 +401,25 @@ func _build_ui() -> void:
 				_energy_lbl = nlbl
 				_energy_bar = nbar
 
-	# 3-fruit satiety pips & inline rested timer row
-	var pip_row := HBoxContainer.new()
-	pip_row.add_theme_constant_override("separation", 4)
-	pip_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	bars_col.add_child(pip_row)
-	_satiety_label = PopuhovoTheme.make_label("%s:" % DataRegistry.loc("HUD_SATIETY"), 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
-	_satiety_label.mouse_filter = Control.MOUSE_FILTER_PASS
-	pip_row.add_child(_satiety_label)
-	for _i in range(3):
-		var pip := TextureRect.new()
-		pip.texture = load("%sicon_berry_pip_empty.png" % PopuhovoTheme.UI_DIR)
-		pip.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		pip.custom_minimum_size = Vector2(16, 18)
-		pip.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		pip.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-		pip.mouse_filter = Control.MOUSE_FILTER_PASS
-		pip_row.add_child(pip)
-		_pips.append(pip)
-
-	var pip_spacer := Control.new()
-	pip_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pip_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pip_row.add_child(pip_spacer)
-
-	_rested_label = PopuhovoTheme.make_label("", 12, Color(0.62, 0.34, 0.06, 1.0), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
-	_rested_label.visible = false
-	_rested_label.tooltip_text = "%s (+25%% шаг)" % DataRegistry.loc("HUD_WELL_RESTED")
-	pip_row.add_child(_rested_label)
-
-	# 1:1 Portrait Medallion layered over the left edge of the hero card
-	_medallion_wrap = Control.new()
-	_medallion_wrap.custom_minimum_size = Vector2(121, 112)
-	_medallion_wrap.size = Vector2(121, 112)
-	_medallion_wrap.position = Vector2(0, 16)
-	_medallion_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hero_wrap.add_child(_medallion_wrap)
-
-	var med_bg := TextureRect.new()
-	med_bg.texture = load("%sui_medallion_frame.png" % PopuhovoTheme.UI_DIR)
-	med_bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	med_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	med_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	med_bg.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	med_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_medallion_wrap.add_child(med_bg)
-
-	var med_center := CenterContainer.new()
-	med_center.position = Vector2(25, 20)
-	med_center.size = Vector2(71, 72)
-	med_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_medallion_wrap.add_child(med_center)
-
-	_portrait = PopuhovoTheme.make_popushok_portrait("player_baby", "crown_grey", 1, true)
-	_portrait.tooltip_text = "Погладить попушка"
-	med_center.add_child(_portrait)
-
-	# 1b. Carved Story Quest Plaque aligned directly beneath Hero Crest
+	# 1d. Carved Dark-Oak & Antique-Brass Story Quest Ribbon aligned flush beneath Hero Crest (clickable -> Chapters!)
 	_quest_panel = PanelContainer.new()
-	_quest_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_quest_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_quest_panel.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_quest_panel.tooltip_text = "Открыть главы и поручения в Дневнике [J]"
 	_quest_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_quest_panel.position = Vector2(14, 156)
-	_quest_panel.custom_minimum_size = Vector2(318, 0)
-	_quest_panel.size = Vector2(318, 0)
-	_quest_panel.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(16, 10))
+	_quest_panel.position = Vector2(10, 160)
+	_quest_panel.custom_minimum_size = Vector2(368, 0)
+	_quest_panel.size = Vector2(368, 0)
+	var q_normal := PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_normal.png", 12, 8)
+	var q_hover := PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_hover.png", 12, 8)
+	_quest_panel.add_theme_stylebox_override("panel", q_normal)
+	_quest_panel.mouse_entered.connect(func() -> void: _quest_panel.add_theme_stylebox_override("panel", q_hover))
+	_quest_panel.mouse_exited.connect(func() -> void: _quest_panel.add_theme_stylebox_override("panel", q_normal))
+	_quest_panel.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and not _dialogue_open:
+			AudioSystem.play_ui_click()
+			EventBus.journal_open_tab_requested.emit(JournalModal.TAB_CHAPTERS)
+	)
 	add_child(_quest_panel)
 
 	var q_hbox := HBoxContainer.new()
@@ -340,11 +429,11 @@ func _build_ui() -> void:
 	_quest_panel.add_child(q_hbox)
 
 	var q_ico := TextureRect.new()
-	q_ico.texture = load("%sicon_journal.png" % PopuhovoTheme.UI_DIR)
+	q_ico.texture = load("%sicon_hud_journal.png" % PopuhovoTheme.UI_DIR)
 	q_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	q_ico.custom_minimum_size = Vector2(20, 20)
 	q_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	q_ico.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	q_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	q_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	q_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	q_hbox.add_child(q_ico)
@@ -356,14 +445,14 @@ func _build_ui() -> void:
 	q_hbox.add_child(q_vbox)
 
 	_quest_kicker = PopuhovoTheme.make_label("ИСТОРИЯ", 11, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_LEFT, false, true)
-	_quest_kicker.add_theme_color_override("font_outline_color", Color(0.16, 0.08, 0.03, 0.9))
-	_quest_kicker.add_theme_constant_override("outline_size", 2)
+	_quest_kicker.add_theme_color_override("font_outline_color", Color(0.14, 0.06, 0.02, 0.90))
+	_quest_kicker.add_theme_constant_override("outline_size", 1)
 	_quest_kicker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	q_vbox.add_child(_quest_kicker)
 
-	_quest_label = PopuhovoTheme.make_label("", 14, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_quest_label = PopuhovoTheme.make_label("", 13, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	_quest_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_quest_label.custom_minimum_size = Vector2(248.0, 0.0)
+	_quest_label.custom_minimum_size = Vector2(304.0, 0.0)
 	_quest_label.add_theme_constant_override("line_spacing", 1)
 	_quest_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	q_vbox.add_child(_quest_label)
@@ -386,14 +475,14 @@ func _build_ui() -> void:
 	# 2a. Left Carved Birch Time & Weather Plaque (tucked seamlessly behind right Celestial Medallion)
 	_clock_plaque = PanelContainer.new()
 	_clock_plaque.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_clock_plaque.position = Vector2(0, 6)
-	_clock_plaque.custom_minimum_size = Vector2(308, 96)
-	_clock_plaque.size = Vector2(308, 96)
+	_clock_plaque.position = Vector2(0, 4)
+	_clock_plaque.custom_minimum_size = Vector2(308, 100)
+	_clock_plaque.size = Vector2(308, 100)
 	var clock_style := PopuhovoTheme.make_birch_box(12, 8)
-	clock_style.content_margin_left = 23
+	clock_style.content_margin_left = 27
 	clock_style.content_margin_right = 62
-	clock_style.content_margin_top = 16
-	clock_style.content_margin_bottom = 16
+	clock_style.content_margin_top = 17
+	clock_style.content_margin_bottom = 17
 	_clock_plaque.add_theme_stylebox_override("panel", clock_style)
 	_clock_card.add_child(_clock_plaque)
 
@@ -442,13 +531,13 @@ func _build_ui() -> void:
 	_weather_btn = PopuhovoTheme.make_hud_pill_button(
 		_clean_hud_text(DataRegistry.loc("WEATHER_CLEAR")),
 		"%sicon_weather_clear.png" % PopuhovoTheme.UI_DIR,
-		12,
+		13,
 		Vector2(148, 30),
 		true,
-		8
+		8,
+		true,
+		"%sicon_hud_cycle.png" % PopuhovoTheme.UI_DIR
 	)
-	_weather_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_weather_btn.add_theme_constant_override("h_separation", 6)
 	_weather_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_weather_btn.tooltip_text = "Погода в Попухово (нажми, чтобы сменить)"
 	_weather_btn.pressed.connect(func() -> void:
@@ -457,18 +546,6 @@ func _build_ui() -> void:
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_WEATHER_" + nw.to_upper()))
 	)
 	utility_row.add_child(_weather_btn)
-
-	var w_cycle_hint := PopuhovoTheme.make_label("↻", 12, Color(0.99, 0.85, 0.42, 0.78), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
-	w_cycle_hint.anchor_left = 1.0
-	w_cycle_hint.anchor_right = 1.0
-	w_cycle_hint.anchor_top = 0.0
-	w_cycle_hint.anchor_bottom = 1.0
-	w_cycle_hint.offset_left = -22.0
-	w_cycle_hint.offset_right = -7.0
-	w_cycle_hint.offset_top = 0.0
-	w_cycle_hint.offset_bottom = 0.0
-	w_cycle_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_weather_btn.add_child(w_cycle_hint)
 
 	_sound_btn = PopuhovoTheme.make_hud_square_button("%sicon_sound_on.png" % PopuhovoTheme.UI_DIR, Vector2(30, 30))
 	_sound_btn.tooltip_text = "%s [M]" % DataRegistry.loc("HUD_BTN_SOUND")
@@ -635,10 +712,12 @@ func _build_ui() -> void:
 	seal_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_mail_badge_wrap.add_child(seal_tex)
 
-	_mail_badge_label = PopuhovoTheme.make_label("1", 11, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	_mail_badge_label = PopuhovoTheme.make_label("1", 12, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	_mail_badge_label.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_mail_badge_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_mail_badge_label.offset_top = -1.0
 	_mail_badge_label.add_theme_color_override("font_outline_color", Color(0.24, 0.03, 0.03, 0.96))
-	_mail_badge_label.add_theme_constant_override("outline_size", 2)
+	_mail_badge_label.add_theme_constant_override("outline_size", 1)
 	_mail_badge_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_mail_badge_wrap.add_child(_mail_badge_label)
 
@@ -902,11 +981,11 @@ func _refresh() -> void:
 		_fluff_title.add_theme_color_override("font_color", fluff_col)
 	_fluff_label.add_theme_color_override("font_color", fluff_col)
 	_fluff_bar.value = FluffSystem.fluffiness
-	var f_fill := PopuhovoTheme.make_bar_styles("ui_bar_warn.png" if is_trepuh else "ui_bar_fluff.png")
+	var f_fill := PopuhovoTheme.make_hud_bar_styles("ui_hud_bar_warn.png" if is_trepuh else "ui_hud_bar_fluff.png")
 	_fluff_bar.add_theme_stylebox_override("fill", f_fill["fill"])
 
 	# Update crown
-	_crown_icon.texture = load("%s%s" % [PopuhovoTheme.UI_DIR, "icon_crown_gold.png" if is_gold else "icon_crown_grey.png"])
+	_crown_icon.texture = load("%s%s" % [PopuhovoTheme.UI_DIR, "icon_hud_crown_gold.png" if is_gold else "icon_hud_crown_grey.png"])
 	_crown_label.text = "%d%% ★" % FluffSystem.crown_progress if is_gold else "%d%%" % FluffSystem.crown_progress
 	_crown_label.add_theme_color_override("font_color", Color(0.64, 0.38, 0.04, 1.0) if is_gold else PopuhovoTheme.INK_DARK)
 	_crown_bar.value = FluffSystem.crown_progress
@@ -914,25 +993,22 @@ func _refresh() -> void:
 	# Update 3-fruit streak pips, warning tint & hover tooltip
 	var streak := clampi(FluffSystem.fruit_streak, 0, 3)
 	var tip_text := "Фрукты подряд: 0 / 3 — животик спокоен. Не ешь 3 фрукта подряд!"
-	var sat_col := PopuhovoTheme.INK_MUTED
 	if streak == 1:
 		tip_text = "Фрукты подряд: 1 / 3 — можно съесть ещё один фрукт."
 	elif streak == 2:
-		sat_col = Color(0.62, 0.34, 0.06, 1.0)
 		tip_text = "Фрукты подряд: 2 / 3 — осторожно! 3-й подряд вызовет боль в животике. Сброс: чай, горох, ванночка или сон."
 	elif streak >= 3:
-		sat_col = PopuhovoTheme.WARN_TEXT
 		tip_text = "Фрукты подряд: 3 / 3 — животик болит! Выпей чаю, съешь горошек или умойся у ванночки."
-	if _satiety_label != null:
-		_satiety_label.add_theme_color_override("font_color", sat_col)
-		_satiety_label.tooltip_text = tip_text
+	if _satiety_pill != null:
+		_satiety_pill.tooltip_text = tip_text
+		_satiety_pill.modulate = Color(1.12, 0.88, 0.84, 1.0) if streak >= 3 else (Color(1.06, 0.98, 0.88, 1.0) if streak == 2 else Color.WHITE)
 	for i in range(3):
 		_pips[i].tooltip_text = tip_text
 		if i < streak:
-			var fname := "icon_berry_pip_warn.png" if (i >= 2 or streak >= 3) else "icon_berry_pip_full.png"
+			var fname := "icon_hud_pip_warn.png" if (i >= 2 or streak >= 3) else "icon_hud_pip_full.png"
 			_pips[i].texture = load("%s%s" % [PopuhovoTheme.UI_DIR, fname])
 		else:
-			_pips[i].texture = load("%sicon_berry_pip_empty.png" % PopuhovoTheme.UI_DIR)
+			_pips[i].texture = load("%sicon_hud_pip_empty.png" % PopuhovoTheme.UI_DIR)
 
 	# Populate 6-slot woven quick hotbar (pinned first, then dishes/crafts/berries)
 	var hotbar_ids := FluffSystem.get_hotbar_slots()
@@ -973,25 +1049,30 @@ func _refresh() -> void:
 
 func _on_needs_changed(h: int, g: int, c: int, e: int) -> void:
 	var entries := [
-		[_hunger_lbl, _hunger_bar, h, "ui_bar_crown.png", "Сытость: %d%% — кушай ягодки (1–6), пироги или чай"],
-		[_groom_lbl, _groom_bar, g, "ui_bar_fluff.png", "Подпушённость: %d%% — жми [R] или кнопку «Пух», чтобы распушиться"],
-		[_clean_lbl, _clean_bar, c, "ui_bar_fluff.png", "Чистота: %d%% — искупайся в ванночке, источнике или Салоне"],
-		[_energy_lbl, _energy_bar, e, "ui_bar_crown.png", "Энергия и сон: %d%% — отдохни в гнёздышке или на мягком мху [Z] (не в колючках!)"],
+		["hunger", _hunger_lbl, _hunger_bar, h, "ui_hud_bar_crown.png", "Сытость: %d%% — кушай ягодки (1–6), пироги или чай"],
+		["groom", _groom_lbl, _groom_bar, g, "ui_hud_bar_fluff.png", "Подпушённость: %d%% — жми [R] или кнопку «Пух», чтобы распушиться"],
+		["clean", _clean_lbl, _clean_bar, c, "ui_hud_bar_fluff.png", "Чистота: %d%% — искупайся в ванночке, источнике или Салоне"],
+		["energy", _energy_lbl, _energy_bar, e, "ui_hud_bar_crown.png", "Энергия и сон: %d%% — отдохни в гнёздышке или на мягком мху [Z] (не в колючках!)"],
 	]
 	for entry in entries:
-		var lbl := entry[0] as Label
-		var bar := entry[1] as ProgressBar
-		var val := int(entry[2])
+		var key := str(entry[0])
+		var lbl := entry[1] as Label
+		var bar := entry[2] as ProgressBar
+		var val := int(entry[3])
 		var low := val < FluffSystem.NEED_LOW_THRESHOLD
-		var tip := str(entry[4]) % val
+		var tip := str(entry[5]) % val
+		var badge := _need_badges.get(key) as PanelContainer
+		if badge != null:
+			badge.tooltip_text = tip
+			badge.modulate = Color(1.06, 0.90, 0.86, 1.0) if low else Color.WHITE
 		if lbl != null:
-			lbl.add_theme_color_override("font_color", PopuhovoTheme.WARN_TEXT if low else PopuhovoTheme.INK_MUTED)
+			lbl.add_theme_color_override("font_color", PopuhovoTheme.WARN_TEXT if low else PopuhovoTheme.INK_DARK)
 			lbl.tooltip_text = tip
 		if bar != null:
 			bar.value = val
 			bar.tooltip_text = tip
-			var fill_file := "ui_bar_warn.png" if low else str(entry[3])
-			bar.add_theme_stylebox_override("fill", PopuhovoTheme.make_bar_styles(fill_file)["fill"])
+			var fill_file := "ui_hud_bar_warn.png" if low else str(entry[4])
+			bar.add_theme_stylebox_override("fill", PopuhovoTheme.make_hud_bar_styles(fill_file)["fill"])
 
 
 func _refresh_story_objective() -> void:
@@ -1073,7 +1154,7 @@ func _refresh_story_objective() -> void:
 			_quest_label.text = "Все главы открыты! Наполни Корону (%d%% / %d%%)" % [FluffSystem.crown_progress, FluffSystem.GOLD_CROWN_THRESHOLD]
 
 	_quest_panel.reset_size()
-	_quest_panel.size.x = 318.0
+	_quest_panel.size.x = 368.0
 	call_deferred("_sync_quest_pill_pos")
 
 
@@ -1083,32 +1164,26 @@ func _on_top_hud_resized() -> void:
 
 
 func _sync_quest_pill_pos() -> void:
-	if _hero_card == null or _hero_wrap == null:
+	if _hero_wrap == null or _quest_panel == null:
 		return
-	var card_h := maxf(_hero_card.size.y, _hero_card.get_combined_minimum_size().y)
-	if _medallion_wrap != null:
-		_medallion_wrap.position.y = roundf((card_h - 112.0) * 0.5)
-	if _quest_panel != null:
-		var med_bottom := (_medallion_wrap.position.y + 112.0) if _medallion_wrap != null else 112.0
-		var bottom_y := _hero_wrap.position.y + maxf(_hero_card.position.y + card_h, med_bottom)
-		_quest_panel.position = Vector2(14.0, roundf(bottom_y + 8.0))
-		_quest_panel.custom_minimum_size = Vector2(318.0, 0.0)
-		_quest_panel.size.x = 318.0
+	var wrap_h := maxf(_hero_wrap.size.y, _hero_wrap.get_combined_minimum_size().y)
+	var bottom_y := _hero_wrap.position.y + wrap_h
+	_quest_panel.position = Vector2(_hero_wrap.position.x, roundf(bottom_y + 6.0))
+	_quest_panel.custom_minimum_size = Vector2(368.0, 0.0)
+	_quest_panel.size.x = 368.0
 
 
 func _on_well_rested_changed(is_active: bool, remaining_sec: float) -> void:
-	if _rested_label == null:
+	if _rested_wrap == null or _rested_label == null:
 		return
 	if not is_active or remaining_sec <= 0.0:
-		_rested_label.visible = false
-		call_deferred("_sync_quest_pill_pos")
+		_rested_wrap.visible = false
 		return
 	var sec := int(ceil(remaining_sec))
 	var mins := sec / 60
 	var rem := sec % 60
-	_rested_label.text = "☀ %d:%02d" % [mins, rem]
-	_rested_label.visible = true
-	call_deferred("_sync_quest_pill_pos")
+	_rested_label.text = "%d:%02d" % [mins, rem]
+	_rested_wrap.visible = true
 
 
 func _clean_hud_text(raw: String) -> String:
@@ -1169,15 +1244,21 @@ func _sync_audio_icon() -> void:
 func _sync_weather_btn() -> void:
 	if _weather_btn != null:
 		var wid := TimeSystem.weather_id
-		_weather_btn.text = _clean_hud_text(DataRegistry.loc("WEATHER_" + wid.to_upper()))
 		var w_ico := "%sicon_weather_%s.png" % [PopuhovoTheme.UI_DIR, wid]
-		if ResourceLoader.exists(w_ico):
-			_weather_btn.icon = load(w_ico)
+		PopuhovoTheme.set_hud_pill_content(
+			_weather_btn,
+			_clean_hud_text(DataRegistry.loc("WEATHER_" + wid.to_upper())),
+			w_ico if ResourceLoader.exists(w_ico) else ""
+		)
 
 
 func _sync_mail_btn() -> void:
 	if _mail_btn != null:
-		_mail_btn.text = _clean_hud_text(DataRegistry.loc("JOURNAL_BTN_POSTBOX"))
+		PopuhovoTheme.set_hud_pill_content(
+			_mail_btn,
+			_clean_hud_text(DataRegistry.loc("JOURNAL_BTN_POSTBOX")),
+			"%sicon_hud_mail.png" % PopuhovoTheme.UI_DIR
+		)
 		var unread := FluffSystem.get_unread_letter_count()
 		if _mail_badge_wrap != null:
 			_mail_badge_wrap.visible = unread > 0
@@ -1229,8 +1310,8 @@ func _sync_toast_pos() -> void:
 		return
 	_syncing_toast = true
 	var vp_w := get_viewport_rect().size.x
-	var hero_w := maxf(_hero_card.size.x, _hero_card.get_combined_minimum_size().x) if _hero_card != null else 238.0
-	var left_bound := (_hero_wrap.position.x + _hero_card.position.x + hero_w + 14.0) if (_hero_wrap != null and _hero_card != null) else 354.0
+	var hero_w := maxf(_hero_wrap.size.x, _hero_wrap.get_combined_minimum_size().x) if _hero_wrap != null else 368.0
+	var left_bound := (_hero_wrap.position.x + hero_w + 14.0) if _hero_wrap != null else 392.0
 
 	var clock_w := maxf(_clock_card.size.x, _clock_card.get_combined_minimum_size().x) if _clock_card != null else 368.0
 	var clock_h := maxf(_clock_card.size.y, _clock_card.get_combined_minimum_size().y) if _clock_card != null else 146.0

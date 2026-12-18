@@ -308,6 +308,31 @@ static func make_icon_button(icon_path: String, min_size: Vector2 = Vector2(50, 
 	return btn
 
 
+static func make_hud_bar_styles(fill_filename: String) -> Dictionary:
+	var bg := StyleBoxTexture.new()
+	bg.texture = load("%sui_hud_bar_bg.png" % UI_DIR)
+	bg.texture_margin_left = 5
+	bg.texture_margin_right = 5
+	bg.texture_margin_top = 4
+	bg.texture_margin_bottom = 4
+	bg.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	bg.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+
+	var fill := StyleBoxTexture.new()
+	fill.texture = load("%s%s" % [UI_DIR, fill_filename])
+	fill.texture_margin_left = 4
+	fill.texture_margin_right = 4
+	fill.texture_margin_top = 4
+	fill.texture_margin_bottom = 4
+	fill.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	fill.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	fill.expand_margin_left = -1
+	fill.expand_margin_right = -1
+	fill.expand_margin_top = -1
+	fill.expand_margin_bottom = -1
+	return {"bg": bg, "fill": fill}
+
+
 static func make_hud_pill_style(state_file: String, pad_x: int = 8, pad_y: int = 5) -> StyleBoxTexture:
 	var s := StyleBoxTexture.new()
 	s.texture = load("%s%s" % [UI_DIR, state_file])
@@ -330,48 +355,121 @@ static func make_hud_pill_button(
 	font_size: int = 13,
 	min_size: Vector2 = Vector2(78, 34),
 	dark_wood: bool = false,
-	pad_x: int = 8
+	pad_x: int = 8,
+	align_left: bool = false,
+	right_icon_path: String = ""
 ) -> Button:
 	var btn := Button.new()
-	btn.text = text
+	btn.text = ""
 	btn.custom_minimum_size = min_size
 	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn.focus_mode = Control.FOCUS_NONE
-	btn.add_theme_font_override("font", get_bold_font())
-	btn.add_theme_font_size_override("font_size", font_size)
 	if dark_wood:
-		btn.add_theme_color_override("font_color", CREAM_LIGHT)
-		btn.add_theme_color_override("font_hover_color", Color(1.0, 0.99, 0.93, 1.0))
-		btn.add_theme_color_override("font_pressed_color", Color(0.95, 0.89, 0.76, 1.0))
-		btn.add_theme_color_override("font_outline_color", Color(0.12, 0.05, 0.02, 0.92))
-		btn.add_theme_constant_override("outline_size", 2)
-		btn.add_theme_stylebox_override("normal", make_hud_pill_style("ui_hud_darkpill_normal.png", pad_x, 4))
-		btn.add_theme_stylebox_override("hover", make_hud_pill_style("ui_hud_darkpill_hover.png", pad_x, 4))
-		var p_dark := make_hud_pill_style("ui_hud_darkpill_pressed.png", pad_x, 4)
-		p_dark.content_margin_top += 1
-		p_dark.content_margin_bottom = maxf(3.0, p_dark.content_margin_bottom - 1.0)
-		btn.add_theme_stylebox_override("pressed", p_dark)
-		btn.add_theme_stylebox_override("disabled", make_hud_pill_style("ui_hud_darkpill_normal.png", pad_x, 4))
+		btn.add_theme_stylebox_override("normal", make_hud_pill_style("ui_hud_darkpill_normal.png", 0, 0))
+		btn.add_theme_stylebox_override("hover", make_hud_pill_style("ui_hud_darkpill_hover.png", 0, 0))
+		btn.add_theme_stylebox_override("pressed", make_hud_pill_style("ui_hud_darkpill_pressed.png", 0, 0))
+		btn.add_theme_stylebox_override("disabled", make_hud_pill_style("ui_hud_darkpill_normal.png", 0, 0))
 	else:
-		btn.add_theme_color_override("font_color", INK_DARK)
-		btn.add_theme_color_override("font_hover_color", Color(0.08, 0.03, 0.01, 1.0))
-		btn.add_theme_color_override("font_pressed_color", INK_DARK)
-		btn.add_theme_color_override("font_outline_color", Color(1.0, 0.96, 0.86, 0.55))
-		btn.add_theme_constant_override("outline_size", 1)
-		btn.add_theme_stylebox_override("normal", make_hud_pill_style("ui_hud_pill_normal.png", pad_x, 5))
-		btn.add_theme_stylebox_override("hover", make_hud_pill_style("ui_hud_pill_hover.png", pad_x, 5))
-		var p_light := make_hud_pill_style("ui_hud_pill_pressed.png", pad_x, 5)
-		p_light.content_margin_top += 1
-		p_light.content_margin_bottom = maxf(4.0, p_light.content_margin_bottom - 1.0)
-		btn.add_theme_stylebox_override("pressed", p_light)
-		btn.add_theme_stylebox_override("disabled", make_hud_pill_style("ui_hud_pill_normal.png", pad_x, 5))
-	btn.add_theme_constant_override("h_separation", 4)
+		btn.add_theme_stylebox_override("normal", make_hud_pill_style("ui_hud_pill_normal.png", 0, 0))
+		btn.add_theme_stylebox_override("hover", make_hud_pill_style("ui_hud_pill_hover.png", 0, 0))
+		btn.add_theme_stylebox_override("pressed", make_hud_pill_style("ui_hud_pill_pressed.png", 0, 0))
+		btn.add_theme_stylebox_override("disabled", make_hud_pill_style("ui_hud_pill_normal.png", 0, 0))
+
+	# Inner content row keeps pixel icons NEAREST while keeping TrueType typography crisp LINEAR!
+	var mc := MarginContainer.new()
+	mc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	mc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mc.add_theme_constant_override("margin_left", pad_x)
+	mc.add_theme_constant_override("margin_right", pad_x)
+	mc.add_theme_constant_override("margin_top", 3)
+	mc.add_theme_constant_override("margin_bottom", 3)
+	btn.add_child(mc)
+
+	var hbox := HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 5)
+	hbox.alignment = BoxContainer.ALIGNMENT_BEGIN if align_left else BoxContainer.ALIGNMENT_CENTER
+	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mc.add_child(hbox)
+
+	var ico := TextureRect.new()
+	ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ico.custom_minimum_size = Vector2(20, 20)
+	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if not icon_path.is_empty() and ResourceLoader.exists(icon_path):
-		btn.icon = load(icon_path)
-		btn.expand_icon = false
+		ico.texture = load(icon_path)
+		ico.visible = true
+	else:
+		ico.visible = false
+	hbox.add_child(ico)
+
+	var lbl := make_label(
+		text,
+		font_size,
+		CREAM_LIGHT if dark_wood else INK_DARK,
+		HORIZONTAL_ALIGNMENT_LEFT if align_left else HORIZONTAL_ALIGNMENT_CENTER,
+		false,
+		true
+	)
+	lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if align_left:
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if dark_wood:
+		lbl.add_theme_color_override("font_outline_color", Color(0.12, 0.05, 0.02, 0.90))
+		lbl.add_theme_constant_override("outline_size", 1)
+	else:
+		lbl.add_theme_color_override("font_outline_color", Color(1.0, 0.96, 0.86, 0.45))
+		lbl.add_theme_constant_override("outline_size", 1)
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_child(lbl)
+
+	if not right_icon_path.is_empty() and ResourceLoader.exists(right_icon_path):
+		var r_ico := TextureRect.new()
+		r_ico.texture = load(right_icon_path)
+		r_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		r_ico.custom_minimum_size = Vector2(14, 14)
+		r_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		r_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		r_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		r_ico.modulate = Color(1.0, 0.96, 0.85, 0.85)
+		r_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hbox.add_child(r_ico)
+
+	btn.set_meta("pill_icon", ico)
+	btn.set_meta("pill_label", lbl)
+	btn.button_down.connect(func() -> void:
+		mc.add_theme_constant_override("margin_top", 4)
+		mc.add_theme_constant_override("margin_bottom", 2)
+	)
+	btn.button_up.connect(func() -> void:
+		mc.add_theme_constant_override("margin_top", 3)
+		mc.add_theme_constant_override("margin_bottom", 3)
+	)
 	btn.pressed.connect(func() -> void: AudioSystem.play_ui_click())
 	return btn
+
+
+static func set_hud_pill_content(btn: Button, text: String, icon_path: String = "") -> void:
+	if btn == null:
+		return
+	if btn.has_meta("pill_label"):
+		var lbl := btn.get_meta("pill_label") as Label
+		if lbl != null:
+			lbl.text = text
+	else:
+		btn.text = text
+	if not icon_path.is_empty() and ResourceLoader.exists(icon_path):
+		if btn.has_meta("pill_icon"):
+			var ico := btn.get_meta("pill_icon") as TextureRect
+			if ico != null:
+				ico.texture = load(icon_path)
+				ico.visible = true
+		else:
+			btn.icon = load(icon_path)
 
 
 static func make_hud_square_button(
