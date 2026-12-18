@@ -10,6 +10,7 @@ const MAX_LIGHTS := 32
 
 const ARCH_TEX := "res://assets/original/buildings/dragon_castle_arch.png"
 const INTERIOR_DIR := "res://assets/original/interior/"
+const HALL_BG_TEX := INTERIOR_DIR + "dragon_castle_hall_bg.png"
 
 var player: PlayerPopushok
 var _cam: Camera2D
@@ -34,207 +35,9 @@ var _edge_hint_label: Label
 
 
 class CastleArchitectureLayer extends Node2D:
-	func _hash2(x: int, y: int) -> float:
-		var n := sin(float(x * 127 + y * 311)) * 43758.5453
-		return n - floor(n)
-
 	func _draw() -> void:
-		# Deep starry indigo sky backdrop around the castle & east moonlit balcony
-		draw_rect(Rect2(-120.0, -90.0, MAP_W + 240.0, MAP_H + 180.0), Color("#10142a"))
-		# Soft atmospheric horizon glow
-		draw_rect(Rect2(488.0, 120.0, 260.0, 320.0), Color(0.14, 0.20, 0.40, 0.35))
-		draw_rect(Rect2(488.0, 220.0, 260.0, 220.0), Color(0.20, 0.28, 0.50, 0.26))
-
-		# Crescent/full frosty moon upper-right above the east balcony
-		var moon_pos := Vector2(598.0, 56.0)
-		draw_circle(moon_pos, 32.0, Color(0.70, 0.84, 1.0, 0.08))
-		draw_circle(moon_pos, 22.0, Color(0.78, 0.88, 1.0, 0.16))
-		draw_circle(moon_pos, 13.0, Color("#e8f2ff"))
-		draw_circle(moon_pos + Vector2(3.5, -2.5), 10.5, Color("#d4e6ff"))
-		draw_circle(moon_pos + Vector2(-4.0, 3.0), 3.0, Color("#c0d6f6"))
-
-		# Static crisp pixel stars
-		for i in range(42):
-			var sx := int(496.0 + _hash2(i, 11) * 140.0)
-			var sy := int(6.0 + _hash2(i, 29) * 428.0)
-			if sx > 498 and sx < 616 and sy > 24 and sy < 416:
-				continue
-			var sc := Color(0.92, 0.96, 1.0, 0.55 + _hash2(i, 47) * 0.40)
-			var sz := 2.0 if _hash2(i, 61) > 0.78 else 1.0
-			draw_rect(Rect2(float(sx), float(sy), sz, sz), sc)
-
-		# ── Grand Hall polished warm sandstone flagstone floor (x=24..496, y=84..404) ──
-		var hall_rect := Rect2(24.0, 84.0, 472.0, 320.0)
-		draw_rect(hall_rect, Color("#b88c5c"))
-		var tile_w := 32
-		var tile_h := 20
-		var row := 0
-		for ty in range(84, 404, tile_h):
-			var offset_x := (row % 2) * 16
-			for tx in range(24 - offset_x, 496, tile_w):
-				var x0 := maxf(24.0, float(tx))
-				var x1 := minf(496.0, float(tx + tile_w))
-				var y1 := minf(404.0, float(ty + tile_h))
-				var rw := x1 - x0
-				var rh := y1 - float(ty)
-				if rw <= 0.0 or rh <= 0.0:
-					continue
-				var h := _hash2(tx + 97, ty + 53)
-				var base := Color("#caa06d").lerp(Color("#b68757"), h * 0.85)
-				if h > 0.80:
-					base = base.lightened(0.06)
-				elif h < 0.14:
-					base = base.darkened(0.06)
-				draw_rect(Rect2(x0 + 1.0, float(ty) + 1.0, rw - 2.0, rh - 2.0), base)
-				# Subtle warm top bevel & mortar shadow
-				draw_rect(Rect2(x0 + 1.0, float(ty) + 1.0, rw - 2.0, 1.0), base.lightened(0.11))
-				draw_rect(Rect2(x0, float(ty), rw, 1.0), Color("#7d5836"))
-				draw_rect(Rect2(x0, float(ty), 1.0, rh), Color("#7d5836"))
-			row += 1
-
-		# Soft wall ambient occlusion shadow along top & west floor seams
-		draw_rect(Rect2(24.0, 88.0, 472.0, 10.0), Color(0.24, 0.12, 0.06, 0.24))
-		draw_rect(Rect2(24.0, 84.0, 10.0, 320.0), Color(0.24, 0.12, 0.06, 0.18))
-
-		# ── Snowy Moonlit East Balcony terrace (x=496..616, y=24..416) ──
-		var balc_rect := Rect2(496.0, 24.0, 120.0, 392.0)
-		draw_rect(balc_rect, Color("#566c8e"))
-		var brow := 0
-		for ty in range(24, 416, 20):
-			var bx_off := (brow % 2) * 14
-			for tx in range(496 - bx_off, 616, 28):
-				var x0 := maxf(496.0, float(tx))
-				var x1 := minf(616.0, float(tx + 28))
-				var y1 := minf(416.0, float(ty + 20))
-				if x1 <= x0 or y1 <= float(ty):
-					continue
-				var bh := _hash2(tx + 33, ty + 19)
-				var s_col := Color("#6b83a8").lerp(Color("#88a4cc"), bh * 0.75)
-				draw_rect(Rect2(x0 + 1.0, float(ty) + 1.0, x1 - x0 - 2.0, y1 - float(ty) - 2.0), s_col)
-				draw_rect(Rect2(x0 + 1.0, float(ty) + 1.0, x1 - x0 - 2.0, 1.0), Color(0.84, 0.92, 1.0, 0.35))
-			brow += 1
-
-		# Soft snowdrifts hugging the balcony perimeter
-		for sn in [
-			Rect2(498.0, 30.0, 110.0, 14.0),
-			Rect2(588.0, 32.0, 24.0, 140.0),
-			Rect2(592.0, 250.0, 20.0, 154.0),
-			Rect2(498.0, 390.0, 112.0, 20.0),
-			Rect2(506.0, 154.0, 28.0, 12.0),
-			Rect2(506.0, 294.0, 26.0, 12.0),
-		]:
-			draw_rect(sn, Color("#dbeaff"))
-			draw_rect(Rect2(sn.position.x, sn.position.y, sn.size.x, 3.0), Color("#f4f9ff"))
-		# Delicate snow sparkle flecks on balcony floor
-		for i in range(28):
-			var fx := 504.0 + _hash2(i, 73) * 102.0
-			var fy := 36.0 + _hash2(i, 91) * 366.0
-			draw_rect(Rect2(floor(fx), floor(fy), 2.0, 2.0), Color(0.95, 0.98, 1.0, 0.60))
-
-		# Cool moonlit spill through the open doorway onto the warm hall floor
-		draw_rect(Rect2(448.0, 180.0, 50.0, 100.0), Color(0.68, 0.84, 1.0, 0.14))
-		draw_rect(Rect2(468.0, 184.0, 30.0, 92.0), Color(0.76, 0.90, 1.0, 0.18))
-
-		# ── Upper castle stone wall (x=24..496, y=20..92) ──
-		draw_rect(Rect2(24.0, 20.0, 472.0, 72.0), Color("#5a3e38"))
-		var wrow := 0
-		for wy in range(20, 88, 12):
-			var wx_off := (wrow % 2) * 14
-			for wx in range(24 - wx_off, 496, 28):
-				var x0 := maxf(24.0, float(wx))
-				var x1 := minf(496.0, float(wx + 28))
-				if x1 <= x0:
-					continue
-				var wh := _hash2(wx + 5, wy + 71)
-				var wc := Color("#6a4a42").lerp(Color("#543832"), wh * 0.7)
-				draw_rect(Rect2(x0 + 1.0, float(wy) + 1.0, x1 - x0 - 2.0, 10.0), wc)
-				draw_rect(Rect2(x0 + 1.0, float(wy) + 1.0, x1 - x0 - 2.0, 1.0), wc.lightened(0.10))
-			wrow += 1
-		# Upper wall gold cornice & baseboard molding
-		draw_rect(Rect2(20.0, 16.0, 480.0, 6.0), Color("#3b2622"))
-		draw_rect(Rect2(24.0, 22.0, 472.0, 3.0), Color("#c99748"))
-		draw_rect(Rect2(24.0, 86.0, 472.0, 6.0), Color("#472e28"))
-		draw_rect(Rect2(24.0, 86.0, 472.0, 1.5), Color("#a87b3e"))
-
-		# Carved arched pilasters & deep burgundy velvet drapes along the upper wall
-		var pilaster_xs := [48.0, 124.0, 212.0, 304.0, 392.0, 468.0]
-		for px: float in pilaster_xs:
-			# Stone pilaster shaft
-			draw_rect(Rect2(px - 7.0, 22.0, 14.0, 66.0), Color("#7d5b4d"))
-			draw_rect(Rect2(px - 5.0, 22.0, 3.0, 66.0), Color("#997362"))
-			draw_rect(Rect2(px + 4.0, 22.0, 3.0, 66.0), Color("#593d34"))
-			# Capital & base
-			draw_rect(Rect2(px - 9.0, 22.0, 18.0, 5.0), Color("#c99748"))
-			draw_rect(Rect2(px - 9.0, 83.0, 18.0, 6.0), Color("#9b745d"))
-
-		# Deep burgundy velvet drapes between outer pilasters
-		for dx in [86.0, 168.0, 348.0, 430.0]:
-			draw_rect(Rect2(dx - 16.0, 26.0, 32.0, 56.0), Color("#5c1824"))
-			draw_rect(Rect2(dx - 13.0, 26.0, 5.0, 56.0), Color("#7c2231"))
-			draw_rect(Rect2(dx - 3.0, 26.0, 6.0, 56.0), Color("#8a2838"))
-			draw_rect(Rect2(dx + 8.0, 26.0, 5.0, 56.0), Color("#6f1e2c"))
-			# Gold curtain rod & bottom fringe
-			draw_rect(Rect2(dx - 18.0, 24.0, 36.0, 3.0), Color("#d4a44e"))
-			draw_rect(Rect2(dx - 16.0, 79.0, 32.0, 3.0), Color("#d4a44e"))
-			# Gold tassel tie
-			draw_rect(Rect2(dx - 17.0, 58.0, 34.0, 2.0), Color("#e5ba62"))
-
-		# Wall brass torch/candle sconces on selected pilasters
-		for sx: float in [48.0, 124.0, 304.0, 468.0]:
-			draw_rect(Rect2(sx - 3.0, 52.0, 6.0, 8.0), Color("#b58438"))
-			draw_rect(Rect2(sx - 4.0, 50.0, 8.0, 3.0), Color("#e2b45a"))
-			draw_rect(Rect2(sx - 1.5, 43.0, 3.0, 7.0), Color("#fff2cc"))
-			# Flame glow
-			draw_circle(Vector2(sx, 40.0), 8.0, Color(1.0, 0.72, 0.28, 0.24))
-			draw_rect(Rect2(sx - 2.0, 37.0, 4.0, 6.0), Color("#ff9d2e"))
-			draw_rect(Rect2(sx - 1.0, 38.0, 2.0, 3.0), Color("#fff6b8"))
-
-		# ── East divider stone wall with open arched doorway (y=175..285) ──
-		# North wall pillar (y=20..175)
-		draw_rect(Rect2(488.0, 20.0, 16.0, 155.0), Color("#593e38"))
-		draw_rect(Rect2(490.0, 20.0, 4.0, 155.0), Color("#7d5b4d"))
-		draw_rect(Rect2(500.0, 20.0, 4.0, 155.0), Color("#8ea4c6"))  # frosted outer edge
-		# South wall pillar (y=285..406)
-		draw_rect(Rect2(488.0, 285.0, 16.0, 121.0), Color("#593e38"))
-		draw_rect(Rect2(490.0, 285.0, 4.0, 121.0), Color("#7d5b4d"))
-		draw_rect(Rect2(500.0, 285.0, 4.0, 121.0), Color("#8ea4c6"))
-		# Arched stone doorway trim & threshold step
-		draw_rect(Rect2(486.0, 171.0, 20.0, 8.0), Color("#9d7b66"))
-		draw_rect(Rect2(486.0, 281.0, 20.0, 8.0), Color("#9d7b66"))
-		draw_rect(Rect2(488.0, 177.0, 16.0, 106.0), Color("#8f9cb5"))
-		draw_rect(Rect2(490.0, 179.0, 12.0, 102.0), Color("#b9cbe6"))
-		draw_rect(Rect2(494.0, 179.0, 4.0, 102.0), Color("#dbeaff"))
-		# Carved gold arch keystone accents
-		draw_rect(Rect2(488.0, 172.0, 16.0, 3.0), Color("#d4a44e"))
-		draw_rect(Rect2(488.0, 285.0, 16.0, 3.0), Color("#d4a44e"))
-
-		# ── Frosted stone balustrade around the east balcony terrace ──
-		# North balustrade (x=496..616, y=22..34)
-		draw_rect(Rect2(496.0, 22.0, 122.0, 10.0), Color("#7f96b8"))
-		draw_rect(Rect2(496.0, 20.0, 122.0, 4.0), Color("#ebf4ff"))
-		# South balustrade (x=496..616, y=406..418)
-		draw_rect(Rect2(496.0, 406.0, 122.0, 12.0), Color("#7088ab"))
-		draw_rect(Rect2(496.0, 404.0, 122.0, 4.0), Color("#e6f1ff"))
-		# East balustrade rail with carved balusters (x=610..622, y=22..418)
-		draw_rect(Rect2(610.0, 22.0, 12.0, 396.0), Color("#6d84a8"))
-		draw_rect(Rect2(610.0, 22.0, 4.0, 396.0), Color("#b6ccf0"))
-		draw_rect(Rect2(608.0, 20.0, 16.0, 6.0), Color("#f0f7ff"))
-		draw_rect(Rect2(608.0, 412.0, 16.0, 8.0), Color("#dcebff"))
-		for by in range(40, 404, 24):
-			draw_rect(Rect2(612.0, float(by), 8.0, 12.0), Color("#465878"))
-			draw_rect(Rect2(610.0, float(by + 12), 12.0, 4.0), Color("#d7e8ff"))
-
-		# ── West stone wall (x=8..28, y=16..424) ──
-		draw_rect(Rect2(8.0, 16.0, 18.0, 408.0), Color("#4c332d"))
-		draw_rect(Rect2(22.0, 16.0, 4.0, 408.0), Color("#7a584a"))
-
-		# ── South stone parapet wall (y=404..424) ──
-		draw_rect(Rect2(8.0, 404.0, 496.0, 20.0), Color("#4e342f"))
-		draw_rect(Rect2(24.0, 404.0, 472.0, 4.0), Color("#8c6858"))
-		draw_rect(Rect2(24.0, 402.0, 472.0, 2.0), Color("#c99748"))
-		for px in range(44, 488, 64):
-			draw_rect(Rect2(float(px), 406.0, 14.0, 16.0), Color("#6a4a40"))
-			draw_rect(Rect2(float(px - 2), 404.0, 18.0, 3.0), Color("#b08644"))
+		# Outer starry-void fallback fill for wide viewports beyond [0..640, 0..440]
+		draw_rect(Rect2(-160.0, -120.0, MAP_W + 320.0, MAP_H + 240.0), Color("#0e1328"))
 
 
 class StarTwinkleLayer extends Node2D:
@@ -242,9 +45,9 @@ class StarTwinkleLayer extends Node2D:
 
 	func _draw() -> void:
 		var spots := [
-			Vector2(520, 10), Vector2(562, 12), Vector2(628, 36), Vector2(632, 96),
-			Vector2(628, 162), Vector2(634, 214), Vector2(628, 286), Vector2(632, 348),
-			Vector2(626, 402), Vector2(552, 428), Vector2(598, 430),
+			Vector2(520, 6), Vector2(562, 7), Vector2(628, 16), Vector2(632, 92),
+			Vector2(628, 158), Vector2(634, 214), Vector2(628, 286), Vector2(632, 348),
+			Vector2(626, 382), Vector2(552, 434), Vector2(598, 435),
 		]
 		for i in range(spots.size()):
 			var a := 0.35 + 0.65 * (0.5 + 0.5 * sin(clock * (1.8 + float(i % 4) * 0.6) + float(i) * 1.9))
@@ -324,7 +127,7 @@ class CastleHearth extends StaticBody2D:
 		var spr := Sprite2D.new()
 		spr.texture = load(INTERIOR_DIR + "prop_castle_hearth.png")
 		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		spr.position = Vector2(0.0, -28.0)
+		spr.position = Vector2(0.0, -40.0)
 		add_child(spr)
 
 		var embers := CPUParticles2D.new()
@@ -383,7 +186,7 @@ class LarnLibraryShelf extends StaticBody2D:
 		var spr := Sprite2D.new()
 		spr.texture = load(INTERIOR_DIR + "prop_castle_bookshelf.png")
 		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		spr.position = Vector2(0.0, -24.0)
+		spr.position = Vector2(0.0, -35.0)
 		add_child(spr)
 
 		var area := Area2D.new()
@@ -422,13 +225,13 @@ class TrepuhokosTable extends StaticBody2D:
 		var spr := Sprite2D.new()
 		spr.texture = load(INTERIOR_DIR + "prop_trepuhokos_table.png")
 		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		spr.position = Vector2(0.0, -18.0)
+		spr.position = Vector2(0.0, -24.0)
 		add_child(spr)
 
 		_beacon = QuestBeacon.new()
 		_beacon.label_text = "Трепухокос [E]"
 		_beacon.hide_when_flag = "arc6_trepuhokos_done"
-		_beacon.base_y = -52.0
+		_beacon.base_y = -60.0
 		_beacon.fill_color = Color(1.0, 0.84, 0.42, 0.96)
 		_beacon.glow_color = Color(1.0, 0.68, 0.28, 0.42)
 		_beacon.label_color = Color(1.0, 0.94, 0.72)
@@ -470,11 +273,11 @@ class OtsiMirrorStand extends StaticBody2D:
 		var spr := Sprite2D.new()
 		spr.texture = load(INTERIOR_DIR + "prop_otsi_mirror.png")
 		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		spr.position = Vector2(0.0, -24.0)
+		spr.position = Vector2(0.0, -34.0)
 		add_child(spr)
 
 		var glint := CPUParticles2D.new()
-		glint.position = Vector2(0.0, -32.0)
+		glint.position = Vector2(0.0, -40.0)
 		glint.amount = 6
 		glint.lifetime = 2.0
 		glint.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
@@ -489,7 +292,7 @@ class OtsiMirrorStand extends StaticBody2D:
 		_beacon = QuestBeacon.new()
 		_beacon.label_text = "Зеркальце Оци [E]"
 		_beacon.hide_when_flag = "arc6_mirror_called"
-		_beacon.base_y = -62.0
+		_beacon.base_y = -76.0
 		_beacon.fill_color = Color(1.0, 0.72, 0.84, 0.96)
 		_beacon.glow_color = Color(1.0, 0.86, 0.56, 0.42)
 		_beacon.label_color = Color(1.0, 0.92, 0.95)
@@ -531,11 +334,11 @@ class VanityPuffTable extends StaticBody2D:
 		var spr := Sprite2D.new()
 		spr.texture = load(INTERIOR_DIR + "prop_vanity_puff.png")
 		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		spr.position = Vector2(0.0, -16.0)
+		spr.position = Vector2(0.0, -24.0)
 		add_child(spr)
 
 		_burst = CPUParticles2D.new()
-		_burst.position = Vector2(0.0, -20.0)
+		_burst.position = Vector2(0.0, -28.0)
 		_burst.one_shot = true
 		_burst.emitting = false
 		_burst.explosiveness = 0.85
@@ -606,11 +409,11 @@ class ChandelierCoffeeSpot extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
-		var pulse_r := 22.0 + sin(_pulse * 3.0) * 2.2
+		var pulse_r := 22.0 + sin(_pulse * 3.0) * 2.0
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.56))
-		draw_circle(Vector2.ZERO, pulse_r + 5.0, Color(1.0, 0.86, 0.42, 0.14))
-		draw_circle(Vector2.ZERO, pulse_r, Color(1.0, 0.88, 0.48, 0.22))
-		draw_arc(Vector2.ZERO, pulse_r, 0.0, TAU, 28, Color(1.0, 0.90, 0.52, 0.72), 1.8)
+		draw_circle(Vector2.ZERO, pulse_r + 4.0, Color(1.0, 0.86, 0.42, 0.08))
+		draw_circle(Vector2.ZERO, pulse_r, Color(1.0, 0.88, 0.48, 0.12))
+		draw_arc(Vector2.ZERO, pulse_r, 0.0, TAU, 28, Color(1.0, 0.90, 0.52, 0.58), 1.4)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	func get_prompt() -> String:
@@ -638,11 +441,11 @@ class FrostArtifactPedestal extends StaticBody2D:
 		var spr := Sprite2D.new()
 		spr.texture = load(INTERIOR_DIR + "prop_frost_artifact.png")
 		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		spr.position = Vector2(0.0, -24.0)
+		spr.position = Vector2(0.0, -34.0)
 		add_child(spr)
 
 		var aura := CPUParticles2D.new()
-		aura.position = Vector2(0.0, -28.0)
+		aura.position = Vector2(0.0, -54.0)
 		aura.amount = 10
 		aura.lifetime = 2.2
 		aura.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
@@ -655,7 +458,7 @@ class FrostArtifactPedestal extends StaticBody2D:
 		add_child(aura)
 
 		_burst = CPUParticles2D.new()
-		_burst.position = Vector2(0.0, -28.0)
+		_burst.position = Vector2(0.0, -54.0)
 		_burst.one_shot = true
 		_burst.emitting = false
 		_burst.explosiveness = 0.88
@@ -691,6 +494,55 @@ class FrostArtifactPedestal extends StaticBody2D:
 			_burst.restart()
 		FluffSystem.perform_frost_recharge()
 		AudioSystem.play_celebrate_chord()
+
+
+class CastleCandelabra extends StaticBody2D:
+	func _ready() -> void:
+		collision_layer = 1
+		collision_mask = 0
+		var col := CollisionShape2D.new()
+		var sh := CircleShape2D.new()
+		sh.radius = 7.0
+		col.shape = sh
+		col.position = Vector2(0.0, -3.0)
+		add_child(col)
+
+		var spr := Sprite2D.new()
+		spr.texture = load(INTERIOR_DIR + "prop_castle_candelabra.png")
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		spr.position = Vector2(0.0, -26.0)
+		add_child(spr)
+
+		var sparks := CPUParticles2D.new()
+		sparks.position = Vector2(0.0, -44.0)
+		sparks.amount = 4
+		sparks.lifetime = 1.3
+		sparks.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		sparks.emission_rect_extents = Vector2(9.0, 2.0)
+		sparks.gravity = Vector2(0.0, -10.0)
+		sparks.scale_amount_min = 0.9
+		sparks.scale_amount_max = 1.5
+		sparks.color = Color(1.0, 0.86, 0.44, 0.88)
+		sparks.emitting = true
+		add_child(sparks)
+
+
+class CastleArmchair extends StaticBody2D:
+	func _ready() -> void:
+		collision_layer = 1
+		collision_mask = 0
+		var col := CollisionShape2D.new()
+		var sh := RectangleShape2D.new()
+		sh.size = Vector2(26.0, 16.0)
+		col.shape = sh
+		col.position = Vector2(0.0, -6.0)
+		add_child(col)
+
+		var spr := Sprite2D.new()
+		spr.texture = load(INTERIOR_DIR + "prop_castle_chair.png")
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		spr.position = Vector2(0.0, -24.0)
+		add_child(spr)
 
 
 func _ready() -> void:
@@ -729,8 +581,17 @@ func _exit_tree() -> void:
 func _build_architecture() -> void:
 	var arch_layer := CastleArchitectureLayer.new()
 	arch_layer.name = "CastleArchitectureLayer"
-	arch_layer.z_index = -25
+	arch_layer.z_index = -26
 	add_child(arch_layer)
+
+	var hall_bg := Sprite2D.new()
+	hall_bg.name = "CastleHallBackdrop"
+	hall_bg.texture = load(HALL_BG_TEX)
+	hall_bg.centered = false
+	hall_bg.position = Vector2.ZERO
+	hall_bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	hall_bg.z_index = -25
+	add_child(hall_bg)
 
 	_twinkle_layer = StarTwinkleLayer.new()
 	_twinkle_layer.name = "StarTwinkleLayer"
@@ -804,15 +665,34 @@ func _spawn_castle_entities() -> void:
 
 	# Flanking Bookshelves
 	for spec in [
-		["LarnLibraryShelf_West", Vector2(176.0, 98.0)],
-		["LarnLibraryShelf_East", Vector2(340.0, 98.0)],
+		["LarnLibraryShelf_West", Vector2(174.0, 98.0)],
+		["LarnLibraryShelf_East", Vector2(342.0, 98.0)],
 	]:
 		var shelf := LarnLibraryShelf.new()
 		shelf.name = str(spec[0])
 		shelf.position = spec[1]
 		_ysort.add_child(shelf)
-		_shadow_entries.append(Vector3(shelf.position.x, shelf.position.y + 2.0, 22.0))
+		_shadow_entries.append(Vector3(shelf.position.x, shelf.position.y + 2.0, 24.0))
 		_add_static_light(shelf.position + Vector2(0.0, -18.0), 74.0, 0.72, Vector4(1.0, 0.82, 0.48, 1.0), false)
+
+	# Standing Gothic floor candelabras & royal velvet armchair in non-blocking corners
+	for cspec in [
+		["CastleCandelabra_NW", Vector2(56.0, 118.0), 86.0, 0.82],
+		["CastleCandelabra_NE", Vector2(406.0, 114.0), 86.0, 0.82],
+		["CastleCandelabra_SE", Vector2(456.0, 366.0), 84.0, 0.78],
+	]:
+		var cand := CastleCandelabra.new()
+		cand.name = str(cspec[0])
+		cand.position = cspec[1]
+		_ysort.add_child(cand)
+		_shadow_entries.append(Vector3(cand.position.x, cand.position.y + 1.0, 10.0))
+		_add_static_light(cand.position + Vector2(0.0, -38.0), float(cspec[2]), float(cspec[3]), Vector4(1.0, 0.78, 0.36, 1.0), true)
+
+	var chair := CastleArmchair.new()
+	chair.name = "CastleArmchair_SW"
+	chair.position = Vector2(126.0, 344.0)
+	_ysort.add_child(chair)
+	_shadow_entries.append(Vector3(chair.position.x, chair.position.y + 2.0, 18.0))
 
 	# Wall sconce lights
 	for sx: float in [48.0, 124.0, 304.0, 468.0]:
@@ -843,7 +723,7 @@ func _spawn_castle_entities() -> void:
 	_trepuhokos_table.name = "TrepuhokosTable"
 	_trepuhokos_table.position = Vector2(378.0, 316.0)
 	_ysort.add_child(_trepuhokos_table)
-	_shadow_entries.append(Vector3(_trepuhokos_table.position.x, _trepuhokos_table.position.y + 2.0, 28.0))
+	_shadow_entries.append(Vector3(_trepuhokos_table.position.x, _trepuhokos_table.position.y - 2.0, 36.0))
 	_add_static_light(_trepuhokos_table.position + Vector2(0.0, -18.0), 78.0, 0.75, Vector4(1.0, 0.84, 0.54, 1.0), false)
 
 	# Otsi Magic Mirror Stand
@@ -851,7 +731,7 @@ func _spawn_castle_entities() -> void:
 	_mirror_stand.name = "OtsiMirrorStand"
 	_mirror_stand.position = Vector2(446.0, 178.0)
 	_ysort.add_child(_mirror_stand)
-	_shadow_entries.append(Vector3(_mirror_stand.position.x, _mirror_stand.position.y + 2.0, 16.0))
+	_shadow_entries.append(Vector3(_mirror_stand.position.x, _mirror_stand.position.y - 2.0, 14.0))
 	_add_static_light(_mirror_stand.position + Vector2(0.0, -28.0), 84.0, 0.88, Vector4(1.0, 0.80, 0.86, 1.0), true)
 
 	# Vanity Puff & Jam Jar easter egg
@@ -859,7 +739,7 @@ func _spawn_castle_entities() -> void:
 	vanity.name = "VanityPuffTable"
 	vanity.position = Vector2(206.0, 336.0)
 	_ysort.add_child(vanity)
-	_shadow_entries.append(Vector3(vanity.position.x, vanity.position.y + 2.0, 18.0))
+	_shadow_entries.append(Vector3(vanity.position.x, vanity.position.y - 2.0, 22.0))
 	_add_static_light(vanity.position + Vector2(0.0, -14.0), 66.0, 0.70, Vector4(1.0, 0.82, 0.76, 1.0), false)
 
 	# Frost Artifact Pedestal on the snowy moonlit east balcony
@@ -883,8 +763,8 @@ func _spawn_chandelier() -> void:
 	var chain := Polygon2D.new()
 	chain.color = Color("#b58a3e")
 	chain.polygon = PackedVector2Array([
-		Vector2(-1.5, -92.0), Vector2(1.5, -92.0),
-		Vector2(1.5, 42.0), Vector2(-1.5, 42.0),
+		Vector2(-1.0, -108.0), Vector2(1.0, -108.0),
+		Vector2(1.0, 10.0), Vector2(-1.0, 10.0),
 	])
 	_chandelier_pivot.add_child(chain)
 
