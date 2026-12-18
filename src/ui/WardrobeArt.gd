@@ -59,6 +59,14 @@ static func get_aura_config(aura_id: String) -> Dictionary:
 				"gravity": Vector2(0.0, -10.0),
 				"amount": 8,
 			}
+		"swamp_dome_aura":
+			return {
+				"primary": Color("#7cf4a6"),
+				"secondary": Color("#ffe28c"),
+				"ring": Color(0.56, 0.94, 0.72, 0.48),
+				"gravity": Vector2(0.0, -8.0),
+				"amount": 8,
+			}
 		_:
 			return {}
 
@@ -428,7 +436,7 @@ static func draw_item_icon(ci: CanvasItem, item_id: String, box_size: Vector2, c
 			b.call(-1, -1, 2, 2, Color("#3e9234"))
 			b.call(1, -3, 7, 6, Color("#2f7828"))
 			b.call(2, -2, 5, 4, Color("#98f2a2"))
-		"meadow_pollen", "rose_petals", "marsh_fireflies", "aurora_shimmer", "puhraoke_star":
+		"meadow_pollen", "rose_petals", "marsh_fireflies", "aurora_shimmer", "puhraoke_star", "swamp_dome_aura":
 			var cfg := get_aura_config(item_id)
 			var c1: Color = cfg.get("primary", Color.WHITE)
 			var c2: Color = cfg.get("secondary", Color.WHITE)

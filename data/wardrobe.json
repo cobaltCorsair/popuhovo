@@ -128,6 +128,14 @@
       "desc_key": "WARDROBE_PUHRAOKE_STAR_DESC",
       "lock_key": "WARDROBE_LOCK_PUHRAOKE",
       "unlock": "milestone:puhraoke_star"
+    },
+    {
+      "id": "swamp_dome_aura",
+      "slot": "aura",
+      "name_key": "WARDROBE_SWAMP_DOME_AURA",
+      "desc_key": "WARDROBE_SWAMP_DOME_AURA_DESC",
+      "lock_key": "WARDROBE_LOCK_SWAMP_BLESSING",
+      "unlock": "milestone:swamp_blessing"
     }
   ]
 }

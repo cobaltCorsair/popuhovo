@@ -749,6 +749,37 @@
         "CHIRP_MUKH",
         "CHIRP_SNOW_CHIME"
       ]
+    },
+    "swamp_master": {
+      "name_key": "CHAR_SWAMP_MASTER",
+      "scale": 1.15,
+      "accessory": "none",
+      "body_sprite": "res://assets/original/sprites/species/swamp_master_48x64.png",
+      "body_offset_y": -28.0,
+      "ambient_fx": "fireflies",
+      "palette": {
+        "outline": "#1c1412",
+        "fur_hi": "#54ae62",
+        "fur_mid": "#348648",
+        "fur_sh": "#225e34",
+        "ear_in": "#e02236",
+        "blush": "#eeaa96",
+        "eye_dk": "#7a101c",
+        "eye_mid": "#e02236",
+        "eye_lt": "#ff828c",
+        "nose": "#9e5a4a",
+        "mouth": "#6e382e",
+        "wing_lt": "#b27842",
+        "wing_md": "#8a562c",
+        "wing_ol": "#2c1a10",
+        "sparkle_1": "#a8ffbc",
+        "sparkle_2": "#f7dc7e"
+      },
+      "chirp_keys": [
+        "CHIRP_SWAMP_COFFEE",
+        "CHIRP_SWAMP_ANTLERS",
+        "CHIRP_SWAMP_PEAS"
+      ]
     }
   }
 }

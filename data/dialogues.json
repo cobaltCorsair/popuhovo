@@ -505,6 +505,38 @@
       "line_speakers": [
         {"speaker_key": "CHAR_MINT_POPUH", "portrait": "mint_popuh", "acc": ""}
       ]
+    },
+    "swamp_master_greet": {
+      "speaker_key": "CHAR_SWAMP_MASTER",
+      "lines": [
+        "DLG_SWAMP_MASTER_GREET_1",
+        "DLG_SWAMP_MASTER_GREET_2",
+        "DLG_SWAMP_MASTER_GREET_3"
+      ],
+      "line_speakers": [
+        {"speaker_key": "CHAR_SWAMP_MASTER", "portrait": "swamp_master", "acc": ""},
+        {"speaker_key": "CHAR_SWAMP_MASTER", "portrait": "swamp_master", "acc": ""},
+        {"speaker_key": "CHAR_SWAMP_MASTER", "portrait": "swamp_master", "acc": ""}
+      ],
+      "action": {
+        "id": "open_swamp_master",
+        "label_key": "ACT_OPEN_SWAMP_MASTER"
+      }
+    },
+    "swamp_master_blessed": {
+      "speaker_key": "CHAR_SWAMP_MASTER",
+      "lines": [
+        "DLG_SWAMP_MASTER_BLESSED_1",
+        "DLG_SWAMP_MASTER_BLESSED_2"
+      ],
+      "line_speakers": [
+        {"speaker_key": "CHAR_SWAMP_MASTER", "portrait": "swamp_master", "acc": ""},
+        {"speaker_key": "CHAR_SWAMP_MASTER", "portrait": "swamp_master", "acc": ""}
+      ],
+      "action": {
+        "id": "open_swamp_master",
+        "label_key": "ACT_OPEN_SWAMP_MASTER"
+      }
     }
   }
 }

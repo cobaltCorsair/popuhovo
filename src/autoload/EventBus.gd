@@ -116,6 +116,10 @@ signal photo_mode_requested()
 signal achievement_unlocked(achievement_id: String)
 @warning_ignore("unused_signal")
 signal photo_captured(photo_entry: Dictionary)
+@warning_ignore("unused_signal")
+signal swamp_master_requested(tab_idx: int)
+@warning_ignore("unused_signal")
+signal swamp_master_perch_requested()
 
 
 func _enter_tree() -> void:

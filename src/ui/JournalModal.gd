@@ -958,6 +958,7 @@ func _populate_remote_zone_pins(zone_id: String) -> void:
 			{"id": "wash_tub", "pos": Vector2(179, 321), "label": "Тёплая купель", "kind": "landmark", "offset": Vector2(0, 14)},
 			{"id": "campfire", "pos": Vector2(275, 216), "label": "Костерок на кочке", "kind": "landmark", "offset": Vector2(0, -15)},
 			{"id": "boardwalk", "pos": Vector2(390, 251), "label": "Гать через протоку", "kind": "landmark", "offset": Vector2(0, 14)},
+			{"id": "swamp_hut", "pos": Vector2(278, 156), "label": "Избушка Хозяина Болот", "kind": "nest", "offset": Vector2(0, -16)},
 			{"id": "keeper", "pos": Vector2(525, 188), "label": "Хранитель болот · Сердце Ивы", "kind": "nest", "offset": Vector2(-28, 16)},
 		]
 	elif zone_id == "snow_peaks":
@@ -1612,6 +1613,15 @@ func _refresh_folk() -> void:
 		},
 		{
 			"type": "popushok",
+			"species": "swamp_master",
+			"acc": "none",
+			"name": DataRegistry.loc("CHAR_SWAMP_MASTER"),
+			"status": "✨ Тёплый купол открыт" if FluffSystem.swamp_blessing_done else "Волшебные болота и Западный барьер",
+			"status_color": Color(0.24, 0.56, 0.34, 1.0) if FluffSystem.swamp_blessing_done else PopuhovoTheme.INK_MUTED,
+			"desc": "Бессмертный двухсотлетний хранитель с длинными зелёными кудрями, рубиновыми глазами и ветвистыми рогами, в которых спят 2–3 разноцветных попушка. Любит крепкий кофе, собирает деревянные гребешки, играет в прятки с горошком и укрывает малышей Тёплым куполом.",
+		},
+		{
+			"type": "popushok",
 			"species": "frost_elder",
 			"acc": "none",
 			"name": DataRegistry.loc("CHAR_FROST_ELDER"),
@@ -2184,6 +2194,19 @@ func _refresh_chapters() -> void:
 				["Узнать у Мятного попуха о пропаже книжки с картинками", FluffSystem.school_book_quest_stage >= 1],
 				["Проверить бережок Волшебного пруда на востоке деревни", FluffSystem.school_book_quest_stage >= 2],
 				["Вернуть книгу Мятному попуху и получить 2 Шёлковых шампуня", FluffSystem.school_book_quest_stage >= 3],
+			],
+		},
+		{
+			"title": "Болотный совет Хозяина Болот",
+			"icon": "res://assets/original/ui/portrait_swamp_master.png",
+			"stage": int(FluffSystem.get_swamp_council_progress().get("done", 0)),
+			"done_badge": "✓ Тёплый купол подарен! (+5% Короны)",
+			"active_badge": "★ Идут дела Болотного совета (%d/3)" % int(FluffSystem.get_swamp_council_progress().get("done", 0)),
+			"idle_badge": "○ Загляни к Хозяину Болот у Избушки или Западного барьера",
+			"steps": [
+				["Успокоить кротиков (1 Мята + 1 Болотная пушица)", FluffSystem.swamp_council_moles_done],
+				["Сварить крепкий кофе (1 Лесной орех + 1 Морошка)", FluffSystem.swamp_council_coffee_done],
+				["Выиграть раунд в прятки с горошком и получить Тёплый купол", FluffSystem.swamp_blessing_done],
 			],
 		},
 	]

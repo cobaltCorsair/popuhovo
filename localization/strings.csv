@@ -749,3 +749,18 @@ PAUSE_MIXER_TITLE,Громкость,Volume
 PAUSE_MIXER_MUSIC,Музыка,Music
 PAUSE_MIXER_AMBIENCE,Природа,Nature
 PAUSE_MIXER_SFX,Эффекты,SFX
+CHAR_SWAMP_MASTER,Хозяин Болот,Swamp Master
+CHIRP_SWAMP_COFFEE,"Кофе бы сейчас... м-м.","Strong coffee would hit the spot... mm."
+CHIRP_SWAMP_ANTLERS,"Тс-с! Малыши в рогах уснули.","Shh! The little ones in my antlers fell asleep."
+CHIRP_SWAMP_PEAS,"Угадаешь, где горошек спрятан?","Can you guess where the pea is hidden?"
+PROMPT_SWAMP_MASTER,[E] Поговорить с Хозяином Болот,[E] Talk to Swamp Master
+ACT_OPEN_SWAMP_MASTER,"Открыть занятия у Хозяина Болот","Open Swamp Master Activities"
+DLG_SWAMP_MASTER_GREET_1,"Тс-с, не шуми... Слышишь, как тихо сопят в моих рогах крошки-попушки? Я здесь уже больше двухсот лет, и они до сих пор вьют в ветвях тёплые гнёздышки.","Hush, gently now... Hear the tiny Popushki breathing softly in my antlers? I've watched these marshes for over two hundred years, and they still nest in the branches."
+DLG_SWAMP_MASTER_GREET_2,"Вокруг моей избушки — большое корыто для чумазых трепухов, деревянные гребешки, Тёплый купол от непогоды и кружка крепкого утреннего кофе.","Around my hut you'll find a wide wash tub for muddy trepuhs, wooden combs, a Warm Dome against storms, and a steaming mug of strong coffee."
+DLG_SWAMP_MASTER_GREET_3,"Заглядывай в мои записи по «Попуховедению», сыграй в прятки с горошком или помоги с делами Болотного совета!","Browse my Popuh Studies notebook, play Hide-the-Pea under the cups, or lend a paw with Swamp Council errands!"
+DLG_SWAMP_MASTER_BLESSED_1,"О, добрый коронованный малыш! Под Тёплым куполом ни гроза, ни вьюга не взъерошат ни единого пёрышка — а кротики наконец спят спокойно.","Ah, welcome back, crowned little one! Beneath the Warm Dome neither gale nor storm will ruffle a feather—and the moles finally rest in peace."
+DLG_SWAMP_MASTER_BLESSED_2,"Хочешь вздремнуть на рогах, сварить свежий кофе, искупаться в корыте или ещё разок сыграть в прятки с горошком?","Would you like to perch in my antlers, brew fresh coffee, bathe in the wash tub, or play another round of Hide-the-Pea?"
+WARDROBE_SWAMP_DOME_AURA,Тёплый купол Болот,Swamp Warm Dome
+WARDROBE_SWAMP_DOME_AURA_DESC,"Мягкое защитное сияние Хозяина Болот, укрывающее от дождя и холода.","Gentle protective aura of the Swamp Master, shielding against rain and chill."
+WARDROBE_LOCK_SWAMP_BLESSING,Получить Тёплый купол от Хозяина Болот,Earn Warm Dome from Swamp Master
+LANDMARK_SWAMP_HUT,Избушка Хозяина Болот,Swamp Master's Hut

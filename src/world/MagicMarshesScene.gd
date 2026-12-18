@@ -441,8 +441,19 @@ func _spawn_marsh_entities() -> void:
 	if keeper.visual != null:
 		keeper.visual.set_facing(1.0)
 
+	# Swamp Master's Mossy Hut & Wash Tub porch on the dry west bank above the bridge
+	var swamp_hut_pos := Vector2(278.0, 156.0)
+	_spawn_static_prop("res://assets/original/buildings/swamp_master_hut.png", swamp_hut_pos, 32.0, 16.0, 0.96, 0.86)
+	_add_static_light(swamp_hut_pos + Vector2(0.0, -24.0), 108.0, 0.96, Vector4(1.0, 0.84, 0.48, 1.0), true)
+
+	var swamp_master := SwampMasterNpc.new()
+	swamp_master.name = "Npc_swamp_master"
+	swamp_master.position = Vector2(284.0, 188.0)
+	_ysort.add_child(swamp_master)
+	_add_static_light(swamp_master.position + Vector2(0.0, -40.0), 68.0, 0.84, Vector4(0.68, 1.0, 0.78, 1.0), true)
+
 	for mspec in [
-		["BogTrepuh_wisps", "bog_trepuh", "marsh_trepuh_wisps", Vector2(216.0, 174.0), 16.0, 1.0],
+		["BogTrepuh_wisps", "bog_trepuh", "marsh_trepuh_wisps", Vector2(188.0, 184.0), 14.0, 1.0],
 		["BogTrepuh_berry", "bog_berry_trepuh", "marsh_trepuh_berry", Vector2(242.0, 318.0), 16.0, -1.0],
 	]:
 		var bog := MarshDweller.new()
@@ -491,11 +502,11 @@ func _spawn_marsh_entities() -> void:
 
 	# Harvestable Bog Berry Bushes (Cloudberry, Cranberry, Blueberry)
 	for b in [
-		[Vector2(272, 146), "cloudberry"],
+		[Vector2(226, 122), "cloudberry"],
 		[Vector2(522, 152), "cloudberry"],
 		[Vector2(294, 336), "cranberry"],
 		[Vector2(514, 314), "cranberry"],
-		[Vector2(184, 154), "blueberry"],
+		[Vector2(174, 148), "blueberry"],
 	]:
 		var bush := BerryBush.new()
 		bush.item_id = b[1]
@@ -524,7 +535,7 @@ func _spawn_marsh_entities() -> void:
 	_shadow_entries.append(Vector3(174.0, 245.0, 10.0))
 	for fp in [Vector2(142, 266), Vector2(332, 286), Vector2(564, 186)]:
 		_spawn_static_prop(BUSH_DIR + "bush_giant_fern.png", fp, 0.0, 10.0, 0.85)
-	_spawn_static_prop(GLADE_DIR + "mossy_boulder.png", Vector2(298, 184), 10.0, 12.0, 0.85)
+	_spawn_static_prop(GLADE_DIR + "mossy_boulder.png", Vector2(218, 170), 10.0, 12.0, 0.85)
 	_spawn_static_prop(GLADE_DIR + "mossy_boulder.png", Vector2(454, 174), 10.0, 12.0, 0.85)
 
 	# Perimeter weeping willows & ancient pines

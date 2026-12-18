@@ -67,6 +67,12 @@ var discovered_items: Array[String] = []
 var unlocked_achievements: Array[String] = []
 var photo_album: Array[Dictionary] = []
 var photo_count_total: int = 0
+var swamp_council_moles_done: bool = false
+var swamp_council_coffee_done: bool = false
+var swamp_blessing_done: bool = false
+var swamp_lore_unlocked: Array[String] = []
+var swamp_pea_wins: int = 0
+var swamp_comb_gifted: bool = false
 
 var _was_trepuh: bool = false
 var _suppress_ach_check: bool = false
@@ -1516,6 +1522,17 @@ func get_achievement_progress(ach_id: String) -> Dictionary:
 			current = mini(target, caught_moths.size())
 		"village_photographer":
 			current = mini(target, maxi(photo_count_total, photo_album.size()))
+		"swamp_master_friend":
+			var sc := 0
+			if swamp_council_moles_done:
+				sc += 1
+			if swamp_council_coffee_done:
+				sc += 1
+			if swamp_blessing_done:
+				sc += 1
+			current = mini(target, sc)
+		"swamp_pea_master":
+			current = mini(target, swamp_pea_wins)
 		_:
 			current = 1 if unlocked_achievements.has(ach_id) else 0
 	var done := unlocked_achievements.has(ach_id) or current >= target
@@ -1559,6 +1576,144 @@ func record_photo_memory(entry: Dictionary) -> void:
 	photo_count_total += 1
 	EventBus.photo_captured.emit(item)
 	check_achievements()
+
+
+func get_item_count(item_id: String) -> int:
+	return int(inventory.get(item_id, 0))
+
+
+func remove_item(item_id: String, amount: int = 1) -> bool:
+	var cur := int(inventory.get(item_id, 0))
+	if cur < amount or amount <= 0:
+		return false
+	var nxt := cur - amount
+	if nxt <= 0:
+		inventory.erase(item_id)
+	else:
+		inventory[item_id] = nxt
+	EventBus.item_collected.emit(item_id, 0)
+	return true
+
+
+func _unlock_swamp_lore(lore_id: String) -> void:
+	if not lore_id.is_empty() and not swamp_lore_unlocked.has(lore_id):
+		swamp_lore_unlocked.append(lore_id)
+
+
+func is_swamp_dome_active() -> bool:
+	return is_well_rested() or equipped_wardrobe.get("aura", "") == "swamp_dome_aura"
+
+
+func get_swamp_council_progress() -> Dictionary:
+	var done := 0
+	if swamp_council_moles_done:
+		done += 1
+	if swamp_council_coffee_done:
+		done += 1
+	if swamp_blessing_done:
+		done += 1
+	return {
+		"done": done,
+		"total": 3,
+		"moles": swamp_council_moles_done,
+		"coffee": swamp_council_coffee_done,
+		"blessing": swamp_blessing_done,
+	}
+
+
+func complete_swamp_mole_peace() -> bool:
+	if swamp_council_moles_done:
+		return false
+	if get_item_count("mint") < 1 or get_item_count("bog_cotton") < 1:
+		return false
+	remove_item("mint", 1)
+	remove_item("bog_cotton", 1)
+	swamp_council_moles_done = true
+	_unlock_swamp_lore("mole_burrows")
+	add_villager_hearts("swamp_master", 2)
+	add_item("fluff_comb", 1, true)
+	award_crown_milestone("swamp_moles_peace", 3)
+	check_achievements()
+	EventBus.toast_message.emit("Хозяин Болот: кротики успокоены, норы укрыты мятой и пушицей! (+3% Короны)")
+	_broadcast()
+	return true
+
+
+func brew_swamp_coffee_cup() -> bool:
+	if swamp_council_coffee_done:
+		return false
+	if get_item_count("hazelnut") < 1 or get_item_count("cloudberry") < 1:
+		return false
+	remove_item("hazelnut", 1)
+	remove_item("cloudberry", 1)
+	swamp_council_coffee_done = true
+	energy = minf(100.0, energy + 25.0)
+	_unlock_swamp_lore("strong_coffee")
+	add_villager_hearts("swamp_master", 2)
+	award_crown_milestone("swamp_coffee_brew", 3)
+	check_achievements()
+	EventBus.toast_message.emit("Ароматный крепкий кофе готов! Хозяин Болот в восторге! (+3% Короны)")
+	_broadcast()
+	return true
+
+
+func activate_swamp_wash_tub_and_dome() -> void:
+	fluffiness = maxi(fluffiness, 95)
+	cleanliness = 100.0
+	groom = 100.0
+	energy = 100.0
+	well_rested_timer = maxf(well_rested_timer, 180.0)
+	_was_trepuh = false
+	_unlock_swamp_lore("warm_dome")
+	award_crown_milestone("swamp_wash_tub_first", 2)
+	check_achievements()
+	EventBus.toast_message.emit("🫧 Купание в волшебном корыте и Тёплый купол восстановили пушистость на 100%!")
+	_broadcast()
+
+
+func gift_swamp_wooden_comb() -> bool:
+	if swamp_comb_gifted or get_item_count("fluff_comb") < 1:
+		return false
+	remove_item("fluff_comb", 1)
+	swamp_comb_gifted = true
+	_unlock_swamp_lore("wooden_combs")
+	add_villager_hearts("swamp_master", 1)
+	award_crown_milestone("swamp_comb_gift", 2)
+	check_achievements()
+	EventBus.toast_message.emit("🪵 Хозяин Болот принял деревянный гребешок для коллекции! (+2% Короны)")
+	_broadcast()
+	return true
+
+
+func record_swamp_pea_win(round_num: int) -> void:
+	swamp_pea_wins += 1
+	_unlock_swamp_lore("pea_game")
+	add_item("pea", 2, true)
+	add_item("hazelnut", 1, true)
+	award_crown_milestone("swamp_pea_round_%d" % clampi(round_num, 1, 3), 1)
+	if swamp_pea_wins == 1:
+		add_villager_hearts("swamp_master", 1)
+	check_achievements()
+	EventBus.toast_message.emit("🫛 Горошек найден! Получено +2 Горошка и +1 Орешек (+1% Короны)")
+	_broadcast()
+
+
+func claim_swamp_master_blessing() -> bool:
+	if swamp_blessing_done:
+		return false
+	if not (swamp_council_moles_done and swamp_council_coffee_done and swamp_pea_wins >= 1):
+		return false
+	swamp_blessing_done = true
+	_unlock_swamp_lore("antler_nests")
+	_unlock_swamp_lore("ugolek_name")
+	_unlock_swamp_lore("popuhovedenie")
+	add_villager_hearts("swamp_master", 2)
+	unlock_wardrobe_item("swamp_dome_aura")
+	award_crown_milestone("swamp_blessing", 5)
+	check_achievements()
+	EventBus.toast_message.emit("✨ Получено благословение «Тёплый купол»! Аура открыта в гардеробе (+5% Короны)")
+	_broadcast()
+	return true
 
 
 func change_fluffiness(delta: int) -> void:
@@ -1623,6 +1778,12 @@ func reset_for_new_game() -> void:
 	unlocked_achievements.clear()
 	photo_album.clear()
 	photo_count_total = 0
+	swamp_council_moles_done = false
+	swamp_council_coffee_done = false
+	swamp_blessing_done = false
+	swamp_lore_unlocked.clear()
+	swamp_pea_wins = 0
+	swamp_comb_gifted = false
 	ensure_active_orders()
 	_was_trepuh = false
 	_rested_broadcast_accum = 0.0
@@ -1715,6 +1876,12 @@ func export_state() -> Dictionary:
 		"unlocked_achievements": unlocked_achievements.duplicate(),
 		"photo_album": photo_album.duplicate(true),
 		"photo_count_total": photo_count_total,
+		"swamp_council_moles_done": swamp_council_moles_done,
+		"swamp_council_coffee_done": swamp_council_coffee_done,
+		"swamp_blessing_done": swamp_blessing_done,
+		"swamp_lore_unlocked": swamp_lore_unlocked.duplicate(),
+		"swamp_pea_wins": swamp_pea_wins,
+		"swamp_comb_gifted": swamp_comb_gifted,
 	}
 
 
@@ -1859,6 +2026,16 @@ func import_state(data: Dictionary) -> void:
 			if typeof(ph_val) == TYPE_DICTIONARY:
 				photo_album.append((ph_val as Dictionary).duplicate())
 	photo_count_total = int(data.get("photo_count_total", photo_album.size()))
+	swamp_council_moles_done = bool(data.get("swamp_council_moles_done", false))
+	swamp_council_coffee_done = bool(data.get("swamp_council_coffee_done", false))
+	swamp_blessing_done = bool(data.get("swamp_blessing_done", false))
+	swamp_lore_unlocked.clear()
+	for sl_val in data.get("swamp_lore_unlocked", []):
+		var sl := str(sl_val)
+		if not sl.is_empty() and not swamp_lore_unlocked.has(sl):
+			swamp_lore_unlocked.append(sl)
+	swamp_pea_wins = int(data.get("swamp_pea_wins", 0))
+	swamp_comb_gifted = bool(data.get("swamp_comb_gifted", false))
 	ensure_active_orders()
 	if data.has("story_arc"):
 		story_arc = int(data.get("story_arc", 1))

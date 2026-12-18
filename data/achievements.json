@@ -128,6 +128,22 @@
       "desc": "Сделай свой первый памятный снимок в Фоторежиме.",
       "icon": "res://assets/original/ui/icon_day.png",
       "target": 1
+    },
+    {
+      "id": "swamp_master_friend",
+      "category": "social",
+      "title": "Друг Хозяина Болот",
+      "desc": "Выполни все 3 поручения Болотного совета у избушки на мху и получи Тёплый купол.",
+      "icon": "res://assets/original/ui/portrait_swamp_master.png",
+      "target": 3
+    },
+    {
+      "id": "swamp_pea_master",
+      "category": "play",
+      "title": "Зоркий попух болот",
+      "desc": "Выиграй 3 раунда игры «Прятки с горошком» у Хозяина Болот.",
+      "icon": "res://assets/original/icons/pea.png",
+      "target": 3
     }
   ]
 }

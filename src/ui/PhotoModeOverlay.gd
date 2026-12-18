@@ -51,6 +51,7 @@ const BLOCKING_SIBLINGS: Array[String] = [
 	"GreenhouseGardenModal",
 	"PostboxModal",
 	"PuhflixOverlay",
+	"SwampMasterModal",
 ]
 
 

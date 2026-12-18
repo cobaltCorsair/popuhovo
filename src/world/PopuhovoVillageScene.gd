@@ -1578,6 +1578,10 @@ func _spawn_npcs(map_data: Dictionary) -> void:
 		_npc_nodes.append(npc)
 		if npc_id == "wild_trepuh":
 			_snezhinka_npc = npc
+	var swamp_master := SwampMasterNpc.new()
+	swamp_master.name = "Npc_swamp_master_barrier"
+	swamp_master.position = Vector2(176.0, 462.0)
+	_ysort.add_child(swamp_master)
 	_sync_snezhinka_from_save()
 
 

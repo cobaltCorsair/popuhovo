@@ -108,6 +108,8 @@ const POPUSHOK_PORTRAIT_MAP := {
 	"school_book_wait_clue": "mint_popuh",
 	"school_book_quest_complete": "mint_popuh",
 	"school_book_happy_after": "mint_popuh",
+	"swamp_master_greet": "swamp_master",
+	"swamp_master_blessed": "swamp_master",
 }
 
 var _panel: PanelContainer
@@ -649,6 +651,10 @@ func _on_action_pressed() -> void:
 			_npc_ref.start_leading_to_bath()
 		elif _npc_ref.has_method("wash_into_clean_popushok"):
 			_npc_ref.wash_into_clean_popushok()
+	elif _action_id == "open_swamp_master":
+		_close()
+		EventBus.swamp_master_requested.emit(0)
+		return
 	elif not _action_id.is_empty() and _npc_ref != null and _npc_ref.has_method("perform_action"):
 		_npc_ref.perform_action(_action_id)
 	_close()
