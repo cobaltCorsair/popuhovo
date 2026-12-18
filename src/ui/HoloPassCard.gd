@@ -7,7 +7,7 @@ extends Control
 
 const SHADER_PATH := "res://shaders/holo_pass.gdshader"
 const PASS_SIZE := Vector2i(320, 480)
-const ART_WINDOW_SIZE := Vector2(268, 172)
+const ART_WINDOW_SIZE := Vector2(264, 162)
 
 
 class DayArtCanvas extends Control:
@@ -62,30 +62,18 @@ class StorybookFrameCanvas extends Control:
 	func _draw() -> void:
 		var s := size
 
-		# 1. Storybook parchment or twilight marsh card stock
+		# 1. Storybook parchment or twilight marsh card stock (outer bark & double filigree are drawn in shader along the die-cut SDF)
 		var stock_col := Color("111c26") if is_night else Color("f5e9cd")
-		var edge_a := Color("0b131b") if is_night else Color("e8d5ae")
-		var edge_b := Color("070c12") if is_night else Color("dcc291")
 		draw_rect(Rect2(Vector2.ZERO, s), stock_col)
-		draw_rect(Rect2(10.0, 10.0, s.x - 20.0, s.y - 20.0), edge_a, false, 12.0)
-		draw_rect(Rect2(11.0, 11.0, s.x - 22.0, s.y - 22.0), edge_b, false, 4.0)
 
 		# Subtle parchment flecks / faint twilight dust
 		var speck_col := Color(0.62, 0.88, 0.92, 0.10) if is_night else Color(0.48, 0.32, 0.14, 0.08)
 		for i in range(28):
-			var fx := fmod(23.0 + float(i) * 47.0, s.x - 36.0) + 18.0
-			var fy := fmod(31.0 + float(i) * 71.0, s.y - 40.0) + 20.0
+			var fx := fmod(23.0 + float(i) * 47.0, s.x - 56.0) + 28.0
+			var fy := fmod(31.0 + float(i) * 71.0, s.y - 72.0) + 36.0
 			draw_rect(Rect2(fx, fy, 2.0, 2.0), speck_col)
 
-		# 2. Outer carved oak border (10px wide, pixel-layered bark tones)
-		var bark_outer := Color("0c161e") if is_night else Color("452511")
-		var bark_mid := Color("1d303c") if is_night else Color("6f4220")
-		var bark_in := Color("2c4957") if is_night else Color("915d32")
-		draw_rect(Rect2(2.0, 2.0, s.x - 4.0, s.y - 4.0), bark_outer, false, 4.0)
-		draw_rect(Rect2(5.5, 5.5, s.x - 11.0, s.y - 11.0), bark_mid, false, 3.0)
-		draw_rect(Rect2(8.5, 8.5, s.x - 17.0, s.y - 17.0), bark_in, false, 2.0)
-
-		# Inner double gilded / moonlit silver-emerald filigree lines
+		# Filigree palette synced with night & crown state
 		var fil_main: Color
 		var fil_hi: Color
 		if is_night:
@@ -94,15 +82,13 @@ class StorybookFrameCanvas extends Control:
 		else:
 			fil_main = Color("d8a42e") if is_gold else Color("c99738")
 			fil_hi = Color("ffe888") if is_gold else Color("f5dc82")
-		draw_rect(Rect2(12.0, 12.0, s.x - 24.0, s.y - 24.0), fil_main, false, 1.5)
-		draw_rect(Rect2(15.0, 15.0, s.x - 30.0, s.y - 30.0), fil_hi, false, 1.0)
 
-		# 3. Four corner botanical clusters (moss & berries / bramble & firefly buds)
+		# 2. Four corner botanical clusters tucked neatly inside the concave corner curves
 		var corners := [
-			[Vector2(14.0, 14.0), Vector2(1.0, 1.0)],
-			[Vector2(s.x - 14.0, 14.0), Vector2(-1.0, 1.0)],
-			[Vector2(14.0, s.y - 14.0), Vector2(1.0, -1.0)],
-			[Vector2(s.x - 14.0, s.y - 14.0), Vector2(-1.0, -1.0)],
+			[Vector2(34.0, 48.0), Vector2(1.0, 1.0)],
+			[Vector2(s.x - 34.0, 48.0), Vector2(-1.0, 1.0)],
+			[Vector2(34.0, s.y - 56.0), Vector2(1.0, -1.0)],
+			[Vector2(s.x - 34.0, s.y - 56.0), Vector2(-1.0, -1.0)],
 		]
 		var leaf_a := Color("1b353c") if is_night else Color("467a32")
 		var leaf_b := Color("2d5860") if is_night else Color("6ca644")
@@ -113,49 +99,49 @@ class StorybookFrameCanvas extends Control:
 			var dir: Vector2 = c_pair[1]
 			_draw_px_cluster(origin, dir, leaf_a, leaf_b, bud_a, bud_b)
 
-		# 4. Top header ornamental rules + crest halo flanking centered crown/moon icon
+		# 3. Top royal arch header ornamental rules + crest halo flanking centered crown/moon icon (below eyelet)
 		var cx := s.x * 0.5
-		draw_circle(Vector2(cx, 42.0), 13.0, Color(fil_main.r, fil_main.g, fil_main.b, 0.16))
-		draw_arc(Vector2(cx, 42.0), 12.0, 0.0, TAU, 24, Color(fil_main.r, fil_main.g, fil_main.b, 0.72), 1.2)
-		draw_line(Vector2(24.0, 42.0), Vector2(138.0, 42.0), fil_main, 1.2)
-		draw_line(Vector2(182.0, 42.0), Vector2(296.0, 42.0), fil_main, 1.2)
-		_draw_diamond(Vector2(24.0, 42.0), 3.0, fil_hi)
-		_draw_diamond(Vector2(138.0, 42.0), 3.0, fil_hi)
-		_draw_diamond(Vector2(182.0, 42.0), 3.0, fil_hi)
-		_draw_diamond(Vector2(296.0, 42.0), 3.0, fil_hi)
+		draw_circle(Vector2(cx, 36.0), 10.5, Color(fil_main.r, fil_main.g, fil_main.b, 0.16))
+		draw_arc(Vector2(cx, 36.0), 10.0, 0.0, TAU, 24, Color(fil_main.r, fil_main.g, fil_main.b, 0.72), 1.2)
+		draw_line(Vector2(54.0, 36.0), Vector2(142.0, 36.0), fil_main, 1.2)
+		draw_line(Vector2(178.0, 36.0), Vector2(266.0, 36.0), fil_main, 1.2)
+		_draw_diamond(Vector2(54.0, 36.0), 2.8, fil_hi)
+		_draw_diamond(Vector2(142.0, 36.0), 2.8, fil_hi)
+		_draw_diamond(Vector2(178.0, 36.0), 2.8, fil_hi)
+		_draw_diamond(Vector2(266.0, 36.0), 2.8, fil_hi)
 
-		# 5. Nameplate scroll ribbon (y = 240..278)
+		# 4. Nameplate scroll ribbon tucked cleanly between the twin waist die-cut notches (y = 240..276)
 		var rib_bg := Color("152d38") if is_night else Color("fbf2dc")
 		var rib_bd := fil_main
 		var rib_curl := Color("0f222b") if is_night else Color("e6d2a6")
 		# Rolled scroll-end tabs on left & right
-		draw_rect(Rect2(18.0, 244.0, 7.0, 30.0), rib_curl)
-		draw_rect(Rect2(18.0, 244.0, 7.0, 30.0), rib_bd, false, 1.5)
-		draw_rect(Rect2(295.0, 244.0, 7.0, 30.0), rib_curl)
-		draw_rect(Rect2(295.0, 244.0, 7.0, 30.0), rib_bd, false, 1.5)
+		draw_rect(Rect2(38.0, 244.0, 7.0, 28.0), rib_curl)
+		draw_rect(Rect2(38.0, 244.0, 7.0, 28.0), rib_bd, false, 1.5)
+		draw_rect(Rect2(275.0, 244.0, 7.0, 28.0), rib_curl)
+		draw_rect(Rect2(275.0, 244.0, 7.0, 28.0), rib_bd, false, 1.5)
 		# Main scroll banner
-		var rib_rect := Rect2(24.0, 240.0, 272.0, 38.0)
+		var rib_rect := Rect2(44.0, 240.0, 232.0, 36.0)
 		draw_rect(rib_rect, rib_bg)
 		draw_rect(rib_rect, rib_bd, false, 2.0)
-		draw_rect(Rect2(27.0, 243.0, 266.0, 32.0), Color(fil_hi.r, fil_hi.g, fil_hi.b, 0.45), false, 1.0)
+		draw_rect(Rect2(47.0, 243.0, 226.0, 30.0), Color(fil_hi.r, fil_hi.g, fil_hi.b, 0.45), false, 1.0)
 
-		# 6. Ledger filigree dividers (y = 286..396)
+		# 5. Ledger filigree dividers (y = 286..382)
 		var div_col := Color(fil_main.r, fil_main.g, fil_main.b, 0.55)
-		draw_line(Vector2(30.0, 341.0), Vector2(290.0, 341.0), div_col, 1.0)
-		draw_line(Vector2(cx, 292.0), Vector2(cx, 388.0), div_col, 1.0)
-		_draw_diamond(Vector2(cx, 341.0), 3.5, fil_main)
+		draw_line(Vector2(34.0, 334.0), Vector2(286.0, 334.0), div_col, 1.0)
+		draw_line(Vector2(cx, 286.0), Vector2(cx, 382.0), div_col, 1.0)
+		_draw_diamond(Vector2(cx, 334.0), 3.5, fil_main)
 
-		# 7. Bottom-center wax / crystal seal medallion + oak-leaf flourishes
+		# 6. Bottom-center wax / crystal seal medallion + oak-leaf flourishes inside the lower seal boss
 		var sc := Vector2(cx, 434.0)
-		draw_line(Vector2(46.0, 434.0), Vector2(126.0, 434.0), div_col, 1.2)
-		draw_line(Vector2(194.0, 434.0), Vector2(274.0, 434.0), div_col, 1.2)
-		for lx in [64.0, 92.0, 114.0]:
+		draw_line(Vector2(56.0, 434.0), Vector2(126.0, 434.0), div_col, 1.2)
+		draw_line(Vector2(194.0, 434.0), Vector2(264.0, 434.0), div_col, 1.2)
+		for lx in [72.0, 94.0, 114.0]:
 			draw_rect(Rect2(lx - 2.0, 429.0, 5.0, 3.0), leaf_b)
 			draw_rect(Rect2(lx - 2.0, 436.0, 5.0, 3.0), leaf_a)
 			draw_rect(Rect2(s.x - lx - 3.0, 429.0, 5.0, 3.0), leaf_b)
 			draw_rect(Rect2(s.x - lx - 3.0, 436.0, 5.0, 3.0), leaf_a)
-		_draw_diamond(Vector2(46.0, 434.0), 3.0, bud_a)
-		_draw_diamond(Vector2(274.0, 434.0), 3.0, bud_a)
+		_draw_diamond(Vector2(56.0, 434.0), 3.0, bud_a)
+		_draw_diamond(Vector2(264.0, 434.0), 3.0, bud_a)
 
 		var font := PopuhovoTheme.get_bold_font()
 		if is_night:
@@ -303,30 +289,30 @@ func _build_viewports() -> void:
 	d_root.add_child(_day_frame)
 
 	var d_kicker := PopuhovoTheme.make_label("✦  С К А З О Ч Н О Е   П О П У Х О В О  ✦", 10, Color("7a542c"), HORIZONTAL_ALIGNMENT_CENTER, true)
-	d_kicker.position = Vector2(20, 17)
-	d_kicker.size = Vector2(280, 15)
+	d_kicker.position = Vector2(24, 48)
+	d_kicker.size = Vector2(272, 15)
 	d_root.add_child(d_kicker)
 
-	_day_crest_icon = _make_px_icon("res://assets/original/ui/icon_crown_grey.png", Rect2(151, 33, 18, 18))
+	_day_crest_icon = _make_px_icon("res://assets/original/ui/icon_crown_grey.png", Rect2(152, 28, 16, 16))
 	d_root.add_child(_day_crest_icon)
 
 	_day_art = DayArtCanvas.new()
 	_day_portrait = _build_art_window(d_root, "res://assets/original/cutscenes/origin_1.png", Color("b88430"), _day_art)
 
-	_day_owner_val = PopuhovoTheme.make_label("Юный Королевский", 20, Color("261106"), HORIZONTAL_ALIGNMENT_CENTER, true)
-	_day_owner_val.position = Vector2(28, 245)
-	_day_owner_val.size = Vector2(264, 28)
+	_day_owner_val = PopuhovoTheme.make_label("Юный Королевский", 18, Color("261106"), HORIZONTAL_ALIGNMENT_CENTER, true)
+	_day_owner_val.position = Vector2(46, 245)
+	_day_owner_val.size = Vector2(228, 26)
 	d_root.add_child(_day_owner_val)
 
-	var crown_cell := _add_ledger_item(d_root, Vector2(28, 294), "res://assets/original/ui/icon_crown_grey.png", "КОРОНА", "10% · Серебро", false)
+	var crown_cell := _add_ledger_item(d_root, Vector2(30, 286), "res://assets/original/ui/icon_crown_grey.png", "КОРОНА", "10% · Серебро", false)
 	_day_crown_icon = crown_cell["icon"]
 	_day_crown_val = crown_cell["label"]
-	_day_fluff_val = _add_ledger_item(d_root, Vector2(168, 294), "res://assets/original/ui/icon_fluff.png", "ПУХЁНОСТЬ", "90%", false)["label"]
-	_day_arcs_val = _add_ledger_item(d_root, Vector2(28, 348), "res://assets/original/ui/icon_journal.png", "ЛЕТОПИСЬ", "Главы I", false)["label"]
-	_day_clues_val = _add_ledger_item(d_root, Vector2(168, 348), "res://assets/original/icons/clue_snowflake.png", "ТАЙНЫ ЛЕСА", "0 из 2", false)["label"]
+	_day_fluff_val = _add_ledger_item(d_root, Vector2(166, 286), "res://assets/original/ui/icon_fluff.png", "ПУХЁНОСТЬ", "90%", false)["label"]
+	_day_arcs_val = _add_ledger_item(d_root, Vector2(30, 342), "res://assets/original/ui/icon_journal.png", "ЛЕТОПИСЬ", "Главы I", false)["label"]
+	_day_clues_val = _add_ledger_item(d_root, Vector2(166, 342), "res://assets/original/icons/clue_snowflake.png", "ТАЙНЫ ЛЕСА", "0 из 2", false)["label"]
 
 	var d_motto := PopuhovoTheme.make_label("ПОД РАДУЖНЫМ КУПОЛОМ", 9, Color("7a542c"), HORIZONTAL_ALIGNMENT_CENTER, true)
-	d_motto.position = Vector2(24, 398)
+	d_motto.position = Vector2(24, 389)
 	d_motto.size = Vector2(272, 14)
 	d_root.add_child(d_motto)
 
@@ -347,48 +333,45 @@ func _build_viewports() -> void:
 	n_root.add_child(_night_frame)
 
 	var n_kicker := PopuhovoTheme.make_label("✦  В О Л Ш Е Б Н Ы Е   Б О Л О Т А  ✦", 10, Color("82e0cc"), HORIZONTAL_ALIGNMENT_CENTER, true)
-	n_kicker.position = Vector2(20, 17)
-	n_kicker.size = Vector2(280, 15)
+	n_kicker.position = Vector2(24, 48)
+	n_kicker.size = Vector2(272, 15)
 	n_root.add_child(n_kicker)
 
-	n_root.add_child(_make_px_icon("res://assets/original/ui/icon_night.png", Rect2(151, 33, 18, 18)))
+	n_root.add_child(_make_px_icon("res://assets/original/ui/icon_night.png", Rect2(152, 28, 16, 16)))
 
 	_night_art = NightArtCanvas.new()
 	_night_portrait = _build_art_window(n_root, "res://assets/original/cutscenes/origin_2.png", Color("4ad8b4"), _night_art)
 
-	_night_owner_val = PopuhovoTheme.make_label("Хранитель Искр", 20, Color("e4fff7"), HORIZONTAL_ALIGNMENT_CENTER, true)
-	_night_owner_val.position = Vector2(28, 245)
-	_night_owner_val.size = Vector2(264, 28)
+	_night_owner_val = PopuhovoTheme.make_label("Хранитель Искр", 18, Color("e4fff7"), HORIZONTAL_ALIGNMENT_CENTER, true)
+	_night_owner_val.position = Vector2(46, 245)
+	_night_owner_val.size = Vector2(228, 26)
 	n_root.add_child(_night_owner_val)
 
-	_night_call_val = _add_ledger_item(n_root, Vector2(28, 294), "res://assets/original/ui/icon_night.png", "ЗОВ ЧАЩИ", "Свет болот", true)["label"]
-	_night_state_val = _add_ledger_item(n_root, Vector2(168, 294), "res://assets/original/ui/icon_fluff.png", "ПУХЁНОСТЬ", "90%", true)["label"]
-	_night_berries_val = _add_ledger_item(n_root, Vector2(28, 348), "res://assets/original/icons/berry_cloudberry.png", "ЗАПАС ЯГОД", "0 шт.", true)["label"]
-	_night_time_val = _add_ledger_item(n_root, Vector2(168, 348), "res://assets/original/ui/icon_day.png", "ЧАС СУТОК", "Утро", true)["label"]
+	_night_call_val = _add_ledger_item(n_root, Vector2(30, 286), "res://assets/original/ui/icon_night.png", "ЗОВ ЧАЩИ", "Свет болот", true)["label"]
+	_night_state_val = _add_ledger_item(n_root, Vector2(166, 286), "res://assets/original/ui/icon_fluff.png", "ПУХЁНОСТЬ", "90%", true)["label"]
+	_night_berries_val = _add_ledger_item(n_root, Vector2(30, 342), "res://assets/original/icons/berry_cloudberry.png", "ЗАПАС ЯГОД", "0 шт.", true)["label"]
+	_night_time_val = _add_ledger_item(n_root, Vector2(166, 342), "res://assets/original/ui/icon_day.png", "ЧАС СУТОК", "Утро", true)["label"]
 
 	var n_motto := PopuhovoTheme.make_label("СВЕТ ХРУСТАЛЬНОГО БЕРЕГА", 9, Color("7ad4c2"), HORIZONTAL_ALIGNMENT_CENTER, true)
-	n_motto.position = Vector2(24, 398)
+	n_motto.position = Vector2(24, 389)
 	n_motto.size = Vector2(272, 14)
 	n_root.add_child(n_motto)
 
 
 func _build_art_window(parent: Control, img_path: String, border_col: Color, canvas: Control) -> AnimatedPopushokPortrait:
-	var frame := Panel.new()
-	frame.position = Vector2(24, 60)
-	frame.size = Vector2(272, 176)
-	var frame_sb := StyleBoxFlat.new()
-	frame_sb.bg_color = Color(0.08, 0.06, 0.05, 1.0)
-	frame_sb.set_corner_radius_all(6)
-	frame_sb.set_border_width_all(2)
-	frame_sb.border_color = border_col
-	frame.add_theme_stylebox_override("panel", frame_sb)
-	parent.add_child(frame)
-
-	var clip_box := Control.new()
-	clip_box.position = Vector2(2, 2)
-	clip_box.size = ART_WINDOW_SIZE
-	clip_box.clip_contents = true
-	frame.add_child(clip_box)
+	var clip_panel := Panel.new()
+	clip_panel.position = Vector2(28, 70)
+	clip_panel.size = ART_WINDOW_SIZE
+	clip_panel.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	var clip_sb := StyleBoxFlat.new()
+	clip_sb.bg_color = Color(0.08, 0.06, 0.05, 1.0)
+	clip_sb.corner_radius_top_left = 30
+	clip_sb.corner_radius_top_right = 30
+	clip_sb.corner_radius_bottom_left = 8
+	clip_sb.corner_radius_bottom_right = 8
+	clip_sb.corner_detail = 12
+	clip_panel.add_theme_stylebox_override("panel", clip_sb)
+	parent.add_child(clip_panel)
 
 	var bg_tex := TextureRect.new()
 	if ResourceLoader.exists(img_path):
@@ -397,17 +380,33 @@ func _build_art_window(parent: Control, img_path: String, border_col: Color, can
 	bg_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg_tex.size = ART_WINDOW_SIZE
-	clip_box.add_child(bg_tex)
+	clip_panel.add_child(bg_tex)
 
 	canvas.position = Vector2.ZERO
 	canvas.size = ART_WINDOW_SIZE
-	clip_box.add_child(canvas)
+	clip_panel.add_child(canvas)
 
 	var portrait := AnimatedPopushokPortrait.new()
 	portrait.pixel_scale = 2
 	portrait.set_species("player_baby")
-	clip_box.add_child(portrait)
+	clip_panel.add_child(portrait)
 	_center_portrait(portrait, ART_WINDOW_SIZE)
+
+	var border_panel := Panel.new()
+	border_panel.position = Vector2(26, 68)
+	border_panel.size = Vector2(268, 166)
+	border_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var border_sb := StyleBoxFlat.new()
+	border_sb.draw_center = false
+	border_sb.set_border_width_all(2)
+	border_sb.border_color = border_col
+	border_sb.corner_radius_top_left = 32
+	border_sb.corner_radius_top_right = 32
+	border_sb.corner_radius_bottom_left = 10
+	border_sb.corner_radius_bottom_right = 10
+	border_sb.corner_detail = 12
+	border_panel.add_theme_stylebox_override("panel", border_sb)
+	parent.add_child(border_panel)
 	return portrait
 
 
@@ -417,7 +416,7 @@ func _center_portrait(portrait: AnimatedPopushokPortrait, win_size: Vector2) -> 
 	var ps := portrait.custom_minimum_size
 	if ps.x <= 0.0:
 		ps = portrait.size
-	portrait.position = Vector2(round((win_size.x - ps.x) * 0.5), round(win_size.y - ps.y - 10.0))
+	portrait.position = Vector2(round((win_size.x - ps.x) * 0.5), round(win_size.y - ps.y - 8.0))
 
 
 func _make_px_icon(path: String, rect: Rect2) -> TextureRect:
@@ -554,7 +553,7 @@ func _gui_input(event: InputEvent) -> void:
 		_hovering = true
 		var safe_sz := Vector2(maxf(1.0, size.x), maxf(1.0, size.y))
 		var uv := mm.position / safe_sz
-		_target_pointer = Vector2(clampf((uv.x - 0.16) / 0.68, 0.0, 1.0), clampf((uv.y - 0.045) / 0.91, 0.0, 1.0))
+		_target_pointer = Vector2(clampf((uv.x - 0.165) / 0.67, 0.0, 1.0), clampf((uv.y - 0.055) / 0.89, 0.0, 1.0))
 		var raw_x := clampf((uv.x - 0.5) * 2.3, -1.0, 1.0)
 		var raw_y := clampf((uv.y - 0.5) * 2.1, -1.0, 1.0)
 		# Responsive curve: crisp specular reaction near center while keeping extreme tilts smooth
