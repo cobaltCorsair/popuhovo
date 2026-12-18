@@ -248,6 +248,7 @@ var _night_time_val: Label
 var _tilt: Vector2 = Vector2.ZERO
 var _target_tilt: Vector2 = Vector2.ZERO
 var _pointer: Vector2 = Vector2(0.5, 0.5)
+var _target_pointer: Vector2 = Vector2(0.5, 0.5)
 var _hovering: bool = false
 var _dragging: bool = false
 var _demo_clock: float = 0.0
@@ -553,9 +554,12 @@ func _gui_input(event: InputEvent) -> void:
 		_hovering = true
 		var safe_sz := Vector2(maxf(1.0, size.x), maxf(1.0, size.y))
 		var uv := mm.position / safe_sz
-		_pointer = Vector2(clampf((uv.x - 0.16) / 0.68, 0.0, 1.0), clampf((uv.y - 0.045) / 0.91, 0.0, 1.0))
-		var t_x := clampf((uv.x - 0.5) * 2.2, -1.0, 1.0)
-		var t_y := clampf((uv.y - 0.5) * 2.0, -1.0, 1.0)
+		_target_pointer = Vector2(clampf((uv.x - 0.16) / 0.68, 0.0, 1.0), clampf((uv.y - 0.045) / 0.91, 0.0, 1.0))
+		var raw_x := clampf((uv.x - 0.5) * 2.3, -1.0, 1.0)
+		var raw_y := clampf((uv.y - 0.5) * 2.1, -1.0, 1.0)
+		# Responsive curve: crisp specular reaction near center while keeping extreme tilts smooth
+		var t_x := signf(raw_x) * pow(absf(raw_x), 0.86)
+		var t_y := signf(raw_y) * pow(absf(raw_y), 0.88)
 		_target_tilt = Vector2(t_x, t_y)
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
@@ -583,25 +587,27 @@ func _process(delta: float) -> void:
 	if not _hovering and not _dragging:
 		if absf(kx) > 0.05 or absf(ky) > 0.05:
 			_target_tilt = _key_tilt
-			_pointer = Vector2(0.5 + _key_tilt.x * 0.35, 0.5 + _key_tilt.y * 0.35)
+			_target_pointer = Vector2(0.5 + _key_tilt.x * 0.35, 0.5 + _key_tilt.y * 0.35)
 		elif demo_playing:
 			# 12s smooth choreography: gentle specular sweep -> glitter drift -> steep left lenticular night flip -> rest
 			var p := fmod(_demo_clock, 12.0)
 			if p < 4.0:
 				var k := sin(p / 4.0 * PI)
 				_target_tilt = Vector2(0.68 * k, -0.22 * sin(p * 1.4))
-				_pointer = Vector2(0.25 + 0.55 * (p / 4.0), 0.30 + 0.25 * k)
+				_target_pointer = Vector2(0.25 + 0.55 * (p / 4.0), 0.30 + 0.25 * k)
 			elif p < 8.5:
 				var k2 := sin((p - 4.0) / 4.5 * PI)
 				_target_tilt = Vector2(-0.78 * k2, 0.18 * sin(p * 1.2))
-				_pointer = Vector2(0.80 - 0.60 * ((p - 4.0) / 4.5), 0.45)
+				_target_pointer = Vector2(0.80 - 0.60 * ((p - 4.0) / 4.5), 0.45)
 			else:
 				_target_tilt = Vector2(sin(p * 1.8) * 0.14, cos(p * 1.5) * 0.10)
-				_pointer = Vector2(0.5 + sin(p * 1.6) * 0.22, 0.38 + cos(p * 1.3) * 0.16)
+				_target_pointer = Vector2(0.5 + sin(p * 1.6) * 0.22, 0.38 + cos(p * 1.3) * 0.16)
 		else:
 			_target_tilt = Vector2.ZERO
+			_target_pointer = Vector2(0.5, 0.5)
 
-	_tilt = _tilt.lerp(_target_tilt, minf(1.0, delta * 9.5))
+	_tilt = _tilt.lerp(_target_tilt, minf(1.0, delta * 11.5))
+	_pointer = _pointer.lerp(_target_pointer, minf(1.0, delta * 16.0))
 
 	if _day_art != null:
 		_day_art.pulse = _demo_clock

@@ -4,9 +4,12 @@ extends Node
 
 const DAY_LENGTH_HOURS := 48.0
 const GAME_HOURS_PER_REAL_SECOND := 0.03  # Long cozy pace (~26.7 real minutes per 48h cycle)
+const WEATHERS: Array[String] = ["clear", "mushroom_rain", "mist", "starfall"]
 
 var hour_48: float = 12.0
 var manual_night_override: bool = false
+var weather_id: String = "clear"
+var _weather_timer: float = 180.0
 var _last_phase: String = ""
 
 
@@ -19,6 +22,17 @@ func _process(delta: float) -> void:
 	var phase := get_phase()
 	if phase != _last_phase:
 		_last_phase = phase
+		if not is_night() and weather_id == "starfall":
+			set_weather("clear")
+	_weather_timer -= delta
+	if _weather_timer <= 0.0:
+		_weather_timer = randf_range(130.0, 210.0)
+		var pool: Array[String] = ["clear", "mushroom_rain", "mist"]
+		if is_night():
+			pool.append("starfall")
+		pool.erase(weather_id)
+		if not pool.is_empty():
+			set_weather(pool[randi() % pool.size()])
 	_emit_update()
 
 
@@ -76,14 +90,41 @@ func _emit_update() -> void:
 	EventBus.time_updated.emit(hour_48, get_phase(), is_night())
 
 
+func set_weather(next_id: String) -> void:
+	var target := next_id if WEATHERS.has(next_id) else "clear"
+	if target == "starfall" and not is_night():
+		target = "clear"
+	if weather_id == target:
+		return
+	weather_id = target
+	_weather_timer = 180.0
+	EventBus.weather_changed.emit(weather_id)
+
+
+func cycle_weather() -> String:
+	var pool: Array[String] = ["clear", "mushroom_rain", "mist"]
+	if is_night():
+		pool.append("starfall")
+	var idx := pool.find(weather_id)
+	var next_id := pool[(idx + 1) % pool.size()]
+	set_weather(next_id)
+	return next_id
+
+
 func export_state() -> Dictionary:
 	return {
 		"hour_48": hour_48,
 		"manual_night_override": manual_night_override,
+		"weather_id": weather_id,
 	}
 
 
 func import_state(data: Dictionary) -> void:
 	hour_48 = float(data.get("hour_48", 12.0))
 	manual_night_override = bool(data.get("manual_night_override", false))
+	var w := str(data.get("weather_id", "clear"))
+	weather_id = w if WEATHERS.has(w) else "clear"
+	if weather_id == "starfall" and not is_night():
+		weather_id = "clear"
 	_emit_update()
+	EventBus.weather_changed.emit(weather_id)

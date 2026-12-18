@@ -19,16 +19,45 @@ float hash12(vec2 p) {
 	return fract((p3.x + p3.y) * p3.z);
 }
 
+float gaussian(float x, float sharpness) {
+	float v = x * sharpness;
+	return exp(-(v * v));
+}
+
 vec3 holo_palette(float t) {
-	float x = fract(t) * 4.0;
-	vec3 pink = vec3(1.0, 0.42, 0.70);   // Warm rose
-	vec3 gold = vec3(1.0, 0.85, 0.34);   // Honey gold
-	vec3 mint = vec3(0.35, 0.91, 0.77);  // Marsh mint
-	vec3 indi = vec3(0.52, 0.56, 1.0);   // Twilight iris
-	if (x < 1.0) return mix(pink, gold, x);
-	if (x < 2.0) return mix(gold, mint, x - 1.0);
-	if (x < 3.0) return mix(mint, indi, x - 2.0);
-	return mix(indi, pink, x - 3.0);
+	float x = fract(t) * 5.0;
+	vec3 rose   = vec3(1.000, 0.243, 0.616); // #FF3E9D hot rose
+	vec3 gold   = vec3(1.000, 0.851, 0.239); // #FFD93D vivid gold
+	vec3 mint   = vec3(0.180, 0.902, 0.773); // #2EE6C5 radiant mint
+	vec3 cobalt = vec3(0.369, 0.482, 1.000); // #5E7BFF bright cobalt
+	vec3 violet = vec3(0.702, 0.420, 1.000); // #B36BFF violet prism
+	float f = smoothstep(0.0, 1.0, fract(x));
+	if (x < 1.0) return mix(rose, gold, f);
+	if (x < 2.0) return mix(gold, mint, f);
+	if (x < 3.0) return mix(mint, cobalt, f);
+	if (x < 4.0) return mix(cobalt, violet, f);
+	return mix(violet, rose, f);
+}
+
+vec3 eval_glitter(
+	vec2 uv, vec2 grid, vec2 seed_off, vec2 ptr, vec2 tilt, float time_val,
+	float cloud_decay, float base_thresh, float cloud_thresh_gain, float tw_min,
+	float foil_mask, float is_gold, float foil_phase, float tw_speed,
+	float center_in, float center_out, float halo_decay, float halo_w, float center_w, float white_mix
+) {
+	vec2 cell_id = floor(uv * grid);
+	vec2 cell_uv = fract(uv * grid) - vec2(0.5);
+	vec2 cell_pos = (cell_id + vec2(0.5)) / grid;
+	float rnd = hash12(cell_id + seed_off);
+	float pd = length((cell_pos - ptr) * vec2(1.0, 1.5));
+	float cloud = exp(-pd * cloud_decay);
+	float tw = 0.5 + 0.5 * sin(rnd * 6.28318 + tilt.x * 12.5 + tilt.y * 9.8 + time_val * tw_speed);
+	float mask = step(base_thresh - cloud * cloud_thresh_gain - foil_mask * 0.07 - is_gold * 0.035, rnd) * smoothstep(tw_min, 0.98, tw);
+	float box = max(abs(cell_uv.x), abs(cell_uv.y));
+	float center = 1.0 - smoothstep(center_in, center_out, box);
+	float halo = exp(-dot(cell_uv, cell_uv) * halo_decay);
+	vec3 spark_col = holo_palette(rnd * 4.7 + foil_phase + seed_off.x * 0.01);
+	return (spark_col * halo * halo_w + mix(spark_col, vec3(1.0), white_mix) * center * center_w) * mask * (0.16 + cloud * 1.10);
 }
 
 float pass_sdf(vec2 lp, vec2 half_sz) {
@@ -60,16 +89,18 @@ void fragment() {
 	vec2 lp = (cuv - vec2(0.5)) * (half_sz * 2.0);
 	float d_card = pass_sdf(lp, half_sz);
 
-	// Soft projected shadow opposite tilt
-	vec2 sh_sp = sp - vec2(-u_tilt.x * 0.030, u_tilt.y * 0.026) - vec2(0.0, 0.020);
+	// Soft projected shadow opposite tilt + deep #0e0a08 stage contrast halo
+	vec2 sh_sp = sp - vec2(-u_tilt.x * 0.032, u_tilt.y * 0.028) - vec2(0.0, 0.022);
 	float _dummy = 1.0;
 	vec2 sh_cuv = project_to_card(sh_sp, u_tilt * 0.55, half_sz * 1.02, _dummy);
 	vec2 sh_lp = (sh_cuv - vec2(0.5)) * (half_sz * 2.04);
 	float d_shadow = pass_sdf(sh_lp, half_sz * 1.02);
-	float shadow_a = smoothstep(0.065, -0.008, d_shadow) * 0.62;
-
-	// Background ambient velvet vignette behind floating pass
-	vec4 bg_col = vec4(0.0, 0.0, 0.0, shadow_a);
+	float shadow_a = smoothstep(0.070, -0.010, d_shadow) * 0.72;
+	float stage_pool = (1.0 - smoothstep(0.20, 0.49, length(sp * vec2(1.05, 0.96)))) * 0.68;
+	vec3 stage_dark = vec3(0.055, 0.039, 0.031) * (1.0 - shadow_a * 0.72); // #0e0a08 + deep shadow
+	float card_halo = exp(-max(d_card, 0.0) * 58.0) * 0.14;
+	vec3 halo_tint = holo_palette(u_tilt.x * 0.65 - sp.y * 0.8 + u_time * 0.08);
+	vec4 bg_col = vec4(mix(stage_dark, halo_tint * 0.55, card_halo), max(shadow_a, stage_pool));
 
 	if (d_card > 0.004) {
 		COLOR = bg_col;
@@ -77,12 +108,12 @@ void fragment() {
 		float aa = 1.0 - smoothstep(-0.0025, 0.0025, d_card);
 		vec2 sample_uv = clamp(cuv, vec2(0.002), vec2(0.998));
 
-		// Smooth diagonal iridescent shimmer transition (steep left tilt OR Night toggle, zero stripes)
+		// Smooth diagonal lenticular transition (steep left tilt OR Night toggle, zero horizontal stripes)
 		float tilt_flip = smoothstep(-0.26, -0.70, u_tilt.x);
 		float flip_prog = clamp(max(tilt_flip, u_force_night), 0.0, 1.0);
-		float wave_coord = sample_uv.x * 0.78 + sample_uv.y * 0.22 + sin(sample_uv.y * 7.0 + u_time * 1.4) * 0.022;
+		float wave_coord = sample_uv.x * 0.78 + sample_uv.y * 0.22 + sin(sample_uv.y * 6.5 + u_time * 1.4) * 0.020;
 		float sweep_pos = mix(-0.18, 1.18, flip_prog);
-		float night_mix = 1.0 - smoothstep(sweep_pos - 0.14, sweep_pos + 0.14, wave_coord);
+		float night_mix = 1.0 - smoothstep(sweep_pos - 0.13, sweep_pos + 0.13, wave_coord);
 		if (flip_prog <= 0.005) night_mix = 0.0;
 		if (flip_prog >= 0.995) night_mix = 1.0;
 
@@ -90,69 +121,120 @@ void fragment() {
 		vec3 night_rgb = texture(u_night_tex, sample_uv).rgb;
 		vec3 card_rgb = mix(day_rgb, night_rgb, night_mix);
 
-		// Luminous iridescent Rainbow Dome veil gliding along the transition front
+		// Fine micro-glimmer diffraction veil gliding strictly along the flip transition front
 		float flip_band = flip_prog * (1.0 - flip_prog) * 4.0;
-		float front_glow = exp(-pow((wave_coord - sweep_pos) * 10.5, 2.0)) * flip_band;
-		float front_fringe = exp(-pow((wave_coord - (sweep_pos + 0.038)) * 12.0, 2.0)) * flip_band;
+		float front_glow = gaussian(wave_coord - sweep_pos, 11.5) * flip_band;
+		float front_fringe = gaussian(wave_coord - (sweep_pos + 0.030), 14.0) * flip_band;
+		float front_micro_rnd = hash12(floor(sample_uv * vec2(90.0, 135.0)));
+		float front_micro = step(0.62, front_micro_rnd) * front_glow;
 		vec3 veil_col = holo_palette(sample_uv.y * 1.4 + u_tilt.x * 1.2 + u_time * 0.2);
-		card_rgb = mix(card_rgb, veil_col * 0.92 + vec3(0.08), front_glow * 0.42);
-		card_rgb += holo_palette(sample_uv.y * 1.4 + 0.35 + u_tilt.x) * front_fringe * 0.14;
+		card_rgb = mix(card_rgb, veil_col * 0.94 + vec3(0.10), front_glow * 0.44);
+		card_rgb += holo_palette(sample_uv.y * 1.4 + 0.35 + u_tilt.x) * front_fringe * 0.22;
+		card_rgb += mix(veil_col, vec3(1.0), 0.45) * front_micro * 0.34;
 
-		// Holographic foil zones: ornate border rim, top crown/moon crest, diorama gilt frame, and wax/crystal seal
+		// Selective hot-stamped metallic foil masks aligned to HoloPassCard (320x480)
 		float outer_d = sd_round_box(sample_uv - vec2(0.5), vec2(0.478, 0.484), 0.032);
 		float inner_d = sd_round_box(sample_uv - vec2(0.5), vec2(0.440, 0.452), 0.020);
 		float border_foil = (1.0 - smoothstep(-0.004, 0.004, outer_d)) * smoothstep(-0.004, 0.004, inner_d);
 
-		float crest_d = length((sample_uv - vec2(0.50, 0.088)) * vec2(1.0, 1.5)) - 0.052;
-		float crest_mask = 1.0 - smoothstep(-0.008, 0.006, crest_d);
+		// Extra crisp filigree line highlight inside outer border (12..15px rim)
+		float fil_outer = sd_round_box(sample_uv - vec2(0.5), vec2(0.464, 0.476), 0.024);
+		float fil_inner = sd_round_box(sample_uv - vec2(0.5), vec2(0.448, 0.464), 0.020);
+		float filigree_rim = (1.0 - smoothstep(-0.003, 0.003, fil_outer)) * smoothstep(-0.003, 0.003, fil_inner);
 
-		float art_outer = sd_round_box(sample_uv - vec2(0.50, 0.306), vec2(0.438, 0.194), 0.018);
-		float art_inner = sd_round_box(sample_uv - vec2(0.50, 0.306), vec2(0.420, 0.180), 0.014);
+		float crest_d = length((sample_uv - vec2(0.50, 0.088)) * vec2(1.0, 1.5)) - 0.048;
+		float crest_mask = 1.0 - smoothstep(-0.007, 0.006, crest_d);
+
+		float art_outer = sd_round_box(sample_uv - vec2(0.50, 0.308), vec2(0.436, 0.190), 0.018);
+		float art_inner = sd_round_box(sample_uv - vec2(0.50, 0.308), vec2(0.418, 0.177), 0.014);
 		float frame_rim = (1.0 - smoothstep(-0.004, 0.004, art_outer)) * smoothstep(-0.004, 0.004, art_inner);
 
-		float seal_d = length((sample_uv - vec2(0.50, 0.900)) * vec2(1.0, 1.5)) - 0.068;
+		float seal_d = length((sample_uv - vec2(0.50, 0.904)) * vec2(1.0, 1.5)) - 0.068;
 		float seal_mask = 1.0 - smoothstep(-0.008, 0.006, seal_d);
 
-		float foil_phase = sample_uv.x * 1.35 - sample_uv.y * 0.95 + u_tilt.x * 1.45 + u_tilt.y * 0.85 + u_time * 0.10;
+		float any_foil_mask = clamp(max(max(border_foil, crest_mask), max(frame_rim, seal_mask)), 0.0, 1.0);
+
+		float foil_phase = sample_uv.x * 1.45 - sample_uv.y * 0.98 + u_tilt.x * 1.55 + u_tilt.y * 0.90 + u_time * 0.10;
 		vec3 foil_col = holo_palette(foil_phase);
-		float foil_strength = 0.42 + u_is_gold * 0.18 + 0.25 * clamp(length(u_tilt), 0.0, 1.0);
+		vec3 foil_col_shift = holo_palette(foil_phase + 0.28);
 
-		card_rgb += foil_col * border_foil * (0.24 * foil_strength);
-		card_rgb = mix(card_rgb, foil_col, crest_mask * 0.38 * foil_strength);
-		card_rgb += foil_col * frame_rim * (0.34 + u_is_gold * 0.26);
-		card_rgb = mix(card_rgb, foil_col * 1.08, seal_mask * 0.52);
+		// Fine diagonal brushed metallic diffraction modulation ONLY inside stamped foil masks
+		float brush_coord = sample_uv.x * 190.0 - sample_uv.y * 125.0;
+		float brushed = 0.80 + 0.20 * sin(brush_coord + u_tilt.x * 14.0 - u_tilt.y * 8.0);
+		float brushed_fine = 0.88 + 0.12 * sin(brush_coord * 2.15 - u_tilt.y * 11.0);
+		float foil_brush = mix(1.0, brushed * brushed_fine, any_foil_mask);
 
-		// Diagonal specular light streak + rainbow fringe (boosted on rightward tilt)
 		float diag = sample_uv.x * 0.78 - sample_uv.y * 0.54;
-		float beam_pos = 0.18 + u_tilt.x * 0.58 - u_tilt.y * 0.26;
-		float streak = exp(-pow((diag - beam_pos) * 7.8, 2.0));
-		float tilt_boost = smoothstep(-0.18, 0.58, u_tilt.x) * 0.75 + 0.25;
-		float fringe_l = exp(-pow((diag - (beam_pos - 0.032)) * 9.5, 2.0));
-		float fringe_r = exp(-pow((diag - (beam_pos + 0.032)) * 9.5, 2.0));
-		vec3 beam_rgb = vec3(1.0, 0.99, 0.96) * streak * 0.40
-			+ holo_palette(foil_phase + 0.18) * fringe_l * 0.24
-			+ holo_palette(foil_phase + 0.62) * fringe_r * 0.24;
-		card_rgb += beam_rgb * tilt_boost;
+		float beam_pos = 0.16 + u_tilt.x * 0.62 - u_tilt.y * 0.24;
+		float foil_flash = gaussian(diag - beam_pos, 4.2);
+		float tilt_mag = clamp(length(u_tilt), 0.0, 1.0);
+		float foil_strength = 0.52 + u_is_gold * 0.22 + 0.34 * tilt_mag + foil_flash * 0.45;
+		vec3 chrome_foil = mix(foil_col, mix(foil_col_shift, vec3(1.0, 0.98, 0.92), 0.48), foil_flash * 0.65) * foil_brush;
 
-		// Pixel-grid holographic glitter trailing the pointer (dimmed over metadata text zone)
-		vec2 pgrid = floor(sample_uv * vec2(84.0, 126.0));
-		vec2 pcell = (pgrid + vec2(0.5)) / vec2(84.0, 126.0);
-		float rnd = hash12(pgrid);
-		float ptr_dist = length((pcell - u_pointer) * vec2(1.0, 1.35));
-		float ptr_glow = exp(-ptr_dist * 4.4);
-		float wave = 0.5 + 0.5 * sin(rnd * 6.283 + u_tilt.x * 11.0 + u_tilt.y * 9.0 + u_time * 3.4);
-		float spark_mask = step(0.86 - ptr_glow * 0.24 - u_is_gold * 0.04, rnd) * smoothstep(0.66, 0.98, wave);
-		float text_quiet = 1.0 - smoothstep(0.50, 0.56, sample_uv.y) * (1.0 - smoothstep(0.78, 0.84, sample_uv.y)) * 0.72;
-		float glitter_amt = spark_mask * (0.28 + ptr_glow * 0.95) * text_quiet;
-		card_rgb += holo_palette(rnd * 3.7 + foil_phase) * glitter_amt * 0.82;
+		card_rgb += chrome_foil * border_foil * (0.28 * foil_strength);
+		card_rgb += mix(chrome_foil, vec3(1.0, 0.98, 0.90), 0.32) * filigree_rim * (0.36 * foil_strength);
+		card_rgb = mix(card_rgb, max(card_rgb, chrome_foil * 1.05), crest_mask * 0.46 * clamp(foil_strength, 0.0, 1.15));
+		card_rgb += mix(chrome_foil, vec3(1.0, 0.97, 0.88), 0.25) * frame_rim * (0.50 + u_is_gold * 0.28 + foil_flash * 0.35);
+		card_rgb = mix(card_rgb, max(card_rgb * 0.82 + chrome_foil * 0.42, chrome_foil * 0.95), seal_mask * (0.56 + foil_flash * 0.20));
 
-		// Crisp inner edge specular rim
-		float edge_rim = smoothstep(-0.011, -0.001, d_card);
-		vec3 rim_col = mix(vec3(0.92, 0.95, 1.0), foil_col, 0.45 + u_is_gold * 0.35);
-		card_rgb = mix(card_rgb, rim_col, edge_rim * 0.55);
+		// Crisp micro-prism diagonal specular beam (hot white core + tight dispersion fringes)
+		float core_narrow = gaussian(diag - beam_pos, 19.0);
+		float core_hot = pow(gaussian(diag - beam_pos, 34.0), 1.35);
+		float fringe_rose = gaussian(diag - (beam_pos - 0.030), 21.0);
+		float fringe_gold = gaussian(diag - (beam_pos - 0.015), 24.0);
+		float fringe_mint = gaussian(diag - (beam_pos + 0.015), 24.0);
+		float fringe_cobalt = gaussian(diag - (beam_pos + 0.030), 21.0);
+
+		vec3 edge_warm_a = mix(vec3(1.000, 0.243, 0.616), holo_palette(foil_phase + 0.08), 0.35);
+		vec3 edge_warm_b = mix(vec3(1.000, 0.851, 0.239), holo_palette(foil_phase + 0.22), 0.35);
+		vec3 edge_cool_a = mix(vec3(0.180, 0.902, 0.773), holo_palette(foil_phase + 0.50), 0.35);
+		vec3 edge_cool_b = mix(vec3(0.369, 0.482, 1.000), holo_palette(foil_phase + 0.72), 0.35);
+
+		float tilt_boost = smoothstep(-0.24, 0.52, u_tilt.x) * 0.85 + 0.22;
+		// Keep ledger text readable while letting diorama art, frames, crest, and seal gleam brightly
+		float text_zone = smoothstep(0.06, 0.12, sample_uv.x) * (1.0 - smoothstep(0.88, 0.94, sample_uv.x))
+			* smoothstep(0.48, 0.52, sample_uv.y) * (1.0 - smoothstep(0.83, 0.87, sample_uv.y));
+		float beam_zone_gain = mix(1.08, 0.46, text_zone) + any_foil_mask * 0.42;
+
+		vec3 beam_rgb = vec3(1.0, 0.995, 0.975) * (core_narrow * 0.34 + core_hot * 0.54)
+			+ edge_warm_a * fringe_rose * 0.34
+			+ edge_warm_b * fringe_gold * 0.28
+			+ edge_cool_a * fringe_mint * 0.28
+			+ edge_cool_b * fringe_cobalt * 0.34;
+		card_rgb += beam_rgb * tilt_boost * beam_zone_gain;
+
+		// Subtle soft glassy radial glare spot tracking u_pointer
+		float ptr_dist = length((sample_uv - u_pointer) * vec2(1.0, 1.5));
+		float ptr_glass = gaussian(ptr_dist, 3.6);
+		float ptr_glass_core = gaussian(ptr_dist, 7.2);
+		float ptr_quiet = mix(1.0, 0.38, text_zone);
+		vec3 ptr_glare_col = mix(vec3(1.0, 0.99, 0.96), holo_palette(foil_phase + ptr_dist * 1.6), 0.32);
+		card_rgb += ptr_glare_col * (ptr_glass * 0.10 + ptr_glass_core * 0.12) * ptr_quiet;
+
+		// Dense multi-scale pixel glitter cloud trailing u_pointer (90x135 fine + 45x68 hero glints)
+		float text_quiet = 1.0 - text_zone * 0.88;
+		vec3 glitter_fine = eval_glitter(
+			sample_uv, vec2(90.0, 135.0), vec2(0.0), u_pointer, u_tilt, u_time,
+			5.0, 0.925, 0.44, 0.56, any_foil_mask, u_is_gold, foil_phase, 3.8,
+			0.18, 0.30, 9.5, 0.52, 0.75, 0.72
+		);
+		vec3 glitter_hero = eval_glitter(
+			sample_uv, vec2(45.0, 68.0), vec2(73.1, 19.7), u_pointer, u_tilt * vec2(-0.92, 0.95), u_time,
+			4.0, 0.955, 0.24, 0.68, any_foil_mask, u_is_gold, foil_phase + 0.4, 2.9,
+			0.15, 0.27, 7.2, 0.68, 0.95, 0.82
+		);
+		card_rgb += (glitter_fine + glitter_hero) * text_quiet;
+
+		// Crisp bright prismatic specular rim catching the tilted card perimeter
+		float edge_rim = smoothstep(-0.011, -0.0006, d_card);
+		vec2 rim_dir = normalize(lp + vec2(0.0001));
+		vec2 light_dir = normalize(vec2(u_tilt.x, -u_tilt.y) + vec2(0.35, -0.45));
+		float rim_catch = 0.58 + 0.42 * clamp(dot(rim_dir, light_dir), -1.0, 1.0);
+		vec3 rim_col = mix(vec3(1.0, 0.99, 0.97), foil_col * 1.18, 0.54 + u_is_gold * 0.26);
+		card_rgb = mix(card_rgb, rim_col, edge_rim * (0.46 + 0.36 * rim_catch));
 
 		// Subtle directional shading from 3D tilt
-		card_rgb *= (0.94 + clamp(u_tilt.x * (0.5 - sample_uv.x) * 0.14 - u_tilt.y * (0.5 - sample_uv.y) * 0.10, -0.10, 0.12)) * depth_fade;
+		card_rgb *= (0.95 + clamp(u_tilt.x * (0.5 - sample_uv.x) * 0.14 - u_tilt.y * (0.5 - sample_uv.y) * 0.10, -0.10, 0.12)) * depth_fade;
 
 		vec3 out_rgb = mix(bg_col.rgb, clamp(card_rgb, 0.0, 1.0), aa);
 		float out_a = max(bg_col.a, aa);

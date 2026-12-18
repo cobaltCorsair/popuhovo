@@ -55,6 +55,8 @@ var _map_canvas: VillageMapCanvas
 var _map_aspect: AspectRatioContainer
 var _map_zone_row: HBoxContainer
 var _map_zone_btns: Dictionary = {}
+var _map_travel_btn: Button
+var _map_mail_btn: Button
 var _map_hint_lbl: Label
 var _active_map_zone: String = "village"
 var _folk_grid: GridContainer
@@ -67,6 +69,7 @@ var _pass_flip_btn: Button
 
 
 class VillageMapCanvas extends Control:
+	signal portal_clicked(pin_id: String)
 	var show_player_marker: bool = true
 	var meadow_tex: Texture2D
 	var paths_tex: Texture2D
@@ -103,6 +106,12 @@ class VillageMapCanvas extends Control:
 			if best_idx != _hovered_idx:
 				_hovered_idx = best_idx
 				queue_redraw()
+		elif event is InputEventMouseButton:
+			var mb := event as InputEventMouseButton
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and _hovered_idx >= 0 and _hovered_idx < all_pins.size():
+				var pin: Dictionary = all_pins[_hovered_idx]
+				if str(pin.get("kind", "")) == "portal":
+					portal_clicked.emit(str(pin.get("id", "")))
 
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_MOUSE_EXIT and _hovered_idx != -1:
@@ -502,10 +511,28 @@ func _build_ui() -> void:
 	_map_canvas.illustrated_map_tex = load(ILLUSTRATED_MAP_PATH) if ResourceLoader.exists(ILLUSTRATED_MAP_PATH) else null
 	_map_canvas.meadow_tex = load(MEADOW_TILE_PATH)
 	_map_canvas.paths_tex = load(PATHS_OVERLAY_PATH)
+	_map_canvas.portal_clicked.connect(_on_map_portal_clicked)
 	_map_aspect.add_child(_map_canvas)
 
-	_map_hint_lbl = PopuhovoTheme.make_label("Медальон с попушком — где ты сейчас · Наведи на метку для подсветки", 16, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
-	map_page.add_child(_map_hint_lbl)
+	var map_footer := HBoxContainer.new()
+	map_footer.add_theme_constant_override("separation", 10)
+	map_page.add_child(map_footer)
+
+	_map_hint_lbl = PopuhovoTheme.make_label("Медальон с попушком — где ты сейчас · Наведи на метку для подсветки", 15, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+	_map_hint_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_footer.add_child(_map_hint_lbl)
+
+	_map_mail_btn = PopuhovoTheme.make_button(DataRegistry.loc("JOURNAL_BTN_POSTBOX"), "", 14, Vector2(118, 34), 14)
+	_map_mail_btn.pressed.connect(func() -> void:
+		_close_journal()
+		EventBus.mailbox_requested.emit()
+	)
+	map_footer.add_child(_map_mail_btn)
+
+	_map_travel_btn = PopuhovoTheme.make_button(DataRegistry.loc("MAP_BTN_FAST_TRAVEL"), "", 14, Vector2(166, 34), 16)
+	_map_travel_btn.pressed.connect(_trigger_map_fast_travel)
+	map_footer.add_child(_map_travel_btn)
+
 	_sync_map_to_current_zone()
 	_tab_pages.append(map_page)
 
@@ -848,7 +875,38 @@ func _select_map_zone(zone_id: String) -> void:
 				break
 		if _map_hint_lbl != null:
 			_map_hint_lbl.text = "Сейчас ты в локации «%s» · Наведи на метку для подсветки" % cur_title
+	if _map_travel_btn != null:
+		var can_fly := (target != cur_zone) and _is_map_zone_unlocked(target)
+		_map_travel_btn.disabled = not can_fly
+		_map_travel_btn.text = DataRegistry.loc("MAP_BTN_FAST_TRAVEL") if target != cur_zone else "Ты уже здесь"
+	if _map_mail_btn != null:
+		var unread := FluffSystem.get_unread_letter_count()
+		_map_mail_btn.text = "%s (%d)" % [DataRegistry.loc("JOURNAL_BTN_POSTBOX"), unread] if unread > 0 else DataRegistry.loc("JOURNAL_BTN_POSTBOX")
 	_refresh_map_player_icon()
+
+
+func _trigger_map_fast_travel() -> void:
+	var cur_zone := _detect_current_zone()
+	if _active_map_zone == cur_zone or not _is_map_zone_unlocked(_active_map_zone):
+		return
+	var dest := _active_map_zone
+	_close_journal()
+	EventBus.fast_travel_requested.emit(dest)
+
+
+func _on_map_portal_clicked(pin_id: String) -> void:
+	var dest_map := {
+		"crystal_shore_gate": "crystal_shore",
+		"bramble_thicket_gate": "bramble_thicket",
+		"magic_marshes_gate": "magic_marshes",
+		"snow_peaks_gate": "snow_peaks",
+		"travel_arch": "village",
+	}
+	var dest := str(dest_map.get(pin_id, ""))
+	if dest.is_empty() or dest == _detect_current_zone() or not _is_map_zone_unlocked(dest):
+		return
+	_close_journal()
+	EventBus.fast_travel_requested.emit(dest)
 
 
 func _populate_remote_zone_pins(zone_id: String) -> void:
@@ -911,8 +969,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			var pfx := parent.get_node_or_null("PuhflixOverlay") as Control
 			var sc := parent.get_node_or_null("StoryCutsceneOverlay")
 			var salon := parent.get_node_or_null("SalonWardrobeModal") as Control
+			var mini := parent.get_node_or_null("MinigamesModal") as Control
+			var gar := parent.get_node_or_null("GreenhouseGardenModal") as Control
+			var post := parent.get_node_or_null("PostboxModal") as Control
 			var sc_open := sc != null and sc.has_method("is_modal_open") and bool(sc.is_modal_open())
-			if (pause != null and pause.visible) or (dlg != null and dlg.visible) or (pfx != null and pfx.visible) or (salon != null and salon.visible) or sc_open:
+			if (pause != null and pause.visible) or (dlg != null and dlg.visible) or (pfx != null and pfx.visible) or (salon != null and salon.visible) or (mini != null and mini.visible) or (gar != null and gar.visible) or (post != null and post.visible) or sc_open:
 				return
 		get_viewport().set_input_as_handled()
 		_toggle_journal()

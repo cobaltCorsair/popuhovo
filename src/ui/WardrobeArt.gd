@@ -51,6 +51,14 @@ static func get_aura_config(aura_id: String) -> Dictionary:
 				"gravity": Vector2(2.0, -10.0),
 				"amount": 8,
 			}
+		"puhraoke_star":
+			return {
+				"primary": Color("#ff5ea8"),
+				"secondary": Color("#ffd85c"),
+				"ring": Color(1.0, 0.44, 0.72, 0.48),
+				"gravity": Vector2(0.0, -10.0),
+				"amount": 8,
+			}
 		_:
 			return {}
 
@@ -151,6 +159,12 @@ static func draw_sprite_overlay(
 		for bx in [-6.0, -2.0, 2.0, 5.0]:
 			_px(ci, bx, -8.0 + dy, 2.0, 2.0, Color("#ffb234"))
 			_px(ci, bx, -8.0 + dy, 1.0, 1.0, Color("#fff292"))
+	elif head_id == "festival_garland":
+		_px(ci, -7.0, -8.0 + dy, 14.0, 2.0, Color("#d83c6a"))
+		_px(ci, -6.0, -9.0 + dy, 2.0, 2.0, Color("#ffe458"))
+		_px(ci, -2.0, -8.0 + dy, 2.0, 2.0, Color("#5cf2ce"))
+		_px(ci, 2.0, -8.0 + dy, 2.0, 2.0, Color("#ffe458"))
+		_px(ci, 5.0, -9.0 + dy, 2.0, 2.0, Color("#ff6ea8"))
 
 
 static func draw_portrait_overlay(
@@ -271,6 +285,12 @@ static func draw_portrait_overlay(
 		for bx in [23.0, 30.0, 40.0, 47.0]:
 			p.call(bx, 11.0, 4.0, 4.0, Color("#ffaa2e"))
 			p.call(bx + 1.0, 12.0, 2.0, 2.0, Color("#fff288"))
+	elif head_id == "festival_garland":
+		p.call(23.0, 11.0, 29.0, 3.0, Color("#d83c6a"))
+		p.call(22.0, 9.0, 4.0, 4.0, Color("#ffe458"))
+		p.call(30.0, 11.0, 4.0, 4.0, Color("#5cf2ce"))
+		p.call(39.0, 11.0, 4.0, 4.0, Color("#ffe458"))
+		p.call(47.0, 9.0, 4.0, 4.0, Color("#ff6ea8"))
 
 
 static func draw_medallion_overlay(
@@ -325,6 +345,10 @@ static func draw_medallion_overlay(
 		_px(ci, center.x - 5.0, center.y - 9.0, 10.0, 2.0, Color("#356a40"))
 		_px(ci, center.x - 4.0, center.y - 10.0, 3.0, 3.0, Color("#ffb234"))
 		_px(ci, center.x + 2.0, center.y - 10.0, 3.0, 3.0, Color("#ffb234"))
+	elif head_id == "festival_garland":
+		_px(ci, center.x - 6.0, center.y - 9.0, 12.0, 2.0, Color("#d83c6a"))
+		_px(ci, center.x - 5.0, center.y - 11.0, 3.0, 3.0, Color("#ffe458"))
+		_px(ci, center.x + 3.0, center.y - 11.0, 3.0, 3.0, Color("#5cf2ce"))
 
 
 static func draw_item_icon(ci: CanvasItem, item_id: String, box_size: Vector2, clock: float) -> void:
@@ -359,6 +383,11 @@ static func draw_item_icon(ci: CanvasItem, item_id: String, box_size: Vector2, c
 			for bx in [-7, -2, 3]:
 				b.call(bx, -4, 5, 5, Color("#ffaa2e"))
 				b.call(bx + 1, -3, 2, 2, Color("#fff288"))
+		"festival_garland":
+			b.call(-8, 0, 16, 3, Color("#d83c6a"))
+			b.call(-7, -4, 4, 4, Color("#ffe458"))
+			b.call(-2, -3, 4, 4, Color("#5cf2ce"))
+			b.call(3, -4, 4, 4, Color("#ff6ea8"))
 		"mint_ribbon":
 			b.call(-8, -2, 16, 3, Color("#205c4e"))
 			b.call(-7, -2, 14, 2, Color("#6ef2c8"))
@@ -399,7 +428,7 @@ static func draw_item_icon(ci: CanvasItem, item_id: String, box_size: Vector2, c
 			b.call(-1, -1, 2, 2, Color("#3e9234"))
 			b.call(1, -3, 7, 6, Color("#2f7828"))
 			b.call(2, -2, 5, 4, Color("#98f2a2"))
-		"meadow_pollen", "rose_petals", "marsh_fireflies", "aurora_shimmer":
+		"meadow_pollen", "rose_petals", "marsh_fireflies", "aurora_shimmer", "puhraoke_star":
 			var cfg := get_aura_config(item_id)
 			var c1: Color = cfg.get("primary", Color.WHITE)
 			var c2: Color = cfg.get("secondary", Color.WHITE)

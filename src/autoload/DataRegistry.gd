@@ -13,6 +13,10 @@ var nest_decor: Array[Dictionary] = []
 var nest_decor_by_id: Dictionary = {}
 var wardrobe_items: Array[Dictionary] = []
 var wardrobe_by_id: Dictionary = {}
+var letters: Array[Dictionary] = []
+var letters_by_id: Dictionary = {}
+var quiz_questions: Array[Dictionary] = []
+var moth_species: Array[Dictionary] = []
 var dialogues: Dictionary = {}
 var strings: Dictionary = {}
 var _translations: Dictionary = {}
@@ -28,6 +32,8 @@ func _ready() -> void:
 	_load_social("res://data/social.json")
 	_load_nest_decor("res://data/nest_decor.json")
 	_load_wardrobe("res://data/wardrobe.json")
+	_load_letters("res://data/letters.json")
+	_load_minigames("res://data/minigames.json")
 	dialogues = _load_json("res://data/dialogues.json").get("dialogues", {})
 
 
@@ -195,6 +201,43 @@ func get_wardrobe_for_slot(slot: String) -> Array[Dictionary]:
 		if slot == "all" or str(item.get("slot", "")) == slot:
 			out.append(item)
 	return out
+
+
+func _load_letters(path: String) -> void:
+	letters.clear()
+	letters_by_id.clear()
+	var root := _load_json(path)
+	for entry in root.get("letters", []):
+		if typeof(entry) == TYPE_DICTIONARY:
+			var ld := entry as Dictionary
+			var lid := str(ld.get("id", ""))
+			if not lid.is_empty():
+				letters.append(ld)
+				letters_by_id[lid] = ld
+
+
+func get_letter(letter_id: String) -> Dictionary:
+	return letters_by_id.get(letter_id, {})
+
+
+func _load_minigames(path: String) -> void:
+	quiz_questions.clear()
+	moth_species.clear()
+	var root := _load_json(path)
+	for q in root.get("quiz_questions", []):
+		if typeof(q) == TYPE_DICTIONARY:
+			quiz_questions.append(q as Dictionary)
+	for m in root.get("moths", []):
+		if typeof(m) == TYPE_DICTIONARY:
+			moth_species.append(m as Dictionary)
+
+
+func get_quiz_questions() -> Array[Dictionary]:
+	return quiz_questions
+
+
+func get_moth_species() -> Array[Dictionary]:
+	return moth_species
 
 
 func get_dialogue(dialogue_id: String) -> Dictionary:

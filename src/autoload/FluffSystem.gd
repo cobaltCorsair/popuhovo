@@ -52,6 +52,14 @@ var unlocked_nest_decor: Array[String] = []
 var placed_nest_decor: Array[String] = []
 var equipped_wardrobe: Dictionary = {"head": "", "neck": "", "face": "", "aura": ""}
 var unlocked_wardrobe: Array[String] = []
+var minigame_best_scores: Dictionary = {}
+var caught_moths: Array[String] = []
+var festival_active: bool = false
+var festival_celebrated: bool = false
+var garden_plots: Array[Dictionary] = []
+var read_letter_ids: Array[String] = []
+var claimed_letter_ids: Array[String] = []
+var active_companion_id: String = ""
 
 var _was_trepuh: bool = false
 var _ui_modal_open: bool = false
@@ -74,6 +82,8 @@ func _ready() -> void:
 	EventBus.ui_modal_changed.connect(func(b: bool) -> void: _ui_modal_open = b)
 	EventBus.dialogue_requested.connect(func(_id: String, _npc: Node) -> void: _dialogue_open = true)
 	EventBus.dialogue_closed.connect(func() -> void: _dialogue_open = false)
+	if garden_plots.is_empty():
+		garden_plots = _default_garden_plots()
 	call_deferred("ensure_active_orders")
 	_broadcast()
 
@@ -183,6 +193,8 @@ func _process(delta: float) -> void:
 			add_crown_progress(1)
 	else:
 		_care_crown_accum = maxf(0.0, _care_crown_accum - delta * 0.5)
+
+	_tick_garden(delta)
 
 	_needs_broadcast_accum += delta
 	if _needs_broadcast_accum >= 0.5:
@@ -1039,6 +1051,194 @@ func toggle_nest_decor(decor_id: String) -> Dictionary:
 	}
 
 
+func _default_garden_plots() -> Array[Dictionary]:
+	var arr: Array[Dictionary] = []
+	for _i in range(4):
+		arr.append({"crop": "", "stage": 0, "watered": false, "progress": 0.0})
+	return arr
+
+
+func _tick_garden(delta: float) -> void:
+	if garden_plots.is_empty():
+		garden_plots = _default_garden_plots()
+	for i in range(garden_plots.size()):
+		var p: Dictionary = garden_plots[i]
+		var crop := str(p.get("crop", ""))
+		var st := int(p.get("stage", 0))
+		if crop.is_empty() or st >= 3:
+			continue
+		var rate := (1.0 / 42.0) if bool(p.get("watered", false)) else (1.0 / 88.0)
+		var prog := clampf(float(p.get("progress", 0.0)) + delta * rate, 0.0, 1.0)
+		p["progress"] = prog
+		if prog >= 0.995:
+			p["stage"] = 3
+		elif prog >= 0.45:
+			p["stage"] = 2
+		else:
+			p["stage"] = 1
+
+
+func plant_garden_crop(idx: int, crop_id: String) -> bool:
+	if garden_plots.is_empty():
+		garden_plots = _default_garden_plots()
+	if idx < 0 or idx >= garden_plots.size():
+		return false
+	if not str(garden_plots[idx].get("crop", "")).is_empty():
+		return false
+	if not crop_id in ["cloudberry", "frost_cranberry", "mint", "pea", "strawberry", "blueberry"]:
+		return false
+	garden_plots[idx] = {"crop": crop_id, "stage": 1, "watered": false, "progress": 0.0}
+	return true
+
+
+func water_garden_plot(idx: int) -> bool:
+	if idx < 0 or idx >= garden_plots.size():
+		return false
+	var p: Dictionary = garden_plots[idx]
+	if str(p.get("crop", "")).is_empty() or int(p.get("stage", 0)) >= 3:
+		return false
+	p["watered"] = true
+	var prog := clampf(float(p.get("progress", 0.0)) + 0.38, 0.0, 1.0)
+	p["progress"] = prog
+	p["stage"] = 3 if prog >= 0.995 else (2 if prog >= 0.45 else 1)
+	return true
+
+
+func harvest_garden_plot(idx: int) -> Dictionary:
+	if idx < 0 or idx >= garden_plots.size():
+		return {"ok": false}
+	var p: Dictionary = garden_plots[idx]
+	var crop := str(p.get("crop", ""))
+	if crop.is_empty() or int(p.get("stage", 0)) < 3:
+		return {"ok": false}
+	var qty := 3 if bool(p.get("watered", false)) else 2
+	add_item(crop, qty, true)
+	garden_plots[idx] = {"crop": "", "stage": 0, "watered": false, "progress": 0.0}
+	if award_crown_milestone("greenhouse_gardener", 3):
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_MINIGAME_MILESTONE"))
+	var item_cfg := DataRegistry.get_item(crop)
+	var cname := DataRegistry.loc(str(item_cfg.get("name_key", crop)))
+	EventBus.toast_message.emit(DataRegistry.loc("TOAST_GREENHOUSE_HARVEST") % [qty, cname])
+	return {"ok": true, "crop": crop, "qty": qty}
+
+
+func record_minigame_score(game_id: String, score: int) -> bool:
+	var prev := int(minigame_best_scores.get(game_id, 0))
+	var is_new_best := score > prev
+	if is_new_best:
+		minigame_best_scores[game_id] = score
+	if game_id == "puhraoke" and score >= 8:
+		if award_crown_milestone("puhraoke_star", 3):
+			EventBus.toast_message.emit(DataRegistry.loc("TOAST_MINIGAME_MILESTONE"))
+			EventBus.wardrobe_changed.emit()
+	elif game_id == "school_quiz" and score >= 4:
+		if award_crown_milestone("school_quiz_ace", 3):
+			EventBus.toast_message.emit(DataRegistry.loc("TOAST_MINIGAME_MILESTONE"))
+	elif game_id == "moth_catch" and caught_moths.size() >= 3:
+		if award_crown_milestone("moth_catcher", 3):
+			EventBus.toast_message.emit(DataRegistry.loc("TOAST_MINIGAME_MILESTONE"))
+	return is_new_best
+
+
+func record_caught_moth(moth_id: String) -> bool:
+	var is_new := not caught_moths.has(moth_id)
+	if is_new:
+		caught_moths.append(moth_id)
+	if caught_moths.size() >= 3:
+		if award_crown_milestone("moth_catcher", 3):
+			EventBus.toast_message.emit(DataRegistry.loc("TOAST_MINIGAME_MILESTONE"))
+	return is_new
+
+
+func set_festival_active(active: bool) -> void:
+	festival_active = active
+	if active:
+		festival_celebrated = true
+		if award_crown_milestone("puhsteval_host", 6):
+			EventBus.wardrobe_changed.emit()
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_PUHSTEVAL_ON"))
+		AudioSystem.play_celebrate_chord()
+	else:
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_PUHSTEVAL_OFF"))
+	EventBus.festival_changed.emit(festival_active)
+
+
+func is_letter_unlocked(letter_id: String) -> bool:
+	var ld := DataRegistry.get_letter(letter_id)
+	if ld.is_empty():
+		return false
+	var rule := str(ld.get("unlock", "starter"))
+	if rule == "starter":
+		return true
+	if rule == "festival":
+		return festival_active or festival_celebrated
+	if rule.begins_with("arc:"):
+		return story_arc >= int(rule.substr(4))
+	if rule.begins_with("milestone:"):
+		return awarded_crown_milestones.has(rule.substr(10))
+	return false
+
+
+func get_unlocked_letters() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for ld: Dictionary in DataRegistry.letters:
+		if is_letter_unlocked(str(ld.get("id", ""))):
+			out.append(ld)
+	return out
+
+
+func get_unread_letter_count() -> int:
+	var c := 0
+	for ld: Dictionary in get_unlocked_letters():
+		if not read_letter_ids.has(str(ld.get("id", ""))):
+			c += 1
+	return c
+
+
+func mark_letter_read(letter_id: String) -> void:
+	if not letter_id.is_empty() and not read_letter_ids.has(letter_id):
+		read_letter_ids.append(letter_id)
+
+
+func claim_letter_gift(letter_id: String) -> Dictionary:
+	if not is_letter_unlocked(letter_id) or claimed_letter_ids.has(letter_id):
+		return {"ok": false}
+	var ld := DataRegistry.get_letter(letter_id)
+	var item_id := str(ld.get("gift_item", ""))
+	var qty := maxi(1, int(ld.get("gift_amount", 1)))
+	mark_letter_read(letter_id)
+	claimed_letter_ids.append(letter_id)
+	if not item_id.is_empty():
+		add_item(item_id, qty, true)
+	EventBus.toast_message.emit(DataRegistry.loc("TOAST_LETTER_CLAIMED"))
+	return {"ok": true, "item": item_id, "amount": qty}
+
+
+func can_invite_companion(species_id: String) -> bool:
+	if species_id.is_empty() or species_id == "player_baby" or species_id == "trepuh_state" or species_id == "wild_trepuh":
+		return false
+	return get_villager_hearts(species_id) >= 5
+
+
+func set_companion(species_id: String) -> bool:
+	if species_id.is_empty():
+		if not active_companion_id.is_empty():
+			var old_cfg := DataRegistry.get_popushok(active_companion_id)
+			var old_name := DataRegistry.loc(str(old_cfg.get("name_key", active_companion_id)))
+			active_companion_id = ""
+			EventBus.companion_changed.emit("")
+			EventBus.toast_message.emit(DataRegistry.loc("TOAST_COMPANION_LEAVE") % old_name)
+		return true
+	if not can_invite_companion(species_id):
+		return false
+	active_companion_id = species_id
+	var cfg := DataRegistry.get_popushok(species_id)
+	var cname := DataRegistry.loc(str(cfg.get("name_key", species_id)))
+	EventBus.companion_changed.emit(species_id)
+	EventBus.toast_message.emit(DataRegistry.loc("TOAST_COMPANION_JOIN") % cname)
+	return true
+
+
 func is_wardrobe_unlocked(item_id: String) -> bool:
 	if item_id.is_empty():
 		return true
@@ -1219,6 +1419,14 @@ func reset_for_new_game() -> void:
 	placed_nest_decor.clear()
 	equipped_wardrobe = {"head": "", "neck": "", "face": "", "aura": ""}
 	unlocked_wardrobe.clear()
+	minigame_best_scores.clear()
+	caught_moths.clear()
+	festival_active = false
+	festival_celebrated = false
+	garden_plots = _default_garden_plots()
+	read_letter_ids.clear()
+	claimed_letter_ids.clear()
+	active_companion_id = ""
 	ensure_active_orders()
 	_was_trepuh = false
 	_rested_broadcast_accum = 0.0
@@ -1249,6 +1457,8 @@ func _broadcast() -> void:
 	EventBus.side_quest_changed.emit("poetry", poetry_quest_stage)
 	EventBus.side_quest_changed.emit("snowflake", snowflake_quest_stage)
 	EventBus.wardrobe_changed.emit()
+	EventBus.festival_changed.emit(festival_active)
+	EventBus.companion_changed.emit(active_companion_id)
 	_emit_needs()
 
 
@@ -1291,6 +1501,14 @@ func export_state() -> Dictionary:
 		"placed_nest_decor": placed_nest_decor.duplicate(),
 		"equipped_wardrobe": equipped_wardrobe.duplicate(),
 		"unlocked_wardrobe": unlocked_wardrobe.duplicate(),
+		"minigame_best_scores": minigame_best_scores.duplicate(),
+		"caught_moths": caught_moths.duplicate(),
+		"festival_active": festival_active,
+		"festival_celebrated": festival_celebrated,
+		"garden_plots": garden_plots.duplicate(true),
+		"read_letter_ids": read_letter_ids.duplicate(),
+		"claimed_letter_ids": claimed_letter_ids.duplicate(),
+		"active_companion_id": active_companion_id,
 	}
 
 
@@ -1378,6 +1596,38 @@ func import_state(data: Dictionary) -> void:
 		var uw := str(uw_val)
 		if not DataRegistry.get_wardrobe_item(uw).is_empty() and not unlocked_wardrobe.has(uw):
 			unlocked_wardrobe.append(uw)
+	minigame_best_scores = data.get("minigame_best_scores", {}).duplicate()
+	caught_moths.clear()
+	for cm_val in data.get("caught_moths", []):
+		var cm := str(cm_val)
+		if not cm.is_empty() and not caught_moths.has(cm):
+			caught_moths.append(cm)
+	festival_active = bool(data.get("festival_active", false))
+	festival_celebrated = bool(data.get("festival_celebrated", festival_active))
+	garden_plots = _default_garden_plots()
+	var saved_plots: Variant = data.get("garden_plots", [])
+	if typeof(saved_plots) == TYPE_ARRAY:
+		for i in range(mini(4, (saved_plots as Array).size())):
+			var sp: Variant = (saved_plots as Array)[i]
+			if typeof(sp) == TYPE_DICTIONARY:
+				garden_plots[i] = {
+					"crop": str((sp as Dictionary).get("crop", "")),
+					"stage": int((sp as Dictionary).get("stage", 0)),
+					"watered": bool((sp as Dictionary).get("watered", false)),
+					"progress": float((sp as Dictionary).get("progress", 0.0)),
+				}
+	read_letter_ids.clear()
+	for rl_val in data.get("read_letter_ids", []):
+		var rl := str(rl_val)
+		if not rl.is_empty() and not read_letter_ids.has(rl):
+			read_letter_ids.append(rl)
+	claimed_letter_ids.clear()
+	for cl_val in data.get("claimed_letter_ids", []):
+		var cl := str(cl_val)
+		if not cl.is_empty() and not claimed_letter_ids.has(cl):
+			claimed_letter_ids.append(cl)
+	var saved_comp := str(data.get("active_companion_id", ""))
+	active_companion_id = saved_comp if can_invite_companion(saved_comp) else ""
 	ensure_active_orders()
 	if data.has("story_arc"):
 		story_arc = int(data.get("story_arc", 1))

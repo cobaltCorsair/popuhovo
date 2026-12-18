@@ -1165,6 +1165,7 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		AudioSystem.play_page_turn()
 		_spawn_burst(burst_pos, Color(0.96, 0.90, 0.74, 0.95))
 		EventBus.toast_message.emit(DataRegistry.loc(mkey))
+		EventBus.mailbox_requested.emit()
 	elif act == "admire_pumpkin_harvest":
 		_emote_player("sniff", 1.1, prop_pos)
 		FluffSystem.change_fluffiness(15)
@@ -1266,23 +1267,10 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		_spawn_burst(burst_pos, Color(0.64, 0.96, 0.92, 0.96))
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_SPIRIT_BLESSING"))
 	elif act == "greenhouse_bed_harvest":
-		if _greenhouse_bed_picks < 3:
-			_emote_player("pick", 0.95, prop_pos)
-			var rare := ["strawberry", "cloudberry", "blueberry"]
-			var item_id: String = rare[_greenhouse_bed_picks % rare.size()]
-			_greenhouse_bed_picks += 1
-			FluffSystem.add_item(item_id, 1)
-			AudioSystem.play_berry_pick()
-			_spawn_burst(burst_pos, Color(0.84, 1.0, 0.56, 0.96))
-			var item_def := DataRegistry.get_item(item_id)
-			var item_name := DataRegistry.loc(str(item_def.get("name_key", item_id)))
-			EventBus.toast_message.emit(DataRegistry.loc("TOAST_GREENHOUSE_HARVEST") % item_name)
-		else:
-			_emote_player("sniff", 1.1, prop_pos)
-			FluffSystem.change_fluffiness(12)
-			AudioSystem.play_ui_click()
-			_spawn_burst(burst_pos, Color(0.92, 0.84, 1.0, 0.94))
-			EventBus.toast_message.emit(DataRegistry.loc("TOAST_GREENHOUSE_SNIFF"))
+		_emote_player("pick", 0.95, prop_pos)
+		AudioSystem.play_ui_click()
+		_spawn_burst(burst_pos, Color(0.84, 1.0, 0.56, 0.96))
+		EventBus.garden_requested.emit()
 	elif act == "school_indoor_lesson":
 		_emote_player("study", 1.2, prop_pos)
 		var lkeys := ["TOAST_SCHOOL_LESSON_1", "TOAST_SCHOOL_LESSON_2", "TOAST_SCHOOL_LESSON_3"]
@@ -1295,6 +1283,7 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		AudioSystem.play_celebrate_chord()
 		_spawn_burst(burst_pos, Color(0.92, 0.98, 0.72, 0.96))
 		EventBus.toast_message.emit(DataRegistry.loc(lkey))
+		EventBus.minigame_requested.emit("school_quiz")
 	elif act == "eat_snack" or act == "take_snack":
 		_emote_player("eat", 1.05, prop_pos)
 		FluffSystem.restore_hunger(22.0)

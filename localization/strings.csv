@@ -678,3 +678,33 @@ WARDROBE_MARSH_FIREFLIES,Болотные огоньки,Will-o'-the-Wisp Glow
 WARDROBE_MARSH_FIREFLIES_DESC,Изумрудные светлячки Волшебных болот сопровождают каждый прыжок.,Emerald marsh wisps dancing playfully as you hop.
 WARDROBE_AURORA_SHIMMER,Северное сияние,Polar Aurora Shimmer
 WARDROBE_AURORA_SHIMMER_DESC,Бирюзовые и золотистые искры далёкого северного сияния.,Cyan and starry gold sparks from the Polar Aurora.
+
+WARDROBE_LOCK_FESTIVAL,Проведи праздник «Пухстеваль» у Пухалтаря,Host the Puhsteval Festival at Puhaltar
+WARDROBE_LOCK_PUHRAOKE,Набери 8+ очков в ритм-игре «Пухраоке»,Score 8+ in the Puhraoke rhythm game
+WARDROBE_FESTIVAL_GARLAND,Праздничная корона-гирлянда,Festival Flower Garland
+WARDROBE_FESTIVAL_GARLAND_DESC,Цветущие фонарики и золотые звёздочки Праздника Пухстеваля.,Glowing blossoms and golden stars from the Puhsteval Festival.
+WARDROBE_PUHRAOKE_STAR,Звёздная аура Пухраоке,Puhraoke Idol Glow
+WARDROBE_PUHRAOKE_STAR_DESC,Разноцветные нотки и софиты сопровождают звезду Театральной полянки.,Colorful music sparks swirling around a Puhraoke star.
+WEATHER_CLEAR,☀ Ясно,☀ Clear
+WEATHER_MUSHROOM_RAIN,🌧 Грибной дождь,🌧 Mushroom Rain
+WEATHER_MIST,🌫 Туман,🌫 Cozy Mist
+WEATHER_STARFALL,🌠 Звездопад,🌠 Starfall
+TOAST_WEATHER_MUSHROOM_RAIN,Над Попухово прошёл тёплый грибной дождик! (нажимай на иконку погоды чтобы менять),A warm mushroom drizzle arrived over Popuhovo!
+TOAST_WEATHER_MIST,Над лугом опустился мягкий сказочный туман.,A gentle fairytale mist settles across the glade.
+TOAST_WEATHER_STARFALL,Ночное небо Попухово расцвело тёплым звездопадом!,Warm shooting stars dance across Popuhovo's night sky!
+TOAST_WEATHER_CLEAR,Над Попухово снова сияет ясное небо!,Clear skies shine over Popuhovo once more!
+MAP_BTN_FAST_TRAVEL,✈ Перелететь сюда,✈ Fly Here
+JOURNAL_BTN_POSTBOX,✉ Почта,✉ Mail
+DLG_BTN_COMPANION_INVITE,♥ На прогулку,♥ Walk Together
+DLG_BTN_COMPANION_DISMISS,Отпустить,Rest Here
+TOAST_COMPANION_JOIN,♥ %s радостно побежал(а) за тобой хвостиком!,♥ %s happily joins you on your walk!
+TOAST_COMPANION_LEAVE,%s вернулся отдыхать в деревню.,%s returned home to rest.
+PROMPT_POND_MOTHS,[E] Ловить лунных мотыльков у Пруда,[E] Catch Moon Moths at the Pond
+PROMPT_GREENHOUSE_GARDEN,[E] Волшебная оранжерея · Грядки,[E] Magic Greenhouse · Garden Beds
+PROMPT_POSTBOX_LETTERS,[E] Почтовый ящик · Открытки друзей,[E] Mailbox · Friend Postcards
+PROMPT_ALTAR_FESTIVAL,[E] Зажечь праздник «Пухстеваль»!,[E] Start Puhsteval Festival!
+TOAST_PUHSTEVAL_ON,★ Начался Праздник «Пухстеваль»! На площадь слетелись гости со всех краёв! (+6% Короны),★ Puhsteval Festival has begun! Guests from all realms gathered! (+6% Crown)
+TOAST_PUHSTEVAL_OFF,Праздник «Пухстеваль» тихо угас под звон колокольчиков.,The Puhsteval Festival fades gently until next celebration.
+TOAST_GREENHOUSE_HARVEST,★ Урожай из Оранжереи собран! (+%d %s),★ Greenhouse harvest gathered! (+%d %s)
+TOAST_LETTER_CLAIMED,🎁 Подарок из открытки добавлен в корзинку!,🎁 Postcard gift added to your basket!
+TOAST_MINIGAME_MILESTONE,★ Мастерство! Получена награда к Короне (+3%%) и открыт сувенир!,★ Mastery achieved! +3%% Crown progress!

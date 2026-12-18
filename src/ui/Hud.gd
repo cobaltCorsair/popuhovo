@@ -36,6 +36,8 @@ var _phase_icon: TextureRect
 var _time_label: Label
 var _day_btn: Button
 var _sound_btn: Button
+var _weather_btn: Button
+var _mail_btn: Button
 
 var _prompt_panel: PanelContainer
 var _prompt_label: Label
@@ -89,6 +91,10 @@ func _ready() -> void:
 			_portrait.trigger_react(0.85)
 	)
 	EventBus.time_updated.connect(_on_time_updated)
+	EventBus.weather_changed.connect(func(_w: String) -> void: _sync_weather_btn())
+	EventBus.mailbox_requested.connect(func() -> void: _sync_mail_btn())
+	EventBus.festival_changed.connect(func(_a: bool) -> void: _sync_mail_btn())
+	EventBus.crown_changed.connect(func(_p: int, _g: bool) -> void: _sync_mail_btn())
 	EventBus.well_rested_changed.connect(_on_well_rested_changed)
 	EventBus.interact_prompt_changed.connect(_on_prompt_changed)
 	EventBus.toast_message.connect(_on_toast)
@@ -426,6 +432,27 @@ func _build_ui() -> void:
 	menu_btn.tooltip_text = "Меню паузы [Esc]"
 	menu_btn.pressed.connect(func() -> void: EventBus.pause_toggle_requested.emit())
 	action_row.add_child(menu_btn)
+
+	var sub_row := HBoxContainer.new()
+	sub_row.add_theme_constant_override("separation", 6)
+	clock_vbox.add_child(sub_row)
+
+	_weather_btn = PopuhovoTheme.make_button(DataRegistry.loc("WEATHER_CLEAR"), "", 13, Vector2(142, 32), 14)
+	_weather_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_weather_btn.tooltip_text = "Погода в Попухово (нажми чтобы сменить)"
+	_weather_btn.pressed.connect(func() -> void:
+		var nw := TimeSystem.cycle_weather()
+		_sync_weather_btn()
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_WEATHER_" + nw.to_upper()))
+	)
+	sub_row.add_child(_weather_btn)
+
+	_mail_btn = PopuhovoTheme.make_button(DataRegistry.loc("JOURNAL_BTN_POSTBOX"), "", 13, Vector2(118, 32), 14)
+	_mail_btn.tooltip_text = "Открытки Гнездо-почты"
+	_mail_btn.pressed.connect(func() -> void: EventBus.mailbox_requested.emit())
+	sub_row.add_child(_mail_btn)
+	_sync_weather_btn()
+	_sync_mail_btn()
 
 	# 3. Bottom-Center Compact Interaction Pill + 6-Slot Berry Basket
 	var bottom_center := VBoxContainer.new()
@@ -883,6 +910,17 @@ func _on_time_updated(hour_48: float, phase: String, is_night: bool) -> void:
 func _sync_audio_icon() -> void:
 	_last_muted = AudioSystem.muted
 	_sound_btn.icon = load("%s%s" % [PopuhovoTheme.UI_DIR, "icon_sound_off.png" if AudioSystem.muted else "icon_sound_on.png"])
+
+
+func _sync_weather_btn() -> void:
+	if _weather_btn != null:
+		_weather_btn.text = DataRegistry.loc("WEATHER_" + TimeSystem.weather_id.to_upper())
+
+
+func _sync_mail_btn() -> void:
+	if _mail_btn != null:
+		var unread := FluffSystem.get_unread_letter_count()
+		_mail_btn.text = "%s (%d)" % [DataRegistry.loc("JOURNAL_BTN_POSTBOX"), unread] if unread > 0 else DataRegistry.loc("JOURNAL_BTN_POSTBOX")
 
 
 func _on_prompt_changed(text: String) -> void:

@@ -109,6 +109,7 @@ var _gift_flow: HFlowContainer
 var _order_btn: Button
 var _gift_btn: Button
 var _care_btn: Button
+var _companion_btn: Button
 var _action_btn: Button
 var _next_btn: Button
 
@@ -237,6 +238,11 @@ func _build_ui() -> void:
 	_care_btn.pressed.connect(_on_care_btn_pressed)
 	btn_row.add_child(_care_btn)
 
+	_companion_btn = _make_dlg_btn(DataRegistry.loc("DLG_BTN_COMPANION_INVITE"), Vector2(132, 40))
+	_companion_btn.visible = false
+	_companion_btn.pressed.connect(_on_companion_btn_pressed)
+	btn_row.add_child(_companion_btn)
+
 	_action_btn = PopuhovoTheme.make_button("", "", 15, Vector2(140, 42), 30)
 	_action_btn.visible = false
 	_action_btn.pressed.connect(_on_action_pressed)
@@ -296,6 +302,7 @@ func _on_dialogue_requested(dialogue_id: String, npc_ref: Node) -> void:
 	if _gift_btn != null:
 		_gift_btn.visible = giftable
 	_refresh_care_button()
+	_refresh_companion_button()
 	if _order_btn != null:
 		_order_btn.visible = false
 		if giftable:
@@ -603,6 +610,24 @@ func _advance_or_skip() -> void:
 		_close()
 	else:
 		_show_current_line()
+
+
+func _refresh_companion_button() -> void:
+	if _companion_btn == null:
+		return
+	var ok := (not _current_npc_species.is_empty()) and FluffSystem.can_invite_companion(_current_npc_species)
+	_companion_btn.visible = ok
+	if ok:
+		var is_cur := FluffSystem.active_companion_id == _current_npc_species
+		_companion_btn.text = DataRegistry.loc("DLG_BTN_COMPANION_DISMISS" if is_cur else "DLG_BTN_COMPANION_INVITE")
+
+
+func _on_companion_btn_pressed() -> void:
+	if _current_npc_species.is_empty():
+		return
+	var is_cur := FluffSystem.active_companion_id == _current_npc_species
+	FluffSystem.set_companion("" if is_cur else _current_npc_species)
+	_refresh_companion_button()
 
 
 func _on_action_pressed() -> void:

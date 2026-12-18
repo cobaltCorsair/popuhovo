@@ -67,6 +67,9 @@ var _map_h: int = 36
 var _ysort: Node2D
 var _light_mat: ShaderMaterial
 var _cloud_layer: Node2D
+var _weather_overlay: WeatherOverlay
+var _festival_decor: PuhstevalDecor
+var _festival_guest_nodes: Array[Node2D] = []
 var _fireflies: CPUParticles2D
 var _falling_leaves: CPUParticles2D
 var _wildlife: AmbientWildlife
@@ -185,6 +188,7 @@ class NestTransitionController extends Node:
 		EventBus.nest_enter_requested.connect(_on_enter_requested)
 		EventBus.nest_exit_requested.connect(_on_exit_requested)
 		EventBus.travel_requested.connect(_on_travel_requested)
+		EventBus.fast_travel_requested.connect(_on_fast_travel_requested)
 		EventBus.new_game_started.connect(_on_new_game_started)
 		EventBus.game_loaded.connect(_exit_immediate)
 		EventBus.return_to_title_requested.connect(_exit_immediate)
@@ -289,6 +293,43 @@ class NestTransitionController extends Node:
 			FluffSystem.set_story_stage(1)
 			village.schedule_tummy_rumble()
 
+	func _on_fast_travel_requested(zone_id: String) -> void:
+		if _busy or _travel != null or village == null:
+			return
+		if _interior != null:
+			_exit_immediate()
+		var gate_returns := {
+			"crystal_shore": Vector2(1506.0, 560.0),
+			"bramble_thicket": Vector2(1460.0, 932.0),
+			"magic_marshes": Vector2(1490.0, 210.0),
+			"snow_peaks": Vector2(560.0, 196.0),
+		}
+		var ret := _travel_return_pos
+		if zone_id != "village":
+			ret = gate_returns.get(zone_id, Vector2(832.0, 576.0))
+		_on_travel_requested(zone_id, ret)
+
+
+	func _decorate_remote_zone(zone: Node) -> void:
+		if zone == null:
+			return
+		var w_ov := WeatherOverlay.new()
+		w_ov.setup(Vector2(640.0, 440.0))
+		zone.add_child(w_ov)
+		var cid := FluffSystem.active_companion_id
+		if not cid.is_empty():
+			var ysort_val: Variant = zone.get("_ysort")
+			var host: Node = (ysort_val as Node) if ysort_val is Node else zone
+			var comp := NpcPopushok.new()
+			comp.name = "Companion_%s" % cid
+			comp.species_id = cid
+			comp.dialogue_id = "gnezdyuh_sandbox_greet"
+			comp.is_washed = true
+			comp.is_following_player = true
+			comp.position = Vector2(96.0, 240.0)
+			host.add_child(comp)
+
+
 	func _on_travel_requested(dest_id: String, return_pos: Vector2) -> void:
 		if _busy or _travel != null or _interior != null or village == null:
 			return
@@ -346,6 +387,7 @@ class NestTransitionController extends Node:
 			village.get_parent().add_child(_remote_zone)
 			if village.get_parent() != null:
 				village.get_parent().move_child(_remote_zone, 1)
+			_decorate_remote_zone(_remote_zone)
 		elif dest_id == "bramble_thicket":
 			_remote_zone = BrambleThicketScene.new()
 			_remote_zone.name = "BrambleThicketScene"
@@ -353,6 +395,7 @@ class NestTransitionController extends Node:
 			village.get_parent().add_child(_remote_zone)
 			if village.get_parent() != null:
 				village.get_parent().move_child(_remote_zone, 1)
+			_decorate_remote_zone(_remote_zone)
 		elif dest_id == "magic_marshes":
 			_remote_zone = MagicMarshesScene.new()
 			_remote_zone.name = "MagicMarshesScene"
@@ -360,6 +403,7 @@ class NestTransitionController extends Node:
 			village.get_parent().add_child(_remote_zone)
 			if village.get_parent() != null:
 				village.get_parent().move_child(_remote_zone, 1)
+			_decorate_remote_zone(_remote_zone)
 		elif dest_id == "snow_peaks":
 			_remote_zone = SnowPeaksScene.new()
 			_remote_zone.name = "SnowPeaksScene"
@@ -367,6 +411,7 @@ class NestTransitionController extends Node:
 			village.get_parent().add_child(_remote_zone)
 			if village.get_parent() != null:
 				village.get_parent().move_child(_remote_zone, 1)
+			_decorate_remote_zone(_remote_zone)
 		else:
 			_remote_zone_id = ""
 			village.set_village_active(true, _travel_return_pos if _travel_return_pos != Vector2.ZERO else Vector2(1542.0, 560.0))
@@ -448,6 +493,17 @@ class DialogueInteractable extends Node2D:
 				"stage_teatralnaya":
 					anim = "sing"
 			player.play_interaction_emote(anim, 0.85, focus_pos)
+		if dialogue_id == "stage_teatralnaya":
+			EventBus.minigame_requested.emit("puhraoke")
+			return
+		elif dialogue_id == "magic_pond_shore":
+			EventBus.minigame_requested.emit("moth_catch")
+			return
+		elif dialogue_id == "altar_puhaltar":
+			FluffSystem.set_festival_active(not FluffSystem.festival_active)
+			if owner_village != null:
+				owner_village._spawn_landmark_burst(focus_pos + Vector2(0.0, -24.0), Color(1.0, 0.86, 0.42, 0.96))
+			return
 		EventBus.dialogue_requested.emit(dialogue_id, self)
 
 	func perform_action(act: String) -> void:
@@ -669,7 +725,13 @@ func _ready() -> void:
 	EventBus.trepuh_washed.connect(_on_trepuh_washed)
 	EventBus.story_stage_changed.connect(_on_story_stage_changed)
 	EventBus.new_game_started.connect(_on_new_game_reset_story)
-	EventBus.game_loaded.connect(_sync_snezhinka_from_save)
+	EventBus.game_loaded.connect(func() -> void:
+		_sync_snezhinka_from_save()
+		_sync_companion()
+		_sync_festival_guests(FluffSystem.festival_active)
+	)
+	EventBus.companion_changed.connect(func(_cid: String) -> void: _sync_companion())
+	EventBus.festival_changed.connect(_sync_festival_guests)
 	EventBus.ui_modal_changed.connect(func(b: bool) -> void:
 		_ui_locked = b
 		if b:
@@ -677,6 +739,8 @@ func _ready() -> void:
 	)
 	EventBus.zoom_delta_requested.connect(func(d: float) -> void: _apply_zoom(_zoom_level + d))
 	_on_time_updated(TimeSystem.hour_48, TimeSystem.get_phase(), TimeSystem.is_night())
+	_sync_companion()
+	_sync_festival_guests(FluffSystem.festival_active)
 	call_deferred("_install_transition_controller")
 
 
@@ -1628,6 +1692,52 @@ func _setup_ambiance(map_data: Dictionary) -> void:
 	_fireflies.emitting = false
 	add_child(_fireflies)
 
+	_festival_decor = PuhstevalDecor.new()
+	add_child(_festival_decor)
+
+	_weather_overlay = WeatherOverlay.new()
+	_weather_overlay.setup(Vector2(w, h))
+	add_child(_weather_overlay)
+
+
+func _sync_companion() -> void:
+	var cid := FluffSystem.active_companion_id
+	for n in _npc_nodes:
+		if not is_instance_valid(n) or not (n is NpcPopushok):
+			continue
+		var npc := n as NpcPopushok
+		if npc == _snezhinka_npc and (FluffSystem.story_stage == 3 or FluffSystem.trepuh_leading_to_bath) and not npc.is_washed:
+			continue
+		if not cid.is_empty() and npc.species_id == cid:
+			npc.is_following_player = true
+		elif npc.is_following_player:
+			npc.is_following_player = false
+			npc.position = npc._initial_home_pos
+
+
+func _sync_festival_guests(active: bool) -> void:
+	for gn in _festival_guest_nodes:
+		if is_instance_valid(gn):
+			gn.queue_free()
+	_festival_guest_nodes.clear()
+	if not active or _ysort == null:
+		return
+	var guests := [
+		["mint_popuh", "crystal_shore_mint", Vector2(768.0, 562.0)],
+		["marsh_popuh", "marsh_keeper_greet", Vector2(896.0, 564.0)],
+		["frost_elder", "snow_elder_greet", Vector2(802.0, 622.0)],
+		["aurora_snezhik", "snow_aurora_greet", Vector2(866.0, 620.0)],
+	]
+	for g: Array in guests:
+		var npc := NpcPopushok.new()
+		npc.name = "FestivalGuest_%s" % str(g[0])
+		npc.species_id = str(g[0])
+		npc.dialogue_id = str(g[1])
+		npc.is_washed = true
+		npc.position = g[2] as Vector2
+		_ysort.add_child(npc)
+		_festival_guest_nodes.append(npc)
+
 
 func _process(delta: float) -> void:
 	_clock += delta
@@ -1881,6 +1991,7 @@ func perform_landmark_action(act: String, landmark_pos: Vector2) -> void:
 		AudioSystem.play_celebrate_chord()
 		_spawn_landmark_burst(burst_pos, Color(0.84, 0.98, 0.76, 0.96))
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_SCHOOL_GRADE"))
+		EventBus.minigame_requested.emit("school_quiz")
 	elif act == "barter_snack":
 		if player != null and player.has_method("play_interaction_emote"):
 			player.play_interaction_emote("eat", 1.1, landmark_pos)
