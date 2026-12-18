@@ -66,6 +66,153 @@ const LORE_CHAPTERS: Array[Dictionary] = [
 const PEA_CUP_COUNT := 5
 const PEA_ROUND_SWAPS: Array[int] = [4, 6, 8]
 const PEA_ROUND_DURATIONS: Array[float] = [0.24, 0.18, 0.13]
+const PEA_CARD_W := 138.0
+const PEA_CARD_H := 174.0
+const PEA_CARD_SHADER := "res://shaders/holo_cup_card.gdshader"
+
+
+class HoloPeaCard extends Control:
+	signal picked(cup_id: int)
+
+	var cup_id: int = 0
+	var card_phase: float = 0.0
+	var is_disabled: bool = false:
+		set(v):
+			is_disabled = v
+			mouse_default_cursor_shape = Control.CURSOR_ARROW if v else Control.CURSOR_POINTING_HAND
+			if _mat != null:
+				_mat.set_shader_parameter("u_disabled", 1.0 if v else 0.0)
+	var is_won: bool = false:
+		set(v):
+			is_won = v
+			if _mat != null:
+				_mat.set_shader_parameter("u_won", 1.0 if v else 0.0)
+
+	var _tex: TextureRect
+	var _mat: ShaderMaterial
+	var _hovered: bool = false
+	var _hover_blend: float = 0.0
+	var _cur_tilt: Vector2 = Vector2.ZERO
+	var _target_tilt: Vector2 = Vector2.ZERO
+	var _cur_ptr: Vector2 = Vector2(0.5, 0.5)
+	var _clock: float = 0.0
+	var _demo_override: bool = false
+
+	func setup(id: int, tex: Texture2D, phase_val: float) -> void:
+		cup_id = id
+		card_phase = phase_val
+		custom_minimum_size = Vector2(PEA_CARD_W, PEA_CARD_H)
+		size = Vector2(PEA_CARD_W, PEA_CARD_H)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+
+		_tex = TextureRect.new()
+		_tex.texture = tex
+		_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_tex.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if ResourceLoader.exists(PEA_CARD_SHADER):
+			_mat = ShaderMaterial.new()
+			_mat.shader = load(PEA_CARD_SHADER)
+			_mat.set_shader_parameter("u_phase", card_phase)
+			_mat.set_shader_parameter("u_tilt", Vector2.ZERO)
+			_mat.set_shader_parameter("u_pointer", Vector2(0.5, 0.5))
+			_tex.material = _mat
+		add_child(_tex)
+
+		mouse_entered.connect(func() -> void:
+			_hovered = true
+		)
+		mouse_exited.connect(func() -> void:
+			_hovered = false
+			if not _demo_override:
+				_target_tilt = Vector2.ZERO
+		)
+
+	func set_demo_tilt(tilt: Vector2, ptr: Vector2 = Vector2(0.5, 0.5), hover_val: float = 0.0) -> void:
+		_demo_override = true
+		_cur_tilt = tilt
+		_target_tilt = tilt
+		_cur_ptr = ptr
+		_hover_blend = hover_val
+		if _mat != null:
+			_mat.set_shader_parameter("u_tilt", tilt)
+			_mat.set_shader_parameter("u_pointer", ptr)
+			_mat.set_shader_parameter("u_hover", hover_val)
+
+	func clear_demo_tilt() -> void:
+		_demo_override = false
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseMotion:
+			var mm := event as InputEventMouseMotion
+			if size.x > 4.0 and size.y > 4.0:
+				var uv := Vector2(
+					clampf(mm.position.x / size.x, 0.0, 1.0),
+					clampf(mm.position.y / size.y, 0.0, 1.0)
+				)
+				_hovered = true
+				_demo_override = false
+				_cur_ptr = uv
+				_target_tilt = Vector2(
+					clampf((uv.x - 0.5) * 1.55, -0.82, 0.82),
+					clampf((uv.y - 0.5) * 1.35, -0.72, 0.72)
+				)
+		elif event is InputEventMouseButton:
+			var mb := event as InputEventMouseButton
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and not is_disabled:
+				picked.emit(cup_id)
+				accept_event()
+
+	func _process(delta: float) -> void:
+		if _mat == null or not is_visible_in_tree():
+			return
+		_clock += delta
+		_mat.set_shader_parameter("u_time", _clock)
+		if _demo_override:
+			return
+		var goal_hover := 1.0 if (_hovered and not is_disabled) else 0.0
+		_hover_blend = lerpf(_hover_blend, goal_hover, minf(1.0, delta * 10.0))
+		var idle_tilt := Vector2(
+			sin(_clock * 1.15 + card_phase * 6.283) * 0.14,
+			cos(_clock * 0.90 + card_phase * 5.10) * 0.09
+		)
+		var goal_tilt := _target_tilt if _hovered else idle_tilt
+		_cur_tilt = _cur_tilt.lerp(goal_tilt, minf(1.0, delta * 11.0))
+		_mat.set_shader_parameter("u_tilt", _cur_tilt)
+		_mat.set_shader_parameter("u_pointer", _cur_ptr)
+		_mat.set_shader_parameter("u_hover", _hover_blend)
+
+
+class PeaGlowBeacon extends Control:
+	var pulse: float = 0.0
+	var _tex_rect: TextureRect
+
+	func setup(tex: Texture2D) -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(48.0, 48.0)
+		size = Vector2(48.0, 48.0)
+		_tex_rect = TextureRect.new()
+		_tex_rect.texture = tex
+		_tex_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_tex_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_tex_rect)
+
+	func _process(delta: float) -> void:
+		if visible:
+			pulse += delta
+			queue_redraw()
+
+	func _draw() -> void:
+		var c := size * 0.5
+		var r1 := 24.0 + sin(pulse * 4.0) * 3.0
+		draw_circle(c, r1, Color(0.42, 0.96, 0.62, 0.28))
+		draw_circle(c, 15.0, Color(1.0, 0.92, 0.54, 0.36))
 
 var _panel: PanelContainer
 var _portrait: AnimatedPopushokPortrait
@@ -91,9 +238,8 @@ var _pea_true_slot: int = 2
 var _pea_cup_at_slot: Array[int] = [0, 1, 2, 3, 4]
 var _pea_stage: String = "ready"  # "ready" | "shuffling" | "guess" | "revealed"
 var _pea_stage_area: Control
-var _pea_icon: TextureRect
-var _pea_cups: Array[Button] = []
-var _pea_cup_labels: Array[Label] = []
+var _pea_icon: PeaGlowBeacon
+var _pea_cups: Array[HoloPeaCard] = []
 var _pea_info_lbl: Label
 var _pea_score_lbl: Label
 var _pea_start_btn: Button
@@ -348,7 +494,7 @@ func _build_tab_tub_and_dome(parent: Control) -> void:
 func _build_tab_pea_game(parent: Control) -> void:
 	var page := VBoxContainer.new()
 	page.visible = false
-	page.add_theme_constant_override("separation", 10)
+	page.add_theme_constant_override("separation", 6)
 	page.set_anchors_preset(Control.PRESET_FULL_RECT)
 	parent.add_child(page)
 	_tab_pages.append(page)
@@ -356,80 +502,58 @@ func _build_tab_pea_game(parent: Control) -> void:
 	var top_bar := HBoxContainer.new()
 	top_bar.add_theme_constant_override("separation", 12)
 	page.add_child(top_bar)
-	top_bar.add_child(_mk_lbl("🫛 Прятки с горошком (5 деревянных чашек)", 20, PopuhovoTheme.INK_DARK, true))
+	top_bar.add_child(_mk_lbl("🫛 Прятки с горошком · Волшебные карты болот", 20, PopuhovoTheme.INK_DARK, true))
 	_pea_score_lbl = _mk_lbl("Раунд: 1 / 3 · Побед: 0", 16, Color(0.18, 0.45, 0.24), true, HORIZONTAL_ALIGNMENT_RIGHT)
 	_pea_score_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_bar.add_child(_pea_score_lbl)
 
 	_pea_info_lbl = _mk_lbl(
-		"Нажми «Начать раунд»: Хозяин спрячет горошек под одну из пяти чашек и перемешает их!",
-		16,
+		"Нажми «Начать раунд»: Хозяин спрячет горошек под одной из пяти голографических карт!",
+		15,
 		PopuhovoTheme.INK_MUTED,
 		false,
 		HORIZONTAL_ALIGNMENT_CENTER
 	)
 	page.add_child(_pea_info_lbl)
 
-	var stage_card := _make_card_box(Color(0.89, 0.94, 0.85, 0.95))
+	# Deep midnight-emerald velvet card table mat with antique gold border
+	var stage_card := PanelContainer.new()
+	var s_sb := StyleBoxFlat.new()
+	s_sb.bg_color = Color(0.06, 0.14, 0.11, 0.98)
+	s_sb.border_color = Color(0.76, 0.60, 0.28, 0.88)
+	s_sb.set_border_width_all(2)
+	s_sb.set_corner_radius_all(10)
+	s_sb.set_content_margin_all(6)
+	stage_card.add_theme_stylebox_override("panel", s_sb)
 	stage_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	page.add_child(stage_card)
 
 	_pea_stage_area = Control.new()
 	_pea_stage_area.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_pea_stage_area.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_pea_stage_area.custom_minimum_size = Vector2(820.0, 178.0)
+	_pea_stage_area.custom_minimum_size = Vector2(820.0, 224.0)
 	stage_card.add_child(_pea_stage_area)
 
-	_pea_icon = TextureRect.new()
-	_pea_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	if ResourceLoader.exists("res://assets/original/icons/pea.png"):
-		_pea_icon.texture = load("res://assets/original/icons/pea.png")
-	_pea_icon.custom_minimum_size = Vector2(44.0, 44.0)
-	_pea_icon.size = Vector2(44.0, 44.0)
-	_pea_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_pea_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_pea_icon = PeaGlowBeacon.new()
+	var pea_tex: Texture2D = load("res://assets/original/icons/pea.png") if ResourceLoader.exists("res://assets/original/icons/pea.png") else null
+	_pea_icon.setup(pea_tex)
 	_pea_icon.visible = false
 	_pea_icon.z_index = 2
 	_pea_stage_area.add_child(_pea_icon)
 
 	for i in range(PEA_CUP_COUNT):
-		var cup := Button.new()
-		cup.custom_minimum_size = Vector2(132.0, 128.0)
-		cup.size = Vector2(132.0, 128.0)
-		cup.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		cup.focus_mode = Control.FOCUS_NONE
-		cup.z_index = 3
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.54, 0.34, 0.18, 1.0)
-		sb.border_color = Color(0.28, 0.16, 0.08, 1.0)
-		sb.set_border_width_all(3)
-		sb.corner_radius_top_left = 44
-		sb.corner_radius_top_right = 44
-		sb.corner_radius_bottom_left = 10
-		sb.corner_radius_bottom_right = 10
-		cup.add_theme_stylebox_override("normal", sb)
-		var sb_hov := sb.duplicate() as StyleBoxFlat
-		sb_hov.bg_color = Color(0.66, 0.42, 0.22, 1.0)
-		sb_hov.border_color = Color(0.95, 0.80, 0.34, 1.0)
-		cup.add_theme_stylebox_override("hover", sb_hov)
-		cup.add_theme_stylebox_override("pressed", sb_hov)
-		cup.add_theme_stylebox_override("disabled", sb)
-
-		var lbl := _mk_lbl("🪵\nЧашка %d" % (i + 1), 16, Color("#fff7e2"), true, HORIZONTAL_ALIGNMENT_CENTER)
-		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
-		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cup.add_child(lbl)
-
-		var cup_id := i
-		cup.pressed.connect(func() -> void: _on_pea_cup_picked(cup_id))
-		_pea_stage_area.add_child(cup)
-		_pea_cups.append(cup)
-		_pea_cup_labels.append(lbl)
+		var tex_path := "res://assets/original/ui/pea_holo_card_%d.png" % (i + 1)
+		var card_tex: Texture2D = load(tex_path) if ResourceLoader.exists(tex_path) else null
+		var card := HoloPeaCard.new()
+		card.z_index = 3
+		card.setup(i, card_tex, float(i) * 0.21)
+		card.picked.connect(_on_pea_cup_picked)
+		_pea_stage_area.add_child(card)
+		_pea_cups.append(card)
 
 	var btn_row := CenterContainer.new()
 	page.add_child(btn_row)
-	_pea_start_btn = _mk_btn("🫛 Начать раунд 1", 16, 260.0, 42.0)
+	_pea_start_btn = _mk_btn("🫛 Начать раунд 1", 16, 260.0, 40.0)
 	_pea_start_btn.pressed.connect(_start_pea_round)
 	btn_row.add_child(_pea_start_btn)
 
@@ -666,13 +790,12 @@ func _slot_pos(slot_idx: int) -> Vector2:
 		w = 880.0
 	var h := _pea_stage_area.size.y
 	if h < 80.0:
-		h = 220.0
-	var cup_w := 132.0
-	var gap := 24.0
-	var total_w := PEA_CUP_COUNT * cup_w + (PEA_CUP_COUNT - 1) * gap
-	var start_x := maxf(16.0, (w - total_w) * 0.5)
-	var x := start_x + float(slot_idx) * (cup_w + gap)
-	var y := maxf(24.0, (h - 128.0) * 0.5)
+		h = 224.0
+	var gap := 22.0
+	var total_w := PEA_CUP_COUNT * PEA_CARD_W + (PEA_CUP_COUNT - 1) * gap
+	var start_x := maxf(14.0, (w - total_w) * 0.5)
+	var x := start_x + float(slot_idx) * (PEA_CARD_W + gap)
+	var y := maxf(32.0, (h - PEA_CARD_H) * 0.5 + 10.0)
 	return Vector2(x, y)
 
 
@@ -683,7 +806,7 @@ func _layout_pea_cups() -> void:
 		var cid := _pea_cup_at_slot[slot]
 		_pea_cups[cid].position = _slot_pos(slot)
 	var true_p := _slot_pos(_pea_true_slot)
-	_pea_icon.position = true_p + Vector2((132.0 - 44.0) * 0.5, 128.0 - 48.0)
+	_pea_icon.position = true_p + Vector2((PEA_CARD_W - 46.0) * 0.5, PEA_CARD_H - 54.0)
 
 
 func _on_perch_pressed() -> void:
@@ -715,17 +838,19 @@ func _start_pea_round() -> void:
 	_pea_true_slot = randi() % PEA_CUP_COUNT
 	_layout_pea_cups()
 
-	for c in _pea_cups:
-		c.disabled = true
+	for c: HoloPeaCard in _pea_cups:
+		c.is_disabled = true
+		c.is_won = false
+		c.clear_demo_tilt()
 
 	var true_cid := _pea_cup_at_slot[_pea_true_slot]
 	var reveal_p := _slot_pos(_pea_true_slot)
-	_pea_icon.position = reveal_p + Vector2((132.0 - 44.0) * 0.5, 128.0 - 46.0)
+	_pea_icon.position = reveal_p + Vector2((PEA_CARD_W - 46.0) * 0.5, PEA_CARD_H - 54.0)
 	_pea_icon.visible = true
-	_pea_info_lbl.text = "Раунд %d: смотри внимательно, под какой чашкой спрятан горошек!" % _pea_round
+	_pea_info_lbl.text = "Раунд %d: смотри внимательно, под какой картой спрятан горошек!" % _pea_round
 
 	var tw_lift := create_tween()
-	tw_lift.tween_property(_pea_cups[true_cid], "position:y", reveal_p.y - 54.0, 0.28).set_trans(Tween.TRANS_SINE)
+	tw_lift.tween_property(_pea_cups[true_cid], "position:y", reveal_p.y - 46.0, 0.28).set_trans(Tween.TRANS_SINE)
 	await tw_lift.finished
 	if not visible or not is_instance_valid(self):
 		_pea_is_animating = false
@@ -742,7 +867,7 @@ func _start_pea_round() -> void:
 		_pea_is_animating = false
 		return
 	_pea_icon.visible = false
-	_pea_info_lbl.text = "Перемешиваем чашки..."
+	_pea_info_lbl.text = "Перемешиваем карты..."
 
 	var r_idx := clampi(_pea_round - 1, 0, 2)
 	var swaps := PEA_ROUND_SWAPS[r_idx]
@@ -778,28 +903,29 @@ func _start_pea_round() -> void:
 
 	_pea_is_animating = false
 	_pea_stage = "guess"
-	for c in _pea_cups:
-		c.disabled = false
-	_pea_info_lbl.text = "Угадай, под какой чашкой сейчас лежит зелёный горошек!"
+	for c: HoloPeaCard in _pea_cups:
+		c.is_disabled = false
+	_pea_info_lbl.text = "Угадай, под какой картой сейчас спрятан зелёный горошек!"
 
 
 func _on_pea_cup_picked(cup_id: int) -> void:
 	if _pea_stage != "guess" or _pea_is_animating:
 		return
 	_pea_stage = "revealed"
-	for c in _pea_cups:
-		c.disabled = true
+	for c: HoloPeaCard in _pea_cups:
+		c.is_disabled = true
 
 	var picked_slot := _pea_cup_at_slot.find(cup_id)
 	var true_cid := _pea_cup_at_slot[_pea_true_slot]
 	var true_pos := _slot_pos(_pea_true_slot)
-	_pea_icon.position = true_pos + Vector2((132.0 - 44.0) * 0.5, 128.0 - 46.0)
+	_pea_icon.position = true_pos + Vector2((PEA_CARD_W - 46.0) * 0.5, PEA_CARD_H - 54.0)
 	_pea_icon.visible = true
+	_pea_cups[true_cid].is_won = (picked_slot == _pea_true_slot)
 
 	var tw := create_tween().set_parallel(true)
-	tw.tween_property(_pea_cups[true_cid], "position:y", true_pos.y - 54.0, 0.25)
+	tw.tween_property(_pea_cups[true_cid], "position:y", true_pos.y - 46.0, 0.25)
 	if picked_slot >= 0 and cup_id != true_cid:
-		tw.tween_property(_pea_cups[cup_id], "position:y", _slot_pos(picked_slot).y - 44.0, 0.25)
+		tw.tween_property(_pea_cups[cup_id], "position:y", _slot_pos(picked_slot).y - 34.0, 0.25)
 
 	if picked_slot == _pea_true_slot:
 		FluffSystem.record_swamp_pea_win(_pea_round)
@@ -814,7 +940,7 @@ func _on_pea_cup_picked(cup_id: int) -> void:
 			_pea_round = 1
 			_pea_start_btn.text = "🫛 Сыграть ещё раз"
 	else:
-		_pea_info_lbl.text = "Ой, горошек хитро перекатился под чашку %d! Попробуй ещё разок!" % (true_cid + 1)
+		_pea_info_lbl.text = "Ой, горошек хитро перекатился под карту %d! Попробуй ещё разок!" % (true_cid + 1)
 		_pea_start_btn.text = "🫛 Повторить раунд %d" % _pea_round
 
 	_pea_start_btn.disabled = false
