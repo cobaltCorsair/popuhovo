@@ -30,8 +30,93 @@ const LANE_COLORS: Array[Color] = [
 const LANE_FREQS: Array[float] = [523.25, 659.25, 783.99, 1046.50]
 
 const MOTH_ROUND_DURATION := 20.0
-const MOTH_CATCH_RADIUS := 38.0
+const MOTH_CATCH_RADIUS := 42.0
 const QUIZ_ROUND_SIZE := 5
+
+const BG_PUHRAOKE_PATH := "res://assets/original/ui/minigame_puhraoke_bg.png"
+const BG_SCHOOL_BOARD_PATH := "res://assets/original/ui/minigame_school_board.png"
+const BG_POND_PATH := "res://assets/original/ui/minigame_pond_bg.png"
+const AUDIENCE_SPRITES: Array[String] = [
+	"res://assets/original/ui/portrait_strawberry_popuh.png",
+	"res://assets/original/ui/portrait_mint_popuh.png",
+	"res://assets/original/ui/portrait_solar_popuh.png",
+	"res://assets/original/ui/portrait_blueberry_popuh.png",
+	"res://assets/original/ui/portrait_snezhik.png",
+	"res://assets/original/ui/portrait_fire_popuh.png",
+]
+
+
+class CrispStageTextLayer extends Control:
+	var owner_stage: Control
+	var mode: String = "puhraoke"
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		set_anchors_preset(Control.PRESET_FULL_RECT)
+
+	func _draw() -> void:
+		if owner_stage == null:
+			return
+		var s := size
+		if s.x <= 8.0 or s.y <= 8.0:
+			return
+		var w := s.x
+		var h := s.y
+		var bold_font := PopuhovoTheme.get_bold_font()
+		var body_font := PopuhovoTheme.get_body_font()
+		if bold_font == null:
+			return
+		if mode == "puhraoke":
+			var st := owner_stage as PuhraokeStageCanvas
+			var stage_left := w * 0.17
+			var stage_w := w * 0.66
+			var hit_y := h * 0.72
+			for fb in st.feedbacks:
+				var age := float(fb.get("age", 0.0))
+				var max_age := maxf(0.01, float(fb.get("max_age", 0.75)))
+				var t := clampf(age / max_age, 0.0, 1.0)
+				var lane := int(fb.get("lane", 0))
+				var fx := stage_left + stage_w * (float(lane) + 0.5) / 4.0
+				var fy := hit_y - 34.0 - t * 34.0
+				var fcol: Color = fb.get("color", Color.WHITE)
+				var draw_col := Color(fcol.r, fcol.g, fcol.b, 1.0 - t)
+				var txt := str(fb.get("text", ""))
+				draw_string(bold_font, Vector2(fx - 70.0, fy), txt, HORIZONTAL_ALIGNMENT_CENTER, 140.0, 17, draw_col)
+			if not st.is_playing:
+				var banner_y := h * 0.40
+				var box_r := Rect2(w * 0.16, banner_y - 36.0, w * 0.68, 80.0)
+				draw_rect(box_r, Color(0.11, 0.05, 0.12, 0.88))
+				draw_rect(box_r, Color(0.95, 0.78, 0.34, 0.92), false, 2.5)
+				draw_rect(box_r.grow(-4.0), Color(0.72, 0.52, 0.22, 0.48), false, 1.0)
+				if st.is_finished:
+					var res_title := "Браво! Итоговый счёт: %d" % st.score
+					var res_sub := "★ Звезда сцены! Набери 8+ для короны и ауры." if st.score < 8 else "★ Бис! Звёздная аура и награда Короны сияют!"
+					draw_string(bold_font, Vector2(w * 0.18, banner_y - 4.0), res_title, HORIZONTAL_ALIGNMENT_CENTER, w * 0.64, 21, Color(1.0, 0.92, 0.58, 1.0))
+					if body_font != null:
+						draw_string(body_font, Vector2(w * 0.18, banner_y + 24.0), res_sub, HORIZONTAL_ALIGNMENT_CENTER, w * 0.64, 15, Color(0.98, 0.94, 0.86, 0.95))
+				else:
+					draw_string(bold_font, Vector2(w * 0.18, banner_y - 4.0), "Театральная сцена «Пухраоке»", HORIZONTAL_ALIGNMENT_CENTER, w * 0.64, 20, Color(1.0, 0.92, 0.58, 1.0))
+					if body_font != null:
+						draw_string(body_font, Vector2(w * 0.18, banner_y + 24.0), "Нажмите «▶ Старт», ловите нотки клавишами 1–4 / A–F или кликом!", HORIZONTAL_ALIGNMENT_CENTER, w * 0.64, 15, Color(0.98, 0.94, 0.86, 0.95))
+		elif mode == "pond":
+			var pd := owner_stage as MothPondCanvas
+			for pp in pd.popups:
+				var age := float(pp["age"])
+				var max_age := maxf(0.01, float(pp["max_age"]))
+				var t := clampf(age / max_age, 0.0, 1.0)
+				var pcol: Color = pp["color"]
+				var ppos: Vector2 = pp["pos"] + Vector2(0.0, -t * 24.0)
+				draw_string(bold_font, ppos + Vector2(-100.0, 0.0), str(pp["text"]), HORIZONTAL_ALIGNMENT_CENTER, 200.0, 16, Color(pcol.r, pcol.g, pcol.b, 1.0 - t))
+			if pd.is_finished:
+				var by := h * 0.42
+				var box_r := Rect2(w * 0.16, by - 36.0, w * 0.68, 78.0)
+				draw_rect(box_r, Color(0.04, 0.14, 0.18, 0.90))
+				draw_rect(box_r, Color(0.64, 0.94, 0.96, 0.90), false, 2.5)
+				draw_rect(box_r.grow(-4.0), Color(0.40, 0.72, 0.78, 0.45), false, 1.0)
+				draw_string(bold_font, Vector2(w * 0.18, by - 2.0), "Ловля завершена! Очки: %d" % pd.score, HORIZONTAL_ALIGNMENT_CENTER, w * 0.64, 21, Color(0.96, 0.99, 0.86, 1.0))
+				if body_font != null:
+					draw_string(body_font, Vector2(w * 0.18, by + 24.0), "Нажмите «↻ Сыграть ещё», чтобы поймать редких мотыльков!", HORIZONTAL_ALIGNMENT_CENTER, w * 0.64, 15, Color(0.76, 0.96, 0.98, 0.95))
 
 
 class PuhraokeStageCanvas extends Control:
@@ -45,11 +130,30 @@ class PuhraokeStageCanvas extends Control:
 	var lane_flash: Array[float] = [0.0, 0.0, 0.0, 0.0]
 	var feedbacks: Array[Dictionary] = []  # {text, lane, color, age, max_age}
 	var cheer_energy: float = 0.0
+	var _bg_tex: Texture2D
+	var _note_texs: Array[Texture2D] = []
+	var _ring_texs: Array[Texture2D] = []
+	var _audience_texs: Array[Texture2D] = []
+	var _text_layer: CrispStageTextLayer
 
 	func _init() -> void:
 		clip_contents = true
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		if ResourceLoader.exists(BG_PUHRAOKE_PATH):
+			_bg_tex = load(BG_PUHRAOKE_PATH)
+		for i in range(4):
+			var np := "res://assets/original/ui/puhraoke_note_%d.png" % i
+			var rp := "res://assets/original/ui/puhraoke_ring_%d.png" % i
+			_note_texs.append(load(np) if ResourceLoader.exists(np) else null)
+			_ring_texs.append(load(rp) if ResourceLoader.exists(rp) else null)
+		for ap in AUDIENCE_SPRITES:
+			if ResourceLoader.exists(ap):
+				_audience_texs.append(load(ap))
+		_text_layer = CrispStageTextLayer.new()
+		_text_layer.owner_stage = self
+		_text_layer.mode = "puhraoke"
+		add_child(_text_layer)
 
 	func add_feedback(text: String, lane: int, col: Color) -> void:
 		feedbacks.append({
@@ -77,57 +181,58 @@ class PuhraokeStageCanvas extends Control:
 		var w := s.x
 		var h := s.y
 
-		# 1. Cozy velvet theater backdrop & wooden stage floor
-		draw_rect(Rect2(0.0, 0.0, w, h), Color(0.14, 0.06, 0.11, 1.0))
-		draw_rect(Rect2(0.0, 0.0, w, h * 0.52), Color(0.18, 0.08, 0.15, 0.65))
+		# 1. Lush 16-bit velvet theater stage backdrop
+		if _bg_tex != null:
+			draw_texture_rect(_bg_tex, Rect2(Vector2.ZERO, s), false)
+		else:
+			draw_rect(Rect2(0.0, 0.0, w, h), Color(0.14, 0.06, 0.11, 1.0))
 
-		# Warm overhead spotlight cones
-		var stage_left := w * 0.14
-		var stage_w := w * 0.72
-		var hit_y := h * 0.73
-		var floor_y := h * 0.79
+		var stage_left := w * 0.17
+		var stage_w := w * 0.66
+		var hit_y := h * 0.72
+		var floor_y := h * 0.78
 
-		for i in range(4):
-			var lx := stage_left + stage_w * (float(i) + 0.5) / 4.0
-			var lcol: Color = LANE_COLORS[i]
-			var beam := PackedVector2Array([
-				Vector2(lx - 14.0, 0.0),
-				Vector2(lx + 14.0, 0.0),
-				Vector2(lx + 54.0, floor_y),
-				Vector2(lx - 54.0, floor_y),
-			])
-			var beam_alpha := 0.045 + 0.08 * lane_flash[i]
-			draw_colored_polygon(beam, Color(lcol.r, lcol.g, lcol.b, beam_alpha))
-
-		# Wooden stage floor + planks
-		draw_rect(Rect2(0.0, floor_y, w, h - floor_y), Color(0.30, 0.17, 0.10, 1.0))
-		draw_line(Vector2(0.0, floor_y), Vector2(w, floor_y), Color(0.86, 0.67, 0.34, 0.9), 3.0)
-		for p in range(1, 5):
-			var py := floor_y + float(p) * (h - floor_y) / 5.0
-			draw_line(Vector2(0.0, py), Vector2(w, py), Color(0.20, 0.10, 0.05, 0.65), 1.0)
-
-		# 2. 4 Lane tracks + Hit target line + Receptors
+		# Warm pulsing overhead spotlight cones + subtle lane guides
 		for i in range(4):
 			var lane_x0 := stage_left + stage_w * float(i) / 4.0
 			var lane_w := stage_w / 4.0
 			var cx := lane_x0 + lane_w * 0.5
 			var lcol: Color = LANE_COLORS[i]
-			draw_rect(Rect2(lane_x0 + 4.0, 12.0, lane_w - 8.0, hit_y - 12.0), Color(1.0, 0.95, 0.90, 0.04 + 0.06 * lane_flash[i]))
-			draw_line(Vector2(lane_x0, 16.0), Vector2(lane_x0, floor_y), Color(0.95, 0.85, 0.72, 0.14), 1.0)
-
-			# Target receptor ring
 			var flash := lane_flash[i]
-			var rad := 19.0 + flash * 5.0
-			draw_circle(Vector2(cx, hit_y), rad + 3.0, Color(lcol.r, lcol.g, lcol.b, 0.25 + 0.45 * flash))
-			draw_circle(Vector2(cx, hit_y), rad, Color(0.16, 0.08, 0.13, 0.92))
-			draw_arc(Vector2(cx, hit_y), rad, 0.0, TAU, 24, Color(lcol.r, lcol.g, lcol.b, 0.85 + 0.15 * flash), 3.0)
 
-		draw_line(Vector2(stage_left, hit_y), Vector2(stage_left + stage_w, hit_y), Color(1.0, 0.92, 0.66, 0.55), 2.0)
+			var beam := PackedVector2Array([
+				Vector2(cx - 14.0, h * 0.14),
+				Vector2(cx + 14.0, h * 0.14),
+				Vector2(cx + 48.0, floor_y),
+				Vector2(cx - 48.0, floor_y),
+			])
+			draw_colored_polygon(beam, Color(lcol.r, lcol.g, lcol.b, 0.055 + 0.13 * flash))
+			draw_rect(Rect2(lane_x0 + 6.0, h * 0.15, lane_w - 12.0, hit_y - h * 0.15), Color(1.0, 0.95, 0.88, 0.03 + 0.07 * flash))
+			if i > 0:
+				draw_line(Vector2(lane_x0, h * 0.18), Vector2(lane_x0, floor_y - 4.0), Color(1.0, 0.88, 0.64, 0.16), 1.0)
 
-		# 3. Descending colorful musical note badges
-		var spawn_y := 24.0
-		var bold_font := PopuhovoTheme.get_bold_font()
-		var body_font := PopuhovoTheme.get_body_font()
+		# Golden shimmering hit baseline
+		draw_line(Vector2(stage_left + 12.0, hit_y), Vector2(stage_left + stage_w - 12.0, hit_y), Color(1.0, 0.88, 0.54, 0.45), 2.0)
+
+		# 2. Ornate 16-bit carved gold receptor medallions
+		for i in range(4):
+			var lane_x0 := stage_left + stage_w * float(i) / 4.0
+			var lane_w := stage_w / 4.0
+			var cx := lane_x0 + lane_w * 0.5
+			var lcol: Color = LANE_COLORS[i]
+			var flash := lane_flash[i]
+			if flash > 0.02:
+				draw_circle(Vector2(cx, hit_y), 29.0 + flash * 10.0, Color(lcol.r, lcol.g, lcol.b, 0.42 * flash))
+				draw_arc(Vector2(cx, hit_y), 24.0 + flash * 12.0, 0.0, TAU, 24, Color(1.0, 0.96, 0.78, 0.85 * flash), 2.5)
+			var r_tex: Texture2D = _ring_texs[i] if i < _ring_texs.size() else null
+			var r_sz := 48.0 + flash * 8.0
+			if r_tex != null:
+				draw_texture_rect(r_tex, Rect2(cx - r_sz * 0.5, hit_y - r_sz * 0.5, r_sz, r_sz), false, Color(1.0 + flash * 0.25, 1.0 + flash * 0.25, 1.0 + flash * 0.25, 1.0))
+			else:
+				draw_arc(Vector2(cx, hit_y), 20.0, 0.0, TAU, 24, lcol, 3.0)
+
+		# 3. Descending 16-bit glossy musical note gems
+		var spawn_y := h * 0.17
 		for note in notes:
 			if str(note.get("state", "pending")) != "pending":
 				continue
@@ -137,139 +242,82 @@ class PuhraokeStageCanvas extends Control:
 				continue
 			var progress := 1.0 - (dt / PUHRAOKE_TRAVEL_SEC)
 			var ny := lerpf(spawn_y, hit_y, progress)
-			var lane := int(note.get("lane", 0))
-			var lcol: Color = LANE_COLORS[clampi(lane, 0, 3)]
+			var lane := clampi(int(note.get("lane", 0)), 0, 3)
+			var lcol: Color = LANE_COLORS[lane]
 			var cx := stage_left + stage_w * (float(lane) + 0.5) / 4.0
 			var bob := sin(clock * 8.0 + float(lane) * 1.3) * 2.0
+			var pulse_s := 1.0 + 0.06 * sin(clock * 10.0 + float(lane))
 
-			# Outer aura + cream rim + colored note badge
-			draw_circle(Vector2(cx, ny + bob), 21.0, Color(lcol.r, lcol.g, lcol.b, 0.30))
-			draw_circle(Vector2(cx, ny + bob), 16.0, Color(1.0, 0.97, 0.88, 1.0))
-			draw_circle(Vector2(cx, ny + bob), 13.0, lcol)
-			# Pixel eighth-note glyph inside badge
-			draw_circle(Vector2(cx - 2.0, ny + bob + 3.0), 4.0, Color(0.16, 0.07, 0.08, 0.92))
-			draw_rect(Rect2(floorf(cx + 1.0), floorf(ny + bob - 8.0), 3.0, 12.0), Color(0.16, 0.07, 0.08, 0.92))
-			draw_rect(Rect2(floorf(cx + 1.0), floorf(ny + bob - 8.0), 7.0, 3.0), Color(0.16, 0.07, 0.08, 0.92))
-
-		# 4. Cozy lit stage curtains (left, right, and top valance)
-		var curtain_w := w * 0.115
-		var sway := sin(clock * 1.4) * 2.5
-		var curt_dark := Color(0.45, 0.08, 0.15, 1.0)
-		var curt_mid := Color(0.60, 0.12, 0.21, 1.0)
-		var curt_gold := Color(0.95, 0.77, 0.32, 1.0)
-
-		draw_rect(Rect2(0.0, 0.0, curtain_w + sway * 0.4, h), curt_dark)
-		draw_rect(Rect2(curtain_w * 0.35, 0.0, curtain_w * 0.45, h), curt_mid)
-		draw_rect(Rect2(w - curtain_w - sway * 0.4, 0.0, curtain_w + sway * 0.4, h), curt_dark)
-		draw_rect(Rect2(w - curtain_w * 0.80, 0.0, curtain_w * 0.45, h), curt_mid)
-		# Curtain gold tie-backs
-		draw_rect(Rect2(0.0, h * 0.54, curtain_w + 4.0, 5.0), curt_gold)
-		draw_rect(Rect2(w - curtain_w - 4.0, h * 0.54, curtain_w + 4.0, 5.0), curt_gold)
-		# Top scalloped valance
-		draw_rect(Rect2(0.0, 0.0, w, 18.0), curt_dark)
-		var scallops := 14
-		var sc_step := w / float(scallops)
-		for k in range(scallops):
-			draw_circle(Vector2((float(k) + 0.5) * sc_step, 18.0), sc_step * 0.48, curt_mid)
-			draw_arc(Vector2((float(k) + 0.5) * sc_step, 18.0), sc_step * 0.48, 0.0, PI, 10, curt_gold, 2.0)
-
-		# 5. Pulsing footlights along stage apron
-		var bulb_count := 11
-		for b in range(bulb_count):
-			var bx := stage_left + stage_w * (float(b) + 0.5) / float(bulb_count)
-			var by := floor_y + 4.0
-			var pulse := 0.55 + 0.45 * sin(clock * 5.2 + float(b) * 0.85)
-			var bcol := Color(1.0, 0.84, 0.42, 0.40 + 0.55 * pulse) if (b % 2 == 0) else Color(1.0, 0.62, 0.74, 0.40 + 0.55 * pulse)
-			draw_circle(Vector2(bx, by), 7.0 + pulse * 3.0, Color(bcol.r, bcol.g, bcol.b, 0.25))
-			draw_circle(Vector2(bx, by), 3.5, bcol)
-
-		# 6. Cheering pixel Popushki silhouettes at the bottom!
-		var audience_cols := [
-			Color(0.95, 0.84, 0.90, 0.92),
-			Color(0.68, 0.92, 0.84, 0.92),
-			Color(1.00, 0.88, 0.58, 0.95),
-			Color(0.76, 0.84, 1.00, 0.92),
-			Color(0.98, 0.74, 0.78, 0.92),
-			Color(0.84, 0.94, 0.70, 0.92),
-		]
-		for a_idx in range(audience_cols.size()):
-			var ax := w * (0.20 + float(a_idx) * 0.12)
-			var hop_speed := 6.5 + cheer_energy * 5.0
-			var hop := absf(sin(clock * hop_speed + float(a_idx) * 1.15)) * (4.0 + cheer_energy * 7.0)
-			var ay := h - 18.0 - hop
-			var pcol: Color = audience_cols[a_idx]
-			# Fluffy pixel Popushok body + little crown tuft + tiny wings
-			draw_rect(Rect2(floorf(ax - 9.0), floorf(ay - 10.0), 18.0, 14.0), pcol)
-			draw_rect(Rect2(floorf(ax - 7.0), floorf(ay - 14.0), 14.0, 6.0), pcol)
-			# Little wing flap
-			var wing_dy := -4.0 if sin(clock * 12.0 + float(a_idx)) > 0.0 else 0.0
-			draw_rect(Rect2(floorf(ax - 13.0), floorf(ay - 8.0 + wing_dy), 4.0, 7.0), pcol)
-			draw_rect(Rect2(floorf(ax + 9.0), floorf(ay - 8.0 + wing_dy), 4.0, 7.0), pcol)
-			# Tiny gold crown & eyes
-			draw_rect(Rect2(floorf(ax - 4.0), floorf(ay - 17.0), 8.0, 3.0), Color(0.98, 0.82, 0.30, 0.95))
-			draw_rect(Rect2(floorf(ax - 4.0), floorf(ay - 9.0), 2.0, 2.0), Color(0.14, 0.06, 0.06, 1.0))
-			draw_rect(Rect2(floorf(ax + 2.0), floorf(ay - 9.0), 2.0, 2.0), Color(0.14, 0.06, 0.06, 1.0))
-
-		# 7. Floating hit feedback labels ("Идеально!", "Отлично!", "Мимо")
-		if bold_font != null:
-			for fb in feedbacks:
-				var age := float(fb.get("age", 0.0))
-				var max_age := maxf(0.01, float(fb.get("max_age", 0.75)))
-				var t := clampf(age / max_age, 0.0, 1.0)
-				var lane := int(fb.get("lane", 0))
-				var fx := stage_left + stage_w * (float(lane) + 0.5) / 4.0
-				var fy := hit_y - 26.0 - t * 34.0
-				var fcol: Color = fb.get("color", Color.WHITE)
-				var draw_col := Color(fcol.r, fcol.g, fcol.b, 1.0 - t)
-				var txt := str(fb.get("text", ""))
-				draw_string(bold_font, Vector2(fx - 70.0, fy), txt, HORIZONTAL_ALIGNMENT_CENTER, 140.0, 17, draw_col)
-
-		# 8. Ready / Finished spotlight prompt inside stage
-		if not is_playing and bold_font != null:
-			var banner_y := h * 0.40
-			draw_rect(Rect2(w * 0.16, banner_y - 34.0, w * 0.68, 76.0), Color(0.12, 0.05, 0.09, 0.86))
-			draw_rect(Rect2(w * 0.16, banner_y - 34.0, w * 0.68, 76.0), Color(0.95, 0.78, 0.34, 0.85), false, 2.0)
-			if is_finished:
-				var res_title := "Браво! Итоговый счёт: %d" % score
-				var res_sub := "★ Звезда сцены! Набери 8+ для короны и ауры." if score < 8 else "★ Бис! Звёздная аура и награда Короны сияют!"
-				draw_string(bold_font, Vector2(w * 0.18, banner_y - 4.0), res_title, HORIZONTAL_ALIGNMENT_CENTER, w * 0.64, 21, Color(1.0, 0.92, 0.58, 1.0))
-				if body_font != null:
-					draw_string(body_font, Vector2(w * 0.18, banner_y + 24.0), res_sub, HORIZONTAL_ALIGNMENT_CENTER, w * 0.64, 15, Color(0.98, 0.94, 0.86, 0.95))
+			draw_circle(Vector2(cx, ny + bob), 24.0, Color(lcol.r, lcol.g, lcol.b, 0.28))
+			var n_tex: Texture2D = _note_texs[lane] if lane < _note_texs.size() else null
+			if n_tex != null:
+				var n_sz := 40.0 * pulse_s
+				draw_texture_rect(n_tex, Rect2(cx - n_sz * 0.5, ny + bob - n_sz * 0.5, n_sz, n_sz), false)
 			else:
-				draw_string(bold_font, Vector2(w * 0.18, banner_y - 4.0), "Театральная сцена «Пухраоке»", HORIZONTAL_ALIGNMENT_CENTER, w * 0.64, 20, Color(1.0, 0.92, 0.58, 1.0))
-				if body_font != null:
-					draw_string(body_font, Vector2(w * 0.18, banner_y + 24.0), "Нажмите «▶ Старт», ловите нотки клавишами 1–4 / A–F или кликом!", HORIZONTAL_ALIGNMENT_CENTER, w * 0.64, 14, Color(0.98, 0.94, 0.86, 0.95))
+				draw_circle(Vector2(cx, ny + bob), 14.0, lcol)
+
+		# 4. Real cheering pixel-art Popushki hopping excitedly along the wooden stage apron!
+		var aud_count := _audience_texs.size()
+		for a_idx in range(aud_count):
+			var tex: Texture2D = _audience_texs[a_idx]
+			if tex == null:
+				continue
+			var ax := w * (0.20 + float(a_idx) * 0.12)
+			var hop_speed := 6.0 + cheer_energy * 5.2
+			var hop := absf(sin(clock * hop_speed + float(a_idx) * 1.15)) * (3.5 + cheer_energy * 9.0)
+			var base_y := h - 18.0
+			var spr_w := 44.0
+			var spr_h := 40.0
+			# Soft stage shadow oval
+			draw_set_transform(Vector2(ax, base_y), 0.0, Vector2(1.0, 0.34))
+			draw_circle(Vector2.ZERO, 16.0 - hop * 0.3, Color(0.10, 0.04, 0.03, 0.42))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			draw_texture_rect(tex, Rect2(floorf(ax - spr_w * 0.5), floorf(base_y - spr_h + 4.0 - hop), spr_w, spr_h), false)
+
+		# 5. Subtle animated sparkle twinkle on overhead theater bulbs
+		for b in range(7):
+			var bx := w * (0.20 + float(b) * 0.10)
+			var by := h * 0.145 + sin(float(b) * 1.1) * 4.0
+			var p_a := 0.25 + 0.40 * (0.5 + 0.5 * sin(clock * 4.4 + float(b) * 1.2))
+			draw_circle(Vector2(bx, by), 7.0, Color(1.0, 0.88, 0.46, p_a * 0.45))
+
+		if _text_layer != null:
+			_text_layer.queue_redraw()
 
 
 class MothIconControl extends Control:
+	var moth_id: String = ""
 	var primary: Color = Color("#a2f6ff")
 	var accent: Color = Color("#ffffff")
 	var caught: bool = false
 	var clock: float = 0.0
+	var _tex: Texture2D
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(30, 26)
+		custom_minimum_size = Vector2(40, 32)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func set_moth_species(id: String) -> void:
+		moth_id = id
+		var p := "res://assets/original/ui/moth_%s.png" % id
+		_tex = load(p) if ResourceLoader.exists(p) else null
+		queue_redraw()
 
 	func _draw() -> void:
 		var cx := size.x * 0.5
 		var cy := size.y * 0.5
-		var flap := 1.0 if not caught else (0.78 + 0.22 * sin(clock * 7.0))
-		var wing_col := primary if caught else Color(0.32, 0.36, 0.38, 0.55)
-		var acc_col := accent if caught else Color(0.45, 0.48, 0.50, 0.45)
 		if caught:
-			draw_circle(Vector2(cx, cy), 12.0, Color(primary.r, primary.g, primary.b, 0.22))
-		# Wings
-		var wx := 9.0 * flap
-		draw_rect(Rect2(floorf(cx - wx - 1.0), floorf(cy - 6.0), ceilf(wx), 9.0), wing_col)
-		draw_rect(Rect2(floorf(cx + 1.0), floorf(cy - 6.0), ceilf(wx), 9.0), wing_col)
-		draw_rect(Rect2(floorf(cx - wx * 0.7), floorf(cy + 2.0), ceilf(wx * 0.65), 5.0), wing_col)
-		draw_rect(Rect2(floorf(cx + 1.0), floorf(cy + 2.0), ceilf(wx * 0.65), 5.0), wing_col)
-		# Wing accents & body
-		draw_rect(Rect2(floorf(cx - wx * 0.65), floorf(cy - 4.0), 3.0, 3.0), acc_col)
-		draw_rect(Rect2(floorf(cx + wx * 0.65 - 2.0), floorf(cy - 4.0), 3.0, 3.0), acc_col)
-		draw_rect(Rect2(floorf(cx - 1.0), floorf(cy - 5.0), 2.0, 11.0), Color(0.16, 0.14, 0.20, 0.95) if caught else Color(0.24, 0.26, 0.28, 0.75))
+			draw_circle(Vector2(cx, cy), 14.0, Color(primary.r, primary.g, primary.b, 0.24))
+		if _tex != null:
+			var flap := 1.0 if not caught else (0.86 + 0.14 * sin(clock * 7.5))
+			var tw := 36.0 * flap
+			var th := 30.0
+			var tint := Color.WHITE if caught else Color(0.22, 0.28, 0.32, 0.52)
+			draw_texture_rect(_tex, Rect2(cx - tw * 0.5, cy - th * 0.5, tw, th), false, tint)
+			return
+		# Fallback if texture missing
+		draw_circle(Vector2(cx, cy), 8.0, primary if caught else Color(0.32, 0.36, 0.38, 0.55))
 
 
 class MothPondCanvas extends Control:
@@ -283,12 +331,25 @@ class MothPondCanvas extends Control:
 	var sparkles: Array[Dictionary] = []  # {pos: Vector2, vel: Vector2, color: Color, age: float, max_age: float}
 	var ripples: Array[Dictionary] = []  # {pos: Vector2, age: float, max_age: float, hit: bool}
 	var popups: Array[Dictionary] = []  # {text: String, pos: Vector2, color: Color, age: float, max_age: float}
+	var _bg_tex: Texture2D
+	var _moth_texs: Dictionary = {}
+	var _text_layer: CrispStageTextLayer
 
 	func _init() -> void:
 		clip_contents = true
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		if ResourceLoader.exists(BG_POND_PATH):
+			_bg_tex = load(BG_POND_PATH)
+		for mid in ["luna_moth", "crystal_moth", "amber_firefly", "mint_flutter", "marsh_wisp_moth", "aurora_moth"]:
+			var p := "res://assets/original/ui/moth_%s.png" % mid
+			if ResourceLoader.exists(p):
+				_moth_texs[mid] = load(p)
+		_text_layer = CrispStageTextLayer.new()
+		_text_layer.owner_stage = self
+		_text_layer.mode = "pond"
+		add_child(_text_layer)
 
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton:
@@ -367,85 +428,60 @@ class MothPondCanvas extends Control:
 		var w := s.x
 		var h := s.y
 
-		# 1. Dark turquoise Magic Pond surface & mossy bank rim
-		draw_rect(Rect2(0.0, 0.0, w, h), Color(0.04, 0.16, 0.21, 1.0))
-		draw_rect(Rect2(0.0, h * 0.14, w, h * 0.86), Color(0.06, 0.22, 0.27, 0.85))
-		draw_rect(Rect2(0.0, h * 0.36, w, h * 0.64), Color(0.08, 0.28, 0.33, 0.65))
+		# 1. Lush 16-bit moonlit Magic Pond backdrop
+		if _bg_tex != null:
+			draw_texture_rect(_bg_tex, Rect2(Vector2.ZERO, s), false)
+		else:
+			draw_rect(Rect2(0.0, 0.0, w, h), Color(0.04, 0.16, 0.21, 1.0))
 
-		# Shore mist & reeds
-		draw_rect(Rect2(0.0, 0.0, w, 14.0), Color(0.05, 0.13, 0.14, 0.95))
-		for r_i in range(6):
-			var rx_l := 12.0 + float(r_i) * 14.0
-			var rx_r := w - 12.0 - float(r_i) * 14.0
-			var sway := sin(clock * 1.5 + float(r_i)) * 3.0
-			draw_line(Vector2(rx_l, h), Vector2(rx_l + sway, h - 38.0 - float(r_i % 3) * 10.0), Color(0.11, 0.34, 0.26, 0.85), 3.0)
-			draw_line(Vector2(rx_r, h), Vector2(rx_r - sway, h - 36.0 - float((r_i + 1) % 3) * 10.0), Color(0.11, 0.34, 0.26, 0.85), 3.0)
+		# 2. Live animated moon-shimmer ripples & floating turquoise firefly motes
+		var moon_x := w * 0.625
+		var moon_y := h * 0.34
+		for s_i in range(5):
+			var sy := moon_y + 18.0 + float(s_i) * 11.0
+			var sw := 30.0 - float(s_i) * 3.8 + sin(clock * 2.4 + float(s_i) * 1.1) * 5.0
+			var sx := moon_x - sw * 0.5 + sin(clock * 1.8 + float(s_i) * 1.3) * 4.0
+			draw_rect(Rect2(floorf(sx), floorf(sy), maxf(8.0, sw), 2.0), Color(0.94, 0.98, 0.86, 0.22 - float(s_i) * 0.03))
 
-		# 2. Moon reflection & shimmering ripples
-		var moon_x := w * 0.78
-		var moon_y := h * 0.22
-		draw_circle(Vector2(moon_x, moon_y), 36.0 + sin(clock * 1.6) * 2.0, Color(0.76, 0.96, 1.0, 0.10))
-		draw_circle(Vector2(moon_x, moon_y), 21.0, Color(0.86, 0.98, 1.0, 0.20))
-		for s_i in range(6):
-			var sy := moon_y + 24.0 + float(s_i) * 14.0
-			var sw := 32.0 - float(s_i) * 3.5 + sin(clock * 2.6 + float(s_i)) * 5.0
-			var sx := moon_x - sw * 0.5 + sin(clock * 1.9 + float(s_i) * 1.2) * 4.0
-			draw_rect(Rect2(sx, sy, maxf(8.0, sw), 3.0), Color(0.84, 0.98, 1.0, 0.22 - float(s_i) * 0.025))
+		for f_i in range(14):
+			var fx := fmod(float(f_i * 73) + sin(clock * 0.7 + float(f_i)) * 22.0 + w, w)
+			var fy := fmod(float(f_i * 47) + cos(clock * 0.9 + float(f_i) * 1.4) * 14.0 + h, h)
+			var fa := 0.20 + 0.45 * (0.5 + 0.5 * sin(clock * 3.2 + float(f_i) * 1.9))
+			draw_rect(Rect2(floorf(fx), floorf(fy), 2.0, 2.0), Color(0.54, 0.98, 0.90, fa))
 
-		# 3. Lily pads & tiny water lilies
-		var pads := [
-			Vector3(w * 0.18, h * 0.70, 26.0),
-			Vector3(w * 0.38, h * 0.34, 20.0),
-			Vector3(w * 0.55, h * 0.76, 28.0),
-			Vector3(w * 0.82, h * 0.68, 24.0),
-			Vector3(w * 0.24, h * 0.26, 18.0),
-		]
-		for p_idx in range(pads.size()):
-			var pad: Vector3 = pads[p_idx]
-			var bob := sin(clock * 1.3 + float(p_idx) * 1.4) * 1.5
-			var pc := Vector2(pad.x, pad.y + bob)
-			draw_circle(pc, pad.z, Color(0.11, 0.40, 0.29, 0.92))
-			draw_arc(pc, pad.z, 0.0, TAU, 20, Color(0.20, 0.56, 0.40, 0.85), 2.0)
-			# Pie-slice notch
-			draw_colored_polygon(PackedVector2Array([pc, pc + Vector2(pad.z, -5.0), pc + Vector2(pad.z, 6.0)]), Color(0.06, 0.22, 0.27, 1.0))
-			if p_idx % 2 == 0:
-				draw_circle(pc + Vector2(-4.0, -3.0), 5.5, Color(1.0, 0.85, 0.92, 0.92))
-				draw_circle(pc + Vector2(-4.0, -3.0), 2.0, Color(1.0, 0.90, 0.42, 1.0))
-
-		# 4. Click ripples
+		# 3. Click water ripples (double concentric rings)
 		for rp in ripples:
 			var age := float(rp["age"])
 			var max_age := maxf(0.01, float(rp["max_age"]))
 			var t := clampf(age / max_age, 0.0, 1.0)
-			var rcol := Color(0.65, 0.98, 1.0, 0.75 * (1.0 - t)) if bool(rp.get("hit", false)) else Color(0.55, 0.82, 0.88, 0.45 * (1.0 - t))
-			draw_arc(rp["pos"], 8.0 + t * 28.0, 0.0, TAU, 22, rcol, 2.0)
+			var rcol := Color(0.68, 0.98, 1.0, 0.80 * (1.0 - t)) if bool(rp.get("hit", false)) else Color(0.58, 0.86, 0.92, 0.50 * (1.0 - t))
+			draw_arc(rp["pos"], 8.0 + t * 30.0, 0.0, TAU, 24, rcol, 2.0)
+			if t > 0.16:
+				draw_arc(rp["pos"], 4.0 + (t - 0.16) * 20.0, 0.0, TAU, 20, Color(rcol.r, rcol.g, rcol.b, rcol.a * 0.6), 1.2)
 
-		# 5. Glowing fluttering moths
+		# 4. Glowing fluttering 16-bit pixel-art moths!
 		for m in moths:
 			var sp: Dictionary = m["species"]
+			var mid := str(sp.get("id", ""))
 			var pos: Vector2 = m["pos"]
+			var vel: Vector2 = m["vel"]
 			var ph := float(m["phase"])
 			var col := Color(str(sp.get("color", "#a2f6ff")))
-			var acc := Color(str(sp.get("accent", "#ffffff")))
-			var flap := 0.58 + 0.42 * absf(sin(clock * 11.5 + ph))
-			var glow_r := 21.0 + sin(clock * 4.5 + ph) * 3.0
+			var flap := 0.68 + 0.32 * absf(sin(clock * 11.5 + ph))
+			var glow_r := 25.0 + sin(clock * 4.5 + ph) * 3.5
 
-			draw_circle(pos, glow_r, Color(col.r, col.g, col.b, 0.16))
-			draw_circle(pos, glow_r * 0.58, Color(col.r, col.g, col.b, 0.28))
+			# Soft bioluminescent aura halo & shimmer
+			draw_circle(pos, glow_r, Color(col.r, col.g, col.b, 0.18))
+			draw_circle(pos, glow_r * 0.58, Color(col.r, col.g, col.b, 0.32))
 
-			var wx := 13.0 * flap
-			# Upper & lower pixel wings
-			draw_rect(Rect2(floorf(pos.x - wx - 2.0), floorf(pos.y - 9.0), ceilf(wx), 11.0), col)
-			draw_rect(Rect2(floorf(pos.x + 2.0), floorf(pos.y - 9.0), ceilf(wx), 11.0), col)
-			draw_rect(Rect2(floorf(pos.x - wx * 0.72 - 1.0), floorf(pos.y + 2.0), ceilf(wx * 0.68), 7.0), col)
-			draw_rect(Rect2(floorf(pos.x + 1.0), floorf(pos.y + 2.0), ceilf(wx * 0.68), 7.0), col)
-			# Wing accent dots
-			draw_rect(Rect2(floorf(pos.x - wx * 0.65 - 1.0), floorf(pos.y - 6.0), 4.0, 4.0), acc)
-			draw_rect(Rect2(floorf(pos.x + wx * 0.65 - 2.0), floorf(pos.y - 6.0), 4.0, 4.0), acc)
-			# Body & antennae
-			draw_rect(Rect2(floorf(pos.x - 2.0), floorf(pos.y - 7.0), 4.0, 14.0), Color(0.14, 0.16, 0.22, 0.95))
-			draw_line(pos + Vector2(-1.0, -7.0), pos + Vector2(-5.0, -12.0), acc, 1.5)
-			draw_line(pos + Vector2(1.0, -7.0), pos + Vector2(5.0, -12.0), acc, 1.5)
+			var m_tex: Texture2D = _moth_texs.get(mid, null)
+			if m_tex != null:
+				var tilt := clampf(vel.x * 0.0022, -0.22, 0.22)
+				draw_set_transform(pos, tilt, Vector2(flap, 1.0))
+				draw_texture_rect(m_tex, Rect2(-26.0, -21.0, 52.0, 42.0), false)
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			else:
+				draw_circle(pos, 10.0, col)
 
 		# 6. Sparkle bursts
 		for sp in sparkles:
@@ -456,26 +492,8 @@ class MothPondCanvas extends Control:
 			var p: Vector2 = sp["pos"]
 			draw_rect(Rect2(floorf(p.x - 2.0), floorf(p.y - 2.0), 4.0, 4.0), Color(scol.r, scol.g, scol.b, 1.0 - t))
 
-		# 7. Floating catch popups
-		var bold_font := PopuhovoTheme.get_bold_font()
-		if bold_font != null:
-			for pp in popups:
-				var age := float(pp["age"])
-				var max_age := maxf(0.01, float(pp["max_age"]))
-				var t := clampf(age / max_age, 0.0, 1.0)
-				var pcol: Color = pp["color"]
-				var ppos: Vector2 = pp["pos"] + Vector2(0.0, -t * 24.0)
-				draw_string(bold_font, ppos + Vector2(-90.0, 0.0), str(pp["text"]), HORIZONTAL_ALIGNMENT_CENTER, 180.0, 16, Color(pcol.r, pcol.g, pcol.b, 1.0 - t))
-
-		# 8. Finished overlay prompt
-		if is_finished and bold_font != null:
-			var by := h * 0.42
-			draw_rect(Rect2(w * 0.16, by - 34.0, w * 0.68, 72.0), Color(0.04, 0.14, 0.18, 0.88))
-			draw_rect(Rect2(w * 0.16, by - 34.0, w * 0.68, 72.0), Color(0.64, 0.94, 0.96, 0.85), false, 2.0)
-			draw_string(bold_font, Vector2(w * 0.18, by - 2.0), "Ловля завершена! Очки: %d" % score, HORIZONTAL_ALIGNMENT_CENTER, w * 0.64, 21, Color(0.96, 0.99, 0.86, 1.0))
-			var body_font := PopuhovoTheme.get_body_font()
-			if body_font != null:
-				draw_string(body_font, Vector2(w * 0.18, by + 24.0), "Нажмите «↻ Сыграть ещё», чтобы поймать редких мотыльков!", HORIZONTAL_ALIGNMENT_CENTER, w * 0.64, 15, Color(0.76, 0.96, 0.98, 0.95))
+		if _text_layer != null:
+			_text_layer.queue_redraw()
 
 
 var _active_mode: String = "puhraoke"
@@ -506,6 +524,7 @@ var _quiz_best_lbl: Label
 var _quiz_question_lbl: Label
 var _quiz_explain_lbl: Label
 var _quiz_grade_lbl: Label
+var _quiz_teacher_portrait: AnimatedPopushokPortrait
 var _quiz_choice_btns: Array[Button] = []
 var _quiz_next_btn: Button
 var _quiz_replay_btn: Button
@@ -721,12 +740,8 @@ func _build_puhraoke_panel() -> VBoxContainer:
 	var stage_frame := PanelContainer.new()
 	stage_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stage_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var st_sb := StyleBoxFlat.new()
-	st_sb.bg_color = Color(0.14, 0.06, 0.11, 1.0)
-	st_sb.border_color = Color("d8a45c")
-	st_sb.set_border_width_all(3)
-	st_sb.set_corner_radius_all(10)
-	stage_frame.add_theme_stylebox_override("panel", st_sb)
+	stage_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	stage_frame.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(8, 8))
 	box.add_child(stage_frame)
 
 	_puh_stage = PuhraokeStageCanvas.new()
@@ -943,42 +958,72 @@ func _build_quiz_panel() -> VBoxContainer:
 	_quiz_best_lbl = PopuhovoTheme.make_label("Рекорд: 0 / 5", 16, Color("8a5a2b"), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
 	top_bar.add_child(_quiz_best_lbl)
 
-	# Chalkboard-style framed question card
-	var board := PanelContainer.new()
+	# 16-bit Pixel-Art Woodland School Chalkboard with animated Mint Popushok teacher
+	var board := Control.new()
 	board.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	board.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	board.custom_minimum_size = Vector2(0, 178)
-	var b_sb := StyleBoxFlat.new()
-	b_sb.bg_color = Color(0.11, 0.24, 0.18, 1.0)
-	b_sb.border_color = Color("b58246")
-	b_sb.set_border_width_all(5)
-	b_sb.set_corner_radius_all(10)
-	b_sb.content_margin_left = 26
-	b_sb.content_margin_right = 26
-	b_sb.content_margin_top = 18
-	b_sb.content_margin_bottom = 18
-	board.add_theme_stylebox_override("panel", b_sb)
+	board.custom_minimum_size = Vector2(0, 212)
+	board.clip_contents = true
 	box.add_child(board)
+
+	if ResourceLoader.exists(BG_SCHOOL_BOARD_PATH):
+		var board_bg := TextureRect.new()
+		board_bg.texture = load(BG_SCHOOL_BOARD_PATH)
+		board_bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		board_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		board_bg.stretch_mode = TextureRect.STRETCH_SCALE
+		board_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+		board_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		board.add_child(board_bg)
+
+	var board_margin := MarginContainer.new()
+	board_margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	board_margin.add_theme_constant_override("margin_left", 52)
+	board_margin.add_theme_constant_override("margin_right", 48)
+	board_margin.add_theme_constant_override("margin_top", 38)
+	board_margin.add_theme_constant_override("margin_bottom", 50)
+	board.add_child(board_margin)
+
+	var board_hbox := HBoxContainer.new()
+	board_hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	board_hbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	board_hbox.add_theme_constant_override("separation", 14)
+	board_margin.add_child(board_hbox)
+
+	var teacher_wrap := VBoxContainer.new()
+	teacher_wrap.alignment = BoxContainer.ALIGNMENT_CENTER
+	teacher_wrap.custom_minimum_size = Vector2(118, 0)
+	teacher_wrap.add_theme_constant_override("separation", 2)
+	board_hbox.add_child(teacher_wrap)
+
+	var t_center := CenterContainer.new()
+	teacher_wrap.add_child(t_center)
+	_quiz_teacher_portrait = PopuhovoTheme.make_popushok_portrait("mint_popuh", "", 2, true)
+	t_center.add_child(_quiz_teacher_portrait)
+
+	var t_cap := PopuhovoTheme.make_label("Учитель Мятный", 12, Color(0.84, 0.96, 0.84, 0.92), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	teacher_wrap.add_child(t_cap)
 
 	var board_vbox := VBoxContainer.new()
 	board_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	board_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	board_vbox.add_theme_constant_override("separation", 10)
-	board.add_child(board_vbox)
+	board_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	board_vbox.add_theme_constant_override("separation", 8)
+	board_hbox.add_child(board_vbox)
 
-	var chalk_tag := PopuhovoTheme.make_label("✦ Школьная доска Попухово ✦", 14, Color(0.82, 0.92, 0.78, 0.85), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	var chalk_tag := PopuhovoTheme.make_label("✦ Школьная доска Попухово ✦", 13, Color(0.84, 0.95, 0.80, 0.88), HORIZONTAL_ALIGNMENT_CENTER, false, true)
 	board_vbox.add_child(chalk_tag)
 
-	_quiz_question_lbl = PopuhovoTheme.make_label("", 22, Color(0.97, 0.96, 0.89, 1.0), HORIZONTAL_ALIGNMENT_CENTER, true)
+	_quiz_question_lbl = PopuhovoTheme.make_label("", 20, Color(0.98, 0.97, 0.90, 1.0), HORIZONTAL_ALIGNMENT_CENTER, true)
 	_quiz_question_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_quiz_question_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	board_vbox.add_child(_quiz_question_lbl)
 
-	_quiz_grade_lbl = PopuhovoTheme.make_label("", 24, Color(1.0, 0.90, 0.45, 1.0), HORIZONTAL_ALIGNMENT_CENTER, true)
+	_quiz_grade_lbl = PopuhovoTheme.make_label("", 22, Color(1.0, 0.90, 0.45, 1.0), HORIZONTAL_ALIGNMENT_CENTER, true)
 	_quiz_grade_lbl.visible = false
 	board_vbox.add_child(_quiz_grade_lbl)
 
-	_quiz_explain_lbl = PopuhovoTheme.make_label("", 16, Color(0.86, 0.96, 0.86, 0.96), HORIZONTAL_ALIGNMENT_CENTER)
+	_quiz_explain_lbl = PopuhovoTheme.make_label("", 15, Color(0.86, 0.96, 0.86, 0.96), HORIZONTAL_ALIGNMENT_CENTER)
 	_quiz_explain_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_quiz_explain_lbl.visible = false
 	board_vbox.add_child(_quiz_explain_lbl)
@@ -1087,6 +1132,8 @@ func _answer_quiz(choice_idx: int) -> void:
 	if is_right:
 		_quiz_correct += 1
 		AudioSystem.play_berry_pick()
+		if _quiz_teacher_portrait != null:
+			_quiz_teacher_portrait.trigger_react(0.80)
 	else:
 		AudioSystem.play_chirp("trepuh_state")
 
@@ -1205,12 +1252,8 @@ func _build_moth_panel() -> VBoxContainer:
 	var pond_frame := PanelContainer.new()
 	pond_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pond_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var p_sb := StyleBoxFlat.new()
-	p_sb.bg_color = Color(0.04, 0.16, 0.21, 1.0)
-	p_sb.border_color = Color("5d9fa8")
-	p_sb.set_border_width_all(3)
-	p_sb.set_corner_radius_all(10)
-	pond_frame.add_theme_stylebox_override("panel", p_sb)
+	pond_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	pond_frame.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(8, 8))
 	box.add_child(pond_frame)
 
 	_moth_pond = MothPondCanvas.new()
@@ -1251,6 +1294,7 @@ func _build_moth_panel() -> VBoxContainer:
 		var icon := MothIconControl.new()
 		icon.primary = Color(str(m_sp.get("color", "#a2f6ff")))
 		icon.accent = Color(str(m_sp.get("accent", "#ffffff")))
+		icon.set_moth_species(mid)
 		row.add_child(icon)
 
 		var text_col := VBoxContainer.new()

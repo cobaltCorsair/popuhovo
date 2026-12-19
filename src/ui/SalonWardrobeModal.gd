@@ -26,26 +26,65 @@ class WardrobeIconControl extends Control:
 		WardrobeArt.draw_item_icon(self, item_id, size, clock)
 
 
+const SALON_MIRROR_BG_PATH := "res://assets/original/ui/salon_mirror_bg.png"
+const SALON_MIRROR_FRAME_PATH := "res://assets/original/ui/salon_mirror_frame.png"
+
 class MirrorStageCanvas extends Control:
 	var pulse: float = 0.0
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 	func _draw() -> void:
 		var s := size
-		draw_circle(Vector2(s.x * 0.5, s.y * 0.54), 68.0 + sin(pulse * 1.8) * 3.0, Color(1.0, 0.88, 0.92, 0.42))
-		draw_circle(Vector2(s.x * 0.5, s.y * 0.54), 46.0, Color(1.0, 0.95, 0.86, 0.55))
-		draw_circle(Vector2(s.x * 0.5, s.y * 0.86), 54.0, Color(0.84, 0.64, 0.72, 0.28))
+		if s.x <= 8.0 or s.y <= 8.0:
+			return
+		var cx := s.x * 0.5
+		var cy := s.y * 0.54
 		var aura_cfg := WardrobeArt.get_aura_config(FluffSystem.get_equipped_wardrobe("aura"))
-		var spark_col: Color = aura_cfg.get("primary", Color(1.0, 0.88, 0.48))
-		for i in range(8):
+		var spark_col: Color = aura_cfg.get("primary", Color(1.0, 0.88, 0.52))
+		var sec_col: Color = aura_cfg.get("secondary", Color(1.0, 0.72, 0.84))
+
+		# Warm soft dressing-mirror spotlight glow behind Popushok (high contrast for dark fur & pastel accessories)
+		draw_circle(Vector2(cx, cy - 4.0), 74.0 + sin(pulse * 1.6) * 3.0, Color(spark_col.r, spark_col.g, spark_col.b, 0.14))
+		draw_circle(Vector2(cx, cy - 4.0), 48.0 + sin(pulse * 2.1) * 2.0, Color(1.0, 0.94, 0.80, 0.18))
+
+		# Subtle oval contact shadow resting directly on the tufted lavender vanity cushion
+		draw_set_transform(Vector2(cx, s.y * 0.80), 0.0, Vector2(1.0, 0.28))
+		draw_circle(Vector2.ZERO, 42.0, Color(0.10, 0.04, 0.12, 0.48))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+		# Diagonal silky mirror-glass sheen streaks
+		var sheen_col := Color(1.0, 0.96, 0.90, 0.055)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(s.x * 0.14, s.y * 0.15),
+			Vector2(s.x * 0.25, s.y * 0.15),
+			Vector2(s.x * 0.15, s.y * 0.82),
+			Vector2(s.x * 0.09, s.y * 0.82),
+		]), sheen_col)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(s.x * 0.28, s.y * 0.15),
+			Vector2(s.x * 0.32, s.y * 0.15),
+			Vector2(s.x * 0.22, s.y * 0.82),
+			Vector2(s.x * 0.19, s.y * 0.82),
+		]), Color(1.0, 0.96, 0.90, 0.035))
+
+		# Twinkling pixel-art 4-point star sparkles around the Popushok
+		for i in range(10):
 			var fi := float(i)
-			var ang := pulse * 0.7 + fi * TAU / 8.0
-			var rx := s.x * 0.5 + cos(ang) * 76.0
-			var ry := s.y * 0.52 + sin(ang) * 62.0
-			var a := 0.35 + 0.55 * (0.5 + 0.5 * sin(pulse * 2.6 + fi * 1.3))
-			draw_rect(Rect2(floorf(rx), floorf(ry), 3.0, 3.0), Color(spark_col.r, spark_col.g, spark_col.b, a))
+			var ang := pulse * 0.55 + fi * TAU / 10.0
+			var rx := floorf(cx + cos(ang) * (72.0 + float(i % 2) * 14.0))
+			var ry := floorf(cy - 6.0 + sin(ang) * (50.0 + float(i % 3) * 7.0))
+			var tw := 0.28 + 0.68 * (0.5 + 0.5 * sin(pulse * 2.8 + fi * 1.45))
+			var col := spark_col if (i % 2 == 0) else sec_col
+			var sc := Color(col.r, col.g, col.b, tw)
+			if i % 3 == 0:
+				draw_rect(Rect2(rx - 1.0, ry - 4.0, 2.0, 8.0), sc)
+				draw_rect(Rect2(rx - 4.0, ry - 1.0, 8.0, 2.0), sc)
+				draw_rect(Rect2(rx - 1.0, ry - 1.0, 2.0, 2.0), Color(1.0, 0.99, 0.92, tw))
+			else:
+				draw_rect(Rect2(rx, ry, 2.0, 2.0), sc)
 
 
 var _active_slot: String = "head"
@@ -131,37 +170,52 @@ func _build_ui() -> void:
 	left_col.add_theme_constant_override("separation", 10)
 	split.add_child(left_col)
 
-	var mirror_frame := PanelContainer.new()
+	var mirror_frame := Control.new()
 	mirror_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mirror_frame.custom_minimum_size = Vector2(318, 234)
-	var m_sb := StyleBoxFlat.new()
-	m_sb.bg_color = Color(0.99, 0.94, 0.96, 1.0)
-	m_sb.border_color = Color("d8a45c")
-	m_sb.set_border_width_all(3)
-	m_sb.set_corner_radius_all(10)
-	m_sb.content_margin_left = 3
-	m_sb.content_margin_right = 3
-	m_sb.content_margin_top = 3
-	m_sb.content_margin_bottom = 3
-	mirror_frame.add_theme_stylebox_override("panel", m_sb)
+	mirror_frame.clip_contents = true
 	left_col.add_child(mirror_frame)
 
-	var mirror_box := Control.new()
-	mirror_box.set_anchors_preset(Control.PRESET_FULL_RECT)
-	mirror_box.clip_contents = true
-	mirror_frame.add_child(mirror_box)
+	if ResourceLoader.exists(SALON_MIRROR_BG_PATH):
+		var bg_rect := TextureRect.new()
+		bg_rect.texture = load(SALON_MIRROR_BG_PATH)
+		bg_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		bg_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		bg_rect.stretch_mode = TextureRect.STRETCH_SCALE
+		bg_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		bg_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mirror_frame.add_child(bg_rect)
 
 	_mirror_stage = MirrorStageCanvas.new()
 	_mirror_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
-	mirror_box.add_child(_mirror_stage)
+	mirror_frame.add_child(_mirror_stage)
+
+	var mirror_pad := MarginContainer.new()
+	mirror_pad.set_anchors_preset(Control.PRESET_FULL_RECT)
+	mirror_pad.add_theme_constant_override("margin_top", 40)
+	mirror_pad.add_theme_constant_override("margin_bottom", 4)
+	mirror_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mirror_frame.add_child(mirror_pad)
 
 	var mirror_center := CenterContainer.new()
-	mirror_center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	mirror_box.add_child(mirror_center)
+	mirror_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mirror_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mirror_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mirror_pad.add_child(mirror_center)
 
-	_mirror_portrait = PopuhovoTheme.make_popushok_portrait("player_baby", "crown_grey", 3, true)
+	_mirror_portrait = PopuhovoTheme.make_popushok_portrait("player_baby", "crown_grey", 2, true)
 	_mirror_portrait.tooltip_text = "Погладить попушка"
 	mirror_center.add_child(_mirror_portrait)
+
+	if ResourceLoader.exists(SALON_MIRROR_FRAME_PATH):
+		var frame_ov := TextureRect.new()
+		frame_ov.texture = load(SALON_MIRROR_FRAME_PATH)
+		frame_ov.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		frame_ov.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		frame_ov.stretch_mode = TextureRect.STRETCH_SCALE
+		frame_ov.set_anchors_preset(Control.PRESET_FULL_RECT)
+		frame_ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mirror_frame.add_child(frame_ov)
 
 	# Parchment Outfit Summary Ledger Plaque (flush width with mirror)
 	var summary_card := PanelContainer.new()

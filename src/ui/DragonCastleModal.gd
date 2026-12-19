@@ -60,6 +60,44 @@ const RACE_DURATION_SEC := 20.0
 const RACE_TARGET_SCORE := 80
 
 
+class RacePlaqueTextLayer extends Control:
+	var owner_race: Control
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		set_anchors_preset(Control.PRESET_FULL_RECT)
+
+	func _draw() -> void:
+		if owner_race == null:
+			return
+		var rc := owner_race as ChandelierRaceCanvas
+		if rc.running:
+			return
+		var w := size.x
+		var h := size.y
+		if w <= 10.0 or h <= 10.0:
+			return
+		var box_w := 474.0
+		var box_h := 96.0
+		var box_r := Rect2((w - box_w) * 0.5, (h - box_h) * 0.5, box_w, box_h)
+		draw_rect(box_r, Color(0.14, 0.05, 0.08, 0.88))
+		draw_rect(box_r, Color(0.92, 0.72, 0.30, 0.92), false, 2.5)
+		draw_rect(box_r.grow(-4.0), Color(0.72, 0.52, 0.22, 0.45), false, 1.0)
+		var fnt := PopuhovoTheme.get_bold_font()
+		var title_txt := "Готов к кофейному полёту?"
+		var sub_txt := "Лови сахарные звёзды (+10), облетай подвески (−5)!"
+		if rc._has_finished:
+			if rc._last_won:
+				title_txt = "🏆 Победа! Счёт: %d" % rc.score
+				sub_txt = "Ларн и Оци аплодируют! Можно побить рекорд."
+			else:
+				title_txt = "✨ Финиш! Счёт: %d / %d" % [rc.score, RACE_TARGET_SCORE]
+				sub_txt = "Почти получилось! Попробуй ещё кружок!"
+		draw_string(fnt, Vector2(box_r.position.x + 12.0, box_r.position.y + 39.0), title_txt, HORIZONTAL_ALIGNMENT_CENTER, box_w - 24.0, 21, Color(1.0, 0.92, 0.62))
+		draw_string(PopuhovoTheme.get_body_font(), Vector2(box_r.position.x + 12.0, box_r.position.y + 72.0), sub_txt, HORIZONTAL_ALIGNMENT_CENTER, box_w - 24.0, 15, Color(0.98, 0.94, 0.86))
+
+
 class ChandelierRaceCanvas extends Control:
 	signal race_finished(score: int, won: bool)
 	signal score_changed(score: int, time_left: float)
@@ -88,12 +126,30 @@ class ChandelierRaceCanvas extends Control:
 	var _particles: Array[Dictionary] = []
 	# Trail dots behind player
 	var _trail: Array[Dictionary] = []
+	var _bg_tex: Texture2D
+	var _player_tex_baby: Texture2D
+	var _player_tex_gold: Texture2D
+	var _player_tex_trepuh: Texture2D
+	var _plaque_layer: RacePlaqueTextLayer
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		mouse_default_cursor_shape = Control.CURSOR_CROSS
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		clip_contents = true
 		custom_minimum_size = Vector2(880.0, 236.0)
+		var bg_p := "res://assets/original/ui/minigame_castle_ballroom_bg.png"
+		if ResourceLoader.exists(bg_p):
+			_bg_tex = load(bg_p)
+		if ResourceLoader.exists("res://assets/original/ui/portrait_player_baby.png"):
+			_player_tex_baby = load("res://assets/original/ui/portrait_player_baby.png")
+		if ResourceLoader.exists("res://assets/original/ui/portrait_player_gold.png"):
+			_player_tex_gold = load("res://assets/original/ui/portrait_player_gold.png")
+		if ResourceLoader.exists("res://assets/original/ui/portrait_trepuh.png"):
+			_player_tex_trepuh = load("res://assets/original/ui/portrait_trepuh.png")
+		_plaque_layer = RacePlaqueTextLayer.new()
+		_plaque_layer.owner_race = self
+		add_child(_plaque_layer)
 
 	func start_race() -> void:
 		running = true
@@ -329,57 +385,23 @@ class ChandelierRaceCanvas extends Control:
 		if w <= 10.0 or h <= 10.0:
 			return
 
-		# Deep crimson-burgundy ballroom backdrop
-		draw_rect(Rect2(0.0, 0.0, w, h), Color(0.20, 0.06, 0.10))
-		draw_rect(Rect2(0.0, h * 0.65, w, h * 0.35), Color(0.15, 0.04, 0.08))
-
-		# Repeating arched night-sky windows & crimson velvet curtains
-		var arch_spacing := 210.0
-		var arch_offset := fmod(_scroll_x * 0.35, arch_spacing)
-		var x := -arch_offset
-		while x < w + arch_spacing:
-			var win_x := x + 36.0
-			var win_w := 112.0
-			var win_y := 30.0
-			var win_h := h - 62.0
-			# Starry twilight sky inside window
-			draw_rect(Rect2(win_x, win_y + 34.0, win_w, win_h - 34.0), Color(0.08, 0.10, 0.24))
-			draw_circle(Vector2(win_x + win_w * 0.5, win_y + 38.0), win_w * 0.5, Color(0.08, 0.10, 0.24))
-			# Window twinkling stars
-			for s_idx in range(4):
-				var sx := win_x + 20.0 + float((s_idx * 29) % 72)
-				var sy := win_y + 36.0 + float((s_idx * 41) % int(maxf(40.0, win_h - 70.0)))
-				var tw := 0.55 + 0.45 * sin(_clock * 3.0 + float(s_idx) * 1.9 + x * 0.02)
-				draw_circle(Vector2(sx, sy), 1.8 + tw, Color(1.0, 0.96, 0.78, tw))
-			# Window gold mullion frame
-			draw_line(Vector2(win_x + win_w * 0.5, win_y - 14.0), Vector2(win_x + win_w * 0.5, win_y + win_h), Color(0.56, 0.38, 0.20, 0.65), 2.0)
-			draw_line(Vector2(win_x, win_y + win_h * 0.55), Vector2(win_x + win_w, win_y + win_h * 0.55), Color(0.56, 0.38, 0.20, 0.65), 2.0)
-			# Velvet drapes
-			draw_rect(Rect2(win_x - 10.0, win_y - 6.0, 18.0, win_h + 14.0), Color(0.42, 0.09, 0.14))
-			draw_rect(Rect2(win_x + win_w - 8.0, win_y - 6.0, 18.0, win_h + 14.0), Color(0.42, 0.09, 0.14))
-			# Gold cornice rail top
-			draw_rect(Rect2(win_x - 14.0, win_y - 10.0, win_w + 28.0, 7.0), Color(0.84, 0.64, 0.26, 0.85))
-			x += arch_spacing
+		# Rich 16-bit horizontally scrolling Gothic Dragon Castle ballroom backdrop
+		if _bg_tex != null:
+			var tile_w := h * (float(_bg_tex.get_width()) / maxf(1.0, float(_bg_tex.get_height())))
+			var off_x := fmod(_scroll_x * 0.48, tile_w)
+			var bx := -off_x
+			while bx < w + tile_w:
+				draw_texture_rect(_bg_tex, Rect2(floorf(bx), 0.0, ceilf(tile_w) + 1.0, h), false)
+				bx += tile_w
+		else:
+			draw_rect(Rect2(0.0, 0.0, w, h), Color(0.20, 0.06, 0.10))
 
 		# Warm golden dust motes floating in ballroom air
 		for m in range(18):
 			var mx := fmod(float(m * 97) - _scroll_x * 0.55 + 4000.0, w)
 			var my := 28.0 + fmod(float(m * 53) + sin(_clock * 1.4 + float(m)) * 18.0, h - 56.0)
-			var ma := 0.22 + 0.20 * sin(_clock * 2.5 + float(m) * 1.3)
+			var ma := 0.25 + 0.24 * sin(_clock * 2.5 + float(m) * 1.3)
 			draw_circle(Vector2(mx, my), 1.6 + float(m % 2), Color(1.0, 0.90, 0.56, ma))
-
-		# Grand hanging crystal chandeliers along the ceiling
-		var ch_spacing := 340.0
-		var ch_offset := fmod(_scroll_x * 0.55, ch_spacing)
-		var cx := -ch_offset + 140.0
-		while cx < w + ch_spacing:
-			_draw_chandelier(cx, 0.0, 0.95)
-			cx += ch_spacing
-
-		# Floor trim & balcony rail
-		draw_rect(Rect2(0.0, h - 18.0, w, 18.0), Color(0.28, 0.11, 0.10))
-		draw_line(Vector2(0.0, h - 18.0), Vector2(w, h - 18.0), Color(0.86, 0.66, 0.28, 0.85), 2.5)
-		draw_line(Vector2(0.0, 12.0), Vector2(w, 12.0), Color(0.86, 0.66, 0.28, 0.55), 2.0)
 
 		# Swaying crystal pendants (obstacles)
 		for pd in _pendants:
@@ -389,12 +411,10 @@ class ChandelierRaceCanvas extends Control:
 			var sway := sin(_clock * 2.6 + float(pd["phase"])) * 11.0
 			var base_pt := Vector2(px, 0.0 if from_top else h)
 			var tip_pt := Vector2(px + sway, p_len if from_top else h - p_len)
-			var cord_col := Color(0.86, 0.72, 0.36, 0.82)
+			var cord_col := Color(0.86, 0.72, 0.36, 0.88)
 			draw_line(base_pt, tip_pt, cord_col, 2.5)
-			# Faceted crystal diamond at tip
-			var p_col := Color(0.68, 0.90, 1.0, 0.90) if not bool(pd["hit"]) else Color(1.0, 0.76, 0.78, 0.65)
-			var glow_col := Color(0.76, 0.94, 1.0, 0.26)
-			draw_circle(tip_pt, 22.0, glow_col)
+			var p_col := Color(0.68, 0.90, 1.0, 0.92) if not bool(pd["hit"]) else Color(1.0, 0.76, 0.78, 0.65)
+			draw_circle(tip_pt, 22.0, Color(0.76, 0.94, 1.0, 0.26))
 			var diamond := PackedVector2Array([
 				tip_pt + Vector2(0.0, -18.0),
 				tip_pt + Vector2(12.0, 0.0),
@@ -409,7 +429,7 @@ class ChandelierRaceCanvas extends Control:
 		for st in _stars:
 			var sx := float(st["x"])
 			var sy := float(st["y"]) + sin(_clock * 4.0 + float(st["phase"])) * 7.0
-			draw_circle(Vector2(sx, sy), 19.0, Color(1.0, 0.86, 0.30, 0.24))
+			draw_circle(Vector2(sx, sy), 19.0, Color(1.0, 0.86, 0.30, 0.28))
 			_draw_star_poly(
 				Vector2(sx, sy),
 				13.5,
@@ -422,51 +442,25 @@ class ChandelierRaceCanvas extends Control:
 		# Coffee sparkle trail
 		for tr in _trail:
 			var frac := clampf(float(tr["life"]) / float(tr["max_life"]), 0.0, 1.0)
-			draw_circle(Vector2(float(tr["x"]), float(tr["y"])), float(tr["r"]) * frac, Color(1.0, 0.86, 0.44, frac * 0.68))
+			draw_circle(Vector2(float(tr["x"]), float(tr["y"])), float(tr["r"]) * frac, Color(1.0, 0.86, 0.44, frac * 0.72))
 
-		# Player flying Popushok
+		# Real 16-bit pixel-art flying Royal Popushok!
 		var show_p := true
 		if _invuln_timer > 0.0 and fmod(_invuln_timer * 14.0, 1.0) < 0.45:
 			show_p = false
 		if show_p:
 			var wob_x := sin(_wobble_timer * 34.0) * 5.0 * (_wobble_timer / 0.45) if _wobble_timer > 0.0 else 0.0
-			var pc := Vector2(_player_x + wob_x, _player_y + sin(_clock * 7.0) * 2.5)
-			var is_tr := FluffSystem.is_trepuh_state()
-			var fur_mid := Color("#7e766b") if is_tr else Color("#363446")
-			var fur_hi := Color("#9c9488") if is_tr else Color("#525066")
-			var fur_ol := Color("#423c38") if is_tr else Color("#12111a")
-			# Warm golden coffee aura
-			draw_circle(pc, 26.0, Color(1.0, 0.86, 0.46, 0.22))
-			# Fluttering tiny wings (dark royal charcoal)
-			var flap := sin(_clock * 18.0) * 8.0
-			draw_circle(pc + Vector2(-12.0, -8.0 + flap * 0.45), 9.5, fur_ol)
-			draw_circle(pc + Vector2(-12.0, -8.0 + flap * 0.45), 7.5, fur_mid)
-			draw_circle(pc + Vector2(-4.0, -14.0 + flap * 0.35), 7.2, fur_ol)
-			draw_circle(pc + Vector2(-4.0, -14.0 + flap * 0.35), 5.6, fur_hi)
-			# Round fluffy body
-			draw_circle(pc, 19.0, fur_ol)
-			draw_circle(pc, 17.0, fur_mid)
-			draw_circle(pc + Vector2(-4.0, -4.0), 10.0, fur_hi)
-			# Pointed cat-owl ears
-			draw_colored_polygon(PackedVector2Array([pc + Vector2(-11.0, -12.0), pc + Vector2(-8.0, -23.0), pc + Vector2(-1.0, -15.0)]), fur_ol)
-			draw_colored_polygon(PackedVector2Array([pc + Vector2(-9.5, -13.0), pc + Vector2(-7.5, -20.5), pc + Vector2(-2.5, -15.0)]), fur_mid)
-			draw_colored_polygon(PackedVector2Array([pc + Vector2(2.0, -14.0), pc + Vector2(9.0, -22.0), pc + Vector2(12.0, -11.0)]), fur_ol)
-			draw_colored_polygon(PackedVector2Array([pc + Vector2(3.5, -14.0), pc + Vector2(8.0, -19.5), pc + Vector2(10.5, -12.0)]), fur_mid)
-			# Royal golden (or silver) crown
-			if not is_tr:
-				var cr_col := Color("#ffd652") if FluffSystem.is_gold_crown() else Color("#b8c0d4")
-				var cr_pts := PackedVector2Array([
-					pc + Vector2(-6.0, -15.0), pc + Vector2(-7.0, -23.0), pc + Vector2(-2.0, -18.5),
-					pc + Vector2(1.0, -25.0), pc + Vector2(4.0, -18.5), pc + Vector2(8.5, -23.0), pc + Vector2(7.0, -15.0)
-				])
-				draw_colored_polygon(cr_pts, cr_col)
-			# Cozy golden-amber eyes & rosy cheek
-			draw_circle(pc + Vector2(6.0, -3.0), 3.4, Color("#221812"))
-			draw_circle(pc + Vector2(6.0, -2.5), 2.5, Color("#e8a226"))
-			draw_circle(pc + Vector2(6.5, -3.5), 1.4, Color("#ffe472"))
-			draw_circle(pc + Vector2(10.0, 4.0), 3.4, Color(0.88, 0.48, 0.58, 0.78))
-			# Little cat-smile
-			draw_arc(pc + Vector2(11.5, 1.5), 2.8, 0.2, PI - 0.2, 8, Color("#a892a6"), 1.6)
+			var pc := Vector2(_player_x + wob_x, _player_y + sin(_clock * 7.5) * 3.0)
+			draw_circle(pc, 28.0, Color(1.0, 0.86, 0.46, 0.24))
+			var p_tex := _player_tex_trepuh if FluffSystem.is_trepuh_state() else (_player_tex_gold if FluffSystem.is_gold_crown() else _player_tex_baby)
+			if p_tex != null:
+				var tilt := clampf((_target_y - _player_y) * 0.004, -0.22, 0.22)
+				var squash := 1.0 + sin(_clock * 16.0) * 0.04
+				draw_set_transform(pc, tilt, Vector2(squash, 2.0 - squash))
+				draw_texture_rect(p_tex, Rect2(-29.0, -27.0, 58.0, 54.0), false)
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			else:
+				draw_circle(pc, 18.0, Color("#363446"))
 
 		# Sparkle particles
 		for pt in _particles:
@@ -475,25 +469,8 @@ class ChandelierRaceCanvas extends Control:
 			c.a = frac
 			draw_circle(Vector2(float(pt["x"]), float(pt["y"])), float(pt["r"]) * frac, c)
 
-		# Idle / result center plaque overlay
-		if not running:
-			var box_w := 468.0
-			var box_h := 96.0
-			var box_r := Rect2((w - box_w) * 0.5, (h - box_h) * 0.5, box_w, box_h)
-			draw_rect(box_r, Color(0.14, 0.05, 0.08, 0.86))
-			draw_rect(box_r, Color(0.92, 0.72, 0.30, 0.90), false, 2.5)
-			var fnt := PopuhovoTheme.get_bold_font()
-			var title_txt := "Готов к кофейному полёту?"
-			var sub_txt := "Лови сахарные звёзды (+10), облетай подвески (−5)!"
-			if _has_finished:
-				if _last_won:
-					title_txt = "🏆 Победа! Счёт: %d" % score
-					sub_txt = "Ларн и Оци аплодируют! Можно побить рекорд."
-				else:
-					title_txt = "✨ Финиш! Счёт: %d / %d" % [score, RACE_TARGET_SCORE]
-					sub_txt = "Почти получилось! Попробуй ещё кружок!"
-			draw_string(fnt, Vector2(box_r.position.x + 12.0, box_r.position.y + 39.0), title_txt, HORIZONTAL_ALIGNMENT_CENTER, box_w - 24.0, 21, Color(1.0, 0.92, 0.62))
-			draw_string(PopuhovoTheme.get_body_font(), Vector2(box_r.position.x + 12.0, box_r.position.y + 72.0), sub_txt, HORIZONTAL_ALIGNMENT_CENTER, box_w - 24.0, 14, Color(0.98, 0.94, 0.86))
+		if _plaque_layer != null:
+			_plaque_layer.queue_redraw()
 
 
 var _backdrop: ColorRect
