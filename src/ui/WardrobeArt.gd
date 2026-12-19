@@ -6,6 +6,41 @@ extends RefCounted
 
 const PORTRAIT_BASE_W: float = 59.0
 const PORTRAIT_BASE_H: float = 54.0
+const PAPERDOLL_PAD_L: float = 5.0
+const PAPERDOLL_PAD_T: float = 16.0
+const PAPERDOLL_W: float = 70.0
+const PAPERDOLL_H: float = 74.0
+
+const PAPERDOLL_TEXTURES: Dictionary = {
+	# Head (10) — exact 1:1 native 70x74 paperdoll layers painted directly over portrait_player_gold.png
+	"flower_wreath": preload("res://assets/original/wardrobe/pd_flower_wreath.png"),
+	"strawberry_bow": preload("res://assets/original/wardrobe/pd_strawberry_bow.png"),
+	"mushroom_beret": preload("res://assets/original/wardrobe/pd_mushroom_beret.png"),
+	"starry_sleepcap": preload("res://assets/original/wardrobe/pd_starry_sleepcap.png"),
+	"herbalist_hat": preload("res://assets/original/wardrobe/pd_herbalist_hat.png"),
+	"maple_leaf": preload("res://assets/original/wardrobe/pd_maple_leaf.png"),
+	"butterfly_clips": preload("res://assets/original/wardrobe/pd_butterfly_clips.png"),
+	"cloudberry_crown": preload("res://assets/original/wardrobe/pd_cloudberry_crown.png"),
+	"festival_garland": preload("res://assets/original/wardrobe/pd_festival_garland.png"),
+	"otsi_gold_ribbon": preload("res://assets/original/wardrobe/pd_otsi_gold_ribbon.png"),
+	# Neck (8)
+	"mint_ribbon": preload("res://assets/original/wardrobe/pd_mint_ribbon.png"),
+	"royal_capelet": preload("res://assets/original/wardrobe/pd_royal_capelet.png"),
+	"lace_bib": preload("res://assets/original/wardrobe/pd_lace_bib.png"),
+	"acorn_pendant": preload("res://assets/original/wardrobe/pd_acorn_pendant.png"),
+	"cozy_poncho": preload("res://assets/original/wardrobe/pd_cozy_poncho.png"),
+	"berry_collar": preload("res://assets/original/wardrobe/pd_berry_collar.png"),
+	"snow_scarf": preload("res://assets/original/wardrobe/pd_snow_scarf.png"),
+	"larn_fur_mantle": preload("res://assets/original/wardrobe/pd_larn_fur_mantle.png"),
+	# Face (7)
+	"star_blush": preload("res://assets/original/wardrobe/pd_star_blush.png"),
+	"round_gold_specs": preload("res://assets/original/wardrobe/pd_round_gold_specs.png"),
+	"heart_sunglasses": preload("res://assets/original/wardrobe/pd_heart_sunglasses.png"),
+	"ice_monocle": preload("res://assets/original/wardrobe/pd_ice_monocle.png"),
+	"flower_freckles": preload("res://assets/original/wardrobe/pd_flower_freckles.png"),
+	"leaf_glasses": preload("res://assets/original/wardrobe/pd_leaf_glasses.png"),
+	"masquerade_mask": preload("res://assets/original/wardrobe/pd_masquerade_mask.png"),
+}
 
 const WARDROBE_TEXTURES: Dictionary = {
 	# Head (10)
@@ -47,72 +82,50 @@ const WARDROBE_TEXTURES: Dictionary = {
 	"larn_dragon_sparks": preload("res://assets/original/wardrobe/larn_dragon_sparks.png"),
 }
 
-const PORTRAIT_RECTS: Dictionary = {
-	# Head (10)
-	"flower_wreath": Rect2(20.5, 7.5, 36.0, 17.0),
-	"strawberry_bow": Rect2(42.5, 1.07, 16.0, 14.86),
-	"maple_leaf": Rect2(43.75, -1.29, 14.5, 16.57),
-	"cloudberry_crown": Rect2(20.5, 7.0, 36.0, 17.5),
-	"festival_garland": Rect2(19.5, 6.5, 38.0, 19.0),
-	"otsi_gold_ribbon": Rect2(21.5, 8.0, 36.0, 17.0),
-	"mushroom_beret": Rect2(21.75, -2.5, 33.5, 19.89),
-	"starry_sleepcap": Rect2(22.75, -5.0, 34.5, 22.1),
-	"herbalist_hat": Rect2(19.25, -8.5, 38.5, 25.48),
-	"butterfly_clips": Rect2(17.75, 0.52, 41.5, 12.56),
-	# Neck (8)
-	"mint_ribbon": Rect2(25.25, 33.2, 26.5, 20.82),
-	"snow_scarf": Rect2(26.25, 32.8, 25.5, 24.93),
-	"berry_collar": Rect2(22.75, 33.5, 31.5, 17.6),
-	"royal_capelet": Rect2(21.75, 33.0, 33.5, 20.2),
-	"lace_bib": Rect2(25.25, 33.5, 26.5, 19.76),
-	"acorn_pendant": Rect2(26.75, 33.5, 23.5, 22.0),
-	"cozy_poncho": Rect2(24.5, 33.5, 28.0, 22.0),
-	"larn_fur_mantle": Rect2(21.75, 33.0, 33.5, 20.69),
-	# Face (7)
-	"star_blush": Rect2(23.75, 24.45, 30.0, 13.09),
-	"ice_monocle": Rect2(41.0, 18.22, 13.0, 15.17),
-	"leaf_glasses": Rect2(21.0, 17.69, 35.5, 14.62),
-	"round_gold_specs": Rect2(21.5, 19.42, 34.5, 11.16),
-	"heart_sunglasses": Rect2(21.5, 19.47, 34.5, 11.67),
-	"flower_freckles": Rect2(24.0, 27.96, 29.5, 9.29),
-	"masquerade_mask": Rect2(21.45, 13.89, 35.5, 20.22),
-}
-
 const SPRITE_RECTS: Dictionary = {
 	# Head (10)
-	"flower_wreath": Rect2(-10.0, -10.5, 19.0, 8.97),
-	"strawberry_bow": Rect2(1.25, -13.91, 9.5, 8.82),
-	"maple_leaf": Rect2(1.95, -14.86, 8.5, 9.71),
-	"cloudberry_crown": Rect2(-10.0, -10.8, 19.0, 9.24),
-	"festival_garland": Rect2(-10.5, -11.0, 20.0, 10.0),
-	"otsi_gold_ribbon": Rect2(-9.5, -10.2, 19.0, 8.97),
-	"mushroom_beret": Rect2(-9.5, -15.5, 18.0, 10.69),
-	"starry_sleepcap": Rect2(-9.05, -16.8, 18.5, 11.85),
-	"herbalist_hat": Rect2(-10.75, -18.5, 20.5, 13.57),
-	"butterfly_clips": Rect2(-11.25, -13.75, 21.5, 6.51),
+	"flower_wreath": Rect2(-10.0, -10.0, 19.0, 6.48),
+	"strawberry_bow": Rect2(1.95, -11.28, 8.5, 7.56),
+	"maple_leaf": Rect2(2.75, -11.25, 7.5, 6.5),
+	"cloudberry_crown": Rect2(-10.0, -10.2, 19.0, 6.48),
+	"festival_garland": Rect2(-10.5, -10.0, 20.0, 7.27),
+	"otsi_gold_ribbon": Rect2(-9.25, -9.5, 19.5, 6.35),
+	"mushroom_beret": Rect2(-7.25, -13.0, 13.5, 8.1),
+	"starry_sleepcap": Rect2(-6.75, -14.0, 15.5, 10.94),
+	"herbalist_hat": Rect2(-12.0, -16.5, 23.0, 14.06),
+	"butterfly_clips": Rect2(-11.0, -11.23, 21.0, 6.07),
 	# Neck (8)
-	"mint_ribbon": Rect2(-7.25, 1.8, 13.5, 10.61),
-	"snow_scarf": Rect2(-6.7, 1.6, 13.0, 12.71),
-	"berry_collar": Rect2(-8.75, 2.0, 16.5, 9.22),
-	"royal_capelet": Rect2(-9.25, 1.8, 17.5, 10.55),
-	"lace_bib": Rect2(-7.25, 2.0, 13.5, 10.07),
-	"acorn_pendant": Rect2(-6.5, 1.8, 12.0, 11.23),
-	"cozy_poncho": Rect2(-7.75, 2.0, 14.5, 11.39),
-	"larn_fur_mantle": Rect2(-9.25, 1.8, 17.5, 10.81),
+	"mint_ribbon": Rect2(-10.0, 1.2, 19.0, 8.14),
+	"snow_scarf": Rect2(-9.95, 1.0, 19.5, 9.75),
+	"berry_collar": Rect2(-10.5, 1.2, 20.0, 6.52),
+	"royal_capelet": Rect2(-12.0, 1.0, 23.0, 10.04),
+	"lace_bib": Rect2(-10.5, 1.2, 20.0, 8.7),
+	"acorn_pendant": Rect2(-10.25, 1.0, 19.5, 9.31),
+	"cozy_poncho": Rect2(-11.0, 1.0, 21.0, 9.43),
+	"larn_fur_mantle": Rect2(-12.0, 1.0, 23.0, 10.42),
 	# Face (7)
-	"star_blush": Rect2(-8.25, -2.78, 15.5, 6.76),
-	"ice_monocle": Rect2(0.0, -6.28, 7.0, 8.17),
-	"leaf_glasses": Rect2(-8.5, -5.8, 16.0, 6.59),
-	"round_gold_specs": Rect2(-8.25, -5.0, 15.5, 5.01),
-	"heart_sunglasses": Rect2(-8.25, -5.05, 15.5, 5.24),
-	"flower_freckles": Rect2(-8.25, -1.4, 15.5, 4.88),
-	"masquerade_mask": Rect2(-8.2, -7.5, 16.0, 9.11),
+	"star_blush": Rect2(-9.0, -1.25, 17.0, 3.31),
+	"ice_monocle": Rect2(0.7, -4.91, 7.0, 7.41),
+	"leaf_glasses": Rect2(-8.7, -5.85, 18.0, 6.7),
+	"round_gold_specs": Rect2(-9.4, -5.65, 18.0, 6.3),
+	"heart_sunglasses": Rect2(-9.45, -5.63, 18.5, 6.45),
+	"flower_freckles": Rect2(-9.25, -1.45, 17.5, 4.5),
+	"masquerade_mask": Rect2(-9.5, -7.73, 19.0, 9.07),
 }
 
 static func get_item_texture(item_id: String) -> Texture2D:
 	if item_id.is_empty():
 		return null
 	var tex_var: Variant = WARDROBE_TEXTURES.get(item_id, null)
+	if tex_var is Texture2D:
+		return tex_var as Texture2D
+	return null
+
+
+static func get_paperdoll_texture(item_id: String) -> Texture2D:
+	if item_id.is_empty():
+		return null
+	var tex_var: Variant = PAPERDOLL_TEXTURES.get(item_id, null)
 	if tex_var is Texture2D:
 		return tex_var as Texture2D
 	return null
@@ -262,17 +275,16 @@ static func _draw_portrait_piece(
 	s: float,
 	modulate: Color = Color.WHITE
 ) -> void:
-	if item_id.is_empty() or not PORTRAIT_RECTS.has(item_id):
+	if item_id.is_empty():
 		return
-	var tex: Texture2D = get_item_texture(item_id)
+	var tex: Texture2D = get_paperdoll_texture(item_id)
 	if tex == null:
 		return
-	var r: Rect2 = PORTRAIT_RECTS[item_id]
 	var dst: Rect2 = Rect2(
-		roundf(ox + r.position.x * s),
-		roundf(oy + r.position.y * s),
-		roundf(r.size.x * s),
-		roundf(r.size.y * s)
+		roundf(ox - PAPERDOLL_PAD_L * s),
+		roundf(oy - PAPERDOLL_PAD_T * s),
+		roundf(PAPERDOLL_W * s),
+		roundf(PAPERDOLL_H * s)
 	)
 	ci.draw_texture_rect(tex, dst, false, modulate)
 
@@ -574,17 +586,16 @@ static func _draw_medallion_piece(
 	sy: float,
 	modulate: Color = Color.WHITE
 ) -> void:
-	if item_id.is_empty() or not PORTRAIT_RECTS.has(item_id):
+	if item_id.is_empty():
 		return
-	var tex: Texture2D = get_item_texture(item_id)
+	var tex: Texture2D = get_paperdoll_texture(item_id)
 	if tex == null:
 		return
-	var r: Rect2 = PORTRAIT_RECTS[item_id]
 	var dst: Rect2 = Rect2(
-		origin.x + r.position.x * sx,
-		origin.y + r.position.y * sy,
-		r.size.x * sx,
-		r.size.y * sy
+		origin.x - PAPERDOLL_PAD_L * sx,
+		origin.y - PAPERDOLL_PAD_T * sy,
+		PAPERDOLL_W * sx,
+		PAPERDOLL_H * sy
 	)
 	ci.draw_texture_rect(tex, dst, false, modulate)
 
@@ -644,14 +655,19 @@ static func draw_item_icon(ci: CanvasItem, item_id: String, box_size: Vector2, c
 	if tex != null:
 		var tex_size: Vector2 = tex.get_size()
 		if tex_size.x > 0.0 and tex_size.y > 0.0:
-			var margin: float = 3.0
+			var margin: float = 2.0
 			var avail_w: float = maxf(4.0, box_size.x - margin * 2.0)
 			var avail_h: float = maxf(4.0, box_size.y - margin * 2.0)
 			var fit_scale: float = minf(avail_w / tex_size.x, avail_h / tex_size.y)
-			var draw_w: float = tex_size.x * fit_scale
-			var draw_h: float = tex_size.y * fit_scale
+			if not is_aura:
+				if fit_scale >= 2.0:
+					fit_scale = minf(3.0, floorf(fit_scale))
+				elif fit_scale >= 1.0 and fit_scale < 1.18:
+					fit_scale = 1.0
+			var draw_w: float = roundf(tex_size.x * fit_scale)
+			var draw_h: float = roundf(tex_size.y * fit_scale)
 			var float_y: float = (sin(clock * 2.4) * 1.2) if is_aura else 0.0
-			var dst: Rect2 = Rect2(c.x - draw_w * 0.5, c.y - draw_h * 0.5 + float_y, draw_w, draw_h)
+			var dst: Rect2 = Rect2(roundf(c.x - draw_w * 0.5), roundf(c.y - draw_h * 0.5 + float_y), draw_w, draw_h)
 			ci.draw_texture_rect(tex, dst, false)
 			return
 
