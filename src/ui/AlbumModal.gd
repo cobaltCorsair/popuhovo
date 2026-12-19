@@ -60,18 +60,17 @@ const FRAME_NAMES := {
 class WardrobeIconControl extends Control:
 	var item_id: String = ""
 	var clock: float = 0.0
-	var locked: bool = false
+	var locked: bool = false:
+		set(val):
+			locked = val
+			modulate = Color(0.16, 0.13, 0.12, 0.42) if locked else Color.WHITE
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(38, 38)
+		custom_minimum_size = Vector2(46, 46)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 	func _draw() -> void:
-		if locked:
-			modulate = Color(0.16, 0.12, 0.10, 0.40)
-		else:
-			modulate = Color.WHITE
 		WardrobeArt.draw_item_icon(self, item_id, size, clock)
 
 
@@ -964,22 +963,48 @@ func _add_moths_section() -> void:
 
 
 func _add_wardrobe_section() -> void:
-	var witems := DataRegistry.wardrobe_items
-	var found := FluffSystem.get_unlocked_wardrobe_count()
+	var witems: Array[Dictionary] = DataRegistry.wardrobe_items
+	var found: int = FluffSystem.get_unlocked_wardrobe_count()
 	var grid := _make_section_header("🎀 Гардероб", found, witems.size())
 	for wd: Dictionary in witems:
-		var wid := str(wd.get("id", ""))
-		var unlocked := FluffSystem.is_wardrobe_unlocked(wid)
+		var wid: String = str(wd.get("id", ""))
+		var unlocked: bool = FluffSystem.is_wardrobe_unlocked(wid)
 		var tile := _make_collection_tile(unlocked)
 		var card: PanelContainer = tile["card"]
 		var icon_wrap: CenterContainer = tile["icon_wrap"]
 		var lbl: Label = tile["label"]
+		card.custom_minimum_size = Vector2(0, 116)
+		icon_wrap.custom_minimum_size = Vector2(52, 52)
 		grid.add_child(card)
+
+		var medallion := PanelContainer.new()
+		medallion.custom_minimum_size = Vector2(52, 52)
+		var m_sb := StyleBoxFlat.new()
+		if unlocked:
+			m_sb.bg_color = Color(0.24, 0.16, 0.27, 1.0)
+			m_sb.border_color = Color("c9a25e")
+		else:
+			m_sb.bg_color = Color(0.75, 0.72, 0.68, 0.92)
+			m_sb.border_color = Color("9c938a")
+		m_sb.set_border_width_all(2)
+		m_sb.set_corner_radius_all(8)
+		m_sb.content_margin_left = 2
+		m_sb.content_margin_right = 2
+		m_sb.content_margin_top = 2
+		m_sb.content_margin_bottom = 2
+		medallion.add_theme_stylebox_override("panel", m_sb)
+		icon_wrap.add_child(medallion)
+
+		var m_center := CenterContainer.new()
+		m_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		m_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		m_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		medallion.add_child(m_center)
 
 		var ico := WardrobeIconControl.new()
 		ico.item_id = wid
 		ico.locked = not unlocked
-		icon_wrap.add_child(ico)
+		m_center.add_child(ico)
 		_wardrobe_icons.append(ico)
 
 		lbl.text = DataRegistry.loc(str(wd.get("name_key", wid))) if unlocked else "???"

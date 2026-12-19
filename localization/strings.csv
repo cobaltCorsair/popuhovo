@@ -852,3 +852,34 @@ TOAST_RAIN_WATERED,"🌧️ Грибной дождик полил все гря
 TOAST_HYBRID_SPROUT,"✨ Чудо селекции! На грядке вырос редкий гибрид: %s!","✨ Botanical miracle! A rare hybrid sprouted: %s!"
 TOAST_GIANT_TROPHY,"🏆 Ого! Вместе с урожаем выросла Чемпионская тыква!","🏆 Amazing! A Giant Champion Pumpkin grew alongside your harvest!"
 TOAST_FLUTE_MELODY,"🎵 Волшебная мелодия «%s»! Вокруг распускаются цветы и подпевают друзья!","🎵 Magical melody \"%s\"! Flowers bloom and friends sing along!"
+WARDROBE_LOCK_ARC_6,Откроется в Главе VI (Замок Дракона),Unlocks in Chapter VI (Dragon Castle)
+WARDROBE_LOCK_ORDERS_1,Выполни 1 поручение жителей,Complete 1 villager order
+WARDROBE_LOCK_GROOMED_1,Расчеши 1 дикого попушка,Groom 1 wild Popushok
+WARDROBE_MUSHROOM_BERET,Грибной беретик,Toadstool Mushroom Beret
+WARDROBE_MUSHROOM_BERET_DESC,"Плюшевый алый мухоморный берет в кремовый горошек с мягкими складками снизу.","Plush crimson toadstool beret with cream spots and soft pleated gills underneath."
+WARDROBE_STARRY_SLEEPCAP,Звёздный колпачок,Starry Velvet Nightcap
+WARDROBE_STARRY_SLEEPCAP_DESC,"Ночной бархатный колпачок с золотым месяцем и сияющей звёздочкой на кончике.","Midnight velvet sleepcap stitched with golden moons and a glowing star pom-pom."
+WARDROBE_HERBALIST_HAT,Шляпка лесного мага,Woodland Herbalist Hat
+WARDROBE_HERBALIST_HAT_DESC,"Остроконечная зелёная шляпка с веточкой папоротника и кристаллом Хрустального берега.","Pointed moss-green wizard hat trimmed with a fern sprig and crystal buckle."
+WARDROBE_BUTTERFLY_CLIPS,Заколки-мотыльки,Iridescent Moth Clips
+WARDROBE_BUTTERFLY_CLIPS_DESC,"Парные переливчатые заколки в виде бирюзовых крылышек лунных мотыльков.","Twin iridescent turquoise-and-gold moon-moth hairpins for both ears."
+WARDROBE_ROYAL_CAPELET,Королевская мантийка,Royal Ermine Capelet
+WARDROBE_ROYAL_CAPELET_DESC,"Бархатная багряная мантийка с пушистой оторочкой и золотой солнечной застёжкой.","Burgundy velvet mini-capelet trimmed with creamy fur and a golden sun clasp."
+WARDROBE_LACE_BIB,Кружевной воротничок,Victorian Lace Jabot
+WARDROBE_LACE_BIB_DESC,"Нежное сливочное кружево со складками и резной сапфировой брошью на грудке.","Delicate ruffled cream lace collar pinned with a faceted sapphire cameo brooch."
+WARDROBE_ACORN_PENDANT,Подвеска-жёлудь,Carved Acorn Pendant
+WARDROBE_ACORN_PENDANT_DESC,"Плетёный лесной шнурок с резным дубовым жёлудем и парой изумрудных листочков.","Braided woodland cord with a glossy carved oak acorn charm and twin leaves."
+WARDROBE_COZY_PONCHO,Лоскутная накидка,Woven Berry Poncho
+WARDROBE_COZY_PONCHO_DESC,"Тёплая медово-терракотовая шаль с ягодной вышивкой и мягкими кисточками по краю.","Warm honey-terracotta woven shawl with embroidered berries and tasseled fringe."
+WARDROBE_LARN_FUR_MANTLE,Меховой воротник Ларна,Larn's Frost-Fur Mantle
+WARDROBE_LARN_FUR_MANTLE_DESC,"Царственная полуночно-синяя накидка с серебристым мехом и ледяной брошью дракона.","Regal midnight-navy fur mantle clasped with Larn's glowing frost-dragon crest."
+WARDROBE_ROUND_GOLD_SPECS,Очки книгочея,Antique Gold Specs
+WARDROBE_ROUND_GOLD_SPECS_DESC,"Изящные круглые очки в тонкой золотой оправе для чтения сказок и летописей.","Refined round antique-gold scholar glasses for reading chronicles and fairytales."
+WARDROBE_HEART_SUNGLASSES,Очки-сердечки,Ruby Heart Sunglasses
+WARDROBE_HEART_SUNGLASSES_DESC,"Озорные ягодные очки в форме сердечек с кремовой оправой для солнечных прогулок.","Playful ruby-berry heart sunglasses with vintage cream frames for sunny walks."
+WARDROBE_FLOWER_FRECKLES,Цветочные веснушки,Blossom Freckles
+WARDROBE_FLOWER_FRECKLES_DESC,"Золотистые веснушки и крошечные небесные незабудки на обеих пушистых щёчках.","Golden honey freckles accented with miniature sky-blue forget-me-nots on both cheeks."
+WARDROBE_MASQUERADE_MASK,Карнавальная масочка,Velvet Masquerade Mask
+WARDROBE_MASQUERADE_MASK_DESC,"Аметистовая сказочная маска с золотым узором и пёрышками для Пухстеваля.","Ornate amethyst-and-gold fairytale domino mask crowned with tiny feather plumes."
+WARDROBE_RAINBOW_BUBBLES_AURA,Радужные пузырьки,Rainbow Soap Bubbles
+WARDROBE_RAINBOW_BUBBLES_AURA_DESC,"Переливчатые мыльные пузырьки и жемчужные блики невесомо парят вокруг попушка.","Iridescent pastel soap bubbles and pearl glints drifting weightlessly around you."

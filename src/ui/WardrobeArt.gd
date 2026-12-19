@@ -1,18 +1,127 @@
 class_name WardrobeArt
 extends RefCounted
 
-## Crisp integer-pixel renderer for Popushok wardrobe accessories and auras
-## across the 32x32 world sprite, UI/HoloPass portraits, map medallion, and Salon cards.
+## Detailed pixel-art texture renderer for Popushok wardrobe accessories and custom animated auras
+## across the 32x32 world sprite, 59x54 UI/HoloPass portraits, map medallion, and Salon/Album cards.
 
+const PORTRAIT_BASE_W: float = 59.0
+const PORTRAIT_BASE_H: float = 54.0
 
-static func _px(ci: CanvasItem, x: float, y: float, w: float, h: float, col: Color) -> void:
-	ci.draw_rect(Rect2(floorf(x), floorf(y), w, h), col)
+const WARDROBE_TEXTURES: Dictionary = {
+	# Head (10)
+	"flower_wreath": preload("res://assets/original/wardrobe/flower_wreath.png"),
+	"strawberry_bow": preload("res://assets/original/wardrobe/strawberry_bow.png"),
+	"mushroom_beret": preload("res://assets/original/wardrobe/mushroom_beret.png"),
+	"starry_sleepcap": preload("res://assets/original/wardrobe/starry_sleepcap.png"),
+	"herbalist_hat": preload("res://assets/original/wardrobe/herbalist_hat.png"),
+	"maple_leaf": preload("res://assets/original/wardrobe/maple_leaf.png"),
+	"butterfly_clips": preload("res://assets/original/wardrobe/butterfly_clips.png"),
+	"cloudberry_crown": preload("res://assets/original/wardrobe/cloudberry_crown.png"),
+	"festival_garland": preload("res://assets/original/wardrobe/festival_garland.png"),
+	"otsi_gold_ribbon": preload("res://assets/original/wardrobe/otsi_gold_ribbon.png"),
+	# Neck (8)
+	"mint_ribbon": preload("res://assets/original/wardrobe/mint_ribbon.png"),
+	"royal_capelet": preload("res://assets/original/wardrobe/royal_capelet.png"),
+	"lace_bib": preload("res://assets/original/wardrobe/lace_bib.png"),
+	"acorn_pendant": preload("res://assets/original/wardrobe/acorn_pendant.png"),
+	"cozy_poncho": preload("res://assets/original/wardrobe/cozy_poncho.png"),
+	"berry_collar": preload("res://assets/original/wardrobe/berry_collar.png"),
+	"snow_scarf": preload("res://assets/original/wardrobe/snow_scarf.png"),
+	"larn_fur_mantle": preload("res://assets/original/wardrobe/larn_fur_mantle.png"),
+	# Face (7)
+	"star_blush": preload("res://assets/original/wardrobe/star_blush.png"),
+	"round_gold_specs": preload("res://assets/original/wardrobe/round_gold_specs.png"),
+	"heart_sunglasses": preload("res://assets/original/wardrobe/heart_sunglasses.png"),
+	"ice_monocle": preload("res://assets/original/wardrobe/ice_monocle.png"),
+	"flower_freckles": preload("res://assets/original/wardrobe/flower_freckles.png"),
+	"leaf_glasses": preload("res://assets/original/wardrobe/leaf_glasses.png"),
+	"masquerade_mask": preload("res://assets/original/wardrobe/masquerade_mask.png"),
+	# Aura (8)
+	"meadow_pollen": preload("res://assets/original/wardrobe/meadow_pollen.png"),
+	"rainbow_bubbles_aura": preload("res://assets/original/wardrobe/rainbow_bubbles_aura.png"),
+	"rose_petals": preload("res://assets/original/wardrobe/rose_petals.png"),
+	"marsh_fireflies": preload("res://assets/original/wardrobe/marsh_fireflies.png"),
+	"aurora_shimmer": preload("res://assets/original/wardrobe/aurora_shimmer.png"),
+	"puhraoke_star": preload("res://assets/original/wardrobe/puhraoke_star.png"),
+	"swamp_dome_aura": preload("res://assets/original/wardrobe/swamp_dome_aura.png"),
+	"larn_dragon_sparks": preload("res://assets/original/wardrobe/larn_dragon_sparks.png"),
+}
+
+const PORTRAIT_RECTS: Dictionary = {
+	# Head (10)
+	"flower_wreath": Rect2(18.0, 2.5, 41.0, 21.0),
+	"strawberry_bow": Rect2(41.5, -2.0, 19.0, 18.0),
+	"maple_leaf": Rect2(43.5, -4.0, 16.0, 18.0),
+	"cloudberry_crown": Rect2(18.0, 2.5, 41.0, 21.0),
+	"festival_garland": Rect2(17.0, -2.0, 43.0, 23.0),
+	"otsi_gold_ribbon": Rect2(19.0, 6.0, 40.0, 20.0),
+	"mushroom_beret": Rect2(21.0, -7.5, 36.0, 23.0),
+	"starry_sleepcap": Rect2(22.0, -9.5, 36.0, 28.0),
+	"herbalist_hat": Rect2(20.0, -12.0, 38.0, 27.0),
+	"butterfly_clips": Rect2(16.0, -5.0, 44.0, 22.0),
+	# Neck (8)
+	"mint_ribbon": Rect2(22.0, 34.0, 34.0, 19.0),
+	"snow_scarf": Rect2(20.5, 33.5, 36.0, 22.0),
+	"berry_collar": Rect2(20.0, 34.5, 37.5, 18.0),
+	"royal_capelet": Rect2(18.0, 34.0, 41.0, 20.5),
+	"lace_bib": Rect2(21.0, 34.5, 35.0, 19.5),
+	"acorn_pendant": Rect2(22.0, 33.5, 34.0, 19.5),
+	"cozy_poncho": Rect2(19.0, 34.0, 39.0, 21.0),
+	"larn_fur_mantle": Rect2(18.0, 34.0, 41.0, 20.0),
+	# Face (7)
+	"star_blush": Rect2(21.0, 25.5, 36.0, 13.0),
+	"ice_monocle": Rect2(39.5, 19.5, 16.0, 19.0),
+	"leaf_glasses": Rect2(21.5, 19.5, 35.0, 15.0),
+	"round_gold_specs": Rect2(22.5, 20.0, 33.0, 13.0),
+	"heart_sunglasses": Rect2(22.5, 20.0, 33.0, 13.0),
+	"flower_freckles": Rect2(22.0, 28.0, 34.0, 10.5),
+	"masquerade_mask": Rect2(21.5, 17.5, 35.0, 18.5),
+}
+
+const SPRITE_RECTS: Dictionary = {
+	# Head (10)
+	"flower_wreath": Rect2(-11.0, -13.0, 22.0, 12.0),
+	"strawberry_bow": Rect2(1.5, -14.0, 11.0, 10.5),
+	"maple_leaf": Rect2(2.5, -15.0, 9.5, 10.5),
+	"cloudberry_crown": Rect2(-11.0, -13.0, 22.0, 12.0),
+	"festival_garland": Rect2(-11.5, -14.5, 23.0, 13.0),
+	"otsi_gold_ribbon": Rect2(-10.5, -11.0, 21.0, 11.0),
+	"mushroom_beret": Rect2(-9.5, -16.5, 19.0, 12.5),
+	"starry_sleepcap": Rect2(-9.5, -17.5, 20.0, 15.0),
+	"herbalist_hat": Rect2(-10.5, -19.0, 21.0, 15.0),
+	"butterfly_clips": Rect2(-12.0, -15.5, 24.0, 12.0),
+	# Neck (8)
+	"mint_ribbon": Rect2(-8.0, 2.2, 16.0, 9.2),
+	"snow_scarf": Rect2(-8.5, 2.0, 17.5, 10.5),
+	"berry_collar": Rect2(-8.5, 2.5, 17.0, 8.5),
+	"royal_capelet": Rect2(-10.0, 2.0, 20.0, 10.0),
+	"lace_bib": Rect2(-8.5, 2.3, 17.0, 9.2),
+	"acorn_pendant": Rect2(-8.0, 2.0, 16.0, 9.2),
+	"cozy_poncho": Rect2(-9.5, 2.0, 19.0, 10.2),
+	"larn_fur_mantle": Rect2(-10.0, 2.0, 20.0, 10.0),
+	# Face (7)
+	"star_blush": Rect2(-9.5, -1.8, 19.0, 6.8),
+	"ice_monocle": Rect2(0.0, -5.5, 9.0, 10.5),
+	"leaf_glasses": Rect2(-9.5, -5.5, 19.0, 8.0),
+	"round_gold_specs": Rect2(-9.0, -5.0, 18.0, 7.0),
+	"heart_sunglasses": Rect2(-9.0, -5.0, 18.0, 7.0),
+	"flower_freckles": Rect2(-9.2, -0.5, 18.4, 5.5),
+	"masquerade_mask": Rect2(-9.5, -6.5, 19.0, 10.0),
+}
+
+static func get_item_texture(item_id: String) -> Texture2D:
+	if item_id.is_empty():
+		return null
+	var tex_var: Variant = WARDROBE_TEXTURES.get(item_id, null)
+	if tex_var is Texture2D:
+		return tex_var as Texture2D
+	return null
 
 
 static func _spark(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
-	var cx := floorf(c.x)
-	var cy := floorf(c.y)
-	var ri := floorf(r)
+	var cx: float = floorf(c.x)
+	var cy: float = floorf(c.y)
+	var ri: float = floorf(r)
 	ci.draw_rect(Rect2(cx, cy - ri, 1.0, ri * 2.0 + 1.0), col)
 	ci.draw_rect(Rect2(cx - ri, cy, ri * 2.0 + 1.0, 1.0), col)
 
@@ -75,15 +184,42 @@ static func get_aura_config(aura_id: String) -> Dictionary:
 				"gravity": Vector2(1.0, -9.0),
 				"amount": 9,
 			}
+		"rainbow_bubbles_aura":
+			return {
+				"primary": Color("#8eeeff"),
+				"secondary": Color("#ffd4ee"),
+				"ring": Color(0.62, 0.92, 1.0, 0.44),
+				"gravity": Vector2(0.0, -11.0),
+				"amount": 8,
+			}
 		_:
 			return {}
 
 
 static func _frame_dy(frame_idx: int) -> float:
 	match frame_idx:
-		1: return 1.0
-		2, 3: return -2.0
-		_: return 0.0
+		1:
+			return 1.0
+		2, 3:
+			return -2.0
+		_:
+			return 0.0
+
+
+static func _draw_sprite_piece(
+	ci: CanvasItem,
+	item_id: String,
+	dy: float,
+	modulate: Color = Color.WHITE
+) -> void:
+	if item_id.is_empty() or not SPRITE_RECTS.has(item_id):
+		return
+	var tex: Texture2D = get_item_texture(item_id)
+	if tex == null:
+		return
+	var r: Rect2 = SPRITE_RECTS[item_id]
+	var dst: Rect2 = Rect2(r.position.x, r.position.y + dy, r.size.x, r.size.y)
+	ci.draw_texture_rect(tex, dst, false, modulate)
 
 
 static func draw_sprite_overlay(
@@ -93,100 +229,307 @@ static func draw_sprite_overlay(
 	face_id: String,
 	frame_idx: int,
 	is_sleeping: bool,
+	clock: float,
+	flip_h: bool = false
+) -> void:
+	var dy: float = (4.0 if frame_idx == 1 else 5.0) if is_sleeping else _frame_dy(frame_idx)
+
+	if flip_h:
+		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1.0, 1.0))
+
+	# 1. Neckwear (sits snugly below nose/smile)
+	_draw_sprite_piece(ci, neck_id, dy)
+
+	# 2. Facewear (hidden while sleeping curled up)
+	if not is_sleeping and not face_id.is_empty():
+		var face_mod: Color = Color.WHITE
+		if face_id == "star_blush":
+			face_mod = Color(1.0, 1.0, 1.0, 0.88 + 0.12 * sin(clock * 4.5))
+		_draw_sprite_piece(ci, face_id, dy, face_mod)
+
+	# 3. Headwear (leaves clean room for crown & ears)
+	_draw_sprite_piece(ci, head_id, dy)
+
+	if flip_h:
+		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+static func _draw_portrait_piece(
+	ci: CanvasItem,
+	item_id: String,
+	ox: float,
+	oy: float,
+	s: float,
+	modulate: Color = Color.WHITE
+) -> void:
+	if item_id.is_empty() or not PORTRAIT_RECTS.has(item_id):
+		return
+	var tex: Texture2D = get_item_texture(item_id)
+	if tex == null:
+		return
+	var r: Rect2 = PORTRAIT_RECTS[item_id]
+	var dst: Rect2 = Rect2(
+		roundf(ox + r.position.x * s),
+		roundf(oy + r.position.y * s),
+		roundf(r.size.x * s),
+		roundf(r.size.y * s)
+	)
+	ci.draw_texture_rect(tex, dst, false, modulate)
+
+
+static func _draw_portrait_aura(
+	ci: CanvasItem,
+	aura_id: String,
+	ox: float,
+	oy: float,
+	s: float,
 	clock: float
 ) -> void:
-	var dy := 5.0 if is_sleeping else _frame_dy(frame_idx)
+	if aura_id.is_empty():
+		return
 
-	# 1. Neck / chest accessories (sit neatly beneath chin/cheeks)
-	if neck_id == "mint_ribbon":
-		_px(ci, -5.0, 1.0 + dy, 10.0, 2.0, Color("#246858"))
-		_px(ci, -4.0, 1.0 + dy, 8.0, 1.0, Color("#6ef2c8"))
-		_px(ci, -2.0, 2.0 + dy, 4.0, 2.0, Color("#98ffe0"))
-		_px(ci, -1.0, 2.0 + dy, 2.0, 1.0, Color("#ffffff"))
-	elif neck_id == "snow_scarf":
-		_px(ci, -9.0, 0.0 + dy, 18.0, 3.0, Color("#1f4d6b"))
-		_px(ci, -8.0, 1.0 + dy, 16.0, 2.0, Color("#5ed6ef"))
-		for sx in [-6.0, -2.0, 2.0, 6.0]:
-			_px(ci, sx, 1.0 + dy, 2.0, 2.0, Color("#f2fcff"))
-		# Hanging cozy scarf tail
-		_px(ci, 3.0, 3.0 + dy, 3.0, 4.0, Color("#1f4d6b"))
-		_px(ci, 4.0, 3.0 + dy, 2.0, 3.0, Color("#5ed6ef"))
-		_px(ci, 4.0, 5.0 + dy, 2.0, 1.0, Color("#f2fcff"))
-	elif neck_id == "berry_collar":
-		_px(ci, -7.0, 1.0 + dy, 14.0, 2.0, Color("#58182e"))
-		_px(ci, -6.0, 1.0 + dy, 12.0, 1.0, Color("#e84266"))
-		_px(ci, -1.0, 2.0 + dy, 2.0, 2.0, Color("#ffe066"))
-		_px(ci, -4.0, 2.0 + dy, 1.0, 1.0, Color("#6ae06a"))
-		_px(ci, 3.0, 2.0 + dy, 1.0, 1.0, Color("#6ae06a"))
+	match aura_id:
+		"rainbow_bubbles_aura":
+			var lanes: Array[float] = [6.0, 13.0, 52.0, 55.5, 9.5, 48.0, 20.0]
+			var fills: Array[Color] = [
+				Color("#8eeeff"), Color("#ffd4ee"), Color("#fff3a8"),
+				Color("#b8ffcf"), Color("#cfb8ff"), Color("#9ce8ff"), Color("#ffbfe3"),
+			]
+			var rims: Array[Color] = [
+				Color("#64e2ff"), Color("#ffa2da"), Color("#ffe26c"),
+				Color("#74f2a6"), Color("#b28eff"), Color("#6cd8ff"), Color("#ff94d2"),
+			]
+			for i: int in range(7):
+				var fi: float = float(i)
+				var p: float = fmod(clock * 0.28 + fi * 0.143, 1.0)
+				var fade: float = sin(p * PI)
+				var bx: float = lanes[i] + sin(clock * 1.9 + fi * 1.45) * 2.4
+				var by: float = 51.0 - p * 50.0
+				var pos: Vector2 = Vector2(ox + bx * s, oy + by * s)
+				var rad: float = (1.8 + float(i % 3) * 0.65) * s
+				var fc: Color = fills[i]
+				var rc: Color = rims[i]
+				var hc: Color = fills[(i + 2) % 7]
+				ci.draw_circle(pos, rad, Color(fc.r, fc.g, fc.b, 0.24 * fade))
+				ci.draw_arc(pos, rad, 0.0, TAU, 16, Color(rc.r, rc.g, rc.b, 0.86 * fade), maxf(1.0, 0.65 * s))
+				ci.draw_arc(pos, rad * 0.86, -2.5, -0.9, 8, Color(hc.r, hc.g, hc.b, 0.72 * fade), maxf(1.0, 0.45 * s))
+				var gs: float = maxf(1.0, floorf(0.85 * s))
+				ci.draw_rect(Rect2(floorf(pos.x - rad * 0.48), floorf(pos.y - rad * 0.48), gs, gs), Color(1.0, 1.0, 1.0, 0.94 * fade))
 
-	# 2. Face accessories (hidden while sleeping curled up)
-	if not is_sleeping:
-		if face_id == "star_blush":
-			var tw := 0.80 + 0.20 * sin(clock * 5.0)
-			_px(ci, -8.0, -1.0 + dy, 2.0, 2.0, Color(1.0, 0.56, 0.78, tw))
-			_px(ci, 6.0, -1.0 + dy, 2.0, 2.0, Color(1.0, 0.56, 0.78, tw))
-			_px(ci, -7.0, -1.0 + dy, 1.0, 1.0, Color("#fff288"))
-			_px(ci, 7.0, -1.0 + dy, 1.0, 1.0, Color("#fff288"))
-		elif face_id == "ice_monocle":
-			# Rim over right eye (x=+1..+5, y=-5..-1) + silver chain
-			_px(ci, 1.0, -5.0 + dy, 4.0, 1.0, Color("#c8f4ff"))
-			_px(ci, 1.0, -1.0 + dy, 4.0, 1.0, Color("#c8f4ff"))
-			_px(ci, 1.0, -4.0 + dy, 1.0, 3.0, Color("#a2e2ff"))
-			_px(ci, 4.0, -4.0 + dy, 1.0, 3.0, Color("#a2e2ff"))
-			_px(ci, 2.0, -4.0 + dy, 2.0, 3.0, Color(0.55, 0.90, 1.0, 0.36))
-			_px(ci, 5.0, -2.0 + dy, 1.0, 3.0, Color("#e4eef8"))
-			_px(ci, 6.0, 0.0 + dy, 1.0, 2.0, Color("#b8ccde"))
-		elif face_id == "leaf_glasses":
-			_px(ci, -7.0, -5.0 + dy, 5.0, 1.0, Color("#3a8c32"))
-			_px(ci, -7.0, -1.0 + dy, 5.0, 1.0, Color("#3a8c32"))
-			_px(ci, -7.0, -4.0 + dy, 1.0, 3.0, Color("#62c44c"))
-			_px(ci, -3.0, -4.0 + dy, 1.0, 3.0, Color("#62c44c"))
-			_px(ci, -6.0, -4.0 + dy, 3.0, 3.0, Color(0.55, 0.95, 0.65, 0.25))
-			_px(ci, -2.0, -4.0 + dy, 4.0, 1.0, Color("#4ea43e"))
-			_px(ci, 2.0, -5.0 + dy, 5.0, 1.0, Color("#3a8c32"))
-			_px(ci, 2.0, -1.0 + dy, 5.0, 1.0, Color("#3a8c32"))
-			_px(ci, 2.0, -4.0 + dy, 1.0, 3.0, Color("#62c44c"))
-			_px(ci, 6.0, -4.0 + dy, 1.0, 3.0, Color("#62c44c"))
-			_px(ci, 3.0, -4.0 + dy, 3.0, 3.0, Color(0.55, 0.95, 0.65, 0.25))
+		"rose_petals":
+			var petal_cols: Array[Color] = [
+				Color("#ff8cb8"), Color("#ffd6e7"), Color("#ff9ec4"),
+				Color("#fff2f6"), Color("#ff7aa8"), Color("#ffe0ec"), Color("#ff96be"),
+			]
+			var x_starts: Array[float] = [2.0, 12.0, 24.0, 38.0, 46.0, 7.0, 31.0]
+			for i: int in range(7):
+				var fi: float = float(i)
+				var p: float = fmod(clock * 0.22 + fi * 0.143, 1.0)
+				var fade: float = sin(p * PI)
+				var px: float = fmod(x_starts[i] + p * 17.0 + sin(clock * 2.1 + fi * 1.5) * 2.8, 56.0) + 1.5
+				var py: float = -1.0 + p * 54.0
+				var pos: Vector2 = Vector2(ox + px * s, oy + py * s)
+				var ang: float = clock * (1.7 if i % 2 == 0 else -1.5) + fi * 1.1
+				var pr: float = (1.65 + float(i % 2) * 0.45) * s
+				var col: Color = petal_cols[i]
+				ci.draw_set_transform(pos, ang, Vector2(1.0, 0.56))
+				ci.draw_circle(Vector2.ZERO, pr, Color(col.r, col.g, col.b, 0.88 * fade))
+				ci.draw_circle(Vector2(-pr * 0.24, -pr * 0.14), pr * 0.42, Color(1.0, 0.96, 0.98, 0.72 * fade))
+				ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			var dew_x: Array[float] = [8.0, 52.0, 14.0, 49.0]
+			var dew_y: Array[float] = [14.0, 11.0, 41.0, 39.0]
+			for d: int in range(4):
+				var fd: float = float(d)
+				var tw: float = 0.35 + 0.65 * (0.5 + 0.5 * sin(clock * 3.6 + fd * 1.8))
+				var dp: Vector2 = Vector2(
+					ox + (dew_x[d] + sin(clock * 1.2 + fd) * 1.8) * s,
+					oy + (dew_y[d] + cos(clock * 1.4 + fd) * 1.8) * s
+				)
+				ci.draw_circle(dp, 1.3 * s, Color(1.0, 0.90, 0.50, 0.28 * tw))
+				var ds: float = maxf(1.0, floorf(s))
+				ci.draw_rect(Rect2(floorf(dp.x - ds * 0.5), floorf(dp.y - ds * 0.5), ds, ds), Color(1.0, 0.94, 0.62, 0.95 * tw))
 
-	# 3. Headwear (wraps cleanly without hiding royal crown)
-	if head_id == "flower_wreath":
-		_px(ci, -6.0, -7.0 + dy, 12.0, 2.0, Color("#4a983c"))
-		_px(ci, -7.0, -8.0 + dy, 2.0, 2.0, Color("#ff88b2"))
-		_px(ci, -6.0, -8.0 + dy, 1.0, 1.0, Color("#ffe868"))
-		_px(ci, -2.0, -7.0 + dy, 2.0, 2.0, Color("#ffffff"))
-		_px(ci, -1.0, -7.0 + dy, 1.0, 1.0, Color("#ffe252"))
-		_px(ci, 1.0, -7.0 + dy, 2.0, 2.0, Color("#88ccff"))
-		_px(ci, 5.0, -8.0 + dy, 2.0, 2.0, Color("#ff88b2"))
-		_px(ci, 5.0, -8.0 + dy, 1.0, 1.0, Color("#ffe868"))
-	elif head_id == "strawberry_bow":
-		_px(ci, 3.0, -10.0 + dy, 6.0, 4.0, Color("#781428"))
-		_px(ci, 3.0, -9.0 + dy, 2.0, 2.0, Color("#ff4664"))
-		_px(ci, 6.0, -9.0 + dy, 2.0, 2.0, Color("#ff4664"))
-		_px(ci, 5.0, -9.0 + dy, 1.0, 2.0, Color("#ffd85c"))
-		_px(ci, 7.0, -7.0 + dy, 2.0, 2.0, Color("#e42c4c"))
-	elif head_id == "maple_leaf":
-		_px(ci, 4.0, -12.0 + dy, 4.0, 4.0, Color("#d45218"))
-		_px(ci, 5.0, -13.0 + dy, 2.0, 4.0, Color("#ff822e"))
-		_px(ci, 3.0, -11.0 + dy, 5.0, 2.0, Color("#ff9c42"))
-		_px(ci, 4.0, -8.0 + dy, 1.0, 2.0, Color("#7a3012"))
-	elif head_id == "cloudberry_crown":
-		_px(ci, -6.0, -7.0 + dy, 12.0, 2.0, Color("#40764a"))
-		for bx in [-6.0, -2.0, 2.0, 5.0]:
-			_px(ci, bx, -8.0 + dy, 2.0, 2.0, Color("#ffb234"))
-			_px(ci, bx, -8.0 + dy, 1.0, 1.0, Color("#fff292"))
-	elif head_id == "festival_garland":
-		_px(ci, -7.0, -8.0 + dy, 14.0, 2.0, Color("#d83c6a"))
-		_px(ci, -6.0, -9.0 + dy, 2.0, 2.0, Color("#ffe458"))
-		_px(ci, -2.0, -8.0 + dy, 2.0, 2.0, Color("#5cf2ce"))
-		_px(ci, 2.0, -8.0 + dy, 2.0, 2.0, Color("#ffe458"))
-		_px(ci, 5.0, -9.0 + dy, 2.0, 2.0, Color("#ff6ea8"))
-	elif head_id == "otsi_gold_ribbon":
-		_px(ci, -7.0, -8.0 + dy, 14.0, 2.0, Color("#a86e18"))
-		_px(ci, -6.0, -8.0 + dy, 12.0, 2.0, Color("#f4c442"))
-		_px(ci, 3.0, -10.0 + dy, 6.0, 4.0, Color("#d63242"))
-		_px(ci, 4.0, -9.0 + dy, 4.0, 2.0, Color("#ffdc6e"))
-		_px(ci, 7.0, -6.0 + dy, 2.0, 3.0, Color("#c42838"))
+		"puhraoke_star":
+			var n_lanes: Array[float] = [5.0, 12.0, 52.0, 55.0, 8.0, 49.0]
+			var n_cols: Array[Color] = [
+				Color("#ff5ea8"), Color("#ffd85c"), Color("#ff88c2"),
+				Color("#ffe47a"), Color("#ff5ea8"), Color("#ffd85c"),
+			]
+			for i: int in range(6):
+				var fi: float = float(i)
+				var p: float = fmod(clock * 0.28 + fi * 0.167, 1.0)
+				var fade: float = sin(p * PI)
+				var nx: float = n_lanes[i] + sin(clock * 2.6 + fi * 1.4) * 2.0
+				var ny: float = 49.0 - p * 46.0
+				var c: Color = n_cols[i]
+				var nc: Color = Color(c.r, c.g, c.b, 0.94 * fade)
+				ci.draw_rect(Rect2(floorf(ox + (nx - 1.6) * s), floorf(oy + ny * s), maxf(1.0, ceilf(2.0 * s)), maxf(1.0, ceilf(1.5 * s))), nc)
+				ci.draw_rect(Rect2(floorf(ox + nx * s), floorf(oy + (ny - 3.6) * s), maxf(1.0, ceilf(0.9 * s)), maxf(1.0, ceilf(4.4 * s))), nc)
+				ci.draw_rect(Rect2(floorf(ox + (nx + 0.8) * s), floorf(oy + (ny - 3.6) * s), maxf(1.0, ceilf(1.8 * s)), maxf(1.0, ceilf(0.9 * s))), nc)
+				ci.draw_rect(Rect2(floorf(ox + (nx + 1.8) * s), floorf(oy + (ny - 2.7) * s), maxf(1.0, ceilf(0.9 * s)), maxf(1.0, ceilf(0.9 * s))), nc)
+			var sx_arr: Array[float] = [9.0, 51.0, 21.0, 44.0, 5.0]
+			var sy_arr: Array[float] = [9.0, 8.0, 4.0, 5.0, 32.0]
+			for k: int in range(5):
+				var fk: float = float(k)
+				var tw: float = 0.35 + 0.65 * (0.5 + 0.5 * sin(clock * 4.2 + fk * 1.9))
+				var sc: Vector2 = Vector2(ox + sx_arr[k] * s, oy + sy_arr[k] * s)
+				var rad: float = (1.6 + float(k % 2) * 0.8) * s
+				var arm: float = maxf(1.0, floorf(0.85 * s))
+				var gold: Color = Color(1.0, 0.86, 0.36, 0.92 * tw)
+				ci.draw_circle(sc, rad * 0.85, Color(1.0, 0.88, 0.42, 0.22 * tw))
+				ci.draw_rect(Rect2(floorf(sc.x - arm * 0.5), floorf(sc.y - rad), arm, rad * 2.0), gold)
+				ci.draw_rect(Rect2(floorf(sc.x - rad), floorf(sc.y - arm * 0.5), rad * 2.0, arm), gold)
+				ci.draw_rect(Rect2(floorf(sc.x - arm * 0.5), floorf(sc.y - arm * 0.5), arm, arm), Color(1.0, 1.0, 0.92, tw))
+
+		"larn_dragon_sparks":
+			var fx_arr: Array[float] = [7.0, 52.0, 13.0, 49.0, 6.0, 54.0, 22.0]
+			var fy_arr: Array[float] = [11.0, 10.0, 39.0, 42.0, 25.0, 26.0, 5.0]
+			for i: int in range(7):
+				var fi: float = float(i)
+				var tw: float = 0.45 + 0.55 * (0.5 + 0.5 * sin(clock * 3.0 + fi * 1.7))
+				var px: float = fx_arr[i] + sin(clock * 1.2 + fi * 1.6) * 2.2
+				var py: float = fy_arr[i] + cos(clock * 1.4 + fi * 1.3) * 2.4
+				var pos: Vector2 = Vector2(ox + px * s, oy + py * s)
+				if i % 2 == 0:
+					var rot: float = clock * (0.9 if i % 4 == 0 else -0.8) + fi
+					var rad: float = (2.3 + float(i % 3) * 0.45) * s
+					var col: Color = Color(0.44, 0.83, 1.0, 0.90 * tw)
+					var lw: float = maxf(1.0, 0.55 * s)
+					ci.draw_circle(pos, rad * 0.72, Color(0.72, 0.92, 1.0, 0.18 * tw))
+					for a: int in range(3):
+						var ang: float = rot + float(a) * PI / 3.0
+						var dv: Vector2 = Vector2(cos(ang), sin(ang)) * rad
+						ci.draw_line(pos - dv, pos + dv, col, lw)
+					ci.draw_circle(pos, maxf(1.0, 0.6 * s), Color(0.95, 0.99, 1.0, 0.96 * tw))
+				else:
+					var rx: float = 1.6 * s
+					var ry: float = 2.5 * s
+					var pts: PackedVector2Array = PackedVector2Array([
+						pos + Vector2(0.0, -ry),
+						pos + Vector2(rx, 0.0),
+						pos + Vector2(0.0, ry),
+						pos + Vector2(-rx, 0.0),
+					])
+					ci.draw_colored_polygon(pts, Color(0.78, 0.93, 1.0, 0.78 * tw))
+					ci.draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), Color(1.0, 1.0, 1.0, 0.90 * tw), maxf(1.0, 0.45 * s))
+
+		"swamp_dome_aura":
+			var dome_c: Vector2 = Vector2(ox + 33.0 * s, oy + 31.0 * s)
+			var pulse_d: float = 0.5 + 0.5 * sin(clock * 2.2)
+			ci.draw_arc(dome_c, 26.5 * s, PI * 1.04, PI * 1.96, 28, Color(0.42, 0.95, 0.62, 0.22 + 0.10 * pulse_d), maxf(2.0, 1.6 * s))
+			ci.draw_arc(dome_c, 25.0 * s, PI * 1.10, PI * 1.90, 24, Color(1.0, 0.89, 0.55, 0.34 + 0.14 * (1.0 - pulse_d)), maxf(1.0, 0.75 * s))
+			ci.draw_arc(dome_c, 26.0 * s, PI * 0.78, PI * 1.04, 8, Color(0.48, 0.96, 0.65, 0.18 + 0.08 * pulse_d), maxf(1.0, 1.0 * s))
+			ci.draw_arc(dome_c, 26.0 * s, -PI * 0.04, PI * 0.22, 8, Color(0.48, 0.96, 0.65, 0.18 + 0.08 * pulse_d), maxf(1.0, 1.0 * s))
+			for i: int in range(6):
+				var fi: float = float(i)
+				var ang: float = clock * 0.85 + fi * TAU / 6.0
+				var fx: float = 33.0 + cos(ang) * 24.0 + sin(clock * 2.2 + fi) * 1.5
+				var fy: float = 29.0 + sin(ang) * 21.5 + cos(clock * 1.9 + fi) * 1.4
+				var fp: Vector2 = Vector2(ox + fx * s, oy + fy * s)
+				var tw: float = 0.42 + 0.58 * (0.5 + 0.5 * sin(clock * 3.5 + fi * 1.7))
+				var c_glow: Color = Color("#7cf4a6") if i % 2 == 0 else Color("#ffe28c")
+				ci.draw_circle(fp, 2.0 * s, Color(c_glow.r, c_glow.g, c_glow.b, 0.26 * tw))
+				var ds: float = maxf(1.0, floorf(s))
+				ci.draw_rect(Rect2(floorf(fp.x - ds * 0.5), floorf(fp.y - ds * 0.5), ds, ds), Color(1.0, 0.98, 0.80, 0.96 * tw))
+
+		"aurora_shimmer":
+			var segs: int = 8
+			for r_idx: int in range(2):
+				var r_col: Color = Color("#64ecff") if r_idx == 0 else Color("#b2ffda")
+				var base_y: float = 5.5 if r_idx == 0 else 9.5
+				var thick: float = 4.2 if r_idx == 0 else 3.4
+				var ph: float = 0.0 if r_idx == 0 else 1.7
+				var base_a: float = 0.22 if r_idx == 0 else 0.17
+				for k: int in range(segs):
+					var t0: float = float(k) / float(segs)
+					var t1: float = float(k + 1) / float(segs)
+					var x0: float = ox + (2.0 + t0 * 55.0) * s
+					var x1: float = ox + (2.0 + t1 * 55.0) * s
+					var y0: float = oy + (base_y + sin(t0 * PI * 1.8 + clock * 1.6 + ph) * 2.5 - sin(t0 * PI) * 2.4) * s
+					var y1: float = oy + (base_y + sin(t1 * PI * 1.8 + clock * 1.6 + ph) * 2.5 - sin(t1 * PI) * 2.4) * s
+					var edge_a: float = sin((t0 + t1) * 0.5 * PI)
+					var quad: PackedVector2Array = PackedVector2Array([
+						Vector2(x0, y0),
+						Vector2(x1, y1),
+						Vector2(x1, y1 + thick * s),
+						Vector2(x0, y0 + thick * s),
+					])
+					ci.draw_colored_polygon(quad, Color(r_col.r, r_col.g, r_col.b, base_a * edge_a))
+					ci.draw_line(Vector2(x0, y0), Vector2(x1, y1), Color(r_col.r, r_col.g, r_col.b, 0.44 * edge_a), maxf(1.0, 0.55 * s))
+			var st_x: Array[float] = [8.0, 52.0, 17.0, 44.0, 55.0]
+			var st_y: Array[float] = [8.0, 7.0, 4.0, 12.0, 22.0]
+			for i: int in range(5):
+				var fi: float = float(i)
+				var tw: float = 0.35 + 0.65 * (0.5 + 0.5 * sin(clock * 3.4 + fi * 1.6))
+				var sp: Vector2 = Vector2(ox + st_x[i] * s, oy + st_y[i] * s)
+				var dr: float = (1.6 + float(i % 2) * 0.7) * s
+				var dpts: PackedVector2Array = PackedVector2Array([
+					sp + Vector2(0.0, -dr * 1.25),
+					sp + Vector2(dr * 0.8, 0.0),
+					sp + Vector2(0.0, dr * 1.25),
+					sp + Vector2(-dr * 0.8, 0.0),
+				])
+				var sc: Color = Color("#64ecff") if i % 2 == 0 else Color("#b2ffda")
+				ci.draw_colored_polygon(dpts, Color(sc.r, sc.g, sc.b, 0.88 * tw))
+				ci.draw_circle(sp, maxf(1.0, 0.45 * s), Color(1.0, 1.0, 1.0, 0.95 * tw))
+
+		"meadow_pollen":
+			var mx_arr: Array[float] = [7.0, 14.0, 50.0, 54.0, 19.0]
+			for i: int in range(5):
+				var fi: float = float(i)
+				var p: float = fmod(clock * 0.22 + fi * 0.2, 1.0)
+				var fade: float = sin(p * PI)
+				var mx: float = mx_arr[i] + sin(clock * 1.6 + fi * 1.9) * 2.8
+				var my: float = 50.0 - p * 46.0
+				var mp: Vector2 = Vector2(ox + mx * s, oy + my * s)
+				var c: Color = Color("#ffe86b") if i % 2 == 0 else Color("#fff8b8")
+				ci.draw_circle(mp, 2.0 * s, Color(c.r, c.g, c.b, 0.24 * fade))
+				var ds: float = maxf(1.0, floorf(s))
+				ci.draw_rect(Rect2(floorf(mp.x - ds * 0.5), floorf(mp.y - ds * 0.5), ds, ds), Color(c.r, c.g, c.b, 0.94 * fade))
+			var dy_base: Array[float] = [10.0, 22.0, 35.0, 15.0]
+			for d: int in range(4):
+				var fd: float = float(d)
+				var p: float = fmod(clock * 0.17 + fd * 0.26, 1.0)
+				var fade: float = sin(p * PI)
+				var dx: float = 2.0 + p * 55.0
+				var dy: float = dy_base[d] + sin(clock * 2.0 + fd * 1.7) * 3.5
+				var tip: Vector2 = Vector2(ox + dx * s, oy + dy * s)
+				var lw: float = maxf(1.0, 0.45 * s)
+				var seed_end: Vector2 = tip + Vector2(-0.8 * s, 2.2 * s)
+				ci.draw_line(tip, seed_end, Color(0.86, 0.74, 0.42, 0.78 * fade), lw)
+				ci.draw_circle(seed_end, maxf(1.0, 0.45 * s), Color(0.78, 0.62, 0.28, 0.85 * fade))
+				var puff_c: Color = Color(1.0, 0.99, 0.92, 0.88 * fade)
+				ci.draw_line(tip, tip + Vector2(-1.6 * s, -1.2 * s), puff_c, lw)
+				ci.draw_line(tip, tip + Vector2(0.2 * s, -1.8 * s), puff_c, lw)
+				ci.draw_line(tip, tip + Vector2(1.8 * s, -1.0 * s), puff_c, lw)
+
+		"marsh_fireflies":
+			var hubs_x: Array[float] = [9.0, 50.0, 12.0, 51.0, 7.0, 47.0]
+			var hubs_y: Array[float] = [13.0, 15.0, 39.0, 37.0, 26.0, 25.0]
+			for i: int in range(6):
+				var fi: float = float(i)
+				var t: float = clock * (1.15 + float(i % 3) * 0.18) + fi * 1.25
+				var fx: float = hubs_x[i] + sin(t) * 4.2
+				var fy: float = hubs_y[i] + sin(2.0 * t) * 2.6
+				var fp: Vector2 = Vector2(ox + fx * s, oy + fy * s)
+				var pulse_f: float = 0.28 + 0.72 * (0.5 + 0.5 * sin(clock * 3.4 + fi * 1.85))
+				ci.draw_circle(fp, 2.4 * s, Color(0.36, 0.97, 0.74, 0.24 * pulse_f))
+				ci.draw_circle(fp, 1.2 * s, Color(0.84, 1.0, 0.51, 0.62 * pulse_f))
+				var ds: float = maxf(1.0, floorf(0.95 * s))
+				ci.draw_rect(Rect2(floorf(fp.x - ds * 0.5), floorf(fp.y - ds * 0.5), ds, ds), Color(0.96, 1.0, 0.88, 0.96 * pulse_f))
+
+		_:
+			var aura: Dictionary = get_aura_config(aura_id)
+			if not aura.is_empty():
+				var col1: Color = aura.get("primary", Color.WHITE)
+				var col2: Color = aura.get("secondary", Color.WHITE)
+				for i: int in range(6):
+					var fi: float = float(i)
+					var ax: float = 8.0 + fmod(fi * 9.5 + sin(clock * 1.4 + fi * 1.7) * 5.0, 44.0)
+					var ay: float = 6.0 + fmod(fi * 7.8 + cos(clock * 1.6 + fi * 1.2) * 5.0, 40.0)
+					var a: float = 0.45 + 0.55 * (0.5 + 0.5 * sin(clock * 3.4 + fi * 2.1))
+					var sc: Color = Color(col1.r, col1.g, col1.b, a) if i % 2 == 0 else Color(col2.r, col2.g, col2.b, a)
+					_spark(ci, Vector2(ox + ax * s, oy + ay * s), maxf(1.0, s), sc)
 
 
 static func draw_portrait_overlay(
@@ -197,127 +540,53 @@ static func draw_portrait_overlay(
 	y_offset_px: float,
 	clock: float
 ) -> void:
-	var head_id := str(equipped.get("head", ""))
-	var neck_id := str(equipped.get("neck", ""))
-	var face_id := str(equipped.get("face", ""))
-	var aura_id := str(equipped.get("aura", ""))
+	var head_id: String = str(equipped.get("head", ""))
+	var neck_id: String = str(equipped.get("neck", ""))
+	var face_id: String = str(equipped.get("face", ""))
+	var aura_id: String = str(equipped.get("aura", ""))
 
-	var s := maxf(1.0, pixel_scale)
-	var ox := x_offset_px * s
-	var oy := y_offset_px
-	var p := func(px: float, py: float, pw: float, ph: float, col: Color) -> void:
-		ci.draw_rect(Rect2(floorf(ox + px * s), floorf(oy + py * s), ceilf(pw * s), ceilf(ph * s)), col)
+	var s: float = maxf(1.0, pixel_scale)
+	var ox: float = x_offset_px * s
+	var oy: float = y_offset_px
 
-	# 1. Aura behind/around portrait edges
-	var aura := get_aura_config(aura_id)
-	if not aura.is_empty():
-		var col1: Color = aura["primary"]
-		var col2: Color = aura["secondary"]
-		for i in range(6):
-			var fi := float(i)
-			var ax := 8.0 + fmod(fi * 9.5 + sin(clock * 1.4 + fi * 1.7) * 5.0, 44.0)
-			var ay := 6.0 + fmod(fi * 7.8 + cos(clock * 1.6 + fi * 1.2) * 5.0, 40.0)
-			var a := 0.45 + 0.55 * (0.5 + 0.5 * sin(clock * 3.4 + fi * 2.1))
-			var sc := Color(col1.r, col1.g, col1.b, a) if i % 2 == 0 else Color(col2.r, col2.g, col2.b, a)
-			p.call(ax, ay - 1.0, 1.0, 3.0, sc)
-			p.call(ax - 1.0, ay, 3.0, 1.0, sc)
+	# 1. Bespoke animated fairytale aura
+	_draw_portrait_aura(ci, aura_id, ox, oy, s, clock)
 
-	# 2. Neckwear across chest (x=18..53, y=35..40)
-	if neck_id == "mint_ribbon":
-		p.call(21.0, 36.0, 31.0, 3.0, Color("#205c4e"))
-		p.call(22.0, 36.0, 29.0, 2.0, Color("#6ef2c8"))
-		p.call(36.0, 35.0, 7.0, 4.0, Color("#98ffe0"))
-		p.call(38.0, 36.0, 3.0, 2.0, Color("#ffffff"))
-		p.call(35.0, 39.0, 3.0, 5.0, Color("#50d4aa"))
-		p.call(41.0, 39.0, 3.0, 5.0, Color("#50d4aa"))
-	elif neck_id == "snow_scarf":
-		p.call(18.0, 35.0, 35.0, 5.0, Color("#183c54"))
-		p.call(19.0, 36.0, 33.0, 3.0, Color("#5ed6ef"))
-		for sx in [21.0, 28.0, 35.0, 42.0, 48.0]:
-			p.call(sx, 36.0, 3.0, 3.0, Color("#f2fcff"))
-		# Hanging scarf tail
-		p.call(43.0, 40.0, 7.0, 9.0, Color("#183c54"))
-		p.call(44.0, 40.0, 5.0, 8.0, Color("#5ed6ef"))
-		p.call(44.0, 43.0, 5.0, 2.0, Color("#f2fcff"))
-		p.call(44.0, 47.0, 5.0, 1.0, Color("#f2fcff"))
-	elif neck_id == "berry_collar":
-		p.call(20.0, 35.0, 32.0, 4.0, Color("#4c1226"))
-		p.call(21.0, 36.0, 30.0, 2.0, Color("#e44064"))
-		for bx in [25.0, 33.0, 41.0, 47.0]:
-			p.call(bx, 38.0, 2.0, 2.0, Color("#6ae06a"))
-		p.call(38.0, 37.0, 4.0, 4.0, Color("#ffe066"))
-		p.call(39.0, 38.0, 2.0, 2.0, Color("#fff8c4"))
+	# 2. Neckwear
+	_draw_portrait_piece(ci, neck_id, ox, oy, s)
 
-	# 3. Facewear over eyes/cheeks (left eye 27..32, right eye 45..49, y=24..27)
-	if face_id == "star_blush":
-		var tw := 0.85 + 0.15 * sin(clock * 5.0)
-		p.call(24.0, 30.0, 5.0, 3.0, Color(1.0, 0.56, 0.78, tw))
-		p.call(49.0, 30.0, 5.0, 3.0, Color(1.0, 0.56, 0.78, tw))
-		p.call(26.0, 29.0, 1.0, 3.0, Color("#fff282"))
-		p.call(25.0, 30.0, 3.0, 1.0, Color("#fff282"))
-		p.call(51.0, 29.0, 1.0, 3.0, Color("#fff282"))
-		p.call(50.0, 30.0, 3.0, 1.0, Color("#fff282"))
-	elif face_id == "ice_monocle":
-		p.call(44.0, 22.0, 7.0, 1.0, Color("#c8f4ff"))
-		p.call(44.0, 28.0, 7.0, 1.0, Color("#c8f4ff"))
-		p.call(44.0, 23.0, 1.0, 5.0, Color("#8cdcf8"))
-		p.call(50.0, 23.0, 1.0, 5.0, Color("#8cdcf8"))
-		p.call(45.0, 23.0, 5.0, 5.0, Color(0.55, 0.90, 1.0, 0.30))
-		p.call(46.0, 23.0, 2.0, 1.0, Color(1.0, 1.0, 1.0, 0.85))
-		p.call(51.0, 27.0, 1.0, 5.0, Color("#dcecf8"))
-		p.call(52.0, 32.0, 1.0, 4.0, Color("#b8cce0"))
-	elif face_id == "leaf_glasses":
-		p.call(25.0, 22.0, 9.0, 1.0, Color("#2f7828"))
-		p.call(25.0, 28.0, 9.0, 1.0, Color("#2f7828"))
-		p.call(25.0, 23.0, 1.0, 5.0, Color("#5ac448"))
-		p.call(33.0, 23.0, 1.0, 5.0, Color("#5ac448"))
-		p.call(26.0, 23.0, 7.0, 5.0, Color(0.55, 0.96, 0.62, 0.22))
-		p.call(34.0, 24.0, 9.0, 2.0, Color("#3e9234"))
-		p.call(43.0, 22.0, 9.0, 1.0, Color("#2f7828"))
-		p.call(43.0, 28.0, 9.0, 1.0, Color("#2f7828"))
-		p.call(43.0, 23.0, 1.0, 5.0, Color("#5ac448"))
-		p.call(51.0, 23.0, 1.0, 5.0, Color("#5ac448"))
-		p.call(44.0, 23.0, 7.0, 5.0, Color(0.55, 0.96, 0.62, 0.22))
+	# 3. Facewear
+	if not face_id.is_empty():
+		var face_mod: Color = Color.WHITE
+		if face_id == "star_blush":
+			face_mod = Color(1.0, 1.0, 1.0, 0.88 + 0.12 * sin(clock * 4.5))
+		_draw_portrait_piece(ci, face_id, ox, oy, s, face_mod)
 
-	# 4. Headwear (brow/ears — respects central crown at 29..44, y=2..13)
-	if head_id == "flower_wreath":
-		p.call(24.0, 12.0, 27.0, 3.0, Color("#3e8832"))
-		p.call(22.0, 10.0, 4.0, 4.0, Color("#ff88b2"))
-		p.call(23.0, 11.0, 2.0, 2.0, Color("#ffe868"))
-		p.call(30.0, 12.0, 4.0, 4.0, Color("#ffffff"))
-		p.call(31.0, 13.0, 2.0, 2.0, Color("#ffe052"))
-		p.call(39.0, 12.0, 4.0, 4.0, Color("#88ccff"))
-		p.call(40.0, 13.0, 2.0, 2.0, Color("#fff494"))
-		p.call(47.0, 10.0, 4.0, 4.0, Color("#ff88b2"))
-		p.call(48.0, 11.0, 2.0, 2.0, Color("#ffe868"))
-	elif head_id == "strawberry_bow":
-		p.call(43.0, 4.0, 10.0, 7.0, Color("#6e1024"))
-		p.call(44.0, 5.0, 4.0, 4.0, Color("#ff4464"))
-		p.call(49.0, 5.0, 4.0, 4.0, Color("#ff4464"))
-		p.call(47.0, 6.0, 3.0, 3.0, Color("#ffd85c"))
-		p.call(45.0, 10.0, 2.0, 3.0, Color("#d82848"))
-		p.call(50.0, 10.0, 2.0, 3.0, Color("#d82848"))
-	elif head_id == "maple_leaf":
-		p.call(45.0, 2.0, 8.0, 7.0, Color("#ba4212"))
-		p.call(47.0, 1.0, 4.0, 7.0, Color("#ff7e2c"))
-		p.call(44.0, 4.0, 9.0, 3.0, Color("#ff9c42"))
-		p.call(47.0, 8.0, 2.0, 4.0, Color("#6e2a10"))
-	elif head_id == "cloudberry_crown":
-		p.call(24.0, 12.0, 27.0, 3.0, Color("#356a40"))
-		for bx in [23.0, 30.0, 40.0, 47.0]:
-			p.call(bx, 11.0, 4.0, 4.0, Color("#ffaa2e"))
-			p.call(bx + 1.0, 12.0, 2.0, 2.0, Color("#fff288"))
-	elif head_id == "festival_garland":
-		p.call(23.0, 11.0, 29.0, 3.0, Color("#d83c6a"))
-		p.call(22.0, 9.0, 4.0, 4.0, Color("#ffe458"))
-		p.call(30.0, 11.0, 4.0, 4.0, Color("#5cf2ce"))
-		p.call(39.0, 11.0, 4.0, 4.0, Color("#ffe458"))
-		p.call(47.0, 9.0, 4.0, 4.0, Color("#ff6ea8"))
-	elif head_id == "otsi_gold_ribbon":
-		p.call(22.0, 11.0, 30.0, 3.0, Color("#f4c442"))
-		p.call(42.0, 8.0, 9.0, 6.0, Color("#d63242"))
-		p.call(44.0, 9.0, 5.0, 4.0, Color("#ffdc6e"))
-		p.call(47.0, 14.0, 3.0, 6.0, Color("#c42838"))
+	# 4. Headwear
+	_draw_portrait_piece(ci, head_id, ox, oy, s)
+
+
+static func _draw_medallion_piece(
+	ci: CanvasItem,
+	item_id: String,
+	origin: Vector2,
+	sx: float,
+	sy: float,
+	modulate: Color = Color.WHITE
+) -> void:
+	if item_id.is_empty() or not PORTRAIT_RECTS.has(item_id):
+		return
+	var tex: Texture2D = get_item_texture(item_id)
+	if tex == null:
+		return
+	var r: Rect2 = PORTRAIT_RECTS[item_id]
+	var dst: Rect2 = Rect2(
+		origin.x + r.position.x * sx,
+		origin.y + r.position.y * sy,
+		r.size.x * sx,
+		r.size.y * sy
+	)
+	ci.draw_texture_rect(tex, dst, false, modulate)
 
 
 static func draw_medallion_overlay(
@@ -326,147 +595,64 @@ static func draw_medallion_overlay(
 	equipped: Dictionary,
 	pulse: float
 ) -> void:
-	var head_id := str(equipped.get("head", ""))
-	var neck_id := str(equipped.get("neck", ""))
-	var face_id := str(equipped.get("face", ""))
-	var aura_id := str(equipped.get("aura", ""))
+	var head_id: String = str(equipped.get("head", ""))
+	var neck_id: String = str(equipped.get("neck", ""))
+	var face_id: String = str(equipped.get("face", ""))
+	var aura_id: String = str(equipped.get("aura", ""))
 
-	var aura := get_aura_config(aura_id)
+	var aura: Dictionary = get_aura_config(aura_id)
 	if not aura.is_empty():
-		var col1: Color = aura["primary"]
-		var col2: Color = aura["secondary"]
+		var col1: Color = aura.get("primary", Color.WHITE)
+		var col2: Color = aura.get("secondary", Color.WHITE)
 		ci.draw_arc(center, 15.8 + 1.5 * sin(pulse * 4.5), 0.0, TAU, 24, Color(col1.r, col1.g, col1.b, 0.85), 1.8)
-		for i in range(4):
-			var ang := pulse * 2.2 + float(i) * PI * 0.5
-			var sp := center + Vector2(cos(ang) * 18.0, sin(ang) * 18.0)
+		for i: int in range(4):
+			var ang: float = pulse * 2.2 + float(i) * PI * 0.5
+			var sp: Vector2 = center + Vector2(cos(ang) * 18.0, sin(ang) * 18.0)
 			_spark(ci, sp, 2.0 if i % 2 == 0 else 1.0, col2 if i % 2 == 0 else col1)
 
-	if neck_id == "mint_ribbon":
-		_px(ci, center.x - 5.0, center.y + 5.0, 10.0, 2.0, Color("#6ef2c8"))
-	elif neck_id == "snow_scarf":
-		_px(ci, center.x - 6.0, center.y + 5.0, 12.0, 2.5, Color("#5ed6ef"))
-		_px(ci, center.x + 2.0, center.y + 6.0, 3.0, 4.0, Color("#f2fcff"))
-	elif neck_id == "berry_collar":
-		_px(ci, center.x - 5.0, center.y + 5.0, 10.0, 2.0, Color("#e84266"))
-		_px(ci, center.x - 1.0, center.y + 5.0, 2.0, 2.0, Color("#ffe066"))
+	# JournalModal draws the 59x54 portrait texture into Rect2(center - 11, 22x22) inside the ~28px medallion
+	var origin: Vector2 = Vector2(center.x - 11.0, center.y - 11.0)
+	var sx: float = 22.0 / PORTRAIT_BASE_W
+	var sy: float = 22.0 / PORTRAIT_BASE_H
 
-	if face_id == "star_blush":
-		_px(ci, center.x - 6.0, center.y + 1.0, 2.0, 2.0, Color("#ff88c0"))
-		_px(ci, center.x + 4.0, center.y + 1.0, 2.0, 2.0, Color("#ff88c0"))
-	elif face_id == "ice_monocle":
-		ci.draw_arc(center + Vector2(4.0, -1.0), 2.5, 0.0, TAU, 12, Color("#9eeeff"), 1.2)
-	elif face_id == "leaf_glasses":
-		_px(ci, center.x - 5.0, center.y - 2.0, 4.0, 2.0, Color("#5ac448"))
-		_px(ci, center.x + 1.0, center.y - 2.0, 4.0, 2.0, Color("#5ac448"))
-
-	if head_id == "flower_wreath":
-		_px(ci, center.x - 6.0, center.y - 9.0, 12.0, 2.0, Color("#4a983c"))
-		_px(ci, center.x - 6.0, center.y - 10.0, 3.0, 3.0, Color("#ff88b2"))
-		_px(ci, center.x + 3.0, center.y - 10.0, 3.0, 3.0, Color("#88ccff"))
-	elif head_id == "strawberry_bow":
-		_px(ci, center.x + 3.0, center.y - 11.0, 5.0, 3.0, Color("#ff4464"))
-		_px(ci, center.x + 5.0, center.y - 10.0, 1.5, 1.5, Color("#ffd85c"))
-	elif head_id == "maple_leaf":
-		_px(ci, center.x + 3.0, center.y - 12.0, 5.0, 4.0, Color("#ff7e2c"))
-	elif head_id == "cloudberry_crown":
-		_px(ci, center.x - 5.0, center.y - 9.0, 10.0, 2.0, Color("#356a40"))
-		_px(ci, center.x - 4.0, center.y - 10.0, 3.0, 3.0, Color("#ffb234"))
-		_px(ci, center.x + 2.0, center.y - 10.0, 3.0, 3.0, Color("#ffb234"))
-	elif head_id == "festival_garland":
-		_px(ci, center.x - 6.0, center.y - 9.0, 12.0, 2.0, Color("#d83c6a"))
-		_px(ci, center.x - 5.0, center.y - 11.0, 3.0, 3.0, Color("#ffe458"))
-		_px(ci, center.x + 3.0, center.y - 11.0, 3.0, 3.0, Color("#5cf2ce"))
+	_draw_medallion_piece(ci, neck_id, origin, sx, sy)
+	if not face_id.is_empty():
+		var face_mod: Color = Color.WHITE
+		if face_id == "star_blush":
+			face_mod = Color(1.0, 1.0, 1.0, 0.88 + 0.12 * sin(pulse * 4.5))
+		_draw_medallion_piece(ci, face_id, origin, sx, sy, face_mod)
+	_draw_medallion_piece(ci, head_id, origin, sx, sy)
 
 
 static func draw_item_icon(ci: CanvasItem, item_id: String, box_size: Vector2, clock: float) -> void:
-	var c := box_size * 0.5
-	var s := 2.0
-	var b := func(dx: float, dy: float, w: float, h: float, col: Color) -> void:
-		ci.draw_rect(Rect2(floorf(c.x + dx * s), floorf(c.y + dy * s), ceilf(w * s), ceilf(h * s)), col)
+	if box_size.x <= 2.0 or box_size.y <= 2.0:
+		return
+	var c: Vector2 = box_size * 0.5
+	var aura_cfg: Dictionary = get_aura_config(item_id)
+	var is_aura: bool = not aura_cfg.is_empty()
 
-	match item_id:
-		"flower_wreath":
-			b.call(-8, 1, 16, 3, Color("#4a983c"))
-			b.call(-8, -3, 5, 5, Color("#ff88b2"))
-			b.call(-6, -1, 2, 2, Color("#ffe868"))
-			b.call(-2, -4, 5, 5, Color("#ffffff"))
-			b.call(0, -2, 2, 2, Color("#ffe052"))
-			b.call(4, -3, 5, 5, Color("#88ccff"))
-			b.call(6, -1, 2, 2, Color("#fff494"))
-		"strawberry_bow":
-			b.call(-7, -5, 14, 9, Color("#6e1024"))
-			b.call(-6, -4, 5, 6, Color("#ff4464"))
-			b.call(1, -4, 5, 6, Color("#ff4464"))
-			b.call(-2, -3, 4, 4, Color("#ffd85c"))
-			b.call(-5, 3, 3, 4, Color("#d82848"))
-			b.call(2, 3, 3, 4, Color("#d82848"))
-		"maple_leaf":
-			b.call(-2, -8, 4, 12, Color("#ba4212"))
-			b.call(-6, -4, 12, 5, Color("#ff7e2c"))
-			b.call(-4, -6, 8, 6, Color("#ff9c42"))
-			b.call(-1, 4, 2, 4, Color("#6e2a10"))
-		"cloudberry_crown":
-			b.call(-8, 1, 16, 3, Color("#356a40"))
-			for bx in [-7, -2, 3]:
-				b.call(bx, -4, 5, 5, Color("#ffaa2e"))
-				b.call(bx + 1, -3, 2, 2, Color("#fff288"))
-		"festival_garland":
-			b.call(-8, 0, 16, 3, Color("#d83c6a"))
-			b.call(-7, -4, 4, 4, Color("#ffe458"))
-			b.call(-2, -3, 4, 4, Color("#5cf2ce"))
-			b.call(3, -4, 4, 4, Color("#ff6ea8"))
-		"otsi_gold_ribbon":
-			b.call(-8, -1, 16, 3, Color("#f4c442"))
-			b.call(-2, -5, 10, 6, Color("#d63242"))
-			b.call(0, -4, 6, 4, Color("#ffdc6e"))
-			b.call(4, 1, 3, 6, Color("#c42838"))
-		"mint_ribbon":
-			b.call(-8, -2, 16, 3, Color("#205c4e"))
-			b.call(-7, -2, 14, 2, Color("#6ef2c8"))
-			b.call(-3, -4, 6, 6, Color("#98ffe0"))
-			b.call(-1, -2, 2, 2, Color("#ffffff"))
-			b.call(-4, 2, 3, 5, Color("#50d4aa"))
-			b.call(1, 2, 3, 5, Color("#50d4aa"))
-		"snow_scarf":
-			b.call(-8, -4, 16, 5, Color("#183c54"))
-			b.call(-7, -3, 14, 3, Color("#5ed6ef"))
-			for sx in [-5, 0, 5]:
-				b.call(sx, -3, 2, 3, Color("#f2fcff"))
-			b.call(2, 1, 5, 7, Color("#183c54"))
-			b.call(3, 1, 3, 6, Color("#5ed6ef"))
-			b.call(3, 4, 3, 2, Color("#f2fcff"))
-		"berry_collar":
-			b.call(-8, -2, 16, 4, Color("#4c1226"))
-			b.call(-7, -1, 14, 2, Color("#e44064"))
-			b.call(-2, 1, 4, 4, Color("#ffe066"))
-			b.call(-5, 2, 2, 2, Color("#6ae06a"))
-			b.call(3, 2, 2, 2, Color("#6ae06a"))
-		"star_blush":
-			b.call(-8, 0, 6, 4, Color("#ff88bc"))
-			b.call(2, 0, 6, 4, Color("#ff88bc"))
-			b.call(-6, -5, 2, 6, Color("#ffe666"))
-			b.call(-8, -3, 6, 2, Color("#ffe666"))
-			b.call(4, -5, 2, 6, Color("#ffe666"))
-			b.call(2, -3, 6, 2, Color("#ffe666"))
-		"ice_monocle":
-			b.call(-5, -6, 8, 8, Color("#8cdcf8"))
-			b.call(-4, -5, 6, 6, Color("#e4f9ff"))
-			b.call(-3, -4, 4, 4, Color("#64c8f0"))
-			b.call(3, -1, 2, 8, Color("#d4e6f8"))
-			b.call(5, 5, 2, 2, Color("#a2bce0"))
-		"leaf_glasses":
-			b.call(-8, -3, 7, 6, Color("#2f7828"))
-			b.call(-7, -2, 5, 4, Color("#98f2a2"))
-			b.call(-1, -1, 2, 2, Color("#3e9234"))
-			b.call(1, -3, 7, 6, Color("#2f7828"))
-			b.call(2, -2, 5, 4, Color("#98f2a2"))
-		"meadow_pollen", "rose_petals", "marsh_fireflies", "aurora_shimmer", "puhraoke_star", "swamp_dome_aura", "larn_dragon_sparks":
-			var cfg := get_aura_config(item_id)
-			var c1: Color = cfg.get("primary", Color.WHITE)
-			var c2: Color = cfg.get("secondary", Color.WHITE)
-			ci.draw_circle(c, 13.0 + sin(clock * 3.0) * 1.2, cfg.get("ring", Color(1, 1, 1, 0.3)))
-			_spark(ci, c + Vector2(-6.0, -5.0), 3.0, c1)
-			_spark(ci, c + Vector2(6.0, -3.0), 4.0, c2)
-			_spark(ci, c + Vector2(0.0, 6.0), 3.0, c1)
-		_:
-			_spark(ci, c, 4.0, Color(0.75, 0.68, 0.54, 0.8))
+	if is_aura:
+		var ring_col: Color = aura_cfg.get("ring", Color(1.0, 1.0, 1.0, 0.35))
+		var c1: Color = aura_cfg.get("primary", Color.WHITE)
+		var c2: Color = aura_cfg.get("secondary", Color.WHITE)
+		var halo_r: float = minf(box_size.x, box_size.y) * 0.42 + sin(clock * 2.4) * 1.0
+		ci.draw_circle(c, halo_r, Color(ring_col.r, ring_col.g, ring_col.b, ring_col.a * 0.52))
+		ci.draw_circle(c, halo_r * 0.72, Color(c1.r, c1.g, c1.b, 0.20))
+		ci.draw_arc(c, halo_r, 0.0, TAU, 20, Color(c2.r, c2.g, c2.b, 0.36 + 0.14 * sin(clock * 3.0)), 1.2)
+
+	var tex: Texture2D = get_item_texture(item_id)
+	if tex != null:
+		var tex_size: Vector2 = tex.get_size()
+		if tex_size.x > 0.0 and tex_size.y > 0.0:
+			var margin: float = 3.0
+			var avail_w: float = maxf(4.0, box_size.x - margin * 2.0)
+			var avail_h: float = maxf(4.0, box_size.y - margin * 2.0)
+			var fit_scale: float = minf(avail_w / tex_size.x, avail_h / tex_size.y)
+			var draw_w: float = tex_size.x * fit_scale
+			var draw_h: float = tex_size.y * fit_scale
+			var float_y: float = (sin(clock * 2.4) * 1.2) if is_aura else 0.0
+			var dst: Rect2 = Rect2(c.x - draw_w * 0.5, c.y - draw_h * 0.5 + float_y, draw_w, draw_h)
+			ci.draw_texture_rect(tex, dst, false)
+			return
+
+	_spark(ci, c, 4.0, Color(0.75, 0.68, 0.54, 0.8))

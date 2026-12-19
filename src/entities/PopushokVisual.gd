@@ -239,11 +239,12 @@ class WardrobeVisualOverlay extends Node2D:
 	var frame_idx: int = 0
 	var is_sleeping_pose: bool = false
 	var clock: float = 0.0
+	var flip_h: bool = false
 
 	func _draw() -> void:
 		if head_id.is_empty() and neck_id.is_empty() and face_id.is_empty():
 			return
-		WardrobeArt.draw_sprite_overlay(self, head_id, neck_id, face_id, frame_idx, is_sleeping_pose, clock)
+		WardrobeArt.draw_sprite_overlay(self, head_id, neck_id, face_id, frame_idx, is_sleeping_pose, clock, flip_h)
 
 
 var species_id: String = "player_baby"
@@ -315,7 +316,11 @@ func _build_nodes() -> void:
 
 	_wardrobe_overlay = WardrobeVisualOverlay.new()
 	_wardrobe_overlay.z_index = 2
+	_wardrobe_overlay.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_wardrobe_overlay.position = _body.position
+	_wardrobe_overlay.scale = _body.scale
+	_wardrobe_overlay.rotation = _body.rotation
+	_wardrobe_overlay.flip_h = _body.flip_h
 	_wardrobe_overlay.visible = false
 	add_child(_wardrobe_overlay)
 
@@ -528,15 +533,21 @@ func refresh_player_wardrobe() -> void:
 	_wardrobe_overlay.head_id = head_id
 	_wardrobe_overlay.neck_id = neck_id
 	_wardrobe_overlay.face_id = face_id
+	if _body != null:
+		_wardrobe_overlay.flip_h = _body.flip_h
+		_wardrobe_overlay.scale = _body.scale
+		_wardrobe_overlay.rotation = _body.rotation
 	_wardrobe_overlay.visible = not (head_id.is_empty() and neck_id.is_empty() and face_id.is_empty())
 	_wardrobe_overlay.queue_redraw()
 	if _wardrobe_aura != null:
-		var acfg := WardrobeArt.get_aura_config(aura_id)
+		var acfg: Dictionary = WardrobeArt.get_aura_config(aura_id)
 		if acfg.is_empty():
 			_wardrobe_aura.emitting = false
 		else:
-			_wardrobe_aura.color = acfg.get("primary", Color.WHITE)
-			_wardrobe_aura.gravity = acfg.get("gravity", Vector2(0.0, -7.0))
+			var aura_col: Color = acfg.get("primary", Color.WHITE)
+			var aura_grav: Vector2 = acfg.get("gravity", Vector2(0.0, -7.0))
+			_wardrobe_aura.color = aura_col
+			_wardrobe_aura.gravity = aura_grav
 			_wardrobe_aura.amount = int(acfg.get("amount", 6))
 			_wardrobe_aura.emitting = true
 
@@ -591,6 +602,9 @@ func clear_action() -> void:
 	if _acc != null:
 		_acc.position.x = 0.0
 		_acc.rotation = 0.0
+	if _wardrobe_overlay != null:
+		_wardrobe_overlay.position.x = 0.0
+		_wardrobe_overlay.rotation = 0.0
 
 
 func _get_speech_theme_kind() -> String:
@@ -647,6 +661,13 @@ func set_sleeping(sleeping: bool) -> void:
 		_acc.frame = 0
 		if not sleeping:
 			_acc.position = Vector2(0.0, _body_y_off)
+	if _wardrobe_overlay != null:
+		_wardrobe_overlay.is_sleeping_pose = sleeping
+		_wardrobe_overlay.frame_idx = 0
+		if not sleeping and _body != null:
+			var trep_shift: Vector2 = Vector2(0.0, -2.0) if species_id == "trepuh_state" else Vector2.ZERO
+			_wardrobe_overlay.position = Vector2(0.0, _body_y_off) + trep_shift
+		_wardrobe_overlay.queue_redraw()
 	if _zzz != null:
 		_zzz.active = sleeping
 		_zzz.visible = sleeping
@@ -674,10 +695,14 @@ func set_flying(flying: bool) -> void:
 
 func set_facing(dir_x: float) -> void:
 	if absf(dir_x) > 0.05:
-		_body.flip_h = dir_x < 0.0
-		_acc.flip_h = dir_x < 0.0
+		var want_flip: bool = dir_x < 0.0
+		_body.flip_h = want_flip
+		_acc.flip_h = want_flip
 		if _wardrobe_overlay != null:
-			_wardrobe_overlay.scale.x = -1.0 if _body.flip_h else 1.0
+			_wardrobe_overlay.scale = _body.scale
+			if _wardrobe_overlay.flip_h != want_flip:
+				_wardrobe_overlay.flip_h = want_flip
+				_wardrobe_overlay.queue_redraw()
 
 
 func _process(delta: float) -> void:
@@ -698,8 +723,10 @@ func _process(delta: float) -> void:
 		_body.frame = frame_idx
 		_acc.frame = 0
 		_body.position = Vector2(0.0, y_off)
+		_body.rotation = 0.0
 		_acc.position = Vector2(0.0, y_off + (4.0 if frame_idx == 1 else 5.0))
-		_sync_wardrobe_overlay(_body.position, 0.0, 0, true, delta)
+		_acc.rotation = 0.0
+		_sync_wardrobe_overlay(_body.position, _body.rotation, frame_idx, true, delta)
 		scale = Vector2(sx, sy)
 		if _zzz != null:
 			_zzz.t += delta
@@ -962,14 +989,17 @@ func _process(delta: float) -> void:
 func _sync_wardrobe_overlay(pos: Vector2, rot: float, fidx: int, sleeping_now: bool, delta: float) -> void:
 	if _wardrobe_overlay == null:
 		return
-	var trep_shift := Vector2(0.0, -2.0) if (not sleeping_now and species_id == "trepuh_state") else Vector2.ZERO
+	var trep_shift: Vector2 = Vector2(0.0, -2.0) if (not sleeping_now and species_id == "trepuh_state") else Vector2.ZERO
 	_wardrobe_overlay.position = pos + trep_shift
 	_wardrobe_overlay.rotation = rot
-	_wardrobe_overlay.scale.x = -1.0 if (_body != null and _body.flip_h) else 1.0
+	_wardrobe_overlay.scale = _body.scale if _body != null else Vector2.ONE
+	var want_flip: bool = _body != null and _body.flip_h
+	var flip_changed: bool = _wardrobe_overlay.flip_h != want_flip
+	_wardrobe_overlay.flip_h = want_flip
 	_wardrobe_overlay.frame_idx = fidx
 	_wardrobe_overlay.is_sleeping_pose = sleeping_now
 	_wardrobe_overlay.clock += delta
-	if _wardrobe_overlay.visible:
+	if _wardrobe_overlay.visible or flip_changed:
 		_wardrobe_overlay.queue_redraw()
 	if _wardrobe_aura != null:
 		_wardrobe_aura.position = Vector2(pos.x, pos.y - 2.0)
