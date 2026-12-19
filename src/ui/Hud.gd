@@ -53,6 +53,9 @@ var _prompt_panel: PanelContainer
 var _prompt_label: Label
 var _bottom_bar: PanelContainer
 var _flight_btn: Button
+var _sandbox_btn: Button
+var _sandbox_buff_pill: PanelContainer
+var _sandbox_buff_lbl: Label
 var _slot_panels: Array[PanelContainer] = []
 var _slot_icons: Array[TextureRect] = []
 var _slot_counts: Array[Label] = []
@@ -107,6 +110,7 @@ func _ready() -> void:
 	EventBus.festival_changed.connect(func(_a: bool) -> void: _sync_mail_btn())
 	EventBus.crown_changed.connect(func(_p: int, _g: bool) -> void: _sync_mail_btn())
 	EventBus.well_rested_changed.connect(_on_well_rested_changed)
+	EventBus.sandbox_buff_changed.connect(_on_sandbox_buff_changed)
 	EventBus.interact_prompt_changed.connect(_on_prompt_changed)
 	EventBus.toast_message.connect(_on_toast)
 	EventBus.dialogue_requested.connect(_on_dialogue_requested)
@@ -806,11 +810,16 @@ func _build_ui() -> void:
 	nap_btn.pressed.connect(_trigger_player_nap)
 	bar_hbox.add_child(nap_btn)
 
-	_flight_btn = PopuhovoTheme.make_hud_pill_button("%s [F]" % DataRegistry.loc("HUD_BTN_LAND"), "", 14, Vector2(124, 44), false, 10)
+	_flight_btn = PopuhovoTheme.make_hud_pill_button("%s [F]" % DataRegistry.loc("HUD_BTN_LAND"), "", 14, Vector2(118, 44), false, 10)
 	_flight_btn.visible = FluffSystem.flight_unlocked
 	_flight_btn.tooltip_text = "Переключить полёт / ходьбу [F]"
 	_flight_btn.pressed.connect(_trigger_toggle_flight)
 	bar_hbox.add_child(_flight_btn)
+
+	_sandbox_btn = PopuhovoTheme.make_hud_pill_button(DataRegistry.loc("HUD_BTN_SANDBOX"), "res://assets/original/ui/icon_sandbox_picnic.png", 13, Vector2(126, 44), false, 8)
+	_sandbox_btn.tooltip_text = "Песочница: стройка [B], пикник, клубок, пузыри и свирель [Q]"
+	_sandbox_btn.pressed.connect(_trigger_toggle_sandbox)
+	bar_hbox.add_child(_sandbox_btn)
 
 	for i in range(6):
 		var slot := PanelContainer.new()
@@ -878,6 +887,20 @@ func _build_ui() -> void:
 	_toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toast_panel.add_child(_toast_label)
 
+	# 5. Subtle Active Sandbox Buff Pill (below hero card)
+	_sandbox_buff_pill = PanelContainer.new()
+	_sandbox_buff_pill.visible = false
+	_sandbox_buff_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sandbox_buff_pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_sandbox_buff_pill.position = Vector2(18, 162)
+	_sandbox_buff_pill.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(12, 6))
+	add_child(_sandbox_buff_pill)
+
+	_sandbox_buff_lbl = PopuhovoTheme.make_label("", 13, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_sandbox_buff_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sandbox_buff_pill.add_child(_sandbox_buff_lbl)
+	_on_sandbox_buff_changed(FluffSystem.sandbox_buff_id, FluffSystem.sandbox_buff_timer)
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible or _dialogue_open:
@@ -912,6 +935,9 @@ func _trigger_player_puff() -> void:
 
 
 func _get_active_player() -> Node:
+	for p in get_tree().get_nodes_in_group("player"):
+		if p != null and p is Node2D and (p as Node2D).is_visible_in_tree():
+			return p
 	var main := get_tree().root.get_node_or_null("Main")
 	if main != null:
 		var interior := main.get_node_or_null("NestInteriorScene")
@@ -926,15 +952,63 @@ func _get_active_player() -> Node:
 		var marsh := main.get_node_or_null("MagicMarshesScene")
 		if marsh != null and marsh.visible and marsh.get("player") != null:
 			return marsh.get("player") as Node
+		var snow := main.get_node_or_null("SnowPeaksScene")
+		if snow != null and snow.visible and snow.get("player") != null:
+			return snow.get("player") as Node
+		var castle := main.get_node_or_null("DragonCastleScene")
+		if castle != null and castle.visible and castle.get("player") != null:
+			return castle.get("player") as Node
 		var village := main.get_node_or_null("PopuhovoVillage")
 		if village != null and village.get("player") != null:
 			return village.get("player") as Node
 	return get_tree().root.find_child("PlayerPopushok", true, false)
 
 
+func _trigger_toggle_sandbox() -> void:
+	var p := get_parent()
+	if p == null:
+		return
+	var toybar := p.get_node_or_null("SandboxToybarOverlay")
+	if toybar != null and toybar.has_method("toggle_bar"):
+		toybar.call("toggle_bar")
+
+
+func _on_sandbox_buff_changed(buff_id: String, remaining_sec: float) -> void:
+	if _sandbox_buff_pill == null or _sandbox_buff_lbl == null:
+		return
+	if buff_id.is_empty() or remaining_sec <= 0.1:
+		_sandbox_buff_pill.visible = false
+		return
+	var sec := int(ceilf(remaining_sec))
+	var txt := ""
+	match buff_id:
+		"speed_cookie":
+			txt = "🔥 Ускорение · %dс" % sec
+		"fizz_bubbles":
+			txt = "🫧 Пузырьки · %dс" % sec
+		"prickly_hair":
+			txt = "🦔 Колючий пух · %dс" % sec
+		_:
+			txt = "✨ Эффект · %dс" % sec
+	_sandbox_buff_lbl.text = txt
+	if _quest_panel != null and _quest_panel.visible:
+		_sandbox_buff_pill.position = Vector2(10.0, _quest_panel.position.y + maxf(54.0, _quest_panel.size.y) + 6.0)
+	else:
+		_sandbox_buff_pill.position = Vector2(10.0, 160.0)
+	_sandbox_buff_pill.visible = true
+
+
 func _is_travel_open() -> bool:
 	var main := get_tree().root.get_node_or_null("Main")
 	return main != null and main.get_node_or_null("ParallaxTravelScene") != null
+
+
+func _is_build_open() -> bool:
+	var p := get_parent()
+	if p == null:
+		return false
+	var build_ov := p.get_node_or_null("BuildModeOverlay")
+	return build_ov != null and build_ov.has_method("is_build_active") and bool(build_ov.call("is_build_active"))
 
 
 func _trigger_toggle_flight() -> void:
@@ -1359,9 +1433,10 @@ func _process(delta: float) -> void:
 	if AudioSystem.muted != _last_muted:
 		_sync_audio_icon()
 	var traveling := _is_travel_open()
+	var building := _is_build_open()
 	if _bottom_bar != null:
-		_bottom_bar.visible = (not _dialogue_open) and (not traveling)
-	if traveling and _prompt_panel != null:
+		_bottom_bar.visible = (not _dialogue_open) and (not traveling) and (not building)
+	if (traveling or building) and _prompt_panel != null:
 		_prompt_panel.visible = false
 	var active_p := _get_active_player()
 	if active_p != null:

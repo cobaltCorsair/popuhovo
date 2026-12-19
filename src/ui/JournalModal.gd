@@ -43,10 +43,13 @@ var _active_tab: int = 0
 var _basket_grid: GridContainer
 var _basket_count_lbl: Label
 var _satiety_note: Label
+var _basket_build_btn: Button
 var _basket_filter: String = "all"
 var _basket_filter_btns: Dictionary = {}
 
+var _craft_scroll: ScrollContainer
 var _craft_grid: GridContainer
+var _cauldron_panel: CauldronMixPanel
 var _craft_station_lbl: Label
 var _craft_mastery_lbl: Label
 var _craft_feedback_lbl: Label
@@ -227,6 +230,7 @@ func _ready() -> void:
 	EventBus.journal_toggle_requested.connect(_toggle_journal)
 	EventBus.journal_open_tab_requested.connect(_open_tab)
 	EventBus.crafting_station_requested.connect(_open_crafting_station)
+	EventBus.cauldron_requested.connect(_open_cauldron_mode)
 	EventBus.order_board_requested.connect(_open_order_board)
 	EventBus.friendship_changed.connect(func(_s: String, _h: int, _d: int) -> void:
 		if visible:
@@ -419,9 +423,22 @@ func _build_ui() -> void:
 	_basket_grid.add_theme_constant_override("v_separation", 10)
 	PopuhovoTheme.add_scroll_child(basket_scroll, _basket_grid, 10)
 
+	var basket_footer := HBoxContainer.new()
+	basket_footer.add_theme_constant_override("separation", 10)
+	basket_page.add_child(basket_footer)
+
 	_satiety_note = PopuhovoTheme.make_label("", 15, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	_satiety_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_satiety_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	basket_page.add_child(_satiety_note)
+	basket_footer.add_child(_satiety_note)
+
+	_basket_build_btn = _make_compact_tab_btn("🛠 Расставить [B]", "res://assets/original/ui/icon_sandbox_build.png", 14, Vector2(182, 38), 14)
+	_basket_build_btn.visible = false
+	_basket_build_btn.pressed.connect(func() -> void:
+		_close_journal()
+		EventBus.build_mode_requested.emit("")
+	)
+	basket_footer.add_child(_basket_build_btn)
 	_tab_pages.append(basket_page)
 
 	# Page 1: Recipe Book & Cozy Crafting ("Рецепты")
@@ -461,8 +478,9 @@ func _build_ui() -> void:
 		["hearth", "Очаг"],
 		["bakery", "Пекарня"],
 		["herbalist", "Лечебная"],
+		["cauldron", "🍲 Котёл"],
 	]:
-		var cbtn := _make_compact_tab_btn(str(cspec[1]), "", 14, Vector2(84, 38), 16)
+		var cbtn := _make_compact_tab_btn(str(cspec[1]), "", 14, Vector2(80, 38), 14)
 		var ckey := str(cspec[0])
 		cbtn.pressed.connect(func() -> void:
 			_craft_filter = ckey
@@ -478,17 +496,29 @@ func _build_ui() -> void:
 	var c_tip := PopuhovoTheme.make_label("★ +2% Короны за 1-е блюдо", 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
 	c_filter_row.add_child(c_tip)
 
-	var craft_scroll := ScrollContainer.new()
-	craft_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	craft_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	craft_page.add_child(craft_scroll)
+	_craft_scroll = ScrollContainer.new()
+	_craft_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_craft_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	craft_page.add_child(_craft_scroll)
 
 	_craft_grid = GridContainer.new()
 	_craft_grid.columns = 2
 	_craft_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_craft_grid.add_theme_constant_override("h_separation", 12)
 	_craft_grid.add_theme_constant_override("v_separation", 10)
-	PopuhovoTheme.add_scroll_child(craft_scroll, _craft_grid, 10)
+	PopuhovoTheme.add_scroll_child(_craft_scroll, _craft_grid, 10)
+
+	_cauldron_panel = CauldronMixPanel.new()
+	_cauldron_panel.name = "CauldronMixPanel"
+	_cauldron_panel.visible = false
+	_cauldron_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_cauldron_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_cauldron_panel.brewed.connect(func(_res: Dictionary) -> void:
+		_refresh_basket()
+		if _craft_mastery_lbl != null:
+			_craft_mastery_lbl.text = "Опыты: %d/4 · Рецепты: %d/%d ★" % [FluffSystem.discovered_cauldron_combos.size(), FluffSystem.crafted_recipes.size(), DataRegistry.recipes.size()]
+	)
+	craft_page.add_child(_cauldron_panel)
 	_tab_pages.append(craft_page)
 
 	# Page 2: World Atlas (5 illustrated zone maps)
@@ -1029,8 +1059,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			var post := parent.get_node_or_null("PostboxModal") as Control
 			var album := parent.get_node_or_null("AlbumModal") as Control
 			var photo := parent.get_node_or_null("PhotoModeOverlay") as Control
+			var trader := parent.get_node_or_null("WanderingTraderModal") as Control
 			var sc_open := sc != null and sc.has_method("is_modal_open") and bool(sc.is_modal_open())
-			if (pause != null and pause.visible) or (dlg != null and dlg.visible) or (pfx != null and pfx.visible) or (salon != null and salon.visible) or (mini != null and mini.visible) or (gar != null and gar.visible) or (post != null and post.visible) or (album != null and album.visible) or (photo != null and photo.visible) or sc_open:
+			if (pause != null and pause.visible) or (dlg != null and dlg.visible) or (pfx != null and pfx.visible) or (salon != null and salon.visible) or (mini != null and mini.visible) or (gar != null and gar.visible) or (post != null and post.visible) or (album != null and album.visible) or (photo != null and photo.visible) or (trader != null and trader.visible) or sc_open:
 				return
 		get_viewport().set_input_as_handled()
 		_toggle_journal()
@@ -1074,6 +1105,13 @@ func _open_tab(tab_idx: int) -> void:
 func _open_crafting_station(station_id: String) -> void:
 	_active_station = station_id
 	_craft_filter = station_id
+	if _craft_feedback_lbl != null:
+		_craft_feedback_lbl.text = ""
+	_open_tab(TAB_CRAFT)
+
+
+func _open_cauldron_mode() -> void:
+	_craft_filter = "cauldron"
 	if _craft_feedback_lbl != null:
 		_craft_feedback_lbl.text = ""
 	_open_tab(TAB_CRAFT)
@@ -1218,6 +1256,9 @@ func _refresh_basket() -> void:
 		var fb := _basket_filter_btns[fk] as Button
 		if fb != null:
 			fb.modulate = Color(1.0, 0.96, 0.72, 1.0) if str(fk) == _basket_filter else Color(0.88, 0.84, 0.80, 0.88)
+
+	if _basket_build_btn != null:
+		_basket_build_btn.visible = (_basket_filter == "decor")
 
 	if _basket_filter == "decor":
 		_refresh_nest_decor_cards()
@@ -1440,6 +1481,19 @@ func _refresh_craft() -> void:
 		var cb := _craft_filter_btns[ck] as Button
 		if cb != null:
 			cb.modulate = Color(1.0, 0.96, 0.72, 1.0) if str(ck) == _craft_filter else Color(0.88, 0.84, 0.80, 0.88)
+
+	var is_cauldron := (_craft_filter == "cauldron")
+	if _craft_scroll != null:
+		_craft_scroll.visible = not is_cauldron
+	if _cauldron_panel != null:
+		_cauldron_panel.visible = is_cauldron
+		if is_cauldron:
+			if _craft_station_lbl != null:
+				_craft_station_lbl.text = "🍲 Волшебный котёл-эксперимент"
+			if _craft_mastery_lbl != null:
+				_craft_mastery_lbl.text = "Опыты: %d/4 · Рецепты: %d/%d ★" % [FluffSystem.discovered_cauldron_combos.size(), FluffSystem.crafted_recipes.size(), DataRegistry.recipes.size()]
+			_cauldron_panel.refresh()
+			return
 
 	if _craft_station_lbl != null:
 		match _active_station:

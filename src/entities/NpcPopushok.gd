@@ -67,17 +67,48 @@ func _ready() -> void:
 	EventBus.dialogue_requested.connect(_on_dialogue_requested)
 	EventBus.dialogue_closed.connect(_on_dialogue_closed)
 	EventBus.ui_modal_changed.connect(_on_ui_modal_changed)
+	EventBus.flute_played.connect(_on_flute_played)
 	_sync_quest_visual("", 0)
 	call_deferred("_sync_schedule_initial")
+
+
+func _get_visible_player() -> PlayerPopushok:
+	for p in get_tree().get_nodes_in_group("player"):
+		if p != null and p is PlayerPopushok and (p as Node2D).is_visible_in_tree():
+			return p as PlayerPopushok
+	return get_tree().get_first_node_in_group("player") as PlayerPopushok
+
+
+func _on_flute_played(origin: Vector2, _note_idx: int, _freq: float, melody_name: String) -> void:
+	if not is_visible_in_tree() or _is_washing_at_bath:
+		return
+	var dist := global_position.distance_to(origin)
+	if dist > 200.0:
+		return
+	if visual != null:
+		visual.set_facing(origin.x - global_position.x)
+		if not melody_name.is_empty():
+			visual.play_action("sing", 2.0, origin.x - global_position.x)
+			visual.show_speech("♪ Ла-ла-ла! ♪", 2.2)
+		elif dist <= 130.0:
+			visual.play_action("greet", 0.75, origin.x - global_position.x)
 
 
 func _process(delta: float) -> void:
 	if _is_washing_at_bath:
 		return
+	if _col_shape != null and _col_shape.disabled != is_following_player:
+		_col_shape.disabled = is_following_player
 	if is_following_player:
-		var follow_target := get_tree().get_first_node_in_group("player") as PlayerPopushok
+		if not is_in_group("companions"):
+			add_to_group("companions")
+	elif is_in_group("companions"):
+		remove_from_group("companions")
+
+	if is_following_player:
+		var follow_target := _get_visible_player()
 		if follow_target != null:
-			var can_fly: bool = is_washed and species_id != "wild_trepuh"
+			var can_fly: bool = (is_washed or is_following_player) and species_id != "wild_trepuh"
 			var want_fly: bool = can_fly and follow_target.is_flying
 			if not can_fly:
 				_follow_flying = false
@@ -91,9 +122,14 @@ func _process(delta: float) -> void:
 				z_index = 6 if want_fly else 0
 			var diff: Vector2 = follow_target.global_position - global_position
 			var dist: float = diff.length()
+			if dist > 260.0:
+				position = follow_target.position + Vector2(-22.0, 4.0)
+				if visual != null:
+					visual.trigger_puff("")
+				return
 			var min_gap := 24.0 if can_fly else 22.0
 			if dist > min_gap:
-				var spd := clampf(dist * 2.4, 64.0, 128.0) if can_fly else clampf(dist * 2.1, 56.0, 108.0)
+				var spd := clampf(dist * 2.6, 68.0, 148.0) if can_fly else clampf(dist * 2.2, 58.0, 118.0)
 				position += diff.normalized() * spd * delta
 				if visual != null:
 					visual.is_moving = true
@@ -103,12 +139,12 @@ func _process(delta: float) -> void:
 			if not follow_target.dialogue_open:
 				_follow_chirp_timer -= delta
 				if _follow_chirp_timer <= 0.0:
-					if not is_washed:
+					if not is_washed and species_id == "wild_trepuh":
 						_follow_chirp_timer = 7.0
 						if visual != null:
 							visual.show_speech(DataRegistry.loc("CHIRP_TREPUH_RUN_FAST" if dist > 46.0 else "CHIRP_TREPUH_RUN_CLOSE"), 2.2)
 					else:
-						_follow_chirp_timer = 8.5
+						_follow_chirp_timer = 9.0
 						if visual != null:
 							visual.show_speech(DataRegistry.loc("CHIRP_FOLLOW_FAST" if dist > 56.0 else "CHIRP_FOLLOW_CLOSE"), 1.8)
 		return

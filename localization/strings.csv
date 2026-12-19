@@ -813,3 +813,42 @@ DLG_CASTLE_PLAY_ACT1,"Действие I · Коса Оци: пушистый к
 DLG_CASTLE_PLAY_ACT2,"Действие II · Крылья Ларна: над замком раскрывается огромная тень крыльев — не грозная, а тёплая, как одеяло у камина.","Act II · Larn's Wings: a vast shadow of wings opens above the castle—not fierce at all, but warm as a fireside blanket."
 DLG_CASTLE_PLAY_ACT3,"Действие III · Недоразумение: кто-то на секунду приревновал — чьи объятья пушистее и кому достанется первый кусочек пирога!","Act III · A Little Jealousy: for a brief moment someone wonders whose hugs are fluffier—and who gets the first slice of pie!"
 DLG_CASTLE_PLAY_ACT4,"Действие IV · Танец теней: недоразумение тает от смеха, и все трое кружатся в тёплом танце теней на стене зала. Занавес!","Act IV · Shadow Dance: the mix-up melts into laughter, and all three twirl in a warm shadow dance across the hall wall. Curtain!"
+ITEM_ICE_STRAWBERRY,Ледяная земляника,Ice Strawberry
+ITEM_MOON_CLOVER,Лунный клевер,Moon Clover
+ITEM_GOLDEN_HONEYBERRY,Золотая медовка,Golden Honeyberry
+ITEM_TWILIGHT_BERRY,Сумеречная ягодка,Twilight Berry
+ITEM_GIANT_PRIZE_PUMPKIN,Чемпионская тыква,Giant Champion Pumpkin
+ITEM_STAR_DUST,Звёздная пыльца,Starlight Dust
+ITEM_GLOW_RAIN_SHROOM,Светящийся дождевик,Luminous Rain Mushroom
+ITEM_FIZZY_LEMONADE,Шипучий ягодный лимонад,Fizzy Berry Lemonade
+ITEM_DREAMY_CUPCAKE,Сонный мятный кекс,Dreamy Mint Cupcake
+ITEM_FIRE_COOKIE,Огненный пряник-звезда,Fire-Dash Ginger Cookie
+ITEM_PRICKLY_PORRIDGE,Колючая каша-сюрприз,Prickly Surprise Porridge
+ITEM_MYSTERY_BUNDLE,Таинственный свёрток,Mystery Traveler Bundle
+CHAR_SHUSTRIK,Шустрик-Меняла,Shustrik the Trader
+HUD_BTN_SANDBOX,Песочница [V],Sandbox [V]
+SANDBOX_BTN_BUILD,Стройка [B],Build [B]
+SANDBOX_BTN_PICNIC,Пикник,Picnic
+SANDBOX_BTN_BALL,Клубок,Yarn Ball
+SANDBOX_BTN_BUBBLES,Пузыри,Bubbles
+SANDBOX_BTN_FLUTE,Свирелька [Q],Flute [Q]
+PROMPT_TRADER_STUMP,[E] Заглянуть в лавку Шустрика-Менялы,[E] Browse Shustrik's Barter Stall
+PROMPT_STAR_SHARD,[E] Подобрать упавшую Звёздную пыльцу,[E] Pick up fallen Starlight Dust
+PROMPT_RAIN_SHROOM,[E] Сорвать Светящийся дождевик,[E] Pick Luminous Rain Mushroom
+PROMPT_MIST_GIFT,[E] Открыть туманный подарок,[E] Open Mist Surprise
+PROMPT_WORLD_GARDEN_EMPTY,[E] Посадить культуру на грядке,[E] Plant crop in garden bed
+PROMPT_WORLD_GARDEN_WATER,[E] Полить грядку (или открыть Оранжерею),[E] Water garden bed
+PROMPT_WORLD_GARDEN_HARVEST,[E] Собрать созревший урожай!,[E] Harvest ripe crop!
+PROMPT_YARD_BENCH,[E] Присесть на скамеечку (+отдых),[E] Rest on the bench
+PROMPT_YARD_SWING,[E] Покачаться на качелях (+пух и бодрость),[E] Swing on the garden swing
+PROMPT_YARD_BOUNCE,[E] Прыгнуть на гриб-батут!,[E] Bounce on mushroom trampoline!
+PROMPT_YARD_FEEDER,[E] Покормить лесных птичек у кормушки,[E] Feed forest birds at feeder
+PROMPT_PICNIC_JOIN,[E] Устроить чаепитие на пледе,[E] Have tea on the picnic blanket
+TOAST_SANDBOX_SPEED,"🔥 Огненный пряник! Крылышки носят пушочка как ветер (28 сек)!","🔥 Fire-Dash Cookie! Zooming like the wind for 28s!"
+TOAST_SANDBOX_FIZZ,"🫧 Шипучий лимонад! Вокруг попушочка закружились радужные пузырьки!","🫧 Fizzy Lemonade! Rainbow bubbles swirl around you!"
+TOAST_SANDBOX_PRICKLY,"🦔 Ой-ёй, колючая каша! Пух встал дыбом на 12 секунд — зато сытно!","🦔 Whoa, prickly porridge! Fluff stands on end for 12s!"
+TOAST_MYSTERY_OPEN,"🎁 В таинственном свёртке Шустрика нашлось: %s!","🎁 Inside Shustrik's mystery bundle you found: %s!"
+TOAST_RAIN_WATERED,"🌧️ Грибной дождик полил все грядки у Оранжереи!","🌧️ Mushroom rain watered all greenhouse beds!"
+TOAST_HYBRID_SPROUT,"✨ Чудо селекции! На грядке вырос редкий гибрид: %s!","✨ Botanical miracle! A rare hybrid sprouted: %s!"
+TOAST_GIANT_TROPHY,"🏆 Ого! Вместе с урожаем выросла Чемпионская тыква!","🏆 Amazing! A Giant Champion Pumpkin grew alongside your harvest!"
+TOAST_FLUTE_MELODY,"🎵 Волшебная мелодия «%s»! Вокруг распускаются цветы и подпевают друзья!","🎵 Magical melody \"%s\"! Flowers bloom and friends sing along!"

@@ -126,6 +126,28 @@ signal dragon_castle_requested(tab_idx: int)
 signal otsi_braid_perch_requested()
 @warning_ignore("unused_signal")
 signal castle_theater_play_requested()
+@warning_ignore("unused_signal")
+signal yard_decor_changed()
+@warning_ignore("unused_signal")
+signal build_mode_requested(zone_kind: String)
+@warning_ignore("unused_signal")
+signal picnic_requested()
+@warning_ignore("unused_signal")
+signal flute_requested()
+@warning_ignore("unused_signal")
+signal flute_played(origin: Vector2, note_index: int, freq: float, melody_name: String)
+@warning_ignore("unused_signal")
+signal toy_spawn_requested(toy_kind: String)
+@warning_ignore("unused_signal")
+signal cauldron_requested()
+@warning_ignore("unused_signal")
+signal trader_requested()
+@warning_ignore("unused_signal")
+signal garden_changed()
+@warning_ignore("unused_signal")
+signal phase_changed(phase: String)
+@warning_ignore("unused_signal")
+signal sandbox_buff_changed(buff_id: String, remaining_sec: float)
 
 
 func _enter_tree() -> void:
@@ -151,6 +173,9 @@ func _register_default_inputs() -> void:
 		"toggle_pause": [KEY_ESCAPE],
 		"toggle_flight": [KEY_F],
 		"photo_mode": [KEY_P],
+		"toggle_sandbox": [KEY_V],
+		"toggle_build": [KEY_B],
+		"toggle_flute": [KEY_Q],
 		"hotbar_1": [KEY_1],
 		"hotbar_2": [KEY_2],
 		"hotbar_3": [KEY_3],

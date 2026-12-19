@@ -14,6 +14,85 @@ const WILD_TREPUH_SPECIES: Array[String] = [
 	"bog_trepuh", "bog_berry_trepuh",
 ]
 const CARE_ITEMS: Array[String] = ["silk_shampoo", "mint_balm", "fluff_comb"]
+const YARD_DECOR_CATALOG: Array[Dictionary] = [
+	{
+		"id": "yard_bench",
+		"name": "Деревянная скамеечка",
+		"sprite": "res://assets/original/sandbox/yard_bench.png",
+		"prompt_key": "PROMPT_YARD_BENCH",
+		"interact_kind": "bench",
+		"starter": true,
+		"light": false,
+		"size": Vector2(44, 38),
+	},
+	{
+		"id": "yard_lantern",
+		"name": "Садовый фонарик",
+		"sprite": "res://assets/original/sandbox/yard_lantern.png",
+		"prompt_key": "",
+		"interact_kind": "lantern",
+		"starter": true,
+		"light": true,
+		"size": Vector2(34, 48),
+	},
+	{
+		"id": "yard_flowerbed",
+		"name": "Яркая клумба",
+		"sprite": "res://assets/original/sandbox/yard_flowerbed.png",
+		"prompt_key": "",
+		"interact_kind": "flowerbed",
+		"starter": true,
+		"light": false,
+		"size": Vector2(44, 34),
+	},
+	{
+		"id": "yard_mushroom_bounce",
+		"name": "Гриб-батут",
+		"sprite": "res://assets/original/sandbox/yard_mushroom_bounce.png",
+		"prompt_key": "PROMPT_YARD_BOUNCE",
+		"interact_kind": "bounce",
+		"starter": true,
+		"light": false,
+		"size": Vector2(42, 40),
+	},
+	{
+		"id": "yard_swing",
+		"name": "Садовые качели",
+		"sprite": "res://assets/original/sandbox/yard_swing.png",
+		"prompt_key": "PROMPT_YARD_SWING",
+		"interact_kind": "swing",
+		"starter": false,
+		"light": false,
+		"size": Vector2(52, 48),
+	},
+	{
+		"id": "yard_feeder",
+		"name": "Ягодная кормушка",
+		"sprite": "res://assets/original/sandbox/yard_feeder.png",
+		"prompt_key": "PROMPT_YARD_FEEDER",
+		"interact_kind": "feeder",
+		"starter": false,
+		"light": false,
+		"size": Vector2(34, 46),
+	},
+	{
+		"id": "giant_prize_pumpkin",
+		"name": "Чемпионская тыква",
+		"sprite": "res://assets/original/icons/crop_giant_pumpkin.png",
+		"prompt_key": "",
+		"interact_kind": "trophy",
+		"starter": false,
+		"light": false,
+		"size": Vector2(34, 34),
+	},
+]
+const HYBRID_RULES: Array[Dictionary] = [
+	{"a": "strawberry", "b": "frost_cranberry", "result": "ice_strawberry"},
+	{"a": "mint", "b": "pea", "result": "moon_clover"},
+	{"a": "cloudberry", "b": "strawberry", "result": "golden_honeyberry"},
+	{"a": "blueberry", "b": "mint", "result": "twilight_berry"},
+]
+const GARDEN_NEIGHBORS: Array = [[1, 2], [0, 3], [0, 3], [1, 2]]
 
 var fluffiness: int = 85
 var fruit_streak: int = 0
@@ -82,8 +161,18 @@ var castle_mirror_called: bool = false
 var castle_pie_trial_done: bool = false
 var castle_play_watched: bool = false
 var castle_frost_recharged: bool = false
+var nest_decor_custom_pos: Dictionary = {}  # decor_id -> {"floor": int, "x": float, "y": float}
+var unlocked_yard_decor: Array[String] = ["yard_bench", "yard_lantern", "yard_flowerbed", "yard_mushroom_bounce"]
+var yard_decor_placements: Array[Dictionary] = []  # [{"id": String, "x": float, "y": float}]
+var discovered_cauldron_combos: Array[String] = []
+var sandbox_buff_id: String = ""
+var sandbox_buff_timer: float = 0.0
+var trader_trades_done: int = 0
+var flute_melodies_played: Array[String] = []
+var picnics_hosted: int = 0
 
 var _was_trepuh: bool = false
+var _sandbox_buff_broadcast_accum: float = 0.0
 var _suppress_ach_check: bool = false
 var _ui_modal_open: bool = false
 var _dialogue_open: bool = false
@@ -130,6 +219,17 @@ func _process(delta: float) -> void:
 	var root := get_tree().root
 	if root != null and root.get_node_or_null("Main/ParallaxTravelScene") != null:
 		return
+
+	if sandbox_buff_timer > 0.0:
+		sandbox_buff_timer = maxf(0.0, sandbox_buff_timer - delta)
+		_sandbox_buff_broadcast_accum += delta
+		if sandbox_buff_timer <= 0.0:
+			sandbox_buff_id = ""
+			_sandbox_buff_broadcast_accum = 0.0
+			EventBus.sandbox_buff_changed.emit("", 0.0)
+		elif _sandbox_buff_broadcast_accum >= 0.5:
+			_sandbox_buff_broadcast_accum = 0.0
+			EventBus.sandbox_buff_changed.emit(sandbox_buff_id, sandbox_buff_timer)
 
 	var rest_mult := 0.65 if is_well_rested() else 1.0
 	var in_bramble := root != null and root.get_node_or_null("Main/BrambleThicketScene") != null
@@ -704,6 +804,13 @@ func use_item(item_id: String) -> bool:
 	var is_fruit := bool(item_def.get("is_fruit", false))
 	var item_name := DataRegistry.loc(str(item_def.get("name_key", item_id)))
 
+	if bool(item_def.get("is_mystery_bundle", false)):
+		var reward_label := _open_mystery_bundle()
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_MYSTERY_OPEN") % reward_label)
+		EventBus.item_collected.emit(item_id, 0)
+		EventBus.item_eaten.emit(item_id)
+		return true
+
 	if is_fruit:
 		fruit_streak += 1
 		if fruit_streak >= 3:
@@ -755,8 +862,27 @@ func use_item(item_id: String) -> bool:
 		if wr > 0.0:
 			well_rested_timer = maxf(well_rested_timer, wr)
 			EventBus.well_rested_changed.emit(true, well_rested_timer)
+		var sb_id := str(item_def.get("sandbox_buff", ""))
+		var sb_sec := float(item_def.get("sandbox_buff_sec", 0.0))
+		var emitted_sb_toast := false
+		if not sb_id.is_empty() and sb_sec > 0.0:
+			sandbox_buff_id = sb_id
+			sandbox_buff_timer = sb_sec
+			_sandbox_buff_broadcast_accum = 0.0
+			EventBus.sandbox_buff_changed.emit(sandbox_buff_id, sandbox_buff_timer)
+			if sb_id == "speed_cookie":
+				EventBus.toast_message.emit(DataRegistry.loc("TOAST_SANDBOX_SPEED"))
+				emitted_sb_toast = true
+			elif sb_id == "fizz_bubbles":
+				EventBus.toast_message.emit(DataRegistry.loc("TOAST_SANDBOX_FIZZ"))
+				emitted_sb_toast = true
+			elif sb_id == "prickly_hair":
+				EventBus.toast_message.emit(DataRegistry.loc("TOAST_SANDBOX_PRICKLY"))
+				emitted_sb_toast = true
 		if cured:
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_CURED_TREPUH") % item_name)
+		elif emitted_sb_toast:
+			pass
 		elif bool(item_def.get("is_pea", false)):
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_ATE_PEA"))
 		else:
@@ -1158,28 +1284,84 @@ func toggle_nest_decor(decor_id: String) -> Dictionary:
 func _default_garden_plots() -> Array[Dictionary]:
 	var arr: Array[Dictionary] = []
 	for _i in range(4):
-		arr.append({"crop": "", "stage": 0, "watered": false, "progress": 0.0})
+		arr.append({
+			"crop": "",
+			"stage": 0,
+			"watered": false,
+			"progress": 0.0,
+			"hybrid_id": "",
+			"is_giant": false,
+			"fertilized": false,
+			"mut_checked": false,
+		})
 	return arr
+
+
+func _try_roll_garden_mutations(idx: int) -> void:
+	if idx < 0 or idx >= garden_plots.size():
+		return
+	var p: Dictionary = garden_plots[idx]
+	var crop := str(p.get("crop", ""))
+	if crop.is_empty() or bool(p.get("mut_checked", false)):
+		return
+	p["mut_checked"] = true
+	var watered := bool(p.get("watered", false))
+	var fert := bool(p.get("fertilized", false))
+
+	var adj_crops: Array[String] = []
+	var neighs: Array = GARDEN_NEIGHBORS[idx]
+	for ni_var in neighs:
+		var ni := int(ni_var)
+		if ni >= 0 and ni < garden_plots.size():
+			var nc := str(garden_plots[ni].get("crop", ""))
+			if not nc.is_empty():
+				adj_crops.append(nc)
+
+	var candidate := ""
+	for rule: Dictionary in HYBRID_RULES:
+		var ra := str(rule.get("a", ""))
+		var rb := str(rule.get("b", ""))
+		if (crop == ra and adj_crops.has(rb)) or (crop == rb and adj_crops.has(ra)):
+			candidate = str(rule.get("result", ""))
+			break
+	if candidate.is_empty() and crop == "mint" and (TimeSystem.is_night or fert):
+		candidate = "moon_clover"
+
+	if not candidate.is_empty():
+		var h_chance := 1.0 if fert else (0.68 if watered else 0.28)
+		if randf() < h_chance:
+			p["hybrid_id"] = candidate
+			var hdef := DataRegistry.get_item(candidate)
+			var hname := DataRegistry.loc(str(hdef.get("name_key", candidate)))
+			EventBus.toast_message.emit(DataRegistry.loc("TOAST_HYBRID_SPROUT") % hname)
+
+	if watered or fert:
+		var g_chance := 0.38 if fert else 0.16
+		if randf() < g_chance:
+			p["is_giant"] = true
 
 
 func _tick_garden(delta: float) -> void:
 	if garden_plots.is_empty():
 		garden_plots = _default_garden_plots()
+	var changed := false
 	for i in range(garden_plots.size()):
 		var p: Dictionary = garden_plots[i]
 		var crop := str(p.get("crop", ""))
 		var st := int(p.get("stage", 0))
 		if crop.is_empty() or st >= 3:
 			continue
-		var rate := (1.0 / 42.0) if bool(p.get("watered", false)) else (1.0 / 88.0)
+		var rate := (1.0 / 34.0) if bool(p.get("fertilized", false)) else ((1.0 / 42.0) if bool(p.get("watered", false)) else (1.0 / 88.0))
 		var prog := clampf(float(p.get("progress", 0.0)) + delta * rate, 0.0, 1.0)
 		p["progress"] = prog
-		if prog >= 0.995:
-			p["stage"] = 3
-		elif prog >= 0.45:
-			p["stage"] = 2
-		else:
-			p["stage"] = 1
+		var next_st := 3 if prog >= 0.995 else (2 if prog >= 0.45 else 1)
+		if next_st != st:
+			p["stage"] = next_st
+			changed = true
+			if next_st >= 3:
+				_try_roll_garden_mutations(i)
+	if changed:
+		EventBus.garden_changed.emit()
 
 
 func plant_garden_crop(idx: int, crop_id: String) -> bool:
@@ -1191,7 +1373,17 @@ func plant_garden_crop(idx: int, crop_id: String) -> bool:
 		return false
 	if not crop_id in ["cloudberry", "frost_cranberry", "mint", "pea", "strawberry", "blueberry"]:
 		return false
-	garden_plots[idx] = {"crop": crop_id, "stage": 1, "watered": false, "progress": 0.0}
+	garden_plots[idx] = {
+		"crop": crop_id,
+		"stage": 1,
+		"watered": false,
+		"progress": 0.0,
+		"hybrid_id": "",
+		"is_giant": false,
+		"fertilized": false,
+		"mut_checked": false,
+	}
+	EventBus.garden_changed.emit()
 	return true
 
 
@@ -1204,8 +1396,55 @@ func water_garden_plot(idx: int) -> bool:
 	p["watered"] = true
 	var prog := clampf(float(p.get("progress", 0.0)) + 0.38, 0.0, 1.0)
 	p["progress"] = prog
-	p["stage"] = 3 if prog >= 0.995 else (2 if prog >= 0.45 else 1)
+	var next_st := 3 if prog >= 0.995 else (2 if prog >= 0.45 else 1)
+	p["stage"] = next_st
+	if next_st >= 3:
+		_try_roll_garden_mutations(idx)
+	EventBus.garden_changed.emit()
 	return true
+
+
+func fertilize_garden_plot(idx: int) -> bool:
+	if idx < 0 or idx >= garden_plots.size():
+		return false
+	var p: Dictionary = garden_plots[idx]
+	if str(p.get("crop", "")).is_empty() or bool(p.get("fertilized", false)):
+		return false
+	if get_item_count("star_dust") < 1:
+		return false
+	remove_item("star_dust", 1)
+	p["fertilized"] = true
+	p["watered"] = true
+	var prog := clampf(float(p.get("progress", 0.0)) + 0.55, 0.0, 1.0)
+	p["progress"] = prog
+	var next_st := 3 if prog >= 0.995 else (2 if prog >= 0.45 else 1)
+	p["stage"] = next_st
+	if next_st >= 3:
+		p["mut_checked"] = false
+		_try_roll_garden_mutations(idx)
+	EventBus.garden_changed.emit()
+	return true
+
+
+func water_all_garden_plots_from_rain() -> int:
+	if garden_plots.is_empty():
+		garden_plots = _default_garden_plots()
+	var watered_cnt := 0
+	for i in range(garden_plots.size()):
+		var p: Dictionary = garden_plots[i]
+		if str(p.get("crop", "")).is_empty() or int(p.get("stage", 0)) >= 3:
+			continue
+		p["watered"] = true
+		var prog := clampf(float(p.get("progress", 0.0)) + 0.25, 0.0, 1.0)
+		p["progress"] = prog
+		var next_st := 3 if prog >= 0.995 else (2 if prog >= 0.45 else 1)
+		p["stage"] = next_st
+		if next_st >= 3:
+			_try_roll_garden_mutations(i)
+		watered_cnt += 1
+	if watered_cnt > 0:
+		EventBus.garden_changed.emit()
+	return watered_cnt
 
 
 func harvest_garden_plot(idx: int) -> Dictionary:
@@ -1215,16 +1454,43 @@ func harvest_garden_plot(idx: int) -> Dictionary:
 	var crop := str(p.get("crop", ""))
 	if crop.is_empty() or int(p.get("stage", 0)) < 3:
 		return {"ok": false}
-	var qty := 3 if bool(p.get("watered", false)) else 2
-	add_item(crop, qty, true)
-	garden_plots[idx] = {"crop": "", "stage": 0, "watered": false, "progress": 0.0}
+	var hybrid_id := str(p.get("hybrid_id", ""))
+	var is_giant := bool(p.get("is_giant", false))
+	var watered := bool(p.get("watered", false))
+	var qty := 3 if watered else 2
+	var main_item := crop
+	var main_qty := qty
+	if not hybrid_id.is_empty():
+		main_item = hybrid_id
+		main_qty = 2 if watered else 1
+		add_item(hybrid_id, main_qty, true)
+		add_item(crop, 1, true)
+		award_crown_milestone("hybrid_crop_" + hybrid_id, 2)
+	else:
+		add_item(crop, qty, true)
+	if is_giant:
+		add_item("giant_prize_pumpkin", 1, true)
+		unlock_yard_decor("giant_prize_pumpkin")
+		award_crown_milestone("giant_prize_pumpkin_trophy", 3)
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_GIANT_TROPHY"))
+	garden_plots[idx] = {
+		"crop": "",
+		"stage": 0,
+		"watered": false,
+		"progress": 0.0,
+		"hybrid_id": "",
+		"is_giant": false,
+		"fertilized": false,
+		"mut_checked": false,
+	}
 	if award_crown_milestone("greenhouse_gardener", 3):
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_MINIGAME_MILESTONE"))
-	var item_cfg := DataRegistry.get_item(crop)
-	var cname := DataRegistry.loc(str(item_cfg.get("name_key", crop)))
-	EventBus.toast_message.emit(DataRegistry.loc("TOAST_GREENHOUSE_HARVEST") % [qty, cname])
+	var item_cfg := DataRegistry.get_item(main_item)
+	var cname := DataRegistry.loc(str(item_cfg.get("name_key", main_item)))
+	EventBus.toast_message.emit(DataRegistry.loc("TOAST_GREENHOUSE_HARVEST") % [main_qty, cname])
+	EventBus.garden_changed.emit()
 	check_achievements()
-	return {"ok": true, "crop": crop, "qty": qty}
+	return {"ok": true, "crop": main_item, "qty": main_qty, "hybrid_id": hybrid_id, "is_giant": is_giant}
 
 
 func record_minigame_score(game_id: String, score: int) -> bool:
@@ -1325,7 +1591,12 @@ func claim_letter_gift(letter_id: String) -> Dictionary:
 func can_invite_companion(species_id: String) -> bool:
 	if species_id.is_empty() or species_id == "player_baby" or species_id == "trepuh_state" or species_id == "wild_trepuh":
 		return false
-	return get_villager_hearts(species_id) >= 5
+	var vid := canonical_villager_id(species_id)
+	if vid in ["gnezdyuh", "larn", "otsi", "swamp_master"]:
+		return true
+	if vid == "snezhik" and is_snezhinka_rescued():
+		return true
+	return get_villager_hearts(vid) >= 2
 
 
 func set_companion(species_id: String) -> bool:
@@ -1337,14 +1608,304 @@ func set_companion(species_id: String) -> bool:
 			EventBus.companion_changed.emit("")
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_COMPANION_LEAVE") % old_name)
 		return true
-	if not can_invite_companion(species_id):
+	var vid := canonical_villager_id(species_id)
+	if not can_invite_companion(vid):
 		return false
-	active_companion_id = species_id
-	var cfg := DataRegistry.get_popushok(species_id)
-	var cname := DataRegistry.loc(str(cfg.get("name_key", species_id)))
-	EventBus.companion_changed.emit(species_id)
+	active_companion_id = vid
+	var cfg := DataRegistry.get_popushok(vid)
+	var cname := DataRegistry.loc(str(cfg.get("name_key", vid)))
+	EventBus.companion_changed.emit(vid)
 	EventBus.toast_message.emit(DataRegistry.loc("TOAST_COMPANION_JOIN") % cname)
 	return true
+
+
+# ── Sandbox Systems API (Yard/Interior Build, Freeform Cauldron, Trader, Flute & Picnic) ──
+
+func get_yard_decor_def(decor_id: String) -> Dictionary:
+	for d: Dictionary in YARD_DECOR_CATALOG:
+		if str(d.get("id", "")) == decor_id:
+			return d
+	return {}
+
+
+func is_yard_decor_unlocked(decor_id: String) -> bool:
+	if unlocked_yard_decor.has(decor_id):
+		return true
+	if decor_id == "giant_prize_pumpkin":
+		return discovered_items.has("giant_prize_pumpkin") or get_item_count("giant_prize_pumpkin") > 0
+	var d := get_yard_decor_def(decor_id)
+	return bool(d.get("starter", false))
+
+
+func unlock_yard_decor(decor_id: String) -> bool:
+	if get_yard_decor_def(decor_id).is_empty():
+		return false
+	if unlocked_yard_decor.has(decor_id):
+		return false
+	unlocked_yard_decor.append(decor_id)
+	EventBus.yard_decor_changed.emit()
+	return true
+
+
+func place_yard_decor(decor_id: String, pos: Vector2) -> int:
+	if not is_yard_decor_unlocked(decor_id) or yard_decor_placements.size() >= 18:
+		return -1
+	yard_decor_placements.append({"id": decor_id, "x": pos.x, "y": pos.y})
+	award_crown_milestone("yard_first_decor", 2)
+	EventBus.yard_decor_changed.emit()
+	return yard_decor_placements.size() - 1
+
+
+func move_yard_decor(idx: int, pos: Vector2) -> bool:
+	if idx < 0 or idx >= yard_decor_placements.size():
+		return false
+	yard_decor_placements[idx]["x"] = pos.x
+	yard_decor_placements[idx]["y"] = pos.y
+	EventBus.yard_decor_changed.emit()
+	return true
+
+
+func remove_yard_decor(idx: int) -> bool:
+	if idx < 0 or idx >= yard_decor_placements.size():
+		return false
+	yard_decor_placements.remove_at(idx)
+	EventBus.yard_decor_changed.emit()
+	return true
+
+
+func set_nest_decor_pos(decor_id: String, floor_idx: int, pos: Vector2) -> void:
+	if decor_id.is_empty():
+		return
+	nest_decor_custom_pos[decor_id] = {"floor": clampi(floor_idx, 1, 2), "x": pos.x, "y": pos.y}
+	if not is_nest_decor_placed(decor_id) and can_place_nest_decor(decor_id):
+		toggle_nest_decor(decor_id)
+	else:
+		EventBus.nest_decor_changed.emit(decor_id, is_nest_decor_placed(decor_id))
+
+
+func get_nest_decor_pos(decor_id: String, def_floor: int, def_pos: Vector2) -> Dictionary:
+	var saved: Variant = nest_decor_custom_pos.get(decor_id, null)
+	if typeof(saved) == TYPE_DICTIONARY:
+		var sd := saved as Dictionary
+		return {
+			"floor": clampi(int(sd.get("floor", def_floor)), 1, 2),
+			"pos": Vector2(float(sd.get("x", def_pos.x)), float(sd.get("y", def_pos.y))),
+		}
+	return {"floor": clampi(def_floor, 1, 2), "pos": def_pos}
+
+
+func _open_mystery_bundle() -> String:
+	var locked_yard: Array[String] = []
+	for yid in ["yard_swing", "yard_feeder"]:
+		if not is_yard_decor_unlocked(yid):
+			locked_yard.append(yid)
+	if not locked_yard.is_empty() and randf() < 0.45:
+		var pick_y := locked_yard[randi() % locked_yard.size()]
+		unlock_yard_decor(pick_y)
+		var ydef := get_yard_decor_def(pick_y)
+		return "чертёж «%s»" % str(ydef.get("name", pick_y))
+	var pool: Array[Dictionary] = [
+		{"id": "star_dust", "qty": 2},
+		{"id": "golden_honeyberry", "qty": 2},
+		{"id": "ice_strawberry", "qty": 2},
+		{"id": "moon_clover", "qty": 2},
+		{"id": "fizzy_lemonade", "qty": 1},
+		{"id": "fire_cookie", "qty": 2},
+		{"id": "otsi_berry_pie", "qty": 1},
+	]
+	var choice: Dictionary = pool[randi() % pool.size()]
+	var rid := str(choice.get("id", "star_dust"))
+	var rqty := int(choice.get("qty", 1))
+	add_item(rid, rqty, true)
+	var rdef := DataRegistry.get_item(rid)
+	var rname := DataRegistry.loc(str(rdef.get("name_key", rid)))
+	return "%d× %s" % [rqty, rname]
+
+
+func brew_cauldron(item_ids: Array[String]) -> Dictionary:
+	if item_ids.size() < 2 or item_ids.size() > 3:
+		return {"ok": false, "reason": "count"}
+	var counts: Dictionary = {}
+	for iid in item_ids:
+		counts[iid] = int(counts.get(iid, 0)) + 1
+	for k in counts.keys():
+		var ks := str(k)
+		if get_item_count(ks) < int(counts[k]):
+			return {"ok": false, "reason": "missing"}
+
+	# 1. Exact multiset match with any official recipe
+	for rec: Dictionary in DataRegistry.recipes:
+		var rec_id := str(rec.get("id", ""))
+		if rec_id.is_empty():
+			continue
+		var ings: Dictionary = rec.get("ingredients", {})
+		if ings.size() == counts.size():
+			var exact := true
+			for ik in ings.keys():
+				if int(counts.get(str(ik), 0)) != int(ings[ik]):
+					exact = false
+					break
+			if exact:
+				var res := craft_recipe(rec_id, true)
+				if bool(res.get("ok", false)):
+					res["is_recipe"] = true
+					res["first_discovery"] = bool(res.get("first_time", false))
+					return res
+
+	# 2. Experimental sandbox cauldron combo
+	for k in counts.keys():
+		remove_item(str(k), int(counts[k]))
+
+	var has_mint := counts.has("mint") or counts.has("moon_clover")
+	var has_cool := counts.has("sweet_coconut_water") or counts.has("frost_cranberry") or counts.has("ice_strawberry") or counts.has("cranberry") or counts.has("star_dust") or counts.has("southern_peach")
+	var has_sweet_berry := counts.has("strawberry") or counts.has("raspberry") or counts.has("currant") or counts.has("golden_honeyberry") or counts.has("blueberry") or counts.has("cloudberry")
+	var has_warm := counts.has("hazelnut") or counts.has("cedar_cone") or counts.has("rosehip") or counts.has("lingonberry") or counts.has("otsi_berry_pie")
+	var has_prickly := counts.has("thorn_bud") or counts.has("bog_cotton") or counts.has("gooseberry") or counts.has("coconut_trepuhokos") or counts.has("moss_bundle") or counts.has("glow_rain_shroom")
+
+	var result_item := "fizzy_lemonade"
+	if has_prickly:
+		result_item = "prickly_porridge"
+	elif has_warm and (has_sweet_berry or counts.has("star_dust") or counts.has("southern_peach")):
+		result_item = "fire_cookie"
+	elif has_mint and (counts.has("blueberry") or counts.has("pea") or counts.has("cloudberry") or counts.has("glow_rain_shroom") or counts.has("twilight_berry")):
+		result_item = "dreamy_cupcake"
+	elif has_sweet_berry and (has_cool or has_mint):
+		result_item = "fizzy_lemonade"
+	elif has_mint:
+		result_item = "dreamy_cupcake"
+	elif has_warm:
+		result_item = "fire_cookie"
+	elif item_ids.size() == 3:
+		result_item = "fizzy_lemonade"
+	else:
+		result_item = "dreamy_cupcake" if counts.has("pea") else "fizzy_lemonade"
+
+	add_item(result_item, 1, true)
+	var first_disc := not discovered_cauldron_combos.has(result_item)
+	if first_disc:
+		discovered_cauldron_combos.append(result_item)
+		award_crown_milestone("cauldron_exp_" + result_item, 1)
+	var rdef := DataRegistry.get_item(result_item)
+	var rname := DataRegistry.loc(str(rdef.get("name_key", result_item)))
+	EventBus.toast_message.emit(("✨ Новый опыт в котле: %s! (+1%% Короны)" if first_disc else "🍲 Сварено в котле: %s!") % rname)
+	check_achievements()
+	return {
+		"ok": true,
+		"result_item": result_item,
+		"amount": 1,
+		"is_recipe": false,
+		"first_discovery": first_disc,
+	}
+
+
+func get_trader_offers() -> Array[Dictionary]:
+	return [
+		{
+			"id": "offer_yard_swing",
+			"title": "Чертёж: Садовые качели",
+			"desc": "Украшение для дворика у Королевского гнёздышка — можно качаться!",
+			"reward_type": "yard_decor",
+			"reward_id": "yard_swing",
+			"reward_qty": 1,
+			"icon": "res://assets/original/sandbox/yard_swing.png",
+			"cost": {"strawberry": 2, "hazelnut": 1},
+			"owned": is_yard_decor_unlocked("yard_swing"),
+		},
+		{
+			"id": "offer_yard_feeder",
+			"title": "Чертёж: Ягодная кормушка",
+			"desc": "Привлекает лесных птичек и украшает ваш дворик!",
+			"reward_type": "yard_decor",
+			"reward_id": "yard_feeder",
+			"reward_qty": 1,
+			"icon": "res://assets/original/sandbox/yard_feeder.png",
+			"cost": {"blueberry": 2, "pea": 1},
+			"owned": is_yard_decor_unlocked("yard_feeder"),
+		},
+		{
+			"id": "offer_star_dust",
+			"title": "2× Звёздная пыльца",
+			"desc": "Удобри грядку у Оранжереи — гарантирует редкий гибрид!",
+			"reward_type": "item",
+			"reward_id": "star_dust",
+			"reward_qty": 2,
+			"icon": "res://assets/original/icons/treasure_star_dust.png",
+			"cost": {"cloudberry": 2},
+			"owned": false,
+		},
+		{
+			"id": "offer_mystery_bundle",
+			"title": "Таинственный свёрток",
+			"desc": "Сюрприз от Шустрика: редкие гибриды, угощения или садовый чертёж!",
+			"reward_type": "item",
+			"reward_id": "mystery_bundle",
+			"reward_qty": 1,
+			"icon": "res://assets/original/icons/item_mystery_bundle.png",
+			"cost": {"raspberry": 2, "mint": 1},
+			"owned": false,
+		},
+		{
+			"id": "offer_fire_cookie",
+			"title": "2× Огненный пряник-звезда",
+			"desc": "Хрустящее лакомство на ускорение бега и полёта (+35% скорости)!",
+			"reward_type": "item",
+			"reward_id": "fire_cookie",
+			"reward_qty": 2,
+			"icon": "res://assets/original/icons/dish_fire_cookie.png",
+			"cost": {"cranberry": 2},
+			"owned": false,
+		},
+	]
+
+
+func can_afford_trader_offer(offer: Dictionary) -> bool:
+	if bool(offer.get("owned", false)):
+		return false
+	var cost: Dictionary = offer.get("cost", {})
+	for ck in cost.keys():
+		if get_item_count(str(ck)) < int(cost[ck]):
+			return false
+	return true
+
+
+func execute_trader_offer(offer_id: String) -> Dictionary:
+	var target_offer: Dictionary = {}
+	for off: Dictionary in get_trader_offers():
+		if str(off.get("id", "")) == offer_id:
+			target_offer = off
+			break
+	if target_offer.is_empty() or not can_afford_trader_offer(target_offer):
+		return {"ok": false}
+	var cost: Dictionary = target_offer.get("cost", {})
+	for ck in cost.keys():
+		remove_item(str(ck), int(cost[ck]))
+	var rtype := str(target_offer.get("reward_type", "item"))
+	var rid := str(target_offer.get("reward_id", ""))
+	var rqty := maxi(1, int(target_offer.get("reward_qty", 1)))
+	if rtype == "yard_decor":
+		unlock_yard_decor(rid)
+		EventBus.toast_message.emit("🛠️ Открыт садовый предмет «%s»! Нажми [B] у дома." % str(target_offer.get("title", rid)))
+	else:
+		add_item(rid, rqty, true)
+		EventBus.toast_message.emit("🎒 Обмен у Шустрика удался: получено %s!" % str(target_offer.get("title", rid)))
+	trader_trades_done += 1
+	award_crown_milestone("shustrik_first_trade", 2)
+	check_achievements()
+	return {"ok": true, "offer": target_offer}
+
+
+func record_flute_melody(melody_id: String, melody_title: String) -> bool:
+	var is_new := not flute_melodies_played.has(melody_id)
+	if is_new:
+		flute_melodies_played.append(melody_id)
+		award_crown_milestone("flute_melody_" + melody_id, 2)
+	EventBus.toast_message.emit(DataRegistry.loc("TOAST_FLUTE_MELODY") % melody_title)
+	return is_new
+
+
+func record_picnic_hosted() -> void:
+	picnics_hosted += 1
+	award_crown_milestone("sandbox_first_picnic", 2)
 
 
 func is_wardrobe_unlocked(item_id: String) -> bool:
@@ -1932,6 +2493,16 @@ func reset_for_new_game() -> void:
 	castle_pie_trial_done = false
 	castle_play_watched = false
 	castle_frost_recharged = false
+	nest_decor_custom_pos.clear()
+	unlocked_yard_decor = ["yard_bench", "yard_lantern", "yard_flowerbed", "yard_mushroom_bounce"]
+	yard_decor_placements.clear()
+	discovered_cauldron_combos.clear()
+	sandbox_buff_id = ""
+	sandbox_buff_timer = 0.0
+	trader_trades_done = 0
+	flute_melodies_played.clear()
+	picnics_hosted = 0
+	_sandbox_buff_broadcast_accum = 0.0
 	ensure_active_orders()
 	_was_trepuh = false
 	_rested_broadcast_accum = 0.0
@@ -1967,6 +2538,9 @@ func _broadcast() -> void:
 	EventBus.wardrobe_changed.emit()
 	EventBus.festival_changed.emit(festival_active)
 	EventBus.companion_changed.emit(active_companion_id)
+	EventBus.yard_decor_changed.emit()
+	EventBus.garden_changed.emit()
+	EventBus.sandbox_buff_changed.emit(sandbox_buff_id, sandbox_buff_timer)
 	_emit_needs()
 
 
@@ -2039,6 +2613,15 @@ func export_state() -> Dictionary:
 		"castle_pie_trial_done": castle_pie_trial_done,
 		"castle_play_watched": castle_play_watched,
 		"castle_frost_recharged": castle_frost_recharged,
+		"nest_decor_custom_pos": nest_decor_custom_pos.duplicate(true),
+		"unlocked_yard_decor": unlocked_yard_decor.duplicate(),
+		"yard_decor_placements": yard_decor_placements.duplicate(true),
+		"discovered_cauldron_combos": discovered_cauldron_combos.duplicate(),
+		"sandbox_buff_id": sandbox_buff_id,
+		"sandbox_buff_timer": sandbox_buff_timer,
+		"trader_trades_done": trader_trades_done,
+		"flute_melodies_played": flute_melodies_played.duplicate(),
+		"picnics_hosted": picnics_hosted,
 	}
 
 
@@ -2141,11 +2724,16 @@ func import_state(data: Dictionary) -> void:
 		for i in range(mini(4, (saved_plots as Array).size())):
 			var sp: Variant = (saved_plots as Array)[i]
 			if typeof(sp) == TYPE_DICTIONARY:
+				var spd := sp as Dictionary
 				garden_plots[i] = {
-					"crop": str((sp as Dictionary).get("crop", "")),
-					"stage": int((sp as Dictionary).get("stage", 0)),
-					"watered": bool((sp as Dictionary).get("watered", false)),
-					"progress": float((sp as Dictionary).get("progress", 0.0)),
+					"crop": str(spd.get("crop", "")),
+					"stage": int(spd.get("stage", 0)),
+					"watered": bool(spd.get("watered", false)),
+					"progress": float(spd.get("progress", 0.0)),
+					"hybrid_id": str(spd.get("hybrid_id", "")),
+					"is_giant": bool(spd.get("is_giant", false)),
+					"fertilized": bool(spd.get("fertilized", false)),
+					"mut_checked": bool(spd.get("mut_checked", int(spd.get("stage", 0)) >= 3)),
 				}
 	read_letter_ids.clear()
 	for rl_val in data.get("read_letter_ids", []):
@@ -2206,6 +2794,44 @@ func import_state(data: Dictionary) -> void:
 	castle_pie_trial_done = bool(data.get("castle_pie_trial_done", false))
 	castle_play_watched = bool(data.get("castle_play_watched", false))
 	castle_frost_recharged = bool(data.get("castle_frost_recharged", false))
+	nest_decor_custom_pos.clear()
+	var saved_ndp: Variant = data.get("nest_decor_custom_pos", {})
+	if typeof(saved_ndp) == TYPE_DICTIONARY:
+		nest_decor_custom_pos = (saved_ndp as Dictionary).duplicate(true)
+	unlocked_yard_decor = ["yard_bench", "yard_lantern", "yard_flowerbed", "yard_mushroom_bounce"]
+	for uyd_val in data.get("unlocked_yard_decor", []):
+		var uyd := str(uyd_val)
+		if not get_yard_decor_def(uyd).is_empty() and not unlocked_yard_decor.has(uyd):
+			unlocked_yard_decor.append(uyd)
+	yard_decor_placements.clear()
+	var saved_ydp: Variant = data.get("yard_decor_placements", [])
+	if typeof(saved_ydp) == TYPE_ARRAY:
+		for ydp_val in (saved_ydp as Array):
+			if typeof(ydp_val) == TYPE_DICTIONARY:
+				var yd := ydp_val as Dictionary
+				var yid := str(yd.get("id", ""))
+				if not get_yard_decor_def(yid).is_empty():
+					yard_decor_placements.append({
+						"id": yid,
+						"x": float(yd.get("x", 760.0)),
+						"y": float(yd.get("y", 540.0)),
+					})
+	discovered_cauldron_combos.clear()
+	for dcc_val in data.get("discovered_cauldron_combos", []):
+		var dcc := str(dcc_val)
+		if not dcc.is_empty() and not discovered_cauldron_combos.has(dcc):
+			discovered_cauldron_combos.append(dcc)
+	sandbox_buff_id = str(data.get("sandbox_buff_id", ""))
+	sandbox_buff_timer = maxf(0.0, float(data.get("sandbox_buff_timer", 0.0)))
+	if sandbox_buff_timer <= 0.0:
+		sandbox_buff_id = ""
+	trader_trades_done = int(data.get("trader_trades_done", 0))
+	flute_melodies_played.clear()
+	for fmp_val in data.get("flute_melodies_played", []):
+		var fmp := str(fmp_val)
+		if not fmp.is_empty() and not flute_melodies_played.has(fmp):
+			flute_melodies_played.append(fmp)
+	picnics_hosted = int(data.get("picnics_hosted", 0))
 	ensure_active_orders()
 	if data.has("story_arc"):
 		story_arc = int(data.get("story_arc", 1))

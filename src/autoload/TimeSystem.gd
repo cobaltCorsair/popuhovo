@@ -24,6 +24,7 @@ func _process(delta: float) -> void:
 		_last_phase = phase
 		if not is_night() and weather_id == "starfall":
 			set_weather("clear")
+		EventBus.phase_changed.emit(phase)
 	_weather_timer -= delta
 	if _weather_timer <= 0.0:
 		_weather_timer = randf_range(130.0, 210.0)

@@ -333,6 +333,10 @@ func _on_dialogue_requested(dialogue_id: String, npc_ref: Node) -> void:
 	_active_order_id = ""
 	if npc_ref != null and (npc_ref is NpcPopushok or (npc_ref.get("species_id") != null and not str(npc_ref.get("species_id")).is_empty())):
 		_current_npc_species = str(npc_ref.get("species_id"))
+	elif POPUSHOK_PORTRAIT_MAP.has(dialogue_id):
+		var mapped_sp := str(POPUSHOK_PORTRAIT_MAP[dialogue_id])
+		if mapped_sp in ["larn", "otsi", "swamp_master"]:
+			_current_npc_species = mapped_sp
 	var giftable := (not _current_npc_species.is_empty()) and (dialogue_id != "trepuh_dirty" and dialogue_id != "trepuh_follow_to_bath")
 	if _hearts_lbl != null:
 		_hearts_lbl.visible = giftable
@@ -539,6 +543,7 @@ func _on_care_chosen(care_item_id: String) -> void:
 		_care_btn.visible = false
 	if _hearts_lbl != null:
 		_hearts_lbl.text = _format_hearts(int(res.get("hearts", 0)))
+	_refresh_companion_button()
 	AudioSystem.play_celebrate_chord()
 	_full_text = str(res.get("reply", "Пиии-мух! Спасибо за мягкий и чистый пух!"))
 	_body.text = _full_text
@@ -603,6 +608,7 @@ func _on_gift_chosen(item_id: String) -> void:
 		_gift_tray.visible = false
 	if _hearts_lbl != null:
 		_hearts_lbl.text = _format_hearts(int(res.get("hearts", 0)))
+	_refresh_companion_button()
 	var tier := str(res.get("tier", "normal"))
 	if tier == "love":
 		AudioSystem.play_celebrate_chord()

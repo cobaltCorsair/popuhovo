@@ -90,6 +90,11 @@ var _pending_squeak_dialogue: bool = false
 var _canopy_xray_all: bool = false
 var _cam_pan_offset: Vector2 = Vector2.ZERO
 var _is_dragging_map: bool = false
+var _yard_decor: YardDecorLayer
+var _world_garden: WorldGardenPlots
+var _weather_events: WeatherWorldEvents
+var _sandbox_toys: SandboxWorldToys
+var _dynamic_companion_node: NpcPopushok
 
 ## Static night light entries: Vector4(world_x, world_y, radius, base_intensity) + color + flicker flag
 var _static_lights_pr: Array[Vector4] = []
@@ -207,6 +212,7 @@ class NestTransitionController extends Node:
 		EventBus.new_game_started.connect(_on_new_game_started)
 		EventBus.game_loaded.connect(_exit_immediate)
 		EventBus.return_to_title_requested.connect(_exit_immediate)
+		EventBus.companion_changed.connect(_on_remote_companion_changed)
 
 	func _on_new_game_started() -> void:
 		if _interior != null:
@@ -332,18 +338,40 @@ class NestTransitionController extends Node:
 		var w_ov := WeatherOverlay.new()
 		w_ov.setup(Vector2(640.0, 440.0))
 		zone.add_child(w_ov)
+		var ysort_val: Variant = zone.get("_ysort")
+		var host: Node = (ysort_val as Node) if ysort_val is Node else zone
+		var toys := SandboxWorldToys.new()
+		toys.name = "SandboxWorldToys"
+		host.add_child(toys)
+		_sync_remote_zone_companion(zone)
+
+	func _on_remote_companion_changed(_cid: String) -> void:
+		if _remote_zone != null and is_instance_valid(_remote_zone):
+			_sync_remote_zone_companion(_remote_zone)
+
+	func _sync_remote_zone_companion(zone: Node) -> void:
+		if zone == null or not is_instance_valid(zone):
+			return
+		var ysort_val: Variant = zone.get("_ysort")
+		var host: Node = (ysort_val as Node) if ysort_val is Node else zone
+		for ch in host.get_children():
+			if ch is NpcPopushok and ch.name.begins_with("Companion_"):
+				ch.queue_free()
 		var cid := FluffSystem.active_companion_id
-		if not cid.is_empty():
-			var ysort_val: Variant = zone.get("_ysort")
-			var host: Node = (ysort_val as Node) if ysort_val is Node else zone
-			var comp := NpcPopushok.new()
-			comp.name = "Companion_%s" % cid
-			comp.species_id = cid
-			comp.dialogue_id = "gnezdyuh_sandbox_greet"
-			comp.is_washed = true
-			comp.is_following_player = true
-			comp.position = Vector2(96.0, 240.0)
-			host.add_child(comp)
+		if cid.is_empty():
+			return
+		var spawn_pos := Vector2(96.0, 240.0)
+		var zp_var: Variant = zone.get("player")
+		if zp_var is Node2D and is_instance_valid(zp_var as Node2D):
+			spawn_pos = (zp_var as Node2D).position + Vector2(-22.0, 4.0)
+		var comp := NpcPopushok.new()
+		comp.name = "Companion_%s" % cid
+		comp.species_id = cid
+		comp.dialogue_id = "gnezdyuh_sandbox_greet"
+		comp.is_washed = true
+		comp.is_following_player = true
+		comp.position = spawn_pos
+		host.add_child(comp)
 
 
 	func _on_travel_requested(dest_id: String, return_pos: Vector2) -> void:
@@ -764,6 +792,7 @@ func _ready() -> void:
 	_spawn_bushes(map_data)
 	_spawn_npcs(map_data)
 	_spawn_player(map_data)
+	_setup_sandbox_layers()
 	_setup_ambiance(map_data)
 
 	var overlay := get_tree().root.get_node_or_null("Main/LightingLayer/LightingOverlay") as ColorRect
@@ -820,8 +849,11 @@ func set_village_active(active: bool, return_pos: Vector2 = Vector2.ZERO) -> voi
 		if player != null:
 			EventBus.flight_mode_changed.emit(player.is_flying)
 		_sync_snezhinka_from_save()
+		_sync_companion()
 		if player != null and (FluffSystem.story_stage == 3 or FluffSystem.trepuh_leading_to_bath) and _snezhinka_npc != null and is_instance_valid(_snezhinka_npc) and _snezhinka_npc.is_following_player:
 			_snezhinka_npc.position = player.position + Vector2(-20.0, 4.0)
+		if player != null:
+			_snap_active_companion_to_player()
 		_apply_zoom(_zoom_level)
 		_update_lighting_shader()
 		EventBus.zone_changed.emit("village")
@@ -1678,6 +1710,12 @@ func _clamp_cam_pan(pan: Vector2) -> Vector2:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	var root := get_tree().root
+	if root != null:
+		var build_ov := root.get_node_or_null("Main/UILayer/BuildModeOverlay")
+		if build_ov != null and build_ov.has_method("is_build_active") and bool(build_ov.call("is_build_active")):
+			_is_dragging_map = false
+			return
 	if _ui_locked:
 		_is_dragging_map = false
 		return
@@ -1777,19 +1815,78 @@ func _setup_ambiance(map_data: Dictionary) -> void:
 	add_child(_weather_overlay)
 
 
+func _setup_sandbox_layers() -> void:
+	if _ysort == null:
+		return
+	_yard_decor = YardDecorLayer.new()
+	_yard_decor.name = "YardDecorLayer"
+	_ysort.add_child(_yard_decor)
+
+	_world_garden = WorldGardenPlots.new()
+	_world_garden.name = "WorldGardenPlots"
+	_ysort.add_child(_world_garden)
+
+	_weather_events = WeatherWorldEvents.new()
+	_weather_events.name = "WeatherWorldEvents"
+	_ysort.add_child(_weather_events)
+
+	_sandbox_toys = SandboxWorldToys.new()
+	_sandbox_toys.name = "SandboxWorldToys"
+	_ysort.add_child(_sandbox_toys)
+
+
+func _snap_active_companion_to_player() -> void:
+	if player == null:
+		return
+	for n in _npc_nodes:
+		if is_instance_valid(n) and n is NpcPopushok:
+			var npc := n as NpcPopushok
+			if npc.is_following_player and npc != _snezhinka_npc:
+				npc.position = player.position + Vector2(-20.0, 4.0)
+	if _dynamic_companion_node != null and is_instance_valid(_dynamic_companion_node):
+		_dynamic_companion_node.position = player.position + Vector2(-20.0, 4.0)
+
+
 func _sync_companion() -> void:
 	var cid := FluffSystem.active_companion_id
+	var matched_existing := false
 	for n in _npc_nodes:
 		if not is_instance_valid(n) or not (n is NpcPopushok):
 			continue
 		var npc := n as NpcPopushok
 		if npc == _snezhinka_npc and (FluffSystem.story_stage == 3 or FluffSystem.trepuh_leading_to_bath) and not npc.is_washed:
 			continue
-		if not cid.is_empty() and npc.species_id == cid:
+		if not cid.is_empty() and FluffSystem.canonical_villager_id(npc.species_id) == cid and npc.visible:
 			npc.is_following_player = true
+			npc.is_washed = true
+			matched_existing = true
 		elif npc.is_following_player:
 			npc.is_following_player = false
 			npc.position = npc._initial_home_pos
+
+	if cid.is_empty() or matched_existing:
+		if _dynamic_companion_node != null and is_instance_valid(_dynamic_companion_node):
+			_dynamic_companion_node.queue_free()
+		_dynamic_companion_node = null
+		return
+
+	if _dynamic_companion_node != null and is_instance_valid(_dynamic_companion_node):
+		if FluffSystem.canonical_villager_id(_dynamic_companion_node.species_id) == cid:
+			return
+		_dynamic_companion_node.queue_free()
+		_dynamic_companion_node = null
+
+	if _ysort == null:
+		return
+	var comp := NpcPopushok.new()
+	comp.name = "Companion_%s" % cid
+	comp.species_id = cid
+	comp.dialogue_id = "gnezdyuh_sandbox_greet"
+	comp.is_washed = true
+	comp.is_following_player = true
+	comp.position = (player.position + Vector2(-22.0, 6.0)) if player != null else Vector2(560.0, 510.0)
+	_ysort.add_child(comp)
+	_dynamic_companion_node = comp
 
 
 func _sync_festival_guests(active: bool) -> void:
@@ -1928,6 +2025,13 @@ func _update_lighting_shader() -> void:
 			"col": _static_lights_col[i],
 		})
 
+	if _yard_decor != null and is_instance_valid(_yard_decor):
+		_append_dynamic_lights(candidates, focus, _yard_decor.get_dynamic_lights())
+	if _weather_events != null and is_instance_valid(_weather_events):
+		_append_dynamic_lights(candidates, focus, _weather_events.get_dynamic_lights())
+	if _world_garden != null and is_instance_valid(_world_garden):
+		_append_dynamic_lights(candidates, focus, _world_garden.get_dynamic_lights())
+
 	if candidates.size() > MAX_LIGHTS:
 		candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["dist"]) < float(b["dist"]))
 
@@ -1947,6 +2051,31 @@ func _update_lighting_shader() -> void:
 	_light_mat.set_shader_parameter("u_light_count", active_count)
 	_light_mat.set_shader_parameter("u_light_pos_rad", pos_rad)
 	_light_mat.set_shader_parameter("u_light_col", cols)
+
+
+func _append_dynamic_lights(candidates: Array[Dictionary], focus: Vector2, entries: Array[Dictionary]) -> void:
+	for entry: Dictionary in entries:
+		var wpos := Vector2.ZERO
+		if entry.has("world") and entry["world"] is Vector2:
+			wpos = entry["world"] as Vector2
+		elif entry.has("pos") and entry["pos"] is Vector2:
+			wpos = entry["pos"] as Vector2
+		var rad := float(entry.get("rad", entry.get("radius", 56.0)))
+		var inten := float(entry.get("inten", entry.get("intensity", 0.8)))
+		var col_v4 := Vector4(1.0, 0.88, 0.56, 1.0)
+		var col_raw: Variant = entry.get("col", entry.get("color", null))
+		if col_raw is Vector4:
+			col_v4 = col_raw as Vector4
+		elif col_raw is Color:
+			var c := col_raw as Color
+			col_v4 = Vector4(c.r, c.g, c.b, c.a)
+		candidates.append({
+			"dist": wpos.distance_squared_to(focus),
+			"world": wpos,
+			"rad": rad,
+			"inten": inten,
+			"col": col_v4,
+		})
 
 
 func _on_time_updated(_h: float, _phase: String, is_night: bool) -> void:

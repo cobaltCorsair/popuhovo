@@ -20,6 +20,7 @@ var initial_facing_x: float = 0.0
 var player: PlayerPopushok
 var _gnezdyuh_npc: NpcPopushok
 var _snezhinka_npc: NpcPopushok
+var _companion_npc: NpcPopushok
 var _cam: Camera2D
 var _zoom_level: float = 3.2
 var _ysort: Node2D
@@ -275,6 +276,7 @@ func _ready() -> void:
 	EventBus.ui_modal_changed.connect(_on_modal_changed)
 	EventBus.zoom_delta_requested.connect(_on_zoom_delta)
 	EventBus.nest_decor_changed.connect(_on_nest_decor_changed)
+	EventBus.companion_changed.connect(func(_cid: String) -> void: _sync_interior_companion())
 	_update_lighting()
 
 
@@ -437,6 +439,7 @@ func _clear_floor_nodes() -> void:
 	_floor_nodes.clear()
 	_gnezdyuh_npc = null
 	_snezhinka_npc = null
+	_companion_npc = null
 	_hearth_pos = Vector2(160.0, 95.0)
 	_mirror_pos = Vector2.ZERO
 	_lamp_pos = Vector2.ZERO
@@ -485,6 +488,7 @@ func _build_floor(floor_idx: int, spawn_pos: Vector2, show_floor_only: bool = tr
 	_spawn_interior_npcs()
 	if player != null:
 		player.position = spawn_pos
+	_sync_interior_companion()
 
 	var fname := DataRegistry.loc(str(fcfg.get("name_key", "FLOOR_1")))
 	var msg := "%s — %s" % [_nest_title, fname] if not show_floor_only else "%s: %s" % [_nest_title, fname]
@@ -530,6 +534,32 @@ func _spawn_interior_npcs() -> void:
 		if sn.visual != null:
 			sn.visual.set_facing(-1.0)
 		call_deferred("_play_snezhinka_arrival_cutscene")
+
+
+func _sync_interior_companion() -> void:
+	if _companion_npc != null and is_instance_valid(_companion_npc):
+		_floor_nodes.erase(_companion_npc)
+		_companion_npc.queue_free()
+		_companion_npc = null
+	var cid := FluffSystem.active_companion_id
+	if cid.is_empty() or _ysort == null:
+		return
+	if nest_id == "kindergarten" and _current_floor == 1:
+		if cid == "gnezdyuh" and _gnezdyuh_npc != null:
+			return
+		if cid == "snezhik" and _snezhinka_npc != null:
+			return
+	var comp := NpcPopushok.new()
+	comp.name = "Companion_%s" % cid
+	comp.species_id = cid
+	comp.dialogue_id = "gnezdyuh_sandbox_greet"
+	comp.is_washed = true
+	comp.is_following_player = true
+	var ppos := player.position if player != null else Vector2(160.0, 148.0)
+	comp.position = Vector2(clampf(ppos.x - 18.0, 62.0, 258.0), clampf(ppos.y + 2.0, 88.0, 160.0))
+	_ysort.add_child(comp)
+	_floor_nodes.append(comp)
+	_companion_npc = comp
 
 
 func _play_snezhinka_arrival_cutscene() -> void:
@@ -853,13 +883,18 @@ func _spawn_royal_decor(floor_idx: int) -> void:
 			n.visible = not FluffSystem.is_nest_decor_placed("decor_wild_wreath")
 	for d: Dictionary in DataRegistry.nest_decor:
 		var did := str(d.get("id", ""))
-		if int(d.get("floor", 1)) != floor_idx or not FluffSystem.is_nest_decor_placed(did):
+		if not FluffSystem.is_nest_decor_placed(did):
+			continue
+		var def_floor := int(d.get("floor", 1))
+		var def_pos := Vector2(float(d.get("x", 160)), float(d.get("y", 110)))
+		var placed_info := FluffSystem.get_nest_decor_pos(did, def_floor, def_pos)
+		if int(placed_info.get("floor", def_floor)) != floor_idx:
 			continue
 		var tex: Texture2D = load("%s%s" % [INT_DIR, str(d.get("sprite", ""))])
 		if tex == null:
 			continue
-		var pos := Vector2(float(d.get("x", 160)), float(d.get("y", 110)))
-		var is_wall := bool(d.get("wall", false))
+		var pos: Vector2 = placed_info.get("pos", def_pos) as Vector2
+		var is_wall := bool(d.get("wall", false)) and pos.y <= 82.0
 
 		if not is_wall:
 			var shadow := PropShadowOval.new()
@@ -927,8 +962,11 @@ func _on_nest_decor_changed(decor_id: String, placed: bool) -> void:
 	_update_lighting()
 	if placed:
 		var d := DataRegistry.get_nest_decor(decor_id)
-		if int(d.get("floor", 1)) == _current_floor:
-			var bpos := Vector2(float(d.get("x", 160)), float(d.get("y", 110)) - 10.0)
+		var def_floor := int(d.get("floor", 1))
+		var def_pos := Vector2(float(d.get("x", 160)), float(d.get("y", 110)))
+		var placed_info := FluffSystem.get_nest_decor_pos(decor_id, def_floor, def_pos)
+		if int(placed_info.get("floor", def_floor)) == _current_floor:
+			var bpos: Vector2 = (placed_info.get("pos", def_pos) as Vector2) + Vector2(0.0, -10.0)
 			_spawn_burst(bpos, Color(1.0, 0.90, 0.48, 0.96))
 
 

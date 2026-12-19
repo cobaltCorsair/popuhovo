@@ -37,6 +37,7 @@ const ZONE_TITLES: Dictionary = {
 	"bramble_thicket": "Терновая чаща",
 	"magic_marshes": "Волшебные болота",
 	"snow_peaks": "Снежные пики",
+	"dragon_castle": "Замок Дракона",
 	"hozyaiskaya_yard": "Хозяйский двор",
 }
 
@@ -52,6 +53,8 @@ const BLOCKING_SIBLINGS: Array[String] = [
 	"PostboxModal",
 	"PuhflixOverlay",
 	"SwampMasterModal",
+	"DragonCastleModal",
+	"WanderingTraderModal",
 ]
 
 
@@ -253,6 +256,8 @@ var _saved_base_zoom: Vector2 = Vector2(2.5, 2.5)
 var _current_zone_id: String = "village"
 var _clock: float = 0.0
 var _pose_refresh_cd: float = 0.0
+var _photo_companion: NpcPopushok
+var _saved_companion_pos: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
@@ -305,6 +310,7 @@ func open_photo_mode() -> void:
 			hud.visible = false
 
 	_apply_pose("smile")
+	_position_companion_for_photo()
 	_sync_controls_ui()
 	AudioSystem.play_page_turn()
 	call_deferred("_sync_bar_layout")
@@ -563,38 +569,66 @@ func _get_active_player() -> PlayerPopushok:
 	return null
 
 
+func _get_active_companion() -> NpcPopushok:
+	for c in get_tree().get_nodes_in_group("companions"):
+		if c != null and c is NpcPopushok and (c as Node2D).is_visible_in_tree():
+			return c as NpcPopushok
+	return null
+
+
+func _position_companion_for_photo() -> void:
+	_photo_companion = _get_active_companion()
+	var p := _get_active_player()
+	if _photo_companion != null and is_instance_valid(_photo_companion) and p != null:
+		_saved_companion_pos = _photo_companion.position
+		_photo_companion.position = p.position + Vector2(22.0, 2.0)
+		if _photo_companion.visual != null:
+			_photo_companion.visual.is_moving = false
+			_photo_companion.visual.set_facing(-1.0)
+		_apply_pose_to_visual(_photo_companion.visual, _active_pose, false)
+
+
+func _apply_pose_to_visual(vis: PopushokVisual, pose_id: String, with_audio: bool) -> void:
+	if vis == null:
+		return
+	match pose_id:
+		"smile":
+			vis.set_sleeping(false)
+			vis.set_flying(false)
+			vis.clear_action()
+		"puff":
+			vis.set_sleeping(false)
+			vis.set_flying(false)
+			vis.clear_action()
+			vis.trigger_puff(DataRegistry.loc("CHIRP_PUFF") if with_audio else "♥")
+			if with_audio:
+				AudioSystem.play_chirp("trepuh_state" if FluffSystem.is_trepuh_state() else "player_baby")
+		"greet":
+			vis.set_sleeping(false)
+			vis.set_flying(false)
+			vis.play_action("greet", 2.4)
+		"sing":
+			vis.set_sleeping(false)
+			vis.set_flying(false)
+			vis.play_action("sing", 2.4)
+		"sleep":
+			vis.clear_action()
+			vis.set_sleeping(true)
+		"fly":
+			vis.set_sleeping(false)
+			vis.clear_action()
+			vis.set_flying(true)
+
+
 func _apply_pose(pose_id: String) -> void:
 	_active_pose = pose_id
 	_pose_refresh_cd = 2.2
 	var p := _get_active_player()
 	if p != null and p.visual != null:
-		var vis := p.visual
-		match pose_id:
-			"smile":
-				vis.set_sleeping(false)
-				vis.set_flying(false)
-				vis.clear_action()
-			"puff":
-				vis.set_sleeping(false)
-				vis.set_flying(false)
-				vis.clear_action()
-				vis.trigger_puff(DataRegistry.loc("CHIRP_PUFF"))
-				AudioSystem.play_chirp("trepuh_state" if FluffSystem.is_trepuh_state() else "player_baby")
-			"greet":
-				vis.set_sleeping(false)
-				vis.set_flying(false)
-				vis.play_action("greet", 2.4)
-			"sing":
-				vis.set_sleeping(false)
-				vis.set_flying(false)
-				vis.play_action("sing", 2.4)
-			"sleep":
-				vis.clear_action()
-				vis.set_sleeping(true)
-			"fly":
-				vis.set_sleeping(false)
-				vis.clear_action()
-				vis.set_flying(true)
+		_apply_pose_to_visual(p.visual, pose_id, true)
+	var comp := _photo_companion if (_photo_companion != null and is_instance_valid(_photo_companion)) else _get_active_companion()
+	if comp != null and comp.visual != null:
+		_apply_pose_to_visual(comp.visual, pose_id, false)
 	_sync_controls_ui()
 
 
@@ -604,11 +638,20 @@ func _restore_player_pose() -> void:
 		p.visual.clear_action()
 		p.visual.set_sleeping(p.is_napping or p.is_in_bed)
 		p.visual.set_flying(p.is_flying)
+	if _photo_companion != null and is_instance_valid(_photo_companion):
+		if _photo_companion.visual != null:
+			_photo_companion.visual.clear_action()
+			_photo_companion.visual.set_sleeping(false)
+			_photo_companion.visual.set_flying(p != null and p.is_flying)
+		_photo_companion.position = _saved_companion_pos
+	_photo_companion = null
 
 
 func _detect_current_zone() -> String:
 	var root := get_tree().root
 	if root != null:
+		if root.get_node_or_null("Main/DragonCastleScene") != null:
+			return "dragon_castle"
 		if root.get_node_or_null("Main/CrystalShoreScene") != null:
 			return "crystal_shore"
 		if root.get_node_or_null("Main/BrambleThicketScene") != null:
@@ -723,3 +766,5 @@ func _process(delta: float) -> void:
 			var p := _get_active_player()
 			if p != null and p.visual != null:
 				p.visual.play_action(_active_pose, 2.4)
+			if _photo_companion != null and is_instance_valid(_photo_companion) and _photo_companion.visual != null:
+				_photo_companion.visual.play_action(_active_pose, 2.4)

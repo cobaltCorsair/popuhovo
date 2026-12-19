@@ -809,6 +809,66 @@
         "CHIRP_SWAMP_ANTLERS",
         "CHIRP_SWAMP_PEAS"
       ]
+    },
+    "larn": {
+      "name_key": "CHAR_LARN",
+      "scale": 1.0,
+      "accessory": "none",
+      "body_sprite": "res://assets/original/sprites/species/larn_48x64.png",
+      "body_offset_y": -28.0,
+      "ambient_fx": "snow_sparkles",
+      "palette": {
+        "outline": "#161a2e",
+        "fur_hi": "#d6ecff",
+        "fur_mid": "#628cc8",
+        "fur_sh": "#2e4678",
+        "ear_in": "#e8eef8",
+        "blush": "#a2c6ec",
+        "eye_dk": "#18386e",
+        "eye_mid": "#52a2ee",
+        "eye_lt": "#c2ecff",
+        "nose": "#506488",
+        "mouth": "#324262",
+        "wing_lt": "#b4dcff",
+        "wing_md": "#5884c4",
+        "wing_ol": "#1c2848",
+        "sparkle_1": "#e4f6ff",
+        "sparkle_2": "#74c2ff"
+      },
+      "chirp_keys": [
+        "CHIRP_SNOW_CHIME",
+        "CHIRP_MUKH"
+      ]
+    },
+    "otsi": {
+      "name_key": "CHAR_OTSI",
+      "scale": 1.0,
+      "accessory": "none",
+      "body_sprite": "res://assets/original/sprites/species/otsi_48x64.png",
+      "body_offset_y": -28.0,
+      "ambient_fx": "ember_motes",
+      "palette": {
+        "outline": "#2c1414",
+        "fur_hi": "#ffe6b8",
+        "fur_mid": "#c4343c",
+        "fur_sh": "#761822",
+        "ear_in": "#f4c2a8",
+        "blush": "#f6a69a",
+        "eye_dk": "#363840",
+        "eye_mid": "#767c88",
+        "eye_lt": "#c6ccd4",
+        "nose": "#a2544a",
+        "mouth": "#682c28",
+        "wing_lt": "#ffd684",
+        "wing_md": "#d8643c",
+        "wing_ol": "#481818",
+        "sparkle_1": "#ffea9c",
+        "sparkle_2": "#ff864c"
+      },
+      "chirp_keys": [
+        "CHIRP_PUFF",
+        "CHIRP_MUKH"
+      ]
     }
   }
 }

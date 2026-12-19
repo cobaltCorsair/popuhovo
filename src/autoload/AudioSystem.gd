@@ -517,3 +517,26 @@ func play_camera_shutter() -> void:
 	_push_tone(1780.0, 560.0, 0.022, 0.22, "tri", 0.045)
 	_push_tone(1046.5, 1318.51, 0.11, 0.14, "sine", 0.095)
 	_push_tone(1567.98, 1567.98, 0.14, 0.11, "sine", 0.125)
+
+
+func play_flute_note(freq: float, dur: float = 0.34, gain: float = 0.20) -> void:
+	# Warm airy woodland ocarina/flute tone (sine fundamental + soft octave triangle harmonic)
+	_push_tone(freq * 0.992, freq * 1.004, dur, gain, "sine", 0.0)
+	_push_tone(freq * 2.0, freq * 2.008, dur * 0.72, gain * 0.24, "tri", 0.015)
+
+
+func play_flute_melody(freqs: Array, step: float = 0.13) -> void:
+	for i in range(freqs.size()):
+		var f := float(freqs[i])
+		var d := float(i) * step
+		_push_tone(f * 0.994, f * 1.004, 0.30, 0.17, "sine", d)
+		_push_tone(f * 2.0, f * 2.006, 0.22, 0.045, "tri", d + 0.01)
+
+
+func play_bubble_pop() -> void:
+	_push_tone(520.0, 1380.0, 0.065, 0.16, "sine", 0.0)
+
+
+func play_boing() -> void:
+	_push_tone(190.0, 560.0, 0.18, 0.22, "tri", 0.0)
+	_push_tone(420.0, 720.0, 0.14, 0.14, "sine", 0.09)

@@ -20,6 +20,8 @@ var _nap_timer: float = 0.0
 var _nearby_interactables: Array[Node] = []
 var _rested_aura: CPUParticles2D
 var _nap_zzz_particles: CPUParticles2D
+var _fizz_bubble_particles: CPUParticles2D
+var _speed_spark_particles: CPUParticles2D
 var _col_shape: CollisionShape2D
 
 
@@ -63,6 +65,7 @@ func _ready() -> void:
 	EventBus.item_eaten.connect(_on_item_eaten)
 	EventBus.trepuh_collapse_triggered.connect(_on_trepuh_collapse)
 	EventBus.wardrobe_changed.connect(_on_wardrobe_changed)
+	EventBus.sandbox_buff_changed.connect(_on_sandbox_buff_changed)
 	_update_player_appearance(FluffSystem.is_trepuh_state(), FluffSystem.is_gold_crown())
 	EventBus.flight_mode_changed.emit(is_flying)
 
@@ -91,6 +94,46 @@ func _ready() -> void:
 	_nap_zzz_particles.color = Color(0.86, 0.96, 1.0, 0.88)
 	_nap_zzz_particles.emitting = false
 	add_child(_nap_zzz_particles)
+
+	_fizz_bubble_particles = CPUParticles2D.new()
+	_fizz_bubble_particles.position = Vector2(0.0, -10.0)
+	_fizz_bubble_particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+	_fizz_bubble_particles.emission_sphere_radius = 10.0
+	_fizz_bubble_particles.amount = 8
+	_fizz_bubble_particles.lifetime = 1.4
+	_fizz_bubble_particles.gravity = Vector2(0.0, -14.0)
+	_fizz_bubble_particles.initial_velocity_min = 4.0
+	_fizz_bubble_particles.initial_velocity_max = 12.0
+	_fizz_bubble_particles.scale_amount_min = 1.5
+	_fizz_bubble_particles.scale_amount_max = 2.6
+	_fizz_bubble_particles.color = Color(0.76, 0.94, 1.0, 0.85)
+	_fizz_bubble_particles.emitting = FluffSystem.sandbox_buff_id == "fizz_bubbles"
+	add_child(_fizz_bubble_particles)
+
+	_speed_spark_particles = CPUParticles2D.new()
+	_speed_spark_particles.position = Vector2(0.0, -8.0)
+	_speed_spark_particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+	_speed_spark_particles.emission_sphere_radius = 7.0
+	_speed_spark_particles.amount = 8
+	_speed_spark_particles.lifetime = 0.75
+	_speed_spark_particles.gravity = Vector2(0.0, -6.0)
+	_speed_spark_particles.initial_velocity_min = 8.0
+	_speed_spark_particles.initial_velocity_max = 18.0
+	_speed_spark_particles.scale_amount_min = 1.2
+	_speed_spark_particles.scale_amount_max = 2.2
+	_speed_spark_particles.color = Color(1.0, 0.68, 0.24, 0.90)
+	_speed_spark_particles.emitting = FluffSystem.sandbox_buff_id == "speed_cookie"
+	add_child(_speed_spark_particles)
+
+
+func _on_sandbox_buff_changed(buff_id: String, _rem: float) -> void:
+	if _fizz_bubble_particles != null:
+		_fizz_bubble_particles.emitting = (buff_id == "fizz_bubbles")
+	if _speed_spark_particles != null:
+		_speed_spark_particles.emitting = (buff_id == "speed_cookie")
+	_update_player_appearance(FluffSystem.is_trepuh_state(), FluffSystem.is_gold_crown())
+	if buff_id == "prickly_hair" and visual != null:
+		visual.trigger_puff("🦔 Пых!")
 
 
 func _on_well_rested_changed(is_active: bool, _rem: float) -> void:
@@ -140,6 +183,8 @@ func _physics_process(delta: float) -> void:
 		spd *= 0.88
 	elif FluffSystem.is_well_rested():
 		spd *= 1.22
+	if FluffSystem.sandbox_buff_id == "speed_cookie":
+		spd *= 1.35
 	velocity = input_vec * spd
 	visual.is_moving = input_vec.length() > 0.05
 	visual.set_facing(input_vec.x)
@@ -172,6 +217,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("toggle_flight"):
 		get_viewport().set_input_as_handled()
 		toggle_flight_mode()
+	elif event.is_action_pressed("toggle_build"):
+		get_viewport().set_input_as_handled()
+		EventBus.build_mode_requested.emit("")
 
 
 func toggle_flight_mode() -> void:
@@ -457,7 +505,7 @@ func _on_crown_changed(_pct: int, is_gold: bool) -> void:
 
 
 func _update_player_appearance(is_trepuh: bool, is_gold: bool) -> void:
-	if is_trepuh:
+	if is_trepuh or FluffSystem.sandbox_buff_id == "prickly_hair":
 		visual.apply_species("trepuh_state", "trepuh_burrs")
 	else:
 		var crown := "crown_gold" if is_gold else "crown_grey"
