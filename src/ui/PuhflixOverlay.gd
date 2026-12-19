@@ -1,20 +1,33 @@
 class_name PuhflixOverlay
 extends Control
 
-## Animated Magic Mirror «Пухфликс» modal with 3 live scenic pixel-art broadcasts.
+## Animated Magic Mirror «Пухфликс» modal with 5 live scenic pixel-art broadcasts.
 
-const CHANNELS := [
+const CHANNELS: Array[Dictionary] = [
 	{
 		"title_key": "PUHFLIX_CH0_TITLE",
 		"desc_key": "DLG_PUHFLIX_1",
+		"pill_label": "1 · Балет",
 	},
 	{
 		"title_key": "PUHFLIX_CH1_TITLE",
 		"desc_key": "DLG_PUHFLIX_2",
+		"pill_label": "2 · Новости",
 	},
 	{
 		"title_key": "PUHFLIX_CH2_TITLE",
 		"desc_key": "DLG_PUHFLIX_3",
+		"pill_label": "3 · Пухраоке",
+	},
+	{
+		"title_key": "PUHFLIX_CH3_TITLE",
+		"desc_key": "DLG_PUHFLIX_4",
+		"pill_label": "4 · Пекарня",
+	},
+	{
+		"title_key": "PUHFLIX_CH4_TITLE",
+		"desc_key": "DLG_PUHFLIX_5",
+		"pill_label": "5 · Звездопад",
 	},
 ]
 
@@ -27,12 +40,22 @@ class PuhflixScreenCanvas extends Control:
 	var bg_ballet: Texture2D
 	var bg_pond: Texture2D
 	var bg_puhraoke: Texture2D
+	var bg_kitchen: Texture2D
+	var bg_cosmos: Texture2D
 
 	var anim_snezhik: Dictionary = {}
 	var anim_baby: Dictionary = {}
 	var anim_gold: Dictionary = {}
 	var anim_royal: Dictionary = {}
 	var anim_mint: Dictionary = {}
+
+	var tex_otsi_sheet: Texture2D
+	var tex_larn_sheet: Texture2D
+	var tex_swamp_sheet: Texture2D
+	var tex_gnezdyuh_idle: Texture2D
+	var tex_gnezdyuh_blink: Texture2D
+	var tex_gnezdyuh_talk: Texture2D
+	var tex_berry_pie: Texture2D
 
 	var tex_but_swallow: Array[Texture2D] = []
 	var tex_but_blue: Array[Texture2D] = []
@@ -49,12 +72,36 @@ class PuhflixScreenCanvas extends Control:
 		bg_ballet = load("%sbg_ballet.png" % pfx)
 		bg_pond = load("%sbg_pond.png" % pfx)
 		bg_puhraoke = load("%sbg_puhraoke.png" % pfx)
+		if ResourceLoader.exists("%sbg_kitchen.png" % pfx):
+			bg_kitchen = load("%sbg_kitchen.png" % pfx)
+		if ResourceLoader.exists("%sbg_cosmos.png" % pfx):
+			bg_cosmos = load("%sbg_cosmos.png" % pfx)
 
 		anim_snezhik = _load_anim_set(pfx, "snezhik")
 		anim_baby = _load_anim_set(pfx, "player_baby")
 		anim_gold = _load_anim_set(pfx, "player_gold")
 		anim_royal = _load_anim_set(pfx, "royal_popuh")
 		anim_mint = _load_anim_set(pfx, "mint_popuh")
+
+		var sp_dir := "res://assets/original/sprites/species/"
+		if ResourceLoader.exists("%sotsi_48x64.png" % sp_dir):
+			tex_otsi_sheet = load("%sotsi_48x64.png" % sp_dir)
+		if ResourceLoader.exists("%slarn_48x64.png" % sp_dir):
+			tex_larn_sheet = load("%slarn_48x64.png" % sp_dir)
+		if ResourceLoader.exists("%sswamp_master_48x64.png" % sp_dir):
+			tex_swamp_sheet = load("%sswamp_master_48x64.png" % sp_dir)
+
+		var ui_dir := "res://assets/original/ui/"
+		if ResourceLoader.exists("%sportrait_gnezdyuh.png" % ui_dir):
+			tex_gnezdyuh_idle = load("%sportrait_gnezdyuh.png" % ui_dir)
+		if ResourceLoader.exists("%sportrait_gnezdyuh_blink.png" % ui_dir):
+			tex_gnezdyuh_blink = load("%sportrait_gnezdyuh_blink.png" % ui_dir)
+		if ResourceLoader.exists("%sportrait_gnezdyuh_talk.png" % ui_dir):
+			tex_gnezdyuh_talk = load("%sportrait_gnezdyuh_talk.png" % ui_dir)
+
+		var pie_path := "res://assets/original/icons/dish_berry_pie.png"
+		if ResourceLoader.exists(pie_path):
+			tex_berry_pie = load(pie_path)
 
 		var wl := "res://assets/original/wildlife/"
 		tex_but_swallow = [
@@ -122,12 +169,19 @@ class PuhflixScreenCanvas extends Control:
 		var w := s.x
 		var h := s.y
 
-		if channel == 0:
-			_draw_channel_ballet(w, h)
-		elif channel == 1:
-			_draw_channel_pond(w, h)
-		else:
-			_draw_channel_puhraoke(w, h)
+		match channel:
+			0:
+				_draw_channel_ballet(w, h)
+			1:
+				_draw_channel_pond(w, h)
+			2:
+				_draw_channel_puhraoke(w, h)
+			3:
+				_draw_channel_kitchen(w, h)
+			4:
+				_draw_channel_cosmos(w, h)
+			_:
+				_draw_channel_ballet(w, h)
 
 		_draw_mirror_polish(w, h)
 
@@ -464,6 +518,258 @@ class PuhflixScreenCanvas extends Control:
 			if k_count > 0:
 				draw_string(font, Vector2(lx, ly), lyric.substr(0, k_count), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1.0, 0.90, 0.42, 1.0))
 
+	func _draw_channel_kitchen(w: float, h: float) -> void:
+		if bg_kitchen != null:
+			draw_texture_rect(bg_kitchen, Rect2(0, 0, w, h), false)
+		else:
+			draw_rect(Rect2(0, 0, w, h), Color(0.28, 0.16, 0.09, 1.0))
+
+		# Flickering warm brick-oven firelight on the left + cozy wall sconce halos
+		var flicker := 0.72 + 0.28 * sin(t * 7.4) * cos(t * 4.9)
+		var oven_pos := Vector2(w * 0.195, h * 0.575)
+		draw_circle(oven_pos, 46.0 + flicker * 8.0, Color(1.0, 0.54, 0.16, 0.13 * flicker))
+		draw_circle(oven_pos, 26.0 + flicker * 5.0, Color(1.0, 0.74, 0.26, 0.20 * flicker))
+		draw_circle(oven_pos + Vector2(0.0, 4.0), 13.0 + flicker * 3.0, Color(1.0, 0.92, 0.56, 0.24 * flicker))
+		for s_x: float in [w * 0.33, w * 0.67]:
+			draw_circle(Vector2(s_x, h * 0.42), 14.0 + flicker * 3.0, Color(1.0, 0.80, 0.36, 0.14 * flicker))
+
+		# Tiny glowing embers drifting gently upward from the brick oven
+		for e_i in range(8):
+			var ep := fmod(t * 0.55 + float(e_i) * 0.14, 1.0)
+			var ex := oven_pos.x + sin(t * 2.8 + float(e_i) * 1.9) * 14.0 + (float(e_i % 3) - 1.0) * 6.0
+			var ey := oven_pos.y + 8.0 - ep * 42.0
+			var ea := sin(ep * PI) * 0.85
+			draw_rect(Rect2(roundf(ex), roundf(ey), 2.0, 2.0), Color(1.0, 0.84, 0.34, ea))
+
+		# Otsi baking behind the oak pastry counter (cropped cleanly at counter lip)
+		var otsi_bob := sin(t * 3.0) * 2.4
+		var otsi_breath := 1.0 + 0.022 * sin(t * 3.0)
+		var otsi_frame := int(floor(t * 2.4)) % 4
+		var otsi_pos := Vector2(w * 0.43, h * 0.675 + otsi_bob)
+		_draw_sheet_frame(
+			tex_otsi_sheet,
+			otsi_frame,
+			4,
+			otsi_pos,
+			Vector2(2.02 * otsi_breath, 2.02 * (2.0 - otsi_breath)),
+			false,
+			Color.WHITE,
+			0.34
+		)
+
+		# Gnezdyuh eagerly inspecting the mint & cinnamon aroma behind the right counter
+		var gn_talk := fmod(t, 4.0) < 2.3
+		var gn_cyc := fmod(t + 0.7, 3.4)
+		var gn_tex: Texture2D = tex_gnezdyuh_idle
+		if gn_cyc < 0.16 and tex_gnezdyuh_blink != null:
+			gn_tex = tex_gnezdyuh_blink
+		elif gn_talk and fmod(t * 2.6, 1.0) < 0.50 and tex_gnezdyuh_talk != null:
+			gn_tex = tex_gnezdyuh_talk
+		var gn_bob := sin(t * 2.5 + 1.1) * 2.2
+		var gn_breath := 1.0 + 0.024 * cos(t * 2.5)
+		var gn_pos := Vector2(w * 0.665, h * 0.655 + gn_bob)
+		if gn_tex != null:
+			_draw_spr_ex(gn_tex, gn_pos, Vector2(1.26 * gn_breath, 1.26 * (2.0 - gn_breath)), true, Color.WHITE)
+		else:
+			var fallback_tex := _pick_calm_tex(anim_royal, t, gn_talk, 0.5)
+			_draw_spr_ex(fallback_tex, gn_pos, Vector2(1.25, 1.25), true, Color.WHITE)
+
+		# Playful little Popushok helper fluttering near the upper bakery rafters
+		var helper_anim := anim_gold if FluffSystem.is_gold_crown() else anim_baby
+		var h_ang := t * 1.15
+		var hx := w * 0.79 + sin(h_ang) * 22.0
+		var hy := h * 0.34 + cos(h_ang * 2.0) * 7.0
+		var helper_tex := _pick_fly_tex(helper_anim, t, 5.8)
+		_draw_spr_ex(helper_tex, Vector2(hx, hy), Vector2(0.88, 0.88), cos(h_ang) < 0.0, Color.WHITE)
+
+		# Steaming golden berry pie presented center-counter with warm aura & aroma swirls
+		var pie_lift := sin(t * 2.2) * 1.8
+		var pie_pos := Vector2(w * 0.55, h * 0.765 - absf(pie_lift))
+		_draw_ground_shadow(Vector2(w * 0.55, h * 0.805), 22.0, 5.0, 0.28)
+		draw_circle(pie_pos, 26.0, Color(1.0, 0.86, 0.42, 0.14 + 0.05 * sin(t * 3.0)))
+		if tex_berry_pie != null:
+			_draw_spr_ex(tex_berry_pie, pie_pos, Vector2(1.48, 1.48), false, Color.WHITE)
+
+		# Rising golden aroma swirls above the fresh berry pie and side loaves
+		for sw_i in range(4):
+			var sp_prog := fmod(t * 0.42 + float(sw_i) * 0.25, 1.0)
+			var base_x := pie_pos.x + (float(sw_i) - 1.5) * 9.0
+			var base_y := pie_pos.y - 12.0 - sp_prog * 34.0
+			var swirl_pts := PackedVector2Array()
+			for seg in range(7):
+				var sy := base_y - float(seg) * 4.5
+				var sx := base_x + sin(t * 3.2 + float(sw_i) * 1.4 + float(seg) * 0.85) * 5.0
+				swirl_pts.append(Vector2(sx, sy))
+			var sw_alpha := sin(sp_prog * PI) * 0.56
+			draw_polyline(swirl_pts, Color(1.0, 0.93, 0.70, sw_alpha), 1.8)
+
+		# Floating culinary sparkles & cozy exclamations
+		var font := PopuhovoTheme.get_bold_font()
+		var cue_p := fmod(t, 3.8) / 3.8
+		if cue_p < 0.55 and font != null:
+			var ca := sin((cue_p / 0.55) * PI)
+			var cue_idx := int(t / 3.8) % 3
+			var cue_txt := "✦ Мята!" if cue_idx == 0 else ("✦ Корица!" if cue_idx == 1 else "♪ Ммм, пирог!")
+			var cue_x := w * 0.50 if cue_idx == 2 else w * 0.62
+			draw_string(font, Vector2(cue_x, h * 0.43 - cue_p * 18.0), cue_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.94, 0.66, ca))
+
+		for sp_k in range(6):
+			var kp := fmod(t * 0.48 + float(sp_k) * 0.17, 1.0)
+			var kx := pie_pos.x + sin(t * 2.0 + float(sp_k) * 1.7) * 34.0
+			var ky := pie_pos.y - 14.0 - kp * 46.0
+			_draw_sparkle_star(Vector2(kx, ky), 2.5, Color(1.0, 0.92, 0.54, sin(kp * PI) * 0.85))
+
+		# Live TV badge top-left: «В ЭФИРЕ · ПЕКАРНЯ»
+		draw_rect(Rect2(10, 10, 178, 22), Color(0.16, 0.08, 0.04, 0.84))
+		draw_rect(Rect2(10, 10, 178, 22), Color(0.96, 0.76, 0.34, 0.88), false, 1.5)
+		var live_a := 0.45 + 0.55 * absf(sin(t * 3.0))
+		draw_circle(Vector2(21, 21), 4.0, Color(0.98, 0.30, 0.18, live_a))
+		if font != null:
+			draw_string(font, Vector2(30, 26), "В ЭФИРЕ · ПЕКАРНЯ", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.95, 0.82, 1.0))
+
+		# Slim cozy recipe ticker along the wooden counter front
+		draw_rect(Rect2(0, h - 22, w, 22), Color(0.14, 0.07, 0.03, 0.88))
+		draw_rect(Rect2(0, h - 23, w, 2), Color(0.96, 0.78, 0.34, 0.85))
+		if font != null:
+			var ticker := "КУХНЯ ОЦИ И ГНЕЗДЮХА: Свежий брусничный пирог из печи  •  Щепотка мяты и корицы  •  Главный секрет теста — капля пушистой радости!     "
+			var tw := maxf(400.0, font.get_string_size(ticker, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x)
+			var offset := fmod(t * 44.0, tw)
+			draw_string(font, Vector2(-offset, h - 6), ticker, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.93, 0.74, 1.0))
+			draw_string(font, Vector2(tw - offset, h - 6), ticker, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.93, 0.74, 1.0))
+
+	func _draw_channel_cosmos(w: float, h: float) -> void:
+		if bg_cosmos != null:
+			draw_texture_rect(bg_cosmos, Rect2(0, 0, w, h), false)
+		else:
+			draw_rect(Rect2(0, 0, w, h), Color(0.07, 0.10, 0.22, 1.0))
+
+		# Gently shimmering translucent aurora wave overlay across the night sky
+		for r_idx in range(2):
+			var base_y := h * (0.13 + float(r_idx) * 0.095)
+			var pts := PackedVector2Array()
+			for step in range(10):
+				var fx := w * (0.06 + float(step) * 0.098)
+				var fy := base_y + sin(t * 0.8 + float(step) * 0.65 + float(r_idx) * 1.7) * 8.5
+				pts.append(Vector2(fx, fy))
+			for step in range(9, -1, -1):
+				var fx := w * (0.06 + float(step) * 0.098)
+				var fy := base_y + 13.0 + sin(t * 0.8 + float(step) * 0.65 + float(r_idx) * 1.7) * 6.5
+				pts.append(Vector2(fx, fy))
+			var pulse_a := 0.08 + 0.05 * sin(t * 1.2 + float(r_idx) * 1.5)
+			var col := Color(0.28, 0.96, 0.82, pulse_a) if r_idx == 0 else Color(0.68, 0.54, 1.0, pulse_a)
+			draw_polygon(pts, PackedColorArray([col]))
+
+		# Twinkling stars across the northern horizon
+		for st_i in range(10):
+			var sx := w * (0.14 + float((st_i * 41) % 74) * 0.01)
+			var sy := h * (0.06 + float((st_i * 19) % 28) * 0.01)
+			var sp := 0.35 + 0.65 * absf(sin(t * 2.0 + float(st_i) * 1.4))
+			_draw_sparkle_star(Vector2(sx, sy), 2.0 + 1.5 * sp, Color(0.92, 0.97, 1.0, 0.80 * sp))
+
+		# Animated streaking golden shooting stars across the night sky
+		for m_i in range(3):
+			var cyc := fmod(t * 0.34 + float(m_i) * 0.37, 1.0)
+			if cyc < 0.38:
+				var mp := cyc / 0.38
+				var start_p := Vector2(w * (0.76 - float(m_i) * 0.16), h * (0.07 + float(m_i) * 0.04))
+				var end_p := start_p + Vector2(-w * 0.34, h * 0.24)
+				var head := start_p.lerp(end_p, mp)
+				var tail := start_p.lerp(end_p, maxf(0.0, mp - 0.24))
+				var ma := sin(mp * PI)
+				draw_line(tail, head, Color(1.0, 0.88, 0.46, 0.42 * ma), 2.4)
+				draw_line(tail.lerp(head, 0.55), head, Color(1.0, 0.97, 0.82, 0.88 * ma), 1.4)
+				_draw_sparkle_star(head, 3.8 * ma, Color(1.0, 0.96, 0.72, ma))
+
+		# Warm pulsing terrace lantern glow on the right pillar
+		var lamp_pos := Vector2(w * 0.845, h * 0.505)
+		var lamp_p := 0.82 + 0.18 * sin(t * 3.1)
+		draw_circle(lamp_pos, 24.0 * lamp_p, Color(1.0, 0.78, 0.34, 0.14 * lamp_p))
+		draw_circle(lamp_pos, 11.0 * lamp_p, Color(1.0, 0.92, 0.60, 0.22 * lamp_p))
+
+		# Swamp Master whispering starry tales on the left of the observatory terrace
+		var sm_pos := Vector2(w * 0.365, h * 0.625)
+		var sm_breath := 1.0 + 0.02 * sin(t * 2.1)
+		var sm_frame := int(floor(t * 1.8)) % 4
+		_draw_ground_shadow(Vector2(sm_pos.x, h * 0.835), 22.0, 5.5, 0.34)
+		draw_circle(sm_pos + Vector2(14.0, 8.0), 16.0, Color(0.46, 0.98, 0.78, 0.14 + 0.06 * sin(t * 2.5)))
+		_draw_sheet_frame(
+			tex_swamp_sheet,
+			sm_frame,
+			4,
+			sm_pos,
+			Vector2(1.82 * sm_breath, 1.82 * (2.0 - sm_breath)),
+			false,
+			Color.WHITE
+		)
+
+		# Larn gazing peacefully at the stars from the right side of the terrace
+		var larn_pos := Vector2(w * 0.645, h * 0.625)
+		var larn_breath := 1.0 + 0.02 * cos(t * 2.0)
+		var larn_frame := int(floor(t * 1.5)) % 4
+		_draw_ground_shadow(Vector2(larn_pos.x, h * 0.835), 22.0, 5.5, 0.34)
+		draw_circle(larn_pos + Vector2(-18.0, -4.0), 13.0, Color(0.58, 0.88, 1.0, 0.16 + 0.06 * cos(t * 2.8)))
+		_draw_sheet_frame(
+			tex_larn_sheet,
+			larn_frame,
+			4,
+			larn_pos,
+			Vector2(1.82 * larn_breath, 1.82 * (2.0 - larn_breath)),
+			false,
+			Color.WHITE
+		)
+
+		# Floating crowned Popushok gazing up at the falling stars in the center
+		var hero_anim := anim_gold if FluffSystem.is_gold_crown() else anim_baby
+		var p_ang := t * 0.85
+		var px := w * 0.505 + sin(p_ang) * 24.0
+		var py := h * 0.455 + sin(p_ang * 2.0) * 8.5
+		var p_tex := _pick_fly_tex(hero_anim, t, 4.8)
+		_draw_ground_shadow(Vector2(px, h * 0.815), 14.0, 4.0, 0.22)
+		draw_circle(Vector2(px, py - 4.0), 22.0, Color(1.0, 0.90, 0.48, 0.13 + 0.05 * sin(t * 2.6)))
+		_draw_spr_ex(p_tex, Vector2(px, py), Vector2(1.08, 1.08), cos(p_ang) < 0.0, Color.WHITE)
+
+		# Luna moth gently circling the warm observatory lantern
+		if not tex_moth.is_empty():
+			var mx := lamp_pos.x + cos(t * 1.5) * 18.0
+			var my := lamp_pos.y - 6.0 + sin(t * 2.2) * 10.0
+			var m_tex: Texture2D = tex_moth[int(t * 4.2) % tex_moth.size()]
+			_draw_spr_ex(m_tex, Vector2(mx, my), Vector2(1.25, 1.25), sin(t * 1.5) > 0.0, Color(0.96, 1.0, 0.94, 0.92))
+
+		# Soft glowing fireflies drifting across the night terrace
+		for f_i in range(14):
+			var fx := fmod(float(f_i * 63) + sin(t * 0.85 + float(f_i)) * 20.0 + t * 4.5, w)
+			var fy := h * 0.28 + fmod(float(f_i * 39), h * 0.52) + cos(t * 1.2 + float(f_i)) * 10.0
+			var fa := 0.30 + 0.70 * absf(sin(t * 2.1 + float(f_i) * 1.6))
+			var f_col := Color(0.56, 0.98, 0.86, 0.20 * fa) if f_i % 2 == 0 else Color(1.0, 0.88, 0.44, 0.20 * fa)
+			var c_col := Color(0.88, 1.0, 0.96, fa) if f_i % 2 == 0 else Color(1.0, 0.97, 0.76, fa)
+			draw_circle(Vector2(fx, fy), 4.2, f_col)
+			draw_rect(Rect2(roundf(fx) - 1.0, roundf(fy) - 1.0, 2.0, 2.0), c_col)
+
+		# Soft whispered fairytale cue above Swamp Master
+		var font := PopuhovoTheme.get_bold_font()
+		var story_p := fmod(t, 4.8) / 4.8
+		if story_p < 0.52 and font != null:
+			var sa := sin((story_p / 0.52) * PI)
+			var story_txt := "✦ Новые короны зажигаются..." if int(t / 4.8) % 2 == 0 else "✦ Загадай желание!"
+			draw_string(font, Vector2(w * 0.22, h * 0.36 - story_p * 14.0), story_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.86, 0.96, 1.0, sa))
+
+		# Night broadcast badge top-left: «НОЧНОЙ ЭФИР · ЗВЕЗДОПАД»
+		draw_rect(Rect2(10, 10, 214, 22), Color(0.06, 0.08, 0.18, 0.84))
+		draw_rect(Rect2(10, 10, 214, 22), Color(0.58, 0.90, 0.96, 0.84), false, 1.5)
+		var star_a := 0.50 + 0.50 * absf(sin(t * 2.4))
+		_draw_sparkle_star(Vector2(21, 21), 4.2, Color(1.0, 0.92, 0.48, star_a))
+		if font != null:
+			draw_string(font, Vector2(30, 26), "НОЧНОЙ ЭФИР · ЗВЕЗДОПАД", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.92, 0.97, 1.0, 1.0))
+
+		# Bottom starry night caption bar
+		draw_rect(Rect2(0, h - 22, w, 22), Color(0.05, 0.07, 0.16, 0.88))
+		draw_rect(Rect2(0, h - 23, w, 2), Color(0.56, 0.88, 0.96, 0.78))
+		if font != null:
+			var night_line := "✦ Ночная обсерватория · Сказки Хозяина болот и Ларна под звездопадом ✦"
+			var n_size := font.get_string_size(night_line, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
+			var nx := roundf((w - n_size.x) * 0.5)
+			draw_string(font, Vector2(nx, h - 6), night_line, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.90, 0.96, 1.0, 0.96))
+
 	func _draw_mirror_polish(w: float, h: float) -> void:
 		var sheen_t := fmod(t, 5.5)
 		if sheen_t < 1.1:
@@ -486,12 +792,40 @@ class PuhflixScreenCanvas extends Control:
 				var sp_y := h * (0.18 + float((sp_i * 41) % 64) * 0.01)
 				_draw_sparkle_star(Vector2(sp_x, sp_y), 5.0 * switch_fx, Color(1.0, 0.95, 0.72, switch_fx))
 
-		# Channel indicator pips top-right (● ○ ○)
-		draw_rect(Rect2(w - 58, 10, 48, 18), Color(0.08, 0.06, 0.10, 0.72))
-		for c_i in range(CHANNELS.size()):
-			var px := w - 45.0 + float(c_i) * 11.0
+		# Channel indicator pips top-right (● ○ ○ ○ ○)
+		var pip_count: int = CHANNELS.size()
+		var pip_step: float = 11.0
+		var box_w: float = float(pip_count) * pip_step + 16.0
+		var box_x: float = w - box_w - 10.0
+		draw_rect(Rect2(box_x, 10.0, box_w, 18.0), Color(0.08, 0.06, 0.10, 0.76))
+		draw_rect(Rect2(box_x, 10.0, box_w, 18.0), Color(0.95, 0.78, 0.34, 0.45), false, 1.0)
+		for c_i in range(pip_count):
+			var px := box_x + 13.0 + float(c_i) * pip_step
 			var active := c_i == channel
-			draw_circle(Vector2(px, 19.0), 3.2 if active else 2.3, Color(1.0, 0.88, 0.38, 0.98) if active else Color(0.75, 0.82, 0.90, 0.55))
+			draw_circle(Vector2(px, 19.0), 3.2 if active else 2.2, Color(1.0, 0.88, 0.38, 0.98) if active else Color(0.75, 0.82, 0.90, 0.55))
+
+	func _draw_sheet_frame(
+		sheet: Texture2D,
+		frame_idx: int,
+		hframes: int,
+		center: Vector2,
+		scale_vec: Vector2,
+		flip_x: bool = false,
+		col: Color = Color.WHITE,
+		crop_bottom_ratio: float = 0.0
+	) -> void:
+		if sheet == null:
+			return
+		var cols := maxi(1, hframes)
+		var fw := float(sheet.get_width()) / float(cols)
+		var fh := float(sheet.get_height())
+		var keep_h := fh * clampf(1.0 - crop_bottom_ratio, 0.1, 1.0)
+		var src := Rect2(float(frame_idx % cols) * fw, 0.0, fw, keep_h)
+		var sx := -scale_vec.x if flip_x else scale_vec.x
+		var sy := scale_vec.y
+		draw_set_transform(Vector2(roundf(center.x), roundf(center.y)), 0.0, Vector2(sx, sy))
+		draw_texture_rect_region(sheet, Rect2(-fw * 0.5, -fh * 0.5, fw, keep_h), src, col)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	func _draw_spr_ex(tex: Texture2D, center: Vector2, scale_vec: Vector2, flip_x: bool, col: Color = Color.WHITE, flip_y: bool = false) -> void:
 		if tex == null:
@@ -536,6 +870,7 @@ class PuhflixScreenCanvas extends Control:
 var _screen: PuhflixScreenCanvas
 var _title_lbl: Label
 var _desc_lbl: Label
+var _channel_pills: Array[Button] = []
 var _channel: int = 0
 
 
@@ -585,22 +920,40 @@ func _build_ui() -> void:
 	_screen.custom_minimum_size = Vector2(540, 270)
 	mirror_box.add_child(_screen)
 
-	_desc_lbl = PopuhovoTheme.make_label("", 18, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER)
+	var pills_row := HBoxContainer.new()
+	pills_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	pills_row.add_theme_constant_override("separation", 6)
+	vbox.add_child(pills_row)
+	_channel_pills.clear()
+	for ch_idx in range(CHANNELS.size()):
+		var spec: Dictionary = CHANNELS[ch_idx]
+		var pill_txt: String = str(spec.get("pill_label", "Канал %d" % (ch_idx + 1)))
+		var pill_btn := PopuhovoTheme.make_hud_pill_button(pill_txt, "", 13, Vector2(106, 32), false, 8)
+		var target_ch: int = ch_idx
+		pill_btn.pressed.connect(func() -> void: _select_channel(target_ch))
+		pills_row.add_child(pill_btn)
+		_channel_pills.append(pill_btn)
+
+	_desc_lbl = PopuhovoTheme.make_label("", 17, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER)
 	_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_desc_lbl.add_theme_constant_override("line_spacing", 2)
-	_desc_lbl.custom_minimum_size = Vector2(560, 56)
+	_desc_lbl.custom_minimum_size = Vector2(560, 54)
 	vbox.add_child(_desc_lbl)
 
 	var btns := HBoxContainer.new()
 	btns.alignment = BoxContainer.ALIGNMENT_CENTER
-	btns.add_theme_constant_override("separation", 14)
+	btns.add_theme_constant_override("separation", 12)
 	vbox.add_child(btns)
 
-	var next_btn := PopuhovoTheme.make_button(DataRegistry.loc("PUHFLIX_BTN_NEXT"), "", 18, Vector2(246, 50), 30)
+	var prev_btn := PopuhovoTheme.make_button("◀ Канал", "", 17, Vector2(146, 48), 22)
+	prev_btn.pressed.connect(_prev_channel)
+	btns.add_child(prev_btn)
+
+	var next_btn := PopuhovoTheme.make_button(DataRegistry.loc("PUHFLIX_BTN_NEXT"), "", 17, Vector2(220, 48), 24)
 	next_btn.pressed.connect(_next_channel)
 	btns.add_child(next_btn)
 
-	var close_btn := PopuhovoTheme.make_button(DataRegistry.loc("PUHFLIX_BTN_CLOSE"), "", 18, Vector2(278, 50), 30)
+	var close_btn := PopuhovoTheme.make_button(DataRegistry.loc("PUHFLIX_BTN_CLOSE"), "", 17, Vector2(204, 48), 24)
 	close_btn.pressed.connect(_close_puhflix)
 	btns.add_child(close_btn)
 
@@ -612,6 +965,21 @@ func _open_puhflix() -> void:
 	PopuhovoTheme.sync_modal_lock(get_parent())
 
 
+func _select_channel(idx: int) -> void:
+	var target := clampi(idx, 0, CHANNELS.size() - 1)
+	if target == _channel:
+		return
+	_channel = target
+	_sync_channel()
+	_play_channel_sound()
+
+
+func _prev_channel() -> void:
+	_channel = (_channel - 1 + CHANNELS.size()) % CHANNELS.size()
+	_sync_channel()
+	_play_channel_sound()
+
+
 func _next_channel() -> void:
 	_channel = (_channel + 1) % CHANNELS.size()
 	_sync_channel()
@@ -619,12 +987,19 @@ func _next_channel() -> void:
 
 
 func _play_channel_sound() -> void:
-	if _channel == 0:
-		AudioSystem.play_chirp("snezhik")
-	elif _channel == 1:
-		AudioSystem.play_chirp("royal_popuh")
-	else:
-		AudioSystem.play_celebrate_chord()
+	match _channel:
+		0:
+			AudioSystem.play_chirp("snezhik")
+		1:
+			AudioSystem.play_chirp("royal_popuh")
+		2:
+			AudioSystem.play_celebrate_chord()
+		3:
+			AudioSystem.play_cauldron_bubble()
+		4:
+			AudioSystem.play_flute_melody([659.25, 783.99, 987.77, 1318.51], 0.085)
+		_:
+			AudioSystem.play_ui_click()
 
 
 func _sync_channel() -> void:
@@ -634,9 +1009,30 @@ func _sync_channel() -> void:
 		_screen.switch_fx = 1.0
 		_screen.queue_redraw()
 	if _title_lbl != null:
-		_title_lbl.text = "%s — %s" % [DataRegistry.loc("CHAR_PUHFLIX"), DataRegistry.loc(str(spec["title_key"]))]
+		_title_lbl.text = "%s — %s" % [DataRegistry.loc("CHAR_PUHFLIX"), DataRegistry.loc(str(spec.get("title_key", "")))]
 	if _desc_lbl != null:
-		_desc_lbl.text = DataRegistry.loc(str(spec["desc_key"]))
+		_desc_lbl.text = DataRegistry.loc(str(spec.get("desc_key", "")))
+	for i in range(_channel_pills.size()):
+		var pill: Button = _channel_pills[i]
+		if pill == null:
+			continue
+		var is_active := (i == _channel)
+		if is_active:
+			pill.add_theme_stylebox_override("normal", PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_normal.png", 0, 0))
+			pill.add_theme_stylebox_override("hover", PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_hover.png", 0, 0))
+			pill.add_theme_stylebox_override("pressed", PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_pressed.png", 0, 0))
+		else:
+			pill.add_theme_stylebox_override("normal", PopuhovoTheme.make_hud_pill_style("ui_hud_pill_normal.png", 0, 0))
+			pill.add_theme_stylebox_override("hover", PopuhovoTheme.make_hud_pill_style("ui_hud_pill_hover.png", 0, 0))
+			pill.add_theme_stylebox_override("pressed", PopuhovoTheme.make_hud_pill_style("ui_hud_pill_pressed.png", 0, 0))
+		if pill.has_meta("pill_label"):
+			var plbl := pill.get_meta("pill_label") as Label
+			if plbl != null:
+				plbl.add_theme_color_override("font_color", PopuhovoTheme.GOLD_ACCENT if is_active else PopuhovoTheme.INK_DARK)
+				plbl.add_theme_color_override(
+					"font_outline_color",
+					Color(0.12, 0.05, 0.02, 0.90) if is_active else Color(1.0, 0.96, 0.86, 0.45)
+				)
 
 
 func _close_puhflix() -> void:
@@ -657,6 +1053,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_pause") or event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
 		get_viewport().set_input_as_handled()
 		_close_puhflix()
-	elif event.is_action_pressed("puff"):
+	elif event.is_action_pressed("puff") or event.is_action_pressed("move_right"):
 		get_viewport().set_input_as_handled()
 		_next_channel()
+	elif event.is_action_pressed("move_left"):
+		get_viewport().set_input_as_handled()
+		_prev_channel()

@@ -2180,6 +2180,69 @@ func _refresh_chapters() -> void:
 			)
 			c_row.add_child(play_btn)
 
+	# Grand Finale Coronation Cutscene Replay Card
+	var can_watch_coronation := (
+		FluffSystem.seen_cutscenes.has("royal_coronation")
+		or FluffSystem.crown_progress >= 85
+		or FluffSystem.story_arc >= 7
+	)
+	var coron_card := PanelContainer.new()
+	coron_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	coron_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	coron_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box())
+	_chapters_vbox.add_child(coron_card)
+
+	var coron_row := HBoxContainer.new()
+	coron_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	coron_row.add_theme_constant_override("separation", 14)
+	coron_card.add_child(coron_row)
+
+	var coron_ico := TextureRect.new()
+	var coron_ico_path := "res://assets/original/ui/icon_crown_gold.png" if can_watch_coronation else "res://assets/original/ui/icon_crown_grey.png"
+	if ResourceLoader.exists(coron_ico_path):
+		coron_ico.texture = load(coron_ico_path)
+	coron_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	coron_ico.custom_minimum_size = Vector2(36, 36)
+	coron_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	coron_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	coron_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	coron_row.add_child(coron_ico)
+
+	var coron_txt := VBoxContainer.new()
+	coron_txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	coron_txt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	coron_txt.add_theme_constant_override("separation", 4)
+	coron_row.add_child(coron_txt)
+	var coron_title := PopuhovoTheme.make_label(
+		DataRegistry.loc("CUTSCENE_CORONATION_BADGE"),
+		20,
+		Color(0.58, 0.36, 0.04, 1.0) if can_watch_coronation else PopuhovoTheme.INK_DARK,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		true
+	)
+	coron_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coron_txt.add_child(coron_title)
+	var coron_desc_text := (
+		"Трёхактный иллюстрированный финал Золотой Короны с Гнездюхом, Хозяином болот, Ларном, Оци и Снежинкой."
+		if can_watch_coronation
+		else "Откроется при достижении Золотой Короны (85%%) или после завершения главы VI (%d%% / 85%%)." % FluffSystem.crown_progress
+	)
+	var coron_desc := PopuhovoTheme.make_label(coron_desc_text, 14, PopuhovoTheme.INK_MUTED)
+	coron_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coron_txt.add_child(coron_desc)
+
+	var coron_btn_txt := "👑 Посмотреть Коронацию" if can_watch_coronation else "🔒 Коронация (85% Короны)"
+	var coron_btn := PopuhovoTheme.make_button(coron_btn_txt, "", 15, Vector2(276, 46), 24)
+	coron_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	coron_btn.disabled = not can_watch_coronation
+	if can_watch_coronation:
+		coron_btn.modulate = Color(1.0, 0.97, 0.84, 1.0)
+	coron_btn.pressed.connect(func() -> void:
+		_close_journal()
+		EventBus.story_cutscene_requested.emit("royal_coronation")
+	)
+	coron_row.add_child(coron_btn)
+
 	# Side-Quests & Clue Archive
 	var sq_hdr := PopuhovoTheme.make_label(DataRegistry.loc("JOURNAL_SIDEQUESTS_HDR"), 21, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, true)
 	_chapters_vbox.add_child(sq_hdr)

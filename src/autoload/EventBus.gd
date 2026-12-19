@@ -148,6 +148,12 @@ signal garden_changed()
 signal phase_changed(phase: String)
 @warning_ignore("unused_signal")
 signal sandbox_buff_changed(buff_id: String, remaining_sec: float)
+@warning_ignore("unused_signal")
+signal nest_furniture_changed()
+@warning_ignore("unused_signal")
+signal nest_theme_changed(theme_id: String)
+@warning_ignore("unused_signal")
+signal tea_party_invite_requested(species_ids: Array)
 
 
 func _enter_tree() -> void:

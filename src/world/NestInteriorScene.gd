@@ -11,6 +11,28 @@ const CELLAR_FRUITS := [
 	"cloudberry", "strawberry", "blueberry", "raspberry",
 	"lingonberry", "gooseberry", "cranberry", "currant",
 ]
+const FURNITURE_SCALES: Dictionary = {
+	"furn_plush_rug": 0.78,
+	"furn_tea_table": 0.68,
+	"furn_bookshelf": 0.70,
+	"furn_armchair": 0.70,
+	"furn_floor_lamp": 0.66,
+	"furn_potted_fern": 0.66,
+	"furn_cat_cushion": 0.66,
+	"furn_music_box": 0.65,
+}
+const FURNITURE_BOOK_QUOTES: Array[String] = [
+	"«Кто расчёсывает пух перед сном, тому снятся ягодные облака»",
+	"«Сказка о Ларне и Оци: даже дракон любит горячий чай с пирогом»",
+	"«Попуховая мудрость: самый уютный дом — тот, что украшен лапками»",
+	"«Легенда Северных пиков: звёзды зажигаются от доброго смеха»",
+	"«Трактат о чаепитии: две ягоды — сладость, три — пора к купели!»",
+]
+const FURNITURE_MUSIC_MELODIES: Array = [
+	[1046.50, 1174.66, 1318.51, 1567.98, 1318.51, 1046.50],
+	[1318.51, 1567.98, 1760.00, 1567.98, 1318.51, 1174.66],
+	[1046.50, 1318.51, 1567.98, 2093.00, 1760.00, 1567.98],
+]
 
 var nest_id: String = "royal"
 var nest_variant: String = "royal"
@@ -54,13 +76,21 @@ var _nest_cfg: Dictionary = {}
 var _all_floors: Dictionary = {}
 var _nest_title: String = ""
 var _room_sprite: Sprite2D
+var _room_base_tint: Color = Color.WHITE
+var _floor_rug_node: CanvasItem = null
+var _floor_rug_base_tint: Color = Color.WHITE
 var _room_bounds: StaticBody2D
 var _current_room_shape: String = ""
 var _doorway_stopper: CollisionShape2D
 var _exit_node: NestExitInteractable
 var _floor_nodes: Array[Node] = []
 var _decor_nodes: Array[Node] = []
+var _furniture_nodes: Array[Node] = []
+var _trophy_lights: Array[Array] = []
+var _furniture_lights: Array[Array] = []
 var _decor_lights: Array[Array] = []
+var _furn_melody_idx: int = 0
+var _furn_book_idx: int = 0
 var _lullaby_layer: CanvasLayer
 var _lullaby_rect: ColorRect
 var _lullaby_lbl: Label
@@ -192,10 +222,12 @@ class FloorRugDecor extends Node2D:
 
 class InteriorPropInteractable extends Node2D:
 	var prompt_key: String = "PROMPT_TEA"
+	var prompt_text: String = ""
 	var action: String = "drink_tea"
 	var diary_id: String = "nest_diary_royal"
 	var target_floor: int = 1
 	var spawn_pos: Vector2 = Vector2(160.0, 152.0)
+	var radius: float = 22.0
 	var owner_scene: NestInteriorScene
 
 	func _ready() -> void:
@@ -204,12 +236,14 @@ class InteriorPropInteractable extends Node2D:
 		area.collision_mask = 0
 		var col := CollisionShape2D.new()
 		var shape := CircleShape2D.new()
-		shape.radius = 22.0
+		shape.radius = radius
 		col.shape = shape
 		area.add_child(col)
 		add_child(area)
 
 	func get_prompt() -> String:
+		if not prompt_text.is_empty():
+			return prompt_text
 		return DataRegistry.loc(prompt_key)
 
 	func interact(_p: Node) -> void:
@@ -245,6 +279,14 @@ class NestExitInteractable extends Node2D:
 			EventBus.nest_exit_requested.emit()
 
 
+static func get_furniture_scale(furn_id: String) -> float:
+	return float(FURNITURE_SCALES.get(furn_id, 0.68))
+
+
+func get_current_floor() -> int:
+	return _current_floor
+
+
 func _ready() -> void:
 	var all_data := _load_interiors_data()
 	_nest_cfg = all_data.get(nest_id, all_data.get("royal", {}))
@@ -276,6 +318,8 @@ func _ready() -> void:
 	EventBus.ui_modal_changed.connect(_on_modal_changed)
 	EventBus.zoom_delta_requested.connect(_on_zoom_delta)
 	EventBus.nest_decor_changed.connect(_on_nest_decor_changed)
+	EventBus.nest_furniture_changed.connect(_on_nest_furniture_changed)
+	EventBus.nest_theme_changed.connect(_on_nest_theme_changed)
 	EventBus.companion_changed.connect(func(_cid: String) -> void: _sync_interior_companion())
 	_update_lighting()
 
@@ -320,7 +364,8 @@ func _build_room_backdrop(cfg: Dictionary) -> void:
 	room.centered = false
 	room.z_index = -15
 	var tint_hex := str(cfg.get("room_tint", "#FFFFFF"))
-	room.modulate = Color.from_string(tint_hex, Color.WHITE)
+	_room_base_tint = Color.from_string(tint_hex, Color.WHITE)
+	room.modulate = _room_base_tint
 	_room_sprite = room
 	add_child(room)
 
@@ -419,6 +464,14 @@ func _build_room_bounds(room_shape: String = "round") -> void:
 	_room_bounds.add_child(_doorway_stopper)
 
 
+func _rebuild_decor_lights() -> void:
+	_decor_lights.clear()
+	for tl: Array in _trophy_lights:
+		_decor_lights.append(tl)
+	for fl: Array in _furniture_lights:
+		_decor_lights.append(fl)
+
+
 func _clear_decor_nodes() -> void:
 	for dn in _decor_nodes:
 		if is_instance_valid(dn):
@@ -426,17 +479,32 @@ func _clear_decor_nodes() -> void:
 				dn.get_parent().remove_child(dn)
 			dn.queue_free()
 	_decor_nodes.clear()
-	_decor_lights.clear()
+	_trophy_lights.clear()
+	_rebuild_decor_lights()
+
+
+func _clear_furniture_nodes() -> void:
+	for fn in _furniture_nodes:
+		if is_instance_valid(fn):
+			if fn.get_parent() != null:
+				fn.get_parent().remove_child(fn)
+			fn.queue_free()
+	_furniture_nodes.clear()
+	_furniture_lights.clear()
+	_rebuild_decor_lights()
 
 
 func _clear_floor_nodes() -> void:
 	_clear_decor_nodes()
+	_clear_furniture_nodes()
 	for n in _floor_nodes:
 		if is_instance_valid(n):
 			if n.get_parent() != null:
 				n.get_parent().remove_child(n)
 			n.queue_free()
 	_floor_nodes.clear()
+	_floor_rug_node = null
+	_floor_rug_base_tint = Color.WHITE
 	_gnezdyuh_npc = null
 	_snezhinka_npc = null
 	_companion_npc = null
@@ -471,7 +539,8 @@ func _build_floor(floor_idx: int, spawn_pos: Vector2, show_floor_only: bool = tr
 			_room_sprite.texture = room_tex
 		var base_tint := str(_nest_cfg.get("room_tint", "#FFFFFF"))
 		var tint_hex := str(fcfg.get("room_tint", base_tint))
-		_room_sprite.modulate = Color.from_string(tint_hex, Color.WHITE)
+		_room_base_tint = Color.from_string(tint_hex, Color.WHITE)
+		_room_sprite.modulate = _room_base_tint
 
 	var room_shape := str(fcfg.get("room_shape", _nest_cfg.get("room_shape", "round")))
 	if room_shape != _current_room_shape:
@@ -484,7 +553,9 @@ func _build_floor(floor_idx: int, spawn_pos: Vector2, show_floor_only: bool = tr
 		_exit_node.set_active(_current_floor == 1)
 
 	_spawn_props(fcfg)
+	_apply_nest_theme()
 	_spawn_royal_decor(_current_floor)
+	_spawn_royal_furniture(_current_floor)
 	_spawn_interior_npcs()
 	if player != null:
 		player.position = spawn_pos
@@ -609,6 +680,8 @@ func _spawn_props(cfg: Dictionary) -> void:
 			rug_sp.z_index = -13
 			add_child(rug_sp)
 			_floor_nodes.append(rug_sp)
+			_floor_rug_node = rug_sp
+			_floor_rug_base_tint = rug_sp.modulate
 	elif cfg.has("rug") and typeof(cfg.get("rug")) == TYPE_DICTIONARY:
 		var rcfg: Dictionary = cfg.get("rug", {})
 		var rug := FloorRugDecor.new()
@@ -623,6 +696,8 @@ func _spawn_props(cfg: Dictionary) -> void:
 		rug.z_index = -13
 		add_child(rug)
 		_floor_nodes.append(rug)
+		_floor_rug_node = rug
+		_floor_rug_base_tint = rug.modulate
 
 	for p_v in cfg.get("props", []):
 		var p: Dictionary = p_v
@@ -947,12 +1022,176 @@ func _spawn_royal_decor(floor_idx: int) -> void:
 		if d.has("light_color") and typeof(d.get("light_color")) == TYPE_ARRAY:
 			var lc: Array = d.get("light_color", [])
 			if lc.size() >= 4:
-				_decor_lights.append([
+				_trophy_lights.append([
 					pos + Vector2(0.0, -10.0),
 					float(d.get("light_radius", 54.0)),
 					0.88,
 					Vector4(float(lc[0]), float(lc[1]), float(lc[2]), float(lc[3])),
 				])
+	_rebuild_decor_lights()
+
+
+func _apply_nest_theme() -> void:
+	if nest_id != "royal":
+		return
+	var tdef: Dictionary = FluffSystem.get_nest_theme_def()
+	var wall_v: Variant = tdef.get("wall_tint", Color.WHITE)
+	var wall_tint: Color = wall_v if wall_v is Color else Color.WHITE
+	var rug_v: Variant = tdef.get("rug_tint", Color.WHITE)
+	var rug_tint: Color = rug_v if rug_v is Color else Color.WHITE
+	if _room_sprite != null and is_instance_valid(_room_sprite):
+		_room_sprite.modulate = _room_base_tint * wall_tint
+	if _floor_rug_node != null and is_instance_valid(_floor_rug_node):
+		_floor_rug_node.modulate = _floor_rug_base_tint * rug_tint
+
+
+func _spawn_royal_furniture(floor_idx: int) -> void:
+	_clear_furniture_nodes()
+	if nest_id != "royal":
+		return
+	for entry: Dictionary in FluffSystem.nest_furniture_placements:
+		if int(entry.get("floor", 1)) != floor_idx:
+			continue
+		var fid: String = str(entry.get("id", ""))
+		var fdef: Dictionary = FluffSystem.get_nest_furniture_def(fid)
+		if fdef.is_empty():
+			continue
+		var spath: String = str(fdef.get("sprite", ""))
+		if spath.is_empty() or not ResourceLoader.exists(spath):
+			continue
+		var tex: Texture2D = load(spath) as Texture2D
+		if tex == null:
+			continue
+		var pos := Vector2(float(entry.get("x", 160.0)), float(entry.get("y", 112.0)))
+		var is_rug: bool = bool(fdef.get("is_rug", false))
+		var is_light: bool = bool(fdef.get("light", false))
+		var ikind: String = str(fdef.get("interact_kind", ""))
+		var sc: float = get_furniture_scale(fid)
+
+		if is_rug:
+			var rug_holder := Node2D.new()
+			rug_holder.position = pos
+			rug_holder.z_index = -12
+			add_child(rug_holder)
+			_furniture_nodes.append(rug_holder)
+
+			var rug_spr := Sprite2D.new()
+			rug_spr.texture = tex
+			rug_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			rug_spr.scale = Vector2(sc, sc)
+			rug_spr.position = Vector2.ZERO
+			rug_holder.add_child(rug_spr)
+			continue
+
+		var shadow := PropShadowOval.new()
+		shadow.position = pos + Vector2(0.0, -2.0)
+		shadow.rx = maxf(7.0, float(tex.get_width()) * sc * 0.42)
+		shadow.ry = maxf(3.5, minf(6.0, float(tex.get_width()) * sc * 0.16))
+		shadow.z_index = -10
+		add_child(shadow)
+		_furniture_nodes.append(shadow)
+
+		var holder := Node2D.new()
+		holder.position = pos
+		_ysort.add_child(holder)
+		_furniture_nodes.append(holder)
+
+		var spr := Sprite2D.new()
+		spr.texture = tex
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		spr.scale = Vector2(sc, sc)
+		spr.position = Vector2(0.0, -float(tex.get_height()) * sc * 0.48)
+		holder.add_child(spr)
+
+		if is_light:
+			var light_y: float = -float(tex.get_height()) * sc * 0.72
+			var light_rad: float = 68.0 if fid == "furn_floor_lamp" else 54.0
+			var light_pow: float = 0.92 if fid == "furn_floor_lamp" else 0.82
+			var light_col := Vector4(1.0, 0.84, 0.42, 1.0) if fid == "furn_floor_lamp" else Vector4(1.0, 0.88, 0.54, 1.0)
+			_furniture_lights.append([
+				pos + Vector2(0.0, light_y),
+				light_rad,
+				light_pow,
+				light_col,
+			])
+			var glow := CPUParticles2D.new()
+			glow.position = Vector2(0.0, light_y)
+			glow.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+			glow.emission_sphere_radius = 6.0 if fid == "furn_floor_lamp" else 5.0
+			glow.amount = 4 if fid == "furn_floor_lamp" else 3
+			glow.lifetime = 1.55
+			glow.gravity = Vector2(0.0, -5.0)
+			glow.initial_velocity_min = 0.8
+			glow.initial_velocity_max = 2.2
+			glow.scale_amount_min = 0.8
+			glow.scale_amount_max = 1.4
+			glow.color = Color(1.0, 0.90, 0.50, 0.78)
+			holder.add_child(glow)
+		elif fid == "furn_tea_table":
+			var steam := CPUParticles2D.new()
+			steam.position = Vector2(0.0, -float(tex.get_height()) * sc * 0.84)
+			steam.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+			steam.emission_rect_extents = Vector2(4.0, 1.5)
+			steam.amount = 3
+			steam.lifetime = 1.35
+			steam.gravity = Vector2(0.0, -7.0)
+			steam.initial_velocity_min = 0.6
+			steam.initial_velocity_max = 2.0
+			steam.scale_amount_min = 0.8
+			steam.scale_amount_max = 1.3
+			steam.color = Color(1.0, 0.97, 0.90, 0.62)
+			holder.add_child(steam)
+
+		var inter_action := ""
+		var inter_prompt := ""
+		match ikind:
+			"music_box":
+				inter_action = "furn_music_box"
+				inter_prompt = "[E] Завести музыкальную шкатулку"
+			"tea_table":
+				inter_action = "furn_tea_table"
+				inter_prompt = "[E] Выпить чаю за столиком"
+			"armchair":
+				inter_action = "furn_armchair"
+				inter_prompt = "[E] Устроиться в мягком креслице"
+			"cushion":
+				inter_action = "furn_cat_cushion"
+				inter_prompt = "[E] Прилечь на королевскую подушку"
+			"bookshelf":
+				inter_action = "furn_bookshelf"
+				inter_prompt = "[E] Полистать сказки на стеллаже"
+			"lamp":
+				inter_action = "furn_lamp"
+				inter_prompt = "[E] Погреться у грибного торшера"
+			"fern":
+				inter_action = "furn_fern"
+				inter_prompt = "[E] Вдохнуть свежесть папоротника"
+
+		if not inter_action.is_empty():
+			var inter := InteriorPropInteractable.new()
+			inter.prompt_text = inter_prompt
+			inter.action = inter_action
+			inter.diary_id = fid
+			inter.radius = 16.0
+			inter.owner_scene = self
+			inter.position = Vector2(0.0, 3.0)
+			holder.add_child(inter)
+
+	_rebuild_decor_lights()
+
+
+func _on_nest_furniture_changed() -> void:
+	if nest_id != "royal":
+		return
+	_spawn_royal_furniture(_current_floor)
+	_update_lighting()
+
+
+func _on_nest_theme_changed(_theme_id: String) -> void:
+	if nest_id != "royal":
+		return
+	_apply_nest_theme()
+	_update_lighting()
 
 
 func _on_nest_decor_changed(decor_id: String, placed: bool) -> void:
@@ -1336,6 +1575,56 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 			AudioSystem.play_ui_click()
 			_spawn_burst(burst_pos, Color(1.0, 0.90, 0.62, 0.92))
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_SNACK_CRUMB"))
+	elif act == "furn_music_box":
+		_emote_player("sing", 1.35, prop_pos)
+		var melody: Array = FURNITURE_MUSIC_MELODIES[_furn_melody_idx % FURNITURE_MUSIC_MELODIES.size()]
+		_furn_melody_idx += 1
+		AudioSystem.play_flute_melody(melody, 0.12)
+		FluffSystem.change_fluffiness(6)
+		_spawn_burst(burst_pos, Color(1.0, 0.90, 0.50, 0.96))
+		EventBus.toast_message.emit("Музыкальная шкатулка нежно зазвенела сказочной колыбельной ♪ (+6 пушёности)")
+	elif act == "furn_tea_table":
+		_emote_player("drink_tea", 1.15, prop_pos)
+		FluffSystem.restore_energy(8.0)
+		FluffSystem.change_fluffiness(8)
+		AudioSystem.play_ui_click()
+		AudioSystem.play_flute_note(659.25, 0.16, 0.11)
+		_spawn_burst(burst_pos, Color(0.98, 0.94, 0.72, 0.94))
+		EventBus.toast_message.emit("Чашечка душистого чая за уютным столиком! (+8 энергии, +8 пушёности)")
+	elif act == "furn_armchair":
+		_emote_player("warm", 1.2, prop_pos)
+		FluffSystem.restore_energy(10.0)
+		FluffSystem.change_fluffiness(6)
+		AudioSystem.play_chirp("player_baby")
+		_spawn_burst(burst_pos, Color(1.0, 0.84, 0.68, 0.95))
+		EventBus.toast_message.emit("Мур-р! Какое мягкое креслице — лапки сразу отдохнули (+10 энергии, +6 пушёности)")
+	elif act == "furn_cat_cushion":
+		_emote_player("warm", 1.2, prop_pos)
+		FluffSystem.restore_energy(10.0)
+		FluffSystem.change_fluffiness(6)
+		AudioSystem.play_chirp("player_baby")
+		_spawn_burst(burst_pos, Color(1.0, 0.78, 0.86, 0.95))
+		EventBus.toast_message.emit("Ты свернулся на королевской подушке и сладко замурлыкал (+10 энергии, +6 пушёности)")
+	elif act == "furn_bookshelf":
+		_emote_player("study", 1.15, prop_pos)
+		var quote: String = FURNITURE_BOOK_QUOTES[_furn_book_idx % FURNITURE_BOOK_QUOTES.size()]
+		_furn_book_idx += 1
+		FluffSystem.change_fluffiness(5)
+		AudioSystem.play_page_turn()
+		_spawn_burst(burst_pos, Color(0.98, 0.92, 0.66, 0.94))
+		EventBus.toast_message.emit("Со сказочного стеллажа: %s" % quote)
+	elif act == "furn_lamp":
+		_emote_player("lamp", 0.95, prop_pos)
+		FluffSystem.change_fluffiness(4)
+		AudioSystem.play_flute_note(783.99, 0.16, 0.10)
+		_spawn_burst(burst_pos, Color(1.0, 0.86, 0.42, 0.96))
+		EventBus.toast_message.emit("Грибной торшер разливает по комнате медовый сказочный свет (+4 пушёности)")
+	elif act == "furn_fern":
+		_emote_player("sniff", 1.05, prop_pos)
+		FluffSystem.change_fluffiness(4)
+		AudioSystem.play_ui_click()
+		_spawn_burst(burst_pos, Color(0.64, 0.96, 0.68, 0.94))
+		EventBus.toast_message.emit("Папоротник тихо шелестит и пахнет утренней лесной росой (+4 пушёности)")
 
 
 func _change_floor(target_floor: int, spawn_pos: Vector2) -> void:
@@ -1531,6 +1820,11 @@ func _update_lighting() -> void:
 	if _light_mat == null:
 		return
 	var night_mix := 0.28 if TimeSystem.is_night() else 0.0
+	if nest_id == "royal":
+		if FluffSystem.nest_theme == "starlight_loft":
+			night_mix = maxf(night_mix, 0.22)
+		elif FluffSystem.nest_theme == "dragon_velvet":
+			night_mix = maxf(night_mix, 0.10)
 	if _in_bed:
 		night_mix = maxf(night_mix, 0.16)
 	if _lamp_pos != Vector2.ZERO and not _lamp_lit:

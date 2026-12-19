@@ -1,16 +1,20 @@
 class_name StoryCutsceneOverlay
 extends Control
 
-## Chapter transition banner + dual-mode storybook cutscene player:
+## Chapter transition banner + multi-mode storybook cutscene player:
 ## - "popuhovo_origin": 5 illustrated fairy-tale paintings with Ken Burns pan/zoom,
 ##   crossfades, atmospheric sparks/mist & narration introducing the world of Popuhovo.
 ## - "magic_marshes_legend": 4 animated 16-bit pixel-art scenes for Chapter IV.
+## - "royal_coronation": 3 illustrated Grand Finale paintings with Ken Burns pan/zoom,
+##   golden pollen/snowflake/aurora particles, and Royal Harp Fanfare.
 
 const CUTSCENE_MARSH := "magic_marshes_legend"
 const CUTSCENE_ORIGIN := "popuhovo_origin"
+const CUTSCENE_CORONATION := "royal_coronation"
 
 const SLIDE_DURATION_MARSH := 7.5
 const SLIDE_DURATION_ORIGIN := 9.5
+const SLIDE_DURATION_CORONATION := 10.0
 
 const MARSH_SLIDES := [
 	{"title_key": "CUTSCENE_MARSH_S0_TITLE", "body_key": "CUTSCENE_MARSH_S0_BODY"},
@@ -19,7 +23,7 @@ const MARSH_SLIDES := [
 	{"title_key": "CUTSCENE_MARSH_S3_TITLE", "body_key": "CUTSCENE_MARSH_S3_BODY"},
 ]
 
-const ORIGIN_SLIDES := [
+const ORIGIN_SLIDES: Array[Dictionary] = [
 	{
 		"title_key": "CUTSCENE_ORIGIN_S0_TITLE",
 		"body_key": "CUTSCENE_ORIGIN_S0_BODY",
@@ -72,6 +76,39 @@ const ORIGIN_SLIDES := [
 	},
 ]
 
+const CORONATION_SLIDES: Array[Dictionary] = [
+	{
+		"title_key": "CORONATION_SLIDE_0_TITLE",
+		"body_key": "CORONATION_SLIDE_0_TEXT",
+		"image": "res://assets/original/cutscenes/coronation_0.png",
+		"mood": "coronation_gold",
+		"zoom_from": 1.03,
+		"zoom_to": 1.12,
+		"pan_from": Vector2(-8.0, 6.0),
+		"pan_to": Vector2(8.0, -5.0),
+	},
+	{
+		"title_key": "CORONATION_SLIDE_1_TITLE",
+		"body_key": "CORONATION_SLIDE_1_TEXT",
+		"image": "res://assets/original/cutscenes/coronation_1.png",
+		"mood": "coronation_snow",
+		"zoom_from": 1.00,
+		"zoom_to": 1.05,
+		"pan_from": Vector2(2.0, 28.0),
+		"pan_to": Vector2(-2.0, 32.0),
+	},
+	{
+		"title_key": "CORONATION_SLIDE_2_TITLE",
+		"body_key": "CORONATION_SLIDE_2_TEXT",
+		"image": "res://assets/original/cutscenes/coronation_2.png",
+		"mood": "coronation_aurora",
+		"zoom_from": 1.12,
+		"zoom_to": 1.03,
+		"pan_from": Vector2(0.0, -6.0),
+		"pan_to": Vector2(0.0, 5.0),
+	},
+]
+
 
 class OriginStoryCanvas extends Control:
 	var slide_idx: int = 0
@@ -79,21 +116,41 @@ class OriginStoryCanvas extends Control:
 	var t: float = 0.0
 	var fade_alpha: float = 0.0
 	var prev_slide_idx: int = -1
+	var _slides: Array[Dictionary] = []
+	var _slide_duration: float = SLIDE_DURATION_ORIGIN
 	var _textures: Array[Texture2D] = []
+	var _texture_cache: Dictionary = {}
 
 	func _init() -> void:
 		clip_contents = true
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		for s: Dictionary in ORIGIN_SLIDES:
-			var path := str(s.get("image", ""))
-			_textures.append(load(path) if ResourceLoader.exists(path) else null)
+		set_slides(ORIGIN_SLIDES, SLIDE_DURATION_ORIGIN)
+
+	func set_slides(slides: Array[Dictionary], slide_dur: float) -> void:
+		_slides = slides
+		_slide_duration = maxf(1.0, slide_dur)
+		_textures.clear()
+		for s: Dictionary in _slides:
+			var path: String = str(s.get("image", ""))
+			var tex: Texture2D = null
+			if not path.is_empty():
+				if _texture_cache.has(path):
+					tex = _texture_cache[path] as Texture2D
+				elif ResourceLoader.exists(path):
+					tex = load(path) as Texture2D
+					_texture_cache[path] = tex
+			_textures.append(tex)
+		slide_idx = 0
+		prev_slide_idx = -1
+		fade_alpha = 0.0
+		slide_t = 0.0
 
 	func _draw_fitted_ken_burns(tex: Texture2D, idx: int, norm_prog: float, alpha: float) -> void:
-		if tex == null or alpha <= 0.01:
+		if tex == null or alpha <= 0.01 or idx < 0 or idx >= _slides.size():
 			return
 		var w := size.x
 		var h := size.y
-		var spec: Dictionary = ORIGIN_SLIDES[idx]
+		var spec: Dictionary = _slides[idx]
 		var z := lerpf(float(spec.get("zoom_from", 1.04)), float(spec.get("zoom_to", 1.12)), norm_prog)
 		var pan := (spec.get("pan_from", Vector2.ZERO) as Vector2).lerp(spec.get("pan_to", Vector2.ZERO) as Vector2, norm_prog)
 		var tw := float(tex.get_width())
@@ -101,23 +158,28 @@ class OriginStoryCanvas extends Control:
 		var cover := maxf(w / maxf(1.0, tw), h / maxf(1.0, th))
 		var dw := tw * cover * z
 		var dh := th * cover * z
-		var dx := (w - dw) * 0.5 + pan.x
-		var dy := (h - dh) * 0.5 + pan.y
+		var dx := clampf((w - dw) * 0.5 + pan.x, w - dw, 0.0)
+		var dy := clampf((h - dh) * 0.5 + pan.y, h - dh, 0.0)
 		draw_texture_rect(tex, Rect2(dx, dy, dw, dh), false, Color(1.0, 1.0, 1.0, alpha))
+
+	func _draw_glint(pos: Vector2, r: float, col: Color) -> void:
+		draw_line(pos + Vector2(-r, 0.0), pos + Vector2(r, 0.0), col, 1.3)
+		draw_line(pos + Vector2(0.0, -r), pos + Vector2(0.0, r), col, 1.3)
 
 	func _draw() -> void:
 		var s := size
-		if s.x <= 4.0 or s.y <= 4.0:
+		if s.x <= 4.0 or s.y <= 4.0 or _slides.is_empty():
 			return
 		var w := s.x
 		var h := s.y
 		draw_rect(Rect2(0, 0, w, h), Color(0.08, 0.06, 0.05, 1.0))
 
-		var norm_p := clampf(slide_t / SLIDE_DURATION_ORIGIN, 0.0, 1.0)
+		var clamped_idx := clampi(slide_idx, 0, _slides.size() - 1)
+		var norm_p := clampf(slide_t / maxf(1.0, _slide_duration), 0.0, 1.0)
 		if prev_slide_idx >= 0 and prev_slide_idx < _textures.size() and fade_alpha > 0.01:
 			_draw_fitted_ken_burns(_textures[prev_slide_idx], prev_slide_idx, 1.0, fade_alpha)
-		if slide_idx >= 0 and slide_idx < _textures.size():
-			_draw_fitted_ken_burns(_textures[slide_idx], slide_idx, norm_p, 1.0 - fade_alpha * 0.65)
+		if clamped_idx >= 0 and clamped_idx < _textures.size():
+			_draw_fitted_ken_burns(_textures[clamped_idx], clamped_idx, norm_p, 1.0 - fade_alpha * 0.65)
 
 		# Subtle storybook painterly vignette around outer frame
 		draw_rect(Rect2(0, 0, w, 16), Color(0.06, 0.04, 0.03, 0.34))
@@ -125,7 +187,7 @@ class OriginStoryCanvas extends Control:
 		draw_rect(Rect2(0, 0, 14, h), Color(0.06, 0.04, 0.03, 0.28))
 		draw_rect(Rect2(w - 14, 0, 14, h), Color(0.06, 0.04, 0.03, 0.28))
 
-		var mood := str(ORIGIN_SLIDES[slide_idx].get("mood", "gold"))
+		var mood: String = str(_slides[clamped_idx].get("mood", "gold"))
 		if mood == "gloom" or mood == "dusk":
 			for m_i in range(3):
 				var my := h * (0.58 + float(m_i) * 0.12) + sin(t * 0.7 + float(m_i)) * 5.0
@@ -136,6 +198,55 @@ class OriginStoryCanvas extends Control:
 				var p := 0.3 + 0.7 * absf(sin(t * 2.1 + float(j) * 1.3))
 				draw_circle(Vector2(wx, wy), 4.0, Color(0.62, 0.96, 0.84, 0.16 * p))
 				draw_circle(Vector2(wx, wy), 1.6, Color(0.86, 1.0, 0.90, 0.65 * p))
+		elif mood == "coronation_gold":
+			# Radiant golden pollen motes, crown glints, and drifting blossom petals
+			for k in range(22):
+				var fx := fmod(float(k * 67) + t * (12.0 + float(k % 3) * 3.0) + sin(t * 0.8 + float(k)) * 10.0, w)
+				var fy := fmod(float(k * 49) - t * (10.0 + float(k % 3) * 2.5) + h * 6.0, h)
+				var p := 0.35 + 0.65 * absf(sin(t * 2.5 + float(k) * 1.15))
+				draw_circle(Vector2(fx, fy), 4.6, Color(1.0, 0.88, 0.40, 0.20 * p))
+				_draw_glint(Vector2(fx, fy), 2.4 + 1.2 * p, Color(1.0, 0.96, 0.76, 0.86 * p))
+			for p_i in range(9):
+				var px := fmod(float(p_i * 89) + t * 18.0 + sin(t * 1.4 + float(p_i)) * 14.0, w)
+				var py := fmod(float(p_i * 41) + t * (14.0 + float(p_i % 2) * 5.0), h)
+				var drift := sin(t * 2.3 + float(p_i)) * 2.0
+				draw_circle(Vector2(px, py), 2.6, Color(1.0, 0.74, 0.82, 0.72))
+				draw_circle(Vector2(px + 2.0, py + drift * 0.4), 1.8, Color(1.0, 0.86, 0.90, 0.62))
+		elif mood == "coronation_snow":
+			# Gentle shimmering frost snowflakes + warm golden sparks
+			for sf_i in range(18):
+				var sx := fmod(float(sf_i * 61) + t * 11.0 + sin(t * 1.1 + float(sf_i)) * 12.0, w)
+				var sy := fmod(float(sf_i * 37) + t * (16.0 + float(sf_i % 3) * 5.0), h)
+				var pulse := 0.45 + 0.55 * absf(sin(t * 2.2 + float(sf_i) * 1.3))
+				draw_circle(Vector2(sx, sy), 3.6, Color(0.76, 0.93, 1.0, 0.16 * pulse))
+				_draw_glint(Vector2(sx, sy), 2.6, Color(0.94, 0.99, 1.0, 0.85 * pulse))
+			for g_i in range(12):
+				var gx := fmod(float(g_i * 79) + t * 9.0, w)
+				var gy := fmod(float(g_i * 53) - t * 11.0 + h * 5.0, h)
+				var gp := 0.35 + 0.65 * absf(sin(t * 2.8 + float(g_i)))
+				draw_circle(Vector2(gx, gy), 3.5, Color(1.0, 0.86, 0.42, 0.22 * gp))
+				draw_circle(Vector2(gx, gy), 1.4, Color(1.0, 0.96, 0.78, 0.88 * gp))
+		elif mood == "coronation_aurora":
+			# Soft translucent aurora waves across upper sky + warm banquet fireflies
+			for r_idx in range(2):
+				var base_y := h * (0.11 + float(r_idx) * 0.08)
+				var pts := PackedVector2Array()
+				for step in range(10):
+					var fx := w * (0.06 + float(step) * 0.098)
+					var fy := base_y + sin(t * 0.85 + float(step) * 0.65 + float(r_idx) * 1.8) * 9.0
+					pts.append(Vector2(fx, fy))
+				for step in range(9, -1, -1):
+					var fx := w * (0.06 + float(step) * 0.098)
+					var fy := base_y + 14.0 + sin(t * 0.85 + float(step) * 0.65 + float(r_idx) * 1.8) * 7.0
+					pts.append(Vector2(fx, fy))
+				var col := Color(0.32, 0.95, 0.82, 0.10) if r_idx == 0 else Color(0.68, 0.56, 1.0, 0.09)
+				draw_polygon(pts, PackedColorArray([col]))
+			for f_i in range(18):
+				var fx := fmod(float(f_i * 73) + sin(t * 0.85 + float(f_i)) * 22.0 + t * 6.0, w)
+				var fy := h * 0.28 + fmod(float(f_i * 41), h * 0.62) + cos(t * 1.15 + float(f_i)) * 10.0
+				var fp := 0.35 + 0.65 * absf(sin(t * 2.3 + float(f_i) * 1.5))
+				draw_circle(Vector2(fx, fy), 4.8, Color(1.0, 0.86, 0.36, 0.22 * fp))
+				draw_circle(Vector2(fx, fy), 1.6, Color(1.0, 0.97, 0.78, 0.90 * fp))
 		else:
 			for k in range(18):
 				var fx := fmod(float(k * 71) + t * (10.0 + float(k % 3) * 3.0), w)
@@ -363,6 +474,7 @@ var _slide_idx: int = 0
 var _slide_timer: float = 0.0
 var _pending_cutscene_id: String = ""
 var _dialogue_open: bool = false
+var _modal_blocking: bool = false
 
 
 func _ready() -> void:
@@ -372,9 +484,13 @@ func _ready() -> void:
 	_build_cutscene_modal()
 
 	EventBus.story_arc_changed.connect(_on_story_arc_changed)
+	EventBus.crown_changed.connect(_on_crown_changed)
 	EventBus.story_cutscene_requested.connect(play_cutscene)
 	EventBus.dialogue_requested.connect(func(_id: String, _n: Node) -> void: _dialogue_open = true)
 	EventBus.dialogue_closed.connect(_on_dialogue_closed)
+	EventBus.ui_modal_changed.connect(_on_ui_modal_changed)
+	EventBus.return_to_title_requested.connect(func() -> void: _pending_cutscene_id = "")
+	EventBus.new_game_started.connect(func() -> void: _pending_cutscene_id = "")
 	get_viewport().size_changed.connect(_sync_modal_scale)
 
 
@@ -511,12 +627,78 @@ func _sync_modal_scale() -> void:
 	_frame.position = (vp - need) * 0.5
 
 
+func _is_illustrated_cutscene() -> bool:
+	return _active_cutscene_id == CUTSCENE_ORIGIN or _active_cutscene_id == CUTSCENE_CORONATION
+
+
 func _active_slides() -> Array:
-	return ORIGIN_SLIDES if _active_cutscene_id == CUTSCENE_ORIGIN else MARSH_SLIDES
+	match _active_cutscene_id:
+		CUTSCENE_ORIGIN:
+			return ORIGIN_SLIDES
+		CUTSCENE_CORONATION:
+			return CORONATION_SLIDES
+		_:
+			return MARSH_SLIDES
 
 
 func _active_duration() -> float:
-	return SLIDE_DURATION_ORIGIN if _active_cutscene_id == CUTSCENE_ORIGIN else SLIDE_DURATION_MARSH
+	match _active_cutscene_id:
+		CUTSCENE_ORIGIN:
+			return SLIDE_DURATION_ORIGIN
+		CUTSCENE_CORONATION:
+			return SLIDE_DURATION_CORONATION
+		_:
+			return SLIDE_DURATION_MARSH
+
+
+func _is_other_modal_open() -> bool:
+	if _dialogue_open or is_modal_open():
+		return true
+	var p := get_parent()
+	if p == null:
+		return _modal_blocking
+	for modal_name: String in [
+		"TitleMenu",
+		"PauseMenu",
+		"JournalModal",
+		"PuhflixOverlay",
+		"SalonWardrobeModal",
+		"MinigamesModal",
+		"GreenhouseGardenModal",
+		"PostboxModal",
+		"AlbumModal",
+		"PhotoModeOverlay",
+		"SwampMasterModal",
+		"DragonCastleModal",
+		"WanderingTraderModal",
+	]:
+		var ctrl := p.get_node_or_null(modal_name) as Control
+		if ctrl != null and ctrl.visible:
+			return true
+	return false
+
+
+func _queue_or_play_cutscene(cutscene_id: String) -> void:
+	if FluffSystem.seen_cutscenes.has(cutscene_id):
+		return
+	if _is_other_modal_open():
+		_pending_cutscene_id = cutscene_id
+	else:
+		play_cutscene(cutscene_id)
+
+
+func _try_flush_pending_cutscene() -> void:
+	if _pending_cutscene_id.is_empty() or _is_other_modal_open():
+		return
+	var cid := _pending_cutscene_id
+	_pending_cutscene_id = ""
+	if not FluffSystem.seen_cutscenes.has(cid):
+		call_deferred("play_cutscene", cid)
+
+
+func _on_crown_changed(progress_pct: int, _is_gold: bool) -> void:
+	if progress_pct >= 100 and not FluffSystem.seen_cutscenes.has(CUTSCENE_CORONATION):
+		_queue_or_play_cutscene(CUTSCENE_CORONATION)
 
 
 func _on_story_arc_changed(current_arc: int, completed_arc: int) -> void:
@@ -537,62 +719,86 @@ func _on_story_arc_changed(current_arc: int, completed_arc: int) -> void:
 	tw.tween_property(_banner_panel, "modulate:a", 1.0, 0.25)
 
 	if completed_arc == 3 and current_arc == 4 and not FluffSystem.seen_cutscenes.has(CUTSCENE_MARSH):
-		if _dialogue_open:
-			_pending_cutscene_id = CUTSCENE_MARSH
-		else:
-			play_cutscene(CUTSCENE_MARSH)
+		_queue_or_play_cutscene(CUTSCENE_MARSH)
+	elif (
+		completed_arc == 6
+		and FluffSystem.crown_progress >= FluffSystem.GOLD_CROWN_THRESHOLD
+		and not FluffSystem.seen_cutscenes.has(CUTSCENE_CORONATION)
+	):
+		_queue_or_play_cutscene(CUTSCENE_CORONATION)
 
 
 func _on_dialogue_closed() -> void:
 	_dialogue_open = false
-	if not _pending_cutscene_id.is_empty():
-		var cid := _pending_cutscene_id
-		_pending_cutscene_id = ""
-		call_deferred("play_cutscene", cid)
+	_try_flush_pending_cutscene()
+
+
+func _on_ui_modal_changed(is_blocking: bool) -> void:
+	_modal_blocking = is_blocking
+	if not is_blocking:
+		_try_flush_pending_cutscene()
 
 
 func play_cutscene(cutscene_id: String = CUTSCENE_MARSH) -> void:
-	_active_cutscene_id = CUTSCENE_ORIGIN if cutscene_id == CUTSCENE_ORIGIN else CUTSCENE_MARSH
+	match cutscene_id:
+		CUTSCENE_ORIGIN:
+			_active_cutscene_id = CUTSCENE_ORIGIN
+		CUTSCENE_CORONATION:
+			_active_cutscene_id = CUTSCENE_CORONATION
+		_:
+			_active_cutscene_id = CUTSCENE_MARSH
 	FluffSystem.mark_cutscene_seen(_active_cutscene_id)
 	_slide_idx = 0
 	_slide_timer = 0.0
+	var is_illustrated := _is_illustrated_cutscene()
 	if _canvas != null:
-		_canvas.visible = (_active_cutscene_id == CUTSCENE_MARSH)
+		_canvas.visible = not is_illustrated
 	if _origin_canvas != null:
-		_origin_canvas.visible = (_active_cutscene_id == CUTSCENE_ORIGIN)
-		_origin_canvas.prev_slide_idx = -1
-		_origin_canvas.fade_alpha = 0.0
-		_origin_canvas.slide_t = 0.0
+		_origin_canvas.visible = is_illustrated
+		if is_illustrated:
+			var slide_deck: Array[Dictionary] = CORONATION_SLIDES if _active_cutscene_id == CUTSCENE_CORONATION else ORIGIN_SLIDES
+			_origin_canvas.set_slides(slide_deck, _active_duration())
 	_modal_root.visible = true
 	_sync_slide()
 	call_deferred("_sync_modal_scale")
-	if _active_cutscene_id == CUTSCENE_ORIGIN:
-		AudioSystem.play_celebrate_chord()
-	else:
-		AudioSystem.play_chirp("mint_popuh")
+	match _active_cutscene_id:
+		CUTSCENE_ORIGIN:
+			AudioSystem.play_celebrate_chord()
+		CUTSCENE_CORONATION:
+			AudioSystem.play_coronation_fanfare()
+		_:
+			AudioSystem.play_chirp("mint_popuh")
 	PopuhovoTheme.sync_modal_lock(get_parent())
 
 
 func _sync_slide() -> void:
 	var slides := _active_slides()
 	var spec: Dictionary = slides[_slide_idx]
-	if _active_cutscene_id == CUTSCENE_ORIGIN:
+	var header_key := "CUTSCENE_MARSH_HEADER"
+	match _active_cutscene_id:
+		CUTSCENE_ORIGIN:
+			header_key = "CUTSCENE_ORIGIN_HEADER"
+		CUTSCENE_CORONATION:
+			header_key = "CUTSCENE_CORONATION_BADGE"
+		_:
+			header_key = "CUTSCENE_MARSH_HEADER"
+
+	if _is_illustrated_cutscene():
 		if _origin_canvas != null:
 			_origin_canvas.slide_idx = _slide_idx
 			_origin_canvas.slide_t = 0.0
 			_origin_canvas.fade_alpha = 1.0 if _origin_canvas.prev_slide_idx >= 0 else 0.0
 			_origin_canvas.queue_redraw()
-		if _header_lbl != null:
-			_header_lbl.text = "%s — %s" % [DataRegistry.loc("CUTSCENE_ORIGIN_HEADER"), DataRegistry.loc(str(spec["title_key"]))]
 	else:
 		if _canvas != null:
 			_canvas.slide_idx = _slide_idx
 			_canvas.trans_fx = 1.0
 			_canvas.queue_redraw()
-		if _header_lbl != null:
-			_header_lbl.text = "%s — %s" % [DataRegistry.loc("CUTSCENE_MARSH_HEADER"), DataRegistry.loc(str(spec["title_key"]))]
+
+	if _header_lbl != null:
+		_header_lbl.text = "%s — %s" % [DataRegistry.loc(header_key), DataRegistry.loc(str(spec.get("title_key", "")))]
 	if _caption_lbl != null:
-		_caption_lbl.text = DataRegistry.loc(str(spec["body_key"]))
+		_caption_lbl.text = DataRegistry.loc(str(spec.get("body_key", "")))
 	if _dots_lbl != null:
 		var dots := ""
 		for i in range(slides.size()):
@@ -646,15 +852,18 @@ func _process(delta: float) -> void:
 
 	if is_modal_open():
 		var dur := _active_duration()
-		if _active_cutscene_id == CUTSCENE_ORIGIN and _origin_canvas != null:
-			_origin_canvas.t += delta
-			_origin_canvas.slide_t += delta
-			_origin_canvas.fade_alpha = maxf(0.0, _origin_canvas.fade_alpha - delta * 1.8)
-			_origin_canvas.queue_redraw()
-		elif _canvas != null:
-			_canvas.t += delta
-			_canvas.trans_fx = maxf(0.0, _canvas.trans_fx - delta * 2.2)
-			_canvas.queue_redraw()
+		match _active_cutscene_id:
+			CUTSCENE_ORIGIN, CUTSCENE_CORONATION:
+				if _origin_canvas != null:
+					_origin_canvas.t += delta
+					_origin_canvas.slide_t += delta
+					_origin_canvas.fade_alpha = maxf(0.0, _origin_canvas.fade_alpha - delta * 1.8)
+					_origin_canvas.queue_redraw()
+			_:
+				if _canvas != null:
+					_canvas.t += delta
+					_canvas.trans_fx = maxf(0.0, _canvas.trans_fx - delta * 2.2)
+					_canvas.queue_redraw()
 
 		_slide_timer += delta
 		if _prog_bar != null:

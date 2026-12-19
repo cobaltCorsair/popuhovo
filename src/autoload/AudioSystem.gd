@@ -12,8 +12,9 @@ const ZONE_BGM_PATHS := {
 	"bramble_thicket": "res://assets/original/audio/zone_bramble_thicket.wav",
 	"magic_marshes": "res://assets/original/audio/zone_magic_marshes.wav",
 	"snow_peaks": "res://assets/original/audio/zone_snow_peaks.wav",
+	"dragon_castle": "res://assets/original/audio/zone_dragon_castle.wav",
 }
-const VALID_ZONES := ["village", "crystal_shore", "bramble_thicket", "magic_marshes", "snow_peaks"]
+const VALID_ZONES := ["village", "crystal_shore", "bramble_thicket", "magic_marshes", "snow_peaks", "dragon_castle"]
 const BGM_BASE_DB := -16.0
 const BGM_INDOOR_DUCK_DB := 3.5
 const BGM_SILENT_DB := -60.0
@@ -49,6 +50,9 @@ var _amb_drop_t: float = 0.0
 var _amb_drop_dur: float = 0.0
 var _amb_drop_freq: float = 0.0
 var _amb_drop_phase: float = 0.0
+var _amb_crackle_timer: float = 0.45
+var _amb_crackle_t: float = 0.0
+var _amb_crackle_dur: float = 0.0
 
 var _is_headless: bool = false
 var _bgm_players: Dictionary = {}
@@ -84,7 +88,7 @@ func _ready() -> void:
 	_amb_player.play()
 	_amb_playback = _amb_player.get_stream_playback() as AudioStreamGeneratorPlayback
 
-	# Cozy BGM players (village day/night + 4 adventure zones)
+	# Cozy BGM players (village day/night + 5 adventure zones)
 	_target_night = TimeSystem.is_night()
 	var initial_key := "village_night" if _target_night else "village_day"
 	var initial_active_db := BGM_BASE_DB + linear_to_db(clampf(music_volume, 0.001, 1.0))
@@ -175,6 +179,9 @@ func set_zone(zone_id: String) -> void:
 	_current_zone = target
 	_amb_event_timer = 1.2
 	_amb_event_t = _amb_event_dur
+	_amb_crackle_timer = 0.35
+	_amb_crackle_t = 0.0
+	_amb_crackle_dur = 0.0
 
 
 func get_current_zone() -> String:
@@ -376,6 +383,32 @@ func _process_ambience(delta: float) -> void:
 					var notes := [1760.0, 2093.0, 2349.32, 2637.02]
 					_amb_event_f0 = notes[int(_next_amb_rand() * 4.0) % 4]
 					_amb_event_phase = 0.0
+			"dragon_castle":
+				# Cozy hearth fireplace glow + soft wood crackles + occasional crystalline ice-chime bells
+				var hearth_flicker := 0.55 + 0.45 * sin(_amb_t * 1.25) * cos(_amb_t * 0.43)
+				out += _amb_lp2 * (0.048 + 0.032 * hearth_flicker)
+				_amb_crackle_timer -= dt
+				if _amb_crackle_timer <= 0.0:
+					_amb_crackle_timer = 0.28 + _next_amb_rand() * 1.15
+					_amb_crackle_t = 0.0
+					_amb_crackle_dur = 0.014 + _next_amb_rand() * 0.016
+				if _amb_crackle_t < _amb_crackle_dur:
+					var cp := _amb_crackle_t / maxf(0.001, _amb_crackle_dur)
+					_amb_crackle_t += dt
+					var c_env := pow(1.0 - cp, 2.8)
+					var crackle_smp := (_amb_rain_lp - _amb_lp1) * c_env * 0.14
+					out += crackle_smp
+				_amb_event_timer -= dt
+				if _amb_event_timer <= 0.0:
+					_amb_event_timer = 4.2 + _next_amb_rand() * 3.8
+					_amb_event_kind = ""
+					_amb_event_t = 0.0
+					_amb_event_dur = 0.0
+					var castle_notes: Array[float] = [1046.50, 1318.51, 1479.98, 1567.98, 1975.53]
+					var chime_f: float = castle_notes[int(_next_amb_rand() * float(castle_notes.size())) % castle_notes.size()]
+					if target_gain > 0.01:
+						_push_tone(chime_f, chime_f * 1.003, 0.72, 0.055 * target_gain, "sine", 0.0)
+						_push_tone(chime_f * 2.0, chime_f * 2.004, 0.44, 0.020 * target_gain, "sine", 0.045)
 			_:
 				# Village: soft meadow breeze + gentle bird chirp (day) or cricket pulse (night)
 				var breeze := 0.55 + 0.45 * sin(_amb_t * 0.44)
@@ -540,3 +573,41 @@ func play_bubble_pop() -> void:
 func play_boing() -> void:
 	_push_tone(190.0, 560.0, 0.18, 0.22, "tri", 0.0)
 	_push_tone(420.0, 720.0, 0.14, 0.14, "sine", 0.09)
+
+
+func play_pickup() -> void:
+	# Light crisp ascending chime for harvesting crops & picking up yard/nest decor
+	_push_tone(587.33, 659.25, 0.065, 0.16, "sine", 0.0)
+	_push_tone(880.0, 1046.50, 0.095, 0.14, "tri", 0.042)
+
+
+func play_cauldron_bubble() -> void:
+	# Warm liquid plop-bubble tones for cauldron brewing & cozy kitchen pots
+	_push_tone(240.0, 560.0, 0.09, 0.17, "sine", 0.0)
+	_push_tone(340.0, 740.0, 0.075, 0.12, "sine", 0.075)
+	_push_tone(290.0, 480.0, 0.06, 0.08, "tri", 0.14)
+
+
+func play_purr() -> void:
+	# Soft cozy low Popushok purr rumble
+	_push_tone(92.0, 104.0, 0.22, 0.15, "tri", 0.0)
+	_push_tone(138.0, 146.0, 0.20, 0.09, "sine", 0.02)
+	_push_tone(100.0, 88.0, 0.24, 0.14, "tri", 0.20)
+	_push_tone(142.0, 128.0, 0.20, 0.08, "sine", 0.22)
+
+
+func play_coronation_fanfare() -> void:
+	# Warm fairytale Cmaj9 harp & celesta arpeggio fanfare for the Royal Coronation
+	_push_tone(261.63, 262.2, 0.95, 0.11, "tri", 0.0)
+	_push_tone(392.00, 392.8, 0.90, 0.09, "sine", 0.05)
+	var arp: Array[float] = [523.25, 659.25, 783.99, 987.77, 1174.66, 1318.51, 1567.98]
+	for i in range(arp.size()):
+		var freq: float = arp[i]
+		var dly: float = 0.04 + float(i) * 0.085
+		_push_tone(freq, freq * 1.003, 0.58, 0.105, "sine", dly)
+		_push_tone(freq * 2.0, freq * 2.005, 0.34, 0.032, "tri", dly + 0.015)
+	# Final shimmering Golden Crown bloom chord
+	_push_tone(1046.50, 1048.0, 0.85, 0.095, "sine", 0.66)
+	_push_tone(1318.51, 1320.0, 0.85, 0.085, "sine", 0.69)
+	_push_tone(1567.98, 1570.0, 0.90, 0.080, "sine", 0.72)
+	_push_tone(1975.53, 1978.0, 0.95, 0.065, "sine", 0.76)

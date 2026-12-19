@@ -9,10 +9,13 @@ extends Node2D
 
 const PICNIC_TEX_PATH := "res://assets/original/sandbox/sandbox_picnic_blanket.png"
 const YARN_TEX_PATH := "res://assets/original/sandbox/sandbox_yarn_ball.png"
+const TEA_SET_TEX := preload("res://assets/original/sandbox/sandbox_tea_set.png")
+const SPARKLE_BLOSSOM_TEX := preload("res://assets/original/sandbox/sandbox_sparkle_blossom.png")
 
 const PICNIC_PACK_DIST := 44.0
 const PICNIC_FRIEND_HEART_RADIUS := 140.0
 const PICNIC_ATTRACT_RADIUS := 180.0
+const PICNIC_MAX_INVITED_GUESTS := 3
 const YARN_PLAYER_KICK_RADIUS := 18.0
 const YARN_NPC_BAT_RADIUS := 24.0
 const YARN_IDLE_DESPAWN_SEC := 45.0
@@ -50,10 +53,43 @@ const PICNIC_NPC_CHIRPS: Array[String] = [
 	"Ммм, сладко! ♥",
 ]
 
+const TEA_GUEST_ARRIVAL_CHIRPS: Dictionary = {
+	"larn": "Искристое спокойствие… чудесный чай!",
+	"otsi": "Ого! Пикник с ягодными пирогами — я здесь!",
+	"swamp_master": "Тёплый мох и душистый пар, славно!",
+	"gnezdyuh": "Ох, как уютно! Сейчас укрою всех хвостиком!",
+	"snezhik": "Пи-пи! Как здорово пить чай вместе!",
+	"strawberry_popuh": "Ах, какой очаровательный фарфоровый сервиз!",
+	"royal_popuh": "Мух! Королевское чаепитие на славу!",
+	"mint_popuh": "Замечательно! Запишу аромат чая в тетрадь!",
+	"marsh_popuh": "Болотные огоньки привели меня прямо на чаёк!",
+	"frost_elder": "Северный ветер донёс весть о тёплом чае!",
+}
+
+const TEA_GUEST_FEAST_CHIRPS: Dictionary = {
+	"larn": "Аромат северных звёзд… благодарю. ♥",
+	"otsi": "Вот это пир! Ещё кусочек ягодного пирога! ♥",
+	"swamp_master": "Хорош чаёк, прямо как под Тёплым куполом! ♥",
+	"gnezdyuh": "Прямо как в доброй сказке! ♥",
+	"snezhik": "Ушки сразу согрелись! ♥",
+	"strawberry_popuh": "Нежнее клубничного тортика! ♥",
+	"royal_popuh": "Достойно Золотой Короны! ♥",
+	"mint_popuh": "Освежающий и вдохновляющий букет! ♥",
+	"marsh_popuh": "Тихое тепло и сладкая морошка! ♥",
+	"frost_elder": "Согревает даже снежные вершины! ♥",
+}
+
+const TEA_GUEST_SEAT_OFFSETS: Array[Vector2] = [
+	Vector2(-34.0, -4.0),
+	Vector2(34.0, -4.0),
+	Vector2(0.0, -24.0),
+]
+
 
 class PicnicBlanketNode extends Node2D:
 	var owner_toys: SandboxWorldToys
 	var sprite: Sprite2D
+	var tea_set_sprite: Sprite2D
 	var interact_area: Area2D
 	var steam_clock: float = 0.0
 
@@ -69,6 +105,14 @@ class PicnicBlanketNode extends Node2D:
 			sprite.texture = load(PICNIC_TEX_PATH) as Texture2D
 		sprite.scale = Vector2(0.85, 0.85)
 		add_child(sprite)
+
+		tea_set_sprite = Sprite2D.new()
+		tea_set_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		tea_set_sprite.texture = TEA_SET_TEX
+		tea_set_sprite.scale = Vector2(0.75, 0.75)
+		tea_set_sprite.position = Vector2(0.0, -3.0)
+		tea_set_sprite.z_index = 1
+		add_child(tea_set_sprite)
 
 		interact_area = Area2D.new()
 		interact_area.collision_layer = 4
@@ -166,6 +210,7 @@ var _air_vfx: AirVfxLayer
 var _picnic_node: PicnicBlanketNode
 var _picnic_heart_boosted: Array[String] = []
 var _picnic_guests: Array[Dictionary] = []
+var _spawned_tea_guests: Array[Node] = []
 var _returning_npcs: Array[Dictionary] = []
 var _picnic_feast_busy: bool = false
 
@@ -205,11 +250,16 @@ func _ready() -> void:
 	add_child(_air_vfx)
 
 	EventBus.picnic_requested.connect(_on_picnic_requested)
+	EventBus.tea_party_invite_requested.connect(_on_tea_party_invite_requested)
 	EventBus.toy_spawn_requested.connect(_on_toy_spawn_requested)
 	EventBus.flute_played.connect(_on_flute_played)
 	EventBus.dialogue_requested.connect(func(_id: String, _npc: Node) -> void: _dialogue_open = true)
 	EventBus.dialogue_closed.connect(func() -> void: _dialogue_open = false)
 	EventBus.ui_modal_changed.connect(func(is_blocking: bool) -> void: _ui_modal_open = is_blocking)
+
+
+func _exit_tree() -> void:
+	_clear_spawned_tea_guests(false)
 
 
 func _get_active_player() -> Node2D:
@@ -286,7 +336,7 @@ func _is_npc_idle_available(npc: NpcPopushok) -> bool:
 # PUBLIC API (Also used by automated verification)
 # ==============================================================================
 
-func spawn_picnic_at(pos: Vector2) -> void:
+func spawn_picnic_at(pos: Vector2, attract_nearby: bool = true) -> void:
 	var clamped := _clamp_world_pos(pos)
 	_release_picnic_guests()
 	_picnic_heart_boosted.clear()
@@ -301,9 +351,15 @@ func spawn_picnic_at(pos: Vector2) -> void:
 		_picnic_node.sprite.scale = Vector2(0.24, 0.24)
 		var tw := create_tween()
 		tw.tween_property(_picnic_node.sprite, "scale", Vector2(0.85, 0.85), 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if _picnic_node.tea_set_sprite != null:
+		_picnic_node.tea_set_sprite.scale = Vector2(0.16, 0.16)
+		var tw_tea := create_tween()
+		tw_tea.tween_interval(0.06)
+		tw_tea.tween_property(_picnic_node.tea_set_sprite, "scale", Vector2(0.75, 0.75), 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 	_spawn_sparkle_burst(clamped, 8, false)
-	_attract_picnic_guests(clamped)
+	if attract_nearby:
+		_attract_picnic_guests(clamped)
 	AudioSystem.play_ui_click()
 
 
@@ -356,21 +412,14 @@ func trigger_melody_vfx(pos: Vector2, melody_name: String) -> void:
 	if melody_name.is_empty():
 		return
 
-	# Bloom 6-8 glowing pixel flowers around origin for 22 seconds
+	# Bloom 6-8 radiant pixel-art magic blossoms around origin for 22 seconds
 	var flower_count := randi_range(6, 8)
 	var base_ang := randf_range(0.0, TAU)
 	for i in range(flower_count):
 		var a := base_ang + (float(i) / float(flower_count)) * TAU + randf_range(-0.14, 0.14)
-		var r := randf_range(22.0, 36.0)
+		var r := randf_range(22.0, 38.0)
 		var fpos := _clamp_world_pos(pos + Vector2(cos(a) * r, sin(a) * r * 0.72))
-		_flowers.append({
-			"pos": fpos,
-			"age": 0.0,
-			"lifetime": 22.0,
-			"petal_col": RAINBOW_SPARKLE_COLORS[i % RAINBOW_SPARKLE_COLORS.size()],
-			"phase": randf_range(0.0, TAU),
-			"variant": i % 3,
-		})
+		_append_sparkle_blossom(fpos, 22.0, randf_range(0.74, 0.90), RAINBOW_SPARKLE_COLORS[i % RAINBOW_SPARKLE_COLORS.size()])
 
 	# Expanding golden starlight ripples
 	for i in range(3):
@@ -392,6 +441,20 @@ func trigger_melody_vfx(pos: Vector2, melody_name: String) -> void:
 			_trigger_firefly_dance_magic(pos)
 		"Песнь солнца":
 			_trigger_sun_song_magic(pos)
+
+
+func _append_sparkle_blossom(world_pos: Vector2, lifetime_sec: float, blossom_scale: float, glow_col: Color) -> void:
+	while _flowers.size() >= 28:
+		_flowers.pop_front()
+	_flowers.append({
+		"pos": world_pos,
+		"age": 0.0,
+		"lifetime": lifetime_sec,
+		"petal_col": glow_col,
+		"phase": randf_range(0.0, TAU),
+		"scale": blossom_scale,
+		"flip_h": randf() < 0.5,
+	})
 
 
 # ==============================================================================
@@ -464,8 +527,190 @@ func _on_flute_played(origin: Vector2, note_index: int, _freq: float, melody_nam
 		if pp.visual != null and not pp.is_animating_action and not pp.is_in_bed and not pp.is_napping:
 			pp.visual.play_action("sing", 0.55)
 
-	if not melody_name.is_empty():
+	# Bloom radiant 16-bit pixel-art magic blossoms gently on the grass around Popushok!
+	if melody_name.is_empty():
+		var note_blossoms := 1 if (note_index % 2 == 0) else 2
+		for bi in range(note_blossoms):
+			var ang := randf_range(0.0, TAU)
+			var rad := randf_range(16.0, 34.0)
+			var bpos := _clamp_world_pos(pos + Vector2(cos(ang) * rad, sin(ang) * rad * 0.70))
+			_append_sparkle_blossom(bpos, 14.0, randf_range(0.62, 0.78), col)
+		_spawn_sparkle_burst(pos + Vector2(0.0, -10.0), 3, true)
+	else:
 		trigger_melody_vfx(pos, melody_name)
+
+
+func _on_tea_party_invite_requested(species_ids: Array) -> void:
+	if not is_visible_in_tree():
+		return
+	var player := _get_active_player()
+	if player == null:
+		return
+
+	var invited_ids: Array[String] = []
+	for raw_id in species_ids:
+		var sid := FluffSystem.canonical_villager_id(str(raw_id))
+		if sid.is_empty() or invited_ids.has(sid):
+			continue
+		if sid == "snezhik" and not FluffSystem.is_snezhinka_rescued():
+			continue
+		if DataRegistry.get_popushok(sid).is_empty():
+			continue
+		invited_ids.append(sid)
+		if invited_ids.size() >= PICNIC_MAX_INVITED_GUESTS:
+			break
+
+	if invited_ids.is_empty():
+		return
+
+	if _picnic_node == null or not is_instance_valid(_picnic_node):
+		spawn_picnic_at(player.global_position + Vector2(0.0, 16.0), false)
+	else:
+		_release_picnic_guests()
+
+	var blanket_pos := _picnic_node.global_position
+	var world_npcs := _collect_world_npcs()
+	var used_npcs: Array[NpcPopushok] = []
+	var guest_names: Array[String] = []
+	var npc_host: Node = get_parent() if get_parent() != null else self
+
+	for idx in range(invited_ids.size()):
+		var sid := invited_ids[idx]
+		var seat_offset := TEA_GUEST_SEAT_OFFSETS[idx % TEA_GUEST_SEAT_OFFSETS.size()]
+		var seat_world := _clamp_world_pos(blanket_pos + seat_offset)
+		var pop_def := DataRegistry.get_popushok(sid)
+		var gname := DataRegistry.loc(str(pop_def.get("name_key", sid)))
+		guest_names.append(gname)
+
+		var existing_npc: NpcPopushok = null
+		for candidate in world_npcs:
+			if used_npcs.has(candidate) or not is_instance_valid(candidate):
+				continue
+			if candidate.species_id == "wild_trepuh" and not candidate.is_washed:
+				continue
+			if FluffSystem.canonical_villager_id(candidate.species_id) == sid:
+				existing_npc = candidate
+				break
+
+		if existing_npc != null and _is_npc_idle_available(existing_npc):
+			used_npcs.append(existing_npc)
+			var npc_parent := existing_npc.get_parent() as Node2D
+			var seat_local := npc_parent.to_local(seat_world) if npc_parent != null else seat_world
+			var orig_home: Vector2 = existing_npc.position
+			var hv: Variant = existing_npc.get("_home_pos")
+			if hv is Vector2:
+				orig_home = hv as Vector2
+			for r_idx in range(_returning_npcs.size() - 1, -1, -1):
+				var r_entry: Dictionary = _returning_npcs[r_idx]
+				if r_entry.get("npc") == existing_npc:
+					var saved_h: Variant = r_entry.get("home_pos")
+					if saved_h is Vector2:
+						orig_home = saved_h as Vector2
+					_returning_npcs.remove_at(r_idx)
+					break
+
+			var orig_schedule := existing_npc.enable_schedule
+			existing_npc.enable_schedule = false
+
+			# If the friend is across the village, arrive near the blanket in a joyful sparkle puff!
+			if existing_npc.global_position.distance_to(seat_world) > 170.0:
+				var approach_world := _clamp_world_pos(seat_world + seat_offset.normalized() * 18.0)
+				var approach_local := npc_parent.to_local(approach_world) if npc_parent != null else approach_world
+				existing_npc.position = approach_local
+				existing_npc.set("_home_pos", approach_local)
+
+			_spawn_sparkle_burst(existing_npc.global_position + Vector2(0.0, -10.0), 9, true)
+			if existing_npc.visual != null:
+				existing_npc.visual.set_facing(blanket_pos.x - existing_npc.global_position.x)
+				existing_npc.visual.play_action("greet", 0.95)
+				existing_npc.visual.show_speech(_get_tea_guest_arrival_chirp(sid), 2.8)
+
+			_picnic_guests.append({
+				"npc": existing_npc,
+				"orig_home": orig_home,
+				"orig_schedule": orig_schedule,
+				"seat_pos": seat_local,
+				"arrived": false,
+				"walk_speed": 48.0,
+			})
+		elif existing_npc != null and existing_npc.is_following_player:
+			used_npcs.append(existing_npc)
+			_spawn_sparkle_burst(existing_npc.global_position + Vector2(0.0, -10.0), 9, true)
+			if existing_npc.visual != null:
+				existing_npc.visual.set_facing(blanket_pos.x - existing_npc.global_position.x)
+				existing_npc.visual.play_action("greet", 0.95)
+				existing_npc.visual.show_speech(_get_tea_guest_arrival_chirp(sid), 2.8)
+		else:
+			# Off-map VIP (e.g. Larn, Otsi, Swamp Master, Frost Elder, Marsh Keeper): spawn beside blanket!
+			var guest := NpcPopushok.new()
+			guest.name = "TeaGuest_%s_%d" % [sid, idx]
+			guest.species_id = sid
+			guest.dialogue_id = _get_vip_tea_dialogue_id(sid)
+			guest.enable_schedule = false
+			guest.is_washed = true
+			var host_2d := npc_host as Node2D
+			var seat_local := host_2d.to_local(seat_world) if host_2d != null else seat_world
+			guest.position = seat_local
+			npc_host.add_child(guest)
+			guest.set("_home_pos", seat_local)
+			if guest.visual != null:
+				guest.visual.apply_species(sid)
+				guest.visual.set_facing(blanket_pos.x - guest.global_position.x)
+				guest.visual.play_action("greet", 1.05)
+				guest.visual.show_speech(_get_tea_guest_arrival_chirp(sid), 3.0)
+			_spawn_sparkle_burst(seat_world + Vector2(0.0, -12.0), 12, true)
+			_spawn_heart_burst(seat_world + Vector2(0.0, -18.0), 3)
+			_spawned_tea_guests.append(guest)
+
+	AudioSystem.play_celebrate_chord()
+	EventBus.toast_message.emit("☕ На чаепитие прибыли гости: %s! Подойди к пледу и нажми [E]." % ", ".join(guest_names))
+
+
+func _get_tea_guest_arrival_chirp(species_id: String) -> String:
+	var sid := FluffSystem.canonical_villager_id(species_id)
+	return str(TEA_GUEST_ARRIVAL_CHIRPS.get(sid, "Как уютно! Ура, чаепитие!"))
+
+
+func _get_tea_guest_feast_chirp(species_id: String) -> String:
+	var sid := FluffSystem.canonical_villager_id(species_id)
+	if TEA_GUEST_FEAST_CHIRPS.has(sid):
+		return str(TEA_GUEST_FEAST_CHIRPS[sid])
+	return PICNIC_NPC_CHIRPS[randi() % PICNIC_NPC_CHIRPS.size()]
+
+
+func _get_vip_tea_dialogue_id(species_id: String) -> String:
+	match species_id:
+		"larn":
+			return "larn_greet"
+		"otsi":
+			return "otsi_greet"
+		"swamp_master":
+			return "swamp_master_blessed" if FluffSystem.swamp_blessing_done else "swamp_master_greet"
+		"gnezdyuh":
+			return "gnezdyuh_sandbox_greet"
+		"snezhik":
+			return "trepuh_clean"
+		"strawberry_popuh":
+			return "strawberry_greenhouse_greet"
+		"royal_popuh":
+			return "nest_royal_door"
+		"mint_popuh":
+			return "mint_school_greet"
+		"marsh_popuh":
+			return "marsh_keeper_greet"
+		"frost_elder":
+			return "snow_elder_greet"
+		_:
+			return "gnezdyuh_sandbox_greet"
+
+
+func _clear_spawned_tea_guests(with_sparkles: bool) -> void:
+	for g in _spawned_tea_guests:
+		if g != null and is_instance_valid(g):
+			if with_sparkles and g is Node2D and is_inside_tree():
+				_spawn_sparkle_burst((g as Node2D).global_position + Vector2(0.0, -10.0), 8, false)
+			g.queue_free()
+	_spawned_tea_guests.clear()
 
 
 # ==============================================================================
@@ -533,13 +778,24 @@ func _attract_picnic_guests(blanket_pos: Vector2) -> void:
 func _release_picnic_guests() -> void:
 	for entry in _picnic_guests:
 		var npc: NpcPopushok = entry.get("npc") as NpcPopushok
-		if npc != null and is_instance_valid(npc) and _is_npc_idle_available(npc):
-			var orig_home: Vector2 = entry.get("orig_home", npc.position) as Vector2
-			_returning_npcs.append({
-				"npc": npc,
-				"home_pos": orig_home,
-			})
+		if npc != null and is_instance_valid(npc):
+			if entry.has("orig_schedule"):
+				npc.enable_schedule = bool(entry["orig_schedule"])
+			if _is_npc_idle_available(npc):
+				var orig_home: Vector2 = entry.get("orig_home", npc.position) as Vector2
+				if npc.position.distance_to(orig_home) > 220.0:
+					_spawn_sparkle_burst(npc.global_position + Vector2(0.0, -10.0), 7, false)
+					npc.position = orig_home
+					npc.set("_home_pos", orig_home)
+					if npc.visual != null:
+						npc.visual.is_moving = false
+				else:
+					_returning_npcs.append({
+						"npc": npc,
+						"home_pos": orig_home,
+					})
 	_picnic_guests.clear()
+	_clear_spawned_tea_guests(true)
 
 
 func _on_picnic_interacted(player: Node) -> void:
@@ -585,21 +841,30 @@ func _perform_picnic_feast(player: Node, blanket_pos: Vector2) -> void:
 		if pvis != null and is_instance_valid(pvis) and pvis.has_method("show_speech"):
 			pvis.show_speech("Ммм, тёплый чаёк! ♥", 1.8)
 
-	# Boost +1 heart with any nearby friend (<= 140px) once per picnic
+	# Boost +1 heart with any nearby friend or invited VIP tea guest (<= 140px) once per picnic
 	var boosted_count := 0
-	for npc in _collect_world_npcs():
-		if npc.global_position.distance_to(blanket_pos) <= PICNIC_FRIEND_HEART_RADIUS:
-			if npc.species_id == "wild_trepuh" and not npc.is_washed:
-				continue
-			if npc.visual != null:
-				npc.visual.set_facing(blanket_pos.x - npc.global_position.x)
-				npc.visual.play_action("drink_tea", 1.25)
-				npc.visual.show_speech(PICNIC_NPC_CHIRPS[randi() % PICNIC_NPC_CHIRPS.size()], 2.0)
-			_spawn_heart_burst(npc.global_position + Vector2(0.0, -14.0), 3)
-			if not _picnic_heart_boosted.has(npc.species_id):
-				_picnic_heart_boosted.append(npc.species_id)
-				FluffSystem.add_villager_hearts(npc.species_id, 1)
-				boosted_count += 1
+	var party_npcs: Array[NpcPopushok] = _collect_world_npcs()
+	for sg in _spawned_tea_guests:
+		if sg is NpcPopushok and is_instance_valid(sg) and not party_npcs.has(sg):
+			party_npcs.append(sg as NpcPopushok)
+
+	for npc in party_npcs:
+		var is_spawned_vip := _spawned_tea_guests.has(npc)
+		if not is_spawned_vip and npc.global_position.distance_to(blanket_pos) > PICNIC_FRIEND_HEART_RADIUS:
+			continue
+		if npc.species_id == "wild_trepuh" and not npc.is_washed:
+			continue
+		var vid := FluffSystem.canonical_villager_id(npc.species_id)
+		if npc.visual != null:
+			npc.visual.set_facing(blanket_pos.x - npc.global_position.x)
+			npc.visual.play_action("drink_tea", 1.30)
+			npc.visual.show_speech(_get_tea_guest_feast_chirp(vid), 2.4)
+		_spawn_heart_burst(npc.global_position + Vector2(0.0, -16.0), 4)
+		_spawn_sparkle_burst(npc.global_position + Vector2(0.0, -12.0), 5, true)
+		if not _picnic_heart_boosted.has(vid):
+			_picnic_heart_boosted.append(vid)
+			FluffSystem.add_villager_hearts(vid, 1)
+			boosted_count += 1
 
 	if boosted_count > 0:
 		EventBus.toast_message.emit("☕ Уютное чаепитие! +14 сытость и энергия, +12 пушёность (+1♥ друзьям)")
@@ -749,7 +1014,8 @@ func _tick_picnic_guests(delta: float) -> void:
 			var diff := seat_pos - npc.position
 			var dist := diff.length()
 			if dist > 2.5:
-				var step := minf(dist, 28.0 * delta)
+				var walk_spd := float(entry.get("walk_speed", 28.0))
+				var step := minf(dist, walk_spd * delta)
 				var next_pos := npc.position + diff.normalized() * step
 				npc.position = next_pos
 				npc.set("_home_pos", next_pos)
@@ -1083,48 +1349,54 @@ func _draw_ground_vfx(canvas: Node2D) -> void:
 		col.a *= (1.0 - p)
 		canvas.draw_arc(c, rad, 0.0, TAU, 24, col, 1.4)
 
-	# 3. Blooming temporary glowing pixel flowers (22s lifetime)
+	# 3. Blooming temporary 16-bit pixel-art magic blossoms (SPARKLE_BLOSSOM_TEX)
 	for f in _flowers:
 		var age: float = float(f["age"])
 		var life: float = float(f["lifetime"])
-		var bloom := clampf(age / 0.45, 0.0, 1.0)
+		var bloom := clampf(age / 0.42, 0.0, 1.0)
 		var fade := clampf((life - age) / 1.6, 0.0, 1.0)
 		var a := bloom * fade
 		if a <= 0.02:
 			continue
 		var c := canvas.to_local(f["pos"] as Vector2)
-		var sway := sin(_clock * 2.6 + float(f["phase"])) * 1.1
+		var sway := sin(_clock * 2.6 + float(f["phase"])) * 1.2
 		var fx := floorf(c.x + sway)
 		var fy := floorf(c.y)
 		var pcol: Color = f["petal_col"] as Color
-		pcol.a = 0.95 * a
-		var pulse := 0.75 + 0.25 * sin(_clock * 4.2 + float(f["phase"]))
-		# Soft magical glow halo
-		canvas.draw_circle(Vector2(fx + 0.5, fy - 1.5), 4.5 * bloom, Color(1.0, 0.94, 0.64, 0.22 * a * pulse))
-		# Tiny stem & leaves
-		canvas.draw_rect(Rect2(fx, fy, 1.0, 3.0), Color(0.28, 0.68, 0.34, 0.92 * a))
-		canvas.draw_rect(Rect2(fx - 1.0, fy + 1.0, 1.0, 1.0), Color(0.38, 0.80, 0.40, 0.90 * a))
-		canvas.draw_rect(Rect2(fx + 1.0, fy + 1.0, 1.0, 1.0), Color(0.38, 0.80, 0.40, 0.90 * a))
-		# 4-petal pixel bloom + golden center
-		if bloom > 0.35:
-			canvas.draw_rect(Rect2(fx - 2.0, fy - 2.0, 2.0, 2.0), pcol)
-			canvas.draw_rect(Rect2(fx + 1.0, fy - 2.0, 2.0, 2.0), pcol)
-			canvas.draw_rect(Rect2(fx - 1.0, fy - 4.0, 3.0, 2.0), pcol)
-			canvas.draw_rect(Rect2(fx - 1.0, fy - 1.0, 3.0, 2.0), pcol)
-			canvas.draw_rect(Rect2(fx, fy - 2.0, 1.0, 1.0), Color(1.0, 0.96, 0.54, a))
+		var pulse := 0.78 + 0.22 * sin(_clock * 4.2 + float(f["phase"]))
+		# Soft radiant glow halo beneath magic blossom
+		canvas.draw_circle(Vector2(fx, fy - 2.0), 7.5 * bloom, Color(pcol.r, pcol.g, pcol.b, 0.16 * a * pulse))
+		canvas.draw_circle(Vector2(fx, fy - 2.0), 4.5 * bloom, Color(1.0, 0.96, 0.72, 0.20 * a * pulse))
+		# Crisp pixel-art SPARKLE_BLOSSOM_TEX sprite blooming gently on grass
+		var pop_scale := 1.0 + sin(bloom * PI) * 0.16 if bloom < 1.0 else 1.0
+		var b_scale := float(f.get("scale", 0.76)) * (0.28 + 0.72 * bloom) * pop_scale
+		var w := roundf(float(SPARKLE_BLOSSOM_TEX.get_width()) * b_scale)
+		var h := roundf(float(SPARKLE_BLOSSOM_TEX.get_height()) * b_scale)
+		if w >= 2.0 and h >= 2.0:
+			var tint := Color(1.0, 1.0, 1.0, 0.98 * a)
+			var flip_x := -1.0 if bool(f.get("flip_h", false)) else 1.0
+			canvas.draw_set_transform(Vector2(fx, fy), 0.0, Vector2(flip_x, 1.0))
+			canvas.draw_texture_rect(SPARKLE_BLOSSOM_TEX, Rect2(floorf(-w * 0.5), floorf(-h * 0.72), w, h), false, tint)
+			canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_air_vfx(canvas: Node2D) -> void:
-	# 1. Tiny floating teapot steam wisps on the picnic blanket
+	# 1. Warm rising porcelain teapot & teacup steam wisps on the picnic blanket
 	if _picnic_node != null and is_instance_valid(_picnic_node):
-		var spout := canvas.to_local(_picnic_node.global_position + Vector2(10.0, -5.0))
-		for i in range(3):
-			var p := fmod(_clock * 0.58 + float(i) * 0.33, 1.0)
-			var sx := floorf(spout.x + sin(_clock * 3.4 + float(i) * 2.1) * (1.8 + p * 2.0))
-			var sy := floorf(spout.y - p * 14.0)
-			var sa := sin(p * PI) * 0.72
+		var spout := canvas.to_local(_picnic_node.global_position + Vector2(-4.0, -10.0))
+		for i in range(4):
+			var p := fmod(_clock * 0.58 + float(i) * 0.25, 1.0)
+			var sx := floorf(spout.x + sin(_clock * 3.4 + float(i) * 2.1) * (1.8 + p * 2.2))
+			var sy := floorf(spout.y - p * 15.0)
+			var sa := sin(p * PI) * 0.76
 			var sz := 2.0 if p < 0.65 else 1.5
 			canvas.draw_rect(Rect2(sx, sy, sz, sz), Color(1.0, 0.99, 0.94, sa))
+		var cup_spot := canvas.to_local(_picnic_node.global_position + Vector2(-8.0, 2.0))
+		for j in range(2):
+			var cp := fmod(_clock * 0.48 + float(j) * 0.5 + 0.15, 1.0)
+			var cx := floorf(cup_spot.x + sin(_clock * 2.8 + float(j) * 2.4) * 1.4)
+			var cy := floorf(cup_spot.y - cp * 9.0)
+			canvas.draw_rect(Rect2(cx, cy, 1.5, 1.5), Color(1.0, 0.98, 0.92, sin(cp * PI) * 0.58))
 
 	# 2. Floating iridescent soap bubbles
 	for b in _bubbles:

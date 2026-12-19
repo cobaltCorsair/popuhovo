@@ -6,9 +6,23 @@ extends Control
 
 const ICON_BUILD := "res://assets/original/ui/icon_sandbox_build.png"
 const ICON_PICNIC := "res://assets/original/ui/icon_sandbox_picnic.png"
+const ICON_TEA_SET := "res://assets/original/sandbox/sandbox_tea_set.png"
 const ICON_YARN := "res://assets/original/sandbox/sandbox_yarn_ball.png"
-const ICON_BUBBLES := "res://assets/original/ui/icon_sandbox_bubbles.png"
-const ICON_FLUTE := "res://assets/original/icons/tool_pocket_flute.png"
+const ICON_BUBBLES := "res://assets/original/sandbox/sandbox_bubble_wand.png"
+const ICON_FLUTE := "res://assets/original/sandbox/sandbox_flute.png"
+
+const TEA_GUEST_MAX := 3
+const TEA_GUEST_CATALOG: Array[Dictionary] = [
+	{"id": "larn", "name": "Ларн"},
+	{"id": "otsi", "name": "Оци"},
+	{"id": "swamp_master", "name": "Хозяин болот"},
+	{"id": "gnezdyuh", "name": "Гнездюх"},
+	{"id": "snezhik", "name": "Снежинка", "requires_snezhik": true},
+	{"id": "strawberry_popuh", "name": "Клубничная"},
+	{"id": "royal_popuh", "name": "Королевский"},
+	{"id": "mint_popuh", "name": "Мятный"},
+	{"id": "frost_elder", "name": "Морозный старейшина"},
+]
 
 const FLUTE_FREQS: Array[float] = [
 	523.25, 587.33, 659.25, 698.46, 783.99, 880.00, 987.77, 1046.50,
@@ -74,6 +88,15 @@ const BLOCKING_SIBLINGS: Array[String] = [
 ]
 
 var _dock_vbox: VBoxContainer
+var _guest_center: CenterContainer
+var _guest_panel: PanelContainer
+var _guest_grid: GridContainer
+var _guest_count_lbl: Label
+var _guest_hint_lbl: Label
+var _guest_invite_btn: Button
+var _guests_btn: Button
+var _guest_card_btns: Dictionary = {}  # species_id -> Button
+var _flute_center: CenterContainer
 var _flute_panel: PanelContainer
 var _toybar_panel: PanelContainer
 var _flute_btn: Button
@@ -84,6 +107,8 @@ var _note_key_glows: Array[float] = []
 var _note_hint_glows: Array[float] = []
 var _legend_btns: Array[Button] = []
 
+var _guest_picker_open: bool = false
+var _selected_tea_guests: Array[String] = []
 var _flute_open: bool = false
 var _recent_notes: Array[int] = []
 var _ui_modal_open: bool = false
@@ -109,8 +134,13 @@ func _ready() -> void:
 	EventBus.dialogue_closed.connect(_on_dialogue_closed)
 	EventBus.build_mode_requested.connect(func(_zone_kind: String) -> void: close_bar())
 	EventBus.return_to_title_requested.connect(close_bar)
-	EventBus.game_loaded.connect(_refresh_melody_legend)
-	EventBus.new_game_started.connect(_refresh_melody_legend)
+	EventBus.game_loaded.connect(_on_state_refreshed)
+	EventBus.new_game_started.connect(_on_state_refreshed)
+	EventBus.story_stage_changed.connect(func(_s: int, _b: int) -> void: _refresh_guest_picker())
+	EventBus.friendship_changed.connect(func(_sid: String, _h: int, _d: int) -> void:
+		if _guest_picker_open:
+			_refresh_guest_picker()
+	)
 
 	get_viewport().size_changed.connect(_sync_dock_layout)
 	resized.connect(_sync_dock_layout)
@@ -128,17 +158,22 @@ func open_bar() -> void:
 		visible = true
 		AudioSystem.play_ui_click()
 	_sync_flute_drawer_state()
+	_sync_guest_picker_state()
 	_refresh_melody_legend()
 	call_deferred("_sync_dock_layout")
 
 
 func close_bar() -> void:
 	_flute_open = false
+	_guest_picker_open = false
 	_hovered_melody_idx = -1
 	_preview_seq_id += 1
 	_recent_notes.clear()
 	if _flute_panel != null:
 		_flute_panel.visible = false
+	if _guest_panel != null:
+		_guest_panel.visible = false
+	_sync_guest_picker_state()
 	visible = false
 
 
@@ -155,12 +190,44 @@ func open_flute() -> void:
 		return
 	var was_visible := visible
 	visible = true
+	_guest_picker_open = false
 	_flute_open = true
+	_sync_guest_picker_state()
 	_sync_flute_drawer_state()
 	_refresh_melody_legend()
 	if not was_visible:
 		AudioSystem.play_page_turn()
 	call_deferred("_sync_dock_layout")
+
+
+func open_guest_picker() -> void:
+	if _is_blocked():
+		return
+	var was_visible := visible
+	visible = true
+	_flute_open = false
+	_guest_picker_open = true
+	_sync_flute_drawer_state()
+	_refresh_guest_picker()
+	_sync_guest_picker_state()
+	if not was_visible:
+		AudioSystem.play_page_turn()
+	call_deferred("_sync_dock_layout")
+
+
+func toggle_guest_picker() -> void:
+	if _guest_picker_open:
+		_guest_picker_open = false
+		_sync_guest_picker_state()
+		call_deferred("_sync_dock_layout")
+	else:
+		open_guest_picker()
+
+
+func _on_state_refreshed() -> void:
+	_selected_tea_guests.clear()
+	_refresh_melody_legend()
+	_refresh_guest_picker()
 
 
 func play_note(idx: int) -> void:
@@ -328,17 +395,158 @@ func _build_ui() -> void:
 	_dock_vbox.add_theme_constant_override("separation", 8)
 	add_child(_dock_vbox)
 
+	# 0. Expandable Cozy Tea Party Guest Picker Popover (sits above the toybar)
+	_guest_center = CenterContainer.new()
+	_guest_center.visible = false
+	_guest_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dock_vbox.add_child(_guest_center)
+
+	_guest_panel = PanelContainer.new()
+	_guest_panel.visible = false
+	_guest_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_guest_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_guest_panel.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(16, 12))
+	_guest_center.add_child(_guest_panel)
+
+	var guest_vbox := VBoxContainer.new()
+	guest_vbox.add_theme_constant_override("separation", 8)
+	_guest_panel.add_child(guest_vbox)
+
+	var g_head := HBoxContainer.new()
+	g_head.add_theme_constant_override("separation", 8)
+	g_head.alignment = BoxContainer.ALIGNMENT_CENTER
+	guest_vbox.add_child(g_head)
+
+	var g_ico := TextureRect.new()
+	g_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	g_ico.custom_minimum_size = Vector2(24, 24)
+	g_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	g_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	if ResourceLoader.exists(ICON_TEA_SET):
+		g_ico.texture = load(ICON_TEA_SET) as Texture2D
+	g_head.add_child(g_ico)
+
+	var g_title := PopuhovoTheme.make_label(
+		"Гости на чаепитие",
+		16,
+		PopuhovoTheme.GOLD_ACCENT,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		true
+	)
+	g_title.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	g_title.add_theme_color_override("font_outline_color", Color(0.14, 0.06, 0.02, 0.92))
+	g_title.add_theme_constant_override("outline_size", 2)
+	g_head.add_child(g_title)
+
+	var g_spacer := Control.new()
+	g_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	g_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	g_head.add_child(g_spacer)
+
+	_guest_count_lbl = PopuhovoTheme.make_label(
+		"Выбрано: 0 / 3",
+		13,
+		PopuhovoTheme.CREAM_LIGHT,
+		HORIZONTAL_ALIGNMENT_RIGHT,
+		false,
+		true
+	)
+	_guest_count_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	g_head.add_child(_guest_count_lbl)
+
+	var g_close_btn := Button.new()
+	g_close_btn.text = "✕"
+	g_close_btn.custom_minimum_size = Vector2(28, 28)
+	g_close_btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	g_close_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	g_close_btn.focus_mode = Control.FOCUS_NONE
+	g_close_btn.tooltip_text = "Свернуть выбор гостей"
+	g_close_btn.add_theme_font_override("font", PopuhovoTheme.get_bold_font())
+	g_close_btn.add_theme_font_size_override("font_size", 13)
+	g_close_btn.add_theme_color_override("font_color", PopuhovoTheme.CREAM_LIGHT)
+	g_close_btn.add_theme_color_override("font_hover_color", PopuhovoTheme.GOLD_ACCENT)
+	g_close_btn.add_theme_stylebox_override("normal", PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_normal.png", 4, 2))
+	g_close_btn.add_theme_stylebox_override("hover", PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_hover.png", 4, 2))
+	g_close_btn.add_theme_stylebox_override("pressed", PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_pressed.png", 4, 2))
+	g_close_btn.pressed.connect(func() -> void:
+		AudioSystem.play_ui_click()
+		_guest_picker_open = false
+		_sync_guest_picker_state()
+		call_deferred("_sync_dock_layout")
+	)
+	g_head.add_child(g_close_btn)
+
+	_guest_grid = GridContainer.new()
+	_guest_grid.columns = 3
+	_guest_grid.add_theme_constant_override("h_separation", 6)
+	_guest_grid.add_theme_constant_override("v_separation", 6)
+	guest_vbox.add_child(_guest_grid)
+
+	_guest_hint_lbl = PopuhovoTheme.make_label(
+		"Выберите до 3 друзей — плед расстелется сам, а гости принесут +1♥!",
+		12,
+		Color(0.93, 0.87, 0.74, 0.94),
+		HORIZONTAL_ALIGNMENT_CENTER,
+		false,
+		false
+	)
+	_guest_hint_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	guest_vbox.add_child(_guest_hint_lbl)
+
+	var g_actions := HBoxContainer.new()
+	g_actions.add_theme_constant_override("separation", 8)
+	g_actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	guest_vbox.add_child(g_actions)
+
+	var preset_larn_otsi := PopuhovoTheme.make_hud_pill_button(
+		"✨ Позвать Ларна и Оци",
+		"",
+		13,
+		Vector2(214, 36),
+		true,
+		10
+	)
+	preset_larn_otsi.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	preset_larn_otsi.tooltip_text = "Мгновенно позвать Ларна и Оци на уютное чаепитие!"
+	preset_larn_otsi.pressed.connect(func() -> void:
+		_emit_tea_party_invite(["larn", "otsi"])
+	)
+	g_actions.add_child(preset_larn_otsi)
+
+	_guest_invite_btn = PopuhovoTheme.make_hud_pill_button(
+		"☕ Позвать на чаепитие!",
+		ICON_TEA_SET,
+		13,
+		Vector2(252, 36),
+		false,
+		10
+	)
+	_guest_invite_btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	if _guest_invite_btn.has_meta("pill_icon"):
+		var inv_ico := _guest_invite_btn.get_meta("pill_icon") as TextureRect
+		if inv_ico != null:
+			inv_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			inv_ico.custom_minimum_size = Vector2(22, 22)
+	_guest_invite_btn.tooltip_text = "Пригласить выбранных друзей за чайный плед"
+	_guest_invite_btn.pressed.connect(func() -> void:
+		if _selected_tea_guests.is_empty():
+			return
+		_emit_tea_party_invite(_selected_tea_guests.duplicate())
+	)
+	g_actions.add_child(_guest_invite_btn)
+
 	# 1. Expandable Pocket Crystal Flute Drawer (sits directly above the toybar)
-	var flute_center := CenterContainer.new()
-	flute_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_dock_vbox.add_child(flute_center)
+	_flute_center = CenterContainer.new()
+	_flute_center.visible = false
+	_flute_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dock_vbox.add_child(_flute_center)
 
 	_flute_panel = PanelContainer.new()
 	_flute_panel.visible = false
 	_flute_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	_flute_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_flute_panel.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(16, 11))
-	flute_center.add_child(_flute_panel)
+	_flute_center.add_child(_flute_panel)
 
 	var flute_vbox := VBoxContainer.new()
 	flute_vbox.add_theme_constant_override("separation", 7)
@@ -352,7 +560,7 @@ func _build_ui() -> void:
 
 	var f_ico := TextureRect.new()
 	f_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	f_ico.custom_minimum_size = Vector2(22, 22)
+	f_ico.custom_minimum_size = Vector2(24, 24)
 	f_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	f_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	if ResourceLoader.exists(ICON_FLUTE):
@@ -458,7 +666,7 @@ func _build_ui() -> void:
 		_loc_or_fallback("SANDBOX_BTN_BUILD", "Стройка [B]"),
 		ICON_BUILD,
 		"Открыть режим украшения двора и дома [B]",
-		128.0
+		124.0
 	)
 	build_btn.pressed.connect(func() -> void:
 		close_bar()
@@ -469,19 +677,30 @@ func _build_ui() -> void:
 	var picnic_btn := _make_toybar_button(
 		_loc_or_fallback("SANDBOX_BTN_PICNIC", "Пикник"),
 		ICON_PICNIC,
-		"Расстелить уютный плед с чайником (нажми рядом снова, чтобы сложить)",
-		104.0
+		"Расстелить уютный плед с фарфоровым сервизом (нажми рядом снова, чтобы сложить)",
+		102.0
 	)
 	picnic_btn.pressed.connect(func() -> void:
 		EventBus.picnic_requested.emit()
 	)
 	bar_hbox.add_child(picnic_btn)
 
+	_guests_btn = _make_toybar_button(
+		"☕ Гости",
+		ICON_TEA_SET,
+		"Выбрать до 3 друзей (включая Ларна, Оци и Хозяина болот!) и позвать на чаепитие",
+		114.0
+	)
+	_guests_btn.pressed.connect(func() -> void:
+		toggle_guest_picker()
+	)
+	bar_hbox.add_child(_guests_btn)
+
 	var yarn_btn := _make_toybar_button(
 		_loc_or_fallback("SANDBOX_BTN_BALL", "Клубок"),
 		ICON_YARN,
 		"Бросить вязаный клубок — пинай его вместе с друзьями!",
-		104.0
+		102.0
 	)
 	yarn_btn.pressed.connect(func() -> void:
 		EventBus.toy_spawn_requested.emit("yarn_ball")
@@ -491,7 +710,7 @@ func _build_ui() -> void:
 	var bubbles_btn := _make_toybar_button(
 		_loc_or_fallback("SANDBOX_BTN_BUBBLES", "Пузыри"),
 		ICON_BUBBLES,
-		"Надуть радужные мыльные пузырьки и лопать их в полёте!",
+		"Надуть радужные мыльные пузырьки волшебной палочкой и лопать их в полёте!",
 		104.0
 	)
 	bubbles_btn.pressed.connect(func() -> void:
@@ -503,10 +722,13 @@ func _build_ui() -> void:
 		_loc_or_fallback("SANDBOX_BTN_FLUTE", "Свирелька [Q]"),
 		ICON_FLUTE,
 		"Открыть Карманную хрустальную свирельку и сыграть тайные мелодии [Q]",
-		142.0
+		140.0
 	)
 	_flute_btn.pressed.connect(func() -> void:
 		_flute_open = not _flute_open
+		if _flute_open:
+			_guest_picker_open = false
+			_sync_guest_picker_state()
 		_sync_flute_drawer_state()
 		call_deferred("_sync_dock_layout")
 	)
@@ -515,6 +737,8 @@ func _build_ui() -> void:
 	var close_btn := _make_close_button()
 	close_btn.pressed.connect(close_bar)
 	bar_hbox.add_child(close_btn)
+
+	_refresh_guest_picker()
 
 
 func _loc_or_fallback(key: String, fallback: String) -> String:
@@ -527,11 +751,16 @@ func _make_toybar_button(label_text: String, icon_path: String, tip: String, min
 		label_text,
 		icon_path,
 		13,
-		Vector2(min_w, 38),
+		Vector2(min_w, 40),
 		false,
 		9
 	)
 	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	if btn.has_meta("pill_icon"):
+		var ico := btn.get_meta("pill_icon") as TextureRect
+		if ico != null:
+			ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			ico.custom_minimum_size = Vector2(24, 24)
 	btn.tooltip_text = tip
 	return btn
 
@@ -539,7 +768,7 @@ func _make_toybar_button(label_text: String, icon_path: String, tip: String, min
 func _make_close_button() -> Button:
 	var btn := Button.new()
 	btn.text = "✕"
-	btn.custom_minimum_size = Vector2(36, 38)
+	btn.custom_minimum_size = Vector2(38, 40)
 	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn.focus_mode = Control.FOCUS_NONE
@@ -764,10 +993,178 @@ func _pulse_note_button(idx: int) -> void:
 
 
 func _sync_flute_drawer_state() -> void:
+	if _flute_center != null:
+		_flute_center.visible = _flute_open
 	if _flute_panel != null:
 		_flute_panel.visible = _flute_open
 	if _flute_btn != null:
 		_flute_btn.modulate = Color(1.12, 1.06, 0.84, 1.0) if _flute_open else Color.WHITE
+
+
+func _sync_guest_picker_state() -> void:
+	if _guest_center != null:
+		_guest_center.visible = _guest_picker_open
+	if _guest_panel != null:
+		_guest_panel.visible = _guest_picker_open
+	if _guests_btn != null:
+		_guests_btn.modulate = Color(1.12, 1.06, 0.84, 1.0) if _guest_picker_open else Color.WHITE
+
+
+func _make_guest_card_style(selected: bool, hovered: bool = false) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	if selected:
+		sb.bg_color = Color(0.99, 0.94, 0.78, 1.0) if not hovered else Color(1.0, 0.97, 0.84, 1.0)
+		sb.border_color = Color(0.95, 0.72, 0.20, 1.0)
+	else:
+		sb.bg_color = Color(0.28, 0.18, 0.12, 0.94) if not hovered else Color(0.36, 0.24, 0.16, 0.98)
+		sb.border_color = Color(0.62, 0.44, 0.28, 0.85) if not hovered else Color(0.86, 0.66, 0.34, 0.95)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(7)
+	sb.content_margin_left = 7
+	sb.content_margin_right = 7
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 4
+	return sb
+
+
+func _refresh_guest_picker() -> void:
+	if _guest_grid == null:
+		return
+	var rescued_snezhik := FluffSystem.is_snezhinka_rescued()
+	if not rescued_snezhik and _selected_tea_guests.has("snezhik"):
+		_selected_tea_guests.erase("snezhik")
+
+	for ch in _guest_grid.get_children():
+		_guest_grid.remove_child(ch)
+		ch.queue_free()
+	_guest_card_btns.clear()
+
+	for entry in TEA_GUEST_CATALOG:
+		var sid := str(entry.get("id", ""))
+		if bool(entry.get("requires_snezhik", false)) and not rescued_snezhik:
+			continue
+		var label_name := str(entry.get("name", sid))
+		var is_sel := _selected_tea_guests.has(sid)
+		var hearts := FluffSystem.get_villager_hearts(sid)
+
+		var btn := Button.new()
+		btn.text = ""
+		btn.custom_minimum_size = Vector2(188, 36)
+		btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.tooltip_text = "%s (%d/5 ♥) — нажми, чтобы %s" % [
+			label_name,
+			hearts,
+			"убрать из списка" if is_sel else "пригласить на чаепитие",
+		]
+		btn.add_theme_stylebox_override("normal", _make_guest_card_style(is_sel, false))
+		btn.add_theme_stylebox_override("hover", _make_guest_card_style(is_sel, true))
+		btn.add_theme_stylebox_override("pressed", _make_guest_card_style(true, true))
+
+		var row := HBoxContainer.new()
+		row.set_anchors_preset(Control.PRESET_FULL_RECT)
+		row.add_theme_constant_override("separation", 6)
+		row.alignment = BoxContainer.ALIGNMENT_BEGIN
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		btn.add_child(row)
+
+		var pad_l := Control.new()
+		pad_l.custom_minimum_size = Vector2(4, 0)
+		pad_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(pad_l)
+
+		var p_ico := TextureRect.new()
+		p_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		p_ico.custom_minimum_size = Vector2(24, 24)
+		p_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		p_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		p_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		p_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var p_path := PopuhovoTheme.get_portrait_path(sid)
+		if ResourceLoader.exists(p_path):
+			p_ico.texture = load(p_path) as Texture2D
+		row.add_child(p_ico)
+
+		var name_lbl := PopuhovoTheme.make_label(
+			label_name,
+			13,
+			PopuhovoTheme.INK_DARK if is_sel else PopuhovoTheme.CREAM_LIGHT,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			false,
+			true
+		)
+		name_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(name_lbl)
+
+		var badge_lbl := PopuhovoTheme.make_label(
+			"✓" if is_sel else "♥%d" % hearts,
+			12,
+			Color(0.56, 0.30, 0.04, 1.0) if is_sel else Color(0.95, 0.78, 0.66, 0.85),
+			HORIZONTAL_ALIGNMENT_RIGHT,
+			false,
+			true
+		)
+		badge_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		badge_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		badge_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(badge_lbl)
+
+		var pad_r := Control.new()
+		pad_r.custom_minimum_size = Vector2(6, 0)
+		pad_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(pad_r)
+
+		var sid_copy := sid
+		btn.pressed.connect(func() -> void: _toggle_tea_guest(sid_copy))
+		_guest_grid.add_child(btn)
+		_guest_card_btns[sid] = btn
+
+	_sync_guest_picker_footer()
+
+
+func _toggle_tea_guest(species_id: String) -> void:
+	AudioSystem.play_ui_click()
+	if _selected_tea_guests.has(species_id):
+		_selected_tea_guests.erase(species_id)
+		if _guest_hint_lbl != null:
+			_guest_hint_lbl.text = "Выберите до 3 друзей — плед расстелется сам, а гости принесут +1♥!"
+			_guest_hint_lbl.add_theme_color_override("font_color", Color(0.93, 0.87, 0.74, 0.94))
+	elif _selected_tea_guests.size() >= TEA_GUEST_MAX:
+		if _guest_hint_lbl != null:
+			_guest_hint_lbl.text = "Можно выбрать не больше 3 гостей — снимите галочку, чтобы заменить друга!"
+			_guest_hint_lbl.add_theme_color_override("font_color", PopuhovoTheme.GOLD_ACCENT)
+	else:
+		_selected_tea_guests.append(species_id)
+		if _guest_hint_lbl != null:
+			_guest_hint_lbl.text = "Отличная компания! Нажмите «Позвать на чаепитие!», чтобы начать."
+			_guest_hint_lbl.add_theme_color_override("font_color", Color(0.93, 0.87, 0.74, 0.94))
+	_refresh_guest_picker()
+
+
+func _sync_guest_picker_footer() -> void:
+	var cnt := _selected_tea_guests.size()
+	if _guest_count_lbl != null:
+		_guest_count_lbl.text = "Выбрано: %d / %d" % [cnt, TEA_GUEST_MAX]
+		_guest_count_lbl.add_theme_color_override("font_color", PopuhovoTheme.GOLD_ACCENT if cnt > 0 else PopuhovoTheme.CREAM_LIGHT)
+	if _guest_invite_btn != null:
+		_guest_invite_btn.disabled = (cnt == 0)
+		var txt := "☕ Позвать на чаепитие!" if cnt == 0 else "☕ Позвать на чаепитие! (%d)" % cnt
+		PopuhovoTheme.set_hud_pill_content(_guest_invite_btn, txt)
+		_guest_invite_btn.modulate = Color(1.0, 1.0, 1.0, 1.0) if cnt > 0 else Color(0.75, 0.70, 0.64, 0.75)
+
+
+func _emit_tea_party_invite(chosen_ids: Array) -> void:
+	if chosen_ids.is_empty():
+		return
+	_guest_picker_open = false
+	_sync_guest_picker_state()
+	call_deferred("_sync_dock_layout")
+	EventBus.tea_party_invite_requested.emit(chosen_ids)
 
 
 func _refresh_melody_legend() -> void:

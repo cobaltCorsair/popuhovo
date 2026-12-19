@@ -105,6 +105,20 @@
       "love_reply": "М-м, свежий лесной орех или резной деревянный гребешок! Малыши в моих рогах уже довольно урчат!",
       "like_reply": "О, прекрасный лесной гостинец! Как раз к моей кружке крепкого утреннего кофе.",
       "normal_reply": "Благодарю, пушочек. Заходи к избушке — в корыте всегда тёплая вода, а горошек готов к пряткам."
+    },
+    "larn": {
+      "loves": ["aurora_tea", "frost_cookie", "ice_strawberry", "snow_icecream"],
+      "likes": ["frost_cranberry", "blueberry", "mint", "meadow_tea"],
+      "love_reply": "Искристая прохлада и редкий тонкий вкус… Ты удивительно внимателен, маленький хранитель. Прими мою искреннюю благодарность.",
+      "like_reply": "Тихий северный аромат. Очень кстати к вечернему чтению у замкового окна — спасибо.",
+      "normal_reply": "Благодарю тебя, юный попушок. В башне всегда спокойно, когда ты рядом."
+    },
+    "otsi": {
+      "loves": ["otsi_berry_pie", "strawberry_cake", "fire_cookie", "southern_peach"],
+      "likes": ["berry_pie", "strawberry", "fizzy_lemonade", "berry_jam"],
+      "love_reply": "ОГО!! Ты принёс моё самое любимое лакомство?! Немедленно накрываем стол — даже Ларн не устоит перед таким ароматом!",
+      "like_reply": "Вот это вкуснотища! Спасибо, дружочек — прямо заряд искристого настроения на весь день!",
+      "normal_reply": "Ах, как мило с твоей стороны! Запрыгивай ко мне на косу — покатаю по всему замку!"
     }
   },
   "orders": [
@@ -286,6 +300,54 @@
       "hearts_reward": 2,
       "crown_reward": 3,
       "reward_item": "ice_crystal",
+      "reward_count": 2
+    },
+    {
+      "id": "order_larn_ice_strawberry",
+      "villager": "larn",
+      "title": "Ледяная земляника для башни Ларна",
+      "desc": "Дракон Ларн мечтает посадить в замке северный сад и просит принести Ледяную землянику из Оранжереи.",
+      "item_id": "ice_strawberry",
+      "count": 1,
+      "hearts_reward": 2,
+      "crown_reward": 3,
+      "reward_item": "star_dust",
+      "reward_count": 1
+    },
+    {
+      "id": "order_otsi_fire_cookie",
+      "villager": "otsi",
+      "title": "Огненный пряник для принца Оци",
+      "desc": "Принц Оци готовится к новой кофейной гонке и просит сварить в Котле Огненный пряник-звезду!",
+      "item_id": "fire_cookie",
+      "count": 1,
+      "hearts_reward": 2,
+      "crown_reward": 3,
+      "reward_item": "southern_peach",
+      "reward_count": 2
+    },
+    {
+      "id": "order_swamp_master_comb",
+      "villager": "swamp_master",
+      "title": "Резной гребешок на Волшебные болота",
+      "desc": "Хозяин Болот просит принести Деревянный гребешок — расчесать малышей, дремлющих в его рогах.",
+      "item_id": "fluff_comb",
+      "count": 1,
+      "hearts_reward": 2,
+      "crown_reward": 3,
+      "reward_item": "golden_honeyberry",
+      "reward_count": 2
+    },
+    {
+      "id": "order_frost_elder_moon_clover",
+      "villager": "frost_elder",
+      "title": "Лунный клевер для Маяка сияния",
+      "desc": "Морозный Старейшина просит вырастить в Оранжерее Лунный клевер, чтобы свет на вершинах сиял ещё мягче.",
+      "item_id": "moon_clover",
+      "count": 1,
+      "hearts_reward": 2,
+      "crown_reward": 3,
+      "reward_item": "frost_cookie",
       "reward_count": 2
     }
   ]

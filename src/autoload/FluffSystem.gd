@@ -93,6 +93,114 @@ const HYBRID_RULES: Array[Dictionary] = [
 	{"a": "blueberry", "b": "mint", "result": "twilight_berry"},
 ]
 const GARDEN_NEIGHBORS: Array = [[1, 2], [0, 3], [0, 3], [1, 2]]
+const NEST_FURNITURE_CATALOG: Array[Dictionary] = [
+	{
+		"id": "furn_plush_rug",
+		"name": "Звёздный коврик",
+		"sprite": "res://assets/original/interior/furn_plush_rug.png",
+		"is_rug": true,
+		"light": false,
+		"interact_kind": "rug",
+		"size": Vector2(60, 34),
+	},
+	{
+		"id": "furn_tea_table",
+		"name": "Чайный столик",
+		"sprite": "res://assets/original/interior/furn_tea_table.png",
+		"is_rug": false,
+		"light": false,
+		"interact_kind": "tea_table",
+		"size": Vector2(44, 38),
+	},
+	{
+		"id": "furn_bookshelf",
+		"name": "Сказочный стеллаж",
+		"sprite": "res://assets/original/interior/furn_bookshelf.png",
+		"is_rug": false,
+		"light": false,
+		"interact_kind": "bookshelf",
+		"size": Vector2(31, 48),
+	},
+	{
+		"id": "furn_armchair",
+		"name": "Мягкое креслице",
+		"sprite": "res://assets/original/interior/furn_armchair.png",
+		"is_rug": false,
+		"light": false,
+		"interact_kind": "armchair",
+		"size": Vector2(35, 42),
+	},
+	{
+		"id": "furn_floor_lamp",
+		"name": "Грибной торшер",
+		"sprite": "res://assets/original/interior/furn_floor_lamp.png",
+		"is_rug": false,
+		"light": true,
+		"interact_kind": "lamp",
+		"size": Vector2(24, 52),
+	},
+	{
+		"id": "furn_potted_fern",
+		"name": "Кадка с папоротником",
+		"sprite": "res://assets/original/interior/furn_potted_fern.png",
+		"is_rug": false,
+		"light": false,
+		"interact_kind": "fern",
+		"size": Vector2(35, 38),
+	},
+	{
+		"id": "furn_cat_cushion",
+		"name": "Королевская подушка",
+		"sprite": "res://assets/original/interior/furn_cat_cushion.png",
+		"is_rug": false,
+		"light": false,
+		"interact_kind": "cushion",
+		"size": Vector2(42, 27),
+	},
+	{
+		"id": "furn_music_box",
+		"name": "Музыкальная шкатулка",
+		"sprite": "res://assets/original/interior/furn_music_box.png",
+		"is_rug": false,
+		"light": true,
+		"interact_kind": "music_box",
+		"size": Vector2(28, 42),
+	},
+]
+const NEST_THEMES: Array[Dictionary] = [
+	{
+		"id": "classic_oak",
+		"name": "Медовый дуб",
+		"desc": "Тёплый классический уют родного Королевского гнёздышка.",
+		"wall_tint": Color(1.0, 1.0, 1.0, 1.0),
+		"rug_tint": Color(1.0, 1.0, 1.0, 1.0),
+		"swatch": Color("#d69a5c"),
+	},
+	{
+		"id": "starlight_loft",
+		"name": "Звёздная полночь",
+		"desc": "Мягкий фиалково-индиговый полумрак и сияние северного неба.",
+		"wall_tint": Color(0.84, 0.86, 1.08, 1.0),
+		"rug_tint": Color(0.86, 0.88, 1.12, 1.0),
+		"swatch": Color("#6d77c4"),
+	},
+	{
+		"id": "botanical_bloom",
+		"name": "Солнечная оранжерея",
+		"desc": "Светлые мятно-травяные стены и весенний аромат мяты и клевера.",
+		"wall_tint": Color(0.92, 1.06, 0.92, 1.0),
+		"rug_tint": Color(0.92, 1.08, 0.90, 1.0),
+		"swatch": Color("#76b879"),
+	},
+	{
+		"id": "dragon_velvet",
+		"name": "Замковый бархат",
+		"desc": "Благородные багряно-золотые тона в честь замка Ларна и Оци.",
+		"wall_tint": Color(1.08, 0.90, 0.92, 1.0),
+		"rug_tint": Color(1.12, 0.86, 0.88, 1.0),
+		"swatch": Color("#b34556"),
+	},
+]
 
 var fluffiness: int = 85
 var fruit_streak: int = 0
@@ -162,6 +270,8 @@ var castle_pie_trial_done: bool = false
 var castle_play_watched: bool = false
 var castle_frost_recharged: bool = false
 var nest_decor_custom_pos: Dictionary = {}  # decor_id -> {"floor": int, "x": float, "y": float}
+var nest_furniture_placements: Array[Dictionary] = []  # [{"id": String, "floor": int, "x": float, "y": float}]
+var nest_theme: String = "classic_oak"
 var unlocked_yard_decor: Array[String] = ["yard_bench", "yard_lantern", "yard_flowerbed", "yard_mushroom_bounce"]
 var yard_decor_placements: Array[Dictionary] = []  # [{"id": String, "x": float, "y": float}]
 var discovered_cauldron_combos: Array[String] = []
@@ -1549,6 +1659,18 @@ func is_letter_unlocked(letter_id: String) -> bool:
 		return story_arc >= int(rule.substr(4))
 	if rule.begins_with("milestone:"):
 		return awarded_crown_milestones.has(rule.substr(10))
+	if rule.begins_with("crown:"):
+		return crown_progress >= int(rule.substr(6))
+	if rule.begins_with("picnics:"):
+		return picnics_hosted >= int(rule.substr(8))
+	if rule.begins_with("cauldron:"):
+		return discovered_cauldron_combos.size() >= int(rule.substr(9))
+	if rule == "coronation":
+		return seen_cutscenes.has("royal_coronation") or crown_progress >= 100
+	if rule.begins_with("hearts:"):
+		var parts: PackedStringArray = rule.substr(7).split(":")
+		if parts.size() >= 2:
+			return get_villager_hearts(parts[0]) >= int(parts[1])
 	return false
 
 
@@ -1676,7 +1798,7 @@ func remove_yard_decor(idx: int) -> bool:
 func set_nest_decor_pos(decor_id: String, floor_idx: int, pos: Vector2) -> void:
 	if decor_id.is_empty():
 		return
-	nest_decor_custom_pos[decor_id] = {"floor": clampi(floor_idx, 1, 2), "x": pos.x, "y": pos.y}
+	nest_decor_custom_pos[decor_id] = {"floor": clampi(floor_idx, 0, 2), "x": pos.x, "y": pos.y}
 	if not is_nest_decor_placed(decor_id) and can_place_nest_decor(decor_id):
 		toggle_nest_decor(decor_id)
 	else:
@@ -1688,10 +1810,70 @@ func get_nest_decor_pos(decor_id: String, def_floor: int, def_pos: Vector2) -> D
 	if typeof(saved) == TYPE_DICTIONARY:
 		var sd := saved as Dictionary
 		return {
-			"floor": clampi(int(sd.get("floor", def_floor)), 1, 2),
+			"floor": clampi(int(sd.get("floor", def_floor)), 0, 2),
 			"pos": Vector2(float(sd.get("x", def_pos.x)), float(sd.get("y", def_pos.y))),
 		}
-	return {"floor": clampi(def_floor, 1, 2), "pos": def_pos}
+	return {"floor": clampi(def_floor, 0, 2), "pos": def_pos}
+
+
+func get_nest_furniture_def(furn_id: String) -> Dictionary:
+	for f: Dictionary in NEST_FURNITURE_CATALOG:
+		if str(f.get("id", "")) == furn_id:
+			return f
+	return {}
+
+
+func place_nest_furniture(furn_id: String, floor_idx: int, pos: Vector2) -> int:
+	if get_nest_furniture_def(furn_id).is_empty() or nest_furniture_placements.size() >= 18:
+		return -1
+	nest_furniture_placements.append({
+		"id": furn_id,
+		"floor": clampi(floor_idx, 0, 2),
+		"x": pos.x,
+		"y": pos.y,
+	})
+	award_crown_milestone("nest_first_furniture", 2)
+	EventBus.nest_furniture_changed.emit()
+	return nest_furniture_placements.size() - 1
+
+
+func move_nest_furniture(idx: int, floor_idx: int, pos: Vector2) -> bool:
+	if idx < 0 or idx >= nest_furniture_placements.size():
+		return false
+	nest_furniture_placements[idx]["floor"] = clampi(floor_idx, 0, 2)
+	nest_furniture_placements[idx]["x"] = pos.x
+	nest_furniture_placements[idx]["y"] = pos.y
+	EventBus.nest_furniture_changed.emit()
+	return true
+
+
+func remove_nest_furniture(idx: int) -> bool:
+	if idx < 0 or idx >= nest_furniture_placements.size():
+		return false
+	nest_furniture_placements.remove_at(idx)
+	EventBus.nest_furniture_changed.emit()
+	return true
+
+
+func get_nest_theme_def(theme_id: String = "") -> Dictionary:
+	var target: String = nest_theme if theme_id.is_empty() else theme_id
+	for t: Dictionary in NEST_THEMES:
+		if str(t.get("id", "")) == target:
+			return t
+	return NEST_THEMES[0]
+
+
+func set_nest_theme(theme_id: String) -> bool:
+	var found := false
+	for t: Dictionary in NEST_THEMES:
+		if str(t.get("id", "")) == theme_id:
+			found = true
+			break
+	if not found:
+		return false
+	nest_theme = theme_id
+	EventBus.nest_theme_changed.emit(nest_theme)
+	return true
 
 
 func _open_mystery_bundle() -> String:
@@ -2494,6 +2676,8 @@ func reset_for_new_game() -> void:
 	castle_play_watched = false
 	castle_frost_recharged = false
 	nest_decor_custom_pos.clear()
+	nest_furniture_placements.clear()
+	nest_theme = "classic_oak"
 	unlocked_yard_decor = ["yard_bench", "yard_lantern", "yard_flowerbed", "yard_mushroom_bounce"]
 	yard_decor_placements.clear()
 	discovered_cauldron_combos.clear()
@@ -2539,6 +2723,8 @@ func _broadcast() -> void:
 	EventBus.festival_changed.emit(festival_active)
 	EventBus.companion_changed.emit(active_companion_id)
 	EventBus.yard_decor_changed.emit()
+	EventBus.nest_furniture_changed.emit()
+	EventBus.nest_theme_changed.emit(nest_theme)
 	EventBus.garden_changed.emit()
 	EventBus.sandbox_buff_changed.emit(sandbox_buff_id, sandbox_buff_timer)
 	_emit_needs()
@@ -2614,6 +2800,8 @@ func export_state() -> Dictionary:
 		"castle_play_watched": castle_play_watched,
 		"castle_frost_recharged": castle_frost_recharged,
 		"nest_decor_custom_pos": nest_decor_custom_pos.duplicate(true),
+		"nest_furniture_placements": nest_furniture_placements.duplicate(true),
+		"nest_theme": nest_theme,
 		"unlocked_yard_decor": unlocked_yard_decor.duplicate(),
 		"yard_decor_placements": yard_decor_placements.duplicate(true),
 		"discovered_cauldron_combos": discovered_cauldron_combos.duplicate(),
@@ -2798,6 +2986,22 @@ func import_state(data: Dictionary) -> void:
 	var saved_ndp: Variant = data.get("nest_decor_custom_pos", {})
 	if typeof(saved_ndp) == TYPE_DICTIONARY:
 		nest_decor_custom_pos = (saved_ndp as Dictionary).duplicate(true)
+	nest_furniture_placements.clear()
+	var saved_nfp: Variant = data.get("nest_furniture_placements", [])
+	if typeof(saved_nfp) == TYPE_ARRAY:
+		for nfp_val in (saved_nfp as Array):
+			if typeof(nfp_val) == TYPE_DICTIONARY:
+				var nf := nfp_val as Dictionary
+				var nfid := str(nf.get("id", ""))
+				if not get_nest_furniture_def(nfid).is_empty():
+					nest_furniture_placements.append({
+						"id": nfid,
+						"floor": clampi(int(nf.get("floor", 1)), 0, 2),
+						"x": float(nf.get("x", 160.0)),
+						"y": float(nf.get("y", 112.0)),
+					})
+	var saved_theme := str(data.get("nest_theme", "classic_oak"))
+	nest_theme = saved_theme if not get_nest_theme_def(saved_theme).is_empty() else "classic_oak"
 	unlocked_yard_decor = ["yard_bench", "yard_lantern", "yard_flowerbed", "yard_mushroom_bounce"]
 	for uyd_val in data.get("unlocked_yard_decor", []):
 		var uyd := str(uyd_val)
