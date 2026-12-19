@@ -4,6 +4,8 @@ extends Control
 ## Cozy carved birch-and-wood dialogue frame with live portraits & typewriter reveal.
 
 const TYPE_SPEED := 54.0
+const GIFT_ITEMS_PER_PAGE := 8
+const GIFT_GRID_COLUMNS := 4
 
 const NEST_ICON_MAP := {
 	"nest_royal_door": "res://assets/placeholder/glade_nest/nest_royal_snezhik.png",
@@ -129,7 +131,15 @@ var _speaker: Label
 var _hearts_lbl: Label
 var _body: Label
 var _gift_tray: PanelContainer
-var _gift_flow: HFlowContainer
+var _gift_tray_title_lbl: Label
+var _gift_page_lbl: Label
+var _gift_prev_btn: Button
+var _gift_next_btn: Button
+var _gift_grid: GridContainer
+var _gift_owned_cache: Array[String] = []
+var _gift_page: int = 0
+var _gift_pan_accum: float = 0.0
+var _gift_scroll_cd: float = 0.0
 var _order_btn: Button
 var _gift_btn: Button
 var _care_btn: Button
@@ -152,6 +162,7 @@ var _action_id: String = ""
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_force_pass_scroll_events = false
 	visible = false
 	_build_ui()
 	EventBus.dialogue_requested.connect(_on_dialogue_requested)
@@ -170,6 +181,7 @@ func _build_ui() -> void:
 
 	_panel = PanelContainer.new()
 	_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_panel.mouse_force_pass_scroll_events = false
 	_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_panel.offset_left = 48
@@ -242,20 +254,68 @@ func _build_ui() -> void:
 	_gift_tray = PanelContainer.new()
 	_gift_tray.visible = false
 	_gift_tray.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_gift_tray.mouse_filter = Control.MOUSE_FILTER_STOP
+	_gift_tray.mouse_force_pass_scroll_events = false
 	_gift_tray.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_gift_tray.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_gift_tray.offset_left = 142
 	_gift_tray.offset_right = 0
 	_gift_tray.offset_top = -230
 	_gift_tray.offset_bottom = -230
-	_gift_tray.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(16, 12))
+	_gift_tray.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(16, 10))
+	_gift_tray.gui_input.connect(_on_gift_tray_gui_input)
 	dlg_root.add_child(_gift_tray)
 
-	_gift_flow = HFlowContainer.new()
-	_gift_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_gift_flow.add_theme_constant_override("h_separation", 6)
-	_gift_flow.add_theme_constant_override("v_separation", 6)
-	_gift_tray.add_child(_gift_flow)
+	var tray_vbox := VBoxContainer.new()
+	tray_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tray_vbox.add_theme_constant_override("separation", 6)
+	tray_vbox.mouse_filter = Control.MOUSE_FILTER_PASS
+	_gift_tray.add_child(tray_vbox)
+
+	var tray_hdr := HBoxContainer.new()
+	tray_hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tray_hdr.add_theme_constant_override("separation", 8)
+	tray_hdr.mouse_filter = Control.MOUSE_FILTER_PASS
+	tray_vbox.add_child(tray_hdr)
+
+	_gift_tray_title_lbl = PopuhovoTheme.make_label("🍓 Угостить", 13, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_gift_tray_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_gift_tray_title_lbl.add_theme_color_override("font_outline_color", Color(0.14, 0.06, 0.02, 0.92))
+	_gift_tray_title_lbl.add_theme_constant_override("outline_size", 1)
+	_gift_tray_title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tray_hdr.add_child(_gift_tray_title_lbl)
+
+	_gift_page_lbl = PopuhovoTheme.make_label("1/1", 13, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	_gift_page_lbl.custom_minimum_size = Vector2(44, 0)
+	_gift_page_lbl.add_theme_color_override("font_outline_color", Color(0.14, 0.06, 0.02, 0.92))
+	_gift_page_lbl.add_theme_constant_override("outline_size", 1)
+	_gift_page_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tray_hdr.add_child(_gift_page_lbl)
+
+	var tray_body_row := HBoxContainer.new()
+	tray_body_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tray_body_row.add_theme_constant_override("separation", 8)
+	tray_body_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	tray_body_row.mouse_filter = Control.MOUSE_FILTER_PASS
+	tray_vbox.add_child(tray_body_row)
+
+	_gift_prev_btn = PopuhovoTheme.make_arrow_button("◀", "Предыдущая страница подарков", Vector2(34, 46))
+	_gift_prev_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_gift_prev_btn.pressed.connect(func() -> void: _step_gift_page(-1))
+	tray_body_row.add_child(_gift_prev_btn)
+
+	_gift_grid = GridContainer.new()
+	_gift_grid.columns = GIFT_GRID_COLUMNS
+	_gift_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_gift_grid.add_theme_constant_override("h_separation", 6)
+	_gift_grid.add_theme_constant_override("v_separation", 6)
+	_gift_grid.mouse_filter = Control.MOUSE_FILTER_PASS
+	tray_body_row.add_child(_gift_grid)
+
+	_gift_next_btn = PopuhovoTheme.make_arrow_button("▶", "Следующая страница подарков", Vector2(34, 46))
+	_gift_next_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_gift_next_btn.pressed.connect(func() -> void: _step_gift_page(1))
+	tray_body_row.add_child(_gift_next_btn)
 
 	var btn_row := HFlowContainer.new()
 	btn_row.alignment = FlowContainer.ALIGNMENT_END
@@ -329,6 +389,10 @@ func _on_dialogue_requested(dialogue_id: String, npc_ref: Node) -> void:
 
 	if _gift_tray != null:
 		_gift_tray.visible = false
+	_gift_owned_cache.clear()
+	_gift_page = 0
+	_gift_pan_accum = 0.0
+	_gift_scroll_cd = 0.0
 	_current_npc_species = ""
 	_active_order_id = ""
 	if npc_ref != null and (npc_ref is NpcPopushok or (npc_ref.get("species_id") != null and not str(npc_ref.get("species_id")).is_empty())):
@@ -460,6 +524,9 @@ func _toggle_gift_tray() -> void:
 		_gift_tray.visible = false
 		return
 	_tray_mode = "gift"
+	_gift_page = 0
+	_gift_pan_accum = 0.0
+	_gift_scroll_cd = 0.0
 	_gift_tray.visible = true
 	_populate_gift_tray()
 
@@ -507,28 +574,48 @@ func _on_care_btn_pressed() -> void:
 	_populate_care_tray()
 
 
-func _populate_care_tray() -> void:
-	if _gift_flow == null:
+func _clear_gift_grid() -> void:
+	if _gift_grid == null:
 		return
-	for ch in _gift_flow.get_children():
+	for ch in _gift_grid.get_children():
+		_gift_grid.remove_child(ch)
 		ch.queue_free()
-	var care_owned := FluffSystem.get_owned_care_items()
-	if care_owned.is_empty():
-		_gift_flow.add_child(PopuhovoTheme.make_label("Нет средств ухода — загляни в «Рецепты»!", 14, PopuhovoTheme.INK_MUTED))
+
+
+func _populate_care_tray() -> void:
+	if _gift_grid == null:
 		return
+	_clear_gift_grid()
+	if _gift_tray_title_lbl != null:
+		_gift_tray_title_lbl.text = "✨ Уход за пухом"
+	if _gift_page_lbl != null:
+		_gift_page_lbl.visible = false
+	if _gift_prev_btn != null:
+		_gift_prev_btn.visible = false
+	if _gift_next_btn != null:
+		_gift_next_btn.visible = false
+
+	var care_owned: Array[String] = FluffSystem.get_owned_care_items()
+	if care_owned.is_empty():
+		_gift_grid.columns = 1
+		var empty_lbl := PopuhovoTheme.make_label("Нет средств ухода — загляни в «Рецепты»!", 14, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
+		empty_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_gift_grid.add_child(empty_lbl)
+		call_deferred("_sync_portrait_anchors")
+		return
+
+	_gift_grid.columns = mini(3, maxi(1, care_owned.size()))
 	for cid in care_owned:
-		var def := DataRegistry.get_item(cid)
-		var cname := DataRegistry.loc(str(def.get("name_key", cid)))
-		var cnt := int(FluffSystem.inventory.get(cid, 0))
-		var h_hint := "+3 ♥" if cid == "silk_shampoo" else "+2 ♥"
-		var cbtn := _make_dlg_btn("%s (×%d · %s)" % [cname, cnt, h_hint], Vector2(0, 36))
-		var ip := str(def.get("icon", ""))
-		if ResourceLoader.exists(ip):
-			cbtn.icon = load(ip)
+		var def: Dictionary = DataRegistry.get_item(cid)
+		var cname: String = DataRegistry.loc(str(def.get("name_key", cid)))
+		var cnt: int = int(FluffSystem.inventory.get(cid, 0))
+		var h_hint: String = "+3 ♥" if cid == "silk_shampoo" else "+2 ♥"
+		var cbtn: Button = _make_treat_card_btn(cid, "%s · %s" % [cname, h_hint], cnt, false)
 		cbtn.tooltip_text = "Применить %s для бережного ухода за пухом" % cname
-		var chosen := cid
+		var chosen: String = cid
 		cbtn.pressed.connect(func() -> void: _on_care_chosen(chosen))
-		_gift_flow.add_child(cbtn)
+		_gift_grid.add_child(cbtn)
+	call_deferred("_sync_portrait_anchors")
 
 
 func _on_care_chosen(care_item_id: String) -> void:
@@ -550,21 +637,24 @@ func _on_care_chosen(care_item_id: String) -> void:
 	_body.visible_characters = -1
 
 
-func _populate_gift_tray() -> void:
-	if _gift_flow == null:
-		return
-	for ch in _gift_flow.get_children():
-		ch.queue_free()
+func _get_gift_total_pages() -> int:
+	if _gift_owned_cache.is_empty():
+		return 1
+	return maxi(1, int(ceil(float(_gift_owned_cache.size()) / float(GIFT_ITEMS_PER_PAGE))))
 
+
+func _populate_gift_tray() -> void:
+	if _gift_grid == null:
+		return
 	var dishes: Array[String] = []
 	var crafts: Array[String] = []
 	var others: Array[String] = []
 	for k in FluffSystem.inventory.keys():
-		var iid := str(k)
-		if int(FluffSystem.inventory[k]) <= 0:
+		var iid: String = str(k)
+		if int(FluffSystem.inventory.get(k, 0)) <= 0:
 			continue
-		var def := DataRegistry.get_item(iid)
-		var cat := str(def.get("category", "berry"))
+		var def: Dictionary = DataRegistry.get_item(iid)
+		var cat: String = str(def.get("category", "berry"))
 		if cat == "dish":
 			dishes.append(iid)
 		elif cat == "craft":
@@ -574,28 +664,233 @@ func _populate_gift_tray() -> void:
 	dishes.sort()
 	crafts.sort()
 	others.sort()
-	var owned := dishes
+	var owned: Array[String] = dishes
 	owned.append_array(crafts)
 	owned.append_array(others)
+	_gift_owned_cache = owned
 
-	if owned.is_empty():
-		_gift_flow.add_child(PopuhovoTheme.make_label("Корзинка пуста — собери ягоды или приготовь блюдо!", 14, PopuhovoTheme.INK_MUTED))
+	var total_pages: int = _get_gift_total_pages()
+	_gift_page = clampi(_gift_page, 0, total_pages - 1)
+	_render_gift_page()
+
+
+func _render_gift_page() -> void:
+	if _gift_grid == null:
+		return
+	_clear_gift_grid()
+	if _gift_tray_title_lbl != null:
+		_gift_tray_title_lbl.text = "🍓 Угостить — выбери подарок"
+
+	if _gift_owned_cache.is_empty():
+		_gift_grid.columns = 1
+		if _gift_page_lbl != null:
+			_gift_page_lbl.visible = false
+		if _gift_prev_btn != null:
+			_gift_prev_btn.visible = false
+		if _gift_next_btn != null:
+			_gift_next_btn.visible = false
+		var empty_lbl := PopuhovoTheme.make_label("Корзинка пуста — собери ягоды или приготовь блюдо!", 14, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
+		empty_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_gift_grid.add_child(empty_lbl)
+		call_deferred("_sync_portrait_anchors")
 		return
 
-	var favs := FluffSystem.get_discovered_favorites(_current_npc_species)
-	for iid in owned:
-		var def := DataRegistry.get_item(iid)
-		var iname := DataRegistry.loc(str(def.get("name_key", iid)))
-		var cnt := int(FluffSystem.inventory.get(iid, 0))
-		var is_fav := favs.has(iid)
-		var gbtn := _make_dlg_btn("%s×%d" % ["★ " if is_fav else "", cnt], Vector2(78, 40))
-		var ip := str(def.get("icon", ""))
-		if ResourceLoader.exists(ip):
-			gbtn.icon = load(ip)
-		gbtn.tooltip_text = "%s (%d шт.) — подарить" % [iname, cnt]
-		var chosen := iid
+	var total_pages: int = _get_gift_total_pages()
+	_gift_page = clampi(_gift_page, 0, total_pages - 1)
+
+	if _gift_page_lbl != null:
+		_gift_page_lbl.visible = true
+		_gift_page_lbl.text = "%d/%d" % [_gift_page + 1, total_pages]
+	if _gift_prev_btn != null:
+		_gift_prev_btn.visible = true
+		_gift_prev_btn.disabled = (_gift_page <= 0)
+	if _gift_next_btn != null:
+		_gift_next_btn.visible = true
+		_gift_next_btn.disabled = (_gift_page >= total_pages - 1)
+
+	_gift_grid.columns = GIFT_GRID_COLUMNS
+	var start_idx: int = _gift_page * GIFT_ITEMS_PER_PAGE
+	var end_idx: int = mini(_gift_owned_cache.size(), start_idx + GIFT_ITEMS_PER_PAGE)
+	var favs: Array = FluffSystem.get_discovered_favorites(_current_npc_species)
+	var rendered_count: int = 0
+
+	for idx in range(start_idx, end_idx):
+		var iid: String = _gift_owned_cache[idx]
+		var def: Dictionary = DataRegistry.get_item(iid)
+		var iname: String = DataRegistry.loc(str(def.get("name_key", iid)))
+		var cnt: int = int(FluffSystem.inventory.get(iid, 0))
+		var is_fav: bool = favs.has(iid)
+		var gbtn: Button = _make_treat_card_btn(iid, iname, cnt, is_fav)
+		gbtn.tooltip_text = "%s%s (%d шт.) — подарить" % ["★ Любимое! " if is_fav else "", iname, cnt]
+		var chosen: String = iid
 		gbtn.pressed.connect(func() -> void: _on_gift_chosen(chosen))
-		_gift_flow.add_child(gbtn)
+		_gift_grid.add_child(gbtn)
+		rendered_count += 1
+
+	# Pad partial pages with invisible spacers so arrow buttons & card widths never jump
+	var target_slots: int = GIFT_ITEMS_PER_PAGE if total_pages > 1 else (GIFT_ITEMS_PER_PAGE if rendered_count > GIFT_GRID_COLUMNS else GIFT_GRID_COLUMNS)
+	for _pad in range(rendered_count, target_slots):
+		var spacer := Control.new()
+		spacer.custom_minimum_size = Vector2(0, 42)
+		spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_gift_grid.add_child(spacer)
+
+	PopuhovoTheme.set_scroll_children_pass(_gift_grid)
+	call_deferred("_sync_portrait_anchors")
+
+
+func _make_treat_card_btn(item_id: String, label_text: String, cnt: int, is_fav: bool) -> Button:
+	var btn := Button.new()
+	btn.text = ""
+	btn.custom_minimum_size = Vector2(144, 42)
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.mouse_filter = Control.MOUSE_FILTER_PASS
+	btn.mouse_force_pass_scroll_events = true
+
+	var norm_sb: StyleBoxTexture = PopuhovoTheme.make_button_style("ui_btn_compact_normal.png", 8, 6, true)
+	var hov_sb: StyleBoxTexture = PopuhovoTheme.make_button_style("ui_btn_compact_hover.png", 8, 6, true)
+	var prs_sb: StyleBoxTexture = PopuhovoTheme.make_button_style("ui_btn_compact_pressed.png", 8, 6, true)
+	var dis_sb: StyleBoxTexture = PopuhovoTheme.make_button_style("ui_btn_compact_disabled.png", 8, 6, true)
+	if is_fav:
+		norm_sb.modulate_color = Color(1.0, 0.96, 0.78, 1.0)
+		hov_sb.modulate_color = Color(1.0, 0.98, 0.84, 1.0)
+	btn.add_theme_stylebox_override("normal", norm_sb)
+	btn.add_theme_stylebox_override("hover", hov_sb)
+	btn.add_theme_stylebox_override("pressed", prs_sb)
+	btn.add_theme_stylebox_override("disabled", dis_sb)
+
+	var mc := MarginContainer.new()
+	mc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mc.add_theme_constant_override("margin_left", 8)
+	mc.add_theme_constant_override("margin_right", 8)
+	mc.add_theme_constant_override("margin_top", 4)
+	mc.add_theme_constant_override("margin_bottom", 4)
+	btn.add_child(mc)
+
+	var hbox := HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 5)
+	hbox.alignment = BoxContainer.ALIGNMENT_BEGIN
+	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mc.add_child(hbox)
+
+	var def: Dictionary = DataRegistry.get_item(item_id)
+	var ip: String = str(def.get("icon", ""))
+	if not ip.is_empty() and ResourceLoader.exists(ip):
+		var ico := TextureRect.new()
+		ico.texture = load(ip) as Texture2D
+		ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ico.custom_minimum_size = Vector2(24, 24)
+		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hbox.add_child(ico)
+
+	var name_lbl := PopuhovoTheme.make_label(
+		"%s%s" % ["★ " if is_fav else "", label_text],
+		12,
+		Color("6e3406") if is_fav else PopuhovoTheme.INK_DARK,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		false,
+		true
+	)
+	name_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	name_lbl.clip_text = true
+	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_child(name_lbl)
+
+	var cnt_pill := PanelContainer.new()
+	cnt_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cnt_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var cp_sb := StyleBoxFlat.new()
+	cp_sb.bg_color = Color(0.955, 0.875, 0.695, 0.96)
+	cp_sb.border_color = Color("be904b")
+	cp_sb.set_border_width_all(1)
+	cp_sb.set_corner_radius_all(6)
+	cp_sb.content_margin_left = 5
+	cp_sb.content_margin_right = 5
+	cp_sb.content_margin_top = 0
+	cp_sb.content_margin_bottom = 0
+	cnt_pill.add_theme_stylebox_override("panel", cp_sb)
+	hbox.add_child(cnt_pill)
+
+	var cnt_lbl := PopuhovoTheme.make_label("×%d" % cnt, 11, Color("5a3412"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	cnt_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	cnt_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cnt_pill.add_child(cnt_lbl)
+
+	return btn
+
+
+func _step_gift_page(delta: int) -> void:
+	if _tray_mode != "gift" or _gift_owned_cache.is_empty():
+		return
+	var total_pages: int = _get_gift_total_pages()
+	var next_page: int = clampi(_gift_page + delta, 0, total_pages - 1)
+	if next_page == _gift_page:
+		return
+	_gift_page = next_page
+	AudioSystem.play_ui_click()
+	_render_gift_page()
+
+
+func _handle_gift_pan_gesture(pan: InputEventPanGesture) -> void:
+	if _tray_mode != "gift" or _gift_owned_cache.is_empty() or _gift_scroll_cd > 0.0:
+		return
+	var d: float = pan.delta.x if absf(pan.delta.x) >= absf(pan.delta.y) else pan.delta.y
+	if absf(d) <= 0.01:
+		return
+	_gift_pan_accum += d
+	if absf(_gift_pan_accum) >= 2.2:
+		var dir: int = 1 if _gift_pan_accum > 0.0 else -1
+		_gift_pan_accum = 0.0
+		_gift_scroll_cd = 0.22
+		_step_gift_page(dir)
+
+
+func _is_event_over_gift_tray(event: InputEvent) -> bool:
+	if _gift_tray == null or not _gift_tray.visible or not _gift_tray.is_visible_in_tree():
+		return false
+	var local_rect := Rect2(Vector2.ZERO, _gift_tray.size)
+	if event is InputEventMouse:
+		var m_ev: InputEventMouse = event as InputEventMouse
+		var local_pos: Vector2 = _gift_tray.get_global_transform_with_canvas().affine_inverse() * m_ev.position
+		return local_rect.has_point(local_pos)
+	if event is InputEventPanGesture:
+		if local_rect.has_point(_gift_tray.get_local_mouse_position()):
+			return true
+		var p_ev: InputEventPanGesture = event as InputEventPanGesture
+		var local_p: Vector2 = _gift_tray.get_global_transform_with_canvas().affine_inverse() * p_ev.position
+		return local_rect.has_point(local_p)
+	return false
+
+
+func _on_gift_tray_gui_input(event: InputEvent) -> void:
+	if not visible or _gift_tray == null or not _gift_tray.visible:
+		return
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT]:
+			if mb.pressed and _tray_mode == "gift":
+				if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_LEFT:
+					_step_gift_page(-1)
+				else:
+					_step_gift_page(1)
+			_gift_tray.accept_event()
+			get_viewport().set_input_as_handled()
+	elif event is InputEventPanGesture:
+		if _tray_mode == "gift":
+			_handle_gift_pan_gesture(event as InputEventPanGesture)
+		_gift_tray.accept_event()
+		get_viewport().set_input_as_handled()
 
 
 func _on_gift_chosen(item_id: String) -> void:
@@ -650,6 +945,8 @@ func _on_order_pressed() -> void:
 
 
 func _process(delta: float) -> void:
+	if _gift_scroll_cd > 0.0:
+		_gift_scroll_cd = maxf(0.0, _gift_scroll_cd - delta)
 	if not visible:
 		return
 	_sync_portrait_anchors()
@@ -667,8 +964,36 @@ func _process(delta: float) -> void:
 		_portrait_bust.is_talking = typing and _portrait_bust_frame != null and _portrait_bust_frame.visible
 
 
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT]:
+			if mb.pressed and _tray_mode == "gift" and _is_event_over_gift_tray(event):
+				if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_LEFT:
+					_step_gift_page(-1)
+				else:
+					_step_gift_page(1)
+			get_viewport().set_input_as_handled()
+			return
+	elif event is InputEventPanGesture:
+		if _tray_mode == "gift" and _is_event_over_gift_tray(event):
+			_handle_gift_pan_gesture(event as InputEventPanGesture)
+		get_viewport().set_input_as_handled()
+		return
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
+		return
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT]:
+			get_viewport().set_input_as_handled()
+			return
+	elif event is InputEventPanGesture:
+		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("toggle_pause"):
 		get_viewport().set_input_as_handled()
@@ -742,6 +1067,10 @@ func _close() -> void:
 	_active_order_id = ""
 	if _gift_tray != null:
 		_gift_tray.visible = false
+	_gift_owned_cache.clear()
+	_gift_page = 0
+	_gift_pan_accum = 0.0
+	_gift_scroll_cd = 0.0
 	if _portrait_popushok != null:
 		_portrait_popushok.is_talking = false
 	if _portrait_bust != null:

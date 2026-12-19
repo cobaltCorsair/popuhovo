@@ -67,7 +67,16 @@ var _sandbox_buff_lbl: Label
 var _slot_panels: Array[PanelContainer] = []
 var _slot_icons: Array[TextureRect] = []
 var _slot_counts: Array[Label] = []
+var _slot_hover_frames: Array[Panel] = []
 var _slot_item_ids: Array[String] = ["", "", "", "", "", ""]
+var _slot_hovered: Array[bool] = [false, false, false, false, false, false]
+var _hotbar_page: int = 0
+var _hotbar_prev_btn: Button
+var _hotbar_next_btn: Button
+var _hotbar_page_pill: PanelContainer
+var _hotbar_page_lbl: Label
+var _hotbar_pan_accum: float = 0.0
+var _ui_locked: bool = false
 
 var _toast_panel: PanelContainer
 var _toast_label: Label
@@ -115,7 +124,22 @@ func _ready() -> void:
 	EventBus.weather_changed.connect(func(_w: String) -> void: _sync_weather_btn())
 	EventBus.season_changed.connect(func(_s: String) -> void: _sync_season_btn())
 	EventBus.mailbox_requested.connect(func() -> void: _sync_mail_btn())
-	EventBus.ui_modal_changed.connect(func(_open: bool) -> void: _sync_mail_btn())
+	EventBus.ui_modal_changed.connect(func(is_blocking: bool) -> void:
+		_ui_locked = is_blocking
+		if is_blocking:
+			for i in range(_slot_hovered.size()):
+				_slot_hovered[i] = false
+				_apply_slot_hover_visual(i)
+		_sync_mail_btn()
+	)
+	EventBus.game_loaded.connect(func() -> void:
+		_hotbar_page = 0
+		_refresh()
+	)
+	EventBus.new_game_started.connect(func() -> void:
+		_hotbar_page = 0
+		_refresh()
+	)
 	EventBus.festival_changed.connect(func(_a: bool) -> void: _sync_mail_btn())
 	EventBus.crown_changed.connect(func(_p: int, _g: bool) -> void: _sync_mail_btn())
 	EventBus.well_rested_changed.connect(_on_well_rested_changed)
@@ -791,8 +815,8 @@ func _build_ui() -> void:
 	bottom_center.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	bottom_center.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	bottom_center.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	bottom_center.offset_left = -480
-	bottom_center.offset_right = 480
+	bottom_center.offset_left = -560
+	bottom_center.offset_right = 560
 	bottom_center.offset_top = -148
 	bottom_center.offset_bottom = -8
 	bottom_center.alignment = BoxContainer.ALIGNMENT_END
@@ -819,10 +843,16 @@ func _build_ui() -> void:
 
 	_bottom_bar = PanelContainer.new()
 	_bottom_bar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_bottom_bar.mouse_filter = Control.MOUSE_FILTER_STOP
+	_bottom_bar.mouse_force_pass_scroll_events = false
 	_bottom_bar.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(24, 18))
+	_bottom_bar.gui_input.connect(func(ev: InputEvent) -> void:
+		_on_hotbar_scroll_input(ev, _bottom_bar)
+	)
 	bar_center.add_child(_bottom_bar)
 
 	var bar_hbox := HBoxContainer.new()
+	bar_hbox.mouse_filter = Control.MOUSE_FILTER_PASS
 	bar_hbox.add_theme_constant_override("separation", 6)
 	bar_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	_bottom_bar.add_child(bar_hbox)
@@ -852,25 +882,78 @@ func _build_ui() -> void:
 	_sandbox_btn.pressed.connect(_trigger_toggle_sandbox)
 	bar_hbox.add_child(_sandbox_btn)
 
+	var hotbar_hbox := HBoxContainer.new()
+	hotbar_hbox.mouse_filter = Control.MOUSE_FILTER_PASS
+	hotbar_hbox.add_theme_constant_override("separation", 4)
+	hotbar_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	bar_hbox.add_child(hotbar_hbox)
+
+	_hotbar_prev_btn = PopuhovoTheme.make_arrow_button(
+		"◀",
+		"Предыдущая страница ягодок (колёсико мыши)",
+		Vector2(32, 48)
+	)
+	_style_hotbar_arrow(_hotbar_prev_btn)
+	_hotbar_prev_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_hotbar_prev_btn.mouse_force_pass_scroll_events = false
+	_hotbar_prev_btn.pressed.connect(func() -> void: _step_hotbar_page(-1))
+	_hotbar_prev_btn.gui_input.connect(func(ev: InputEvent) -> void:
+		_on_hotbar_scroll_input(ev, _hotbar_prev_btn)
+	)
+	hotbar_hbox.add_child(_hotbar_prev_btn)
+
+	var hover_box_style := StyleBoxFlat.new()
+	hover_box_style.draw_center = false
+	hover_box_style.border_color = Color(1.0, 0.89, 0.42, 0.96)
+	hover_box_style.set_border_width_all(2)
+	hover_box_style.set_corner_radius_all(5)
+
 	for i in range(6):
 		var slot := PanelContainer.new()
 		slot.custom_minimum_size = Vector2(50, 50)
+		slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		slot.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		slot.mouse_filter = Control.MOUSE_FILTER_STOP
+		slot.mouse_force_pass_scroll_events = false
 		slot.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		slot.add_theme_stylebox_override("panel", PopuhovoTheme.make_slot_style(false))
 		var idx := i
+		slot.mouse_entered.connect(func() -> void:
+			_slot_hovered[idx] = true
+			_apply_slot_hover_visual(idx)
+		)
+		slot.mouse_exited.connect(func() -> void:
+			_slot_hovered[idx] = false
+			_apply_slot_hover_visual(idx)
+		)
 		slot.gui_input.connect(func(ev: InputEvent) -> void:
+			if _on_hotbar_scroll_input(ev, slot):
+				return
 			if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 				_activate_slot(idx)
+				slot.accept_event()
 		)
-		bar_hbox.add_child(slot)
+		hotbar_hbox.add_child(slot)
 
 		var overlay := Control.new()
 		overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 		overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot.add_child(overlay)
 
+		var hover_frame := Panel.new()
+		hover_frame.visible = false
+		hover_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hover_frame.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		hover_frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+		hover_frame.offset_left = -5.0
+		hover_frame.offset_top = -5.0
+		hover_frame.offset_right = 5.0
+		hover_frame.offset_bottom = 5.0
+		hover_frame.add_theme_stylebox_override("panel", hover_box_style)
+		overlay.add_child(hover_frame)
+
 		var k_lbl := PopuhovoTheme.make_label(str(i + 1), 12, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_LEFT, true)
+		k_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		k_lbl.add_theme_color_override("font_outline_color", Color(0.18, 0.09, 0.04, 0.95))
 		k_lbl.add_theme_constant_override("outline_size", 2)
 		k_lbl.position = Vector2(2, 0)
@@ -889,6 +972,7 @@ func _build_ui() -> void:
 		overlay.add_child(ico)
 
 		var cnt := PopuhovoTheme.make_label("", 13, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_RIGHT, true)
+		cnt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cnt.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 		cnt.offset_left = -36
 		cnt.offset_top = -16
@@ -901,6 +985,66 @@ func _build_ui() -> void:
 		_slot_panels.append(slot)
 		_slot_icons.append(ico)
 		_slot_counts.append(cnt)
+		_slot_hover_frames.append(hover_frame)
+
+	_hotbar_next_btn = PopuhovoTheme.make_arrow_button(
+		"▶",
+		"Следующая страница ягодок (колёсико мыши)",
+		Vector2(32, 48)
+	)
+	_style_hotbar_arrow(_hotbar_next_btn)
+	_hotbar_next_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_hotbar_next_btn.mouse_force_pass_scroll_events = false
+	_hotbar_next_btn.pressed.connect(func() -> void: _step_hotbar_page(1))
+	_hotbar_next_btn.gui_input.connect(func(ev: InputEvent) -> void:
+		_on_hotbar_scroll_input(ev, _hotbar_next_btn)
+	)
+	hotbar_hbox.add_child(_hotbar_next_btn)
+
+	_hotbar_page_pill = PanelContainer.new()
+	_hotbar_page_pill.custom_minimum_size = Vector2(40, 48)
+	_hotbar_page_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_hotbar_page_pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_hotbar_page_pill.mouse_filter = Control.MOUSE_FILTER_STOP
+	_hotbar_page_pill.mouse_force_pass_scroll_events = false
+	_hotbar_page_pill.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_hotbar_page_pill.add_theme_stylebox_override("panel", PopuhovoTheme.make_hud_pill_style("ui_hud_pill_normal.png", 5, 3))
+	_hotbar_page_pill.mouse_entered.connect(func() -> void:
+		_hotbar_page_pill.self_modulate = Color(1.06, 1.03, 0.96, 1.0)
+	)
+	_hotbar_page_pill.mouse_exited.connect(func() -> void:
+		_hotbar_page_pill.self_modulate = Color.WHITE
+	)
+	_hotbar_page_pill.gui_input.connect(func(ev: InputEvent) -> void:
+		if _on_hotbar_scroll_input(ev, _hotbar_page_pill):
+			return
+		if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			if not _ui_locked and not _dialogue_open and not _is_travel_open():
+				AudioSystem.play_ui_click()
+				EventBus.journal_open_tab_requested.emit(0)
+			_hotbar_page_pill.accept_event()
+	)
+	hotbar_hbox.add_child(_hotbar_page_pill)
+
+	var page_col := VBoxContainer.new()
+	page_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	page_col.alignment = BoxContainer.ALIGNMENT_CENTER
+	page_col.add_theme_constant_override("separation", 1)
+	_hotbar_page_pill.add_child(page_col)
+
+	var page_ico := TextureRect.new()
+	page_ico.texture = load("%sicon_berry_pip_full.png" % PopuhovoTheme.UI_DIR)
+	page_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	page_ico.custom_minimum_size = Vector2(14, 14)
+	page_ico.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	page_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	page_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	page_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	page_col.add_child(page_ico)
+
+	_hotbar_page_lbl = PopuhovoTheme.make_label("1/1", 13, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	_hotbar_page_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	page_col.add_child(_hotbar_page_lbl)
 
 	# 4. Top-Center Compact Carved Wood Toast Ribbon
 	_toast_panel = PanelContainer.new()
@@ -933,8 +1077,63 @@ func _build_ui() -> void:
 	_on_sandbox_buff_changed(FluffSystem.sandbox_buff_id, FluffSystem.sandbox_buff_timer)
 
 
+func _style_hotbar_arrow(btn: Button) -> void:
+	if btn == null:
+		return
+	btn.add_theme_stylebox_override("normal", PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_normal.png", 4, 4))
+	btn.add_theme_stylebox_override("hover", PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_hover.png", 4, 4))
+	btn.add_theme_stylebox_override("pressed", PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_pressed.png", 4, 4))
+	btn.add_theme_stylebox_override("disabled", PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_normal.png", 4, 4))
+
+
+func _apply_slot_hover_visual(idx: int) -> void:
+	if idx < 0 or idx >= _slot_panels.size():
+		return
+	var has_item: bool = idx < _slot_item_ids.size() and not _slot_item_ids[idx].is_empty()
+	var is_hov: bool = idx < _slot_hovered.size() and _slot_hovered[idx] and has_item
+	_slot_panels[idx].self_modulate = Color(1.15, 1.10, 0.94, 1.0) if is_hov else Color.WHITE
+	if idx < _slot_hover_frames.size() and _slot_hover_frames[idx] != null:
+		_slot_hover_frames[idx].visible = is_hov
+
+
+func _step_hotbar_page(delta: int) -> void:
+	var page_count: int = FluffSystem.get_hotbar_page_count(6)
+	if page_count <= 1:
+		return
+	_hotbar_page = posmod(_hotbar_page + delta, page_count)
+	AudioSystem.play_ui_click()
+	_refresh()
+
+
+func _on_hotbar_scroll_input(event: InputEvent, ctrl: Control) -> bool:
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_LEFT:
+			if mb.pressed:
+				_step_hotbar_page(-1)
+			ctrl.accept_event()
+			return true
+		if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN or mb.button_index == MOUSE_BUTTON_WHEEL_RIGHT:
+			if mb.pressed:
+				_step_hotbar_page(1)
+			ctrl.accept_event()
+			return true
+	elif event is InputEventPanGesture:
+		var pan := event as InputEventPanGesture
+		_hotbar_pan_accum += pan.delta.y + pan.delta.x
+		if _hotbar_pan_accum >= 1.2:
+			_hotbar_pan_accum = 0.0
+			_step_hotbar_page(1)
+		elif _hotbar_pan_accum <= -1.2:
+			_hotbar_pan_accum = 0.0
+			_step_hotbar_page(-1)
+		ctrl.accept_event()
+		return true
+	return false
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible or _dialogue_open:
+	if not visible or _ui_locked or _dialogue_open or _is_travel_open() or _is_build_open():
 		return
 	for i in range(6):
 		if event.is_action_pressed("hotbar_%d" % (i + 1)):
@@ -944,11 +1143,17 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _activate_slot(idx: int) -> void:
-	if idx < 0 or idx >= _slot_item_ids.size():
+	if _ui_locked or _dialogue_open or _is_travel_open():
 		return
-	var item_id := _slot_item_ids[idx]
+	if idx < 0 or idx >= 6:
+		return
+	var page_count: int = FluffSystem.get_hotbar_page_count(6)
+	_hotbar_page = clampi(_hotbar_page, 0, page_count - 1)
+	var slots: Array[String] = FluffSystem.get_hotbar_slots(_hotbar_page, 6)
+	var item_id: String = slots[idx] if idx < slots.size() else ""
 	if item_id.is_empty():
-		FluffSystem.eat_first_berry()
+		AudioSystem.play_ui_click()
+		EventBus.journal_open_tab_requested.emit(0)
 	else:
 		AudioSystem.play_ui_click()
 		FluffSystem.use_item(item_id)
@@ -1116,16 +1321,52 @@ func _refresh() -> void:
 		else:
 			_pips[i].texture = load("%sicon_hud_pip_empty.png" % PopuhovoTheme.UI_DIR)
 
-	# Populate 6-slot woven quick hotbar (pinned first, then dishes/crafts/berries)
-	var hotbar_ids := FluffSystem.get_hotbar_slots()
+	# Populate paginated 6-slot woven quick hotbar (pinned first, then berries, dishes, crafts)
+	var page_count: int = FluffSystem.get_hotbar_page_count(6)
+	_hotbar_page = clampi(_hotbar_page, 0, page_count - 1)
+	var multi_page: bool = page_count > 1
+	if _hotbar_prev_btn != null:
+		_hotbar_prev_btn.visible = true
+		_hotbar_prev_btn.disabled = not multi_page
+		_hotbar_prev_btn.modulate = Color.WHITE if multi_page else Color(1.0, 1.0, 1.0, 0.58)
+		_hotbar_prev_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if multi_page else Control.CURSOR_ARROW
+		_hotbar_prev_btn.tooltip_text = (
+			"Предыдущая страница ягодок (%d/%d · колёсико мыши)" % [_hotbar_page + 1, page_count]
+			if multi_page
+			else "Здесь перематываются ягодки, когда их больше 6"
+		)
+	if _hotbar_next_btn != null:
+		_hotbar_next_btn.visible = true
+		_hotbar_next_btn.disabled = not multi_page
+		_hotbar_next_btn.modulate = Color.WHITE if multi_page else Color(1.0, 1.0, 1.0, 0.58)
+		_hotbar_next_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if multi_page else Control.CURSOR_ARROW
+		_hotbar_next_btn.tooltip_text = (
+			"Следующая страница ягодок (%d/%d · колёсико мыши)" % [_hotbar_page + 1, page_count]
+			if multi_page
+			else "Здесь перематываются ягодки, когда их больше 6"
+		)
+	if _hotbar_page_lbl != null:
+		_hotbar_page_lbl.text = "%d/%d" % [_hotbar_page + 1, page_count]
+		_hotbar_page_lbl.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK if multi_page else PopuhovoTheme.INK_MUTED)
+	if _hotbar_page_pill != null:
+		_hotbar_page_pill.visible = true
+		_hotbar_page_pill.modulate = Color.WHITE if multi_page else Color(1.0, 1.0, 1.0, 0.82)
+		_hotbar_page_pill.tooltip_text = (
+			"Страница корзинки: %d из %d\nСтрелки ◀ ▶ или колёсико — листать\nКлик — открыть Корзинку [J]" % [_hotbar_page + 1, page_count]
+			if multi_page
+			else "Страница корзинки: 1 из 1\nКлик — открыть Корзинку [J]"
+		)
+
+	var hotbar_ids: Array[String] = FluffSystem.get_hotbar_slots(_hotbar_page, 6)
 	for i in range(6):
-		var item_id := hotbar_ids[i] if i < hotbar_ids.size() else ""
+		var item_id: String = hotbar_ids[i] if i < hotbar_ids.size() else ""
 		if not item_id.is_empty():
-			var count := int(FluffSystem.inventory.get(item_id, 0))
-			var def := DataRegistry.get_item(item_id)
-			var icon_path := str(def.get("icon", ""))
-			var item_name := DataRegistry.loc(str(def.get("name_key", item_id)))
-			var pin_tag := "★ " if FluffSystem.is_hotbar_pinned(item_id) else ""
+			var count: int = int(FluffSystem.inventory.get(item_id, 0))
+			var def: Dictionary = DataRegistry.get_item(item_id)
+			var icon_path: String = str(def.get("icon", ""))
+			var item_name: String = DataRegistry.loc(str(def.get("name_key", item_id)))
+			var pin_tag: String = "★ " if FluffSystem.is_hotbar_pinned(item_id) else ""
+			var cat: String = str(def.get("category", "berry"))
 			var tip_parts: Array[String] = []
 			if int(def.get("hunger", 0)) > 0:
 				tip_parts.append("+%d%% сыт." % int(def.get("hunger", 0)))
@@ -1133,20 +1374,28 @@ func _refresh() -> void:
 				tip_parts.append("+%d%% энерг." % int(def.get("energy", 0)))
 			if int(def.get("fluff_delta", 0)) != 0:
 				tip_parts.append("%+d%% пуш." % int(def.get("fluff_delta", 0)))
-			var eff_s := (" (%s)" % ", ".join(tip_parts)) if not tip_parts.is_empty() else ""
+			var eff_s: String = (" (%s)" % ", ".join(tip_parts)) if not tip_parts.is_empty() else ""
+			var action_hint: String = (
+				"ЛКМ или [%d] — съесть" % (i + 1)
+				if (cat == "berry" or cat == "dish")
+				else "ЛКМ или [%d] — съесть / использовать" % (i + 1)
+			)
 			_slot_item_ids[i] = item_id
 			_slot_icons[i].texture = load(icon_path) if ResourceLoader.exists(icon_path) else null
 			_slot_icons[i].visible = true
 			_slot_counts[i].text = "×%d" % count
 			_slot_panels[i].add_theme_stylebox_override("panel", PopuhovoTheme.make_slot_style(true))
-			_slot_panels[i].tooltip_text = "%s%s%s — [%d]" % [pin_tag, item_name, eff_s, i + 1]
+			_slot_panels[i].tooltip_text = "%s%s (×%d)%s\n%s\nСтрелки ◀ ▶ или колёсико — листать" % [
+				pin_tag, item_name, count, eff_s, action_hint
+			]
 		else:
 			_slot_item_ids[i] = ""
 			_slot_icons[i].texture = null
 			_slot_icons[i].visible = false
 			_slot_counts[i].text = ""
 			_slot_panels[i].add_theme_stylebox_override("panel", PopuhovoTheme.make_slot_style(false))
-			_slot_panels[i].tooltip_text = "%s [%d]" % [DataRegistry.loc("HUD_BERRIES"), i + 1]
+			_slot_panels[i].tooltip_text = "Пустой слот · Клик — открыть Корзинку [J]"
+		_apply_slot_hover_visual(i)
 
 	_on_needs_changed(int(round(FluffSystem.hunger)), int(round(FluffSystem.groom)), int(round(FluffSystem.cleanliness)), int(round(FluffSystem.energy)))
 	_on_well_rested_changed(FluffSystem.is_well_rested(), FluffSystem.well_rested_timer)

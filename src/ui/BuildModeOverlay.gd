@@ -98,8 +98,13 @@ var _theme_pills_row: HBoxContainer = null
 var _theme_pill_buttons: Dictionary = {}  # theme_id -> Button
 var _move_tool_btn: Button = null
 var _remove_tool_btn: Button = null
+var _palette_left_btn: Button = null
+var _palette_right_btn: Button = null
 var _palette_scroll: ScrollContainer = null
 var _palette_row: HBoxContainer = null
+var _palette_scroll_tween: Tween = null
+var _palette_scroll_target: int = 0
+var _pending_palette_scroll: int = -1
 var _card_buttons: Dictionary = {}  # item_id -> Button
 
 
@@ -467,6 +472,9 @@ func open_build_mode(zone_kind: String = "") -> void:
 		_selected_item_id = ""
 
 	_refresh_interior_bar()
+	if _palette_scroll != null:
+		_palette_scroll.scroll_horizontal = 0
+	_pending_palette_scroll = 0
 	_rebuild_palette()
 	_refresh_tool_styles()
 	_refresh_banner()
@@ -489,6 +497,8 @@ func close_build_mode() -> void:
 	_did_pan_camera = false
 
 	_detach_world_preview()
+	_cancel_palette_scroll_tween()
+	_pending_palette_scroll = -1
 	_active_world = null
 	_moving_yard_index = -1
 	_moving_interior_id = ""
@@ -547,6 +557,9 @@ func _select_interior_tab(tab_name: String) -> void:
 	if _tool_mode == "place":
 		_selected_item_id = _find_first_unlocked_item()
 	_refresh_interior_bar()
+	if _palette_scroll != null:
+		_palette_scroll.scroll_horizontal = 0
+	_pending_palette_scroll = 0
 	_rebuild_palette()
 	_refresh_tool_styles()
 	_refresh_banner()
@@ -1020,6 +1033,78 @@ func _process(delta: float) -> void:
 	_world_preview.hover_ring_is_delete = (_tool_mode == "remove")
 
 
+func _is_event_over_palette(event: InputEvent) -> bool:
+	if _palette_scroll == null or not _palette_scroll.visible or not _palette_scroll.is_visible_in_tree():
+		return false
+	var local_rect := Rect2(Vector2.ZERO, _palette_scroll.size)
+	if event is InputEventMouse:
+		var m_ev: InputEventMouse = event as InputEventMouse
+		var local_pos: Vector2 = _palette_scroll.get_global_transform_with_canvas().affine_inverse() * m_ev.position
+		return local_rect.has_point(local_pos)
+	if event is InputEventPanGesture:
+		if local_rect.has_point(_palette_scroll.get_local_mouse_position()):
+			return true
+		var p_ev: InputEventPanGesture = event as InputEventPanGesture
+		var local_p: Vector2 = _palette_scroll.get_global_transform_with_canvas().affine_inverse() * p_ev.position
+		return local_rect.has_point(local_p)
+	return false
+
+
+func _cancel_palette_scroll_tween() -> void:
+	if _palette_scroll_tween != null and _palette_scroll_tween.is_valid():
+		_palette_scroll_tween.kill()
+	_palette_scroll_tween = null
+
+
+func _input(event: InputEvent) -> void:
+	if not is_active or not visible:
+		return
+	if not (event is InputEventMouseButton or event is InputEventPanGesture):
+		return
+	if not _is_event_over_palette(event):
+		return
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if not (mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT]):
+			return
+		_cancel_palette_scroll_tween()
+		_pending_palette_scroll = -1
+		if mb.pressed:
+			PopuhovoTheme.handle_scroll_input(_palette_scroll, event, 140.0, true)
+			_update_palette_arrow_states()
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventPanGesture:
+		_cancel_palette_scroll_tween()
+		_pending_palette_scroll = -1
+		if PopuhovoTheme.handle_scroll_input(_palette_scroll, event, 140.0, true):
+			_update_palette_arrow_states()
+		get_viewport().set_input_as_handled()
+		return
+
+
+func _on_palette_scroll_gui_input(event: InputEvent) -> void:
+	if not is_active or not visible:
+		return
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT]:
+			_cancel_palette_scroll_tween()
+			_pending_palette_scroll = -1
+			if mb.pressed:
+				PopuhovoTheme.handle_scroll_input(_palette_scroll, event, 140.0, true)
+				_update_palette_arrow_states()
+			_palette_scroll.accept_event()
+			get_viewport().set_input_as_handled()
+	elif event is InputEventPanGesture:
+		_cancel_palette_scroll_tween()
+		_pending_palette_scroll = -1
+		if PopuhovoTheme.handle_scroll_input(_palette_scroll, event, 140.0, true):
+			_update_palette_arrow_states()
+		_palette_scroll.accept_event()
+		get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_active:
 		if event.is_action_pressed("toggle_build") and not _is_blocked():
@@ -1037,11 +1122,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
 			get_viewport().set_input_as_handled()
-			EventBus.zoom_delta_requested.emit(0.25)
+			if not _is_mouse_over_ui():
+				EventBus.zoom_delta_requested.emit(0.25)
 			return
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
 			get_viewport().set_input_as_handled()
-			EventBus.zoom_delta_requested.emit(-0.25)
+			if not _is_mouse_over_ui():
+				EventBus.zoom_delta_requested.emit(-0.25)
 			return
 		if mb.button_index == MOUSE_BUTTON_LEFT or mb.button_index == MOUSE_BUTTON_RIGHT:
 			get_viewport().set_input_as_handled()
@@ -1243,6 +1330,7 @@ func _build_ui() -> void:
 	_top_banner = PanelContainer.new()
 	_top_banner.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_top_banner.mouse_filter = Control.MOUSE_FILTER_STOP
+	_top_banner.mouse_force_pass_scroll_events = false
 	_top_banner.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(18, 9))
 	add_child(_top_banner)
 
@@ -1281,6 +1369,7 @@ func _build_ui() -> void:
 	_bottom_dock = PanelContainer.new()
 	_bottom_dock.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_bottom_dock.mouse_filter = Control.MOUSE_FILTER_STOP
+	_bottom_dock.mouse_force_pass_scroll_events = false
 	_bottom_dock.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box(24, 16))
 	add_child(_bottom_dock)
 
@@ -1365,19 +1454,42 @@ func _build_ui() -> void:
 	div.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dock_hbox.add_child(div)
 
-	# Horizontal scrollable palette row of 64x74 item cards
+	# Horizontal scrollable palette row of 64x74 item cards flanked by ◀ / ▶ arrows
+	var palette_wrap := HBoxContainer.new()
+	palette_wrap.add_theme_constant_override("separation", 6)
+	palette_wrap.alignment = BoxContainer.ALIGNMENT_CENTER
+	palette_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	dock_hbox.add_child(palette_wrap)
+
+	_palette_left_btn = PopuhovoTheme.make_arrow_button("◀", "Листать предметы влево", Vector2(34, 48))
+	_palette_left_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_palette_left_btn.pressed.connect(func() -> void: _step_palette_scroll(-180))
+	palette_wrap.add_child(_palette_left_btn)
+
 	_palette_scroll = ScrollContainer.new()
 	_palette_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_palette_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	_palette_scroll.custom_minimum_size = Vector2(490.0, 82.0)
 	_palette_scroll.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	PopuhovoTheme.style_scroll_container(_palette_scroll)
-	dock_hbox.add_child(_palette_scroll)
+	_palette_scroll.gui_input.connect(_on_palette_scroll_gui_input)
+	_palette_scroll.sort_children.connect(_on_palette_scroll_sorted)
+	_palette_scroll.resized.connect(_update_palette_arrow_states)
+	var pal_hbar: HScrollBar = _palette_scroll.get_h_scroll_bar()
+	if pal_hbar != null:
+		pal_hbar.value_changed.connect(func(_v: float) -> void: _update_palette_arrow_states())
+		pal_hbar.changed.connect(_update_palette_arrow_states)
+	palette_wrap.add_child(_palette_scroll)
 
 	_palette_row = HBoxContainer.new()
 	_palette_row.add_theme_constant_override("separation", 6)
 	_palette_row.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_palette_scroll.add_child(_palette_row)
+
+	_palette_right_btn = PopuhovoTheme.make_arrow_button("▶", "Листать предметы вправо", Vector2(34, 48))
+	_palette_right_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_palette_right_btn.pressed.connect(func() -> void: _step_palette_scroll(180))
+	palette_wrap.add_child(_palette_right_btn)
 
 
 func _make_compact_action_btn(label_text: String, font_size: int, min_sz: Vector2) -> Button:
@@ -1662,6 +1774,8 @@ func _count_furniture_placed_on_floor(furn_id: String, floor_idx: int) -> int:
 func _rebuild_palette() -> void:
 	if _palette_row == null:
 		return
+	var saved_scroll: int = _pending_palette_scroll if _pending_palette_scroll >= 0 else (_palette_scroll.scroll_horizontal if _palette_scroll != null else 0)
+	_cancel_palette_scroll_tween()
 	for c in _palette_row.get_children():
 		_palette_row.remove_child(c)
 		c.queue_free()
@@ -1748,14 +1862,68 @@ func _rebuild_palette() -> void:
 		_palette_row.add_child(card_btn)
 		_card_buttons[str(spec.get("id", ""))] = card_btn
 
+	PopuhovoTheme.set_scroll_children_pass(_palette_row)
+
 	# Fit scroll container width cleanly to the items (up to viewport cap)
 	var item_count: int = maxi(1, cards_spec.size())
 	var ideal_w: float = float(item_count) * 70.0 + 4.0
-	var max_w: float = maxf(300.0, get_viewport_rect().size.x - 240.0)
+	var max_w: float = maxf(260.0, get_viewport_rect().size.x - 320.0)
 	_palette_scroll.custom_minimum_size = Vector2(minf(ideal_w, max_w), 82.0)
 
+	_pending_palette_scroll = saved_scroll
+	_palette_scroll.scroll_horizontal = saved_scroll
 	_refresh_card_highlights()
 	call_deferred("_sync_layout")
+	call_deferred("_apply_pending_palette_scroll")
+
+
+func _on_palette_scroll_sorted() -> void:
+	if _pending_palette_scroll >= 0:
+		_apply_pending_palette_scroll()
+	else:
+		_update_palette_arrow_states()
+
+
+func _apply_pending_palette_scroll() -> void:
+	if _palette_scroll == null or not is_instance_valid(_palette_scroll):
+		return
+	if _pending_palette_scroll >= 0:
+		var target: int = _pending_palette_scroll
+		_pending_palette_scroll = -1
+		var hbar: HScrollBar = _palette_scroll.get_h_scroll_bar()
+		var max_h: int = int(maxf(0.0, hbar.max_value - hbar.page)) if hbar != null else target
+		_palette_scroll.scroll_horizontal = clampi(target, 0, max_h)
+	_update_palette_arrow_states()
+
+
+func _step_palette_scroll(delta_px: int) -> void:
+	if _palette_scroll == null or not is_instance_valid(_palette_scroll):
+		return
+	AudioSystem.play_ui_click()
+	_pending_palette_scroll = -1
+	var hbar: HScrollBar = _palette_scroll.get_h_scroll_bar()
+	var max_h: int = int(maxf(0.0, hbar.max_value - hbar.page)) if hbar != null else 0
+	var base_pos: int = _palette_scroll.scroll_horizontal
+	if _palette_scroll_tween != null and _palette_scroll_tween.is_valid() and _palette_scroll_tween.is_running():
+		base_pos = _palette_scroll_target
+		_palette_scroll_tween.kill()
+	var target: int = clampi(base_pos + delta_px, 0, max_h)
+	_palette_scroll_target = target
+	_palette_scroll_tween = create_tween()
+	_palette_scroll_tween.tween_property(_palette_scroll, "scroll_horizontal", target, 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_palette_scroll_tween.finished.connect(_update_palette_arrow_states)
+	_update_palette_arrow_states()
+
+
+func _update_palette_arrow_states() -> void:
+	if _palette_scroll == null or _palette_left_btn == null or _palette_right_btn == null:
+		return
+	var hbar: HScrollBar = _palette_scroll.get_h_scroll_bar()
+	var max_h: float = maxf(0.0, hbar.max_value - hbar.page) if hbar != null else 0.0
+	var cur_h: float = float(_palette_scroll.scroll_horizontal)
+	var can_scroll: bool = max_h > 2.0
+	_palette_left_btn.disabled = (not can_scroll) or (cur_h <= 1.0)
+	_palette_right_btn.disabled = (not can_scroll) or (cur_h >= max_h - 1.0)
 
 
 func _create_palette_card(spec: Dictionary) -> Button:
@@ -1890,3 +2058,4 @@ func _sync_layout() -> void:
 		_bottom_dock.pivot_offset = Vector2(bneed.x * 0.5, bneed.y)
 		_bottom_dock.scale = Vector2(bs, bs)
 		_bottom_dock.position = Vector2(roundf((vp.x - bneed.x) * 0.5), roundf(vp.y - bneed.y - 14.0))
+	_update_palette_arrow_states()

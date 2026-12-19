@@ -1187,23 +1187,10 @@ func toggle_hotbar_pin(item_id: String) -> bool:
 	return true
 
 
-func get_hotbar_slots() -> Array[String]:
-	while hotbar_pinned.size() < 6:
-		hotbar_pinned.append("")
-	var slots: Array[String] = ["", "", "", "", "", ""]
-	var used: Dictionary = {}
-	for i in range(6):
-		var pid := hotbar_pinned[i]
-		if not pid.is_empty() and int(inventory.get(pid, 0)) > 0:
-			var def := DataRegistry.get_item(pid)
-			if bool(def.get("usable", true)):
-				slots[i] = pid
-				used[pid] = true
-
-	var candidates: Array[String] = []
+func _build_unpinned_hotbar_pool(used: Dictionary) -> Array[String]:
+	var berries: Array[String] = []
 	var dishes: Array[String] = []
 	var crafts: Array[String] = []
-	var berries: Array[String] = []
 	var others: Array[String] = []
 	for k in inventory.keys():
 		var iid := str(k)
@@ -1213,12 +1200,12 @@ func get_hotbar_slots() -> Array[String]:
 		if def.is_empty() or not bool(def.get("usable", true)):
 			continue
 		var cat := str(def.get("category", "berry"))
-		if cat == "dish":
+		if cat == "berry":
+			berries.append(iid)
+		elif cat == "dish":
 			dishes.append(iid)
 		elif cat == "craft":
 			crafts.append(iid)
-		elif cat == "berry":
-			berries.append(iid)
 		else:
 			others.append(iid)
 	dishes.sort()
@@ -1229,20 +1216,77 @@ func get_hotbar_slots() -> Array[String]:
 	for b in berry_pref:
 		if berries.has(b):
 			sorted_berries.append(b)
+	berries.sort()
 	for b in berries:
 		if not sorted_berries.has(b):
 			sorted_berries.append(b)
+	var candidates: Array[String] = []
+	candidates.append_array(sorted_berries)
 	candidates.append_array(dishes)
 	candidates.append_array(crafts)
-	candidates.append_array(sorted_berries)
 	candidates.append_array(others)
+	return candidates
 
-	var c_idx := 0
+
+func get_all_hotbar_candidates() -> Array[String]:
+	while hotbar_pinned.size() < 6:
+		hotbar_pinned.append("")
+	var out: Array[String] = []
+	var used: Dictionary = {}
 	for i in range(6):
-		if slots[i].is_empty() and c_idx < candidates.size():
-			slots[i] = candidates[c_idx]
-			c_idx += 1
-	return slots
+		var pid := hotbar_pinned[i]
+		if not pid.is_empty() and not used.has(pid) and int(inventory.get(pid, 0)) > 0:
+			var def := DataRegistry.get_item(pid)
+			if not def.is_empty() and bool(def.get("usable", true)):
+				out.append(pid)
+				used[pid] = true
+	out.append_array(_build_unpinned_hotbar_pool(used))
+	return out
+
+
+func get_hotbar_page_count(page_size: int = 6) -> int:
+	var ps := maxi(1, page_size)
+	var total := get_all_hotbar_candidates().size()
+	return maxi(1, int(ceil(float(total) / float(ps))))
+
+
+func get_hotbar_slots(page: int = 0, page_size: int = 6) -> Array[String]:
+	var ps := maxi(1, page_size)
+	while hotbar_pinned.size() < 6:
+		hotbar_pinned.append("")
+	var page0_slots: Array[String] = []
+	page0_slots.resize(ps)
+	for i in range(ps):
+		page0_slots[i] = ""
+	var used: Dictionary = {}
+	var pinned_count := 0
+	for i in range(mini(ps, 6)):
+		var pid := hotbar_pinned[i]
+		if not pid.is_empty() and not used.has(pid) and int(inventory.get(pid, 0)) > 0:
+			var def := DataRegistry.get_item(pid)
+			if not def.is_empty() and bool(def.get("usable", true)):
+				page0_slots[i] = pid
+				used[pid] = true
+				pinned_count += 1
+
+	var unpinned := _build_unpinned_hotbar_pool(used)
+	var free_p0 := maxi(0, ps - pinned_count)
+	var clamped_page := clampi(page, 0, get_hotbar_page_count(ps) - 1)
+	if clamped_page == 0:
+		var u_idx := 0
+		for i in range(ps):
+			if page0_slots[i].is_empty() and u_idx < unpinned.size():
+				page0_slots[i] = unpinned[u_idx]
+				u_idx += 1
+		return page0_slots
+
+	var out: Array[String] = []
+	out.resize(ps)
+	var start_idx := free_p0 + (clamped_page - 1) * ps
+	for i in range(ps):
+		var idx := start_idx + i
+		out[i] = unpinned[idx] if idx < unpinned.size() else ""
+	return out
 
 
 func canonical_villager_id(species_id: String) -> String:

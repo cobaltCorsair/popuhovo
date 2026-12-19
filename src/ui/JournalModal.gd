@@ -40,15 +40,18 @@ var _tab_buttons: Array[Button] = []
 var _tab_pages: Array[Control] = []
 var _active_tab: int = 0
 
+var _basket_scroll: ScrollContainer
 var _basket_grid: GridContainer
 var _basket_count_lbl: Label
 var _satiety_note: Label
 var _basket_build_btn: Button
+var _basket_scroll_lbl: Label
 var _basket_filter: String = "all"
 var _basket_filter_btns: Dictionary = {}
 
 var _craft_scroll: ScrollContainer
 var _craft_grid: GridContainer
+var _craft_footer: HBoxContainer
 var _cauldron_panel: CauldronMixPanel
 var _craft_station_lbl: Label
 var _craft_mastery_lbl: Label
@@ -65,6 +68,7 @@ var _map_travel_btn: Button
 var _map_mail_btn: Button
 var _map_hint_lbl: Label
 var _active_map_zone: String = "village"
+var _folk_scroll: ScrollContainer
 var _folk_grid: GridContainer
 var _chapters_scroll: ScrollContainer
 var _chapters_vbox: VBoxContainer
@@ -72,6 +76,9 @@ var _holo_pass: HoloPassCard
 var _pass_summary: Label
 var _pass_demo_btn: Button
 var _pass_flip_btn: Button
+var _scroll_navs: Dictionary = {}
+var _scroll_tweens: Dictionary = {}
+var _scroll_targets: Dictionary = {}
 
 
 class VillageMapCanvas extends Control:
@@ -223,6 +230,7 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_force_pass_scroll_events = false
 	_build_ui()
 	get_viewport().size_changed.connect(_sync_book_scale)
 	call_deferred("_sync_book_scale")
@@ -327,15 +335,19 @@ func _build_ui() -> void:
 	var scrim := ColorRect.new()
 	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	scrim.color = Color(0.04, 0.05, 0.06, 0.56)
+	scrim.mouse_filter = Control.MOUSE_FILTER_STOP
+	scrim.mouse_force_pass_scroll_events = false
 	add_child(scrim)
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_force_pass_scroll_events = false
 	add_child(center)
 
 	_book = PanelContainer.new()
 	_book.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_book.custom_minimum_size = Vector2(1040, 636)
+	_book.mouse_force_pass_scroll_events = false
 	_book.add_theme_stylebox_override("panel", PopuhovoTheme.make_journal_box(34, 28))
 	center.add_child(_book)
 
@@ -399,7 +411,7 @@ func _build_ui() -> void:
 		var fkey := str(fspec[0])
 		fbtn.pressed.connect(func() -> void:
 			_basket_filter = fkey
-			_refresh_basket()
+			_refresh_basket(true)
 		)
 		b_filter_row.add_child(fbtn)
 		_basket_filter_btns[fkey] = fbtn
@@ -411,34 +423,52 @@ func _build_ui() -> void:
 	_basket_count_lbl = PopuhovoTheme.make_label("", 15, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
 	b_filter_row.add_child(_basket_count_lbl)
 
-	var basket_scroll := ScrollContainer.new()
-	basket_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	basket_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	basket_page.add_child(basket_scroll)
+	_basket_scroll = ScrollContainer.new()
+	_basket_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_basket_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	basket_page.add_child(_basket_scroll)
 
 	_basket_grid = GridContainer.new()
 	_basket_grid.columns = 2
 	_basket_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_basket_grid.add_theme_constant_override("h_separation", 12)
-	_basket_grid.add_theme_constant_override("v_separation", 10)
-	PopuhovoTheme.add_scroll_child(basket_scroll, _basket_grid, 10)
+	_basket_grid.add_theme_constant_override("h_separation", 10)
+	_basket_grid.add_theme_constant_override("v_separation", 8)
+	PopuhovoTheme.add_scroll_child(_basket_scroll, _basket_grid, 10)
 
 	var basket_footer := HBoxContainer.new()
+	basket_footer.alignment = BoxContainer.ALIGNMENT_CENTER
 	basket_footer.add_theme_constant_override("separation", 10)
 	basket_page.add_child(basket_footer)
 
-	_satiety_note = PopuhovoTheme.make_label("", 15, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	_satiety_note = PopuhovoTheme.make_label("", 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
 	_satiety_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_satiety_note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_satiety_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	basket_footer.add_child(_satiety_note)
 
-	_basket_build_btn = _make_compact_tab_btn("🛠 Расставить [B]", "res://assets/original/ui/icon_sandbox_build.png", 14, Vector2(182, 38), 14)
+	_basket_build_btn = _make_compact_tab_btn("🛠 Расставить [B]", "res://assets/original/ui/icon_sandbox_build.png", 14, Vector2(174, 34), 12)
+	_basket_build_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_basket_build_btn.visible = false
 	_basket_build_btn.pressed.connect(func() -> void:
 		_close_journal()
 		EventBus.build_mode_requested.emit("")
 	)
 	basket_footer.add_child(_basket_build_btn)
+
+	var basket_nav: Dictionary = _make_scroll_nav_bar(
+		_basket_scroll,
+		"▲ Вверх",
+		"▼ Вниз",
+		"Пролистать корзинку вверх",
+		"Пролистать корзинку вниз",
+		Vector2(96, 34),
+		260,
+		14
+	)
+	_basket_scroll_lbl = basket_nav.get("label", null) as Label
+	var basket_nav_box: Control = basket_nav.get("box", null) as Control
+	if basket_nav_box != null:
+		basket_footer.add_child(basket_nav_box)
 	_tab_pages.append(basket_page)
 
 	# Page 1: Recipe Book & Cozy Crafting ("Рецепты")
@@ -484,7 +514,7 @@ func _build_ui() -> void:
 		var ckey := str(cspec[0])
 		cbtn.pressed.connect(func() -> void:
 			_craft_filter = ckey
-			_refresh_craft()
+			_refresh_craft(true)
 		)
 		c_filter_row.add_child(cbtn)
 		_craft_filter_btns[ckey] = cbtn
@@ -507,6 +537,29 @@ func _build_ui() -> void:
 	_craft_grid.add_theme_constant_override("h_separation", 12)
 	_craft_grid.add_theme_constant_override("v_separation", 10)
 	PopuhovoTheme.add_scroll_child(_craft_scroll, _craft_grid, 10)
+
+	_craft_footer = HBoxContainer.new()
+	_craft_footer.alignment = BoxContainer.ALIGNMENT_CENTER
+	_craft_footer.add_theme_constant_override("separation", 10)
+	craft_page.add_child(_craft_footer)
+
+	var craft_scroll_hint := PopuhovoTheme.make_label("Листай рецепты колёсиком, трекпадом, ↑/↓ или кнопками справа", 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+	craft_scroll_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_craft_footer.add_child(craft_scroll_hint)
+
+	var craft_nav: Dictionary = _make_scroll_nav_bar(
+		_craft_scroll,
+		"▲",
+		"▼",
+		"Пролистать рецепты вверх",
+		"Пролистать рецепты вниз",
+		Vector2(42, 32),
+		260,
+		15
+	)
+	var craft_nav_box: Control = craft_nav.get("box", null) as Control
+	if craft_nav_box != null:
+		_craft_footer.add_child(craft_nav_box)
 
 	_cauldron_panel = CauldronMixPanel.new()
 	_cauldron_panel.name = "CauldronMixPanel"
@@ -582,30 +635,86 @@ func _build_ui() -> void:
 	_tab_pages.append(map_page)
 
 	# Page 3: Villagers Almanac
-	var folk_scroll := ScrollContainer.new()
-	folk_scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
-	folk_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	pages_holder.add_child(folk_scroll)
+	var folk_page := VBoxContainer.new()
+	folk_page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	folk_page.add_theme_constant_override("separation", 6)
+	pages_holder.add_child(folk_page)
+
+	_folk_scroll = ScrollContainer.new()
+	_folk_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_folk_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	folk_page.add_child(_folk_scroll)
 
 	_folk_grid = GridContainer.new()
 	_folk_grid.columns = 2
 	_folk_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_folk_grid.add_theme_constant_override("h_separation", 16)
 	_folk_grid.add_theme_constant_override("v_separation", 14)
-	PopuhovoTheme.add_scroll_child(folk_scroll, _folk_grid, 10)
-	_tab_pages.append(folk_scroll)
+	PopuhovoTheme.add_scroll_child(_folk_scroll, _folk_grid, 10)
+
+	var folk_footer := HBoxContainer.new()
+	folk_footer.alignment = BoxContainer.ALIGNMENT_CENTER
+	folk_footer.add_theme_constant_override("separation", 10)
+	folk_page.add_child(folk_footer)
+
+	var folk_hint := PopuhovoTheme.make_label("Альманах жителей Попухово · листай колёсиком, трекпадом, ↑/↓ или кнопками", 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+	folk_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	folk_footer.add_child(folk_hint)
+
+	var folk_nav: Dictionary = _make_scroll_nav_bar(
+		_folk_scroll,
+		"▲",
+		"▼",
+		"Пролистать альманах вверх",
+		"Пролистать альманах вниз",
+		Vector2(42, 32),
+		260,
+		15
+	)
+	var folk_nav_box: Control = folk_nav.get("box", null) as Control
+	if folk_nav_box != null:
+		folk_footer.add_child(folk_nav_box)
+	_tab_pages.append(folk_page)
 
 	# Page 4: Story Chapters & Cutscene Archive
+	var chapters_page := VBoxContainer.new()
+	chapters_page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	chapters_page.add_theme_constant_override("separation", 6)
+	pages_holder.add_child(chapters_page)
+
 	_chapters_scroll = ScrollContainer.new()
-	_chapters_scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_chapters_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_chapters_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	pages_holder.add_child(_chapters_scroll)
+	chapters_page.add_child(_chapters_scroll)
 
 	_chapters_vbox = VBoxContainer.new()
 	_chapters_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_chapters_vbox.add_theme_constant_override("separation", 12)
 	PopuhovoTheme.add_scroll_child(_chapters_scroll, _chapters_vbox, 10)
-	_tab_pages.append(_chapters_scroll)
+
+	var chapters_footer := HBoxContainer.new()
+	chapters_footer.alignment = BoxContainer.ALIGNMENT_CENTER
+	chapters_footer.add_theme_constant_override("separation", 10)
+	chapters_page.add_child(chapters_footer)
+
+	var chapters_hint := PopuhovoTheme.make_label("Поручения, главы и задания · листай колёсиком, трекпадом, ↑/↓ или кнопками", 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+	chapters_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	chapters_footer.add_child(chapters_hint)
+
+	var chapters_nav: Dictionary = _make_scroll_nav_bar(
+		_chapters_scroll,
+		"▲",
+		"▼",
+		"Пролистать главы вверх",
+		"Пролистать главы вниз",
+		Vector2(42, 32),
+		260,
+		15
+	)
+	var chapters_nav_box: Control = chapters_nav.get("box", null) as Control
+	if chapters_nav_box != null:
+		chapters_footer.add_child(chapters_nav_box)
+	_tab_pages.append(chapters_page)
 
 	# Page 5: Interactive Holographic Popushok Pass ("Пухо-паспорт")
 	var pass_page := HBoxContainer.new()
@@ -1041,11 +1150,80 @@ func _populate_remote_zone_pins(zone_id: String) -> void:
 		_map_canvas.all_pins.append(p)
 
 
+func _get_active_scroll_container() -> ScrollContainer:
+	if not visible:
+		return null
+	match _active_tab:
+		TAB_BASKET:
+			return _basket_scroll
+		TAB_CRAFT:
+			if _craft_filter == "cauldron":
+				return null
+			return _craft_scroll
+		TAB_FOLK:
+			return _folk_scroll
+		TAB_CHAPTERS:
+			return _chapters_scroll
+		_:
+			return null
+
+
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	var parent := get_parent()
+	if parent != null:
+		var pause := parent.get_node_or_null("PauseMenu") as Control
+		if pause != null and pause.visible:
+			return
+	var active_sc := _get_active_scroll_container()
+	if active_sc == null:
+		return
+	if event is InputEventMouseButton or event is InputEventPanGesture:
+		if event is InputEventMouseButton:
+			var mb := event as InputEventMouseButton
+			if mb.button_index != MOUSE_BUTTON_WHEEL_UP and mb.button_index != MOUSE_BUTTON_WHEEL_DOWN:
+				return
+			if not mb.pressed:
+				get_viewport().set_input_as_handled()
+				return
+		_cancel_scroll_tween(active_sc)
+		if PopuhovoTheme.handle_scroll_input(active_sc, event, 110.0):
+			get_viewport().set_input_as_handled()
+			_sync_scroll_nav(active_sc)
+			return
+	elif event is InputEventKey:
+		var key := event as InputEventKey
+		if key.pressed:
+			var step := 0
+			if key.keycode == KEY_UP:
+				step = -110
+			elif key.keycode == KEY_DOWN:
+				step = 110
+			elif key.keycode == KEY_PAGEUP:
+				step = -320
+			elif key.keycode == KEY_PAGEDOWN:
+				step = 320
+			if step != 0:
+				_step_scroll(active_sc, step, false, false)
+				get_viewport().set_input_as_handled()
+				return
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed("toggle_pause"):
 		get_viewport().set_input_as_handled()
 		_close_journal()
 		return
+	if visible:
+		if event is InputEventMouseButton:
+			var mb := event as InputEventMouseButton
+			if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				get_viewport().set_input_as_handled()
+				return
+		elif event is InputEventPanGesture:
+			get_viewport().set_input_as_handled()
+			return
 	if event.is_action_pressed("toggle_journal"):
 		var parent := get_parent()
 		if parent != null:
@@ -1082,6 +1260,8 @@ func _toggle_journal() -> void:
 		if _holo_pass != null:
 			_holo_pass.set_active_rendering(_active_tab == TAB_PASS)
 		PopuhovoTheme.sync_modal_lock(get_parent())
+		call_deferred("_sync_book_scale")
+		call_deferred("_sync_all_scroll_navs")
 
 
 func _open_tab(tab_idx: int) -> void:
@@ -1097,6 +1277,8 @@ func _open_tab(tab_idx: int) -> void:
 		_refresh_folk()
 		_refresh_chapters()
 		PopuhovoTheme.sync_modal_lock(get_parent())
+	call_deferred("_sync_book_scale")
+	call_deferred("_sync_all_scroll_navs")
 	_refresh_pass_panel()
 	if _holo_pass != null:
 		_holo_pass.set_active_rendering(visible and _active_tab == TAB_PASS)
@@ -1105,6 +1287,9 @@ func _open_tab(tab_idx: int) -> void:
 func _open_crafting_station(station_id: String) -> void:
 	_active_station = station_id
 	_craft_filter = station_id
+	if _craft_scroll != null:
+		_cancel_scroll_tween(_craft_scroll)
+		_craft_scroll.scroll_vertical = 0
 	if _craft_feedback_lbl != null:
 		_craft_feedback_lbl.text = ""
 	_open_tab(TAB_CRAFT)
@@ -1118,13 +1303,17 @@ func _open_cauldron_mode() -> void:
 
 
 func _open_order_board() -> void:
-	_open_tab(TAB_CHAPTERS)
 	if _chapters_scroll != null:
+		_cancel_scroll_tween(_chapters_scroll)
 		_chapters_scroll.scroll_vertical = 0
+	_open_tab(TAB_CHAPTERS)
 
 
 func _open_nest_decor() -> void:
 	_basket_filter = "decor"
+	if _basket_scroll != null:
+		_cancel_scroll_tween(_basket_scroll)
+		_basket_scroll.scroll_vertical = 0
 	_open_tab(TAB_BASKET)
 
 
@@ -1158,6 +1347,7 @@ func _switch_tab(idx: int) -> void:
 		_refresh_pass_panel()
 	if _holo_pass != null:
 		_holo_pass.set_active_rendering(visible and idx == TAB_PASS)
+	call_deferred("_sync_all_scroll_navs")
 
 
 func _sync_book_scale() -> void:
@@ -1168,8 +1358,281 @@ func _sync_book_scale() -> void:
 		return
 	var base := Vector2(1040.0, 636.0)
 	var s := clampf(minf((vp.x - 24.0) / base.x, (vp.y - 24.0) / base.y), 0.55, 1.0)
-	_book.pivot_offset = _book.size * 0.5
+	var book_sz := _book.size
+	if book_sz.x <= 1.0 or book_sz.y <= 1.0:
+		book_sz = _book.custom_minimum_size
+	_book.pivot_offset = book_sz * 0.5
 	_book.scale = Vector2(s, s)
+
+
+func _polish_dark_arrow_btn(btn: Button, font_size: int = 14) -> void:
+	if btn == null:
+		return
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	btn.add_theme_font_size_override("font_size", font_size)
+	btn.add_theme_color_override("font_color", PopuhovoTheme.CREAM_LIGHT)
+	btn.add_theme_color_override("font_hover_color", PopuhovoTheme.GOLD_ACCENT)
+	btn.add_theme_color_override("font_pressed_color", PopuhovoTheme.GOLD_ACCENT)
+	btn.add_theme_color_override("font_disabled_color", Color(0.84, 0.76, 0.64, 0.50))
+	btn.add_theme_color_override("font_outline_color", Color(0.12, 0.05, 0.02, 0.90))
+	btn.add_theme_constant_override("outline_size", 1)
+	var pad_x := 8 if btn.custom_minimum_size.x >= 80.0 else 5
+	btn.add_theme_stylebox_override("normal", PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_normal.png", pad_x, 4))
+	btn.add_theme_stylebox_override("hover", PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_hover.png", pad_x, 4))
+	btn.add_theme_stylebox_override("pressed", PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_pressed.png", pad_x, 4))
+	var dis_sb := PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_normal.png", pad_x, 4)
+	dis_sb.modulate_color = Color(0.76, 0.72, 0.68, 0.68)
+	btn.add_theme_stylebox_override("disabled", dis_sb)
+
+
+func _make_scroll_nav_bar(
+	sc: ScrollContainer,
+	up_text: String = "▲",
+	down_text: String = "▼",
+	up_tip: String = "Пролистать вверх",
+	down_tip: String = "Пролистать вниз",
+	btn_size: Vector2 = Vector2(42, 32),
+	step_px: int = 260,
+	font_size: int = 14
+) -> Dictionary:
+	var box := HBoxContainer.new()
+	box.alignment = BoxContainer.ALIGNMENT_END
+	box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	box.add_theme_constant_override("separation", 6)
+
+	var up_btn := PopuhovoTheme.make_arrow_button(up_text, up_tip, btn_size)
+	_polish_dark_arrow_btn(up_btn, font_size)
+	up_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	up_btn.pressed.connect(func() -> void: _step_scroll(sc, -step_px, true, true))
+	box.add_child(up_btn)
+
+	var pill := PanelContainer.new()
+	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pill.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var pill_sb := StyleBoxFlat.new()
+	pill_sb.bg_color = Color("f4e7cb")
+	pill_sb.border_color = Color("b68b5a")
+	pill_sb.set_border_width_all(1)
+	pill_sb.set_corner_radius_all(6)
+	pill_sb.content_margin_left = 8
+	pill_sb.content_margin_right = 8
+	pill_sb.content_margin_top = 4
+	pill_sb.content_margin_bottom = 4
+	pill.add_theme_stylebox_override("panel", pill_sb)
+	box.add_child(pill)
+
+	var lbl := PopuhovoTheme.make_label("Стр. 1 / 1", 13, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	lbl.custom_minimum_size = Vector2(68, 0)
+	pill.add_child(lbl)
+
+	var down_btn := PopuhovoTheme.make_arrow_button(down_text, down_tip, btn_size)
+	_polish_dark_arrow_btn(down_btn, font_size)
+	down_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	down_btn.pressed.connect(func() -> void: _step_scroll(sc, step_px, true, true))
+	box.add_child(down_btn)
+
+	var sc_id := sc.get_instance_id()
+	var entry: Dictionary = {
+		"scroll": sc,
+		"box": box,
+		"up": up_btn,
+		"down": down_btn,
+		"label": lbl,
+		"step": step_px,
+	}
+	_scroll_navs[sc_id] = entry
+
+	var vbar := sc.get_v_scroll_bar()
+	if vbar != null:
+		vbar.value_changed.connect(func(_v: float) -> void: _sync_scroll_nav(sc))
+		vbar.changed.connect(func() -> void: _sync_scroll_nav(sc))
+
+	return entry
+
+
+func _cancel_scroll_tween(sc: ScrollContainer) -> void:
+	if sc == null:
+		return
+	var sc_id := sc.get_instance_id()
+	if _scroll_tweens.has(sc_id):
+		var old_tw: Tween = _scroll_tweens[sc_id] as Tween
+		if old_tw != null and old_tw.is_running():
+			old_tw.kill()
+		_scroll_tweens.erase(sc_id)
+	_scroll_targets.erase(sc_id)
+
+
+func _step_scroll(sc: ScrollContainer, delta_px: int, play_sound: bool = true, smooth: bool = true) -> void:
+	if sc == null or not is_instance_valid(sc):
+		return
+	var vbar := sc.get_v_scroll_bar()
+	var max_scroll := int(ceil(maxf(0.0, vbar.max_value - vbar.page))) if vbar != null else 0
+	if max_scroll <= 0:
+		_sync_scroll_nav(sc)
+		return
+	var sc_id := sc.get_instance_id()
+	var base_val := sc.scroll_vertical
+	if _scroll_tweens.has(sc_id):
+		var old_tw: Tween = _scroll_tweens[sc_id] as Tween
+		if old_tw != null and old_tw.is_running():
+			base_val = int(_scroll_targets.get(sc_id, base_val))
+			old_tw.kill()
+		_scroll_tweens.erase(sc_id)
+	var target := clampi(base_val + delta_px, 0, max_scroll)
+	if smooth:
+		if delta_px > 0 and max_scroll - target < 28:
+			target = max_scroll
+		elif delta_px < 0 and target < 28:
+			target = 0
+	if target == sc.scroll_vertical:
+		_scroll_targets.erase(sc_id)
+		_sync_scroll_nav(sc)
+		return
+	if play_sound:
+		AudioSystem.play_ui_click()
+	if smooth and is_inside_tree():
+		_scroll_targets[sc_id] = target
+		var tw := create_tween()
+		tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		tw.set_trans(Tween.TRANS_QUAD)
+		tw.set_ease(Tween.EASE_OUT)
+		tw.tween_property(sc, "scroll_vertical", target, 0.16)
+		tw.finished.connect(func() -> void:
+			_scroll_targets.erase(sc_id)
+			_scroll_tweens.erase(sc_id)
+			_sync_scroll_nav(sc)
+		)
+		_scroll_tweens[sc_id] = tw
+		_sync_scroll_nav(sc, target)
+	else:
+		_scroll_targets.erase(sc_id)
+		sc.scroll_vertical = target
+		_sync_scroll_nav(sc)
+
+
+func _restore_scroll_vertical(sc: ScrollContainer, target_y: int) -> void:
+	if sc == null or not is_instance_valid(sc):
+		return
+	var vbar := sc.get_v_scroll_bar()
+	var max_v := int(ceil(maxf(0.0, vbar.max_value - vbar.page))) if vbar != null else maxi(0, target_y)
+	sc.scroll_vertical = clampi(target_y, 0, max_v)
+	_sync_scroll_nav(sc)
+
+
+func _sync_basket_scroll_controls() -> void:
+	_sync_scroll_nav(_basket_scroll)
+
+
+func _sync_all_scroll_navs() -> void:
+	for sc_id_k in _scroll_navs.keys():
+		var entry: Dictionary = _scroll_navs[sc_id_k] as Dictionary
+		var sc: ScrollContainer = entry.get("scroll", null) as ScrollContainer
+		if sc != null and is_instance_valid(sc):
+			_sync_scroll_nav(sc)
+
+
+func _sync_scroll_nav(sc: ScrollContainer, override_y: int = -1) -> void:
+	if sc == null or not is_instance_valid(sc):
+		return
+	var sc_id := sc.get_instance_id()
+	if not _scroll_navs.has(sc_id):
+		return
+	var entry: Dictionary = _scroll_navs[sc_id] as Dictionary
+	var up_btn: Button = entry.get("up", null) as Button
+	var down_btn: Button = entry.get("down", null) as Button
+	var lbl: Label = entry.get("label", null) as Label
+	var vbar := sc.get_v_scroll_bar()
+	var max_scroll := maxf(0.0, vbar.max_value - vbar.page) if vbar != null else 0.0
+	var page_h := vbar.page if (vbar != null and vbar.page > 1.0) else maxf(1.0, sc.size.y)
+	var cur_int := override_y
+	if cur_int < 0:
+		if _scroll_targets.has(sc_id):
+			var active_tw: Tween = _scroll_tweens.get(sc_id, null) as Tween
+			if active_tw != null and active_tw.is_running():
+				cur_int = int(_scroll_targets[sc_id])
+			else:
+				cur_int = sc.scroll_vertical
+		else:
+			cur_int = sc.scroll_vertical
+	var cur := clampf(float(cur_int), 0.0, max_scroll)
+
+	var can_scroll := max_scroll > 2.0
+	var at_top := (not can_scroll) or (cur <= 2.0)
+	var at_bottom := (not can_scroll) or (cur >= max_scroll - 2.0)
+
+	if up_btn != null:
+		up_btn.disabled = at_top
+	if down_btn != null:
+		down_btn.disabled = at_bottom
+
+	var total_pages := 1
+	var cur_page := 1
+	if can_scroll:
+		total_pages = maxi(2, int(ceil((max_scroll + page_h) / maxf(1.0, page_h))))
+		if at_top:
+			cur_page = 1
+		elif at_bottom:
+			cur_page = total_pages
+		else:
+			var ratio := clampf(cur / max_scroll, 0.0, 1.0)
+			cur_page = clampi(1 + int(round(ratio * float(total_pages - 1))), 1, total_pages)
+	if lbl != null:
+		lbl.text = "Стр. %d / %d" % [cur_page, total_pages]
+
+
+func _make_basket_card_style(owned: bool) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("fbf3df") if owned else Color("f2ead8")
+	sb.border_color = Color("b68b5a") if owned else Color(0.714, 0.545, 0.353, 0.72)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 14
+	sb.content_margin_right = 14
+	sb.content_margin_top = 10
+	sb.content_margin_bottom = 10
+	return sb
+
+
+func _make_flat_btn_style(bg: Color, bd: Color, top_m: int = 6, bot_m: int = 6) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = bd
+	s.set_border_width_all(2)
+	s.set_corner_radius_all(7)
+	s.content_margin_left = 10
+	s.content_margin_right = 10
+	s.content_margin_top = top_m
+	s.content_margin_bottom = bot_m
+	return s
+
+
+func _make_basket_use_btn(verb: String, owned: bool, is_food: bool) -> Button:
+	var btn := Button.new()
+	btn.text = verb
+	btn.custom_minimum_size = Vector2(96, 36) if not is_food else Vector2(84, 36)
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.add_theme_font_override("font", PopuhovoTheme.get_bold_font())
+	btn.add_theme_font_size_override("font_size", 14)
+	btn.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
+	btn.add_theme_color_override("font_hover_color", Color(0.08, 0.03, 0.01, 1.0))
+	btn.add_theme_color_override("font_pressed_color", PopuhovoTheme.INK_DARK)
+	btn.add_theme_color_override("font_disabled_color", Color(0.45, 0.34, 0.24, 0.72))
+	btn.add_theme_color_override("font_outline_color", Color(1.0, 0.96, 0.80, 0.55))
+	btn.add_theme_constant_override("outline_size", 1)
+
+	if owned and is_food:
+		btn.add_theme_stylebox_override("normal", _make_flat_btn_style(Color("f7ca62"), Color("b3731c"), 6, 6))
+		btn.add_theme_stylebox_override("hover", _make_flat_btn_style(Color("ffdc7d"), Color("c78420"), 6, 6))
+		btn.add_theme_stylebox_override("pressed", _make_flat_btn_style(Color("e6b54a"), Color("9c6014"), 7, 5))
+	else:
+		btn.add_theme_stylebox_override("normal", _make_flat_btn_style(Color("efe2b8"), Color("9d7743"), 6, 6))
+		btn.add_theme_stylebox_override("hover", _make_flat_btn_style(Color("f9eec6"), Color("b2884e"), 6, 6))
+		btn.add_theme_stylebox_override("pressed", _make_flat_btn_style(Color("dfd09c"), Color("876436"), 7, 5))
+	btn.add_theme_stylebox_override("disabled", _make_flat_btn_style(Color("e6dcc8"), Color("c4b296"), 6, 6))
+	btn.pressed.connect(func() -> void: AudioSystem.play_ui_click())
+	return btn
 
 
 func _make_compact_tab_btn(text: String, icon_path: String = "", font_size: int = 15, min_size: Vector2 = Vector2(94, 42), pad_x: int = 16) -> Button:
@@ -1246,10 +1709,18 @@ func _refresh_pass_panel() -> void:
 		_pass_flip_btn.text = DataRegistry.loc("PASS_BTN_DAY" if _holo_pass.force_night else "PASS_BTN_FLIP")
 
 
-func _refresh_basket() -> void:
+func _refresh_basket(reset_scroll: bool = false) -> void:
 	if _basket_grid == null:
 		return
+	var prev_scroll := 0
+	if _basket_scroll != null:
+		_cancel_scroll_tween(_basket_scroll)
+		prev_scroll = 0 if reset_scroll else _basket_scroll.scroll_vertical
+		if reset_scroll:
+			_basket_scroll.scroll_vertical = 0
+
 	for ch in _basket_grid.get_children():
+		_basket_grid.remove_child(ch)
 		ch.queue_free()
 
 	for fk in _basket_filter_btns.keys():
@@ -1262,6 +1733,9 @@ func _refresh_basket() -> void:
 
 	if _basket_filter == "decor":
 		_refresh_nest_decor_cards()
+		PopuhovoTheme.set_scroll_children_pass(_basket_grid)
+		if _basket_scroll != null:
+			call_deferred("_restore_scroll_vertical", _basket_scroll, prev_scroll)
 		return
 
 	var total_owned := 0
@@ -1291,6 +1765,7 @@ func _refresh_basket() -> void:
 	for item_id in ordered:
 		var def := DataRegistry.get_item(item_id)
 		var count := int(FluffSystem.inventory.get(item_id, 0))
+		var owned := count > 0
 		var icon_path := str(def.get("icon", ""))
 		var item_name := DataRegistry.loc(str(def.get("name_key", item_id)))
 		var is_usable := bool(def.get("usable", true))
@@ -1298,36 +1773,40 @@ func _refresh_basket() -> void:
 
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box())
+		card.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		card.add_theme_stylebox_override("panel", _make_basket_card_style(owned))
 		_basket_grid.add_child(card)
 
 		var hbox := HBoxContainer.new()
+		hbox.alignment = BoxContainer.ALIGNMENT_CENTER
 		hbox.add_theme_constant_override("separation", 8)
 		card.add_child(hbox)
 
 		var slot := PanelContainer.new()
-		slot.custom_minimum_size = Vector2(46, 46)
+		slot.custom_minimum_size = Vector2(44, 44)
 		slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		slot.add_theme_stylebox_override("panel", PopuhovoTheme.make_slot_style(count > 0))
+		slot.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		slot.add_theme_stylebox_override("panel", PopuhovoTheme.make_slot_style(owned))
 		hbox.add_child(slot)
 
 		var ico := TextureRect.new()
 		if ResourceLoader.exists(icon_path):
 			ico.texture = load(icon_path)
 		ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		ico.custom_minimum_size = Vector2(32, 32)
+		ico.custom_minimum_size = Vector2(30, 30)
 		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		ico.modulate.a = 1.0 if count > 0 else 0.45
+		ico.modulate.a = 1.0 if owned else 0.45
 		slot.add_child(ico)
 
 		var info := VBoxContainer.new()
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		info.add_theme_constant_override("separation", 1)
 		hbox.add_child(info)
 
 		var pin_prefix := "★ " if FluffSystem.is_hotbar_pinned(item_id) else ""
-		var item_title_lbl := PopuhovoTheme.make_label("%s%s (×%d)" % [pin_prefix, item_name, count], 15, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+		var title_col := PopuhovoTheme.INK_DARK if owned else Color(0.36, 0.25, 0.16, 0.85)
+		var item_title_lbl := PopuhovoTheme.make_label("%s%s (×%d)" % [pin_prefix, item_name, count], 15, title_col, HORIZONTAL_ALIGNMENT_LEFT, true)
 		item_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		info.add_child(item_title_lbl)
 		var eff_lbl := PopuhovoTheme.make_label(_format_item_effects(def), 13, PopuhovoTheme.INK_MUTED)
@@ -1336,31 +1815,35 @@ func _refresh_basket() -> void:
 
 		if is_usable:
 			var pinned := FluffSystem.is_hotbar_pinned(item_id)
-			var pin_btn := _make_compact_tab_btn("★" if pinned else "☆", "", 15, Vector2(42, 38), 14)
+			var pin_btn := _make_compact_tab_btn("★" if pinned else "☆", "", 15, Vector2(38, 36), 10)
 			pin_btn.modulate = Color(1.0, 0.92, 0.45, 1.0) if pinned else Color(0.84, 0.80, 0.76, 0.88)
 			pin_btn.tooltip_text = "Закрепить в быстром слоте [1–6]"
 			var p_iid := item_id
 			pin_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			pin_btn.pressed.connect(func() -> void:
 				FluffSystem.toggle_hotbar_pin(p_iid)
-				_refresh_basket()
 			)
 			hbox.add_child(pin_btn)
 
-			var verb := "Взять" if cat == "craft" else DataRegistry.loc("JOURNAL_EAT")
-			var use_btn := _make_compact_tab_btn(verb, "", 14, Vector2(86, 38), 16)
+			var is_care := (cat == "craft")
+			var verb := "Применить" if is_care else "Съесть"
+			var use_btn := _make_basket_use_btn(verb, owned, not is_care)
 			use_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			use_btn.disabled = count <= 0
+			use_btn.disabled = not owned
 			var u_iid := item_id
 			use_btn.pressed.connect(func() -> void: FluffSystem.use_item(u_iid))
 			hbox.add_child(use_btn)
 		else:
 			var tag_wrap := MarginContainer.new()
-			tag_wrap.add_theme_constant_override("margin_right", 8)
+			tag_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			tag_wrap.add_theme_constant_override("margin_right", 4)
 			tag_wrap.add_child(PopuhovoTheme.make_label("Для рецептов", 12, Color("6c5234"), HORIZONTAL_ALIGNMENT_RIGHT, false, true))
 			hbox.add_child(tag_wrap)
 
 	_satiety_note.text = "Сладкие ягоды подряд: %d / 3 (3-я вызывает боль; блюда, чай, орешки и горох сбрасывают счётчик)" % FluffSystem.fruit_streak
+	PopuhovoTheme.set_scroll_children_pass(_basket_grid)
+	if _basket_scroll != null:
+		call_deferred("_restore_scroll_vertical", _basket_scroll, prev_scroll)
 
 
 func _refresh_nest_decor_cards() -> void:
@@ -1380,21 +1863,24 @@ func _refresh_nest_decor_cards() -> void:
 		var pts := int(d.get("cozy_points", 1))
 		var rest_s := int(d.get("rest_bonus_sec", 0))
 		var st := str(d.get("source_type", ""))
+		var avail := placed or unlocked or can_place
 
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box())
+		card.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		card.add_theme_stylebox_override("panel", _make_basket_card_style(avail))
 		_basket_grid.add_child(card)
 
 		var hbox := HBoxContainer.new()
+		hbox.alignment = BoxContainer.ALIGNMENT_CENTER
 		hbox.add_theme_constant_override("separation", 8)
 		card.add_child(hbox)
 
 		var slot := PanelContainer.new()
-		slot.custom_minimum_size = Vector2(46, 46)
+		slot.custom_minimum_size = Vector2(44, 44)
 		slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		slot.add_theme_stylebox_override("panel", PopuhovoTheme.make_slot_style(placed or unlocked or can_place))
+		slot.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		slot.add_theme_stylebox_override("panel", PopuhovoTheme.make_slot_style(avail))
 		hbox.add_child(slot)
 
 		var spr_p := "res://assets/original/interior/%s" % str(d.get("sprite", ""))
@@ -1402,14 +1888,15 @@ func _refresh_nest_decor_cards() -> void:
 		if ResourceLoader.exists(spr_p):
 			ico.texture = load(spr_p)
 		ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		ico.custom_minimum_size = Vector2(34, 34)
+		ico.custom_minimum_size = Vector2(32, 32)
 		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		ico.modulate.a = 1.0 if (placed or unlocked or can_place) else 0.45
+		ico.modulate.a = 1.0 if avail else 0.45
 		slot.add_child(ico)
 
 		var info := VBoxContainer.new()
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		info.add_theme_constant_override("separation", 2)
 		hbox.add_child(info)
 
@@ -1453,17 +1940,14 @@ func _refresh_nest_decor_cards() -> void:
 		info.add_child(src_lbl)
 
 		var btn_txt := "Убрать" if placed else ("Поставить" if can_place else ("Нужен крафт" if st == "craft_item" else "Закрыто"))
-		var act_btn := _make_compact_tab_btn(btn_txt, "", 13, Vector2(112, 38), 16)
+		var act_btn := _make_compact_tab_btn(btn_txt, "", 13, Vector2(106, 36), 14)
 		act_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		act_btn.disabled = (not placed) and (not can_place)
 		var c_did := did
 		act_btn.pressed.connect(func() -> void:
 			var res := FluffSystem.toggle_nest_decor(c_did)
-			if bool(res.get("ok", false)):
-				if bool(res.get("placed", false)):
-					AudioSystem.play_celebrate_chord()
-				_refresh_basket()
-				_refresh_pass_panel()
+			if bool(res.get("ok", false)) and bool(res.get("placed", false)):
+				AudioSystem.play_celebrate_chord()
 		)
 		hbox.add_child(act_btn)
 
@@ -1471,10 +1955,18 @@ func _refresh_nest_decor_cards() -> void:
 		_satiety_note.text = "Украшай Королевское гнёздышко — уют продлевает «Бодрость» и усиливает отдых после сна!"
 
 
-func _refresh_craft() -> void:
+func _refresh_craft(reset_scroll: bool = false) -> void:
 	if _craft_grid == null:
 		return
+	var prev_scroll := 0
+	if _craft_scroll != null:
+		_cancel_scroll_tween(_craft_scroll)
+		prev_scroll = 0 if reset_scroll else _craft_scroll.scroll_vertical
+		if reset_scroll:
+			_craft_scroll.scroll_vertical = 0
+
 	for ch in _craft_grid.get_children():
+		_craft_grid.remove_child(ch)
 		ch.queue_free()
 
 	for ck in _craft_filter_btns.keys():
@@ -1485,6 +1977,8 @@ func _refresh_craft() -> void:
 	var is_cauldron := (_craft_filter == "cauldron")
 	if _craft_scroll != null:
 		_craft_scroll.visible = not is_cauldron
+	if _craft_footer != null:
+		_craft_footer.visible = not is_cauldron
 	if _cauldron_panel != null:
 		_cauldron_panel.visible = is_cauldron
 		if is_cauldron:
@@ -1626,11 +2120,20 @@ func _refresh_craft() -> void:
 		)
 		row.add_child(make_btn)
 
+	PopuhovoTheme.set_scroll_children_pass(_craft_grid)
+	if _craft_scroll != null:
+		call_deferred("_restore_scroll_vertical", _craft_scroll, prev_scroll)
+
 
 func _refresh_folk() -> void:
 	if _folk_grid == null:
 		return
+	var prev_scroll := 0
+	if _folk_scroll != null:
+		_cancel_scroll_tween(_folk_scroll)
+		prev_scroll = _folk_scroll.scroll_vertical
 	for ch in _folk_grid.get_children():
+		_folk_grid.remove_child(ch)
 		ch.queue_free()
 
 	var snezhinka_saved := FluffSystem.is_snezhinka_rescued()
@@ -1934,11 +2437,20 @@ func _refresh_folk() -> void:
 		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vbox.add_child(desc)
 
+	PopuhovoTheme.set_scroll_children_pass(_folk_grid)
+	if _folk_scroll != null:
+		call_deferred("_restore_scroll_vertical", _folk_scroll, prev_scroll)
+
 
 func _refresh_chapters() -> void:
 	if _chapters_vbox == null:
 		return
+	var prev_scroll := 0
+	if _chapters_scroll != null:
+		_cancel_scroll_tween(_chapters_scroll)
+		prev_scroll = _chapters_scroll.scroll_vertical
 	for ch in _chapters_vbox.get_children():
+		_chapters_vbox.remove_child(ch)
 		ch.queue_free()
 
 	FluffSystem.ensure_active_orders()
@@ -2513,6 +3025,10 @@ func _refresh_chapters() -> void:
 			var q_chk_lbl := PopuhovoTheme.make_label("   %s%s" % ["✓ " if qok else "○ ", str(qchk[0])], 14, Color(0.22, 0.52, 0.28, 1.0) if qok else PopuhovoTheme.INK_DARK)
 			q_chk_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			qv.add_child(q_chk_lbl)
+
+	PopuhovoTheme.set_scroll_children_pass(_chapters_vbox)
+	if _chapters_scroll != null:
+		call_deferred("_restore_scroll_vertical", _chapters_scroll, prev_scroll)
 
 
 func _process(delta: float) -> void:

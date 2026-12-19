@@ -356,10 +356,15 @@ var _result_effect_lbl: Label
 var _discovery_badges: Array[Dictionary] = []
 
 var _basket_status_lbl: Label
+var _basket_nav_row: HBoxContainer
+var _basket_scroll_up_btn: Button
+var _basket_scroll_down_btn: Button
+var _basket_page_lbl: Label
 var _basket_scroll: ScrollContainer
 var _basket_grid: GridContainer
 var _empty_hint_panel: PanelContainer
 var _empty_hint_lbl: Label
+var _pending_basket_scroll: int = -1
 
 
 func _init() -> void:
@@ -737,15 +742,39 @@ func _build_ui() -> void:
 	right_card.add_child(right_vbox)
 
 	var b_hdr := HBoxContainer.new()
-	b_hdr.add_theme_constant_override("separation", 8)
+	b_hdr.add_theme_constant_override("separation", 6)
 	right_vbox.add_child(b_hdr)
 
 	var b_title := PopuhovoTheme.make_label("🧺 Корзинка ингредиентов", 14, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	b_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b_title.clip_text = true
+	b_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	b_hdr.add_child(b_title)
 
 	_basket_status_lbl = PopuhovoTheme.make_label("В котле: 0 / 3", 12, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	_basket_status_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b_hdr.add_child(_basket_status_lbl)
+
+	_basket_nav_row = HBoxContainer.new()
+	_basket_nav_row.add_theme_constant_override("separation", 4)
+	_basket_nav_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b_hdr.add_child(_basket_nav_row)
+
+	_basket_scroll_up_btn = PopuhovoTheme.make_arrow_button("▲", "Прокрутить корзинку вверх", Vector2(32, 30))
+	_basket_scroll_up_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_basket_scroll_up_btn.pressed.connect(func() -> void: _scroll_basket_by(-1))
+	_basket_nav_row.add_child(_basket_scroll_up_btn)
+
+	_basket_page_lbl = PopuhovoTheme.make_label("1/1", 12, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	_basket_page_lbl.custom_minimum_size = Vector2(34, 0)
+	_basket_page_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_basket_nav_row.add_child(_basket_page_lbl)
+
+	_basket_scroll_down_btn = PopuhovoTheme.make_arrow_button("▼", "Прокрутить корзинку вниз", Vector2(32, 30))
+	_basket_scroll_down_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_basket_scroll_down_btn.pressed.connect(func() -> void: _scroll_basket_by(1))
+	_basket_nav_row.add_child(_basket_scroll_down_btn)
 
 	# Friendly centered hint (shown when basket has < 2 ingredients or all are in cauldron)
 	_empty_hint_panel = PanelContainer.new()
@@ -794,6 +823,13 @@ func _build_ui() -> void:
 	_basket_grid.add_theme_constant_override("h_separation", 8)
 	_basket_grid.add_theme_constant_override("v_separation", 8)
 	PopuhovoTheme.add_scroll_child(_basket_scroll, _basket_grid, 10)
+	_basket_scroll.gui_input.connect(_on_basket_scroll_gui_input)
+	_basket_scroll.sort_children.connect(_on_basket_scroll_sorted)
+	_basket_scroll.resized.connect(_update_basket_scroll_controls)
+	var basket_vbar: VScrollBar = _basket_scroll.get_v_scroll_bar()
+	if basket_vbar != null:
+		basket_vbar.value_changed.connect(func(_v: float) -> void: _update_basket_scroll_controls())
+		basket_vbar.changed.connect(_update_basket_scroll_controls)
 
 
 func refresh() -> void:
@@ -1089,7 +1125,9 @@ func _refresh_result_banner() -> void:
 func _refresh_basket_grid() -> void:
 	if _basket_grid == null:
 		return
+	var saved_scroll: int = _basket_scroll.scroll_vertical if _basket_scroll != null else 0
 	for ch in _basket_grid.get_children():
+		_basket_grid.remove_child(ch)
 		ch.queue_free()
 
 	var total_owned_ingredients: int = 0
@@ -1124,15 +1162,19 @@ func _refresh_basket_grid() -> void:
 	)
 
 	if total_owned_ingredients < 2:
+		_pending_basket_scroll = -1
 		_basket_scroll.visible = false
 		_empty_hint_panel.visible = true
 		_empty_hint_lbl.text = "«Собери хотя бы 2 любых ягодки, травки или орешка в деревне, чтобы начать опыты!»"
+		_update_basket_scroll_controls()
 		return
 
 	if entries.is_empty():
+		_pending_basket_scroll = -1
 		_basket_scroll.visible = false
 		_empty_hint_panel.visible = true
 		_empty_hint_lbl.text = "Все собранные ингредиенты уже в котле! Нажми «✨ Сварить» или кликни по слоту, чтобы вернуть обратно."
+		_update_basket_scroll_controls()
 		return
 
 	_empty_hint_panel.visible = false
@@ -1240,6 +1282,107 @@ func _refresh_basket_grid() -> void:
 		cnt_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cnt_lbl.modulate.a = 0.72 if slots_full else 1.0
 		cnt_pill.add_child(cnt_lbl)
+
+	PopuhovoTheme.set_scroll_children_pass(_basket_grid)
+	_pending_basket_scroll = saved_scroll
+	_basket_scroll.scroll_vertical = saved_scroll
+	call_deferred("_apply_pending_basket_scroll")
+
+
+func _on_basket_scroll_sorted() -> void:
+	if _pending_basket_scroll >= 0:
+		_apply_pending_basket_scroll()
+	else:
+		_update_basket_scroll_controls()
+
+
+func _apply_pending_basket_scroll() -> void:
+	if _basket_scroll == null or not is_instance_valid(_basket_scroll):
+		return
+	if _pending_basket_scroll >= 0:
+		var target: int = _pending_basket_scroll
+		_pending_basket_scroll = -1
+		var vbar: VScrollBar = _basket_scroll.get_v_scroll_bar()
+		var max_v: int = int(maxf(0.0, vbar.max_value - vbar.page)) if vbar != null else target
+		_basket_scroll.scroll_vertical = clampi(target, 0, max_v)
+	_update_basket_scroll_controls()
+
+
+func _scroll_basket_by(direction: int) -> void:
+	if _basket_scroll == null or not _basket_scroll.visible:
+		return
+	AudioSystem.play_ui_click()
+	_pending_basket_scroll = -1
+	var vbar: VScrollBar = _basket_scroll.get_v_scroll_bar()
+	var page_h: float = vbar.page if (vbar != null and vbar.page > 0.0) else _basket_scroll.size.y
+	var step: int = maxi(96, int(round(maxf(96.0, page_h * 0.80))))
+	var max_v: int = int(maxf(0.0, vbar.max_value - vbar.page)) if vbar != null else (_basket_scroll.scroll_vertical + step)
+	_basket_scroll.scroll_vertical = clampi(_basket_scroll.scroll_vertical + direction * step, 0, max_v)
+	_update_basket_scroll_controls()
+
+
+func _update_basket_scroll_controls() -> void:
+	if _basket_nav_row == null or _basket_scroll_up_btn == null or _basket_scroll_down_btn == null or _basket_page_lbl == null:
+		return
+	var show_nav: bool = _basket_scroll != null and _basket_scroll.visible
+	_basket_nav_row.visible = show_nav
+	if not show_nav:
+		return
+	var vbar: VScrollBar = _basket_scroll.get_v_scroll_bar()
+	var page_h: float = maxf(96.0, vbar.page if (vbar != null and vbar.page > 0.0) else _basket_scroll.size.y)
+	var max_v: float = maxf(0.0, vbar.max_value - vbar.page) if vbar != null else 0.0
+	var cur_v: float = float(_basket_scroll.scroll_vertical)
+	if max_v <= 2.0:
+		_basket_page_lbl.text = "1/1"
+		_basket_page_lbl.add_theme_color_override("font_color", PopuhovoTheme.INK_MUTED)
+		_basket_scroll_up_btn.disabled = true
+		_basket_scroll_down_btn.disabled = true
+		return
+	var total_pages: int = maxi(2, int(ceil(vbar.max_value / page_h)))
+	var frac: float = clampf(cur_v / max_v, 0.0, 1.0)
+	var cur_page: int = clampi(1 + int(round(frac * float(total_pages - 1))), 1, total_pages)
+	_basket_page_lbl.text = "%d/%d" % [cur_page, total_pages]
+	_basket_page_lbl.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
+	_basket_scroll_up_btn.disabled = (cur_v <= 1.0)
+	_basket_scroll_down_btn.disabled = (cur_v >= max_v - 1.0)
+
+
+func _is_event_over_basket(event: InputEvent) -> bool:
+	if _basket_scroll == null or not _basket_scroll.visible or not _basket_scroll.is_visible_in_tree():
+		return false
+	var local_rect := Rect2(Vector2.ZERO, _basket_scroll.size)
+	if event is InputEventMouse:
+		var m_ev: InputEventMouse = event as InputEventMouse
+		var local_pos: Vector2 = _basket_scroll.get_global_transform_with_canvas().affine_inverse() * m_ev.position
+		return local_rect.has_point(local_pos)
+	if event is InputEventPanGesture:
+		if local_rect.has_point(_basket_scroll.get_local_mouse_position()):
+			return true
+		var p_ev: InputEventPanGesture = event as InputEventPanGesture
+		var local_p: Vector2 = _basket_scroll.get_global_transform_with_canvas().affine_inverse() * p_ev.position
+		return local_rect.has_point(local_p)
+	return false
+
+
+func _input(event: InputEvent) -> void:
+	if not visible or not is_visible_in_tree():
+		return
+	if not (event is InputEventMouseButton or event is InputEventPanGesture):
+		return
+	if not _is_event_over_basket(event):
+		return
+	if PopuhovoTheme.handle_scroll_input(_basket_scroll, event, 96.0):
+		_pending_basket_scroll = -1
+		_update_basket_scroll_controls()
+		get_viewport().set_input_as_handled()
+
+
+func _on_basket_scroll_gui_input(event: InputEvent) -> void:
+	if PopuhovoTheme.handle_scroll_input(_basket_scroll, event, 96.0):
+		_pending_basket_scroll = -1
+		_update_basket_scroll_controls()
+		_basket_scroll.accept_event()
+		get_viewport().set_input_as_handled()
 
 
 func _format_dish_effects(item_id: String, def: Dictionary) -> String:

@@ -748,16 +748,22 @@ static func style_scroll_container(sc: ScrollContainer, _right_pad: int = 10) ->
 	if sc == null:
 		return
 	sc.theme = get_scroll_theme()
+	sc.scroll_vertical_custom_step = 96.0
+	sc.scroll_horizontal_custom_step = 96.0
+	sc.scroll_deadzone = 8
+	sc.mouse_force_pass_scroll_events = false
 	var vbar := sc.get_v_scroll_bar()
 	if vbar != null:
 		vbar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		vbar.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		vbar.custom_minimum_size.x = 20.0
+		vbar.custom_minimum_size.x = 24.0
+		vbar.custom_step = 96.0
 	var hbar := sc.get_h_scroll_bar()
 	if hbar != null:
 		hbar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		hbar.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		hbar.custom_minimum_size.y = 20.0
+		hbar.custom_minimum_size.y = 24.0
+		hbar.custom_step = 96.0
 
 
 static func add_scroll_child(sc: ScrollContainer, child: Control, right_pad: int = 10) -> MarginContainer:
@@ -765,12 +771,91 @@ static func add_scroll_child(sc: ScrollContainer, child: Control, right_pad: int
 	var m := MarginContainer.new()
 	m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	m.size_flags_vertical = child.size_flags_vertical
+	m.mouse_filter = Control.MOUSE_FILTER_PASS
 	m.add_theme_constant_override("margin_right", maxi(right_pad, 10))
 	m.add_theme_constant_override("margin_top", 3)
 	m.add_theme_constant_override("margin_bottom", 6)
 	m.add_child(child)
 	sc.add_child(m)
 	return m
+
+
+static func set_scroll_children_pass(node: Node) -> void:
+	if node == null:
+		return
+	if node is Control:
+		var ctrl := node as Control
+		if ctrl.mouse_filter == Control.MOUSE_FILTER_STOP:
+			ctrl.mouse_filter = Control.MOUSE_FILTER_PASS
+		ctrl.mouse_force_pass_scroll_events = true
+	for ch in node.get_children():
+		if ch is ScrollBar:
+			continue
+		set_scroll_children_pass(ch)
+
+
+static func handle_scroll_input(sc: ScrollContainer, event: InputEvent, step_px: float = 96.0, horizontal: bool = false) -> bool:
+	if sc == null or not sc.visible or not sc.is_visible_in_tree():
+		return false
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if not mb.pressed:
+			return false
+		if horizontal:
+			if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_LEFT:
+				sc.scroll_horizontal = maxi(0, sc.scroll_horizontal - int(round(step_px)))
+				return true
+			if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN or mb.button_index == MOUSE_BUTTON_WHEEL_RIGHT:
+				var hbar := sc.get_h_scroll_bar()
+				var max_h := int(maxf(0.0, hbar.max_value - hbar.page)) if hbar != null else (sc.scroll_horizontal + int(round(step_px)))
+				sc.scroll_horizontal = mini(max_h, sc.scroll_horizontal + int(round(step_px)))
+				return true
+		else:
+			if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+				sc.scroll_vertical = maxi(0, sc.scroll_vertical - int(round(step_px)))
+				return true
+			if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				var vbar := sc.get_v_scroll_bar()
+				var max_v := int(maxf(0.0, vbar.max_value - vbar.page)) if vbar != null else (sc.scroll_vertical + int(round(step_px)))
+				sc.scroll_vertical = mini(max_v, sc.scroll_vertical + int(round(step_px)))
+				return true
+	elif event is InputEventPanGesture:
+		var pan := event as InputEventPanGesture
+		if horizontal:
+			var delta_h := pan.delta.x if absf(pan.delta.x) >= absf(pan.delta.y) else pan.delta.y
+			if absf(delta_h) > 0.01:
+				var hbar := sc.get_h_scroll_bar()
+				var max_h := int(maxf(0.0, hbar.max_value - hbar.page)) if hbar != null else (sc.scroll_horizontal + 200)
+				sc.scroll_horizontal = clampi(sc.scroll_horizontal + int(round(delta_h * 28.0)), 0, max_h)
+				return true
+		else:
+			if absf(pan.delta.y) > 0.01:
+				var vbar := sc.get_v_scroll_bar()
+				var max_v := int(maxf(0.0, vbar.max_value - vbar.page)) if vbar != null else (sc.scroll_vertical + 200)
+				sc.scroll_vertical = clampi(sc.scroll_vertical + int(round(pan.delta.y * 28.0)), 0, max_v)
+				return true
+	return false
+
+
+static func make_arrow_button(label_text: String, tooltip: String = "", min_size: Vector2 = Vector2(36, 36)) -> Button:
+	var btn := Button.new()
+	btn.text = label_text
+	btn.tooltip_text = tooltip
+	btn.custom_minimum_size = min_size
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	btn.add_theme_font_override("font", get_bold_font())
+	btn.add_theme_font_size_override("font_size", 16)
+	btn.add_theme_color_override("font_color", CREAM_LIGHT)
+	btn.add_theme_color_override("font_hover_color", GOLD_ACCENT)
+	btn.add_theme_color_override("font_pressed_color", GOLD_ACCENT)
+	btn.add_theme_color_override("font_disabled_color", Color(0.68, 0.58, 0.46, 0.55))
+	btn.add_theme_stylebox_override("normal", make_hud_pill_style("ui_hud_darkpill_normal.png", 6, 4))
+	btn.add_theme_stylebox_override("hover", make_hud_pill_style("ui_hud_darkpill_hover.png", 6, 4))
+	btn.add_theme_stylebox_override("pressed", make_hud_pill_style("ui_hud_darkpill_pressed.png", 6, 4))
+	btn.add_theme_stylebox_override("disabled", make_hud_pill_style("ui_hud_darkpill_normal.png", 6, 4))
+	return btn
 
 
 static func style_hslider(slider: HSlider) -> void:
