@@ -479,7 +479,7 @@ class PuhflixScreenCanvas extends Control:
 		var audience := [
 			[w * 0.17, 0.0, anim_snezhik, false],
 			[w * 0.33, 1.1, baby_anim, false],
-			[w * 0.82, 2.2, anim_royal, true],
+			[w * 0.82, 2.2, anim_mint, true],
 		]
 		for a_idx in range(audience.size()):
 			var aud: Array = audience[a_idx]

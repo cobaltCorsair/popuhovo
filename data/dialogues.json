@@ -685,6 +685,60 @@
         "id": "open_swamp_master",
         "label_key": "ACT_OPEN_SWAMP_MASTER"
       }
+    },
+    "festival_guest_strawberry": {
+      "speaker_key": "CHAR_STRAWBERRY_POPUH",
+      "lines": [
+        "DLG_FESTIVAL_STRAWBERRY_1"
+      ],
+      "line_speakers": [
+        {"speaker_key": "CHAR_STRAWBERRY_POPUH", "portrait": "strawberry_popuh", "acc": ""}
+      ]
+    },
+    "festival_guest_solar": {
+      "speaker_key": "CHAR_SOLAR_POPUH",
+      "lines": [
+        "DLG_FESTIVAL_SOLAR_1"
+      ],
+      "line_speakers": [
+        {"speaker_key": "CHAR_SOLAR_POPUH", "portrait": "solar_popuh", "acc": ""}
+      ]
+    },
+    "festival_guest_blueberry": {
+      "speaker_key": "CHAR_BLUEBERRY_POPUH",
+      "lines": [
+        "DLG_FESTIVAL_BLUEBERRY_1"
+      ],
+      "line_speakers": [
+        {"speaker_key": "CHAR_BLUEBERRY_POPUH", "portrait": "blueberry_popuh", "acc": ""}
+      ]
+    },
+    "festival_guest_lingon": {
+      "speaker_key": "CHAR_LINGON_POPUH",
+      "lines": [
+        "DLG_FESTIVAL_LINGON_1"
+      ],
+      "line_speakers": [
+        {"speaker_key": "CHAR_LINGON_POPUH", "portrait": "lingon_popuh", "acc": ""}
+      ]
+    },
+    "festival_guest_pine": {
+      "speaker_key": "CHAR_PINE_SNEZHIK",
+      "lines": [
+        "DLG_FESTIVAL_PINE_1"
+      ],
+      "line_speakers": [
+        {"speaker_key": "CHAR_PINE_SNEZHIK", "portrait": "pine_snezhik", "acc": ""}
+      ]
+    },
+    "festival_guest_healer": {
+      "speaker_key": "CHAR_HEALER_POPUH",
+      "lines": [
+        "DLG_FESTIVAL_HEALER_1"
+      ],
+      "line_speakers": [
+        {"speaker_key": "CHAR_HEALER_POPUH", "portrait": "healer_popuh", "acc": ""}
+      ]
     }
   }
 }

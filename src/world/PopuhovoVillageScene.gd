@@ -2011,10 +2011,14 @@ func _sync_festival_guests(active: bool) -> void:
 	if not active or _ysort == null:
 		return
 	var guests := [
-		["mint_popuh", "crystal_shore_mint", Vector2(768.0, 562.0)],
-		["marsh_popuh", "marsh_keeper_greet", Vector2(896.0, 564.0)],
-		["frost_elder", "snow_elder_greet", Vector2(802.0, 622.0)],
-		["aurora_snezhik", "snow_aurora_greet", Vector2(866.0, 620.0)],
+		["strawberry_popuh", "festival_guest_strawberry", Vector2(746.0, 558.0)],
+		["solar_popuh", "festival_guest_solar", Vector2(774.0, 612.0)],
+		["blueberry_popuh", "festival_guest_blueberry", Vector2(954.0, 562.0)],
+		["lingon_popuh", "festival_guest_lingon", Vector2(900.0, 616.0)],
+		["pine_snezhik", "festival_guest_pine", Vector2(720.0, 600.0)],
+		["marsh_popuh", "marsh_keeper_greet", Vector2(948.0, 600.0)],
+		["healer_popuh", "festival_guest_healer", Vector2(806.0, 526.0)],
+		["frost_elder", "snow_elder_greet", Vector2(860.0, 526.0)],
 	]
 	for g: Array in guests:
 		var npc := NpcPopushok.new()
