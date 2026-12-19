@@ -22,6 +22,7 @@ var is_talking: bool = false
 var pixel_scale: int = 2
 var show_player_wardrobe: bool = true
 var align_bottom: bool = false
+var react_hop_px: float = 8.0
 var allow_pet_click: bool = false:
 	set(val):
 		allow_pet_click = val
@@ -173,7 +174,7 @@ func _process(delta: float) -> void:
 	if _react_timer > 0.0:
 		_react_timer = maxf(0.0, _react_timer - delta)
 		var p := 1.0 - (_react_timer / _react_duration)
-		off_y = 0.0 if is_bust_species(_species_id) else -roundf(sin(p * PI) * 8.0)
+		off_y = 0.0 if is_bust_species(_species_id) else -roundf(sin(p * PI) * react_hop_px)
 		active_tex = _tex_blink if _tex_blink != null else _tex_idle
 	elif is_talking:
 		_talk_clock += delta

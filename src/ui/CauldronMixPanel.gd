@@ -9,6 +9,9 @@ signal brewed(result: Dictionary)
 
 const MAX_SLOTS := 3
 const FALLBACK_ICON_PATH := "res://assets/original/ui/icon_berry_pip_full.png"
+const HEARTH_BG_TEX: Texture2D = preload("res://assets/original/ui/cauldron_hearth_bg.png")
+const CAULDRON_POT_TEX: Texture2D = preload("res://assets/original/ui/cauldron_pot.png")
+
 const EXPERIMENTAL_DISHES: Array[Dictionary] = [
 	{
 		"id": "fizzy_lemonade",
@@ -57,6 +60,9 @@ const PRICKLY_TINT_IDS: Array[String] = [
 
 
 class CauldronStageCanvas extends Control:
+	var _clean_pot_tex: Texture2D = null
+	var _clean_pot_checked: bool = false
+
 	var broth_color: Color = Color("6bb5ad")
 	var broth_highlight: Color = Color("b7ece4")
 	var item_count: int = 0
@@ -66,192 +72,269 @@ class CauldronStageCanvas extends Control:
 	var slot_icons: Array[Texture2D] = []
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(220, 114)
+		custom_minimum_size = Vector2(280, 148)
+		clip_contents = true
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _get_pot_texture() -> Texture2D:
+		if _clean_pot_checked:
+			return _clean_pot_tex if _clean_pot_tex != null else CAULDRON_POT_TEX
+		_clean_pot_checked = true
+		if CAULDRON_POT_TEX == null:
+			return null
+		var src_img: Image = CAULDRON_POT_TEX.get_image()
+		if src_img == null:
+			_clean_pot_tex = CAULDRON_POT_TEX
+			return _clean_pot_tex
+		var img: Image = src_img.duplicate() as Image
+		if img == null:
+			_clean_pot_tex = CAULDRON_POT_TEX
+			return _clean_pot_tex
+		if img.is_compressed():
+			img.decompress()
+		if img.get_format() != Image.FORMAT_RGBA8:
+			img.convert(Image.FORMAT_RGBA8)
+		# Clear any stray chroma-key magenta pixels inside the two brass loop handle holes
+		var iw: int = img.get_width()
+		var ih: int = img.get_height()
+		var y_min: int = maxi(0, 25)
+		var y_max: int = mini(ih - 1, 33)
+		for y in range(y_min, y_max + 1):
+			for x in range(4, mini(iw, 12)):
+				var c: Color = img.get_pixel(x, y)
+				if c.a > 0.0 and c.r > 0.35 and c.b > 0.35 and c.g < minf(c.r, c.b) - 0.14:
+					img.set_pixel(x, y, Color(0.0, 0.0, 0.0, 0.0))
+			for x in range(maxi(0, iw - 12), mini(iw, iw - 4)):
+				var c2: Color = img.get_pixel(x, y)
+				if c2.a > 0.0 and c2.r > 0.35 and c2.b > 0.35 and c2.g < minf(c2.r, c2.b) - 0.14:
+					img.set_pixel(x, y, Color(0.0, 0.0, 0.0, 0.0))
+		_clean_pot_tex = ImageTexture.create_from_image(img)
+		return _clean_pot_tex
+
+	func _draw_ellipse_filled(center: Vector2, rx: float, ry: float, col: Color, segments: int = 28) -> void:
+		if rx <= 0.25 or ry <= 0.25 or col.a <= 0.002:
+			return
+		var pts := PackedVector2Array()
+		pts.resize(segments)
+		for i in range(segments):
+			var ang: float = TAU * float(i) / float(segments)
+			pts[i] = Vector2(center.x + cos(ang) * rx, center.y + sin(ang) * ry)
+		draw_colored_polygon(pts, col)
+
+	func _draw_star_4pt(px: float, py: float, arm: float, col: Color, core_col: Color) -> void:
+		var sx: float = floorf(px)
+		var sy: float = floorf(py)
+		var half: float = maxf(1.0, floorf(arm))
+		draw_rect(Rect2(sx - 1.0, sy - half, 2.0, half * 2.0), col)
+		draw_rect(Rect2(sx - half, sy - 1.0, half * 2.0, 2.0), col)
+		draw_rect(Rect2(sx - 1.0, sy - 1.0, 2.0, 2.0), core_col)
 
 	func _draw() -> void:
 		var s: Vector2 = size
 		if s.x <= 8.0 or s.y <= 8.0:
 			return
 
+		# 1. Cozy 16-bit apothecary stone hearth background (clean aspect-covered crop, zero distortion)
+		var bg_sc: float = 1.0
+		var src_x: float = 0.0
+		var src_y: float = 0.0
+		if HEARTH_BG_TEX != null:
+			var bg_sz: Vector2 = HEARTH_BG_TEX.get_size()
+			bg_sc = maxf(s.x / maxf(1.0, bg_sz.x), s.y / maxf(1.0, bg_sz.y))
+			var src_w: float = s.x / bg_sc
+			var src_h: float = s.y / bg_sc
+			src_x = (bg_sz.x - src_w) * 0.5
+			src_y = (bg_sz.y - src_h) * 0.56
+			draw_texture_rect_region(HEARTH_BG_TEX, Rect2(Vector2.ZERO, s), Rect2(src_x, src_y, src_w, src_h))
+		else:
+			draw_rect(Rect2(Vector2.ZERO, s), Color("2c1b12"))
+
 		var cx: float = floorf(s.x * 0.5)
-		var floor_y: float = s.y - 12.0
+		var hearth_floor_y: float = (163.0 - src_y) * bg_sc
+		var logs_y: float = clampf((151.0 - src_y) * bg_sc, s.y * 0.72, s.y - 8.0)
 
-		# Warm cozy apothecary stone hearth alcove
-		draw_rect(Rect2(Vector2.ZERO, s), Color("362317"))
-		draw_rect(Rect2(4.0, 4.0, s.x - 8.0, s.y - 8.0), Color("4a3120"))
-		# Recessed hearth arch behind cauldron
-		var arch_w: float = minf(s.x * 0.56, 210.0)
-		var arch_x: float = floorf(cx - arch_w * 0.5)
-		draw_rect(Rect2(arch_x, 10.0, arch_w, floor_y - 8.0), Color("281810"))
-		draw_rect(Rect2(arch_x + 4.0, 14.0, arch_w - 8.0, floor_y - 14.0), Color("331f14"))
-		# Subtle brick course seams on alcove walls
-		for row in range(4):
-			var by: float = 18.0 + float(row) * 22.0
-			if by < floor_y - 8.0:
-				draw_rect(Rect2(8.0, by, arch_x - 14.0, 2.0), Color("3c2618"))
-				draw_rect(Rect2(arch_x + arch_w + 6.0, by, s.x - (arch_x + arch_w + 14.0), 2.0), Color("3c2618"))
+		# Subtle warm breathing glow on the left wall brass lantern (if visible in frame)
+		var lantern_x: float = (24.8 - src_x) * bg_sc
+		var lantern_y: float = (70.0 - src_y) * bg_sc
+		if lantern_x > 2.0 and lantern_x < s.x * 0.35 and lantern_y > 4.0 and lantern_y < s.y - 4.0:
+			var lan_pulse: float = 0.78 + 0.22 * sin(clock * 5.2 + 0.8)
+			_draw_ellipse_filled(Vector2(lantern_x, lantern_y), 14.0 * bg_sc, 16.0 * bg_sc, Color(1.0, 0.78, 0.32, 0.11 * lan_pulse), 20)
 
-		# Apothecary wooden side shelves with tiny cozy jars
-		var left_w: float = arch_x - 14.0
-		if left_w >= 46.0:
-			var shelf_y: float = 44.0
-			draw_rect(Rect2(10.0, shelf_y, left_w, 5.0), Color("7d4c26"))
-			draw_rect(Rect2(10.0, shelf_y, left_w, 2.0), Color("a96c3b"))
-			# Tiny potion bottles on left shelf
-			draw_rect(Rect2(16.0, shelf_y - 14.0, 9.0, 14.0), Color("e05b84"))
-			draw_rect(Rect2(18.0, shelf_y - 17.0, 5.0, 3.0), Color("d4a46a"))
-			draw_rect(Rect2(18.0, shelf_y - 11.0, 2.0, 6.0), Color(1.0, 0.90, 0.94, 0.7))
-			draw_rect(Rect2(30.0, shelf_y - 11.0, 10.0, 11.0), Color("48c982"))
-			draw_rect(Rect2(32.0, shelf_y - 14.0, 6.0, 3.0), Color("d4a46a"))
-			if left_w >= 64.0:
-				draw_rect(Rect2(45.0, shelf_y - 16.0, 8.0, 16.0), Color("58d6ea"))
-				draw_rect(Rect2(47.0, shelf_y - 19.0, 4.0, 3.0), Color("d4a46a"))
+		# 2. Cauldron geometry inside the recessed stone hearth arch (exact 96:98 aspect ratio)
+		var pot_tex: Texture2D = _get_pot_texture()
+		var pot_aspect: float = 96.0 / 98.0
+		if pot_tex != null:
+			var pt_sz: Vector2 = pot_tex.get_size()
+			if pt_sz.y > 0.0:
+				pot_aspect = pt_sz.x / pt_sz.y
 
-			var right_x: float = arch_x + arch_w + 4.0
-			var right_w: float = s.x - right_x - 10.0
-			draw_rect(Rect2(right_x, shelf_y, right_w, 5.0), Color("7d4c26"))
-			draw_rect(Rect2(right_x, shelf_y, right_w, 2.0), Color("a96c3b"))
-			draw_rect(Rect2(right_x + 8.0, shelf_y - 13.0, 10.0, 13.0), Color("f2a538"))
-			draw_rect(Rect2(right_x + 10.0, shelf_y - 16.0, 6.0, 3.0), Color("d4a46a"))
-			draw_rect(Rect2(right_x + 24.0, shelf_y - 15.0, 9.0, 15.0), Color("a874e6"))
-			draw_rect(Rect2(right_x + 26.0, shelf_y - 18.0, 5.0, 3.0), Color("d4a46a"))
-			if right_w >= 58.0:
-				# Cozy herb bundle hanging below right shelf
-				draw_rect(Rect2(right_x + 42.0, shelf_y + 5.0, 4.0, 12.0), Color("4f9c46"))
-				draw_rect(Rect2(right_x + 39.0, shelf_y + 11.0, 10.0, 9.0), Color("6ac45b"))
+		var pot_h: float = floorf(s.y * 0.69)
+		var pot_w: float = floorf(pot_h * pot_aspect)
+		var pot_bottom: float = minf(s.y - 4.0, maxf(s.y * 0.85, hearth_floor_y))
+		var pot_x: float = floorf(cx - pot_w * 0.5)
+		var pot_y: float = floorf(pot_bottom - pot_h)
 
-		# Hearth floor stone slab
-		draw_rect(Rect2(4.0, floor_y, s.x - 8.0, s.y - floor_y - 4.0), Color("5e4434"))
-		draw_rect(Rect2(4.0, floor_y, s.x - 8.0, 2.0), Color("7e5f4b"))
+		# 3. Localized warm hearth ember flicker + grounded contact shadow beneath the cauldron feet
+		var fire_pulse: float = 0.84 + 0.16 * sin(clock * 7.4) + 0.06 * sin(clock * 13.1)
+		_draw_ellipse_filled(Vector2(cx, logs_y), pot_w * 0.38, pot_h * 0.115, Color(1.0, 0.42, 0.08, 0.17 * fire_pulse), 24)
+		_draw_ellipse_filled(Vector2(cx, logs_y + 1.0), pot_w * 0.22, pot_h * 0.068, Color(1.0, 0.76, 0.24, 0.24 * fire_pulse), 20)
 
-		# Warm hearth firelight glow beneath cauldron
-		var fire_pulse: float = 0.85 + 0.15 * sin(clock * 7.2)
-		var glow_r: float = 54.0 + 5.0 * sin(clock * 4.5)
-		draw_circle(Vector2(cx, floor_y - 12.0), glow_r, Color(1.0, 0.56, 0.18, 0.18 * fire_pulse))
-		draw_circle(Vector2(cx, floor_y - 8.0), 34.0, Color(1.0, 0.72, 0.24, 0.22 * fire_pulse))
+		# Tiny animated pixel flame licks tucked inside the firewood pile underneath the pot belly
+		for fi in range(3):
+			var ff: float = float(fi) - 1.0
+			var fx: float = floorf(cx + ff * (pot_w * 0.11) + sin(clock * 6.5 + ff * 2.1) * 1.5)
+			var fh: float = floorf(4.0 + 2.5 * sin(clock * 9.5 + ff * 2.3) + (1.5 if item_count >= 2 else 0.0))
+			var fy_base: float = floorf(logs_y + 2.0)
+			draw_rect(Rect2(fx - 2.0, fy_base - fh, 4.0, fh), Color(0.96, 0.40, 0.10, 0.72 * fire_pulse))
+			draw_rect(Rect2(fx - 1.0, fy_base - maxf(2.0, fh - 2.0), 2.0, maxf(2.0, fh - 2.0)), Color(1.0, 0.84, 0.34, 0.85 * fire_pulse))
 
-		# Broth ambient glow rising above the pot
-		var broth_glow_a: float = (0.14 if item_count == 0 else (0.24 if item_count == 1 else 0.36)) + 0.06 * sin(clock * 3.8)
-		draw_circle(Vector2(cx, floor_y - 54.0), 48.0, Color(broth_color.r, broth_color.g, broth_color.b, broth_glow_a))
+		# Grounded shadow where the 3 curved cast-iron feet rest on the hearth slab
+		_draw_ellipse_filled(Vector2(cx, pot_bottom - 2.0), pot_w * 0.37, 4.0, Color(0.08, 0.04, 0.02, 0.32), 20)
 
-		# Hearth firewood & animated cozy flames
-		draw_rect(Rect2(cx - 26.0, floor_y - 5.0, 52.0, 6.0), Color("5c3218"))
-		draw_rect(Rect2(cx - 22.0, floor_y - 4.0, 44.0, 3.0), Color("7b4523"))
-		for fi in range(5):
-			var fx: float = cx - 18.0 + float(fi) * 9.0
-			var fh: float = 10.0 + 4.0 * sin(clock * 8.5 + float(fi) * 1.7) + (2.5 if item_count >= 2 else 0.0)
-			var flame_pts := PackedVector2Array([
-				Vector2(fx - 5.0, floor_y - 3.0),
-				Vector2(fx, floor_y - 3.0 - fh),
-				Vector2(fx + 5.0, floor_y - 3.0),
-			])
-			draw_colored_polygon(flame_pts, Color("e85d1a"))
-			var inner_pts := PackedVector2Array([
-				Vector2(fx - 2.5, floor_y - 3.0),
-				Vector2(fx, floor_y - 3.0 - fh * 0.62),
-				Vector2(fx + 2.5, floor_y - 3.0),
-			])
-			draw_colored_polygon(inner_pts, Color("ffd44a"))
+		# 4-5 tiny rising pixel ember sparks drifting up from the glowing logs
+		for ei in range(5):
+			var fe: float = float(ei)
+			var elife: float = fmod(clock * 0.58 + fe * 0.21, 1.0)
+			var side: float = -1.0 if (ei % 2 == 0) else 1.0
+			var ex: float = floorf(cx + side * (pot_w * (0.14 + fmod(fe * 0.07, 0.18))) + sin(clock * 3.1 + fe * 2.4) * 5.0)
+			var ey: float = floorf(logs_y - elife * (pot_h * 0.48))
+			var ea: float = sin(elife * PI) * 0.88
+			var ecol: Color = Color(1.0, 0.78, 0.28, ea) if (ei % 2 == 0) else Color(1.0, 0.48, 0.14, ea)
+			draw_rect(Rect2(ex, ey, 2.0, 2.0), ecol)
 
-		# Cast-iron cauldron legs
-		var pot_y: float = floor_y - 36.0
-		draw_rect(Rect2(cx - 28.0, floor_y - 14.0, 8.0, 12.0), Color("242228"))
-		draw_rect(Rect2(cx + 20.0, floor_y - 14.0, 8.0, 12.0), Color("242228"))
-		draw_rect(Rect2(cx - 26.0, floor_y - 14.0, 3.0, 10.0), Color("3c3944"))
-		draw_rect(Rect2(cx + 22.0, floor_y - 14.0, 3.0, 10.0), Color("3c3944"))
+		# 4. Detailed 16-bit cast-iron fairytale cauldron
+		if pot_tex != null:
+			draw_texture_rect(pot_tex, Rect2(pot_x, pot_y, pot_w, pot_h), false)
 
-		# Side handles
-		draw_arc(Vector2(cx - 42.0, pot_y + 4.0), 9.0, PI * 0.55, PI * 1.55, 10, Color("201e24"), 4.5)
-		draw_arc(Vector2(cx - 42.0, pot_y + 4.0), 9.0, PI * 0.55, PI * 1.55, 10, Color("494654"), 2.0)
-		draw_arc(Vector2(cx + 42.0, pot_y + 4.0), 9.0, -PI * 0.55, PI * 0.45, 10, Color("201e24"), 4.5)
-		draw_arc(Vector2(cx + 42.0, pot_y + 4.0), 9.0, -PI * 0.55, PI * 0.45, 10, Color("494654"), 2.0)
+		# 5. Animated glowing magical broth tucked 100% INSIDE the open oval iron mouth
+		# Measured exact inner opening of cauldron_pot.png (96x98): cx=0.495, cy=0.197, rx=0.292, ry=0.063
+		var mouth_cx: float = pot_x + pot_w * 0.495
+		var mouth_cy: float = pot_y + pot_h * 0.197
+		var mouth_rx: float = pot_w * 0.292
+		var mouth_ry: float = pot_h * 0.063
 
-		# Cauldron belly (pixel-cozy layered cast iron)
-		draw_circle(Vector2(cx, pot_y + 6.0), 34.0, Color("1d1b22"))
-		draw_rect(Rect2(cx - 40.0, pot_y - 12.0, 80.0, 26.0), Color("1d1b22"))
-		draw_circle(Vector2(cx, pot_y + 5.0), 31.0, Color("2f2d38"))
-		draw_rect(Rect2(cx - 37.0, pot_y - 11.0, 74.0, 22.0), Color("2f2d38"))
-		# Specular metal highlight on left curve + warm fire bounce at bottom
-		draw_rect(Rect2(cx - 30.0, pot_y - 4.0, 6.0, 16.0), Color("535061"))
-		draw_rect(Rect2(cx - 28.0, pot_y - 2.0, 3.0, 10.0), Color("79758b"))
-		draw_arc(Vector2(cx, pot_y + 8.0), 27.0, PI * 0.22, PI * 0.78, 12, Color(1.0, 0.55, 0.22, 0.45), 2.5)
+		# Subtle localized broth luminescence hugging only the rim area
+		var rim_glow_a: float = (0.09 if item_count == 0 else (0.14 if item_count == 1 else 0.19)) + 0.035 * sin(clock * 3.6)
+		_draw_ellipse_filled(Vector2(mouth_cx, mouth_cy - 1.5), mouth_rx * 1.18, mouth_ry * 2.15, Color(broth_color.r, broth_color.g, broth_color.b, rim_glow_a), 26)
 
-		# Cauldron rim
-		var rim_y: float = pot_y - 18.0
-		draw_rect(Rect2(cx - 44.0, rim_y, 88.0, 10.0), Color("1c1a20"))
-		draw_rect(Rect2(cx - 42.0, rim_y + 2.0, 84.0, 6.0), Color("464352"))
-		draw_rect(Rect2(cx - 40.0, rim_y + 2.0, 80.0, 2.0), Color("6b677a"))
+		# Layered 3D liquid surface inside the dark iron rim
+		var deep_broth: Color = broth_color.darkened(0.30)
+		deep_broth.a = 0.96
+		var mid_broth: Color = Color(broth_color.r, broth_color.g, broth_color.b, 0.98)
+		var core_broth: Color = broth_color.lerp(broth_highlight, 0.50)
+		core_broth.a = 0.88
+		_draw_ellipse_filled(Vector2(mouth_cx, mouth_cy), mouth_rx, mouth_ry, deep_broth, 28)
+		_draw_ellipse_filled(Vector2(mouth_cx, mouth_cy), mouth_rx * 0.90, mouth_ry * 0.85, mid_broth, 28)
+		var simmer_pulse: float = 0.65 + 0.05 * sin(clock * 3.8)
+		_draw_ellipse_filled(Vector2(mouth_cx + sin(clock * 2.1) * 1.4, mouth_cy), mouth_rx * simmer_pulse, mouth_ry * 0.58, core_broth, 24)
 
-		# Glowing broth surface inside rim
-		var broth_rect := Rect2(cx - 36.0, rim_y - 3.0, 72.0, 9.0)
-		draw_rect(broth_rect, broth_color)
-		var wave_shift: float = sin(clock * 4.0) * 3.0
-		draw_rect(Rect2(cx - 28.0 + wave_shift, rim_y - 1.0, 34.0, 3.0), broth_highlight)
-		draw_rect(Rect2(cx + 10.0 - wave_shift * 0.7, rim_y + 1.0, 16.0, 2.0), broth_highlight)
+		# Swaying shimmering liquid specular ripples (strictly inside broth bounds)
+		var wave_dx: float = sin(clock * 3.4) * (mouth_rx * 0.16)
+		_draw_ellipse_filled(
+			Vector2(mouth_cx - mouth_rx * 0.20 + wave_dx, mouth_cy - mouth_ry * 0.10),
+			mouth_rx * 0.30,
+			mouth_ry * 0.26,
+			Color(broth_highlight.r, broth_highlight.g, broth_highlight.b, 0.72),
+			18
+		)
+		_draw_ellipse_filled(
+			Vector2(mouth_cx + mouth_rx * 0.24 - wave_dx * 0.7, mouth_cy + mouth_ry * 0.12),
+			mouth_rx * 0.18,
+			mouth_ry * 0.18,
+			Color(1.0, 0.99, 0.95, 0.48),
+			14
+		)
 
-		# Rising bubbles from broth
-		var bubble_cnt: int = 4 + item_count * 2
-		var speed_mul: float = 1.0 + float(item_count) * 0.35
+		# Gentle popping simmer rings right on the broth surface
+		for rbi in range(3):
+			var fr: float = float(rbi)
+			var rlife: float = fmod(clock * (0.65 + float(item_count) * 0.18) + fr * 0.37, 1.0)
+			var rbx: float = mouth_cx + (fr - 1.0) * (mouth_rx * 0.44) + sin(fr * 2.7) * 2.0
+			var rby: float = mouth_cy + cos(fr * 3.1) * (mouth_ry * 0.28)
+			var rrad: float = 1.4 + rlife * 2.8
+			var ralpha: float = sin(rlife * PI) * 0.75
+			draw_arc(Vector2(rbx, rby), rrad, 0.0, TAU, 12, Color(broth_highlight.r, broth_highlight.g, broth_highlight.b, ralpha), 1.0)
+
+		# 6. Delicate warm curling steam wisps rising gently into the stone arch
+		for si in range(4):
+			var fs: float = float(si)
+			var sl: float = fmod(clock * 0.38 + fs * 0.25, 1.0)
+			var sx: float = mouth_cx + (fs - 1.5) * (mouth_rx * 0.36) + sin(clock * 2.0 + fs * 2.1) * 5.0
+			var sy: float = (mouth_cy - 5.0) - sl * (s.y * 0.30)
+			var sa: float = sin(sl * PI) * (0.14 + float(item_count) * 0.02)
+			var wisp_col: Color = Color(1.0, 0.97, 0.91).lerp(broth_highlight, 0.22)
+			wisp_col.a = sa
+			_draw_ellipse_filled(Vector2(sx, sy), 5.0 + sl * 6.0, 3.5 + sl * 4.0, wisp_col, 14)
+
+		# 7. Crisp animated rising pixel bubbles
+		var bubble_cnt: int = 5 + item_count * 2
+		var speed_mul: float = 1.0 + float(item_count) * 0.32
 		for bi in range(bubble_cnt):
 			var fb: float = float(bi)
-			var life: float = fmod(clock * (0.75 * speed_mul) + fb * 0.31, 1.0)
-			var bx: float = cx + sin(fb * 2.3 + clock * 1.9) * (24.0 - life * 6.0)
-			var by: float = (rim_y - 2.0) - life * (26.0 + float(item_count) * 7.0)
-			var br: float = (2.2 + fmod(fb * 1.3, 2.4)) * (1.0 - life * 0.35)
-			var ba: float = sin(life * PI) * 0.90
-			var bcol := Color(broth_highlight.r, broth_highlight.g, broth_highlight.b, ba)
-			draw_circle(Vector2(bx, by), br, Color(broth_color.r, broth_color.g, broth_color.b, ba * 0.85))
-			draw_circle(Vector2(bx - 0.6, by - 0.6), maxf(1.0, br * 0.52), bcol)
+			var life: float = fmod(clock * (0.68 * speed_mul) + fb * 0.29, 1.0)
+			var spread_x: float = sin(fb * 2.45 + clock * 1.75) * (mouth_rx * 0.68 * (1.0 - life * 0.25))
+			var bx: float = floorf(mouth_cx + spread_x)
+			var by: float = floorf((mouth_cy - 2.0) - life * (24.0 + float(item_count) * 6.0))
+			var bsz: float = 4.0 if (bi % 3 == 0 and life < 0.72) else 3.0
+			var ba: float = sin(life * PI) * 0.92
+			draw_rect(Rect2(bx - floorf(bsz * 0.5), by - floorf(bsz * 0.5), bsz, bsz), Color(broth_color.r, broth_color.g, broth_color.b, ba * 0.90))
+			draw_rect(Rect2(bx - floorf(bsz * 0.5) + 1.0, by - floorf(bsz * 0.5) + 1.0, maxf(1.0, bsz - 2.0), maxf(1.0, bsz - 2.0)), Color(broth_highlight.r, broth_highlight.g, broth_highlight.b, ba))
+			draw_rect(Rect2(bx - floorf(bsz * 0.5), by - floorf(bsz * 0.5), 1.0, 1.0), Color(1.0, 0.99, 0.96, ba))
 
-		# Soft rising steam curls
-		for si in range(3):
-			var fs: float = float(si)
-			var sl: float = fmod(clock * 0.42 + fs * 0.33, 1.0)
-			var sx: float = cx - 18.0 + fs * 18.0 + sin(clock * 2.2 + fs * 2.0) * 6.0
-			var sy: float = (rim_y - 10.0) - sl * 34.0
-			var sa: float = sin(sl * PI) * 0.24
-			draw_circle(Vector2(sx, sy), 6.0 + sl * 5.0, Color(1.0, 0.98, 0.92, sa))
-
-		# Floating miniature preview icons orbiting gently over the broth
+		# 8. Softly hovering 22x22 orbiting ingredient icons above the cauldron rim
 		if not slot_icons.is_empty():
 			var icon_cnt: int = slot_icons.size()
+			var base_iy: float = maxf(16.0, mouth_cy - 29.0)
 			for idx in range(icon_cnt):
 				var tex: Texture2D = slot_icons[idx]
 				if tex == null:
 					continue
 				var spread: float = float(idx) - float(icon_cnt - 1) * 0.5
-				var ix: float = cx + spread * 26.0
-				var iy: float = rim_y - 22.0 + sin(clock * 3.0 + float(idx) * 1.9) * 3.0
-				draw_circle(Vector2(ix, iy), 11.0, Color(broth_highlight.r, broth_highlight.g, broth_highlight.b, 0.22))
-				draw_texture_rect(tex, Rect2(floorf(ix - 9.0), floorf(iy - 9.0), 18.0, 18.0), false)
+				var ix: float = mouth_cx + spread * 30.0 + cos(clock * 1.8 + float(idx) * 2.1) * 1.8
+				var iy: float = base_iy + sin(clock * 2.8 + float(idx) * 1.9) * 2.6
+				# Soft dark-warm backing + luminous broth aura so 22x22 jewel icons pop over stone bricks
+				draw_circle(Vector2(ix, iy + 1.0), 13.5, Color(0.10, 0.06, 0.04, 0.34))
+				draw_circle(Vector2(ix, iy), 12.5, Color(broth_highlight.r, broth_highlight.g, broth_highlight.b, 0.25))
+				draw_arc(Vector2(ix, iy), 12.5, 0.0, TAU, 20, Color(1.0, 0.94, 0.74, 0.34), 1.0)
+				draw_texture_rect(tex, Rect2(floorf(ix - 11.0), floorf(iy - 11.0), 22.0, 22.0), false)
 
-		# Magical sparkles when 2-3 ingredients or starlight ingredient is tossed in
+		# 9. Twinkling 4-point pixel star sparkles when 2-3 ingredients or starlight is inside
 		if item_count >= 2 or has_starlight:
-			var sp_cnt: int = 8 if has_starlight else 5
+			var sp_cnt: int = 9 if has_starlight else 6
 			for ki in range(sp_cnt):
 				var fk: float = float(ki)
-				var sp_a: float = 0.30 + 0.65 * (0.5 + 0.5 * sin(clock * 5.0 + fk * 1.7))
-				var sp_x: float = cx + cos(clock * 1.3 + fk * 1.45) * (36.0 + fmod(fk * 7.0, 16.0))
-				var sp_y: float = rim_y - 10.0 - fmod(clock * 12.0 + fk * 9.0, 34.0)
-				var sp_c: Color = Color(0.55, 0.97, 1.0, sp_a) if has_starlight else Color(1.0, 0.92, 0.50, sp_a)
-				draw_rect(Rect2(floorf(sp_x) - 1.0, floorf(sp_y) - 3.0, 2.0, 6.0), sp_c)
-				draw_rect(Rect2(floorf(sp_x) - 3.0, floorf(sp_y) - 1.0, 6.0, 2.0), sp_c)
+				var sp_a: float = 0.28 + 0.70 * (0.5 + 0.5 * sin(clock * 4.8 + fk * 1.65))
+				var sp_x: float = mouth_cx + cos(clock * 1.2 + fk * 1.45) * (mouth_rx * 1.08 + fmod(fk * 5.0, 14.0))
+				var sp_y: float = maxf(8.0, mouth_cy - 6.0 - fmod(clock * 11.0 + fk * 8.5, 38.0))
+				var sp_c: Color = Color(0.58, 0.96, 1.0, sp_a) if has_starlight else Color(1.0, 0.90, 0.44, sp_a)
+				var arm: float = 3.0 if (ki % 2 == 0) else 2.0
+				_draw_star_4pt(sp_x, sp_y, arm, sp_c, Color(1.0, 0.99, 0.94, sp_a))
 
-		# Celebratory sparkle flash right after brewing!
+		# 10. Crisp celebratory golden starburst flash right after brewing!
 		if flash > 0.0:
-			var fa: float = clampf(flash / 1.4, 0.0, 1.0)
-			draw_circle(Vector2(cx, rim_y - 8.0), 68.0 * (1.25 - fa * 0.35), Color(1.0, 0.94, 0.55, fa * 0.34))
-			draw_circle(Vector2(cx, rim_y - 8.0), 42.0, Color(1.0, 0.98, 0.85, fa * 0.45))
+			var fa: float = clampf(flash / 1.5, 0.0, 1.0)
+			var burst_center := Vector2(mouth_cx, mouth_cy - 6.0)
+			var ring_r: float = 16.0 + (1.0 - fa) * 52.0
+			draw_arc(burst_center, ring_r, 0.0, TAU, 32, Color(1.0, 0.90, 0.42, fa * 0.65), 2.0)
+			_draw_ellipse_filled(burst_center, 38.0 * (0.75 + 0.35 * fa), 22.0 * (0.75 + 0.35 * fa), Color(1.0, 0.95, 0.66, fa * 0.34), 24)
 			for si in range(10):
-				var ang: float = float(si) * (TAU / 10.0) + (1.0 - fa) * 1.8
-				var dist: float = 16.0 + (1.0 - fa) * 58.0
-				var px: float = cx + cos(ang) * dist
-				var py: float = (rim_y - 10.0) + sin(ang) * dist * 0.65
-				var star_c := Color(1.0, 0.95, 0.48, fa)
-				draw_rect(Rect2(floorf(px) - 1.0, floorf(py) - 4.0, 2.0, 8.0), star_c)
-				draw_rect(Rect2(floorf(px) - 4.0, floorf(py) - 1.0, 8.0, 2.0), star_c)
+				var ang: float = float(si) * (TAU / 10.0) + (1.0 - fa) * 1.6
+				var dist: float = 14.0 + (1.0 - fa) * 56.0
+				var px: float = burst_center.x + cos(ang) * dist
+				var py: float = burst_center.y + sin(ang) * dist * 0.62
+				var star_c := Color(1.0, 0.92, 0.42, fa)
+				_draw_star_4pt(px, py, 4.0 if (si % 2 == 0) else 3.0, star_c, Color(1.0, 0.99, 0.92, fa))
+			for mi in range(8):
+				var mang: float = float(mi) * (TAU / 8.0) + 0.35 - (1.0 - fa) * 1.1
+				var mdist: float = 8.0 + (1.0 - fa) * 44.0
+				var mx: float = floorf(burst_center.x + cos(mang) * mdist)
+				var my: float = floorf(burst_center.y + sin(mang) * mdist * 0.58)
+				draw_rect(Rect2(mx, my, 2.0, 2.0), Color(1.0, 0.97, 0.72, fa * 0.92))
+
+		# 11. Subtle inner beveled shadow & antique brass hairline framing the hearth vignette
+		draw_rect(Rect2(0.0, 0.0, s.x, s.y), Color(0.08, 0.04, 0.02, 0.70), false, 2.0)
+		draw_rect(Rect2(1.5, 1.5, s.x - 3.0, s.y - 3.0), Color(0.76, 0.56, 0.28, 0.36), false, 1.0)
 
 
 var _selected_items: Array[String] = []
@@ -266,6 +349,7 @@ var _slot_views: Array[Dictionary] = []
 var _brew_btn: Button
 var _clear_btn: Button
 var _result_card: PanelContainer
+var _result_icon_wrap: PanelContainer
 var _result_icon: TextureRect
 var _result_title_lbl: Label
 var _result_effect_lbl: Label
@@ -324,14 +408,14 @@ func _build_ui() -> void:
 	var hdr_bar := PanelContainer.new()
 	hdr_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var hdr_sb := StyleBoxFlat.new()
-	hdr_sb.bg_color = Color(0.955, 0.915, 0.825, 0.96)
-	hdr_sb.border_color = Color("b68c54")
+	hdr_sb.bg_color = Color(0.972, 0.938, 0.862, 0.98)
+	hdr_sb.border_color = Color("b68a50")
 	hdr_sb.set_border_width_all(2)
 	hdr_sb.set_corner_radius_all(8)
 	hdr_sb.content_margin_left = 12
 	hdr_sb.content_margin_right = 12
-	hdr_sb.content_margin_top = 5
-	hdr_sb.content_margin_bottom = 5
+	hdr_sb.content_margin_top = 4
+	hdr_sb.content_margin_bottom = 4
 	hdr_bar.add_theme_stylebox_override("panel", hdr_sb)
 	root_vbox.add_child(hdr_bar)
 
@@ -351,10 +435,10 @@ func _build_ui() -> void:
 
 	var disc_pill := PanelContainer.new()
 	var dp_sb := StyleBoxFlat.new()
-	dp_sb.bg_color = Color(1.0, 0.94, 0.72, 1.0)
-	dp_sb.border_color = Color("c88a22")
+	dp_sb.bg_color = Color(0.995, 0.945, 0.775, 1.0)
+	dp_sb.border_color = Color("c58b2c")
 	dp_sb.set_border_width_all(1)
-	dp_sb.set_corner_radius_all(12)
+	dp_sb.set_corner_radius_all(11)
 	dp_sb.content_margin_left = 10
 	dp_sb.content_margin_right = 10
 	dp_sb.content_margin_top = 2
@@ -365,14 +449,14 @@ func _build_ui() -> void:
 	_discovery_counter_lbl = PopuhovoTheme.make_label(
 		"Открыто новинок: 0 / 4",
 		13,
-		Color("6e4209"),
+		Color("663c0a"),
 		HORIZONTAL_ALIGNMENT_CENTER,
 		false,
 		true
 	)
 	disc_pill.add_child(_discovery_counter_lbl)
 
-	# Two Balanced Columns: Left = Cauldron Stage, Right = Ingredient Basket
+	# Two Balanced Columns: Left = Cauldron Hearth Stage, Right = Ingredient Basket
 	var columns := HBoxContainer.new()
 	columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -385,24 +469,29 @@ func _build_ui() -> void:
 	left_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_card.size_flags_stretch_ratio = 0.96
 	left_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left_card.add_theme_stylebox_override("panel", _make_parchment_card_style(Color(0.972, 0.945, 0.880, 0.98), Color("b88d56")))
+	left_card.add_theme_stylebox_override("panel", _make_parchment_card_style(Color(0.980, 0.952, 0.890, 0.99), Color("b88d56")))
 	columns.add_child(left_card)
 
 	var left_vbox := VBoxContainer.new()
 	left_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left_vbox.add_theme_constant_override("separation", 6)
+	left_vbox.add_theme_constant_override("separation", 5)
 	left_card.add_child(left_vbox)
 
-	# Framed Custom-Drawn Steaming Cauldron Showcase
+	# Dark-Walnut Beveled Frame housing the 16-bit Alchemy Hearth Showcase
 	var canvas_frame := PanelContainer.new()
 	canvas_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	canvas_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var cf_sb := StyleBoxFlat.new()
-	cf_sb.bg_color = Color("362317")
-	cf_sb.border_color = Color("8f6234")
-	cf_sb.set_border_width_all(2)
+	cf_sb.bg_color = Color("23140c")
+	cf_sb.border_color = Color("6b4222")
+	cf_sb.border_width_left = 3
+	cf_sb.border_width_right = 3
+	cf_sb.border_width_top = 3
+	cf_sb.border_width_bottom = 4
 	cf_sb.set_corner_radius_all(8)
+	cf_sb.shadow_color = Color(0.18, 0.09, 0.03, 0.26)
+	cf_sb.shadow_size = 2
 	cf_sb.content_margin_left = 2
 	cf_sb.content_margin_right = 2
 	cf_sb.content_margin_top = 2
@@ -415,7 +504,7 @@ func _build_ui() -> void:
 	_cauldron_canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	canvas_frame.add_child(_cauldron_canvas)
 
-	# 3 Ingredient Slots ([ + ] [ + ] [ + ])
+	# 3 Cozy Cauldron Ingredient Slots ([ + Слот 1 ] [ + Слот 2 ] [ + Слот 3 ])
 	var slots_row := HBoxContainer.new()
 	slots_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slots_row.add_theme_constant_override("separation", 6)
@@ -439,8 +528,8 @@ func _build_ui() -> void:
 		mc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		mc.add_theme_constant_override("margin_left", 5)
 		mc.add_theme_constant_override("margin_right", 5)
-		mc.add_theme_constant_override("margin_top", 4)
-		mc.add_theme_constant_override("margin_bottom", 4)
+		mc.add_theme_constant_override("margin_top", 3)
+		mc.add_theme_constant_override("margin_bottom", 3)
 		slot_btn.add_child(mc)
 
 		var sv := VBoxContainer.new()
@@ -449,61 +538,99 @@ func _build_ui() -> void:
 		sv.add_theme_constant_override("separation", 2)
 		mc.add_child(sv)
 
-		var plus_lbl := PopuhovoTheme.make_label("+", 22, Color("9a7b56"), HORIZONTAL_ALIGNMENT_CENTER, true)
-		plus_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sv.add_child(plus_lbl)
+		# Recessed jewel medallion inside each cauldron slot (holds '+' when empty or 28x28 icon when filled)
+		var slot_medallion := PanelContainer.new()
+		slot_medallion.custom_minimum_size = Vector2(34, 34)
+		slot_medallion.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		slot_medallion.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		slot_medallion.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sv.add_child(slot_medallion)
 
-		var ico_row := HBoxContainer.new()
-		ico_row.alignment = BoxContainer.ALIGNMENT_CENTER
-		ico_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ico_row.add_theme_constant_override("separation", 4)
-		ico_row.visible = false
-		sv.add_child(ico_row)
+		var med_center := CenterContainer.new()
+		med_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot_medallion.add_child(med_center)
+
+		var plus_lbl := PopuhovoTheme.make_label("+", 18, Color("9a774b"), HORIZONTAL_ALIGNMENT_CENTER, true)
+		plus_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		med_center.add_child(plus_lbl)
 
 		var ico := TextureRect.new()
 		ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		ico.custom_minimum_size = Vector2(24, 24)
+		ico.custom_minimum_size = Vector2(28, 28)
 		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ico_row.add_child(ico)
+		ico.visible = false
+		med_center.add_child(ico)
 
-		var rem_tag := PopuhovoTheme.make_label("✕", 11, Color("96432a"), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
-		rem_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ico_row.add_child(rem_tag)
-
-		var name_lbl := PopuhovoTheme.make_label("Слот %d" % (slot_idx + 1), 11, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, true)
-		name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var name_lbl := PopuhovoTheme.make_label("Слот %d" % (slot_idx + 1), 11, Color("7e603d"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_lbl.clip_text = true
+		name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		sv.add_child(name_lbl)
 
+		# Neat top-right remove badge shown only when slot is filled
+		var rem_overlay := MarginContainer.new()
+		rem_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		rem_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rem_overlay.add_theme_constant_override("margin_top", 3)
+		rem_overlay.add_theme_constant_override("margin_right", 4)
+		slot_btn.add_child(rem_overlay)
+
+		var rem_row := HBoxContainer.new()
+		rem_row.alignment = BoxContainer.ALIGNMENT_END
+		rem_row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		rem_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rem_overlay.add_child(rem_row)
+
+		var rem_pill := PanelContainer.new()
+		rem_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rem_pill.visible = false
+		var rp_sb := StyleBoxFlat.new()
+		rp_sb.bg_color = Color(0.96, 0.87, 0.72, 0.94)
+		rp_sb.border_color = Color("c58c44")
+		rp_sb.set_border_width_all(1)
+		rp_sb.set_corner_radius_all(6)
+		rp_sb.content_margin_left = 4
+		rp_sb.content_margin_right = 4
+		rp_sb.content_margin_top = 0
+		rp_sb.content_margin_bottom = 0
+		rem_pill.add_theme_stylebox_override("panel", rp_sb)
+		rem_row.add_child(rem_pill)
+
+		var rem_tag := PopuhovoTheme.make_label("✕", 10, Color("8e3d24"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+		rem_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rem_pill.add_child(rem_tag)
+
 		_slot_views.append({
 			"btn": slot_btn,
+			"medallion": slot_medallion,
 			"plus_lbl": plus_lbl,
-			"ico_row": ico_row,
 			"ico": ico,
+			"rem_pill": rem_pill,
 			"name_lbl": name_lbl,
 		})
 
-	# Action Row: Primary Golden Brew Button + Secondary Clear Button
+	# Action Row: Polished PopuhovoTheme Scroll Brew Button + Clear Button
 	var act_row := HBoxContainer.new()
 	act_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	act_row.add_theme_constant_override("separation", 8)
 	left_vbox.add_child(act_row)
 
-	_brew_btn = _make_golden_action_button("✨ Сварить (2–3 шт.)", Vector2(210, 38))
+	_brew_btn = _make_golden_scroll_button("✨ Сварить (2–3 шт.)", Vector2(210, 40))
 	_brew_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_brew_btn.pressed.connect(func() -> void: brew_current())
 	act_row.add_child(_brew_btn)
 
-	_clear_btn = _make_secondary_action_button("Очистить", Vector2(104, 38))
+	_clear_btn = _make_secondary_action_button("Очистить", Vector2(106, 40))
 	_clear_btn.pressed.connect(_on_clear_pressed)
 	act_row.add_child(_clear_btn)
 
-	# Compact Result Banner
+	# Compact Storybook Result Banner
 	_result_card = PanelContainer.new()
 	_result_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_result_card.custom_minimum_size = Vector2(0, 46)
+	_result_card.custom_minimum_size = Vector2(0, 44)
 	_result_card.add_theme_stylebox_override("panel", _make_result_card_style(false, 0.0))
 	left_vbox.add_child(_result_card)
 
@@ -512,13 +639,22 @@ func _build_ui() -> void:
 	res_hbox.add_theme_constant_override("separation", 8)
 	_result_card.add_child(res_hbox)
 
+	_result_icon_wrap = PanelContainer.new()
+	_result_icon_wrap.custom_minimum_size = Vector2(36, 36)
+	_result_icon_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_result_icon_wrap.visible = false
+	_result_icon_wrap.add_theme_stylebox_override("panel", _make_medallion_style(true))
+	res_hbox.add_child(_result_icon_wrap)
+
+	var res_ico_center := CenterContainer.new()
+	_result_icon_wrap.add_child(res_ico_center)
+
 	_result_icon = TextureRect.new()
 	_result_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_result_icon.custom_minimum_size = Vector2(30, 30)
 	_result_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_result_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_result_icon.visible = false
-	res_hbox.add_child(_result_icon)
+	res_ico_center.add_child(_result_icon)
 
 	var res_txt_col := VBoxContainer.new()
 	res_txt_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -545,7 +681,7 @@ func _build_ui() -> void:
 	_result_effect_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	res_txt_col.add_child(_result_effect_lbl)
 
-	# Discovery Shelf: 4 Signature Experimental Dishes
+	# Discovery Shelf: 4 Signature Experimental Dishes (28x28 icons + parchment/gold framing)
 	var disc_row := HBoxContainer.new()
 	disc_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	disc_row.add_theme_constant_override("separation", 6)
@@ -555,7 +691,7 @@ func _build_ui() -> void:
 	for spec: Dictionary in EXPERIMENTAL_DISHES:
 		var badge := PanelContainer.new()
 		badge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		badge.custom_minimum_size = Vector2(0, 52)
+		badge.custom_minimum_size = Vector2(0, 56)
 		disc_row.add_child(badge)
 
 		var bv := VBoxContainer.new()
@@ -565,14 +701,16 @@ func _build_ui() -> void:
 
 		var b_ico := TextureRect.new()
 		b_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		b_ico.custom_minimum_size = Vector2(24, 24)
+		b_ico.custom_minimum_size = Vector2(28, 28)
 		b_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		b_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		b_ico.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		bv.add_child(b_ico)
 
-		var b_lbl := PopuhovoTheme.make_label("???", 10, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, true)
-		b_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var b_lbl := PopuhovoTheme.make_label("???", 11, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+		b_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b_lbl.clip_text = true
+		b_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		bv.add_child(b_lbl)
 
 		_discovery_badges.append({
@@ -589,7 +727,7 @@ func _build_ui() -> void:
 	right_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_card.size_flags_stretch_ratio = 1.08
 	right_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right_card.add_theme_stylebox_override("panel", _make_parchment_card_style(Color(0.978, 0.955, 0.896, 0.98), Color("bda074")))
+	right_card.add_theme_stylebox_override("panel", _make_parchment_card_style(Color(0.984, 0.958, 0.900, 0.99), Color("be9b68")))
 	columns.add_child(right_card)
 
 	var right_vbox := VBoxContainer.new()
@@ -606,7 +744,7 @@ func _build_ui() -> void:
 	b_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b_hdr.add_child(b_title)
 
-	_basket_status_lbl = PopuhovoTheme.make_label("В котле: 0/3", 12, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	_basket_status_lbl = PopuhovoTheme.make_label("В котле: 0 / 3", 12, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
 	b_hdr.add_child(_basket_status_lbl)
 
 	# Friendly centered hint (shown when basket has < 2 ingredients or all are in cauldron)
@@ -615,8 +753,8 @@ func _build_ui() -> void:
 	_empty_hint_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_empty_hint_panel.visible = false
 	var eh_sb := StyleBoxFlat.new()
-	eh_sb.bg_color = Color(0.955, 0.922, 0.850, 0.85)
-	eh_sb.border_color = Color("cbb28a")
+	eh_sb.bg_color = Color(0.948, 0.906, 0.824, 0.92)
+	eh_sb.border_color = Color("c4a678")
 	eh_sb.set_border_width_all(1)
 	eh_sb.set_corner_radius_all(8)
 	eh_sb.content_margin_left = 18
@@ -653,8 +791,8 @@ func _build_ui() -> void:
 	_basket_grid = GridContainer.new()
 	_basket_grid.columns = 3
 	_basket_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_basket_grid.add_theme_constant_override("h_separation", 7)
-	_basket_grid.add_theme_constant_override("v_separation", 7)
+	_basket_grid.add_theme_constant_override("h_separation", 8)
+	_basket_grid.add_theme_constant_override("v_separation", 8)
 	PopuhovoTheme.add_scroll_child(_basket_scroll, _basket_grid, 10)
 
 
@@ -789,26 +927,28 @@ func _refresh_discovery_shelf() -> void:
 		ico.texture = _load_item_texture(did)
 
 		var sb := StyleBoxFlat.new()
-		sb.set_corner_radius_all(7)
+		sb.set_corner_radius_all(8)
 		sb.content_margin_left = 4
 		sb.content_margin_right = 4
 		sb.content_margin_top = 4
-		sb.content_margin_bottom = 4
+		sb.content_margin_bottom = 3
 		if discovered:
-			sb.bg_color = Color(1.0, 0.96, 0.82, 1.0)
-			sb.border_color = Color("d39224")
+			sb.bg_color = Color(1.0, 0.968, 0.848, 1.0)
+			sb.border_color = Color("d59426")
 			sb.set_border_width_all(2)
+			sb.shadow_color = Color(0.84, 0.60, 0.16, 0.22)
+			sb.shadow_size = 2
 			ico.modulate = Color(1.0, 1.0, 1.0, 1.0)
 			lbl.text = short_name
 			lbl.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
 			panel.tooltip_text = "%s\n%s" % [full_name, _format_dish_effects(did, def)]
 		else:
-			sb.bg_color = Color(0.92, 0.885, 0.815, 0.92)
-			sb.border_color = Color("bfa988")
+			sb.bg_color = Color(0.918, 0.872, 0.782, 0.96)
+			sb.border_color = Color("bfa074")
 			sb.set_border_width_all(1)
-			ico.modulate = Color(0.16, 0.10, 0.06, 0.58)
+			ico.modulate = Color(0.24, 0.15, 0.08, 0.56)
 			lbl.text = "???"
-			lbl.add_theme_color_override("font_color", PopuhovoTheme.INK_MUTED)
+			lbl.add_theme_color_override("font_color", Color("7a5b3b"))
 			panel.tooltip_text = "Неоткрытое блюдо котла\n%s" % hint_str
 		panel.add_theme_stylebox_override("panel", sb)
 
@@ -819,9 +959,10 @@ func _refresh_slots() -> void:
 			break
 		var view: Dictionary = _slot_views[i]
 		var btn: Button = view["btn"] as Button
+		var medallion: PanelContainer = view["medallion"] as PanelContainer
 		var plus_lbl: Label = view["plus_lbl"] as Label
-		var ico_row: HBoxContainer = view["ico_row"] as HBoxContainer
 		var ico: TextureRect = view["ico"] as TextureRect
+		var rem_pill: PanelContainer = view["rem_pill"] as PanelContainer
 		var name_lbl: Label = view["name_lbl"] as Label
 
 		var filled: bool = i < _selected_items.size()
@@ -829,22 +970,25 @@ func _refresh_slots() -> void:
 		btn.add_theme_stylebox_override("hover", _make_slot_btn_style(filled, true))
 		btn.add_theme_stylebox_override("pressed", _make_slot_btn_style(filled, true))
 		btn.add_theme_stylebox_override("disabled", _make_slot_btn_style(false, false))
+		medallion.add_theme_stylebox_override("panel", _make_slot_medallion_style(filled))
 
 		if filled:
 			var iid: String = _selected_items[i]
 			var def: Dictionary = DataRegistry.get_item(iid)
 			var iname: String = DataRegistry.loc(str(def.get("name_key", iid)))
 			plus_lbl.visible = false
-			ico_row.visible = true
+			ico.visible = true
+			rem_pill.visible = true
 			ico.texture = _load_item_texture(iid)
 			name_lbl.text = iname
 			name_lbl.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
 			btn.tooltip_text = "%s — нажми, чтобы убрать из котла" % iname
 		else:
 			plus_lbl.visible = true
-			ico_row.visible = false
+			ico.visible = false
+			rem_pill.visible = false
 			name_lbl.text = "Слот %d" % (i + 1)
-			name_lbl.add_theme_color_override("font_color", PopuhovoTheme.INK_MUTED)
+			name_lbl.add_theme_color_override("font_color", Color("7e603d"))
 			btn.tooltip_text = "Выбери ингредиент из корзинки справа"
 
 
@@ -898,6 +1042,7 @@ func _refresh_action_buttons() -> void:
 	if _brew_btn != null:
 		_brew_btn.disabled = not can_brew
 		_brew_btn.text = "✨ Сварить (2–3 шт.)"
+		_brew_btn.modulate = Color(1.0, 0.98, 0.90, 1.0) if can_brew else Color(0.92, 0.89, 0.85, 0.88)
 	if _clear_btn != null:
 		_clear_btn.disabled = _selected_items.is_empty()
 	if _basket_status_lbl != null:
@@ -910,7 +1055,7 @@ func _refresh_result_banner() -> void:
 	var has_res: bool = bool(_last_result.get("ok", false))
 	_result_card.add_theme_stylebox_override("panel", _make_result_card_style(has_res, _flash_timer))
 	if not has_res:
-		_result_icon.visible = false
+		_result_icon_wrap.visible = false
 		_result_title_lbl.text = "Брось 2–3 дара в котёл и свари новое угощение!"
 		_result_title_lbl.add_theme_color_override("font_color", PopuhovoTheme.INK_MUTED)
 		_result_effect_lbl.text = "Сочетай ягоды, мяту, орешки и звёздную пыльцу."
@@ -926,7 +1071,7 @@ func _refresh_result_banner() -> void:
 	var qty_suffix: String = " ×%d" % amt if amt > 1 else ""
 
 	_result_icon.texture = _load_item_texture(res_id)
-	_result_icon.visible = _result_icon.texture != null
+	_result_icon_wrap.visible = _result_icon.texture != null
 	if is_first:
 		_result_title_lbl.text = "✨ Новинка: %s%s!" % [rname, qty_suffix]
 		_result_title_lbl.add_theme_color_override("font_color", Color("964f06"))
@@ -1001,7 +1146,7 @@ func _refresh_basket_grid() -> void:
 
 		var card_btn := Button.new()
 		card_btn.text = ""
-		card_btn.custom_minimum_size = Vector2(0, 74)
+		card_btn.custom_minimum_size = Vector2(0, 88)
 		card_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card_btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		card_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -1021,56 +1166,80 @@ func _refresh_basket_grid() -> void:
 		mc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		mc.add_theme_constant_override("margin_left", 6)
 		mc.add_theme_constant_override("margin_right", 6)
-		mc.add_theme_constant_override("margin_top", 5)
+		mc.add_theme_constant_override("margin_top", 6)
 		mc.add_theme_constant_override("margin_bottom", 5)
 		card_btn.add_child(mc)
 
 		var vb := VBoxContainer.new()
 		vb.alignment = BoxContainer.ALIGNMENT_CENTER
 		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vb.add_theme_constant_override("separation", 3)
+		vb.add_theme_constant_override("separation", 4)
 		mc.add_child(vb)
 
-		var top := HBoxContainer.new()
-		top.alignment = BoxContainer.ALIGNMENT_CENTER
-		top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		top.add_theme_constant_override("separation", 6)
-		vb.add_child(top)
+		# 40x40 warm recessed medallion showcasing the crisp 32x32 pixel-art ingredient
+		var med := PanelContainer.new()
+		med.custom_minimum_size = Vector2(40, 40)
+		med.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		med.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		med.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		med.add_theme_stylebox_override("panel", _make_medallion_style(not slots_full))
+		vb.add_child(med)
+
+		var med_center := CenterContainer.new()
+		med_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		med.add_child(med_center)
 
 		var ico := TextureRect.new()
 		ico.texture = _load_item_texture(iid)
 		ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		ico.custom_minimum_size = Vector2(26, 26)
+		ico.custom_minimum_size = Vector2(32, 32)
 		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ico.modulate.a = 0.62 if slots_full else 1.0
-		top.add_child(ico)
-
-		var cnt_pill := PanelContainer.new()
-		cnt_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cnt_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var cp_sb := StyleBoxFlat.new()
-		cp_sb.bg_color = Color(0.95, 0.87, 0.68, 1.0)
-		cp_sb.border_color = Color("be9352")
-		cp_sb.set_border_width_all(1)
-		cp_sb.set_corner_radius_all(9)
-		cp_sb.content_margin_left = 6
-		cp_sb.content_margin_right = 6
-		cp_sb.content_margin_top = 1
-		cp_sb.content_margin_bottom = 1
-		cnt_pill.add_theme_stylebox_override("panel", cp_sb)
-		top.add_child(cnt_pill)
-
-		var cnt_lbl := PopuhovoTheme.make_label("×%d" % rem, 11, Color("5a3412"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
-		cnt_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cnt_pill.add_child(cnt_lbl)
+		ico.modulate.a = 0.64 if slots_full else 1.0
+		med_center.add_child(ico)
 
 		var name_lbl := PopuhovoTheme.make_label(iname, 12, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		name_lbl.modulate.a = 0.72 if slots_full else 1.0
 		vb.add_child(name_lbl)
+
+		# Crisp ×N count pill tucked neatly at top-right corner
+		var pill_overlay := MarginContainer.new()
+		pill_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		pill_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pill_overlay.add_theme_constant_override("margin_top", 4)
+		pill_overlay.add_theme_constant_override("margin_right", 5)
+		card_btn.add_child(pill_overlay)
+
+		var pill_row := HBoxContainer.new()
+		pill_row.alignment = BoxContainer.ALIGNMENT_END
+		pill_row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		pill_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pill_overlay.add_child(pill_row)
+
+		var cnt_pill := PanelContainer.new()
+		cnt_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cnt_pill.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		var cp_sb := StyleBoxFlat.new()
+		cp_sb.bg_color = Color(0.955, 0.875, 0.695, 0.96) if not slots_full else Color(0.91, 0.86, 0.76, 0.88)
+		cp_sb.border_color = Color("be904b") if not slots_full else Color("bfa988")
+		cp_sb.set_border_width_all(1)
+		cp_sb.set_corner_radius_all(8)
+		cp_sb.content_margin_left = 5
+		cp_sb.content_margin_right = 5
+		cp_sb.content_margin_top = 0
+		cp_sb.content_margin_bottom = 0
+		cnt_pill.add_theme_stylebox_override("panel", cp_sb)
+		pill_row.add_child(cnt_pill)
+
+		var cnt_lbl := PopuhovoTheme.make_label("×%d" % rem, 11, Color("5a3412"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+		cnt_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cnt_lbl.modulate.a = 0.72 if slots_full else 1.0
+		cnt_pill.add_child(cnt_lbl)
 
 
 func _format_dish_effects(item_id: String, def: Dictionary) -> String:
@@ -1114,20 +1283,56 @@ func _make_parchment_card_style(bg: Color, border: Color) -> StyleBoxFlat:
 	sb.set_corner_radius_all(10)
 	sb.content_margin_left = 10
 	sb.content_margin_right = 10
-	sb.content_margin_top = 8
-	sb.content_margin_bottom = 8
+	sb.content_margin_top = 7
+	sb.content_margin_bottom = 7
+	return sb
+
+
+func _make_medallion_style(active: bool = true) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	if active:
+		sb.bg_color = Color(0.922, 0.862, 0.750, 1.0)
+		sb.border_color = Color("c99a52")
+		sb.shadow_color = Color(0.46, 0.30, 0.12, 0.14)
+		sb.shadow_size = 1
+	else:
+		sb.bg_color = Color(0.905, 0.862, 0.785, 0.85)
+		sb.border_color = Color("c4ad86")
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(9)
+	sb.content_margin_left = 3
+	sb.content_margin_right = 3
+	sb.content_margin_top = 3
+	sb.content_margin_bottom = 3
+	return sb
+
+
+func _make_slot_medallion_style(filled: bool) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	if filled:
+		sb.bg_color = Color(0.935, 0.878, 0.762, 1.0)
+		sb.border_color = Color("cf9842")
+	else:
+		sb.bg_color = Color(0.902, 0.844, 0.734, 0.92)
+		sb.border_color = Color("c4a678")
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 2
+	sb.content_margin_right = 2
+	sb.content_margin_top = 2
+	sb.content_margin_bottom = 2
 	return sb
 
 
 func _make_slot_btn_style(filled: bool, hovered: bool) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	if filled:
-		sb.bg_color = Color(1.0, 0.96, 0.82, 1.0) if hovered else Color(0.995, 0.955, 0.855, 1.0)
-		sb.border_color = Color("d88f20") if hovered else Color("c48a34")
+		sb.bg_color = Color(1.0, 0.968, 0.848, 1.0) if hovered else Color(0.996, 0.960, 0.870, 1.0)
+		sb.border_color = Color("db9322") if hovered else Color("c98f36")
 		sb.set_border_width_all(2)
 	else:
-		sb.bg_color = Color(0.935, 0.900, 0.832, 0.94) if hovered else Color(0.920, 0.885, 0.815, 0.90)
-		sb.border_color = Color("b2956d") if hovered else Color("c4ae8a")
+		sb.bg_color = Color(0.958, 0.916, 0.824, 0.98) if hovered else Color("efe3ca")
+		sb.border_color = Color("b69058") if hovered else Color("c4a678")
 		sb.set_border_width_all(2)
 	sb.set_corner_radius_all(8)
 	return sb
@@ -1136,22 +1341,24 @@ func _make_slot_btn_style(filled: bool, hovered: bool) -> StyleBoxFlat:
 func _make_ingredient_card_style(hovered: bool, pressed: bool, disabled: bool = false) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	if disabled:
-		sb.bg_color = Color(0.93, 0.90, 0.84, 0.72)
-		sb.border_color = Color("cabaa0")
+		sb.bg_color = Color(0.935, 0.898, 0.825, 0.78)
+		sb.border_color = Color("cbb592")
 		sb.set_border_width_all(1)
 	elif pressed:
-		sb.bg_color = Color(0.98, 0.91, 0.72, 1.0)
-		sb.border_color = Color("c5801c")
+		sb.bg_color = Color(0.985, 0.918, 0.745, 1.0)
+		sb.border_color = Color("c6821e")
 		sb.set_border_width_all(2)
 	elif hovered:
-		sb.bg_color = Color(1.0, 0.965, 0.845, 1.0)
-		sb.border_color = Color("d4962c")
+		sb.bg_color = Color(1.0, 0.968, 0.858, 1.0)
+		sb.border_color = Color("d8982c")
 		sb.set_border_width_all(2)
+		sb.shadow_color = Color(0.84, 0.60, 0.18, 0.18)
+		sb.shadow_size = 2
 	else:
-		sb.bg_color = Color(0.992, 0.972, 0.918, 1.0)
-		sb.border_color = Color("ccb48c")
+		sb.bg_color = Color(0.994, 0.974, 0.922, 1.0)
+		sb.border_color = Color("cdb388")
 		sb.set_border_width_all(2)
-	sb.set_corner_radius_all(8)
+	sb.set_corner_radius_all(9)
 	return sb
 
 
@@ -1159,22 +1366,22 @@ func _make_result_card_style(has_result: bool, flash_t: float) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	if has_result:
 		var glow: float = clampf(flash_t / 1.6, 0.0, 1.0)
-		sb.bg_color = Color(0.99, 0.96, 0.84, 1.0).lerp(Color(1.0, 0.98, 0.72, 1.0), glow)
-		sb.border_color = Color("c98b26").lerp(Color("ffbe2e"), glow)
+		sb.bg_color = Color(0.994, 0.962, 0.852, 1.0).lerp(Color(1.0, 0.98, 0.74, 1.0), glow)
+		sb.border_color = Color("c98b26").lerp(Color("f5b62c"), glow)
 		sb.set_border_width_all(2)
 	else:
-		sb.bg_color = Color(0.948, 0.918, 0.848, 0.92)
-		sb.border_color = Color("c4ad86")
+		sb.bg_color = Color(0.954, 0.920, 0.846, 0.95)
+		sb.border_color = Color("c6ab80")
 		sb.set_border_width_all(1)
 	sb.set_corner_radius_all(8)
 	sb.content_margin_left = 8
 	sb.content_margin_right = 8
-	sb.content_margin_top = 5
-	sb.content_margin_bottom = 5
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 4
 	return sb
 
 
-func _make_golden_action_button(label_text: String, min_sz: Vector2) -> Button:
+func _make_golden_scroll_button(label_text: String, min_sz: Vector2) -> Button:
 	var btn := Button.new()
 	btn.text = label_text
 	btn.custom_minimum_size = min_sz
@@ -1183,52 +1390,32 @@ func _make_golden_action_button(label_text: String, min_sz: Vector2) -> Button:
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.add_theme_font_override("font", PopuhovoTheme.get_bold_font())
 	btn.add_theme_font_size_override("font_size", 14)
-	btn.add_theme_color_override("font_color", Color("2d1604"))
-	btn.add_theme_color_override("font_hover_color", Color("1d0c01"))
-	btn.add_theme_color_override("font_pressed_color", Color("2d1604"))
-	btn.add_theme_color_override("font_disabled_color", Color(0.38, 0.29, 0.20, 0.72))
-	btn.add_theme_color_override("font_outline_color", Color(1.0, 0.96, 0.80, 0.55))
+	btn.add_theme_color_override("font_color", Color("2a1203"))
+	btn.add_theme_color_override("font_hover_color", Color("1a0901"))
+	btn.add_theme_color_override("font_pressed_color", Color("2a1203"))
+	btn.add_theme_color_override("font_disabled_color", Color(0.42, 0.31, 0.21, 0.76))
+	btn.add_theme_color_override("font_outline_color", Color(1.0, 0.95, 0.74, 0.62))
 	btn.add_theme_constant_override("outline_size", 1)
 
-	var normal_sb := StyleBoxFlat.new()
-	normal_sb.bg_color = Color("f6c344")
-	normal_sb.border_color = Color("a66712")
-	normal_sb.set_border_width_all(2)
-	normal_sb.set_corner_radius_all(9)
-	normal_sb.content_margin_left = 12
-	normal_sb.content_margin_right = 12
-	normal_sb.content_margin_top = 6
-	normal_sb.content_margin_bottom = 6
+	var normal_sb: StyleBoxTexture = PopuhovoTheme.make_button_style("ui_btn_normal.png", 24, 7, false)
+	normal_sb.content_margin_top = 7
+	normal_sb.content_margin_bottom = 8
+	normal_sb.modulate_color = Color(1.0, 0.93, 0.68, 1.0)
 
-	var hover_sb := StyleBoxFlat.new()
-	hover_sb.bg_color = Color("ffd45e")
-	hover_sb.border_color = Color("bd7614")
-	hover_sb.set_border_width_all(2)
-	hover_sb.set_corner_radius_all(9)
-	hover_sb.content_margin_left = 12
-	hover_sb.content_margin_right = 12
-	hover_sb.content_margin_top = 6
-	hover_sb.content_margin_bottom = 6
+	var hover_sb: StyleBoxTexture = PopuhovoTheme.make_button_style("ui_btn_hover.png", 24, 7, false)
+	hover_sb.content_margin_top = 7
+	hover_sb.content_margin_bottom = 8
+	hover_sb.modulate_color = Color(1.0, 0.96, 0.74, 1.0)
 
-	var press_sb := StyleBoxFlat.new()
-	press_sb.bg_color = Color("dfa72d")
-	press_sb.border_color = Color("8c550c")
-	press_sb.set_border_width_all(2)
-	press_sb.set_corner_radius_all(9)
-	press_sb.content_margin_left = 12
-	press_sb.content_margin_right = 12
-	press_sb.content_margin_top = 7
-	press_sb.content_margin_bottom = 5
+	var press_sb: StyleBoxTexture = PopuhovoTheme.make_button_style("ui_btn_pressed.png", 24, 7, false)
+	press_sb.content_margin_top = 8
+	press_sb.content_margin_bottom = 7
+	press_sb.modulate_color = Color(0.96, 0.87, 0.60, 1.0)
 
-	var dis_sb := StyleBoxFlat.new()
-	dis_sb.bg_color = Color(0.88, 0.84, 0.76, 0.88)
-	dis_sb.border_color = Color("b6a488")
-	dis_sb.set_border_width_all(2)
-	dis_sb.set_corner_radius_all(9)
-	dis_sb.content_margin_left = 12
-	dis_sb.content_margin_right = 12
-	dis_sb.content_margin_top = 6
-	dis_sb.content_margin_bottom = 6
+	var dis_sb: StyleBoxTexture = PopuhovoTheme.make_button_style("ui_btn_disabled.png", 24, 7, false)
+	dis_sb.content_margin_top = 7
+	dis_sb.content_margin_bottom = 8
+	dis_sb.modulate_color = Color(0.93, 0.89, 0.83, 0.88)
 
 	btn.add_theme_stylebox_override("normal", normal_sb)
 	btn.add_theme_stylebox_override("hover", hover_sb)
@@ -1250,10 +1437,26 @@ func _make_secondary_action_button(label_text: String, min_sz: Vector2) -> Butto
 	btn.add_theme_color_override("font_hover_color", Color(0.08, 0.03, 0.01, 1.0))
 	btn.add_theme_color_override("font_pressed_color", PopuhovoTheme.INK_DARK)
 	btn.add_theme_color_override("font_disabled_color", Color(0.42, 0.32, 0.24, 0.70))
-	btn.add_theme_stylebox_override("normal", PopuhovoTheme.make_button_style("ui_btn_compact_normal.png", 14, 7, true))
-	btn.add_theme_stylebox_override("hover", PopuhovoTheme.make_button_style("ui_btn_compact_hover.png", 14, 7, true))
-	btn.add_theme_stylebox_override("pressed", PopuhovoTheme.make_button_style("ui_btn_compact_pressed.png", 14, 7, true))
-	btn.add_theme_stylebox_override("disabled", PopuhovoTheme.make_button_style("ui_btn_compact_disabled.png", 14, 7, true))
+	btn.add_theme_color_override("font_outline_color", Color(1.0, 0.96, 0.86, 0.45))
+	btn.add_theme_constant_override("outline_size", 1)
+
+	var normal_sb: StyleBoxTexture = PopuhovoTheme.make_button_style("ui_btn_compact_normal.png", 14, 7, true)
+	normal_sb.content_margin_top = 7
+	normal_sb.content_margin_bottom = 8
+	var hover_sb: StyleBoxTexture = PopuhovoTheme.make_button_style("ui_btn_compact_hover.png", 14, 7, true)
+	hover_sb.content_margin_top = 7
+	hover_sb.content_margin_bottom = 8
+	var press_sb: StyleBoxTexture = PopuhovoTheme.make_button_style("ui_btn_compact_pressed.png", 14, 7, true)
+	press_sb.content_margin_top = 8
+	press_sb.content_margin_bottom = 7
+	var dis_sb: StyleBoxTexture = PopuhovoTheme.make_button_style("ui_btn_compact_disabled.png", 14, 7, true)
+	dis_sb.content_margin_top = 7
+	dis_sb.content_margin_bottom = 8
+
+	btn.add_theme_stylebox_override("normal", normal_sb)
+	btn.add_theme_stylebox_override("hover", hover_sb)
+	btn.add_theme_stylebox_override("pressed", press_sb)
+	btn.add_theme_stylebox_override("disabled", dis_sb)
 	return btn
 
 

@@ -136,20 +136,20 @@ func _build_ui() -> void:
 	_hero_wrap = Control.new()
 	_hero_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hero_wrap.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_hero_wrap.position = Vector2(10, 8)
-	_hero_wrap.custom_minimum_size = Vector2(368, 150)
-	_hero_wrap.size = Vector2(368, 150)
+	_hero_wrap.position = Vector2(10, 6)
+	_hero_wrap.custom_minimum_size = Vector2(392, 170)
+	_hero_wrap.size = Vector2(392, 170)
 	add_child(_hero_wrap)
 
 	# 1a. Right-extending Carved Birch Vital Plaque (tucked seamlessly behind left Hero Medallion)
 	_hero_card = PanelContainer.new()
 	_hero_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_hero_card.position = Vector2(60, 2)
-	_hero_card.custom_minimum_size = Vector2(308, 104)
-	_hero_card.size = Vector2(308, 104)
+	_hero_card.position = Vector2(74, 12)
+	_hero_card.custom_minimum_size = Vector2(318, 104)
+	_hero_card.size = Vector2(318, 104)
 	var card_style := PopuhovoTheme.make_birch_box(12, 8)
-	card_style.content_margin_left = 65
-	card_style.content_margin_right = 30
+	card_style.content_margin_left = 74
+	card_style.content_margin_right = 26
 	card_style.content_margin_top = 21
 	card_style.content_margin_bottom = 20
 	_hero_card.add_theme_stylebox_override("panel", card_style)
@@ -265,10 +265,10 @@ func _build_ui() -> void:
 	_crown_bar.add_theme_stylebox_override("fill", c_styles["fill"])
 	crown_group.add_child(_crown_bar)
 
-	# 1b. Left Overlapping Royal Hero Portrait Medallion (exact twin of Right Celestial Clock Medallion)
+	# 1b. Left Overlapping Royal Hero Portrait Medallion (enlarged 140x128 so ears, crown, wings, tail & tall hats never clip)
 	_medallion_wrap = Control.new()
-	_medallion_wrap.custom_minimum_size = Vector2(118, 108)
-	_medallion_wrap.size = Vector2(118, 108)
+	_medallion_wrap.custom_minimum_size = Vector2(140, 128)
+	_medallion_wrap.size = Vector2(140, 128)
 	_medallion_wrap.position = Vector2(0, 0)
 	_medallion_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hero_wrap.add_child(_medallion_wrap)
@@ -276,35 +276,38 @@ func _build_ui() -> void:
 	var med_bg := TextureRect.new()
 	med_bg.texture = load("%sui_hero_medallion_bg.png" % PopuhovoTheme.UI_DIR)
 	med_bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	med_bg.position = Vector2(18, 15)
-	med_bg.size = Vector2(82, 82)
-	med_bg.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	med_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	med_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	med_bg.position = Vector2(21, 18)
+	med_bg.size = Vector2(98, 98)
 	med_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_medallion_wrap.add_child(med_bg)
 
 	var med_center := CenterContainer.new()
-	med_center.position = Vector2(22, 19)
-	med_center.size = Vector2(73, 72)
+	med_center.position = Vector2(34, 38)
+	med_center.size = Vector2(67, 62)
 	med_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_medallion_wrap.add_child(med_center)
 
 	_portrait = PopuhovoTheme.make_popushok_portrait("player_baby", "crown_grey", 1, true)
+	_portrait.react_hop_px = 3.0
 	_portrait.tooltip_text = "Погладить попушка"
 	med_center.add_child(_portrait)
 
 	var med_frame := TextureRect.new()
 	med_frame.texture = load("%sui_hero_medallion_frame.png" % PopuhovoTheme.UI_DIR)
-	med_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	med_frame.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	med_frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	med_frame.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	med_frame.position = Vector2.ZERO
-	med_frame.size = Vector2(118, 108)
-	med_frame.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	med_frame.size = Vector2(140, 128)
 	med_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_medallion_wrap.add_child(med_frame)
 
 	# Bottom-center Dark-Oak 3-Berry Satiety Crest Pill (exact mirror of [N] crest on Right Medallion!)
 	_satiety_pill = PanelContainer.new()
 	_satiety_pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_satiety_pill.position = Vector2(26, 84)
+	_satiety_pill.position = Vector2(37, 102)
 	_satiety_pill.custom_minimum_size = Vector2(66, 24)
 	_satiety_pill.size = Vector2(66, 24)
 	_satiety_pill.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -327,11 +330,11 @@ func _build_ui() -> void:
 		pip_row.add_child(pip)
 		_pips.append(pip)
 
-	# 1c. Bottom 4 Carved Birch & Brass Needs Badges (368x34, exact mirror of Right Quick-Action Dock!)
+	# 1c. Bottom 4 Carved Birch & Brass Needs Badges (392x34, flush beneath Hero Crest)
 	var needs_row := HBoxContainer.new()
-	needs_row.position = Vector2(0, 114)
-	needs_row.size = Vector2(368, 34)
-	needs_row.custom_minimum_size = Vector2(368, 34)
+	needs_row.position = Vector2(0, 132)
+	needs_row.size = Vector2(392, 34)
+	needs_row.custom_minimum_size = Vector2(392, 34)
 	needs_row.add_theme_constant_override("separation", 5)
 	needs_row.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_hero_wrap.add_child(needs_row)
@@ -411,9 +414,9 @@ func _build_ui() -> void:
 	_quest_panel.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_quest_panel.tooltip_text = "Открыть главы и поручения в Дневнике [J]"
 	_quest_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_quest_panel.position = Vector2(10, 160)
-	_quest_panel.custom_minimum_size = Vector2(368, 0)
-	_quest_panel.size = Vector2(368, 0)
+	_quest_panel.position = Vector2(10, 182)
+	_quest_panel.custom_minimum_size = Vector2(392, 0)
+	_quest_panel.size = Vector2(392, 0)
 	var q_normal := PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_normal.png", 12, 8)
 	var q_hover := PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_hover.png", 12, 8)
 	_quest_panel.add_theme_stylebox_override("panel", q_normal)
@@ -456,7 +459,7 @@ func _build_ui() -> void:
 
 	_quest_label = PopuhovoTheme.make_label("", 13, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	_quest_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_quest_label.custom_minimum_size = Vector2(304.0, 0.0)
+	_quest_label.custom_minimum_size = Vector2(328.0, 0.0)
 	_quest_label.add_theme_constant_override("line_spacing", 1)
 	_quest_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	q_vbox.add_child(_quest_label)
@@ -892,7 +895,7 @@ func _build_ui() -> void:
 	_sandbox_buff_pill.visible = false
 	_sandbox_buff_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sandbox_buff_pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_sandbox_buff_pill.position = Vector2(18, 162)
+	_sandbox_buff_pill.position = Vector2(10, 182)
 	_sandbox_buff_pill.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(12, 6))
 	add_child(_sandbox_buff_pill)
 
@@ -994,7 +997,7 @@ func _on_sandbox_buff_changed(buff_id: String, remaining_sec: float) -> void:
 	if _quest_panel != null and _quest_panel.visible:
 		_sandbox_buff_pill.position = Vector2(10.0, _quest_panel.position.y + maxf(54.0, _quest_panel.size.y) + 6.0)
 	else:
-		_sandbox_buff_pill.position = Vector2(10.0, 160.0)
+		_sandbox_buff_pill.position = Vector2(10.0, 182.0)
 	_sandbox_buff_pill.visible = true
 
 
@@ -1229,7 +1232,7 @@ func _refresh_story_objective() -> void:
 			_quest_label.text = "Все главы открыты! Наполни Корону (%d%% / %d%%)" % [FluffSystem.crown_progress, FluffSystem.GOLD_CROWN_THRESHOLD]
 
 	_quest_panel.reset_size()
-	_quest_panel.size.x = 368.0
+	_quest_panel.size.x = 392.0
 	call_deferred("_sync_quest_pill_pos")
 
 
@@ -1241,11 +1244,14 @@ func _on_top_hud_resized() -> void:
 func _sync_quest_pill_pos() -> void:
 	if _hero_wrap == null or _quest_panel == null:
 		return
+	var wrap_w := maxf(_hero_wrap.size.x, _hero_wrap.get_combined_minimum_size().x)
 	var wrap_h := maxf(_hero_wrap.size.y, _hero_wrap.get_combined_minimum_size().y)
 	var bottom_y := _hero_wrap.position.y + wrap_h
 	_quest_panel.position = Vector2(_hero_wrap.position.x, roundf(bottom_y + 6.0))
-	_quest_panel.custom_minimum_size = Vector2(368.0, 0.0)
-	_quest_panel.size.x = 368.0
+	_quest_panel.custom_minimum_size = Vector2(wrap_w, 0.0)
+	_quest_panel.size.x = wrap_w
+	if _sandbox_buff_pill != null and _sandbox_buff_pill.visible:
+		_sandbox_buff_pill.position = Vector2(_hero_wrap.position.x, _quest_panel.position.y + maxf(54.0, _quest_panel.size.y) + 6.0)
 
 
 func _on_well_rested_changed(is_active: bool, remaining_sec: float) -> void:
@@ -1385,8 +1391,8 @@ func _sync_toast_pos() -> void:
 		return
 	_syncing_toast = true
 	var vp_w := get_viewport_rect().size.x
-	var hero_w := maxf(_hero_wrap.size.x, _hero_wrap.get_combined_minimum_size().x) if _hero_wrap != null else 368.0
-	var left_bound := (_hero_wrap.position.x + hero_w + 14.0) if _hero_wrap != null else 392.0
+	var hero_w := maxf(_hero_wrap.size.x, _hero_wrap.get_combined_minimum_size().x) if _hero_wrap != null else 392.0
+	var left_bound := (_hero_wrap.position.x + hero_w + 14.0) if _hero_wrap != null else 416.0
 
 	var clock_w := maxf(_clock_card.size.x, _clock_card.get_combined_minimum_size().x) if _clock_card != null else 368.0
 	var clock_h := maxf(_clock_card.size.y, _clock_card.get_combined_minimum_size().y) if _clock_card != null else 146.0
@@ -1402,7 +1408,7 @@ func _sync_toast_pos() -> void:
 	var text_w := font.get_string_size(_toast_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x if font != null else float(_toast_label.text.length() * 9)
 	var natural_w := ceilf(text_w + pad_x + 14.0)
 
-	var q_right := (_quest_panel.position.x + maxf(_quest_panel.size.x, 368.0)) if (_quest_panel != null and _quest_panel.visible) else 0.0
+	var q_right := (_quest_panel.position.x + maxf(_quest_panel.size.x, 392.0)) if (_quest_panel != null and _quest_panel.visible) else 0.0
 	var q_bottom := (_quest_panel.position.y + maxf(_quest_panel.size.y, _quest_panel.get_combined_minimum_size().y)) if (_quest_panel != null and _quest_panel.visible) else 0.0
 
 	if gap >= 220.0:

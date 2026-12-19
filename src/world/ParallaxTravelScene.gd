@@ -186,9 +186,13 @@ func _spawn_sky_collectibles() -> void:
 		var item_id: String = berry_ids[i % berry_ids.size()]
 		var def := DataRegistry.get_item(item_id)
 		var spr := Sprite2D.new()
-		spr.texture = load(str(def.get("icon", "res://assets/original/icons/berry_cloudberry.png")))
+		var item_tex: Texture2D = load(str(def.get("icon", "res://assets/original/icons/berry_cloudberry.png"))) as Texture2D
+		spr.texture = item_tex
 		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		spr.scale = Vector2(0.85, 0.85)
+		var item_sc: float = 0.85
+		if item_tex != null and item_tex.get_width() > 20:
+			item_sc = 18.0 / float(item_tex.get_width())
+		spr.scale = Vector2(item_sc, item_sc)
 		spr.position = Vector2(x_pos, y_pos)
 		spr.z_index = 9
 		add_child(spr)
