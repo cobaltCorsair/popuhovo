@@ -1,8 +1,9 @@
 class_name WeatherOverlay
 extends Node2D
 
-## Lightweight deterministic weather overlay rendering mushroom rain, pearl-mint mist,
-## and night starfall across the active world bounds.
+## Lightweight deterministic weather & 4-season overlay rendering spring blossom petals,
+## summer golden pollen, autumn maple leaves, winter snowflakes, plus mushroom rain,
+## pearl-mint mist, and night starfall across the active world bounds.
 
 const RAIN_COUNT := 90
 const RIPPLE_COUNT := 20
@@ -10,8 +11,14 @@ const MIST_COUNT := 18
 const STAR_COUNT := 26
 const SHOOTING_STAR_COUNT := 3
 
+const SPRING_PETAL_COUNT := 28
+const SUMMER_MOTE_COUNT := 24
+const AUTUMN_LEAF_COUNT := 34
+const WINTER_FLAKE_COUNT := 42
+
 var _world_size: Vector2 = Vector2(1664.0, 1152.0)
 var _weather_id: String = "clear"
+var _season_id: String = "summer"
 var _time: float = 0.0
 
 var _raindrops: Array[Dictionary] = []
@@ -20,15 +27,25 @@ var _mist_clouds: Array[Dictionary] = []
 var _stars: Array[Dictionary] = []
 var _shooting_stars: Array[Dictionary] = []
 
+var _spring_petals: Array[Dictionary] = []
+var _summer_motes: Array[Dictionary] = []
+var _autumn_leaves: Array[Dictionary] = []
+var _winter_flakes: Array[Dictionary] = []
+
 
 func _init() -> void:
 	z_index = 22
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
 func _ready() -> void:
 	z_index = 22
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if not EventBus.weather_changed.is_connected(_on_weather_changed):
 		EventBus.weather_changed.connect(_on_weather_changed)
+	if not EventBus.season_changed.is_connected(_on_season_changed):
+		EventBus.season_changed.connect(_on_season_changed)
+	_season_id = TimeSystem.season_id
 	_rebuild_elements()
 	_on_weather_changed(TimeSystem.weather_id)
 
@@ -39,16 +56,52 @@ func setup(world_size: Vector2) -> void:
 	queue_redraw()
 
 
+func _sync_visibility() -> void:
+	var has_season := not _season_id.is_empty()
+	var has_weather := _weather_id != "clear"
+	visible = has_season or has_weather
+
+
 func _on_weather_changed(weather_id: String) -> void:
 	_weather_id = weather_id
-	visible = _weather_id != "clear"
+	_sync_visibility()
 	queue_redraw()
 
 
+func _on_season_changed(season_id: String) -> void:
+	_season_id = season_id
+	_sync_visibility()
+	queue_redraw()
+
+
+func _get_view_bounds() -> Rect2:
+	var vp := get_viewport()
+	if vp != null:
+		var cam := vp.get_camera_2d()
+		var vp_size := vp.get_visible_rect().size
+		if cam != null and vp_size.x > 0.0 and vp_size.y > 0.0:
+			var zx := maxf(0.25, absf(cam.zoom.x))
+			var zy := maxf(0.25, absf(cam.zoom.y))
+			var view_size := Vector2(vp_size.x / zx, vp_size.y / zy)
+			var local_center := to_local(cam.get_screen_center_position())
+			return Rect2(local_center - view_size * 0.5, view_size).grow(18.0)
+	return Rect2(Vector2.ZERO, _world_size)
+
+
+func _wrap_pos(pos: Vector2, bounds: Rect2) -> Vector2:
+	var bw := maxf(32.0, bounds.size.x)
+	var bh := maxf(32.0, bounds.size.y)
+	return Vector2(
+		bounds.position.x + fposmod(pos.x - bounds.position.x, bw),
+		bounds.position.y + fposmod(pos.y - bounds.position.y, bh)
+	)
+
+
 func _process(delta: float) -> void:
-	if _weather_id == "clear" or not visible:
+	if not visible or not is_visible_in_tree():
 		return
 	_time += delta
+	_update_season(delta)
 	match _weather_id:
 		"mushroom_rain":
 			_update_rain(delta)
@@ -60,8 +113,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	if _weather_id == "clear":
-		return
+	_draw_season()
 	match _weather_id:
 		"mushroom_rain":
 			_draw_mushroom_rain()
@@ -137,6 +189,223 @@ func _rebuild_elements() -> void:
 			"active": false,
 			"index": i,
 		})
+
+	# Seasonal ambient particles (seeded deterministically over initial span)
+	var span_w := 560.0
+	var span_h := 340.0
+
+	var spring_cols: Array[Color] = [
+		Color(1.0, 0.72, 0.84, 0.86),
+		Color(1.0, 0.84, 0.91, 0.82),
+		Color(1.0, 0.96, 0.92, 0.84),
+		Color(0.98, 0.64, 0.78, 0.80),
+	]
+	_spring_petals.clear()
+	for i in range(SPRING_PETAL_COUNT):
+		_spring_petals.append({
+			"pos": Vector2(rng.randf_range(0.0, span_w), rng.randf_range(0.0, span_h)),
+			"vx": rng.randf_range(10.0, 22.0),
+			"vy": rng.randf_range(8.0, 16.0),
+			"sway": rng.randf_range(6.0, 14.0),
+			"phase": rng.randf_range(0.0, TAU),
+			"tumble": rng.randf_range(2.4, 4.6),
+			"color": spring_cols[i % spring_cols.size()],
+			"large": (i % 3 == 0),
+		})
+
+	_summer_motes.clear()
+	for i in range(SUMMER_MOTE_COUNT):
+		_summer_motes.append({
+			"pos": Vector2(rng.randf_range(0.0, span_w), rng.randf_range(0.0, span_h)),
+			"vx": rng.randf_range(-6.0, 9.0),
+			"vy": rng.randf_range(-8.0, -2.5),
+			"sway": rng.randf_range(4.0, 11.0),
+			"phase": rng.randf_range(0.0, TAU),
+			"pulse": rng.randf_range(1.8, 3.8),
+			"glint": (i % 3 == 0),
+		})
+
+	var autumn_cols: Array[Color] = [
+		Color(0.84, 0.24, 0.16, 0.90),
+		Color(0.93, 0.48, 0.15, 0.88),
+		Color(0.96, 0.72, 0.20, 0.88),
+		Color(0.76, 0.32, 0.14, 0.86),
+	]
+	_autumn_leaves.clear()
+	for i in range(AUTUMN_LEAF_COUNT):
+		_autumn_leaves.append({
+			"pos": Vector2(rng.randf_range(0.0, span_w), rng.randf_range(0.0, span_h)),
+			"vx": rng.randf_range(16.0, 32.0),
+			"vy": rng.randf_range(14.0, 26.0),
+			"sway": rng.randf_range(7.0, 16.0),
+			"phase": rng.randf_range(0.0, TAU),
+			"tumble": rng.randf_range(2.6, 5.0),
+			"color": autumn_cols[i % autumn_cols.size()],
+			"size_tier": i % 2,
+		})
+
+	_winter_flakes.clear()
+	for i in range(WINTER_FLAKE_COUNT):
+		var tier := 0 if (i % 5 < 2) else (1 if (i % 5 < 4) else 2)
+		_winter_flakes.append({
+			"pos": Vector2(rng.randf_range(0.0, span_w), rng.randf_range(0.0, span_h)),
+			"vx": rng.randf_range(-7.0, 7.0),
+			"vy": rng.randf_range(12.0, 24.0) * (0.85 + float(tier) * 0.16),
+			"sway": rng.randf_range(5.0, 13.0),
+			"phase": rng.randf_range(0.0, TAU),
+			"tier": tier,
+			"alpha": rng.randf_range(0.68, 0.94),
+		})
+
+
+func _update_season(delta: float) -> void:
+	var bounds := _get_view_bounds()
+	match _season_id:
+		"spring":
+			for p: Dictionary in _spring_petals:
+				var pos: Vector2 = p["pos"] as Vector2
+				var vx: float = float(p["vx"]) + sin(_time * 1.6 + float(p["phase"])) * float(p["sway"])
+				var vy: float = float(p["vy"]) + cos(_time * 2.1 + float(p["phase"])) * 3.0
+				pos += Vector2(vx, vy) * delta
+				p["pos"] = _wrap_pos(pos, bounds)
+		"summer":
+			for m: Dictionary in _summer_motes:
+				var pos: Vector2 = m["pos"] as Vector2
+				var vx: float = float(m["vx"]) + sin(_time * 1.1 + float(m["phase"])) * float(m["sway"])
+				var vy: float = float(m["vy"]) + cos(_time * 1.4 + float(m["phase"])) * 2.5
+				pos += Vector2(vx, vy) * delta
+				m["pos"] = _wrap_pos(pos, bounds)
+		"autumn":
+			for leaf: Dictionary in _autumn_leaves:
+				var pos: Vector2 = leaf["pos"] as Vector2
+				var vx: float = float(leaf["vx"]) + sin(_time * 1.8 + float(leaf["phase"])) * float(leaf["sway"])
+				var vy: float = float(leaf["vy"]) + cos(_time * 2.4 + float(leaf["phase"])) * 4.0
+				pos += Vector2(vx, vy) * delta
+				leaf["pos"] = _wrap_pos(pos, bounds)
+		"winter":
+			for fl: Dictionary in _winter_flakes:
+				var pos: Vector2 = fl["pos"] as Vector2
+				var vx: float = float(fl["vx"]) + sin(_time * 1.35 + float(fl["phase"])) * float(fl["sway"])
+				var vy: float = float(fl["vy"])
+				pos += Vector2(vx, vy) * delta
+				fl["pos"] = _wrap_pos(pos, bounds)
+
+
+func _draw_season() -> void:
+	var wash_rect := Rect2(Vector2.ZERO, _world_size).merge(_get_view_bounds())
+	match _season_id:
+		"spring":
+			# Faint crisp spring sunlit air tint
+			draw_rect(wash_rect, Color(1.0, 0.93, 0.96, 0.035))
+			for p: Dictionary in _spring_petals:
+				var pos: Vector2 = p["pos"] as Vector2
+				var col: Color = p["color"] as Color
+				var step: int = int(floorf(_time * float(p["tumble"]) + float(p["phase"]))) % 4
+				var px: float = floorf(pos.x)
+				var py: float = floorf(pos.y)
+				var hi := Color(1.0, 0.98, 0.96, col.a * 0.9)
+				if bool(p["large"]):
+					match step:
+						0:
+							draw_rect(Rect2(px, py, 3.0, 2.0), col)
+							draw_rect(Rect2(px + 1.0, py, 1.0, 1.0), hi)
+						1:
+							draw_rect(Rect2(px, py, 2.0, 2.0), col)
+							draw_rect(Rect2(px + 1.0, py + 1.0, 2.0, 1.0), col)
+						2:
+							draw_rect(Rect2(px, py, 2.0, 3.0), col)
+							draw_rect(Rect2(px, py + 1.0, 1.0, 1.0), hi)
+						_:
+							draw_rect(Rect2(px + 1.0, py, 2.0, 2.0), col)
+							draw_rect(Rect2(px, py + 1.0, 2.0, 1.0), col)
+				else:
+					if step % 2 == 0:
+						draw_rect(Rect2(px, py, 2.0, 1.0), col)
+						draw_rect(Rect2(px + 1.0, py + 1.0, 1.0, 1.0), hi)
+					else:
+						draw_rect(Rect2(px, py, 1.0, 2.0), col)
+						draw_rect(Rect2(px + 1.0, py, 1.0, 1.0), hi)
+
+		"summer":
+			# Gentle sunlit meadow warmth
+			draw_rect(wash_rect, Color(1.0, 0.93, 0.68, 0.038))
+			for m: Dictionary in _summer_motes:
+				var pos: Vector2 = m["pos"] as Vector2
+				var pulse := 0.35 + 0.65 * (0.5 + 0.5 * sin(_time * float(m["pulse"]) + float(m["phase"])))
+				var px: float = floorf(pos.x)
+				var py: float = floorf(pos.y)
+				if bool(m["glint"]):
+					draw_circle(Vector2(px + 0.5, py + 0.5), 2.6, Color(1.0, 0.90, 0.42, 0.24 * pulse))
+					draw_rect(Rect2(px - 1.0, py, 3.0, 1.0), Color(1.0, 0.94, 0.56, 0.58 * pulse))
+					draw_rect(Rect2(px, py - 1.0, 1.0, 3.0), Color(1.0, 0.94, 0.56, 0.58 * pulse))
+					draw_rect(Rect2(px, py, 1.0, 1.0), Color(1.0, 0.99, 0.88, 0.95 * pulse))
+				else:
+					draw_circle(Vector2(px + 0.5, py + 0.5), 1.8, Color(1.0, 0.92, 0.55, 0.20 * pulse))
+					draw_rect(Rect2(px, py, 1.0, 1.0), Color(1.0, 0.96, 0.72, 0.80 * pulse))
+
+		"autumn":
+			# Warm golden-amber seasonal light wash
+			draw_rect(wash_rect, Color(0.96, 0.64, 0.24, 0.055))
+			for leaf: Dictionary in _autumn_leaves:
+				var pos: Vector2 = leaf["pos"] as Vector2
+				var col: Color = leaf["color"] as Color
+				var step: int = int(floorf(_time * float(leaf["tumble"]) + float(leaf["phase"]))) % 4
+				var px: float = floorf(pos.x)
+				var py: float = floorf(pos.y)
+				var shade := col.darkened(0.26)
+				var tip := col.lightened(0.18)
+				if int(leaf["size_tier"]) == 0:
+					# 3x3 tumbling pixel maple leaf
+					match step:
+						0:
+							draw_rect(Rect2(px, py + 1.0, 3.0, 1.0), col)
+							draw_rect(Rect2(px + 1.0, py, 1.0, 3.0), col)
+							draw_rect(Rect2(px + 1.0, py, 1.0, 1.0), tip)
+							draw_rect(Rect2(px + 2.0, py + 2.0, 1.0, 1.0), shade)
+						1:
+							draw_rect(Rect2(px, py, 2.0, 2.0), col)
+							draw_rect(Rect2(px + 1.0, py + 1.0, 2.0, 2.0), tip)
+							draw_rect(Rect2(px, py + 2.0, 1.0, 1.0), shade)
+						2:
+							draw_rect(Rect2(px, py, 3.0, 2.0), col)
+							draw_rect(Rect2(px + 1.0, py + 2.0, 1.0, 1.0), shade)
+							draw_rect(Rect2(px, py, 1.0, 1.0), tip)
+						_:
+							draw_rect(Rect2(px + 1.0, py, 2.0, 2.0), tip)
+							draw_rect(Rect2(px, py + 1.0, 2.0, 2.0), col)
+							draw_rect(Rect2(px + 2.0, py + 2.0, 1.0, 1.0), shade)
+				else:
+					# 4x3 maple leaf cluster
+					if step % 2 == 0:
+						draw_rect(Rect2(px + 1.0, py, 2.0, 3.0), col)
+						draw_rect(Rect2(px, py + 1.0, 4.0, 1.0), tip)
+						draw_rect(Rect2(px + 1.0, py + 3.0, 1.0, 1.0), shade)
+					else:
+						draw_rect(Rect2(px, py + 1.0, 3.0, 2.0), col)
+						draw_rect(Rect2(px + 1.0, py, 2.0, 1.0), tip)
+						draw_rect(Rect2(px + 3.0, py + 2.0, 1.0, 1.0), shade)
+
+		"winter":
+			# Subtle cool frosted crystal air wash
+			draw_rect(wash_rect, Color(0.76, 0.90, 1.0, 0.055))
+			for fl: Dictionary in _winter_flakes:
+				var pos: Vector2 = fl["pos"] as Vector2
+				var alpha: float = float(fl["alpha"])
+				var tier: int = int(fl["tier"])
+				var px: float = floorf(pos.x)
+				var py: float = floorf(pos.y)
+				var white_c := Color(0.98, 0.99, 1.0, alpha)
+				var ice_c := Color(0.78, 0.93, 1.0, alpha * 0.85)
+				match tier:
+					0:
+						draw_rect(Rect2(px, py, 1.0, 1.0), white_c)
+					1:
+						draw_rect(Rect2(px, py, 2.0, 2.0), ice_c)
+						draw_rect(Rect2(px, py, 1.0, 1.0), white_c)
+					_:
+						draw_rect(Rect2(px - 1.0, py, 3.0, 1.0), ice_c)
+						draw_rect(Rect2(px, py - 1.0, 1.0, 3.0), ice_c)
+						draw_rect(Rect2(px, py, 1.0, 1.0), white_c)
 
 
 func _update_rain(delta: float) -> void:

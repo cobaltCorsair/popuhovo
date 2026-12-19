@@ -7,6 +7,55 @@ extends StaticBody2D
 @export var dialogue_id: String = "snezhik_greet"
 @export var enable_schedule: bool = false
 
+const SEASONAL_AMBIENT_LINES: Dictionary = {
+	"spring": [
+		"Весенние лепестки так мягко кружатся над деревней, пиии!",
+		"Утренняя роса пахнет свежей мятой и цветами, мух-мух!",
+		"Лепестки вишни щекочут ушки — настоящая весна в Попухово!",
+		"От весенней росы шёрстка становится особенно пушистой, пиии!",
+	],
+	"summer": [
+		"Летнее солнышко сделало ягодки особенно сладкими, пиии!",
+		"Тёплый летний ветерок так приятно пушит шёрстку, мух-мух!",
+		"Спелые ягоды на каждом кустике — вот оно, наше лето!",
+		"Солнечные зайчики пляшут прямо на тропинках, мух-мух!",
+	],
+	"autumn": [
+		"Кленовые листья шуршат под лапками — самое время для какао!",
+		"Золотая осень пахнет корицей и тёплым какао, пиии!",
+		"После прогулки по шуршащим листьям так уютно выпить какао, мух-мух!",
+		"Осенний листопад укрыл полянку золотым пледом, пиии!",
+	],
+	"winter": [
+		"Пушистые снежинки сверкают прямо как наш мех, пиии!",
+		"Морозный воздух такой свежий — держим лапки в тепле, мух-мух!",
+		"Снежинки мягко садятся на носик — зимняя сказка, мух-мух!",
+		"Уютный морозец! Самое время для тёплого шарфика и чая, пиии!",
+	],
+}
+
+const CORONATION_CHATTER_LINES: Array[String] = [
+	"Какая сияющая золотая корона у нашего Королевского Попушка, пиии!",
+	"Слышали? Двое маленьких пушистиков теперь сладко дремлют прямо в волосах Оци, мух-мух!",
+	"Настоящий король Попухово! Золотая корона тебе так к лицу, пиии!",
+	"Ш-ш-ш, говорят, те два малыша устроили уютное гнёздышко прямо в пышных волосах Оци!",
+	"Вся деревня любуется золотой короной — поздравляем, мух-мух!",
+	"Оци теперь ходит тихо-тихо, чтобы не разбудить двух крошек в своих волосах, хи-хи!",
+]
+
+const PASSING_GREETING_PAIRS: Array[Dictionary] = [
+	{"a": "Привет, пушистик, пиии!", "b": "И тебе доброго дня, мух-мух!"},
+	{"a": "Как твой пух сегодня?", "b": "Мягкий, как облачко, пиии!"},
+	{"a": "Удачной прогулки, сосед!", "b": "Спасибо, мух-мух! Заглядывай на чай!"},
+	{"a": "Пиии! Какой славный денёк!", "b": "И не говори, лапки сами прыгают!"},
+	{"a": "Не забыл про ягодки, мух-мух?", "b": "Уже припас горсточку, пиии!"},
+]
+
+const PASSING_GREET_DIST := 72.0
+const PASSING_GREET_GLOBAL_LOCK_MSEC := 9000
+
+static var _global_greet_cooldown_until_msec: int = 0
+
 var visual: PopushokVisual
 var is_washed: bool = false
 var is_following_player: bool = false
@@ -22,6 +71,7 @@ var _is_washing_at_bath: bool = false
 var _schedule_phase: String = ""
 var _schedule_target: Vector2 = Vector2.ZERO
 var _ambient_timer: float = 0.0
+var _greet_banter_cd: float = 0.0
 var _complimented_outfit_key: String = ""
 var _schedule_initialized: bool = false
 var _has_schedule_target: bool = false
@@ -35,6 +85,7 @@ func _ready() -> void:
 	_home_pos = position
 	_initial_home_pos = position
 	_ambient_timer = randf_range(6.0, 18.0)
+	_greet_banter_cd = randf_range(8.0, 18.0)
 	collision_layer = 1
 	collision_mask = 0
 
@@ -68,6 +119,8 @@ func _ready() -> void:
 	EventBus.dialogue_closed.connect(_on_dialogue_closed)
 	EventBus.ui_modal_changed.connect(_on_ui_modal_changed)
 	EventBus.flute_played.connect(_on_flute_played)
+	EventBus.season_changed.connect(_on_season_changed)
+	EventBus.coronation_state_changed.connect(_on_coronation_state_changed)
 	_sync_quest_visual("", 0)
 	call_deferred("_sync_schedule_initial")
 
@@ -150,6 +203,7 @@ func _process(delta: float) -> void:
 		return
 
 	if _can_follow_schedule():
+		_tick_passing_greeting_banter(delta)
 		_tick_ambient_chatter(delta)
 		if _is_walking_to_schedule and _has_schedule_target:
 			var p_walk := get_tree().get_first_node_in_group("player") as Node2D
@@ -297,10 +351,136 @@ func _on_ui_modal_changed(is_blocking: bool) -> void:
 	_ui_modal_open = is_blocking
 
 
+func _on_season_changed(_season_id: String) -> void:
+	_ambient_timer = minf(_ambient_timer, randf_range(3.0, 8.0))
+
+
+func _on_coronation_state_changed(is_coronated: bool) -> void:
+	if is_coronated:
+		_ambient_timer = minf(_ambient_timer, randf_range(2.5, 7.0))
+
+
+func _has_active_bubble() -> bool:
+	return visual != null and visual.is_speech_visible()
+
+
+func _pick_seasonal_ambient_line() -> String:
+	var sid := TimeSystem.season_id
+	var lines_raw: Variant = SEASONAL_AMBIENT_LINES.get(sid, SEASONAL_AMBIENT_LINES["summer"])
+	if typeof(lines_raw) != TYPE_ARRAY:
+		return ""
+	var lines: Array = lines_raw as Array
+	if lines.is_empty():
+		return ""
+	return str(lines[randi() % lines.size()])
+
+
+func _pick_coronation_chatter_line() -> String:
+	if CORONATION_CHATTER_LINES.is_empty():
+		return ""
+	return CORONATION_CHATTER_LINES[randi() % CORONATION_CHATTER_LINES.size()]
+
+
+func _find_passing_greeting_partner() -> NpcPopushok:
+	var parent_node := get_parent()
+	if parent_node == null:
+		return null
+	var closest: NpcPopushok = null
+	var closest_dist := PASSING_GREET_DIST
+	for child in parent_node.get_children():
+		if child == self or not (child is NpcPopushok):
+			continue
+		var other := child as NpcPopushok
+		if not is_instance_valid(other) or not other.visible or not other.is_visible_in_tree():
+			continue
+		if other.is_following_player or other._is_washing_at_bath:
+			continue
+		if other.species_id == "wild_trepuh" and not other.is_washed:
+			continue
+		if other._has_active_bubble() or other._is_dialogue_or_modal_open():
+			continue
+		var dist := global_position.distance_to(other.global_position)
+		if dist <= closest_dist:
+			closest_dist = dist
+			closest = other
+	return closest
+
+
+func _tick_passing_greeting_banter(delta: float) -> void:
+	if not visible or not is_visible_in_tree() or _is_dialogue_or_modal_open():
+		return
+	if visual == null or _has_active_bubble():
+		return
+	var p_node := get_tree().get_first_node_in_group("player") as Node2D
+	if p_node == null or global_position.distance_to(p_node.global_position) >= 280.0:
+		return
+
+	_greet_banter_cd -= delta
+	if _greet_banter_cd > 0.0:
+		return
+
+	var now_msec := Time.get_ticks_msec()
+	if now_msec < _global_greet_cooldown_until_msec:
+		_greet_banter_cd = randf_range(3.0, 6.0)
+		return
+
+	var partner := _find_passing_greeting_partner()
+	if partner == null:
+		_greet_banter_cd = randf_range(2.5, 4.5)
+		return
+
+	var pair_cd := randf_range(18.0, 26.0)
+	_greet_banter_cd = pair_cd
+	partner._greet_banter_cd = pair_cd
+	_ambient_timer = maxf(_ambient_timer, 7.5)
+	partner._ambient_timer = maxf(partner._ambient_timer, 7.5)
+	_global_greet_cooldown_until_msec = now_msec + PASSING_GREET_GLOBAL_LOCK_MSEC
+
+	var line_a := "Привет, пушистик, пиии!"
+	var line_b := "И тебе доброго дня, мух-мух!"
+	if FluffSystem.is_coronated() and randf() < 0.30:
+		line_a = "Видел золотую корону? Красота, пиии!"
+		line_b = "Ага! И малыши у Оци в волосах такие милые, мух-мух!"
+	elif randf() < 0.30:
+		match TimeSystem.season_id:
+			"spring":
+				line_a = "Сколько весенних лепестков сегодня, пиии!"
+				line_b = "И воздух пахнет свежей росой, мух-мух!"
+			"autumn":
+				line_a = "Листья так уютно шуршат, зайдём на какао?"
+				line_b = "С удовольствием, мух-мух!"
+			"winter":
+				line_a = "Ой, снежинка прямо на носик села, пиии!"
+				line_b = "Не мёрзни, сосед, держи пух пушистым, мух-мух!"
+			_:
+				line_a = "Тёплое летнее солнышко сегодня, пиии!"
+				line_b = "Пора за сладкими ягодками, мух-мух!"
+	else:
+		var chosen_pair: Dictionary = PASSING_GREETING_PAIRS[randi() % PASSING_GREETING_PAIRS.size()]
+		line_a = str(chosen_pair.get("a", line_a))
+		line_b = str(chosen_pair.get("b", line_b))
+
+	visual.set_facing(partner.global_position.x - global_position.x)
+	if not _is_walking_to_schedule:
+		visual.play_action("greet", 0.7, partner.global_position.x - global_position.x)
+	visual.show_speech(line_a, 2.2)
+
+	var reply_timer := get_tree().create_timer(1.2)
+	reply_timer.timeout.connect(func() -> void:
+		if not is_instance_valid(partner) or not partner.visible or not partner.is_visible_in_tree():
+			return
+		if partner._is_dialogue_or_modal_open() or partner.visual == null:
+			return
+		if is_instance_valid(self):
+			partner.visual.set_facing(global_position.x - partner.global_position.x)
+		partner.visual.show_speech(line_b, 2.2)
+	)
+
+
 func _tick_ambient_chatter(delta: float) -> void:
 	if not visible or not is_visible_in_tree() or _is_dialogue_or_modal_open():
 		return
-	if visual == null:
+	if visual == null or _has_active_bubble():
 		return
 	var p_node := get_tree().get_first_node_in_group("player") as Node2D
 	if p_node == null:
@@ -333,7 +513,14 @@ func _tick_ambient_chatter(delta: float) -> void:
 						visual.show_speech("Ой, какой чудесный наряд: %s!" % item_name, 2.5)
 						return
 
-	# 2. Weather reaction or 3. Nearby villager banter (< 92 px)
+	# 2. Post-coronation celebratory village chatter
+	if FluffSystem.is_coronated() and randf() < 0.34:
+		var crown_line := _pick_coronation_chatter_line()
+		if not crown_line.is_empty():
+			visual.show_speech(crown_line, 2.7)
+			return
+
+	# 3. Weather reaction, 4. Nearby villager banter (< 92 px), or 5. Seasonal ambient lines
 	var sched := DataRegistry.get_villager_schedule(species_id)
 	var wlines_raw: Variant = sched.get("weather_lines", {})
 	var wlines: Dictionary = wlines_raw as Dictionary if typeof(wlines_raw) == TYPE_DICTIONARY else {}
@@ -343,8 +530,13 @@ func _tick_ambient_chatter(delta: float) -> void:
 	if has_weather_line and (partner == null or randf() < 0.45):
 		visual.show_speech(str(wlines[wid_weather]), 2.6)
 		return
-	if partner != null:
+	if partner != null and randf() < 0.62:
 		_trigger_banter_with(partner)
+		return
+
+	var season_line := _pick_seasonal_ambient_line()
+	if not season_line.is_empty():
+		visual.show_speech(season_line, 2.5)
 
 
 func _find_nearby_banter_partner() -> NpcPopushok:

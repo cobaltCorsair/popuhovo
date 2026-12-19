@@ -11,6 +11,7 @@ const MAX_LIGHTS := 32
 
 const GLADE_DIR := "res://assets/placeholder/glade_nest/"
 const VILLAGE_DIR := "res://assets/placeholder/glade_nest/village/"
+const TEX_FISHING_SIGNPOST: Texture2D = preload("res://assets/original/ui/fishing_signpost.png")
 
 var player: PlayerPopushok
 var _cam: Camera2D
@@ -136,6 +137,88 @@ class SingingCrystals extends StaticBody2D:
 			owner_shore.chime_crystals(p, global_position)
 		if _beacon != null:
 			_beacon.sync_visibility()
+
+
+class CrystalRippleVisual extends Node2D:
+	var clock: float = 0.0
+
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		z_index = -1
+
+	func _draw_ellipse_ring(rx: float, col: Color, width: float) -> void:
+		var ry: float = rx * 0.44
+		var pts := PackedVector2Array()
+		for i in range(21):
+			var a: float = TAU * float(i) / 20.0
+			pts.append(Vector2(cos(a) * rx, sin(a) * ry))
+		draw_polyline(pts, col, width, true)
+
+	func _draw() -> void:
+		for i in range(2):
+			var t: float = fmod(clock * 0.58 + float(i) * 0.5, 1.0)
+			var rx: float = 4.0 + t * 15.0
+			var a: float = (1.0 - t) * 0.72
+			var c: Color = Color(0.68, 0.96, 1.0, a) if i == 0 else Color(0.98, 0.80, 0.96, a * 0.85)
+			_draw_ellipse_ring(rx, c, 1.4)
+		var s1: float = 0.40 + 0.50 * (0.5 + 0.5 * sin(clock * 4.8))
+		var s2: float = 0.40 + 0.50 * (0.5 + 0.5 * sin(clock * 3.7 + 1.8))
+		draw_rect(Rect2(floorf(sin(clock * 2.0) * 6.0 - 1.0), -3.0, 3.0, 2.0), Color(0.88, 0.99, 1.0, s1))
+		draw_rect(Rect2(floorf(cos(clock * 1.6) * 5.0 + 4.0), 4.0, 2.0, 2.0), Color(1.0, 0.86, 0.96, s2))
+
+
+class PierFishingSpot extends Node2D:
+	var owner_shore: CrystalShoreScene
+	var _ripples: CrystalRippleVisual
+	var _clock: float = 0.0
+
+	func _ready() -> void:
+		_ripples = CrystalRippleVisual.new()
+		_ripples.position = Vector2(30.0, 2.0)
+		add_child(_ripples)
+
+		var spr := Sprite2D.new()
+		spr.texture = TEX_FISHING_SIGNPOST
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		spr.position = Vector2(0.0, -14.0)
+		add_child(spr)
+
+		var area := Area2D.new()
+		area.collision_layer = 4
+		area.collision_mask = 0
+		area.input_pickable = true
+		var acol := CollisionShape2D.new()
+		var ashape := CircleShape2D.new()
+		ashape.radius = 28.0
+		acol.shape = ashape
+		acol.position = Vector2(-4.0, -4.0)
+		area.add_child(acol)
+		area.input_event.connect(_on_area_input_event)
+		add_child(area)
+
+	func _on_area_input_event(_vp: Node, event: InputEvent, _shape_idx: int) -> void:
+		if owner_shore != null and owner_shore._ui_locked:
+			return
+		if event is InputEventMouseButton:
+			var mb := event as InputEventMouseButton
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				get_viewport().set_input_as_handled()
+				interact(owner_shore.player if owner_shore != null else null)
+
+	func _process(delta: float) -> void:
+		_clock += delta
+		if _ripples != null:
+			_ripples.clock = _clock
+			_ripples.queue_redraw()
+
+	func get_prompt() -> String:
+		return "[E] Порыбачить с Хрустального пирса"
+
+	func interact(p: Node) -> void:
+		if p != null and p.has_method("play_interaction_emote"):
+			p.play_interaction_emote("peek", 0.65, global_position)
+		AudioSystem.play_wash_splash()
+		EventBus.minigame_requested.emit("water_fishing_shore")
 
 
 func _ready() -> void:
@@ -348,6 +431,14 @@ func _spawn_shore_entities() -> void:
 	_ysort.add_child(mint)
 	if mint.visual != null:
 		mint.visual.set_facing(-1.0)
+
+	# Cozy Crystal Pier Fishing Spot at the wooden pier edge
+	var pier_fish := PierFishingSpot.new()
+	pier_fish.name = "CrystalPierFishingSpot"
+	pier_fish.owner_shore = self
+	pier_fish.position = Vector2(494.0, 232.0)
+	_ysort.add_child(pier_fish)
+	_shadow_entries.append(Vector3(494.0, 233.0, 10.0))
 
 	# Cozy lakeside WashTub
 	var tub := WashTub.new()

@@ -14,6 +14,7 @@ const TEX_SMALL_ROCK := "res://assets/placeholder/glade_nest/mossy_rock_small.pn
 const TEX_FERN := "res://assets/placeholder/glade_nest/fern.png"
 const TEX_WILDFLOWERS := "res://assets/placeholder/glade_nest/wildflowers.png"
 const TEX_SHRUB := "res://assets/placeholder/glade_nest/forest_shrub.png"
+const TEX_FISHING_SIGNPOST: Texture2D = preload("res://assets/original/ui/fishing_signpost.png")
 
 const NEST_DIR := "res://assets/placeholder/glade_nest/"
 const DECO_BUSH_DIR := "res://assets/placeholder/glade_nest/bushes/"
@@ -707,6 +708,99 @@ class OrderBoardInteractable extends StaticBody2D:
 		EventBus.order_board_requested.emit()
 
 
+class FishingRippleVisual extends Node2D:
+	var clock: float = 0.0
+
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		z_index = -1
+
+	func _draw_ellipse_ring(rx: float, col: Color, width: float) -> void:
+		var ry: float = rx * 0.42
+		var pts := PackedVector2Array()
+		for i in range(21):
+			var a: float = TAU * float(i) / 20.0
+			pts.append(Vector2(cos(a) * rx, sin(a) * ry))
+		draw_polyline(pts, col, width, true)
+
+	func _draw() -> void:
+		for i in range(2):
+			var t: float = fmod(clock * 0.55 + float(i) * 0.5, 1.0)
+			var rx: float = 4.0 + t * 14.0
+			var a: float = (1.0 - t) * 0.68
+			_draw_ellipse_ring(rx, Color(0.70, 0.98, 1.0, a), 1.4)
+		var gx: float = sin(clock * 2.2) * 5.0
+		var ga: float = 0.45 + 0.40 * (0.5 + 0.5 * sin(clock * 4.5))
+		draw_rect(Rect2(floorf(gx - 2.0), -1.0, 4.0, 2.0), Color(0.95, 1.0, 0.88, ga))
+		draw_rect(Rect2(floorf(-gx * 0.7), 3.0, 2.0, 2.0), Color(0.74, 0.98, 1.0, ga * 0.85))
+
+
+class FishingSpotInteractable extends StaticBody2D:
+	var owner_village: PopuhovoVillageScene
+	var game_id: String = "water_fishing_pond"
+	var prompt_text: String = "[E] Порыбачить у Волшебного пруда"
+	var ripple_offset: Vector2 = Vector2(2.0, -30.0)
+	var _ripples: FishingRippleVisual
+	var _clock: float = 0.0
+
+	func _ready() -> void:
+		collision_layer = 1
+		collision_mask = 0
+		var col := CollisionShape2D.new()
+		var sh := RectangleShape2D.new()
+		sh.size = Vector2(10.0, 6.0)
+		col.shape = sh
+		col.position = Vector2(0.0, -3.0)
+		add_child(col)
+
+		_ripples = FishingRippleVisual.new()
+		_ripples.position = ripple_offset
+		add_child(_ripples)
+
+		var spr := Sprite2D.new()
+		spr.texture = TEX_FISHING_SIGNPOST
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		spr.position = Vector2(0.0, -14.0)
+		add_child(spr)
+
+		var area := Area2D.new()
+		area.collision_layer = 4
+		area.collision_mask = 0
+		area.input_pickable = true
+		var acol := CollisionShape2D.new()
+		var ashape := CircleShape2D.new()
+		ashape.radius = 28.0
+		acol.shape = ashape
+		acol.position = Vector2(0.0, -4.0)
+		area.add_child(acol)
+		area.input_event.connect(_on_area_input_event)
+		add_child(area)
+
+	func _on_area_input_event(_vp: Node, event: InputEvent, _shape_idx: int) -> void:
+		if owner_village != null and owner_village._ui_locked:
+			return
+		if event is InputEventMouseButton:
+			var mb := event as InputEventMouseButton
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				get_viewport().set_input_as_handled()
+				interact(owner_village.player if owner_village != null else null)
+
+	func _process(delta: float) -> void:
+		_clock += delta
+		if _ripples != null:
+			_ripples.clock = _clock
+			_ripples.queue_redraw()
+
+	func get_prompt() -> String:
+		return prompt_text
+
+	func interact(player: Node) -> void:
+		if player != null and player.has_method("play_interaction_emote"):
+			player.play_interaction_emote("peek", 0.65, global_position)
+		AudioSystem.play_wash_splash()
+		EventBus.minigame_requested.emit(game_id)
+
+
 class GroundShadowOval extends Node2D:
 	var rx: float = 36.0
 	var ry: float = 11.0
@@ -1337,6 +1431,26 @@ func _spawn_landmarks(map_data: Dictionary) -> void:
 			_add_static_light(lpos + lpos_off, float(light_cfg.get("radius", 60.0)), float(light_cfg.get("intensity", 0.85)), lcol, true)
 
 		_ysort.add_child(body)
+
+	# Cozy Magic Pond south-shore fishing spot
+	var pond_fish_pos := Vector2(1426.0, 622.0)
+	var pond_fish_shadow := GroundShadowOval.new()
+	pond_fish_shadow.position = pond_fish_pos + Vector2(0.0, -1.0)
+	pond_fish_shadow.rx = 11.0
+	pond_fish_shadow.ry = 4.0
+	pond_fish_shadow.alpha = 0.22
+	pond_fish_shadow.z_index = -12
+	add_child(pond_fish_shadow)
+
+	var pond_fish := FishingSpotInteractable.new()
+	pond_fish.name = "PondFishingSpot"
+	pond_fish.position = pond_fish_pos
+	pond_fish.owner_village = self
+	pond_fish.game_id = "water_fishing_pond"
+	pond_fish.prompt_text = "[E] Порыбачить у Волшебного пруда"
+	pond_fish.ripple_offset = Vector2(2.0, -30.0)
+	_ysort.add_child(pond_fish)
+	_add_static_light(pond_fish_pos + Vector2(2.0, -28.0), 54.0, 0.76, Vector4(0.56, 0.94, 1.0, 1.0), true)
 
 
 func _spawn_village_props(map_data: Dictionary) -> void:

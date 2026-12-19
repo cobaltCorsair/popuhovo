@@ -60,6 +60,10 @@ const PORTRAIT_MAP := {
 	"otsi_happy": "portrait_otsi_happy.png",
 	"otsi_pie": "portrait_otsi_pie.png",
 	"otsi_dramatic": "portrait_otsi_dramatic.png",
+	"otsi_crowned": "portrait_otsi_crowned.png",
+	"otsi_happy_crowned": "portrait_otsi_happy_crowned.png",
+	"otsi_pie_crowned": "portrait_otsi_pie_crowned.png",
+	"otsi_dramatic_crowned": "portrait_otsi_dramatic_crowned.png",
 	"frost_elder": "portrait_snezhik.png",
 	"aurora_snezhik": "portrait_snezhik.png",
 	"pine_snezhik": "portrait_snezhik.png",
@@ -104,12 +108,22 @@ static func get_body_font() -> Font:
 	return _body_font
 
 
+const OTSI_CROWNED_KEYS: Array[String] = ["otsi", "otsi_happy", "otsi_pie", "otsi_dramatic"]
+
+
 static func get_portrait_path(species_id: String, override_acc: String = "") -> String:
 	var key := species_id
 	if species_id == "player_baby" and override_acc == "crown_gold":
 		key = "player_gold"
 	elif species_id == "snezhik" and override_acc == "none":
 		key = "snezhik_nostar"
+	elif OTSI_CROWNED_KEYS.has(key):
+		var ml := Engine.get_main_loop()
+		var fluff: Node = (ml as SceneTree).root.get_node_or_null("FluffSystem") if ml is SceneTree else null
+		if fluff != null and fluff.has_method("is_coronated") and bool(fluff.call("is_coronated")):
+			var crowned_key := "%s_crowned" % key
+			if PORTRAIT_MAP.has(crowned_key):
+				key = crowned_key
 	var fname := str(PORTRAIT_MAP.get(key, "portrait_player_baby.png"))
 	return "%s%s" % [UI_DIR, fname]
 

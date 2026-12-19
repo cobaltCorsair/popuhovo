@@ -479,6 +479,10 @@ var _portrait_larn: AnimatedPopushokPortrait
 var _portrait_otsi: AnimatedPopushokPortrait
 var _mood_label: Label
 var _hearts_label: Label
+var _coronation_banner: PanelContainer
+var _coronation_banner_lbl: Label
+var _current_larn_key: String = "larn"
+var _current_otsi_key: String = "otsi"
 var _tab_btns: Array[Button] = []
 var _tab_pages: Array[Control] = []
 var _active_tab: int = 0
@@ -533,7 +537,9 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_ui()
+	_refresh_coronation_state()
 	EventBus.dragon_castle_requested.connect(open_modal)
+	EventBus.coronation_state_changed.connect(_on_coronation_state_changed)
 	get_viewport().size_changed.connect(_sync_modal_scale)
 
 
@@ -682,6 +688,31 @@ func _build_ui() -> void:
 		false
 	)
 	hdr.add_child(otsi_slot)
+
+	# --- POST-CORONATION CELEBRATORY BANNER ---
+	_coronation_banner = PanelContainer.new()
+	_coronation_banner.visible = false
+	var cb_sb := StyleBoxFlat.new()
+	cb_sb.bg_color = Color(1.0, 0.95, 0.78, 0.96)
+	cb_sb.border_color = Color(0.84, 0.62, 0.16, 0.95)
+	cb_sb.set_border_width_all(2)
+	cb_sb.set_corner_radius_all(8)
+	cb_sb.content_margin_left = 12
+	cb_sb.content_margin_right = 12
+	cb_sb.content_margin_top = 4
+	cb_sb.content_margin_bottom = 4
+	_coronation_banner.add_theme_stylebox_override("panel", cb_sb)
+	root_vbox.add_child(_coronation_banner)
+
+	_coronation_banner_lbl = _mk_lbl(
+		DataRegistry.loc("CASTLE_CORONATION_BANNER"),
+		13,
+		Color(0.42, 0.22, 0.04),
+		true,
+		HORIZONTAL_ALIGNMENT_CENTER
+	)
+	_coronation_banner_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_coronation_banner.add_child(_coronation_banner_lbl)
 
 	# --- TAB BAR ---
 	var tab_bar := HBoxContainer.new()
@@ -1181,9 +1212,11 @@ func _sync_modal_scale() -> void:
 
 func open_modal(tab_idx: int = 0) -> void:
 	visible = true
-	_sync_modal_scale()
+	if _coronation_banner != null:
+		_coronation_banner.visible = FluffSystem.is_coronated()
+	if _coronation_banner_lbl != null:
+		_coronation_banner_lbl.text = DataRegistry.loc("CASTLE_CORONATION_BANNER")
 	select_tab(clampi(tab_idx, 0, TAB_TITLES.size() - 1))
-	_refresh_all()
 	PopuhovoTheme.sync_modal_lock(get_parent())
 	EventBus.ui_modal_changed.emit(true)
 
@@ -1197,7 +1230,29 @@ func close_modal() -> void:
 	PopuhovoTheme.sync_modal_lock(get_parent())
 
 
+func _on_coronation_state_changed(_is_coronated: bool) -> void:
+	_refresh_coronation_state()
+
+
+func _refresh_coronation_state() -> void:
+	var crowned := FluffSystem.is_coronated()
+	if _coronation_banner != null:
+		_coronation_banner.visible = crowned
+	if _coronation_banner_lbl != null:
+		_coronation_banner_lbl.text = DataRegistry.loc("CASTLE_CORONATION_BANNER")
+	if _portrait_otsi != null:
+		_portrait_otsi.set_species(_current_otsi_key)
+	if _portrait_larn != null:
+		_portrait_larn.set_species(_current_larn_key)
+	if visible:
+		_sync_portraits_for_tab()
+		_refresh_all()
+		_sync_modal_scale()
+
+
 func _set_expressions(larn_key: String, otsi_key: String, mood_txt: String, react: bool = false) -> void:
+	_current_larn_key = larn_key
+	_current_otsi_key = otsi_key
 	if _portrait_larn != null:
 		_portrait_larn.set_species(larn_key)
 		if react:
@@ -1211,21 +1266,50 @@ func _set_expressions(larn_key: String, otsi_key: String, mood_txt: String, reac
 
 
 func _sync_portraits_for_tab() -> void:
+	var crowned := FluffSystem.is_coronated()
 	match _active_tab:
 		0:
-			_set_expressions("larn", "otsi_pie", "Настроение: свежие пироги и прогулка на косе!")
+			if crowned:
+				_set_expressions("larn_happy", "otsi_pie", "👑 Настроение: в кудрях Оци уютно спят два пушистика — печём праздничный пирог!")
+			else:
+				_set_expressions("larn", "otsi_pie", "Настроение: свежие пироги и прогулка на косе!")
 		1:
 			if FluffSystem.has_arc_flag("arc6_trepuhokos_done") and FluffSystem.has_arc_flag("arc6_mirror_called"):
-				_set_expressions("larn_happy", "otsi_happy", "Настроение: тайна кокоса раскрыта и Попухово на связи!")
+				var mood_1 := (
+					"👑 Настроение: Попухово празднует Золотую Корону и сладкий кокос!"
+					if crowned
+					else "Настроение: тайна кокоса раскрыта и Попухово на связи!"
+				)
+				_set_expressions("larn_happy", "otsi_happy", mood_1)
 			else:
-				_set_expressions("larn_amused", "otsi_dramatic", "Настроение: великое расследование колючего фрукта!")
+				var mood_1b := (
+					"👑 Настроение: даже с пушистиками в волосах Оци расследует колючий фрукт!"
+					if crowned
+					else "Настроение: великое расследование колючего фрукта!"
+				)
+				_set_expressions("larn_amused", "otsi_dramatic", mood_1b)
 		2:
-			_set_expressions("larn_amused", "otsi_happy", "Настроение: кофейные гонки под самой люстрой!")
+			var mood_2 := (
+				"👑 Настроение: победные кофейные гонки под люстрой в честь Коронации!"
+				if crowned
+				else "Настроение: кофейные гонки под самой люстрой!"
+			)
+			_set_expressions("larn_amused", "otsi_happy", mood_2)
 		3:
 			if FluffSystem.castle_pie_trial_done:
-				_set_expressions("larn_happy", "otsi_pie", "Настроение: Пироговый суд завершён — праздник в замке!")
+				var mood_3 := (
+					"👑 Настроение: Пироговый суд и Коронация вписаны золотом в летопись Ларна!"
+					if crowned
+					else "Настроение: Пироговый суд завершён — праздник в замке!"
+				)
+				_set_expressions("larn_happy", "otsi_pie", mood_3)
 			else:
-				_set_expressions("larn_book", "otsi", "Настроение: сказки у камина и подготовка к суду")
+				var mood_3b := (
+					"👑 Настроение: сказки у камина для Золотого Короля и Снежинки!"
+					if crowned
+					else "Настроение: сказки у камина и подготовка к суду"
+				)
+				_set_expressions("larn_book", "otsi", mood_3b)
 
 
 func select_tab(idx: int) -> void:
@@ -1246,7 +1330,13 @@ func _refresh_all() -> void:
 		return
 	var larn_h := FluffSystem.get_villager_hearts("larn")
 	var otsi_h := FluffSystem.get_villager_hearts("otsi")
-	_hearts_label.text = "Ларн: %d/5 ♥ · Оци: %d/5 ♥ · Корона: %d%%" % [larn_h, otsi_h, FluffSystem.crown_progress]
+	var crowned := FluffSystem.is_coronated()
+	if _coronation_banner != null:
+		_coronation_banner.visible = crowned
+	if crowned:
+		_hearts_label.text = "Ларн: %d/5 ♥ · Оци: %d/5 ♥ · 👑 Золотая Корона (%d%%)" % [larn_h, otsi_h, FluffSystem.crown_progress]
+	else:
+		_hearts_label.text = "Ларн: %d/5 ♥ · Оци: %d/5 ♥ · Корона: %d%%" % [larn_h, otsi_h, FluffSystem.crown_progress]
 
 	# Tab 0
 	_braid_status_lbl.text = "Катаний на косе: %d" % FluffSystem.castle_braid_rides

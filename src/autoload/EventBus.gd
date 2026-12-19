@@ -154,6 +154,12 @@ signal nest_furniture_changed()
 signal nest_theme_changed(theme_id: String)
 @warning_ignore("unused_signal")
 signal tea_party_invite_requested(species_ids: Array)
+@warning_ignore("unused_signal")
+signal season_changed(season_id: String)
+@warning_ignore("unused_signal")
+signal water_treasure_caught(treasure_id: String)
+@warning_ignore("unused_signal")
+signal coronation_state_changed(is_coronated: bool)
 
 
 func _enter_tree() -> void:

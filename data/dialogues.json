@@ -634,6 +634,57 @@
         {"speaker_key": "CHAR_PLAYER_BABY", "portrait": "player_baby", "acc": "crown_grey"},
         {"speaker_key": "CHAR_OTSI", "portrait": "otsi", "acc": ""}
       ]
+    },
+    "otsi_coronated_greet": {
+      "speaker_key": "CHAR_OTSI",
+      "lines": [
+        "DLG_OTSI_CORONATED_1",
+        "DLG_OTSI_CORONATED_2",
+        "DLG_OTSI_CORONATED_3"
+      ],
+      "line_speakers": [
+        {"speaker_key": "CHAR_OTSI", "portrait": "otsi_happy", "acc": ""},
+        {"speaker_key": "CHAR_OTSI", "portrait": "otsi_pie", "acc": ""},
+        {"speaker_key": "CHAR_OTSI", "portrait": "otsi", "acc": ""}
+      ],
+      "action": {
+        "id": "open_dragon_castle",
+        "label_key": "ACT_OPEN_DRAGON_CASTLE"
+      }
+    },
+    "larn_coronated_greet": {
+      "speaker_key": "CHAR_LARN",
+      "lines": [
+        "DLG_LARN_CORONATED_1",
+        "DLG_LARN_CORONATED_2",
+        "DLG_LARN_CORONATED_3"
+      ],
+      "line_speakers": [
+        {"speaker_key": "CHAR_LARN", "portrait": "larn_happy", "acc": ""},
+        {"speaker_key": "CHAR_LARN", "portrait": "larn_book", "acc": ""},
+        {"speaker_key": "CHAR_LARN", "portrait": "larn_amused", "acc": ""}
+      ],
+      "action": {
+        "id": "open_dragon_castle",
+        "label_key": "ACT_OPEN_DRAGON_CASTLE"
+      }
+    },
+    "swamp_master_coronated_greet": {
+      "speaker_key": "CHAR_SWAMP_MASTER",
+      "lines": [
+        "DLG_SWAMP_MASTER_CORONATED_1",
+        "DLG_SWAMP_MASTER_CORONATED_2",
+        "DLG_SWAMP_MASTER_CORONATED_3"
+      ],
+      "line_speakers": [
+        {"speaker_key": "CHAR_SWAMP_MASTER", "portrait": "swamp_master_happy", "acc": ""},
+        {"speaker_key": "CHAR_SWAMP_MASTER", "portrait": "swamp_master_coffee", "acc": ""},
+        {"speaker_key": "CHAR_SWAMP_MASTER", "portrait": "swamp_master_mischief", "acc": ""}
+      ],
+      "action": {
+        "id": "open_swamp_master",
+        "label_key": "ACT_OPEN_SWAMP_MASTER"
+      }
     }
   }
 }

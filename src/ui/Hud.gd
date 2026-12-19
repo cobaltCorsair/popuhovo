@@ -9,6 +9,13 @@ const ITEM_ORDER := [
 	"cranberry", "currant", "lingonberry", "gooseberry", "pea",
 ]
 
+const SEASON_ICONS: Dictionary = {
+	"spring": preload("res://assets/original/ui/icon_season_spring.png"),
+	"summer": preload("res://assets/original/ui/icon_season_summer.png"),
+	"autumn": preload("res://assets/original/ui/icon_season_autumn.png"),
+	"winter": preload("res://assets/original/ui/icon_season_winter.png"),
+}
+
 var _hero_wrap: Control
 var _medallion_wrap: Control
 var _portrait: AnimatedPopushokPortrait
@@ -45,6 +52,7 @@ var _time_cap_label: Label
 var _day_btn: Button
 var _sound_btn: Button
 var _weather_btn: Button
+var _season_btn: Button
 var _mail_btn: Button
 var _mail_badge_wrap: Control
 var _mail_badge_label: Label
@@ -105,6 +113,7 @@ func _ready() -> void:
 	)
 	EventBus.time_updated.connect(_on_time_updated)
 	EventBus.weather_changed.connect(func(_w: String) -> void: _sync_weather_btn())
+	EventBus.season_changed.connect(func(_s: String) -> void: _sync_season_btn())
 	EventBus.mailbox_requested.connect(func() -> void: _sync_mail_btn())
 	EventBus.ui_modal_changed.connect(func(_open: bool) -> void: _sync_mail_btn())
 	EventBus.festival_changed.connect(func(_a: bool) -> void: _sync_mail_btn())
@@ -472,21 +481,21 @@ func _build_ui() -> void:
 	_clock_card.anchor_right = 1.0
 	_clock_card.anchor_top = 0.0
 	_clock_card.anchor_bottom = 0.0
-	_clock_card.offset_left = -386.0
+	_clock_card.offset_left = -472.0
 	_clock_card.offset_right = -10.0
 	_clock_card.offset_top = 8.0
 	_clock_card.offset_bottom = 158.0
-	_clock_card.custom_minimum_size = Vector2(376, 150)
+	_clock_card.custom_minimum_size = Vector2(462, 150)
 	add_child(_clock_card)
 
-	# 2a. Left Carved Birch Time & Weather Plaque (tucked seamlessly behind right Celestial Medallion)
+	# 2a. Left Carved Birch Time, Weather & Season Plaque (tucked seamlessly behind right Celestial Medallion)
 	_clock_plaque = PanelContainer.new()
 	_clock_plaque.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_clock_plaque.position = Vector2(0, 2)
-	_clock_plaque.custom_minimum_size = Vector2(316, 104)
-	_clock_plaque.size = Vector2(316, 104)
+	_clock_plaque.custom_minimum_size = Vector2(402, 104)
+	_clock_plaque.size = Vector2(402, 104)
 	var clock_style := PopuhovoTheme.make_birch_box(12, 8)
-	clock_style.content_margin_left = 30
+	clock_style.content_margin_left = 26
 	clock_style.content_margin_right = 62
 	clock_style.content_margin_top = 20
 	clock_style.content_margin_bottom = 20
@@ -529,7 +538,7 @@ func _build_ui() -> void:
 	zoom_in.pressed.connect(func() -> void: EventBus.zoom_delta_requested.emit(0.25))
 	clock_top.add_child(zoom_in)
 
-	# Row 2: Clickable Dark-Oak Weather Pill + Sound [M] + Pause Menu [Esc]
+	# Row 2: Clickable Dark-Oak Weather Pill + Season Switcher + Sound [M] + Pause Menu [Esc]
 	var utility_row := HBoxContainer.new()
 	utility_row.add_theme_constant_override("separation", 4)
 	utility_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -539,9 +548,9 @@ func _build_ui() -> void:
 		_clean_hud_text(DataRegistry.loc("WEATHER_CLEAR")),
 		"%sicon_weather_clear.png" % PopuhovoTheme.UI_DIR,
 		12,
-		Vector2(154, 30),
+		Vector2(150, 30),
 		true,
-		7,
+		6,
 		true,
 		"%sicon_hud_cycle.png" % PopuhovoTheme.UI_DIR
 	)
@@ -553,6 +562,24 @@ func _build_ui() -> void:
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_WEATHER_" + nw.to_upper()))
 	)
 	utility_row.add_child(_weather_btn)
+
+	_season_btn = PopuhovoTheme.make_hud_pill_button(
+		TimeSystem.get_season_title(),
+		"",
+		12,
+		Vector2(88, 30),
+		true,
+		6,
+		false
+	)
+	_season_btn.tooltip_text = "Сезон в Попухово (нажми, чтобы сменить)"
+	# Note: make_hud_pill_button already connects AudioSystem.play_ui_click() on pressed
+	_season_btn.pressed.connect(func() -> void:
+		var ns := TimeSystem.cycle_season()
+		_sync_season_btn()
+		EventBus.toast_message.emit(_season_toast_text(ns))
+	)
+	utility_row.add_child(_season_btn)
 
 	_sound_btn = PopuhovoTheme.make_hud_square_button("%sicon_sound_on.png" % PopuhovoTheme.UI_DIR, Vector2(30, 30))
 	_sound_btn.tooltip_text = "%s [M]" % DataRegistry.loc("HUD_BTN_SOUND")
@@ -569,7 +596,7 @@ func _build_ui() -> void:
 
 	# 2b. Right Overlapping Celestial Sky Clock Medallion (Day/Night [N] Interactive Dial)
 	_sky_medallion_wrap = Control.new()
-	_sky_medallion_wrap.position = Vector2(265, 0)
+	_sky_medallion_wrap.position = Vector2(351, 0)
 	_sky_medallion_wrap.size = Vector2(111, 108)
 	_sky_medallion_wrap.custom_minimum_size = Vector2(111, 108)
 	_sky_medallion_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -661,8 +688,8 @@ func _build_ui() -> void:
 	# 2c. Bottom Storybook Quick-Action Dock: Journal [J] · Postbox (+ Seal Badge) · Album · Photo [P]
 	var dock_row := HBoxContainer.new()
 	dock_row.position = Vector2(0, 114)
-	dock_row.size = Vector2(376, 34)
-	dock_row.custom_minimum_size = Vector2(376, 34)
+	dock_row.size = Vector2(462, 34)
+	dock_row.custom_minimum_size = Vector2(462, 34)
 	dock_row.add_theme_constant_override("separation", 5)
 	dock_row.alignment = BoxContainer.ALIGNMENT_END
 	_clock_card.add_child(dock_row)
@@ -755,6 +782,7 @@ func _build_ui() -> void:
 	dock_row.add_child(photo_btn)
 
 	_sync_weather_btn()
+	_sync_season_btn()
 	_sync_mail_btn()
 
 	# 3. Bottom-Center Compact Interaction Pill + 6-Slot Berry Basket
@@ -1333,6 +1361,42 @@ func _sync_weather_btn() -> void:
 		)
 
 
+func _sync_season_btn() -> void:
+	if _season_btn == null:
+		return
+	var sid: String = TimeSystem.season_id
+	var title: String = TimeSystem.get_season_title(sid)
+	var tex_var: Variant = SEASON_ICONS.get(sid, SEASON_ICONS["summer"])
+	var tex: Texture2D = tex_var as Texture2D
+	if _season_btn.has_meta("pill_label"):
+		var lbl_var: Variant = _season_btn.get_meta("pill_label")
+		if lbl_var is Label:
+			var lbl := lbl_var as Label
+			lbl.text = title
+			lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	if _season_btn.has_meta("pill_icon"):
+		var ico_var: Variant = _season_btn.get_meta("pill_icon")
+		if ico_var is TextureRect:
+			var ico := ico_var as TextureRect
+			ico.texture = tex
+			ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			ico.visible = tex != null
+	_season_btn.tooltip_text = "Сезон: %s (нажми, чтобы сменить)" % title
+
+
+func _season_toast_text(sid: String) -> String:
+	match sid:
+		"spring":
+			return "Сезон: Весна — над Попухово поплыли нежные лепестки!"
+		"summer":
+			return "Сезон: Лето — в воздухе закружилась тёплая золотая пыльца!"
+		"autumn":
+			return "Сезон: Осень — закружились золотые и алые листья!"
+		"winter":
+			return "Сезон: Зима — посыпались мягкие хрустальные снежинки!"
+	return "Сезон: %s" % TimeSystem.get_season_title(sid)
+
+
 func _sync_mail_btn() -> void:
 	if _mail_btn != null:
 		PopuhovoTheme.set_hud_pill_content(
@@ -1370,6 +1434,8 @@ func _on_dialogue_closed() -> void:
 
 
 func _on_toast(text: String) -> void:
+	if text.is_empty() or _is_travel_open():
+		return
 	_toast_label.text = text
 	_toast_panel.visible = true
 	_toast_timer = 2.8
@@ -1394,9 +1460,9 @@ func _sync_toast_pos() -> void:
 	var hero_w := maxf(_hero_wrap.size.x, _hero_wrap.get_combined_minimum_size().x) if _hero_wrap != null else 392.0
 	var left_bound := (_hero_wrap.position.x + hero_w + 14.0) if _hero_wrap != null else 416.0
 
-	var clock_w := maxf(_clock_card.size.x, _clock_card.get_combined_minimum_size().x) if _clock_card != null else 368.0
-	var clock_h := maxf(_clock_card.size.y, _clock_card.get_combined_minimum_size().y) if _clock_card != null else 146.0
-	var clock_left := minf(_clock_card.position.x, vp_w - 10.0 - clock_w) if _clock_card != null else (vp_w - 378.0)
+	var clock_w := maxf(_clock_card.size.x, _clock_card.get_combined_minimum_size().x) if _clock_card != null else 462.0
+	var clock_h := maxf(_clock_card.size.y, _clock_card.get_combined_minimum_size().y) if _clock_card != null else 150.0
+	var clock_left := minf(_clock_card.position.x, vp_w - 10.0 - clock_w) if _clock_card != null else (vp_w - 472.0)
 	var clock_bottom := (_clock_card.position.y + clock_h) if _clock_card != null else 154.0
 	var right_bound := clock_left - 14.0
 	var gap := right_bound - left_bound
@@ -1444,6 +1510,9 @@ func _process(delta: float) -> void:
 		_bottom_bar.visible = (not _dialogue_open) and (not traveling) and (not building)
 	if (traveling or building) and _prompt_panel != null:
 		_prompt_panel.visible = false
+	if traveling and _toast_panel != null and _toast_panel.visible:
+		_toast_panel.visible = false
+		_toast_timer = 0.0
 	var active_p := _get_active_player()
 	if active_p != null:
 		var flying_state := 1 if bool(active_p.get("is_flying")) else 0

@@ -8,6 +8,8 @@ const SLEEP_TEX_PATH := "res://assets/original/sprites/popushok_sleep_32x32.png"
 const FLY_TEX_PATH := "res://assets/original/sprites/popushok_fly_32x32.png"
 const SHADER_PATH := "res://shaders/palette_swap.gdshader"
 const SpeechBubbleScript := preload("res://src/ui/SpeechBubbleOverlay.gd")
+const OTSI_NORMAL_TEX: Texture2D = preload("res://assets/original/sprites/species/otsi_48x64.png")
+const OTSI_CROWNED_TEX: Texture2D = preload("res://assets/original/sprites/species/otsi_crowned_48x64.png")
 
 
 class FlyGroundShadow extends Node2D:
@@ -287,7 +289,14 @@ var _action_flip_stage: int = 0
 
 func _ready() -> void:
 	_build_nodes()
+	if not EventBus.coronation_state_changed.is_connected(_on_coronation_state_changed):
+		EventBus.coronation_state_changed.connect(_on_coronation_state_changed)
 	apply_species(species_id)
+
+
+func _on_coronation_state_changed(_is_coronated: bool) -> void:
+	if species_id == "otsi":
+		apply_species(species_id)
 
 
 func _build_nodes() -> void:
@@ -490,7 +499,14 @@ func apply_species(new_species_id: String, override_accessory: String = "") -> v
 				_palette_mat.set_shader_parameter("u_" + key, Color(str(pal[key])))
 
 	var body_path := str(cfg.get("body_sprite", ""))
-	if not body_path.is_empty() and ResourceLoader.exists(body_path):
+	if species_id == "otsi":
+		_custom_body_tex = OTSI_CROWNED_TEX if FluffSystem.is_coronated() else OTSI_NORMAL_TEX
+		_body_y_off = float(cfg.get("body_offset_y", -28.0))
+		if not is_sleeping and not is_flying:
+			_body.material = null
+			_body.texture = _custom_body_tex
+			_body.hframes = 4
+	elif not body_path.is_empty() and ResourceLoader.exists(body_path):
 		_custom_body_tex = load(body_path)
 		_body_y_off = float(cfg.get("body_offset_y", -15.0))
 		if not is_sleeping and not is_flying:
@@ -613,18 +629,34 @@ func _get_speech_theme_kind() -> String:
 	match species_id:
 		"wild_trepuh", "trepuh_state", "healer_trepuh", "bramble_trepuh", "plum_trepuh", "bog_trepuh", "pine_trepuh", "sleepy_trepuh", "grove_trepuh", "bog_berry_trepuh":
 			return "trepuh"
-		"snezhik", "frost_elder", "aurora_snezhik", "pine_snezhik":
+		"otsi", "fire_popuh":
+			return "fire"
+		"larn", "snezhik", "frost_elder", "aurora_snezhik", "pine_snezhik":
 			return "snow"
+		"swamp_master":
+			return "swamp"
 		"player_baby", "player_gold", "royal_popuh":
 			return "royal"
 		_:
 			return "forest"
 
 
+func is_speech_visible() -> bool:
+	return _speech_bubble != null and _speech_bubble.visible
+
+
 func _update_speech_bubble(delta: float, body_y: float, cur_scale: Vector2) -> void:
 	if _speech_bubble == null or not _speech_bubble.visible:
 		return
-	var anchor_y := body_y - 13.5
+	var head_clearance := 14.5
+	if not is_sleeping:
+		if _custom_body_tex != null:
+			var frame_h := float(_custom_body_tex.get_height())
+			head_clearance = maxf(14.5, frame_h * 0.5 + 3.0)
+		elif _base_tex != null:
+			var base_h := float(_base_tex.get_height())
+			head_clearance = maxf(14.5, base_h * 0.5 + 3.0)
+	var anchor_y := body_y - head_clearance
 	_speech_bubble.update_bubble(delta, Vector2(0.0, anchor_y), cur_scale)
 
 
@@ -632,7 +664,8 @@ func show_speech(text: String, duration: float = 1.8) -> void:
 	if _speech_bubble == null:
 		return
 	_speech_bubble.show_bubble(text, duration, _get_speech_theme_kind())
-	_update_speech_bubble(0.0, -19.0 if is_flying else _body_y_off, scale)
+	var start_body_y := -19.0 if is_flying else (-11.0 if is_sleeping else _body_y_off)
+	_update_speech_bubble(0.0, start_body_y, scale)
 
 
 func set_sleeping(sleeping: bool) -> void:

@@ -201,6 +201,104 @@ const NEST_THEMES: Array[Dictionary] = [
 		"swatch": Color("#b34556"),
 	},
 ]
+const WATER_TREASURES: Array[Dictionary] = [
+	{
+		"id": "wt_dew_carp",
+		"name": "Росистый карпик",
+		"spot": "pond",
+		"spot_name": "Волшебный пруд",
+		"rarity": "обычный",
+		"desc": "Маленький изумрудный карп с капелькой утренней росы на лбу. Любит греться у кувшинок.",
+		"lore_note": "Карпик весело булькнул и вернулся в пруд, оставив на память сияющую чешуйку!",
+		"icon": "res://assets/original/icons/wt_dew_carp.png",
+		"fluff_bonus": 8,
+		"weight": 38,
+	},
+	{
+		"id": "wt_lily_frog",
+		"name": "Лягушонок-цветок",
+		"spot": "pond",
+		"spot_name": "Волшебный пруд",
+		"rarity": "обычный",
+		"desc": "Крошечный пушистый лягушонок в розовом венке из кувшинки. Тихо мурлычет на закате.",
+		"lore_note": "Лягушонок поправил лепесток-шапочку и звонко квакнул тебе на удачу!",
+		"icon": "res://assets/original/icons/wt_lily_frog.png",
+		"fluff_bonus": 10,
+		"weight": 32,
+	},
+	{
+		"id": "wt_moss_bottle",
+		"name": "Бутылочка с посланием",
+		"spot": "pond",
+		"spot_name": "Волшебный пруд",
+		"rarity": "редкий",
+		"desc": "Запечатанная мхом бутылочка со старым стихотворением от Хранителя болот и щепоткой мяты.",
+		"lore_note": "Внутри записка: «Кто ищет тишину у воды — найдёт самый мягкий пух на свете».",
+		"icon": "res://assets/original/icons/wt_moss_bottle.png",
+		"fluff_bonus": 12,
+		"weight": 20,
+	},
+	{
+		"id": "wt_moon_lotus",
+		"name": "Лунный лотос",
+		"spot": "pond",
+		"spot_name": "Волшебный пруд",
+		"rarity": "легендарный",
+		"desc": "Нежный светящийся лотос, который раскрывается, когда рядом поёт счастливый попушочек.",
+		"lore_note": "Лотос озарил берег мягким лунным сиянием — редчайшая находка Волшебного пруда!",
+		"icon": "res://assets/original/icons/wt_moon_lotus.png",
+		"fluff_bonus": 15,
+		"weight": 10,
+	},
+	{
+		"id": "wt_crystal_fish",
+		"name": "Хрустальная рыбка",
+		"spot": "shore",
+		"spot_name": "Хрустальный берег",
+		"rarity": "обычный",
+		"desc": "Прозрачная голубая рыбка с переливающимся хвостиком — символ чистых хрустальных вод.",
+		"lore_note": "Рыбка звякнула, словно хрустальный колокольчик, и нырнула обратно в лазурную волну!",
+		"icon": "res://assets/original/icons/wt_crystal_fish.png",
+		"fluff_bonus": 8,
+		"weight": 38,
+	},
+	{
+		"id": "wt_pearl_shell",
+		"name": "Жемчужная ракушка",
+		"spot": "shore",
+		"spot_name": "Хрустальный берег",
+		"rarity": "обычный",
+		"desc": "Перламутровая ракушка с тёплой розовой жемчужиной; если приложить к ушку, слышно прибой.",
+		"lore_note": "Из ракушки доносится тихая колыбельная северных волн.",
+		"icon": "res://assets/original/icons/wt_pearl_shell.png",
+		"fluff_bonus": 10,
+		"weight": 32,
+	},
+	{
+		"id": "wt_star_seahorse",
+		"name": "Звёздный конёк",
+		"spot": "shore",
+		"spot_name": "Хрустальный берег",
+		"rarity": "редкий",
+		"desc": "Золотистый морской конёк с искристым гребешком, приплывающий к пирсу в ясные дни.",
+		"lore_note": "Конёк поклонился твоей короне и осыпал поплавок золотой звёздной пыльцой!",
+		"icon": "res://assets/original/icons/wt_star_seahorse.png",
+		"fluff_bonus": 12,
+		"weight": 20,
+	},
+	{
+		"id": "wt_aurora_amber",
+		"name": "Янтарь Сияния",
+		"spot": "shore",
+		"spot_name": "Хрустальный берег",
+		"rarity": "легендарный",
+		"desc": "Редкий кусочек северного янтаря с застывшим лучиком сияния — Ларн говорит, ему тысячи лет!",
+		"lore_note": "В глубине янтаря мерцает крошечная радуга — легендарное сокровище Хрустального берега!",
+		"icon": "res://assets/original/icons/wt_aurora_amber.png",
+		"fluff_bonus": 15,
+		"weight": 10,
+	},
+]
 
 var fluffiness: int = 85
 var fruit_streak: int = 0
@@ -241,6 +339,7 @@ var equipped_wardrobe: Dictionary = {"head": "", "neck": "", "face": "", "aura":
 var unlocked_wardrobe: Array[String] = []
 var minigame_best_scores: Dictionary = {}
 var caught_moths: Array[String] = []
+var caught_water_treasures: Array[String] = []
 var festival_active: bool = false
 var festival_celebrated: bool = false
 var garden_plots: Array[Dictionary] = []
@@ -534,6 +633,10 @@ func is_gold_crown() -> bool:
 	return crown_progress >= GOLD_CROWN_THRESHOLD
 
 
+func is_coronated() -> bool:
+	return seen_cutscenes.has("royal_coronation") or crown_progress >= 100
+
+
 func restore_hunger(delta: float) -> void:
 	hunger = clampf(hunger + delta, 0.0, 100.0)
 	_emit_needs()
@@ -685,8 +788,11 @@ func _complete_arc(arc_num: int, milestone_id: String, crown_bonus: int, next_ar
 
 
 func mark_cutscene_seen(cutscene_id: String) -> void:
+	var was_coronated := is_coronated()
 	if not seen_cutscenes.has(cutscene_id):
 		seen_cutscenes.append(cutscene_id)
+	if cutscene_id == "royal_coronation" and (not was_coronated or is_coronated()):
+		EventBus.coronation_state_changed.emit(true)
 
 
 func is_snezhinka_missing_snowflake() -> bool:
@@ -1633,6 +1739,39 @@ func record_caught_moth(moth_id: String) -> bool:
 	return is_new
 
 
+func get_water_treasure_def(tid: String) -> Dictionary:
+	for entry in WATER_TREASURES:
+		if str(entry.get("id", "")) == tid:
+			return entry
+	return {}
+
+
+func get_water_treasures_for_spot(spot: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for entry in WATER_TREASURES:
+		if str(entry.get("spot", "")) == spot:
+			out.append(entry)
+	return out
+
+
+func record_caught_water_treasure(tid: String) -> bool:
+	var def := get_water_treasure_def(tid)
+	if def.is_empty():
+		return false
+	var is_new := not caught_water_treasures.has(tid)
+	if is_new:
+		caught_water_treasures.append(tid)
+	change_fluffiness(int(def.get("fluff_bonus", 8)))
+	if caught_water_treasures.size() >= 1:
+		award_crown_milestone("water_first_catch", 2)
+	if caught_water_treasures.size() >= WATER_TREASURES.size():
+		if award_crown_milestone("water_all_8", 4):
+			EventBus.toast_message.emit("Все 8 водных сокровищ собраны! (+4% Короны)")
+	EventBus.water_treasure_caught.emit(tid)
+	check_achievements()
+	return is_new
+
+
 func set_festival_active(active: bool) -> void:
 	festival_active = active
 	if active:
@@ -2208,8 +2347,11 @@ func wash_wild_trepuh(npc_id: String) -> void:
 
 
 func add_crown_progress(delta: int) -> void:
+	var was_coronated := is_coronated()
 	crown_progress = clampi(crown_progress + delta, 0, 100)
 	EventBus.crown_changed.emit(crown_progress, is_gold_crown())
+	if not was_coronated and is_coronated():
+		EventBus.coronation_state_changed.emit(true)
 	if not flight_unlocked and crown_progress >= FLIGHT_CROWN_THRESHOLD:
 		unlock_flight(true)
 
@@ -2647,6 +2789,7 @@ func reset_for_new_game() -> void:
 	unlocked_wardrobe.clear()
 	minigame_best_scores.clear()
 	caught_moths.clear()
+	caught_water_treasures.clear()
 	festival_active = false
 	festival_celebrated = false
 	garden_plots = _default_garden_plots()
@@ -2703,7 +2846,9 @@ func reset_for_new_game() -> void:
 	_warn_energy_cd = 0.0
 	TimeSystem.manual_night_override = false
 	TimeSystem.hour_48 = 9.0
+	TimeSystem.season_id = "summer"
 	TimeSystem._emit_update()
+	EventBus.season_changed.emit(TimeSystem.season_id)
 	_broadcast()
 	EventBus.flight_mode_changed.emit(false)
 
@@ -2711,6 +2856,7 @@ func reset_for_new_game() -> void:
 func _broadcast() -> void:
 	EventBus.fluffiness_changed.emit(fluffiness, is_trepuh_state())
 	EventBus.crown_changed.emit(crown_progress, is_gold_crown())
+	EventBus.coronation_state_changed.emit(is_coronated())
 	EventBus.well_rested_changed.emit(is_well_rested(), well_rested_timer)
 	EventBus.story_stage_changed.emit(story_stage, story_berries_gathered)
 	EventBus.story_arc_changed.emit(story_arc, 0)
@@ -2771,6 +2917,7 @@ func export_state() -> Dictionary:
 		"unlocked_wardrobe": unlocked_wardrobe.duplicate(),
 		"minigame_best_scores": minigame_best_scores.duplicate(),
 		"caught_moths": caught_moths.duplicate(),
+		"caught_water_treasures": caught_water_treasures.duplicate(),
 		"festival_active": festival_active,
 		"festival_celebrated": festival_celebrated,
 		"garden_plots": garden_plots.duplicate(true),
@@ -2904,6 +3051,11 @@ func import_state(data: Dictionary) -> void:
 		var cm := str(cm_val)
 		if not cm.is_empty() and not caught_moths.has(cm):
 			caught_moths.append(cm)
+	caught_water_treasures.clear()
+	for wt_val in data.get("caught_water_treasures", []):
+		var wt := str(wt_val)
+		if not get_water_treasure_def(wt).is_empty() and not caught_water_treasures.has(wt):
+			caught_water_treasures.append(wt)
 	festival_active = bool(data.get("festival_active", false))
 	festival_celebrated = bool(data.get("festival_celebrated", festival_active))
 	garden_plots = _default_garden_plots()

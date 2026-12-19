@@ -1,16 +1,38 @@
 class_name MinigamesModal
 extends Control
 
-## Cozy Minigames Pavilion modal with 3 playable Popuhovo activities:
+## Cozy Minigames Pavilion modal with 4 playable Popuhovo activities:
 ## 1) "puhraoke" — Ритм-сцена Театра «Пухраоке» (4 lanes, 18s musical round)
 ## 2) "school_quiz" — Урок в Школе Попухово (5-question chalkboard quiz)
 ## 3) "moth_catch" — Ночной сачок у Волшебного пруда (20s pond moth catching + 6-badge collection)
+## 4) "water_fishing" — Уютная рыбалка на водные сокровища (Волшебный пруд и Хрустальный берег)
 
-const MODE_ORDER: Array[String] = ["puhraoke", "school_quiz", "moth_catch"]
+const MODE_ORDER: Array[String] = ["puhraoke", "school_quiz", "moth_catch", "water_fishing"]
 const MODE_TITLES: Dictionary = {
 	"puhraoke": "🎵 Пухраоке",
 	"school_quiz": "📚 Школа",
 	"moth_catch": "🦋 Пруд",
+	"water_fishing": "Рыбалка",
+}
+
+const FISHING_WAIT_MIN := 1.6
+const FISHING_WAIT_MAX := 3.4
+const FISHING_BITE_WINDOW := 2.2
+const FISHING_CAST_DURATION := 0.28
+
+const TEX_FISHING_POND_BG: Texture2D = preload("res://assets/original/ui/fishing_pond_bg.png")
+const TEX_FISHING_SHORE_BG: Texture2D = preload("res://assets/original/ui/fishing_shore_bg.png")
+const TEX_FISHING_BOBBER: Texture2D = preload("res://assets/original/ui/fishing_bobber.png")
+const TEX_FISHING_ROD: Texture2D = preload("res://assets/original/ui/fishing_rod.png")
+const TEX_WT_ICONS: Dictionary = {
+	"wt_dew_carp": preload("res://assets/original/icons/wt_dew_carp.png"),
+	"wt_lily_frog": preload("res://assets/original/icons/wt_lily_frog.png"),
+	"wt_moss_bottle": preload("res://assets/original/icons/wt_moss_bottle.png"),
+	"wt_moon_lotus": preload("res://assets/original/icons/wt_moon_lotus.png"),
+	"wt_crystal_fish": preload("res://assets/original/icons/wt_crystal_fish.png"),
+	"wt_pearl_shell": preload("res://assets/original/icons/wt_pearl_shell.png"),
+	"wt_star_seahorse": preload("res://assets/original/icons/wt_star_seahorse.png"),
+	"wt_aurora_amber": preload("res://assets/original/icons/wt_aurora_amber.png"),
 }
 
 const PUHRAOKE_DURATION := 18.0
@@ -496,6 +518,406 @@ class MothPondCanvas extends Control:
 			_text_layer.queue_redraw()
 
 
+class FishingTextOverlay extends Control:
+	var owner_canvas: Control
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		set_anchors_preset(Control.PRESET_FULL_RECT)
+
+	func _draw_pill(rect: Rect2, bg_col: Color, border_col: Color, text: String, font: Font, font_size: int, text_col: Color) -> void:
+		draw_rect(rect, bg_col)
+		draw_rect(rect, border_col, false, 2.0)
+		draw_rect(rect.grow(-3.0), Color(border_col.r, border_col.g, border_col.b, border_col.a * 0.42), false, 1.0)
+		var baseline_y: float = rect.position.y + rect.size.y * 0.5 + float(font_size) * 0.34
+		draw_string(font, Vector2(rect.position.x + 10.0, baseline_y), text, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - 20.0, font_size, text_col)
+
+	func _draw() -> void:
+		if owner_canvas == null:
+			return
+		var fc := owner_canvas as FishingCanvas
+		if fc == null:
+			return
+		var s: Vector2 = size
+		if s.x <= 8.0 or s.y <= 8.0:
+			return
+		var bold_font: Font = PopuhovoTheme.get_bold_font()
+		var body_font: Font = PopuhovoTheme.get_body_font()
+		if bold_font == null:
+			return
+		var w: float = s.x
+		var h: float = s.y
+
+		# Friendly toast / notice pill (e.g. early pull)
+		if fc.notice_timer > 0.0 and not fc.notice_text.is_empty():
+			var na: float = clampf(fc.notice_timer / 0.45, 0.0, 1.0)
+			var nw: float = minf(w * 0.64, 460.0)
+			var nr := Rect2((w - nw) * 0.5, 16.0, nw, 38.0)
+			_draw_pill(
+				nr,
+				Color(0.20, 0.11, 0.08, 0.88 * na),
+				Color(0.98, 0.78, 0.46, 0.92 * na),
+				fc.notice_text,
+				bold_font,
+				15,
+				Color(1.0, 0.94, 0.82, na)
+			)
+
+		match fc.state:
+			"idle":
+				var pw: float = minf(w * 0.68, 490.0)
+				var pr := Rect2((w - pw) * 0.5, h * 0.68, pw, 42.0)
+				var pulse: float = 0.5 + 0.5 * sin(fc.clock * 3.2)
+				_draw_pill(
+					pr,
+					Color(0.06, 0.14, 0.18, 0.84),
+					Color(0.96, 0.84, 0.46, 0.72 + 0.24 * pulse),
+					"Нажми «Забросить» или кликни по воде!",
+					bold_font,
+					16,
+					Color(0.99, 0.96, 0.86, 1.0)
+				)
+			"waiting":
+				var ww: float = minf(w * 0.60, 420.0)
+				var wr := Rect2((w - ww) * 0.5, 14.0, ww, 34.0)
+				var dots_idx: int = int(floor(fc.clock * 2.4)) % 4
+				var dots: String = "...".substr(0, dots_idx)
+				var fnt: Font = body_font if body_font != null else bold_font
+				_draw_pill(
+					wr,
+					Color(0.05, 0.13, 0.17, 0.74),
+					Color(0.62, 0.88, 0.94, 0.78),
+					"Поплавок на воде — ждём поклёвку%s" % dots,
+					fnt,
+					15,
+					Color(0.88, 0.98, 1.0, 0.96)
+				)
+			"bite":
+				var pulse_b: float = 0.5 + 0.5 * sin(fc.clock * 14.0)
+				var bw: float = minf(w * 0.68, 460.0)
+				var by: float = clampf(fc.bobber_pos.y - 82.0, 14.0, h * 0.36)
+				var br := Rect2((w - bw) * 0.5, by, bw, 46.0)
+				_draw_pill(
+					br,
+					Color(0.24, 0.12, 0.03, 0.92),
+					Color(1.0, 0.88, 0.32, 0.85 + 0.15 * pulse_b),
+					"★ КЛЮЁТ! Подсекай! [Space / Клик] ★",
+					bold_font,
+					18,
+					Color(1.0, 0.95, 0.62, 1.0)
+				)
+
+
+class FishingCanvas extends Control:
+	signal water_clicked(click_pos: Vector2)
+
+	var clock: float = 0.0
+	var spot_id: String = "pond"
+	var state: String = "idle"  # "idle" | "waiting" | "bite" | "caught"
+	var cast_t: float = 1.0
+	var bobber_pos: Vector2 = Vector2(380.0, 160.0)
+	var bobber_target: Vector2 = Vector2(380.0, 160.0)
+	var wait_elapsed: float = 0.0
+	var wait_duration: float = 2.4
+	var bite_remaining: float = 0.0
+	var bite_duration: float = FISHING_BITE_WINDOW
+	var notice_text: String = ""
+	var notice_timer: float = 0.0
+	var fish_approach_dir: float = 1.0
+	var ripples: Array[Dictionary] = []  # {pos, age, max_age, color, max_r}
+	var splashes: Array[Dictionary] = []  # {pos, vel, age, max_age, color, sz}
+	var _ripple_cd: float = 0.0
+	var _text_layer: FishingTextOverlay
+
+	func _init() -> void:
+		clip_contents = true
+		custom_minimum_size = Vector2(760.0, 286.0)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_text_layer = FishingTextOverlay.new()
+		_text_layer.owner_canvas = self
+		add_child(_text_layer)
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton:
+			var mb := event as InputEventMouseButton
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				accept_event()
+				water_clicked.emit(mb.position)
+
+	func get_rod_anchor() -> Vector2:
+		var w: float = maxf(size.x, 760.0)
+		var h: float = maxf(size.y, 286.0)
+		return Vector2(w * 0.16, h * 0.92)
+
+	func get_rod_tip() -> Vector2:
+		var anchor: Vector2 = get_rod_anchor()
+		var tug_y: float = 0.0
+		if state == "bite":
+			tug_y = 6.0 + sin(clock * 26.0) * 3.5
+		elif state == "waiting" and cast_t < 1.0:
+			tug_y = -10.0 * sin(cast_t * PI)
+		return anchor + Vector2(46.0, -52.0 + tug_y)
+
+	func reset_idle() -> void:
+		state = "idle"
+		cast_t = 1.0
+		wait_elapsed = 0.0
+		bite_remaining = 0.0
+		queue_redraw()
+
+	func show_notice(msg: String, dur: float = 2.4) -> void:
+		notice_text = msg
+		notice_timer = dur
+		queue_redraw()
+
+	func start_cast(target_pos: Vector2, wait_dur: float) -> void:
+		var w: float = maxf(size.x, 760.0)
+		var h: float = maxf(size.y, 286.0)
+		var clamped := Vector2(
+			clampf(target_pos.x, w * 0.28, w * 0.76),
+			clampf(target_pos.y, h * 0.38, h * 0.70)
+		)
+		state = "waiting"
+		bobber_target = clamped
+		bobber_pos = get_rod_tip()
+		cast_t = 0.0
+		wait_elapsed = 0.0
+		wait_duration = wait_dur
+		bite_remaining = 0.0
+		notice_timer = 0.0
+		notice_text = ""
+		fish_approach_dir = -1.0 if clamped.x > w * 0.52 else 1.0
+		_ripple_cd = 0.45
+		queue_redraw()
+
+	func trigger_bite() -> void:
+		state = "bite"
+		bite_remaining = bite_duration
+		_add_ripple(bobber_target, Color(1.0, 0.92, 0.48, 0.95), 42.0, 0.72)
+		_add_ripple(bobber_target, Color(0.74, 0.98, 1.0, 0.85), 28.0, 0.55)
+		_spawn_splash_burst(bobber_target, 14, Color(0.84, 0.98, 1.0, 1.0), Color(1.0, 0.92, 0.52, 1.0))
+		queue_redraw()
+
+	func trigger_spook_ripple() -> void:
+		_add_ripple(bobber_pos, Color(0.70, 0.92, 0.98, 0.65), 34.0, 0.65)
+		_spawn_splash_burst(bobber_pos, 6, Color(0.72, 0.94, 1.0, 0.9), Color(0.96, 0.98, 1.0, 0.9))
+
+	func trigger_catch_celebration(accent_col: Color) -> void:
+		state = "caught"
+		var burst_center: Vector2 = bobber_target if bobber_target.length_squared() > 1.0 else Vector2(maxf(size.x, 760.0) * 0.5, maxf(size.y, 286.0) * 0.52)
+		_add_ripple(burst_center, accent_col, 56.0, 0.90)
+		_add_ripple(burst_center, Color(1.0, 0.96, 0.72, 0.92), 38.0, 0.70)
+		_spawn_splash_burst(burst_center, 22, accent_col, Color(1.0, 0.95, 0.62, 1.0))
+		queue_redraw()
+
+	func _add_ripple(pos: Vector2, col: Color, max_r: float = 30.0, max_age: float = 0.85) -> void:
+		ripples.append({
+			"pos": pos,
+			"age": 0.0,
+			"max_age": max_age,
+			"color": col,
+			"max_r": max_r,
+		})
+
+	func _spawn_splash_burst(pos: Vector2, count: int, col_a: Color, col_b: Color) -> void:
+		for i in range(count):
+			var ang: float = -PI * 0.88 + (PI * 0.76) * (float(i) / float(maxi(1, count - 1))) + randf_range(-0.18, 0.18)
+			var spd: float = randf_range(46.0, 128.0)
+			splashes.append({
+				"pos": pos,
+				"vel": Vector2(cos(ang) * spd, sin(ang) * spd - 26.0),
+				"age": 0.0,
+				"max_age": randf_range(0.45, 0.82),
+				"color": col_a if (i % 2 == 0) else col_b,
+				"sz": 3.0 if (i % 3 != 0) else 4.0,
+			})
+
+	func step(delta: float) -> void:
+		if notice_timer > 0.0:
+			notice_timer = maxf(0.0, notice_timer - delta)
+			if notice_timer <= 0.0:
+				notice_text = ""
+
+		if state == "waiting":
+			if cast_t < 1.0:
+				cast_t = minf(1.0, cast_t + delta / FISHING_CAST_DURATION)
+				var rod_tip: Vector2 = get_rod_tip()
+				var lin: Vector2 = rod_tip.lerp(bobber_target, cast_t)
+				lin.y -= sin(cast_t * PI) * 44.0
+				bobber_pos = lin
+				if cast_t >= 1.0:
+					bobber_pos = bobber_target
+					_add_ripple(bobber_target, Color(0.76, 0.98, 1.0, 0.86), 30.0, 0.78)
+					_spawn_splash_burst(bobber_target, 6, Color(0.84, 0.98, 1.0, 0.92), Color(1.0, 1.0, 1.0, 0.88))
+			else:
+				bobber_pos = bobber_target + Vector2(sin(clock * 1.9) * 1.5, sin(clock * 4.4) * 2.8)
+				_ripple_cd -= delta
+				if _ripple_cd <= 0.0:
+					_ripple_cd = 0.88
+					_add_ripple(bobber_target + Vector2(0.0, 4.0), Color(0.76, 0.96, 1.0, 0.56), 28.0, 0.95)
+		elif state == "bite":
+			bobber_pos = bobber_target + Vector2(sin(clock * 32.0) * 2.2, 7.0 + sin(clock * 24.0) * 3.2)
+			_ripple_cd -= delta
+			if _ripple_cd <= 0.0:
+				_ripple_cd = 0.26
+				_add_ripple(bobber_target + Vector2(0.0, 4.0), Color(1.0, 0.90, 0.44, 0.86), 36.0, 0.55)
+				_spawn_splash_burst(bobber_target, 4, Color(0.86, 0.98, 1.0, 0.95), Color(1.0, 0.92, 0.50, 0.95))
+
+		for idx in range(ripples.size() - 1, -1, -1):
+			var rp: Dictionary = ripples[idx]
+			rp["age"] = float(rp.get("age", 0.0)) + delta
+			if float(rp["age"]) >= float(rp.get("max_age", 0.8)):
+				ripples.remove_at(idx)
+
+		for idx in range(splashes.size() - 1, -1, -1):
+			var sp: Dictionary = splashes[idx]
+			sp["age"] = float(sp.get("age", 0.0)) + delta
+			var vel: Vector2 = (sp.get("vel", Vector2.ZERO) as Vector2) + Vector2(0.0, 210.0 * delta)
+			sp["vel"] = vel
+			sp["pos"] = (sp.get("pos", Vector2.ZERO) as Vector2) + vel * delta
+			if float(sp["age"]) >= float(sp.get("max_age", 0.6)):
+				splashes.remove_at(idx)
+
+		queue_redraw()
+
+	func _draw_parabolic_line(p0: Vector2, p1: Vector2, sag: float, col: Color, width: float) -> void:
+		var ctrl: Vector2 = (p0 + p1) * 0.5 + Vector2(0.0, sag)
+		var pts := PackedVector2Array()
+		var steps: int = 18
+		for i in range(steps + 1):
+			var t: float = float(i) / float(steps)
+			var omt: float = 1.0 - t
+			var pt: Vector2 = p0 * (omt * omt) + ctrl * (2.0 * omt * t) + p1 * (t * t)
+			pts.append(pt)
+		draw_polyline(pts, col, width, true)
+
+	func _draw_water_ripple_ellipse(center: Vector2, rx: float, col: Color, width: float) -> void:
+		var ry: float = rx * 0.36
+		var pts := PackedVector2Array()
+		var segs: int = 24
+		for i in range(segs + 1):
+			var a: float = TAU * float(i) / float(segs)
+			pts.append(center + Vector2(cos(a) * rx, sin(a) * ry))
+		draw_polyline(pts, col, width, true)
+
+	func _draw() -> void:
+		var s: Vector2 = size
+		if s.x <= 8.0 or s.y <= 8.0:
+			return
+		var w: float = s.x
+		var h: float = s.y
+
+		# 1. Crisp 16-bit fishing backdrop
+		var bg_tex: Texture2D = TEX_FISHING_SHORE_BG if spot_id == "shore" else TEX_FISHING_POND_BG
+		draw_texture_rect(bg_tex, Rect2(Vector2.ZERO, s), false)
+
+		# 2. Gentle shimmering water glints & cozy ambient motes
+		var glint_col: Color = Color(0.82, 0.97, 1.0, 1.0) if spot_id == "shore" else Color(0.90, 0.99, 0.88, 1.0)
+		for gi in range(9):
+			var gx: float = w * (0.24 + float((gi * 37) % 52) * 0.01) + sin(clock * 1.3 + float(gi) * 1.4) * 6.0
+			var gy: float = h * (0.36 + float((gi * 23) % 38) * 0.01)
+			var gw: float = 14.0 + 10.0 * (0.5 + 0.5 * sin(clock * 2.1 + float(gi) * 1.7))
+			var ga: float = 0.14 + 0.18 * (0.5 + 0.5 * sin(clock * 2.8 + float(gi) * 2.1))
+			draw_rect(Rect2(floorf(gx - gw * 0.5), floorf(gy), floorf(gw), 2.0), Color(glint_col.r, glint_col.g, glint_col.b, ga))
+
+		# Floating ambient pollen / crystal sparkles
+		for mi in range(10):
+			var mx: float = fmod(float(mi * 89 + 42) + sin(clock * 0.8 + float(mi)) * 18.0 + w, w)
+			var my: float = h * (0.14 + float((mi * 31) % 62) * 0.01) + cos(clock * 1.1 + float(mi) * 1.3) * 6.0
+			var ma: float = 0.20 + 0.45 * (0.5 + 0.5 * sin(clock * 3.4 + float(mi) * 1.9))
+			var mcol: Color = Color(0.74, 0.96, 1.0, ma) if (spot_id == "shore" and mi % 2 == 0) else (Color(1.0, 0.78, 0.94, ma) if spot_id == "shore" else Color(0.96, 0.98, 0.72, ma))
+			draw_rect(Rect2(floorf(mx), floorf(my), 2.0, 2.0), mcol)
+
+		# 3. Approaching shadowy fish / water glint silhouette during late waiting phase
+		if state == "waiting" and cast_t >= 1.0:
+			var time_left: float = wait_duration - wait_elapsed
+			if time_left <= 1.15:
+				var appr: float = clampf(1.0 - (time_left / 1.15), 0.0, 1.0)
+				var ease_a: float = 1.0 - pow(1.0 - appr, 2.0)
+				var start_off := Vector2(fish_approach_dir * 66.0, 16.0)
+				var fpos: Vector2 = bobber_target + start_off.lerp(Vector2(fish_approach_dir * 8.0, 5.0), ease_a)
+				fpos.y += sin(clock * 9.0) * 2.0
+				var swim_dir: float = -fish_approach_dir
+				var shadow_col := Color(0.03, 0.16, 0.22, 0.48 * appr)
+				# Soft fish body oval + gentle tail fin
+				draw_set_transform(fpos, 0.0, Vector2(1.0, 0.52))
+				draw_circle(Vector2.ZERO, 12.0, shadow_col)
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+				var wag: float = sin(clock * 15.0) * 3.0
+				var tail := PackedVector2Array([
+					fpos + Vector2(-swim_dir * 9.0, 0.0),
+					fpos + Vector2(-swim_dir * 18.0, -5.0 + wag),
+					fpos + Vector2(-swim_dir * 18.0, 5.0 + wag),
+				])
+				draw_colored_polygon(tail, shadow_col)
+				draw_circle(fpos + Vector2(swim_dir * 4.0, -1.0), 3.0, Color(0.84, 0.99, 1.0, 0.35 * appr))
+
+		# 4. Concentric water ripples
+		for rp: Dictionary in ripples:
+			var age: float = float(rp.get("age", 0.0))
+			var max_age: float = maxf(0.01, float(rp.get("max_age", 0.8)))
+			var t: float = clampf(age / max_age, 0.0, 1.0)
+			var rcol: Color = rp.get("color", Color.WHITE) as Color
+			var r_rad: float = 6.0 + t * float(rp.get("max_r", 30.0))
+			var draw_c := Color(rcol.r, rcol.g, rcol.b, rcol.a * (1.0 - t))
+			_draw_water_ripple_ellipse(rp.get("pos", Vector2.ZERO) as Vector2, r_rad, draw_c, 2.0)
+			if t > 0.22:
+				_draw_water_ripple_ellipse(rp.get("pos", Vector2.ZERO) as Vector2, 4.0 + (t - 0.22) * float(rp.get("max_r", 30.0)) * 0.72, Color(draw_c.r, draw_c.g, draw_c.b, draw_c.a * 0.55), 1.2)
+
+		# 5. Parabolic fishing line & floating bobber (waiting + bite)
+		var rod_anchor: Vector2 = get_rod_anchor()
+		var rod_tip: Vector2 = get_rod_tip()
+		if state == "waiting" or state == "bite":
+			var sag: float = 34.0 if state == "waiting" else 6.0
+			var line_col: Color = Color(0.95, 0.98, 1.0, 0.78) if state == "waiting" else Color(1.0, 0.94, 0.62, 0.95)
+			_draw_parabolic_line(rod_tip, bobber_pos + Vector2(4.0, -8.0), sag, line_col, 1.6 if state == "waiting" else 2.2)
+
+			if state == "bite":
+				# Golden pulsing catch halo + remaining cozy window ring
+				var bpulse: float = 0.5 + 0.5 * sin(clock * 16.0)
+				draw_circle(bobber_pos, 32.0 + bpulse * 7.0, Color(1.0, 0.88, 0.34, 0.24 + 0.14 * bpulse))
+				draw_circle(bobber_pos, 20.0 + bpulse * 3.0, Color(1.0, 0.95, 0.60, 0.36))
+				var frac: float = clampf(bite_remaining / maxf(0.01, bite_duration), 0.0, 1.0)
+				draw_arc(bobber_pos, 28.0, -PI * 0.5, -PI * 0.5 + TAU * frac, 32, Color(1.0, 0.92, 0.38, 0.95), 3.2)
+
+			# Soft water shadow beneath bobber
+			_draw_water_ripple_ellipse(bobber_pos + Vector2(0.0, 11.0), 11.0, Color(0.04, 0.16, 0.22, 0.35), 2.5)
+			var b_sz: float = 32.0 if state == "waiting" else 34.0
+			var b_rot: float = sin(clock * 3.6) * 0.10 if state == "waiting" else sin(clock * 28.0) * 0.24
+			draw_set_transform(bobber_pos, b_rot, Vector2.ONE)
+			draw_texture_rect(TEX_FISHING_BOBBER, Rect2(-b_sz * 0.5, -b_sz * 0.5, b_sz, b_sz), false)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+		# 6. Cozy pixel-art fishing rod resting at bottom-left railing / pier
+		var rod_rot: float = -0.05 + sin(clock * 1.8) * 0.02
+		if state == "bite":
+			rod_rot = 0.08 + sin(clock * 24.0) * 0.07
+		elif state == "waiting" and cast_t < 1.0:
+			rod_rot = -0.22 * sin(cast_t * PI)
+		draw_set_transform(rod_anchor, rod_rot, Vector2.ONE)
+		draw_texture_rect(TEX_FISHING_ROD, Rect2(-10.0, -56.0, 62.0, 62.0), false)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+		# 7. Splash droplets & celebratory sparkles
+		for sp: Dictionary in splashes:
+			var age: float = float(sp.get("age", 0.0))
+			var max_age: float = maxf(0.01, float(sp.get("max_age", 0.6)))
+			var t: float = clampf(age / max_age, 0.0, 1.0)
+			var scol: Color = sp.get("color", Color.WHITE) as Color
+			var p: Vector2 = sp.get("pos", Vector2.ZERO) as Vector2
+			var sz: float = float(sp.get("sz", 3.0))
+			draw_rect(Rect2(floorf(p.x - sz * 0.5), floorf(p.y - sz * 0.5), sz, sz), Color(scol.r, scol.g, scol.b, 1.0 - t))
+
+		# 8. Crisp dark-oak inner border frame
+		draw_rect(Rect2(1.5, 1.5, w - 3.0, h - 3.0), Color(0.22, 0.13, 0.06, 0.82), false, 3.0)
+
+		if _text_layer != null:
+			_text_layer.queue_redraw()
+
+
 var _active_mode: String = "puhraoke"
 var _clock: float = 0.0
 
@@ -549,6 +971,30 @@ var _moth_score: int = 0
 var _moth_caught_count: int = 0
 var _moth_spawn_cd: float = 0.0
 
+# Mode D: Water Treasure Fishing
+var _fish_canvas: FishingCanvas
+var _fish_spot: String = "pond"  # "pond" | "shore"
+var _fish_state: String = "idle"  # "idle" | "waiting" | "bite" | "caught"
+var _fish_wait_elapsed: float = 0.0
+var _fish_wait_duration: float = 2.2
+var _fish_bite_remaining: float = 0.0
+var _fish_pond_btn: Button
+var _fish_shore_btn: Button
+var _fish_count_lbl: Label
+var _fish_action_btn: Button
+var _fish_strip: GridContainer
+var _fish_catch_card: PanelContainer
+var _fish_catch_card_sb: StyleBoxFlat
+var _fish_card_icon: TextureRect
+var _fish_card_name: Label
+var _fish_card_rarity_panel: PanelContainer
+var _fish_card_rarity_sb: StyleBoxFlat
+var _fish_card_rarity_lbl: Label
+var _fish_card_new_panel: PanelContainer
+var _fish_card_new_lbl: Label
+var _fish_card_lore: Label
+var _fish_card_bonus: Label
+
 
 func _ready() -> void:
 	visible = false
@@ -556,14 +1002,31 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_ui()
 	EventBus.minigame_requested.connect(_open_game)
+	EventBus.water_treasure_caught.connect(func(_tid: String) -> void:
+		if visible and _active_mode == "water_fishing":
+			_refresh_fishing_hud()
+			_refresh_fishing_strip()
+	)
 
 
 func open_mode(game_id: String) -> void:
 	_open_game(game_id)
 
 
+func open_game(game_id: String) -> void:
+	_open_game(game_id)
+
+
 func _open_game(game_id: String) -> void:
-	var target := game_id if MODE_ORDER.has(game_id) else "puhraoke"
+	var target: String = game_id
+	if game_id == "water_fishing" or game_id == "water_fishing_pond":
+		target = "water_fishing"
+		_fish_spot = "pond"
+	elif game_id == "water_fishing_shore":
+		target = "water_fishing"
+		_fish_spot = "shore"
+	elif not MODE_ORDER.has(game_id):
+		target = "puhraoke"
 	visible = true
 	AudioSystem.play_page_turn()
 	_switch_mode(target)
@@ -577,6 +1040,7 @@ func _close_modal() -> void:
 		_puh_stage.is_playing = false
 	if _moth_pond != null:
 		_moth_pond.is_playing = false
+	_reset_fishing_idle()
 	visible = false
 	PopuhovoTheme.sync_modal_lock(get_parent())
 
@@ -595,6 +1059,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			if lane >= 0:
 				get_viewport().set_input_as_handled()
 				_hit_puhraoke_lane(lane)
+	elif _active_mode == "water_fishing" and event is InputEventKey:
+		var fkev := event as InputEventKey
+		if fkev.pressed and not fkev.echo:
+			var is_cast_key: bool = (
+				fkev.keycode == KEY_SPACE
+				or fkev.physical_keycode == KEY_SPACE
+				or fkev.keycode == KEY_ENTER
+				or fkev.keycode == KEY_KP_ENTER
+			)
+			if is_cast_key:
+				get_viewport().set_input_as_handled()
+				_on_fishing_primary_action()
 
 
 func _keycode_to_lane(phys: Key, logical: Key) -> int:
@@ -629,12 +1105,12 @@ func _build_ui() -> void:
 	root_vbox.add_theme_constant_override("separation", 10)
 	book.add_child(root_vbox)
 
-	# Header Row: Title + 3 Mode Switch Buttons + Close
+	# Header Row: Title + 4 Mode Switch Buttons + Close
 	var hdr := HBoxContainer.new()
-	hdr.add_theme_constant_override("separation", 10)
+	hdr.add_theme_constant_override("separation", 7)
 	root_vbox.add_child(hdr)
 
-	_header_title_lbl = PopuhovoTheme.make_label("Игры Попухово", 24, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_header_title_lbl = PopuhovoTheme.make_label("Игры Попухово", 22, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_header_title_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hdr.add_child(_header_title_lbl)
 
@@ -643,13 +1119,14 @@ func _build_ui() -> void:
 	hdr.add_child(hdr_sp)
 
 	for mid in MODE_ORDER:
-		var mbtn := PopuhovoTheme.make_button(str(MODE_TITLES[mid]), "", 14, Vector2(146, 40), 28)
+		var m_icon: Texture2D = TEX_FISHING_ROD if mid == "water_fishing" else null
+		var mbtn := _make_compact_btn(str(MODE_TITLES[mid]), m_icon, 14, Vector2(106, 40), 14)
 		mbtn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		mbtn.pressed.connect(func() -> void: _switch_mode(mid))
 		hdr.add_child(mbtn)
 		_mode_btns[mid] = mbtn
 
-	var close_btn := PopuhovoTheme.make_button("✕ [Esc]", "", 14, Vector2(120, 40), 28)
+	var close_btn := _make_compact_btn("✕ [Esc]", null, 14, Vector2(96, 40), 14)
 	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close_btn.pressed.connect(_close_modal)
 	hdr.add_child(close_btn)
@@ -672,6 +1149,41 @@ func _build_ui() -> void:
 	body_stack.add_child(moth_box)
 	_mode_containers["moth_catch"] = moth_box
 
+	var fish_box := _build_fishing_panel()
+	body_stack.add_child(fish_box)
+	_mode_containers["water_fishing"] = fish_box
+
+
+func _make_compact_btn(text: String, icon_tex: Texture2D = null, font_size: int = 14, min_size: Vector2 = Vector2(106, 40), pad_x: int = 14) -> Button:
+	var btn := Button.new()
+	btn.text = text
+	btn.custom_minimum_size = min_size
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.add_theme_font_override("font", PopuhovoTheme.get_bold_font())
+	btn.add_theme_font_size_override("font_size", font_size)
+	btn.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
+	btn.add_theme_color_override("font_hover_color", Color(0.08, 0.03, 0.01, 1.0))
+	btn.add_theme_color_override("font_pressed_color", PopuhovoTheme.INK_DARK)
+	btn.add_theme_color_override("font_disabled_color", Color(0.32, 0.22, 0.14, 0.85))
+	btn.add_theme_color_override("font_outline_color", Color(1.0, 0.96, 0.86, 0.45))
+	btn.add_theme_constant_override("outline_size", 1)
+	btn.add_theme_constant_override("h_separation", 6)
+	btn.add_theme_stylebox_override("normal", PopuhovoTheme.make_button_style("ui_btn_compact_normal.png", pad_x, 9, true))
+	btn.add_theme_stylebox_override("hover", PopuhovoTheme.make_button_style("ui_btn_compact_hover.png", pad_x, 9, true))
+	var p_st := PopuhovoTheme.make_button_style("ui_btn_compact_pressed.png", pad_x, 9, true)
+	p_st.content_margin_top += 1
+	p_st.content_margin_bottom = maxf(8.0, p_st.content_margin_bottom - 1.0)
+	btn.add_theme_stylebox_override("pressed", p_st)
+	btn.add_theme_stylebox_override("disabled", PopuhovoTheme.make_button_style("ui_btn_compact_disabled.png", pad_x, 9, true))
+	if icon_tex != null:
+		btn.icon = icon_tex
+		btn.expand_icon = false
+		btn.add_theme_constant_override("icon_max_width", 20)
+	btn.pressed.connect(func() -> void: AudioSystem.play_ui_click())
+	return btn
+
 
 func _switch_mode(mode_id: String) -> void:
 	var target := mode_id if MODE_ORDER.has(mode_id) else "puhraoke"
@@ -683,6 +1195,7 @@ func _switch_mode(mode_id: String) -> void:
 			_puh_stage.is_playing = false
 		if _moth_pond != null:
 			_moth_pond.is_playing = false
+		_reset_fishing_idle()
 
 	_active_mode = target
 	for mid in MODE_ORDER:
@@ -703,6 +1216,9 @@ func _switch_mode(mode_id: String) -> void:
 		"moth_catch":
 			_header_title_lbl.text = "Волшебный пруд"
 			_start_moth_round()
+		"water_fishing":
+			_header_title_lbl.text = "Уютная рыбалка"
+			_set_fishing_spot(_fish_spot)
 
 
 # ==============================================================================
@@ -1478,6 +1994,535 @@ func _refresh_moth_collection_strip() -> void:
 			st_lbl.add_theme_color_override("font_color", PopuhovoTheme.INK_MUTED)
 
 
+# ==============================================================================
+# MODE D: COZY WATER TREASURE FISHING (POND & CRYSTAL SHORE)
+# ==============================================================================
+
+func _get_rarity_palette(rarity: String) -> Dictionary:
+	match rarity:
+		"редкий":
+			return {
+				"bg": Color("#e8e6fb"),
+				"border": Color("#5d5cc2"),
+				"text": Color("#3d3b94"),
+				"card_border": Color("#6d6ad4"),
+				"accent": Color("#8b8cff"),
+			}
+		"легендарный":
+			return {
+				"bg": Color("#fff2c9"),
+				"border": Color("#d4921c"),
+				"text": Color("#8a5406"),
+				"card_border": Color("#e0a024"),
+				"accent": Color("#ffd859"),
+			}
+		_:
+			return {
+				"bg": Color("#dff6ee"),
+				"border": Color("#2e8b6f"),
+				"text": Color("#1c634d"),
+				"card_border": Color("#3f9c7e"),
+				"accent": Color("#6ce8c2"),
+			}
+
+
+func _build_fishing_panel() -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.add_theme_constant_override("separation", 8)
+
+	# Top sub-controls: Spot toggles + live counter + cast/hook action button
+	var top_bar := HBoxContainer.new()
+	top_bar.add_theme_constant_override("separation", 8)
+	box.add_child(top_bar)
+
+	_fish_pond_btn = _make_compact_btn("Волшебный пруд", null, 14, Vector2(166, 38), 14)
+	_fish_pond_btn.pressed.connect(func() -> void: _set_fishing_spot("pond"))
+	top_bar.add_child(_fish_pond_btn)
+
+	_fish_shore_btn = _make_compact_btn("Хрустальный берег", null, 14, Vector2(184, 38), 14)
+	_fish_shore_btn.pressed.connect(func() -> void: _set_fishing_spot("shore"))
+	top_bar.add_child(_fish_shore_btn)
+
+	var top_sp := Control.new()
+	top_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_bar.add_child(top_sp)
+
+	var cnt_pill := PanelContainer.new()
+	cnt_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var cnt_sb := StyleBoxFlat.new()
+	cnt_sb.bg_color = Color(0.985, 0.950, 0.875, 1.0)
+	cnt_sb.border_color = Color("cfa968")
+	cnt_sb.set_border_width_all(2)
+	cnt_sb.set_corner_radius_all(8)
+	cnt_sb.content_margin_left = 12
+	cnt_sb.content_margin_right = 12
+	cnt_sb.content_margin_top = 5
+	cnt_sb.content_margin_bottom = 5
+	cnt_pill.add_theme_stylebox_override("panel", cnt_sb)
+	top_bar.add_child(cnt_pill)
+
+	_fish_count_lbl = PopuhovoTheme.make_label("Найдено: 0 / 8", 15, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	cnt_pill.add_child(_fish_count_lbl)
+
+	_fish_action_btn = PopuhovoTheme.make_button("Забросить удочку", "", 14, Vector2(204, 40), 22)
+	_fish_action_btn.pressed.connect(_on_fishing_primary_action)
+	top_bar.add_child(_fish_action_btn)
+
+	# Water Arena Stage inside dark-oak wood frame
+	var stage_frame := PanelContainer.new()
+	stage_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stage_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stage_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	stage_frame.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(8, 8))
+	box.add_child(stage_frame)
+
+	var stage_holder := Control.new()
+	stage_holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	stage_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stage_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stage_frame.add_child(stage_holder)
+
+	_fish_canvas = FishingCanvas.new()
+	_fish_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_fish_canvas.water_clicked.connect(_on_fishing_water_clicked)
+	stage_holder.add_child(_fish_canvas)
+
+	# Floating golden catch card overlay (visible only in "caught" state; click-through to canvas!)
+	var card_center := CenterContainer.new()
+	card_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	card_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage_holder.add_child(card_center)
+
+	_fish_catch_card = PanelContainer.new()
+	_fish_catch_card.visible = false
+	_fish_catch_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fish_catch_card.custom_minimum_size = Vector2(540, 0)
+	_fish_catch_card_sb = StyleBoxFlat.new()
+	_fish_catch_card_sb.bg_color = Color(0.995, 0.968, 0.895, 0.97)
+	_fish_catch_card_sb.border_color = Color("d89a28")
+	_fish_catch_card_sb.set_border_width_all(3)
+	_fish_catch_card_sb.set_corner_radius_all(12)
+	_fish_catch_card_sb.shadow_color = Color(0.08, 0.05, 0.02, 0.42)
+	_fish_catch_card_sb.shadow_size = 10
+	_fish_catch_card_sb.content_margin_left = 18
+	_fish_catch_card_sb.content_margin_right = 18
+	_fish_catch_card_sb.content_margin_top = 14
+	_fish_catch_card_sb.content_margin_bottom = 14
+	_fish_catch_card.add_theme_stylebox_override("panel", _fish_catch_card_sb)
+	card_center.add_child(_fish_catch_card)
+
+	var card_row := HBoxContainer.new()
+	card_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card_row.add_theme_constant_override("separation", 16)
+	_fish_catch_card.add_child(card_row)
+
+	var ico_medallion := PanelContainer.new()
+	ico_medallion.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ico_medallion.custom_minimum_size = Vector2(82, 82)
+	ico_medallion.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var med_sb := StyleBoxFlat.new()
+	med_sb.bg_color = Color(0.11, 0.24, 0.30, 0.95)
+	med_sb.border_color = Color("e2b046")
+	med_sb.set_border_width_all(2)
+	med_sb.set_corner_radius_all(10)
+	med_sb.content_margin_left = 7
+	med_sb.content_margin_right = 7
+	med_sb.content_margin_top = 7
+	med_sb.content_margin_bottom = 7
+	ico_medallion.add_theme_stylebox_override("panel", med_sb)
+	card_row.add_child(ico_medallion)
+
+	_fish_card_icon = TextureRect.new()
+	_fish_card_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fish_card_icon.custom_minimum_size = Vector2(64, 64)
+	_fish_card_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_fish_card_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_fish_card_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ico_medallion.add_child(_fish_card_icon)
+
+	var card_col := VBoxContainer.new()
+	card_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card_col.add_theme_constant_override("separation", 5)
+	card_row.add_child(card_col)
+
+	var badges_row := HBoxContainer.new()
+	badges_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badges_row.add_theme_constant_override("separation", 8)
+	card_col.add_child(badges_row)
+
+	_fish_card_rarity_panel = PanelContainer.new()
+	_fish_card_rarity_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fish_card_rarity_sb = StyleBoxFlat.new()
+	_fish_card_rarity_sb.bg_color = Color("#dff6ee")
+	_fish_card_rarity_sb.border_color = Color("#2e8b6f")
+	_fish_card_rarity_sb.set_border_width_all(1)
+	_fish_card_rarity_sb.set_corner_radius_all(6)
+	_fish_card_rarity_sb.content_margin_left = 8
+	_fish_card_rarity_sb.content_margin_right = 8
+	_fish_card_rarity_sb.content_margin_top = 2
+	_fish_card_rarity_sb.content_margin_bottom = 2
+	_fish_card_rarity_panel.add_theme_stylebox_override("panel", _fish_card_rarity_sb)
+	badges_row.add_child(_fish_card_rarity_panel)
+
+	_fish_card_rarity_lbl = PopuhovoTheme.make_label("обычный", 12, Color("#1c634d"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	_fish_card_rarity_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fish_card_rarity_panel.add_child(_fish_card_rarity_lbl)
+
+	_fish_card_new_panel = PanelContainer.new()
+	_fish_card_new_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var new_sb := StyleBoxFlat.new()
+	new_sb.bg_color = Color("#fff0b3")
+	new_sb.border_color = Color("#d8941c")
+	new_sb.set_border_width_all(2)
+	new_sb.set_corner_radius_all(6)
+	new_sb.content_margin_left = 8
+	new_sb.content_margin_right = 8
+	new_sb.content_margin_top = 2
+	new_sb.content_margin_bottom = 2
+	_fish_card_new_panel.add_theme_stylebox_override("panel", new_sb)
+	badges_row.add_child(_fish_card_new_panel)
+
+	_fish_card_new_lbl = PopuhovoTheme.make_label("★ НОВАЯ НАХОДКА!", 12, Color("#8a5004"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	_fish_card_new_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fish_card_new_panel.add_child(_fish_card_new_lbl)
+
+	_fish_card_bonus = PopuhovoTheme.make_label("+8 к пушистости", 12, Color("#2c6a38"), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	_fish_card_bonus.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fish_card_bonus.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	badges_row.add_child(_fish_card_bonus)
+
+	_fish_card_name = PopuhovoTheme.make_label("Росистый карпик", 20, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_fish_card_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card_col.add_child(_fish_card_name)
+
+	_fish_card_lore = PopuhovoTheme.make_label("", 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+	_fish_card_lore.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fish_card_lore.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	card_col.add_child(_fish_card_lore)
+
+	var recast_hint := PopuhovoTheme.make_label("Кликни по воде или нажми Space, чтобы забросить снова!", 12, Color("#6b4a26"), HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	recast_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card_col.add_child(recast_hint)
+
+	# Bottom 4-Card Water Treasures Strip for the active spot
+	_fish_strip = GridContainer.new()
+	_fish_strip.columns = 4
+	_fish_strip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_fish_strip.add_theme_constant_override("h_separation", 8)
+	_fish_strip.add_theme_constant_override("v_separation", 6)
+	box.add_child(_fish_strip)
+
+	_set_fishing_spot("pond")
+	return box
+
+
+func _set_fishing_spot(spot: String) -> void:
+	var target_spot: String = "shore" if spot == "shore" else "pond"
+	_fish_spot = target_spot
+	if _fish_canvas != null:
+		_fish_canvas.spot_id = _fish_spot
+		_fish_canvas.notice_timer = 0.0
+		_fish_canvas.notice_text = ""
+	_reset_fishing_idle()
+	_refresh_fishing_hud()
+	_refresh_fishing_strip()
+
+
+func _reset_fishing_idle() -> void:
+	_fish_state = "idle"
+	_fish_wait_elapsed = 0.0
+	_fish_bite_remaining = 0.0
+	if _fish_catch_card != null:
+		_fish_catch_card.visible = false
+	if _fish_canvas != null:
+		_fish_canvas.reset_idle()
+	_refresh_fishing_hud()
+
+
+func _on_fishing_water_clicked(click_pos: Vector2) -> void:
+	if _active_mode != "water_fishing":
+		return
+	match _fish_state:
+		"idle", "caught":
+			_start_fishing_cast(click_pos)
+		"waiting":
+			if _fish_wait_elapsed >= 0.16:
+				_handle_fishing_early_pull()
+		"bite":
+			_complete_fishing_catch()
+
+
+func _on_fishing_primary_action() -> void:
+	if _active_mode != "water_fishing":
+		return
+	match _fish_state:
+		"idle", "caught":
+			var w: float = maxf(_fish_canvas.size.x, 760.0) if _fish_canvas != null else 760.0
+			var h: float = maxf(_fish_canvas.size.y, 286.0) if _fish_canvas != null else 286.0
+			var auto_pt := Vector2(w * randf_range(0.42, 0.62), h * randf_range(0.46, 0.60))
+			_start_fishing_cast(auto_pt)
+		"waiting":
+			if _fish_wait_elapsed >= 0.16:
+				_handle_fishing_early_pull()
+		"bite":
+			_complete_fishing_catch()
+
+
+func _start_fishing_cast(target_pos: Vector2) -> void:
+	_fish_state = "waiting"
+	_fish_wait_elapsed = 0.0
+	_fish_wait_duration = randf_range(FISHING_WAIT_MIN, FISHING_WAIT_MAX)
+	_fish_bite_remaining = 0.0
+	if _fish_catch_card != null:
+		_fish_catch_card.visible = false
+	if _fish_canvas != null:
+		_fish_canvas.start_cast(target_pos, _fish_wait_duration)
+	AudioSystem.play_bubble_pop()
+	_refresh_fishing_hud()
+
+
+func _handle_fishing_early_pull() -> void:
+	_fish_state = "idle"
+	_fish_wait_elapsed = 0.0
+	_fish_bite_remaining = 0.0
+	if _fish_canvas != null:
+		_fish_canvas.trigger_spook_ripple()
+		_fish_canvas.reset_idle()
+		_fish_canvas.show_notice("Ой, спугнули! Попробуй ещё раз", 2.4)
+	if AudioSystem.has_method("_push_tone"):
+		AudioSystem._push_tone(320.0, 210.0, 0.11, 0.11, "sine")
+	_refresh_fishing_hud()
+
+
+func _roll_water_treasure_for_spot(spot: String) -> Dictionary:
+	var candidates: Array[Dictionary] = FluffSystem.get_water_treasures_for_spot(spot)
+	if candidates.is_empty():
+		return {}
+	var total_w: float = 0.0
+	var weights: Array[float] = []
+	for entry: Dictionary in candidates:
+		var tid: String = str(entry.get("id", ""))
+		var w_val: float = maxf(1.0, float(entry.get("weight", 20)))
+		# Friendly pity boost toward uncaught treasures so players can enjoyably complete all 8
+		if not FluffSystem.caught_water_treasures.has(tid):
+			w_val *= 2.6
+		weights.append(w_val)
+		total_w += w_val
+	var roll: float = randf() * total_w
+	var acc: float = 0.0
+	for i in range(candidates.size()):
+		acc += weights[i]
+		if roll <= acc:
+			return candidates[i]
+	return candidates[candidates.size() - 1]
+
+
+func _complete_fishing_catch() -> void:
+	var chosen: Dictionary = _roll_water_treasure_for_spot(_fish_spot)
+	if chosen.is_empty():
+		_reset_fishing_idle()
+		return
+	var tid: String = str(chosen.get("id", ""))
+	var is_new: bool = FluffSystem.record_caught_water_treasure(tid)
+	_present_caught_treasure(chosen, is_new)
+	var rarity: String = str(chosen.get("rarity", "обычный"))
+	if is_new or rarity == "легендарный":
+		AudioSystem.play_celebrate_chord()
+	else:
+		AudioSystem.play_wash_splash()
+		AudioSystem.play_pickup()
+	_refresh_fishing_hud()
+	_refresh_fishing_strip()
+
+
+func _present_caught_treasure(def: Dictionary, is_new: bool) -> void:
+	_fish_state = "caught"
+	_fish_wait_elapsed = 0.0
+	_fish_bite_remaining = 0.0
+	var tid: String = str(def.get("id", ""))
+	var tname: String = str(def.get("name", tid))
+	var rarity: String = str(def.get("rarity", "обычный"))
+	var lore: String = str(def.get("lore_note", def.get("desc", "")))
+	var bonus: int = int(def.get("fluff_bonus", 8))
+	var pal: Dictionary = _get_rarity_palette(rarity)
+
+	if _fish_canvas != null:
+		_fish_canvas.trigger_catch_celebration(pal.get("accent", Color("#ffd859")) as Color)
+
+	if _fish_catch_card != null:
+		_fish_catch_card_sb.border_color = pal.get("card_border", Color("d89a28")) as Color
+		_fish_card_rarity_sb.bg_color = pal.get("bg", Color("#dff6ee")) as Color
+		_fish_card_rarity_sb.border_color = pal.get("border", Color("#2e8b6f")) as Color
+		_fish_card_rarity_lbl.text = rarity.capitalize()
+		_fish_card_rarity_lbl.add_theme_color_override("font_color", pal.get("text", Color("#1c634d")) as Color)
+		_fish_card_new_panel.visible = is_new
+		_fish_card_name.text = tname
+		_fish_card_lore.text = lore
+		_fish_card_bonus.text = "+%d к пушистости" % bonus
+		var icon_tex: Texture2D = TEX_WT_ICONS.get(tid, null) as Texture2D
+		if icon_tex == null:
+			var ipath: String = str(def.get("icon", ""))
+			if not ipath.is_empty() and ResourceLoader.exists(ipath):
+				icon_tex = load(ipath) as Texture2D
+		_fish_card_icon.texture = icon_tex
+		_fish_catch_card.visible = true
+
+
+func debug_show_catch_preview(treasure_id: String) -> void:
+	var def: Dictionary = FluffSystem.get_water_treasure_def(treasure_id)
+	if def.is_empty():
+		var spot_list: Array[Dictionary] = FluffSystem.get_water_treasures_for_spot(_fish_spot)
+		if spot_list.is_empty():
+			return
+		def = spot_list[0]
+	var spot: String = str(def.get("spot", "pond"))
+	if _active_mode != "water_fishing":
+		_switch_mode("water_fishing")
+	_set_fishing_spot(spot)
+	var tid: String = str(def.get("id", ""))
+	var is_new: bool = not FluffSystem.caught_water_treasures.has(tid)
+	_present_caught_treasure(def, is_new)
+	_refresh_fishing_hud()
+	_refresh_fishing_strip()
+
+
+func _step_fishing(delta: float) -> void:
+	if _fish_canvas == null:
+		return
+	_fish_canvas.clock = _clock
+	if _fish_state == "waiting":
+		_fish_wait_elapsed += delta
+		_fish_canvas.wait_elapsed = _fish_wait_elapsed
+		if _fish_wait_elapsed >= _fish_wait_duration:
+			_fish_state = "bite"
+			_fish_bite_remaining = FISHING_BITE_WINDOW
+			_fish_canvas.trigger_bite()
+			AudioSystem.play_wash_splash()
+			AudioSystem.play_bubble_pop()
+			_refresh_fishing_hud()
+	elif _fish_state == "bite":
+		_fish_bite_remaining = maxf(0.0, _fish_bite_remaining - delta)
+		_fish_canvas.bite_remaining = _fish_bite_remaining
+		if _fish_bite_remaining <= 0.0:
+			_fish_state = "idle"
+			_fish_canvas.reset_idle()
+			_fish_canvas.show_notice("Рыбка уплыла... Забрось удочку ещё раз!", 2.4)
+			_refresh_fishing_hud()
+	_fish_canvas.step(delta)
+
+
+func _refresh_fishing_hud() -> void:
+	if _fish_pond_btn != null:
+		_fish_pond_btn.modulate = Color(1.0, 0.96, 0.78, 1.0) if _fish_spot == "pond" else Color(0.86, 0.82, 0.78, 0.88)
+	if _fish_shore_btn != null:
+		_fish_shore_btn.modulate = Color(1.0, 0.96, 0.78, 1.0) if _fish_spot == "shore" else Color(0.86, 0.82, 0.78, 0.88)
+	if _fish_count_lbl != null:
+		var found: int = FluffSystem.caught_water_treasures.size()
+		var total: int = FluffSystem.WATER_TREASURES.size()
+		_fish_count_lbl.text = "Найдено: %d / %d" % [found, total]
+		_fish_count_lbl.add_theme_color_override("font_color", Color("256828") if found >= total and total > 0 else PopuhovoTheme.INK_DARK)
+	if _fish_action_btn != null:
+		match _fish_state:
+			"idle":
+				_fish_action_btn.text = "Забросить удочку"
+				_fish_action_btn.modulate = Color.WHITE
+			"waiting":
+				_fish_action_btn.text = "Подсечь!"
+				_fish_action_btn.modulate = Color(0.92, 0.94, 0.98, 0.95)
+			"bite":
+				_fish_action_btn.text = "★ Подсечь!"
+				_fish_action_btn.modulate = Color(1.0, 0.94, 0.56, 1.0)
+			"caught":
+				_fish_action_btn.text = "Забросить удочку"
+				_fish_action_btn.modulate = Color(0.94, 1.0, 0.90, 1.0)
+
+
+func _refresh_fishing_strip() -> void:
+	if _fish_strip == null:
+		return
+	for ch in _fish_strip.get_children():
+		ch.queue_free()
+
+	var spot_treasures: Array[Dictionary] = FluffSystem.get_water_treasures_for_spot(_fish_spot)
+	for def: Dictionary in spot_treasures:
+		var tid: String = str(def.get("id", ""))
+		var tname: String = str(def.get("name", tid))
+		var rarity: String = str(def.get("rarity", "обычный"))
+		var desc: String = str(def.get("desc", ""))
+		var caught: bool = FluffSystem.caught_water_treasures.has(tid)
+		var pal: Dictionary = _get_rarity_palette(rarity)
+
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.tooltip_text = ("%s (%s) — %s" % [tname, rarity, desc]) if caught else ("Неизвестное сокровище (%s)" % rarity)
+		var c_sb := StyleBoxFlat.new()
+		c_sb.bg_color = Color(0.985, 0.962, 0.905, 1.0) if caught else Color(0.90, 0.87, 0.83, 0.86)
+		c_sb.border_color = (pal.get("card_border", Color("b59068")) as Color) if caught else Color("9e9488")
+		c_sb.set_border_width_all(2)
+		c_sb.set_corner_radius_all(8)
+		c_sb.content_margin_left = 8
+		c_sb.content_margin_right = 8
+		c_sb.content_margin_top = 6
+		c_sb.content_margin_bottom = 6
+		card.add_theme_stylebox_override("panel", c_sb)
+		_fish_strip.add_child(card)
+
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		card.add_child(row)
+
+		var ico_wrap := PanelContainer.new()
+		ico_wrap.custom_minimum_size = Vector2(40, 40)
+		ico_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var i_sb := StyleBoxFlat.new()
+		i_sb.bg_color = (pal.get("bg", Color("#dff6ee")) as Color) if caught else Color(0.80, 0.77, 0.73, 0.90)
+		i_sb.border_color = (pal.get("border", Color("#2e8b6f")) as Color) if caught else Color("a59a8e")
+		i_sb.set_border_width_all(1)
+		i_sb.set_corner_radius_all(6)
+		i_sb.content_margin_left = 3
+		i_sb.content_margin_right = 3
+		i_sb.content_margin_top = 3
+		i_sb.content_margin_bottom = 3
+		ico_wrap.add_theme_stylebox_override("panel", i_sb)
+		row.add_child(ico_wrap)
+
+		var ico := TextureRect.new()
+		ico.custom_minimum_size = Vector2(32, 32)
+		ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var icon_tex: Texture2D = TEX_WT_ICONS.get(tid, null) as Texture2D
+		if icon_tex == null:
+			var ipath: String = str(def.get("icon", ""))
+			if not ipath.is_empty() and ResourceLoader.exists(ipath):
+				icon_tex = load(ipath) as Texture2D
+		ico.texture = icon_tex
+		ico.modulate = Color.WHITE if caught else Color(0.14, 0.16, 0.20, 0.42)
+		ico_wrap.add_child(ico)
+
+		var tcol := VBoxContainer.new()
+		tcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tcol.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		tcol.add_theme_constant_override("separation", 2)
+		row.add_child(tcol)
+
+		var nl := PopuhovoTheme.make_label(tname if caught else "???", 12, PopuhovoTheme.INK_DARK if caught else PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, caught)
+		nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		tcol.add_child(nl)
+
+		var rl := PopuhovoTheme.make_label(
+			rarity.capitalize() if caught else ("Секрет · %s" % rarity),
+			11,
+			(pal.get("text", PopuhovoTheme.INK_MUTED) as Color) if caught else PopuhovoTheme.INK_MUTED,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			false,
+			caught
+		)
+		tcol.add_child(rl)
+
+
 func _process(delta: float) -> void:
 	if not visible:
 		return
@@ -1491,3 +2536,5 @@ func _process(delta: float) -> void:
 			if icon != null and icon.caught:
 				icon.clock = _clock
 				icon.queue_redraw()
+	elif _active_mode == "water_fishing":
+		_step_fishing(delta)

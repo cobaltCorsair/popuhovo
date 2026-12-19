@@ -33,6 +33,48 @@ func has_save() -> bool:
 	return FileAccess.file_exists(SAVE_PATH)
 
 
+func peek_save_metadata() -> Dictionary:
+	if not FileAccess.file_exists(SAVE_PATH):
+		return {"exists": false}
+	var text := FileAccess.get_file_as_string(SAVE_PATH)
+	var parsed: Variant = JSON.parse_string(text)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return {"exists": false}
+	var data: Dictionary = parsed
+	var fluff_raw: Variant = data.get("fluff", {})
+	var time_raw: Variant = data.get("time", {})
+	var fluff_d: Dictionary = fluff_raw if typeof(fluff_raw) == TYPE_DICTIONARY else {}
+	var time_d: Dictionary = time_raw if typeof(time_raw) == TYPE_DICTIONARY else {}
+	var eq_raw: Variant = fluff_d.get("equipped_wardrobe", {})
+	var eq_d: Dictionary = {"head": "", "neck": "", "face": "", "aura": ""}
+	if typeof(eq_raw) == TYPE_DICTIONARY:
+		for slot_k in ["head", "neck", "face", "aura"]:
+			eq_d[slot_k] = str((eq_raw as Dictionary).get(slot_k, ""))
+	var crown_pct := int(fluff_d.get("crown_progress", 5))
+	var seen_raw: Variant = fluff_d.get("seen_cutscenes", [])
+	var seen_coronated := false
+	if typeof(seen_raw) == TYPE_ARRAY:
+		seen_coronated = (seen_raw as Array).has("royal_coronation")
+	var wt_raw: Variant = fluff_d.get("caught_water_treasures", [])
+	var wt_count := (wt_raw as Array).size() if typeof(wt_raw) == TYPE_ARRAY else 0
+	var season_val := str(time_d.get("season_id", "summer"))
+	if not TimeSystem.SEASONS.has(season_val):
+		season_val = "summer"
+	return {
+		"exists": true,
+		"crown_progress": crown_pct,
+		"fluffiness": int(fluff_d.get("fluffiness", 85)),
+		"story_arc": int(fluff_d.get("story_arc", 1)),
+		"equipped_wardrobe": eq_d,
+		"is_gold_crown": crown_pct >= FluffSystem.GOLD_CROWN_THRESHOLD,
+		"is_coronated": seen_coronated or crown_pct >= 100,
+		"season_id": season_val,
+		"weather_id": str(time_d.get("weather_id", "clear")),
+		"hour_48": float(time_d.get("hour_48", 12.0)),
+		"caught_water_treasures": wt_count,
+	}
+
+
 func load_game() -> void:
 	if not FileAccess.file_exists(SAVE_PATH):
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_NO_SAVE"))

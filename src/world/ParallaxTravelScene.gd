@@ -10,9 +10,17 @@ const PARALLAX_DIR := "res://assets/original/parallax/"
 const PARALLAX_BRAMBLE_DIR := "res://assets/original/parallax_bramble/"
 const PARALLAX_MARSH_DIR := "res://assets/original/parallax_marsh/"
 const PARALLAX_SNOW_DIR := "res://assets/original/parallax_snow/"
+const PARALLAX_CASTLE_DIR := "res://assets/original/parallax_castle/"
 const BASE_VIEW := Vector2(384.0, 216.0)
 const BASE_ZOOM := 720.0 / 216.0
 const FLIGHT_DISTANCE := 1500.0
+
+const SEASON_ICONS: Dictionary = {
+	"spring": preload("res://assets/original/ui/icon_season_spring.png"),
+	"summer": preload("res://assets/original/ui/icon_season_summer.png"),
+	"autumn": preload("res://assets/original/ui/icon_season_autumn.png"),
+	"winter": preload("res://assets/original/ui/icon_season_winter.png"),
+}
 
 ## Layers ordered back-to-front. Scroll 0 = glued to screen, 1 = world ground, >1 = foreground.
 const LAYER_CONFIGS := [
@@ -44,8 +52,12 @@ var _finished: bool = false
 var _first_trip_rewarded: bool = false
 
 var _visual: PopushokVisual
+var _flock_layer: FlightFlockLayer
+var _season_particles: CPUParticles2D
 var _collectibles: Array[Dictionary] = []
 var _ui_layer: CanvasLayer
+var _ribbon_panel: PanelContainer
+var _ribbon_season_ico: TextureRect
 var _progress_bar: ProgressBar
 var _zoom_lbl: Label
 var _hint_lbl: Label
@@ -59,25 +71,7 @@ func _ready() -> void:
 	add_child(_cam)
 	_cam.make_current()
 
-	var p_dir := PARALLAX_DIR
-	if theme_id == "bramble_thicket":
-		p_dir = PARALLAX_BRAMBLE_DIR
-	elif theme_id == "magic_marshes":
-		p_dir = PARALLAX_MARSH_DIR
-	elif theme_id == "snow_peaks":
-		p_dir = PARALLAX_SNOW_DIR
-	elif theme_id == "dragon_castle":
-		p_dir = PARALLAX_BRAMBLE_DIR
-	for cfg in LAYER_CONFIGS:
-		var layer := ParallaxChunkLayer.new()
-		layer.texture = load("%s%s" % [p_dir, str(cfg["file"])])
-		layer.scroll = float(cfg["scroll"])
-		layer.chunk_width = 64
-		layer.ahead = int(cfg.get("ahead", 2))
-		layer.debug_outline = debug_chunks
-		layer.z_index = int(cfg["z"])
-		add_child(layer)
-		_layers.append(layer)
+	_setup_route()
 
 	_visual = PopushokVisual.new()
 	_visual.is_player_visual = true
@@ -95,11 +89,36 @@ func _ready() -> void:
 
 	_spawn_sky_collectibles()
 	_build_ambient_particles()
+	_build_sky_flock()
 	_build_flight_hud()
 	_sync_lighting_override()
 
 	EventBus.zoom_delta_requested.connect(_on_zoom_delta)
+	if not EventBus.season_changed.is_connected(_on_season_changed):
+		EventBus.season_changed.connect(_on_season_changed)
 	_update_visuals_and_layers(0.0)
+
+
+func _setup_route() -> void:
+	var p_dir := PARALLAX_DIR
+	if theme_id == "bramble_thicket":
+		p_dir = PARALLAX_BRAMBLE_DIR
+	elif theme_id == "magic_marshes":
+		p_dir = PARALLAX_MARSH_DIR
+	elif theme_id == "snow_peaks":
+		p_dir = PARALLAX_SNOW_DIR
+	elif theme_id == "dragon_castle":
+		p_dir = PARALLAX_CASTLE_DIR
+	for cfg in LAYER_CONFIGS:
+		var layer := ParallaxChunkLayer.new()
+		layer.texture = load("%s%s" % [p_dir, str(cfg["file"])])
+		layer.scroll = float(cfg["scroll"])
+		layer.chunk_width = 64
+		layer.ahead = int(cfg.get("ahead", 2))
+		layer.debug_outline = debug_chunks
+		layer.z_index = int(cfg["z"])
+		add_child(layer)
+		_layers.append(layer)
 
 
 func _build_ambient_particles() -> void:
@@ -135,9 +154,99 @@ func _build_ambient_particles() -> void:
 	pollen.emitting = true
 	_cam.add_child(pollen)
 
+	_season_particles = CPUParticles2D.new()
+	_season_particles.name = "SeasonalFlightMotes"
+	_season_particles.z_index = 19
+	_season_particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	_season_particles.emission_rect_extents = Vector2(BASE_VIEW.x * 0.56, BASE_VIEW.y * 0.46)
+	_season_particles.lifetime = 3.4
+	_season_particles.initial_velocity_min = 5.0
+	_season_particles.initial_velocity_max = 14.0
+	_season_particles.spread = 30.0
+	_season_particles.emitting = true
+	_cam.add_child(_season_particles)
+	_sync_season_particles()
+
+
+func _sync_season_particles() -> void:
+	if _season_particles == null:
+		return
+	var sid: String = TimeSystem.season_id
+	var dir_f := float(direction)
+	match sid:
+		"spring":
+			_season_particles.amount = 18
+			_season_particles.color = Color(1.0, 0.80, 0.90, 0.86)
+			_season_particles.gravity = Vector2(-dir_f * 10.0, 6.0)
+			_season_particles.scale_amount_min = 1.2
+			_season_particles.scale_amount_max = 2.0
+		"autumn":
+			_season_particles.amount = 20
+			_season_particles.color = Color(0.98, 0.62, 0.22, 0.88)
+			_season_particles.gravity = Vector2(-dir_f * 12.0, 9.0)
+			_season_particles.scale_amount_min = 1.4
+			_season_particles.scale_amount_max = 2.3
+		"winter":
+			_season_particles.amount = 26
+			_season_particles.color = Color(0.90, 0.97, 1.0, 0.92)
+			_season_particles.gravity = Vector2(-dir_f * 6.0, 12.0)
+			_season_particles.scale_amount_min = 1.0
+			_season_particles.scale_amount_max = 1.9
+		_:
+			# Summer shimmering golden stardust motes
+			_season_particles.amount = 16
+			_season_particles.color = Color(1.0, 0.94, 0.62, 0.78)
+			_season_particles.gravity = Vector2(-dir_f * 6.0, -3.0)
+			_season_particles.scale_amount_min = 0.9
+			_season_particles.scale_amount_max = 1.6
+
+
+func _build_sky_flock() -> void:
+	if _cam == null:
+		return
+	_flock_layer = FlightFlockLayer.new()
+	_flock_layer.name = "FlightFlockLayer"
+	_flock_layer.z_index = -36
+	_flock_layer.setup(theme_id, direction, TimeSystem.season_id)
+	_cam.add_child(_flock_layer)
+
 
 func _exit_tree() -> void:
+	if EventBus.season_changed.is_connected(_on_season_changed):
+		EventBus.season_changed.disconnect(_on_season_changed)
 	EventBus.interact_prompt_changed.emit("")
+
+
+func _on_season_changed(_season_id: String) -> void:
+	_sync_lighting_override()
+	_sync_season_particles()
+	if _flock_layer != null:
+		_flock_layer.set_season(TimeSystem.season_id)
+	if _ribbon_season_ico != null:
+		var ico_var: Variant = SEASON_ICONS.get(TimeSystem.season_id, SEASON_ICONS["summer"])
+		_ribbon_season_ico.texture = ico_var as Texture2D
+
+
+func _get_season_atmosphere_tint(season_id: String, is_night: bool) -> Color:
+	if is_night:
+		match season_id:
+			"spring":
+				return Color(0.58, 0.59, 0.86, 1.0)
+			"autumn":
+				return Color(0.61, 0.56, 0.77, 1.0)
+			"winter":
+				return Color(0.50, 0.62, 0.91, 1.0)
+			_:
+				return Color(0.55, 0.60, 0.84, 1.0)
+	match season_id:
+		"spring":
+			return Color(1.03, 0.96, 0.99, 1.0)
+		"autumn":
+			return Color(1.05, 0.94, 0.82, 1.0)
+		"winter":
+			return Color(0.91, 0.97, 1.06, 1.0)
+		_:
+			return Color(1.01, 1.00, 0.96, 1.0)
 
 
 func _sync_lighting_override() -> void:
@@ -150,9 +259,15 @@ func _sync_lighting_override() -> void:
 		mat.set_shader_parameter("u_wipe_progress", 0.0)
 
 	var is_night := TimeSystem.is_night()
-	var sky_tint := Color(0.55, 0.60, 0.84, 1.0) if is_night else Color.WHITE
-	for layer in _layers:
-		layer.modulate = sky_tint
+	var base_tint := Color(0.55, 0.60, 0.84, 1.0) if is_night else Color.WHITE
+	var season_tint := _get_season_atmosphere_tint(TimeSystem.season_id, is_night)
+	# Preserve each route's unique mood (gentler blend on icy snow_peaks & royal dragon_castle)
+	var route_strength := 0.55 if (theme_id == "snow_peaks" or theme_id == "dragon_castle") else 0.85
+	for i in range(_layers.size()):
+		var layer := _layers[i]
+		# Stronger seasonal atmosphere on sky/clouds/peaks, lighter on foreground trunks
+		var depth_weight := lerpf(1.0, 0.48, float(i) / maxf(1.0, float(_layers.size() - 1)))
+		layer.modulate = base_tint.lerp(season_tint, route_strength * depth_weight)
 
 
 func _on_zoom_delta(delta: float) -> void:
@@ -215,7 +330,7 @@ func _spawn_sky_collectibles() -> void:
 		])
 		orb.color = (
 			Color(1.0, 0.78, 0.34, 0.95)
-			if theme_id == "bramble_thicket"
+			if (theme_id == "bramble_thicket" or theme_id == "dragon_castle")
 			else (Color(0.54, 0.98, 0.94, 0.95) if theme_id == "snow_peaks" else (Color(0.58, 1.0, 0.84, 0.95) if theme_id == "magic_marshes" else Color(1.0, 0.92, 0.42, 0.95)))
 		)
 		orb.position = Vector2(x_pos, y_pos)
@@ -246,10 +361,77 @@ func _zone_title(zone_id: String) -> String:
 			return DataRegistry.loc("ZONE_VILLAGE")
 
 
+func _arrival_ribbon_title(dest_id: String) -> String:
+	match dest_id:
+		"dragon_castle":
+			return "✦ Полёт к Замку Ларна и Оци ✦"
+		"crystal_shore":
+			return "✦ Полёт к Хрустальному берегу ✦"
+		"bramble_thicket":
+			return "✦ Полёт в Терновую чащу ✦"
+		"magic_marshes":
+			return "✦ Полёт к Волшебным болотам ✦"
+		"snow_peaks":
+			return "✦ Полёт к Северным вершинам ✦"
+		_:
+			return "✦ Возвращение в Попухово ✦"
+
+
 func _build_flight_hud() -> void:
 	_ui_layer = CanvasLayer.new()
 	_ui_layer.layer = 12
 	add_child(_ui_layer)
+
+	# Storybook Route Arrival Ribbon centered cleanly at top of screen
+	var ribbon_wrap := CenterContainer.new()
+	ribbon_wrap.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	ribbon_wrap.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	ribbon_wrap.offset_left = -225
+	ribbon_wrap.offset_right = 175
+	ribbon_wrap.offset_top = 14
+	ribbon_wrap.offset_bottom = 66
+	ribbon_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui_layer.add_child(ribbon_wrap)
+
+	_ribbon_panel = PanelContainer.new()
+	_ribbon_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_ribbon_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ribbon_panel.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(18, 8))
+	ribbon_wrap.add_child(_ribbon_panel)
+
+	var ribbon_hbox := HBoxContainer.new()
+	ribbon_hbox.add_theme_constant_override("separation", 8)
+	ribbon_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	ribbon_hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ribbon_panel.add_child(ribbon_hbox)
+
+	_ribbon_season_ico = TextureRect.new()
+	var ico_var: Variant = SEASON_ICONS.get(TimeSystem.season_id, SEASON_ICONS["summer"])
+	_ribbon_season_ico.texture = ico_var as Texture2D
+	_ribbon_season_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_ribbon_season_ico.custom_minimum_size = Vector2(18, 18)
+	_ribbon_season_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_ribbon_season_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_ribbon_season_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_ribbon_season_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ribbon_hbox.add_child(_ribbon_season_ico)
+
+	var ribbon_lbl := PopuhovoTheme.make_label(
+		_arrival_ribbon_title(destination_id), 15, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_CENTER, true
+	)
+	ribbon_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	ribbon_lbl.add_theme_color_override("font_outline_color", Color(0.14, 0.06, 0.02, 0.94))
+	ribbon_lbl.add_theme_constant_override("outline_size", 2)
+	ribbon_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ribbon_hbox.add_child(ribbon_lbl)
+
+	# Smooth fade-in on arrival ribbon
+	_ribbon_panel.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	ribbon_wrap.offset_top = 4.0
+	var ribbon_tw := create_tween()
+	ribbon_tw.set_parallel(true)
+	ribbon_tw.tween_property(_ribbon_panel, "modulate:a", 1.0, 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	ribbon_tw.tween_property(ribbon_wrap, "offset_top", 12.0, 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 	var dest_title := _zone_title(destination_id)
 	var src_title := _zone_title(source_id)
@@ -422,3 +604,129 @@ func _finish_travel() -> void:
 	_finished = true
 	AudioSystem.play_celebrate_chord()
 	travel_finished.emit(destination_id)
+
+
+class FlightFlockLayer:
+	extends Node2D
+
+	var _theme_id: String = "crystal_shore"
+	var _season_id: String = "summer"
+	var _direction: int = 1
+	var _time: float = 0.0
+	var _birds: Array[Dictionary] = []
+	var _motes: Array[Dictionary] = []
+
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func setup(theme: String, dir: int, season: String) -> void:
+		_theme_id = theme
+		_direction = dir if dir != 0 else 1
+		_season_id = season
+		_birds.clear()
+		# 3 tiny distant winged puffballs / snow-swallows gliding in a soft V-formation
+		var offsets: Array[Vector2] = [
+			Vector2(-72.0, -56.0),
+			Vector2(-88.0, -47.0),
+			Vector2(-96.0, -63.0),
+		]
+		for i in range(offsets.size()):
+			_birds.append({
+				"base": offsets[i],
+				"x": offsets[i].x,
+				"speed": 26.0 + float(i) * 2.5,
+				"phase": float(i) * 1.15,
+				"flap_rate": 6.4 + float(i) * 0.55,
+				"is_leader": (i == 0),
+			})
+
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 0x464C4F43  # "FLOC"
+		_motes.clear()
+		for i in range(14):
+			_motes.append({
+				"pos": Vector2(rng.randf_range(-200.0, 200.0), rng.randf_range(-96.0, 26.0)),
+				"speed": rng.randf_range(12.0, 24.0),
+				"phase": rng.randf_range(0.0, TAU),
+				"twinkle": rng.randf_range(2.2, 4.4),
+			})
+
+	func set_season(season: String) -> void:
+		_season_id = season
+		queue_redraw()
+
+	func _process(delta: float) -> void:
+		if not is_visible_in_tree():
+			return
+		_time += delta
+		var half_w := 215.0
+		for b: Dictionary in _birds:
+			var x: float = float(b["x"]) + float(b["speed"]) * delta * float(_direction)
+			if x > half_w:
+				x = -half_w
+			elif x < -half_w:
+				x = half_w
+			b["x"] = x
+
+		for m: Dictionary in _motes:
+			var pos: Vector2 = m["pos"] as Vector2
+			pos.x -= float(m["speed"]) * delta * float(_direction)
+			if pos.x < -half_w:
+				pos.x = half_w
+			elif pos.x > half_w:
+				pos.x = -half_w
+			m["pos"] = pos
+		queue_redraw()
+
+	func _draw() -> void:
+		# Subtle shimmering mid-sky stardust / seasonal glints
+		var mote_col := Color(1.0, 0.95, 0.72, 1.0)
+		match _season_id:
+			"spring":
+				mote_col = Color(1.0, 0.84, 0.92, 1.0)
+			"autumn":
+				mote_col = Color(1.0, 0.82, 0.46, 1.0)
+			"winter":
+				mote_col = Color(0.84, 0.96, 1.0, 1.0)
+		for m: Dictionary in _motes:
+			var pos: Vector2 = m["pos"] as Vector2
+			var tw := 0.25 + 0.75 * (0.5 + 0.5 * sin(_time * float(m["twinkle"]) + float(m["phase"])))
+			var mx: float = floorf(pos.x)
+			var my: float = floorf(pos.y + sin(_time * 1.4 + float(m["phase"])) * 2.5)
+			var c := Color(mote_col.r, mote_col.g, mote_col.b, 0.65 * tw)
+			draw_rect(Rect2(mx, my, 1.0, 1.0), c)
+			if tw > 0.78:
+				var soft := Color(mote_col.r, mote_col.g, mote_col.b, 0.30 * tw)
+				draw_rect(Rect2(mx - 1.0, my, 3.0, 1.0), soft)
+				draw_rect(Rect2(mx, my - 1.0, 1.0, 3.0), soft)
+
+		# Greeting silhouette flock (snow-swallows / golden castle swallows / winged puffballs)
+		var body_col := Color(0.24, 0.20, 0.32, 0.76)
+		var wing_hi := Color(0.98, 0.95, 0.86, 0.72)
+		if _theme_id == "snow_peaks" or _season_id == "winter":
+			body_col = Color(0.76, 0.90, 0.99, 0.84)
+			wing_hi = Color(1.0, 1.0, 1.0, 0.90)
+		elif _theme_id == "dragon_castle":
+			body_col = Color(0.32, 0.18, 0.24, 0.82)
+			wing_hi = Color(1.0, 0.86, 0.48, 0.80)
+		elif _theme_id == "magic_marshes":
+			body_col = Color(0.18, 0.32, 0.34, 0.78)
+			wing_hi = Color(0.66, 1.0, 0.88, 0.76)
+
+		var face := float(_direction)
+		for b: Dictionary in _birds:
+			var base_v: Vector2 = b["base"] as Vector2
+			var bx: float = floorf(float(b["x"]))
+			var by: float = floorf(base_v.y + sin(_time * 2.2 + float(b["phase"])) * 3.5)
+			var flap := sin(_time * float(b["flap_rate"]) + float(b["phase"]))
+			var wy: float = -2.0 if flap > 0.25 else (1.0 if flap < -0.25 else 0.0)
+			# Crisp 16-bit tiny winged silhouette
+			draw_rect(Rect2(bx - 1.0, by, 3.0, 2.0), body_col)
+			draw_rect(Rect2(bx + face * 2.0, by, 1.0, 1.0), body_col)
+			# Upper & lower wing stroke
+			draw_rect(Rect2(bx - 2.0, by + wy, 2.0, 1.0), body_col)
+			draw_rect(Rect2(bx + 1.0, by + wy, 2.0, 1.0), body_col)
+			draw_rect(Rect2(bx, by + wy - 1.0 if wy < 0.0 else by + wy, 1.0, 1.0), wing_hi)
+			if bool(b["is_leader"]):
+				# Tiny golden puff crown glint on the flock leader
+				draw_rect(Rect2(bx, by - 1.0, 1.0, 1.0), Color(1.0, 0.88, 0.42, 0.88))

@@ -5,18 +5,26 @@ extends StaticBody2D
 ## keeper of moonlit chronicles, frost crystals, and races beneath the chandelier.
 
 const SPRITE_PATH := "res://assets/original/sprites/species/larn_48x64.png"
+const TEX_NORMAL: Texture2D = preload("res://assets/original/sprites/species/larn_48x64.png")
+const SPEECH_ANCHOR := Vector2(0.0, -68.0)
+
 const AMBIENT_LINES: Array[String] = [
 	"Я храню то, что дороже вечности...",
 	"Пироги Оци опять приманили гостей...",
 	"Кристалл холода ждёт на балконе.",
 ]
+const AMBIENT_LINES_CORONATED: Array[String] = [
+	"Чёрный король и Снежинка избрали волосы Оци своим троном...",
+	"Я записал день Золотой Коронации в ледяную летопись замка.",
+	"Оци ходит на цыпочках, лишь бы не разбудить двоих пушистиков.",
+	"Золотая корона к лицу тебе — и замок стал вдвое теплее.",
+]
 
+var species_id: String = "larn"
 var _sprite: Sprite2D
 var _interact_area: Area2D
 var _embers: CPUParticles2D
-var _speech_panel: PanelContainer
-var _speech_label: Label
-var _speech_timer: float = 0.0
+var _speech_bubble: SpeechBubbleOverlay
 var _ambient_cd: float = 6.5
 var _ambient_idx: int = 0
 var _anim_clock: float = 0.0
@@ -51,8 +59,7 @@ func _ready() -> void:
 
 	_sprite = Sprite2D.new()
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	if ResourceLoader.exists(SPRITE_PATH):
-		_sprite.texture = load(SPRITE_PATH)
+	_sprite.texture = TEX_NORMAL
 	_sprite.hframes = 4
 	_sprite.frame = 0
 	_sprite.offset = Vector2(0.0, -30.0)
@@ -86,28 +93,11 @@ func _ready() -> void:
 
 
 func _build_speech_bubble() -> void:
-	_speech_panel = PanelContainer.new()
-	_speech_panel.visible = false
-	_speech_panel.z_index = 24
-	_speech_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.99, 0.95, 0.86, 0.96)
-	sb.border_color = Color(0.62, 0.20, 0.18, 0.95)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(6)
-	sb.content_margin_left = 9
-	sb.content_margin_right = 9
-	sb.content_margin_top = 5
-	sb.content_margin_bottom = 5
-	_speech_panel.add_theme_stylebox_override("panel", sb)
-
-	_speech_label = PopuhovoTheme.make_label("", 10, Color(0.24, 0.10, 0.08))
-	_speech_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_speech_label.custom_minimum_size = Vector2(132.0, 0.0)
-	_speech_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_speech_panel.add_child(_speech_label)
-	_speech_panel.position = Vector2(-72.0, -90.0)
-	add_child(_speech_panel)
+	_speech_bubble = SpeechBubbleOverlay.new()
+	_speech_bubble.z_index = 40
+	_speech_bubble.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_speech_bubble.visible = false
+	add_child(_speech_bubble)
 
 
 func _draw() -> void:
@@ -121,10 +111,8 @@ func _process(delta: float) -> void:
 	if _sprite != null:
 		_sprite.frame = int(floor(_anim_clock / 0.55)) % 4
 
-	if _speech_timer > 0.0:
-		_speech_timer = maxf(0.0, _speech_timer - delta)
-		if _speech_timer <= 0.0 and _speech_panel != null:
-			_speech_panel.visible = false
+	if _speech_bubble != null:
+		_speech_bubble.update_bubble(delta, SPEECH_ANCHOR, scale)
 
 	if _dialogue_open or _ui_modal_open or not visible or not is_visible_in_tree():
 		return
@@ -136,20 +124,19 @@ func _process(delta: float) -> void:
 	_ambient_cd -= delta
 	if _ambient_cd <= 0.0:
 		_ambient_cd = randf_range(8.0, 11.0)
-		var msg: String = AMBIENT_LINES[_ambient_idx % AMBIENT_LINES.size()]
+		var lines: Array[String] = AMBIENT_LINES
+		if FluffSystem.is_coronated():
+			lines = AMBIENT_LINES_CORONATED
+		var msg: String = lines[_ambient_idx % lines.size()]
 		_ambient_idx += 1
-		show_speech(msg, 3.0)
+		show_speech(msg, 4.2)
 
 
-func show_speech(msg: String, duration: float = 2.8) -> void:
-	if _speech_panel == null or _speech_label == null or msg.is_empty():
+func show_speech(msg: String, duration: float = 4.2) -> void:
+	if _speech_bubble == null or msg.is_empty():
 		return
-	_speech_label.text = msg
-	_speech_panel.reset_size()
-	var sz := _speech_panel.get_combined_minimum_size()
-	_speech_panel.position = Vector2(-sz.x * 0.5, -sz.y - 68.0)
-	_speech_panel.visible = true
-	_speech_timer = duration
+	_speech_bubble.show_bubble(msg, duration, "snow")
+	_speech_bubble.update_bubble(0.0, SPEECH_ANCHOR, scale)
 
 
 func get_prompt() -> String:
@@ -167,11 +154,16 @@ func interact(player: Node = null) -> void:
 	if player != null and player.has_method("play_interaction_emote"):
 		player.play_interaction_emote("greet", 0.85, global_position)
 	AudioSystem.play_celebrate_chord()
-	EventBus.dialogue_requested.emit("larn_greet", self)
+	var dlg_id := "larn_greet"
+	if FluffSystem.is_coronated() and not DataRegistry.get_dialogue("larn_coronated_greet").is_empty():
+		dlg_id = "larn_coronated_greet"
+	EventBus.dialogue_requested.emit(dlg_id, self)
 
 
 func _on_dialogue_requested(_id: String, _npc: Node) -> void:
 	_dialogue_open = true
+	if _speech_bubble != null:
+		_speech_bubble.visible = false
 
 
 func _on_dialogue_closed() -> void:
@@ -180,3 +172,5 @@ func _on_dialogue_closed() -> void:
 
 func _on_ui_modal_changed(is_blocking: bool) -> void:
 	_ui_modal_open = is_blocking
+	if is_blocking and _speech_bubble != null:
+		_speech_bubble.visible = false

@@ -12,6 +12,18 @@ const TAB_PHOTOS := 2
 
 const PANEL_SIZE := Vector2(980.0, 620.0)
 
+const TEX_FISHING_SHELL_BADGE: Texture2D = preload("res://assets/original/ui/fishing_shell_badge.png")
+const TEX_WT_ICONS: Dictionary = {
+	"wt_dew_carp": preload("res://assets/original/icons/wt_dew_carp.png"),
+	"wt_lily_frog": preload("res://assets/original/icons/wt_lily_frog.png"),
+	"wt_moss_bottle": preload("res://assets/original/icons/wt_moss_bottle.png"),
+	"wt_moon_lotus": preload("res://assets/original/icons/wt_moon_lotus.png"),
+	"wt_crystal_fish": preload("res://assets/original/icons/wt_crystal_fish.png"),
+	"wt_pearl_shell": preload("res://assets/original/icons/wt_pearl_shell.png"),
+	"wt_star_seahorse": preload("res://assets/original/icons/wt_star_seahorse.png"),
+	"wt_aurora_amber": preload("res://assets/original/icons/wt_aurora_amber.png"),
+}
+
 const CATEGORY_SPECS := [
 	["all", "Все"],
 	["story", "Сюжет"],
@@ -254,6 +266,12 @@ func _ready() -> void:
 				_refresh_collections()
 	)
 	EventBus.wardrobe_changed.connect(func() -> void:
+		if visible:
+			_refresh_summary()
+			if _active_tab == TAB_COLLECTIONS:
+				_refresh_collections()
+	)
+	EventBus.water_treasure_caught.connect(func(_tid: String) -> void:
 		if visible:
 			_refresh_summary()
 			if _active_tab == TAB_COLLECTIONS:
@@ -602,6 +620,11 @@ func _compute_collection_totals() -> Dictionary:
 		if FluffSystem.caught_moths.has(str(m.get("id", ""))):
 			found += 1
 
+	for wt: Dictionary in FluffSystem.WATER_TREASURES:
+		total += 1
+		if FluffSystem.caught_water_treasures.has(str(wt.get("id", ""))):
+			found += 1
+
 	for wd: Dictionary in DataRegistry.wardrobe_items:
 		total += 1
 		if FluffSystem.is_wardrobe_unlocked(str(wd.get("id", ""))):
@@ -799,6 +822,7 @@ func _refresh_collections() -> void:
 	_add_item_collection_section("🥧 Блюда и снадобья", dishes_crafts)
 	_add_wild_popushki_section()
 	_add_moths_section()
+	_add_water_treasures_section()
 	_add_wardrobe_section()
 
 
@@ -960,6 +984,203 @@ func _add_moths_section() -> void:
 		_moth_badges.append(badge)
 
 		lbl.text = str(m.get("name", mid)) if unlocked else "???"
+
+
+func _get_wt_rarity_colors(rarity: String) -> Dictionary:
+	match rarity:
+		"редкий":
+			return {
+				"bg": Color("#e8e6fb"),
+				"border": Color("#5d5cc2"),
+				"text": Color("#3d3b94"),
+				"card_border": Color("#6d6ad4"),
+			}
+		"легендарный":
+			return {
+				"bg": Color("#fff2c9"),
+				"border": Color("#d4921c"),
+				"text": Color("#8a5406"),
+				"card_border": Color("#d89a28"),
+			}
+		_:
+			return {
+				"bg": Color("#dff6ee"),
+				"border": Color("#2e8b6f"),
+				"text": Color("#1c634d"),
+				"card_border": Color("#3f9c7e"),
+			}
+
+
+func _add_water_treasures_section() -> void:
+	var treasures: Array[Dictionary] = FluffSystem.WATER_TREASURES
+	var found: int = 0
+	for wt: Dictionary in treasures:
+		if FluffSystem.caught_water_treasures.has(str(wt.get("id", ""))):
+			found += 1
+	var total: int = treasures.size()
+
+	var sec := VBoxContainer.new()
+	sec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sec.add_theme_constant_override("separation", 6)
+	_collections_vbox.add_child(sec)
+
+	var hdr_panel := PanelContainer.new()
+	hdr_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var h_sb := StyleBoxFlat.new()
+	h_sb.bg_color = Color(0.95, 0.90, 0.80, 1.0)
+	h_sb.border_color = Color("cfa968")
+	h_sb.set_border_width_all(2)
+	h_sb.set_corner_radius_all(8)
+	h_sb.content_margin_left = 12
+	h_sb.content_margin_right = 12
+	h_sb.content_margin_top = 7
+	h_sb.content_margin_bottom = 7
+	hdr_panel.add_theme_stylebox_override("panel", h_sb)
+	sec.add_child(hdr_panel)
+
+	var hrow := HBoxContainer.new()
+	hrow.add_theme_constant_override("separation", 8)
+	hdr_panel.add_child(hrow)
+
+	var shell_ico := TextureRect.new()
+	shell_ico.texture = TEX_FISHING_SHELL_BADGE
+	shell_ico.custom_minimum_size = Vector2(24, 24)
+	shell_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	shell_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	shell_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shell_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	hrow.add_child(shell_ico)
+
+	var tl := PopuhovoTheme.make_label("Водные сокровища (%d / %d)" % [found, total], 16, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hrow.add_child(tl)
+
+	var status_txt: String = "★ Все собраны!" if (found >= total and total > 0) else ("%d / %d" % [found, total])
+	var cnt := PopuhovoTheme.make_label(status_txt, 14, Color("256828") if (found >= total and total > 0) else PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	cnt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hrow.add_child(cnt)
+
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	sec.add_child(grid)
+
+	for wt: Dictionary in treasures:
+		var tid: String = str(wt.get("id", ""))
+		var tname: String = str(wt.get("name", tid))
+		var spot: String = str(wt.get("spot", "pond"))
+		var spot_name: String = str(wt.get("spot_name", "Волшебный пруд" if spot == "pond" else "Хрустальный берег"))
+		var rarity: String = str(wt.get("rarity", "обычный"))
+		var desc: String = str(wt.get("desc", ""))
+		var lore: String = str(wt.get("lore_note", ""))
+		var unlocked: bool = FluffSystem.caught_water_treasures.has(tid)
+		var pal: Dictionary = _get_wt_rarity_colors(rarity)
+
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.custom_minimum_size = Vector2(0, 178)
+		if unlocked and not lore.is_empty():
+			card.tooltip_text = "%s\n%s" % [tname, lore]
+		var c_sb := StyleBoxFlat.new()
+		c_sb.bg_color = Color(0.992, 0.968, 0.912, 1.0) if unlocked else Color(0.90, 0.87, 0.83, 0.88)
+		c_sb.border_color = (pal.get("card_border", Color("cfa968")) as Color) if unlocked else Color("a99d8f")
+		c_sb.set_border_width_all(3 if (unlocked and rarity == "легендарный") else 2)
+		c_sb.set_corner_radius_all(9)
+		c_sb.content_margin_left = 10
+		c_sb.content_margin_right = 10
+		c_sb.content_margin_top = 10
+		c_sb.content_margin_bottom = 10
+		card.add_theme_stylebox_override("panel", c_sb)
+		grid.add_child(card)
+
+		var vbox := VBoxContainer.new()
+		vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		vbox.add_theme_constant_override("separation", 4)
+		card.add_child(vbox)
+
+		var ico_center := CenterContainer.new()
+		ico_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vbox.add_child(ico_center)
+
+		var ico_frame := PanelContainer.new()
+		ico_frame.custom_minimum_size = Vector2(50, 50)
+		var if_sb := StyleBoxFlat.new()
+		if_sb.bg_color = (pal.get("bg", Color("#dff6ee")) as Color) if unlocked else Color(0.81, 0.78, 0.74, 0.90)
+		if_sb.border_color = (pal.get("border", Color("#2e8b6f")) as Color) if unlocked else Color("a89d90")
+		if_sb.set_border_width_all(2 if unlocked else 1)
+		if_sb.set_corner_radius_all(9)
+		if_sb.content_margin_left = 4
+		if_sb.content_margin_right = 4
+		if_sb.content_margin_top = 4
+		if_sb.content_margin_bottom = 4
+		ico_frame.add_theme_stylebox_override("panel", if_sb)
+		ico_center.add_child(ico_frame)
+
+		var ico := TextureRect.new()
+		ico.custom_minimum_size = Vector2(40, 40)
+		ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var icon_tex: Texture2D = TEX_WT_ICONS.get(tid, null) as Texture2D
+		if icon_tex == null:
+			var ipath: String = str(wt.get("icon", ""))
+			if not ipath.is_empty() and ResourceLoader.exists(ipath):
+				icon_tex = load(ipath) as Texture2D
+		ico.texture = icon_tex
+		ico.modulate = Color.WHITE if unlocked else Color(0.14, 0.14, 0.18, 0.36)
+		ico_frame.add_child(ico)
+
+		var name_lbl := PopuhovoTheme.make_label(tname if unlocked else "???", 13, PopuhovoTheme.INK_DARK if unlocked else PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vbox.add_child(name_lbl)
+
+		var badge_center := CenterContainer.new()
+		badge_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vbox.add_child(badge_center)
+
+		var r_pill := PanelContainer.new()
+		var r_sb := StyleBoxFlat.new()
+		r_sb.bg_color = (pal.get("bg", Color("#dff6ee")) as Color) if unlocked else Color(0.85, 0.82, 0.78, 0.90)
+		r_sb.border_color = (pal.get("border", Color("#2e8b6f")) as Color) if unlocked else Color("a89d90")
+		r_sb.set_border_width_all(1)
+		r_sb.set_corner_radius_all(6)
+		r_sb.content_margin_left = 7
+		r_sb.content_margin_right = 7
+		r_sb.content_margin_top = 1
+		r_sb.content_margin_bottom = 1
+		r_pill.add_theme_stylebox_override("panel", r_sb)
+		badge_center.add_child(r_pill)
+
+		var r_lbl := PopuhovoTheme.make_label(
+			rarity.capitalize(),
+			11,
+			(pal.get("text", PopuhovoTheme.INK_DARK) as Color) if unlocked else PopuhovoTheme.INK_MUTED,
+			HORIZONTAL_ALIGNMENT_CENTER,
+			false,
+			unlocked
+		)
+		r_pill.add_child(r_lbl)
+
+		if unlocked:
+			var spot_lbl := PopuhovoTheme.make_label(spot_name, 11, Color("3c5e6e"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+			spot_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			vbox.add_child(spot_lbl)
+
+			var desc_lbl := PopuhovoTheme.make_label(desc, 11, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+			desc_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			vbox.add_child(desc_lbl)
+		else:
+			var hint_txt: String = "Ищи у Волшебного пруда" if spot == "pond" else "Ищи на Хрустальном берегу"
+			var hint_lbl := PopuhovoTheme.make_label(hint_txt, 11, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+			hint_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			vbox.add_child(hint_lbl)
 
 
 func _add_wardrobe_section() -> void:

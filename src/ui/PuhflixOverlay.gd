@@ -3,6 +3,11 @@ extends Control
 
 ## Animated Magic Mirror «Пухфликс» modal with 5 live scenic pixel-art broadcasts.
 
+const TEX_OTSI_NORMAL: Texture2D = preload("res://assets/original/sprites/species/otsi_48x64.png")
+const TEX_OTSI_CROWNED: Texture2D = preload("res://assets/original/sprites/species/otsi_crowned_48x64.png")
+const TEX_LARN_SHEET: Texture2D = preload("res://assets/original/sprites/species/larn_48x64.png")
+const TEX_SWAMP_SHEET: Texture2D = preload("res://assets/original/sprites/species/swamp_master_48x64.png")
+
 const CHANNELS: Array[Dictionary] = [
 	{
 		"title_key": "PUHFLIX_CH0_TITLE",
@@ -83,13 +88,9 @@ class PuhflixScreenCanvas extends Control:
 		anim_royal = _load_anim_set(pfx, "royal_popuh")
 		anim_mint = _load_anim_set(pfx, "mint_popuh")
 
-		var sp_dir := "res://assets/original/sprites/species/"
-		if ResourceLoader.exists("%sotsi_48x64.png" % sp_dir):
-			tex_otsi_sheet = load("%sotsi_48x64.png" % sp_dir)
-		if ResourceLoader.exists("%slarn_48x64.png" % sp_dir):
-			tex_larn_sheet = load("%slarn_48x64.png" % sp_dir)
-		if ResourceLoader.exists("%sswamp_master_48x64.png" % sp_dir):
-			tex_swamp_sheet = load("%sswamp_master_48x64.png" % sp_dir)
+		tex_otsi_sheet = TEX_OTSI_NORMAL
+		tex_larn_sheet = TEX_LARN_SHEET
+		tex_swamp_sheet = TEX_SWAMP_SHEET
 
 		var ui_dir := "res://assets/original/ui/"
 		if ResourceLoader.exists("%sportrait_gnezdyuh.png" % ui_dir):
@@ -127,6 +128,10 @@ class PuhflixScreenCanvas extends Control:
 			load("%sbird_bullfinch_fly1.png" % wl),
 		]
 		tex_seed = load("%sdandelion_seed.png" % wl)
+
+	func refresh_coronated_sprites() -> void:
+		tex_otsi_sheet = TEX_OTSI_CROWNED if FluffSystem.is_coronated() else TEX_OTSI_NORMAL
+		queue_redraw()
 
 	func _load_anim_set(dir: String, sp: String) -> Dictionary:
 		var fly_frames: Array[Texture2D] = [
@@ -542,12 +547,13 @@ class PuhflixScreenCanvas extends Control:
 			draw_rect(Rect2(roundf(ex), roundf(ey), 2.0, 2.0), Color(1.0, 0.84, 0.34, ea))
 
 		# Otsi baking behind the oak pastry counter (cropped cleanly at counter lip)
+		var otsi_sheet: Texture2D = TEX_OTSI_CROWNED if FluffSystem.is_coronated() else TEX_OTSI_NORMAL
 		var otsi_bob := sin(t * 3.0) * 2.4
 		var otsi_breath := 1.0 + 0.022 * sin(t * 3.0)
 		var otsi_frame := int(floor(t * 2.4)) % 4
 		var otsi_pos := Vector2(w * 0.43, h * 0.675 + otsi_bob)
 		_draw_sheet_frame(
-			tex_otsi_sheet,
+			otsi_sheet,
 			otsi_frame,
 			4,
 			otsi_pos,
@@ -631,7 +637,11 @@ class PuhflixScreenCanvas extends Control:
 		draw_rect(Rect2(0, h - 22, w, 22), Color(0.14, 0.07, 0.03, 0.88))
 		draw_rect(Rect2(0, h - 23, w, 2), Color(0.96, 0.78, 0.34, 0.85))
 		if font != null:
-			var ticker := "КУХНЯ ОЦИ И ГНЕЗДЮХА: Свежий брусничный пирог из печи  •  Щепотка мяты и корицы  •  Главный секрет теста — капля пушистой радости!     "
+			var ticker := (
+				"КУХНЯ ОЦИ И ГНЕЗДЮХА · ВЫПУСК КОРОНАЦИИ: Праздничный брусничный пирог для Золотого Короля и Снежинки  •  Щепотка мяты и корицы  •  Главный секрет теста — капля пушистой радости!     "
+				if FluffSystem.is_coronated()
+				else "КУХНЯ ОЦИ И ГНЕЗДЮХА: Свежий брусничный пирог из печи  •  Щепотка мяты и корицы  •  Главный секрет теста — капля пушистой радости!     "
+			)
 			var tw := maxf(400.0, font.get_string_size(ticker, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x)
 			var offset := fmod(t * 44.0, tw)
 			draw_string(font, Vector2(-offset, h - 6), ticker, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.93, 0.74, 1.0))
@@ -879,7 +889,10 @@ func _ready() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_ui()
+	if _screen != null:
+		_screen.refresh_coronated_sprites()
 	EventBus.puhflix_requested.connect(_open_puhflix)
+	EventBus.coronation_state_changed.connect(_on_coronation_state_changed)
 
 
 func _build_ui() -> void:
@@ -959,10 +972,17 @@ func _build_ui() -> void:
 
 
 func _open_puhflix() -> void:
+	if _screen != null:
+		_screen.refresh_coronated_sprites()
 	_sync_channel()
 	visible = true
 	_play_channel_sound()
 	PopuhovoTheme.sync_modal_lock(get_parent())
+
+
+func _on_coronation_state_changed(_is_coronated: bool) -> void:
+	if _screen != null:
+		_screen.refresh_coronated_sprites()
 
 
 func _select_channel(idx: int) -> void:

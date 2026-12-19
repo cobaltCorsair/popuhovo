@@ -5,10 +5,12 @@ extends Node
 const DAY_LENGTH_HOURS := 48.0
 const GAME_HOURS_PER_REAL_SECOND := 0.03  # Long cozy pace (~26.7 real minutes per 48h cycle)
 const WEATHERS: Array[String] = ["clear", "mushroom_rain", "mist", "starfall"]
+const SEASONS: Array[String] = ["spring", "summer", "autumn", "winter"]
 
 var hour_48: float = 12.0
 var manual_night_override: bool = false
 var weather_id: String = "clear"
+var season_id: String = "summer"
 var _weather_timer: float = 180.0
 var _last_phase: String = ""
 
@@ -112,11 +114,41 @@ func cycle_weather() -> String:
 	return next_id
 
 
+func set_season(next_id: String) -> void:
+	var target := next_id if SEASONS.has(next_id) else "summer"
+	if season_id == target:
+		return
+	season_id = target
+	EventBus.season_changed.emit(season_id)
+
+
+func cycle_season() -> String:
+	var idx := SEASONS.find(season_id)
+	var next_id := SEASONS[(idx + 1) % SEASONS.size()]
+	set_season(next_id)
+	return next_id
+
+
+func get_season_title(sid: String = "") -> String:
+	var key := sid if not sid.is_empty() else season_id
+	match key:
+		"spring":
+			return "Весна"
+		"summer":
+			return "Лето"
+		"autumn":
+			return "Осень"
+		"winter":
+			return "Зима"
+	return "Лето"
+
+
 func export_state() -> Dictionary:
 	return {
 		"hour_48": hour_48,
 		"manual_night_override": manual_night_override,
 		"weather_id": weather_id,
+		"season_id": season_id,
 	}
 
 
@@ -127,5 +159,8 @@ func import_state(data: Dictionary) -> void:
 	weather_id = w if WEATHERS.has(w) else "clear"
 	if weather_id == "starfall" and not is_night():
 		weather_id = "clear"
+	var s := str(data.get("season_id", "summer"))
+	season_id = s if SEASONS.has(s) else "summer"
 	_emit_update()
 	EventBus.weather_changed.emit(weather_id)
+	EventBus.season_changed.emit(season_id)
