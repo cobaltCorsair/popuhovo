@@ -28,6 +28,11 @@ const PATH_PUHPUH_SLEEP: String = "res://assets/original/popushki/ancient_puhpuh
 const PATH_PUHPUH_STARTLED: String = "res://assets/original/popushki/ancient_puhpuh_startled.png"
 const PATH_PEA_TRAP_ARMED: String = "res://assets/original/ui/prop_pea_trap.png"
 const PATH_PEA_TRAP_DISARMED: String = "res://assets/original/ui/prop_pea_trap_disarmed.png"
+const PATH_PATHS_OVERLAY: String = "res://assets/original/terrain/human_edge_paths_overlay.png"
+const PATH_MOSSY_LOG: String = "res://assets/original/terrain/prop_mossy_log.png"
+const PATH_MAGPIE_STUMP: String = "res://assets/original/terrain/prop_magpie_stump_nest.png"
+const PATH_HUMAN_COTTAGE: String = "res://assets/original/terrain/prop_human_cottage.png"
+const PATH_VILLAGE_FENCE_V: String = "res://assets/original/terrain/prop_village_fence_v.png"
 
 const PATH_ICON_BUTTON: String = "res://assets/original/icons/icon_rainbow_button.png"
 const PATH_ICON_CHEESE: String = "res://assets/original/icons/item_cheese_wedge.png"
@@ -424,13 +429,15 @@ class EdgeShadowLayer extends Node2D:
 
 
 class HumanEdgeTerrainLayer extends Node2D:
+	## Animated twilight meadow details layered seamlessly over the hand-pixelled 16-bit
+	## human_edge_paths_overlay.png: swaying wildflowers, fallen autumn leaves,
+	## curling chimney smoke puffs & warm hearth window flicker on East Village cottages.
 	var clock: float = 0.0
 	var _flower_dots: Array[Dictionary] = []
 	var _leaf_dots: Array[Dictionary] = []
 
 	func _init() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		# Deterministic wildflower clusters & fallen twilight oak leaves
 		var flower_cols: Array[Color] = [
 			Color("#fff2b2"), Color("#f8a4c4"), Color("#9ee2ff"), Color("#e8c8ff"), Color("#ffd382"),
 		]
@@ -459,155 +466,21 @@ class HumanEdgeTerrainLayer extends Node2D:
 				"col": Color("#8b5a2e", 0.55) if (k % 2 == 0) else Color("#b67a34", 0.48),
 			})
 
-	func _draw_trail_ribbon(pts: Array[Vector2], half_w: float) -> void:
-		if pts.size() < 2:
-			return
-		var border_col := Color(0.24, 0.31, 0.21, 0.42)
-		var dirt_outer := Color(0.49, 0.38, 0.26, 0.96)
-		var dirt_inner := Color(0.63, 0.51, 0.36, 0.96)
-		var pebble_col := Color(0.76, 0.68, 0.54, 0.70)
-		var poly := PackedVector2Array(pts)
-		# Pass 1: smooth soft mossy-earth edge
-		draw_polyline(poly, border_col, (half_w + 5.0) * 2.0, false)
-		for p_end: Vector2 in pts:
-			draw_circle(p_end, half_w + 5.0, border_col)
-		# Pass 2: continuous outer warm dirt path (zero ring artifacts!)
-		draw_polyline(poly, dirt_outer, half_w * 2.0, false)
-		for p_end: Vector2 in pts:
-			draw_circle(p_end, half_w, dirt_outer)
-		# Pass 3: smooth sunlit inner footpath + tiny scattered pebbles
-		var inner_pts := PackedVector2Array()
-		for pt: Vector2 in pts:
-			inner_pts.append(pt + Vector2(0.0, -1.5))
-		draw_polyline(inner_pts, dirt_inner, half_w * 1.34, false)
-		for p_in: Vector2 in inner_pts:
-			draw_circle(p_in, half_w * 0.67, dirt_inner)
-		for i: int in range(pts.size() - 1):
-			var a: Vector2 = pts[i]
-			var b: Vector2 = pts[i + 1]
-			var seg_len: float = a.distance_to(b)
-			var steps: int = maxi(2, int(ceilf(seg_len / 26.0)))
-			for s: int in range(1, steps):
-				var p: Vector2 = a.lerp(b, float(s) / float(steps))
-				var ox: float = float(((i * 19 + s * 11) % 13) - 6)
-				var oy: float = float(((i * 7 + s * 13) % 9) - 4)
-				draw_rect(Rect2(floorf(p.x + ox), floorf(p.y + oy), 3.0, 2.0), pebble_col)
-
-	func _draw_human_cottage(origin: Vector2, roof_col: Color, phase_off: float) -> void:
-		var x: float = floorf(origin.x)
-		var y: float = floorf(origin.y)
-		# Soft twilight yard glow behind cottage
-		draw_circle(Vector2(x + 56.0, y + 60.0), 58.0, Color(1.0, 0.78, 0.36, 0.11))
-		# Stone chimney on the roof
-		draw_rect(Rect2(x + 76.0, y - 16.0, 14.0, 34.0), Color("#362b2b"))
-		draw_rect(Rect2(x + 78.0, y - 14.0, 10.0, 30.0), Color("#635758"))
-		draw_rect(Rect2(x + 75.0, y - 18.0, 16.0, 4.0), Color("#7d6e6d"))
-		# Curling chimney smoke puffs
+	func _draw_cottage_smoke(chimney_top: Vector2, phase_off: float) -> void:
 		for s: int in range(4):
 			var sp: float = fmod(clock * 0.24 + phase_off + float(s) * 0.25, 1.0)
-			var sx: float = x + 83.0 + sin(clock * 1.4 + float(s) * 1.7 + phase_off) * 7.0 + sp * 10.0
-			var sy: float = y - 22.0 - sp * 38.0
-			var sr: float = 4.0 + sp * 7.0
-			var sa: float = sin(sp * PI) * 0.40
-			draw_circle(Vector2(sx, sy), sr, Color(0.86, 0.89, 0.95, sa))
-		# Warm plaster cottage walls & timber beams
-		draw_rect(Rect2(x + 12.0, y + 32.0, 92.0, 56.0), Color("#2f231e"))
-		draw_rect(Rect2(x + 15.0, y + 35.0, 86.0, 50.0), Color("#cbb48d"))
-		draw_rect(Rect2(x + 15.0, y + 76.0, 86.0, 9.0), Color("#746358"))
-		# Timber struts
-		draw_rect(Rect2(x + 15.0, y + 35.0, 5.0, 50.0), Color("#593a24"))
-		draw_rect(Rect2(x + 96.0, y + 35.0, 5.0, 50.0), Color("#593a24"))
-		draw_rect(Rect2(x + 56.0, y + 35.0, 4.0, 50.0), Color("#593a24"))
-		# Steep cozy pitched roof
-		var roof_ol := PackedVector2Array([
-			Vector2(x + 2.0, y + 38.0),
-			Vector2(x + 58.0, y - 6.0),
-			Vector2(x + 114.0, y + 38.0),
-		])
-		var roof_fill := PackedVector2Array([
-			Vector2(x + 8.0, y + 35.0),
-			Vector2(x + 58.0, y - 1.0),
-			Vector2(x + 108.0, y + 35.0),
-		])
-		draw_colored_polygon(roof_ol, Color("#2a1918"))
-		draw_colored_polygon(roof_fill, roof_col)
-		# Shingle highlight rows
-		for row: int in range(4):
-			var ry: float = y + 8.0 + float(row) * 7.0
-			var rw: float = 24.0 + float(row) * 19.0
-			draw_rect(Rect2(x + 58.0 - rw * 0.5, ry, rw, 2.0), roof_col.lightened(0.18))
-		# Warm glowing cottage windows with flickering hearth light
-		var win_flicker: float = 0.88 + 0.12 * sin(clock * 3.1 + phase_off * 4.0)
-		var win_glow := Color(1.0, 0.84, 0.42, win_flicker)
-		for wx: float in [x + 27.0, x + 70.0]:
-			draw_rect(Rect2(wx - 2.0, y + 46.0, 20.0, 20.0), Color("#3c2416"))
-			draw_rect(Rect2(wx, y + 48.0, 16.0, 16.0), win_glow)
-			draw_rect(Rect2(wx + 2.0, y + 50.0, 12.0, 6.0), Color(1.0, 0.95, 0.76, win_flicker))
-			# Window mullions
-			draw_rect(Rect2(wx + 7.0, y + 48.0, 2.0, 16.0), Color("#4a2d1b"))
-			draw_rect(Rect2(wx, y + 55.0, 16.0, 2.0), Color("#4a2d1b"))
-		# Small golden attic round window
-		draw_circle(Vector2(x + 58.0, y + 20.0), 6.0, Color("#3a2315"))
-		draw_circle(Vector2(x + 58.0, y + 20.0), 4.0, win_glow)
+			var sx: float = floorf(chimney_top.x + sin(clock * 1.4 + float(s) * 1.7 + phase_off) * 6.0 + sp * 10.0)
+			var sy: float = floorf(chimney_top.y - sp * 34.0)
+			var sz: float = floorf(4.0 + sp * 6.0)
+			var sa: float = sin(sp * PI) * 0.38
+			draw_rect(Rect2(sx - sz * 0.5, sy - sz * 0.5, sz, sz), Color(0.88, 0.91, 0.96, sa))
 
 	func _draw() -> void:
-		# 1. Soft twilight woodland shade border along north & south canopy lines
-		draw_rect(Rect2(0.0, 0.0, MAP_W, 84.0), Color(0.08, 0.16, 0.17, 0.44))
-		draw_rect(Rect2(0.0, MAP_H - 76.0, MAP_W, 76.0), Color(0.08, 0.16, 0.17, 0.44))
+		# Soft twilight canopy shade bands along north & south forest borders
+		draw_rect(Rect2(0.0, 0.0, MAP_W, 74.0), Color(0.08, 0.16, 0.17, 0.38))
+		draw_rect(Rect2(0.0, MAP_H - 68.0, MAP_W, 68.0), Color(0.08, 0.16, 0.17, 0.38))
 
-		# 2. East Village Hillside beyond the Wooden Fence
-		draw_rect(Rect2(FENCE_X + 6.0, -40.0, MAP_W - FENCE_X + 120.0, MAP_H + 80.0), Color("#3d5846"))
-		draw_rect(Rect2(FENCE_X + 40.0, -40.0, MAP_W - FENCE_X + 80.0, MAP_H + 80.0), Color("#344c44"))
-		# Cozy twilight vegetable garden furrows & warm cottage roofs beyond fence
-		for gy: int in range(6):
-			draw_rect(Rect2(FENCE_X + 26.0, 276.0 + float(gy) * 14.0, 44.0, 6.0), Color("#594332", 0.72))
-			draw_rect(Rect2(FENCE_X + 26.0, 560.0 + float(gy) * 14.0, 44.0, 6.0), Color("#594332", 0.72))
-		_draw_human_cottage(Vector2(FENCE_X + 76.0, 128.0), Color("#9d4c3e"), 0.0)
-		_draw_human_cottage(Vector2(FENCE_X + 84.0, 398.0), Color("#8c573c"), 1.7)
-		_draw_human_cottage(Vector2(FENCE_X + 72.0, 668.0), Color("#7d4842"), 3.3)
-
-		# 3. Winding forest dirt trails linking Barrier Portal -> Landmarks -> East Fence
-		_draw_trail_ribbon([
-			Vector2(118.0, 456.0),
-			Vector2(280.0, 456.0),
-			Vector2(476.0, 434.0),
-			Vector2(680.0, 444.0),
-			Vector2(920.0, 458.0),
-			Vector2(1188.0, 468.0),
-		], 25.0)
-		# North fork up to Magpie's Oak
-		_draw_trail_ribbon([
-			Vector2(648.0, 440.0),
-			Vector2(666.0, 344.0),
-			Vector2(680.0, 272.0),
-		], 20.0)
-		# South fork down to Ancient Puh-puh's Sunny Mossy Clearing
-		_draw_trail_ribbon([
-			Vector2(662.0, 448.0),
-			Vector2(664.0, 540.0),
-			Vector2(664.0, 616.0),
-		], 20.0)
-		# North-East woodland spur to the Village Boy's Pea Trap
-		_draw_trail_ribbon([
-			Vector2(904.0, 452.0),
-			Vector2(984.0, 356.0),
-			Vector2(1056.0, 274.0),
-		], 17.0)
-
-		# 4. Warm sunlit mossy clearing beneath Древний Пух-пух
-		draw_set_transform(PUHPUH_POS + Vector2(0.0, 8.0), 0.0, Vector2(1.0, 0.64))
-		draw_circle(Vector2.ZERO, 96.0, Color(0.32, 0.56, 0.34, 0.34))
-		draw_circle(Vector2.ZERO, 72.0, Color(0.56, 0.72, 0.38, 0.30))
-		draw_circle(Vector2.ZERO, 48.0, Color(0.95, 0.84, 0.48, 0.16))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-		# 5. Soft mossy clearing beneath Magpie's Oak Pedestal
-		draw_set_transform(MAGPIE_POS + Vector2(0.0, 10.0), 0.0, Vector2(1.0, 0.60))
-		draw_circle(Vector2.ZERO, 78.0, Color(0.24, 0.44, 0.36, 0.32))
-		draw_circle(Vector2.ZERO, 52.0, Color(0.42, 0.62, 0.48, 0.24))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-		# 6. Fallen twilight leaves & animated wildflower dots
+		# Fallen twilight leaves & animated pixel wildflower tufts
 		for ld: Dictionary in _leaf_dots:
 			var lp: Vector2 = ld["pos"] as Vector2
 			var lc: Color = ld["col"] as Color
@@ -619,24 +492,10 @@ class HumanEdgeTerrainLayer extends Node2D:
 			draw_rect(Rect2(floorf(fp.x + sway), floorf(fp.y), 2.0, 2.0), fc)
 			draw_rect(Rect2(floorf(fp.x + sway), floorf(fp.y + 2.0), 1.0, 2.0), Color("#386a42"))
 
-		# 7. Rustic Wooden Plank Fence of the Human Village along FENCE_X
-		var fx: float = FENCE_X
-		var plank_ol := Color("#2a1b12")
-		var plank_mid := Color("#7d5637")
-		var plank_lt := Color("#a5764d")
-		var plank_dk := Color("#543822")
-		var moss_cap := Color("#4f7e49")
-		# Horizontal wooden rails
-		draw_rect(Rect2(fx - 2.0, 56.0, 8.0, MAP_H - 112.0), plank_ol)
-		draw_rect(Rect2(fx, 58.0, 4.0, MAP_H - 116.0), plank_dk)
-		# Vertical posts spaced cleanly every 34px
-		var py: float = 58.0
-		while py <= MAP_H - 64.0:
-			draw_rect(Rect2(fx - 6.0, py - 2.0, 16.0, 28.0), plank_ol)
-			draw_rect(Rect2(fx - 4.0, py, 12.0, 24.0), plank_mid)
-			draw_rect(Rect2(fx - 4.0, py, 4.0, 24.0), plank_lt)
-			draw_rect(Rect2(fx - 4.0, py, 12.0, 3.0), moss_cap if int(py) % 68 == 0 else plank_lt)
-			py += 34.0
+		# Curling chimney smoke rising from the 3 East Human Village cottages
+		_draw_cottage_smoke(Vector2(FENCE_X + 158.0, 124.0), 0.0)
+		_draw_cottage_smoke(Vector2(FENCE_X + 166.0, 394.0), 1.7)
+		_draw_cottage_smoke(Vector2(FENCE_X + 154.0, 664.0), 3.3)
 
 
 class BarrierCurtainFx extends Node2D:
@@ -706,7 +565,8 @@ class TwilightFireflyLayer extends Node2D:
 
 
 class MossyLogProp extends StaticBody2D:
-	var log_length: float = 52.0
+	var owner_edge: HumanEdgeScene
+	var log_length: float = 56.0
 	var flip_dir: bool = false
 
 	func _init() -> void:
@@ -717,33 +577,25 @@ class MossyLogProp extends StaticBody2D:
 	func _ready() -> void:
 		var col := CollisionShape2D.new()
 		var sh := RectangleShape2D.new()
-		sh.size = Vector2(log_length - 4.0, 12.0)
+		sh.size = Vector2(log_length - 6.0, 11.0)
 		col.shape = sh
 		col.position = Vector2(0.0, -3.0)
 		add_child(col)
 
-	func _draw() -> void:
-		var hw: float = log_length * 0.5
-		var ol := Color("#261910")
-		var bark := Color("#66442a")
-		var bark_lt := Color("#885d3b")
-		var moss := Color("#4c8549")
-		var moss_hi := Color("#74b362")
-		draw_rect(Rect2(-hw, -11.0, log_length, 15.0), ol)
-		draw_rect(Rect2(-hw + 2.0, -9.0, log_length - 4.0, 11.0), bark)
-		draw_rect(Rect2(-hw + 3.0, -8.0, log_length - 6.0, 3.0), bark_lt)
-		# Cut wooden end cap
-		var cap_x: float = (-hw + 2.0) if not flip_dir else (hw - 8.0)
-		draw_rect(Rect2(cap_x, -8.0, 6.0, 9.0), Color("#cfa774"))
-		draw_rect(Rect2(cap_x + 2.0, -6.0, 2.0, 5.0), Color("#9d7348"))
-		# Cushiony moss patches & tiny twilight mushrooms
-		draw_rect(Rect2(-hw * 0.35, -11.0, hw * 0.72, 4.0), moss)
-		draw_rect(Rect2(-hw * 0.22, -11.0, hw * 0.42, 2.0), moss_hi)
-		draw_rect(Rect2(hw * 0.16, -15.0, 4.0, 3.0), Color("#f2d084"))
-		draw_rect(Rect2(hw * 0.16 + 1.0, -12.0, 2.0, 3.0), Color("#f5efe0"))
+		var tex: Texture2D = owner_edge._load_texture_safe(PATH_MOSSY_LOG) if owner_edge != null else (load(PATH_MOSSY_LOG) as Texture2D if ResourceLoader.exists(PATH_MOSSY_LOG) else null)
+		if tex != null:
+			var spr := Sprite2D.new()
+			spr.texture = tex
+			spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			var sc: float = clampf(log_length / 54.0, 0.85, 1.12)
+			spr.scale = Vector2(sc, sc)
+			spr.flip_h = flip_dir
+			spr.position = Vector2(0.0, -8.0)
+			add_child(spr)
 
 
 class FloatingWorldTag extends Node2D:
+	## HiDPI-crisp world-space floating tag (2x font rendered at 0.5 scale -> 1:1 native sharpness!).
 	var tag_text: String = ""
 	var accent_color: Color = Color(0.84, 1.0, 0.90)
 	var base_y: float = -54.0
@@ -753,12 +605,13 @@ class FloatingWorldTag extends Node2D:
 	func _ready() -> void:
 		position = Vector2(0.0, base_y)
 		z_index = 18
-		_lbl = PopuhovoTheme.make_label(tag_text, 9, accent_color, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+		_lbl = PopuhovoTheme.make_label(tag_text, 18, accent_color, HORIZONTAL_ALIGNMENT_CENTER, false, true)
 		_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		_lbl.add_theme_constant_override("outline_size", 3)
+		_lbl.scale = Vector2(0.5, 0.5)
+		_lbl.add_theme_constant_override("outline_size", 6)
 		_lbl.add_theme_color_override("font_outline_color", Color(0.06, 0.10, 0.09, 0.96))
-		_lbl.custom_minimum_size = Vector2(168.0, 16.0)
-		_lbl.position = Vector2(-84.0, -18.0)
+		_lbl.custom_minimum_size = Vector2(340.0, 28.0)
+		_lbl.position = Vector2(-85.0, -17.0)
 		_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(_lbl)
 
@@ -769,14 +622,14 @@ class FloatingWorldTag extends Node2D:
 
 	func _process(delta: float) -> void:
 		_clock += delta
-		position.y = base_y + sin(_clock * 2.8) * 2.2
+		position.y = base_y + sin(_clock * 2.8) * 2.0
 		queue_redraw()
 
 	func _draw() -> void:
 		var pulse: float = 0.5 + 0.5 * sin(_clock * 3.6)
-		draw_circle(Vector2.ZERO, 4.5 + pulse * 1.4, Color(accent_color.r, accent_color.g, accent_color.b, 0.34))
+		draw_circle(Vector2.ZERO, 4.0 + pulse * 1.2, Color(accent_color.r, accent_color.g, accent_color.b, 0.34))
 		var pts := PackedVector2Array([
-			Vector2(0.0, -3.5), Vector2(3.0, 0.0), Vector2(0.0, 3.5), Vector2(-3.0, 0.0),
+			Vector2(0.0, -3.0), Vector2(2.6, 0.0), Vector2(0.0, 3.0), Vector2(-2.6, 0.0),
 		])
 		draw_colored_polygon(pts, accent_color)
 
@@ -917,6 +770,14 @@ class MagpieNestLandmark extends StaticBody2D:
 		col.position = Vector2(0.0, -4.0)
 		add_child(col)
 
+		var stump_tex: Texture2D = owner_edge._load_texture_safe(PATH_MAGPIE_STUMP) if owner_edge != null else null
+		if stump_tex != null:
+			var stump_spr := Sprite2D.new()
+			stump_spr.texture = stump_tex
+			stump_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			stump_spr.position = Vector2(0.0, -14.0)
+			add_child(stump_spr)
+
 		var tex: Texture2D = owner_edge._load_texture_safe(
 			PATH_MAGPIE_SPRITE,
 			Callable(owner_edge, "_make_fallback_magpie_tex")
@@ -926,7 +787,7 @@ class MagpieNestLandmark extends StaticBody2D:
 		_bird_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		var sc: float = 54.0 / maxf(32.0, float(tex.get_width())) if tex != null else 0.56
 		_bird_spr.scale = Vector2(sc, sc)
-		_bird_spr.position = Vector2(2.0, -34.0)
+		_bird_spr.position = Vector2(2.0, -38.0)
 		add_child(_bird_spr)
 
 		var twinkles := CPUParticles2D.new()
@@ -1009,12 +870,12 @@ class MagpieNestLandmark extends StaticBody2D:
 			_chatter_cd = maxf(0.0, _chatter_cd - delta)
 		if _bird_spr != null:
 			# Gentle head-tilt & tail-bob animation
-			var bob: float = sin(_clock * 3.1) * 1.6
+			var bob: float = sin(_clock * 3.1) * 1.4
 			var tilt: float = sin(_clock * 1.7) * 0.065 + (0.08 if fmod(_clock, 5.2) < 0.7 else 0.0)
-			_bird_spr.position.y = -34.0 + bob
+			_bird_spr.position.y = -38.0 + bob
 			_bird_spr.rotation = tilt
 		if _bubble != null and _bubble.visible:
-			_bubble.update_bubble(delta, Vector2(0.0, -70.0), Vector2.ONE)
+			_bubble.update_bubble(delta, Vector2(0.0, -72.0), Vector2.ONE)
 		# Periodic ambient greeting when player walks nearby
 		if _chatter_cd <= 0.0 and owner_edge != null and owner_edge.player != null and not owner_edge.is_interaction_blocked():
 			if global_position.distance_to(owner_edge.player.global_position) < 92.0:
@@ -1023,47 +884,17 @@ class MagpieNestLandmark extends StaticBody2D:
 		queue_redraw()
 
 	func _draw() -> void:
-		# Mossy oak stump pedestal
-		var ol := Color("#2a1a10")
-		var bark := Color("#6b4528")
-		var bark_lt := Color("#91623d")
-		var ring_col := Color("#d8b582")
-		var moss := Color("#4c844a")
-		draw_rect(Rect2(-24.0, -18.0, 48.0, 22.0), ol)
-		draw_rect(Rect2(-21.0, -15.0, 42.0, 17.0), bark)
-		draw_rect(Rect2(-18.0, -15.0, 12.0, 17.0), bark_lt)
-		# Stump roots gripping the clearing
-		draw_rect(Rect2(-30.0, -4.0, 10.0, 6.0), ol)
-		draw_rect(Rect2(20.0, -4.0, 10.0, 6.0), ol)
-		draw_rect(Rect2(-28.0, -2.0, 8.0, 4.0), bark)
-		draw_rect(Rect2(20.0, -2.0, 8.0, 4.0), bark)
-		draw_set_transform(Vector2(0.0, -16.0), 0.0, Vector2(1.0, 0.42))
-		draw_circle(Vector2.ZERO, 22.0, ring_col)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		# Woven twig nest atop the stump
-		draw_set_transform(Vector2(0.0, -20.0), 0.0, Vector2(1.0, 0.46))
-		draw_circle(Vector2.ZERO, 25.0, Color("#3a2414"))
-		draw_circle(Vector2.ZERO, 21.0, Color("#7d522f"))
-		draw_circle(Vector2.ZERO, 15.0, Color("#a27146"))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		draw_rect(Rect2(-20.0, -8.0, 14.0, 4.0), moss)
-		# Twinkling shiny trinkets scattered around the nest rim
+		# Subtle 4-point star sparkles twinkling over the treasures tucked into the mossy stump nest
 		var trinkets: Array[Vector2] = [
-			Vector2(-24.0, 4.0), Vector2(22.0, 3.0), Vector2(-13.0, -16.0),
-			Vector2(15.0, -15.0), Vector2(4.0, 7.0), Vector2(-6.0, -12.0),
-		]
-		var tcols: Array[Color] = [
-			Color("#ffe46e"), Color("#a6f2ff"), Color("#f898c8"),
-			Color("#ffffff"), Color("#d2b4ff"), Color("#ffd262"),
+			Vector2(-15.0, -20.0), Vector2(15.0, -21.0), Vector2(-8.0, -16.0),
+			Vector2(8.0, -16.0), Vector2(-14.0, 3.0), Vector2(17.0, 2.0),
 		]
 		for i: int in range(trinkets.size()):
 			var tp: Vector2 = trinkets[i]
-			var tc: Color = tcols[i]
-			var gl: float = 0.45 + 0.55 * pow(0.5 + 0.5 * sin(_clock * 4.4 + float(i) * 1.4), 2.0)
-			draw_rect(Rect2(floorf(tp.x - 1.0), floorf(tp.y - 1.0), 3.0, 3.0), tc)
-			if gl > 0.72:
-				draw_rect(Rect2(floorf(tp.x), floorf(tp.y - 3.0), 1.0, 7.0), Color(1.0, 1.0, 1.0, gl))
-				draw_rect(Rect2(floorf(tp.x - 3.0), floorf(tp.y), 7.0, 1.0), Color(1.0, 1.0, 1.0, gl))
+			var gl: float = 0.40 + 0.60 * pow(0.5 + 0.5 * sin(_clock * 4.2 + float(i) * 1.4), 2.0)
+			if gl > 0.74:
+				draw_rect(Rect2(floorf(tp.x), floorf(tp.y - 2.0), 1.0, 5.0), Color(1.0, 0.98, 0.84, gl))
+				draw_rect(Rect2(floorf(tp.x - 2.0), floorf(tp.y), 5.0, 1.0), Color(1.0, 0.98, 0.84, gl))
 
 	func get_prompt() -> String:
 		return "[E] Поторговаться с Сорокой-модницей"
@@ -1268,16 +1099,19 @@ class AncientPuhpuhLandmark extends StaticBody2D:
 		queue_redraw()
 
 	func _draw() -> void:
-		# 1. Scattered stray rolled rainbow buttons glinting in the clover around him
+		# 1. Tiny pixel-art stray rainbow buttons glinting subtly in the clover around him
 		var btns: Array[Vector2] = [Vector2(-46.0, 14.0), Vector2(44.0, 10.0), Vector2(-32.0, 22.0), Vector2(26.0, 20.0)]
-		var bcols: Array[Color] = [Color("#ffd859"), Color("#ff8ec4"), Color("#7ce8ff"), Color("#c39bff")]
+		var bcols: Array[Color] = [Color("#f0c854"), Color("#e884b4"), Color("#78d4e8"), Color("#b894ea")]
 		for i: int in range(btns.size()):
 			var bp: Vector2 = btns[i]
+			var bx: float = floorf(bp.x)
+			var by: float = floorf(bp.y)
 			var shine: float = 0.5 + 0.5 * sin(_clock * 3.8 + float(i) * 1.7)
-			draw_circle(bp, 3.0, Color("#2a1912"))
-			draw_circle(bp, 2.0, bcols[i])
-			if shine > 0.7:
-				draw_rect(Rect2(floorf(bp.x - 1.0), floorf(bp.y - 1.0), 1.0, 1.0), Color.WHITE)
+			draw_rect(Rect2(bx - 2.0, by - 1.0, 5.0, 3.0), Color("#2c2016"))
+			draw_rect(Rect2(bx - 1.0, by - 2.0, 3.0, 5.0), Color("#2c2016"))
+			draw_rect(Rect2(bx - 1.0, by - 1.0, 3.0, 3.0), bcols[i])
+			if shine > 0.72:
+				draw_rect(Rect2(bx - 1.0, by - 1.0, 1.0, 1.0), Color(1.0, 1.0, 0.94, 0.92))
 
 		# 2. Subtle sparkle glint over canonical heart mark on his rump
 		var heart_pos := Vector2(18.0, -24.0 + (sin(_clock * 1.9) * 0.6))
@@ -1567,6 +1401,15 @@ class FenceGiftLanternLandmark extends StaticBody2D:
 		_heart_burst.color = Color(1.0, 0.86, 0.44, 0.95)
 		add_child(_heart_burst)
 
+		var table_tex: Texture2D = owner_edge._load_texture_safe("res://assets/original/interior/prop_berry_table.png") if owner_edge != null else null
+		if table_tex != null:
+			var tspr := Sprite2D.new()
+			tspr.texture = table_tex
+			tspr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			tspr.scale = Vector2(0.72, 0.72)
+			tspr.position = Vector2(-6.0, -10.0)
+			add_child(tspr)
+
 		var tag := FloatingWorldTag.new()
 		tag.tag_text = "Ночной обмен дарами [E]"
 		tag.accent_color = Color(1.0, 0.88, 0.56)
@@ -1617,22 +1460,11 @@ class FenceGiftLanternLandmark extends StaticBody2D:
 		var glow: float = 0.72 + 0.28 * sin(_clock * 3.1)
 		# Warm lantern halo
 		draw_circle(Vector2(10.0, -40.0), 22.0 + glow * 4.0, Color(1.0, 0.82, 0.42, 0.16 * glow))
-		# Wooden shelf mounted on the east village fence
-		draw_rect(Rect2(-16.0, -14.0, 28.0, 6.0), Color("#301d12"))
-		draw_rect(Rect2(-14.0, -13.0, 24.0, 4.0), Color("#8c5e38"))
-		# Cozy woven wooden gift basket with golden cheese & ribbon cloth
-		draw_rect(Rect2(-12.0, -25.0, 20.0, 12.0), Color("#341f12"))
-		draw_rect(Rect2(-10.0, -23.0, 16.0, 9.0), Color("#c2894a"))
-		draw_rect(Rect2(-10.0, -20.0, 16.0, 2.0), Color("#925f2d"))
-		draw_rect(Rect2(-10.0, -17.0, 16.0, 2.0), Color("#925f2d"))
-		# Checkered cloth + warm cheese wedge peeking out of basket
-		draw_rect(Rect2(-8.0, -26.0, 12.0, 4.0), Color("#f6e7c4"))
-		draw_rect(Rect2(-5.0, -28.0, 7.0, 4.0), Color("#ffd54f"))
-		# Subtle inviting sparkle when exchange is ready
+		# Subtle inviting sparkle over the gift table when exchange is ready
 		if owner_edge == null or owner_edge._fence_gift_cd <= 0.0:
-			var sy: float = -34.0 + sin(_clock * 3.8) * 2.5
-			draw_rect(Rect2(-2.0, floorf(sy - 2.0), 1.0, 5.0), Color(1.0, 0.96, 0.72, glow))
-			draw_rect(Rect2(-4.0, floorf(sy), 5.0, 1.0), Color(1.0, 0.96, 0.72, glow))
+			var sy: float = -29.0 + sin(_clock * 3.8) * 2.2
+			draw_rect(Rect2(-6.0, floorf(sy - 2.0), 1.0, 5.0), Color(1.0, 0.96, 0.72, glow))
+			draw_rect(Rect2(-8.0, floorf(sy), 5.0, 1.0), Color(1.0, 0.96, 0.72, glow))
 
 	func get_prompt() -> String:
 		return "[E] Заглянуть в корзинку обмена у забора людей"
@@ -1917,9 +1749,50 @@ func _build_ground_and_backdrop() -> void:
 				meadow.set_cell(Vector2i(x, y), 0, Vector2i(posmod(x, 6), posmod(y, 6)))
 		add_child(meadow)
 
+	var paths_tex: Texture2D = _load_texture_safe(PATH_PATHS_OVERLAY)
+	if paths_tex != null:
+		var paths_spr := Sprite2D.new()
+		paths_spr.name = "HumanEdgePathsOverlay"
+		paths_spr.texture = paths_tex
+		paths_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		paths_spr.centered = false
+		paths_spr.z_index = -26
+		add_child(paths_spr)
+
+	# Hand-pixelled rustic vertical timber fence along East Village border (FENCE_X)
+	var fence_tex: Texture2D = _load_texture_safe(PATH_VILLAGE_FENCE_V)
+	if fence_tex != null:
+		var fy: float = 56.0
+		while fy < MAP_H - 64.0:
+			var fspr := Sprite2D.new()
+			fspr.texture = fence_tex
+			fspr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			fspr.position = Vector2(FENCE_X + 2.0, fy + 24.0)
+			fspr.z_index = -22
+			add_child(fspr)
+			fy += 46.0
+
+	# Storybook 16-bit half-timbered Human Village cottages perched beyond the East Fence
+	var cottage_tex: Texture2D = _load_texture_safe(PATH_HUMAN_COTTAGE)
+	if cottage_tex != null:
+		var cot_specs: Array[Array] = [
+			[Vector2(FENCE_X + 70.0, 120.0), Color(1.0, 0.96, 0.94)],
+			[Vector2(FENCE_X + 78.0, 390.0), Color(0.95, 0.98, 0.92)],
+			[Vector2(FENCE_X + 66.0, 660.0), Color(0.92, 0.94, 0.98)],
+		]
+		for cspec: Array in cot_specs:
+			var cspr := Sprite2D.new()
+			cspr.texture = cottage_tex
+			cspr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			cspr.centered = false
+			cspr.position = cspec[0] as Vector2
+			cspr.modulate = cspec[1] as Color
+			cspr.z_index = -23
+			add_child(cspr)
+
 	_terrain_layer = HumanEdgeTerrainLayer.new()
 	_terrain_layer.name = "HumanEdgeTerrainLayer"
-	_terrain_layer.z_index = -24
+	_terrain_layer.z_index = -21
 	add_child(_terrain_layer)
 
 
@@ -2069,6 +1942,7 @@ func _spawn_landmarks_and_scenery() -> void:
 		{"pos": Vector2(834.0, 256.0), "len": 48.0, "flip": true},
 	]:
 		var mlog := MossyLogProp.new()
+		mlog.owner_edge = self
 		mlog.position = log_spec["pos"] as Vector2
 		mlog.log_length = float(log_spec["len"])
 		mlog.flip_dir = bool(log_spec["flip"])
@@ -2339,7 +2213,7 @@ func _update_edge_hud() -> void:
 	var trap_ok: bool = bool(FluffSystem.human_edge_state.get("trap_disarmed", false))
 	var gifts: int = int(FluffSystem.human_edge_state.get("fence_gifts", 0))
 	if _hud_status_label != null:
-		var trap_mark: String = "✓" if trap_ok else "·"
+		var trap_mark: String = "снята ✓" if trap_ok else "активна"
 		_hud_status_label.text = "Сорока: %d/%d  ·  Ловушка: %s  ·  Дары забора: %d" % [trades_done, total_trades, trap_mark, gifts]
 	var dialogue_busy: bool = player != null and player.dialogue_open
 	if is_interaction_blocked() or dialogue_busy:
