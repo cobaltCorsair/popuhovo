@@ -698,6 +698,8 @@ static func get_scroll_theme() -> Theme:
 		vg.texture_margin_right = 4
 		vg.texture_margin_top = 12
 		vg.texture_margin_bottom = 12
+		vg.expand_margin_left = -1
+		vg.expand_margin_right = -1
 		vg.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 		t.set_stylebox(sname, "VScrollBar", vg)
 
@@ -707,6 +709,8 @@ static func get_scroll_theme() -> Theme:
 		hg.texture_margin_right = 12
 		hg.texture_margin_top = 4
 		hg.texture_margin_bottom = 4
+		hg.expand_margin_top = -1
+		hg.expand_margin_bottom = -1
 		hg.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 		t.set_stylebox(sname, "HScrollBar", hg)
 
@@ -746,13 +750,13 @@ static func style_scroll_container(sc: ScrollContainer, _right_pad: int = 10) ->
 	if vbar != null:
 		vbar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		vbar.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		vbar.custom_minimum_size.x = 24.0
+		vbar.custom_minimum_size.x = 20.0
 		vbar.custom_step = 96.0
 	var hbar := sc.get_h_scroll_bar()
 	if hbar != null:
 		hbar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		hbar.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		hbar.custom_minimum_size.y = 24.0
+		hbar.custom_minimum_size.y = 20.0
 		hbar.custom_step = 96.0
 
 
