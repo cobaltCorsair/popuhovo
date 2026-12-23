@@ -527,6 +527,29 @@
         "g": 0.78,
         "b": 0.42
       }
+    },
+    {
+      "id": "underground_dungeon_gate",
+      "sprite": "res://assets/original/buildings/underground_dungeon_entrance.png",
+      "x": 592,
+      "y": 304,
+      "prompt_key": "PROMPT_ENTER_DUNGEON",
+      "travel_dest": "underground_dungeon",
+      "required_arc": 1,
+      "locked_toast_key": "TOAST_GATE_LOCKED_DUNGEON",
+      "return_dx": 0,
+      "return_dy": 28,
+      "col_w": 48,
+      "col_h": 22,
+      "light": {
+        "dx": 0,
+        "dy": -16,
+        "radius": 74,
+        "intensity": 0.92,
+        "r": 0.56,
+        "g": 0.94,
+        "b": 0.78
+      }
     }
   ],
   "plaza_lobes": [

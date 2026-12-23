@@ -34,6 +34,7 @@ const CATEGORY_SPECS := [
 
 const ZONE_NAMES := {
 	"village": "Деревня Попухово",
+	"underground_dungeon": "Подземное Попухово",
 	"glade_nest": "Уютное гнёздышко",
 	"nest_interior": "Внутри гнёздышка",
 	"crystal_shore": "Хрустальный берег",
@@ -161,9 +162,21 @@ class PostcardPreviewCanvas extends Control:
 		elif zone_id == "bramble_thicket":
 			hill_back = Color(0.28, 0.36, 0.24, 1.0)
 			hill_front = Color(0.20, 0.28, 0.18, 1.0)
+		elif zone_id == "underground_dungeon":
+			sky_col = Color(0.11, 0.13, 0.25, 1.0)
+			hill_back = Color(0.15, 0.32, 0.30, 1.0)
+			hill_front = Color(0.10, 0.22, 0.22, 1.0)
 
 		draw_rect(Rect2(Vector2.ZERO, s), sky_col)
-		if phase_id == "night":
+		if zone_id == "underground_dungeon":
+			draw_circle(Vector2(w * 0.78, h * 0.26), 17.0, Color(0.32, 0.90, 0.74, 0.22))
+			draw_circle(Vector2(w * 0.78, h * 0.26), 8.5, Color(0.98, 0.88, 0.44, 0.82))
+			for i in range(7):
+				var sx: float = 18.0 + float(i) * 30.0
+				var sy: float = 14.0 + float((i * 19) % 30)
+				var scol: Color = Color(0.46, 0.96, 0.84, 0.84) if (i % 2 == 0) else Color(1.0, 0.88, 0.46, 0.82)
+				draw_rect(Rect2(sx, sy, 2.5, 2.5), scol)
+		elif phase_id == "night":
 			draw_circle(Vector2(w * 0.80, h * 0.22), 10.0, Color(1.0, 0.96, 0.78, 0.9))
 			for i in range(6):
 				draw_rect(Rect2(20.0 + float(i) * 34.0, 14.0 + float(i % 2) * 12.0, 2.0, 2.0), Color(1.0, 0.98, 0.88, 0.8))

@@ -52,6 +52,21 @@ const NEST_ICON_MAP := {
 	"nest_diary_burrow": "res://assets/original/interior/prop_bookshelf_diary.png",
 	"nest_diary_school": "res://assets/original/interior/prop_bookshelf_diary.png",
 	"nest_diary_wigwam": "res://assets/original/interior/prop_bookshelf_diary.png",
+	"dungeon_tablet_1": "res://assets/original/dungeon/dungeon_lore_tablet.png",
+	"dungeon_tablet_2": "res://assets/original/dungeon/dungeon_lore_tablet.png",
+	"dungeon_tablet_3": "res://assets/original/dungeon/dungeon_lore_tablet.png",
+	"dungeon_tablet_4": "res://assets/original/dungeon/dungeon_lore_tablet.png",
+	"dungeon_tablet_5": "res://assets/original/dungeon/dungeon_lore_tablet.png",
+	"dungeon_tablet_6": "res://assets/original/dungeon/dungeon_lore_tablet.png",
+	"dungeon_shrine_locked": "res://assets/original/dungeon/dungeon_root_shrine.png",
+	"dungeon_shrine_awakened": "res://assets/original/dungeon/dungeon_root_shrine.png",
+	"dungeon_shrine_ready": "res://assets/original/dungeon/dungeon_root_shrine.png",
+	"dungeon_shrine_lit": "res://assets/original/dungeon/dungeon_root_shrine.png",
+	"dungeon_iron_grate_egg": "res://assets/original/dungeon/dungeon_iron_grate.png",
+}
+
+const CUSTOM_PORTRAIT_MAP: Dictionary = {
+	"dungeon_elder_mole_greet": "res://assets/original/portraits/elder_mole_portrait.png",
 }
 
 const POPUSHOK_PORTRAIT_MAP := {
@@ -133,12 +148,18 @@ const POPUSHOK_PORTRAIT_MAP := {
 	"castle_mirror_call": "otsi_dramatic",
 	"castle_pie_trial": "swamp_master_happy",
 	"castle_play_4acts": "otsi_happy",
+	"dungeon_earth_greet": "earth_popuh",
+	"dungeon_midnight_greet": "midnight_popuh",
+	"dungeon_gribunchik_greet": "gribunchik",
+	"dungeon_trepuh_king_shy": "labyrinth_trepuh_king",
+	"dungeon_trepuh_king_fluffy": "labyrinth_trepuh_king",
 }
 
 var _panel: PanelContainer
 var _portrait_popushok: AnimatedPopushokPortrait
 var _portrait_bust_frame: Control
 var _portrait_bust: AnimatedPopushokPortrait
+var _portrait_custom_bust: TextureRect
 var _portrait_prop_frame: Control
 var _portrait_prop: TextureRect
 var _speaker: Label
@@ -232,6 +253,16 @@ func _build_ui() -> void:
 	)
 	_portrait_bust_frame = bust_slot["frame"]
 	_portrait_bust = bust_slot["portrait"]
+	var bust_clip: Control = bust_slot.get("clip_panel", null) as Control
+	if bust_clip != null:
+		_portrait_custom_bust = TextureRect.new()
+		_portrait_custom_bust.name = "CustomBustTexture"
+		_portrait_custom_bust.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_portrait_custom_bust.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_portrait_custom_bust.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_portrait_custom_bust.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_portrait_custom_bust.visible = false
+		bust_clip.add_child(_portrait_custom_bust)
 	_portrait_bust_frame.visible = false
 	dlg_root.add_child(_portrait_bust_frame)
 
@@ -379,12 +410,16 @@ func _on_dialogue_requested(dialogue_id: String, npc_ref: Node) -> void:
 	_line_idx = 0
 	_speaker.text = DataRegistry.loc(str(cfg.get("speaker_key", "")))
 
-	if POPUSHOK_PORTRAIT_MAP.has(dialogue_id):
+	var custom_bust_path: String = _resolve_custom_portrait_path(dialogue_id)
+	var prop_icon_path: String = _resolve_prop_portrait_path(dialogue_id)
+	if not custom_bust_path.is_empty() and ResourceLoader.exists(custom_bust_path):
+		_show_custom_bust_portrait(custom_bust_path)
+	elif POPUSHOK_PORTRAIT_MAP.has(dialogue_id):
 		var sp_id := str(POPUSHOK_PORTRAIT_MAP[dialogue_id])
 		var acc_id := ("crown_gold" if FluffSystem.is_gold_crown() else "crown_grey") if sp_id == "player_baby" else ""
 		_set_speaker_portrait(sp_id, acc_id)
-	elif NEST_ICON_MAP.has(dialogue_id) and ResourceLoader.exists(str(NEST_ICON_MAP[dialogue_id])):
-		_portrait_prop.texture = load(str(NEST_ICON_MAP[dialogue_id]))
+	elif not prop_icon_path.is_empty() and ResourceLoader.exists(prop_icon_path):
+		_portrait_prop.texture = load(prop_icon_path)
 		_portrait_prop_frame.visible = true
 		_portrait_popushok.visible = false
 		if _portrait_bust_frame != null:
@@ -441,12 +476,69 @@ func _on_dialogue_requested(dialogue_id: String, npc_ref: Node) -> void:
 	visible = true
 
 
-func _set_speaker_portrait(sp_id: String, acc_id: String = "") -> void:
+func _resolve_custom_portrait_path(dialogue_id: String) -> String:
+	if CUSTOM_PORTRAIT_MAP.has(dialogue_id):
+		return str(CUSTOM_PORTRAIT_MAP[dialogue_id])
+	if dialogue_id.begins_with("dungeon_elder_mole"):
+		return "res://assets/original/portraits/elder_mole_portrait.png"
+	return ""
+
+
+func _resolve_prop_portrait_path(dialogue_id: String) -> String:
+	if NEST_ICON_MAP.has(dialogue_id):
+		return str(NEST_ICON_MAP[dialogue_id])
+	if dialogue_id.begins_with("dungeon_shrine_"):
+		return "res://assets/original/dungeon/dungeon_root_shrine.png"
+	if dialogue_id.begins_with("dungeon_tablet_"):
+		return "res://assets/original/dungeon/dungeon_lore_tablet.png"
+	return ""
+
+
+func _show_custom_bust_portrait(tex_path: String) -> void:
 	if _portrait_prop_frame != null:
 		_portrait_prop_frame.visible = false
+	if _portrait_popushok != null:
+		_portrait_popushok.visible = false
+	if _portrait_bust_frame == null:
+		return
+	PopuhovoTheme.apply_bust_frame_theme(_portrait_bust_frame, "swamp_master")
+	var bg_rect: TextureRect = _portrait_bust_frame.get_node_or_null("ClipPanel/BgRect") as TextureRect
+	if bg_rect != null:
+		bg_rect.modulate = Color(0.54, 0.48, 0.42, 1.0)
+	if _portrait_bust != null:
+		_portrait_bust.visible = false
+	if _portrait_custom_bust != null:
+		var tex: Texture2D = load(tex_path) as Texture2D if ResourceLoader.exists(tex_path) else null
+		_portrait_custom_bust.texture = tex
+		var clip_panel: Control = _portrait_bust_frame.get_node_or_null("ClipPanel") as Control
+		var clip_sz: Vector2 = clip_panel.size if clip_panel != null else Vector2(120.0, 118.0)
+		var draw_dim: float = minf(clip_sz.x, clip_sz.y)
+		_portrait_custom_bust.size = Vector2(draw_dim, draw_dim)
+		_portrait_custom_bust.position = Vector2(
+			roundf((clip_sz.x - draw_dim) * 0.5),
+			roundf(clip_sz.y - draw_dim)
+		)
+		_portrait_custom_bust.visible = (tex != null)
+	_portrait_bust_frame.visible = true
+
+
+func _set_speaker_portrait(sp_id: String, acc_id: String = "") -> void:
+	if sp_id == "elder_mole":
+		_show_custom_bust_portrait("res://assets/original/portraits/elder_mole_portrait.png")
+		return
+	if _portrait_prop_frame != null:
+		_portrait_prop_frame.visible = false
+	if _portrait_custom_bust != null:
+		_portrait_custom_bust.visible = false
+	if _portrait_bust_frame != null:
+		var bg_rect: TextureRect = _portrait_bust_frame.get_node_or_null("ClipPanel/BgRect") as TextureRect
+		if bg_rect != null:
+			bg_rect.modulate = Color.WHITE
 	if AnimatedPopushokPortrait.is_bust_species(sp_id) and _portrait_bust_frame != null:
 		PopuhovoTheme.update_popushok_portrait(_portrait_bust, sp_id, acc_id)
 		PopuhovoTheme.apply_bust_frame_theme(_portrait_bust_frame, sp_id)
+		if _portrait_bust != null:
+			_portrait_bust.visible = true
 		_portrait_bust_frame.visible = true
 		if _portrait_popushok != null:
 			_portrait_popushok.visible = false
@@ -1258,29 +1350,38 @@ func _on_companion_btn_pressed() -> void:
 
 
 func _on_action_pressed() -> void:
-	if _action_id == "wash_trepuh" and _npc_ref != null:
-		if _npc_ref.has_method("start_leading_to_bath"):
-			_npc_ref.start_leading_to_bath()
-		elif _npc_ref.has_method("wash_into_clean_popushok"):
-			_npc_ref.wash_into_clean_popushok()
-	elif _action_id == "open_swamp_master":
+	var act: String = _action_id
+	var npc: Node = _npc_ref
+	if act == "wash_trepuh" and npc != null:
+		if npc.has_method("start_leading_to_bath"):
+			npc.start_leading_to_bath()
+		elif npc.has_method("wash_into_clean_popushok"):
+			npc.wash_into_clean_popushok()
+	elif act == "open_swamp_master":
 		_close()
 		EventBus.swamp_master_requested.emit(0)
 		return
-	elif _action_id == "open_dragon_castle":
+	elif act == "open_dragon_castle":
 		_close()
 		EventBus.dragon_castle_requested.emit(0)
 		return
-	elif _action_id == "open_dragon_castle_trepuhokos":
+	elif act == "open_dragon_castle_trepuhokos":
 		_close()
 		EventBus.dragon_castle_requested.emit(1)
 		return
-	elif _action_id == "open_dragon_castle_trial":
+	elif act == "open_dragon_castle_trial":
 		_close()
 		EventBus.dragon_castle_requested.emit(3)
 		return
-	elif not _action_id.is_empty() and _npc_ref != null and _npc_ref.has_method("perform_action"):
-		_npc_ref.perform_action(_action_id)
+	elif act in ["mole_trade_root", "gribunchik_quiz_pass", "trepuh_coax_berry"]:
+		_close()
+		if npc != null and is_instance_valid(npc) and npc.has_method("perform_action"):
+			npc.perform_action(act)
+		return
+	elif not act.is_empty() and npc != null and is_instance_valid(npc) and npc.has_method("perform_action"):
+		_close()
+		npc.perform_action(act)
+		return
 	_close()
 
 

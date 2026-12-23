@@ -387,6 +387,15 @@ var player_birthday_claimed_years: Array[int] = []
 var wrapped_gifts: Array[Dictionary] = []
 var gifts_wrapped_total: int = 0
 var _wrap_uid_seq: int = 1
+var dungeon_visited: bool = false
+var dungeon_stones_lit: Array[String] = []
+var dungeon_tablets_read: Array[String] = []
+var dungeon_gems_found: Array[String] = []
+var dungeon_shrine_awakened: bool = false
+var dungeon_trepuh_rescued: bool = false
+var dungeon_mole_gifted: bool = false
+var dungeon_gribunchik_quiz_done: bool = false
+var dungeon_pea_stash_day: int = -1
 
 var _was_trepuh: bool = false
 var _sandbox_buff_broadcast_accum: float = 0.0
@@ -2734,6 +2743,12 @@ func get_achievement_progress(ach_id: String) -> Dictionary:
 			current = 1 if castle_trepuhokos_stage >= 2 else 0
 		"castle_pie_trial":
 			current = 1 if castle_pie_trial_done else 0
+		"dungeon_explorer":
+			current = 1 if dungeon_visited else 0
+		"dungeon_scholar":
+			current = mini(target, dungeon_tablets_read.size())
+		"dungeon_shrine_master":
+			current = 1 if dungeon_shrine_awakened else 0
 		_:
 			current = 1 if unlocked_achievements.has(ach_id) else 0
 	var done := unlocked_achievements.has(ach_id) or current >= target
@@ -3041,6 +3056,114 @@ func mark_castle_play_watched() -> void:
 		_broadcast()
 
 
+# ── Underground Popuhovo («Подземное Попухово · Корневые Ходы») ──
+
+func mark_dungeon_visited() -> void:
+	dungeon_visited = true
+	mark_arc_flag("dungeon_visited")
+	EventBus.dungeon_progress_changed.emit()
+	check_achievements()
+
+
+func light_dungeon_stone(stone_id: String) -> bool:
+	if stone_id.is_empty() or dungeon_stones_lit.has(stone_id):
+		return false
+	dungeon_stones_lit.append(stone_id)
+	add_crown_progress(1)
+	EventBus.dungeon_progress_changed.emit()
+	check_achievements()
+	return true
+
+
+func read_dungeon_tablet(tablet_id: String) -> bool:
+	if tablet_id.is_empty() or dungeon_tablets_read.has(tablet_id):
+		return false
+	dungeon_tablets_read.append(tablet_id)
+	add_crown_progress(1)
+	EventBus.dungeon_progress_changed.emit()
+	check_achievements()
+	return true
+
+
+func collect_dungeon_gem(gem_id: String, item_id: String) -> bool:
+	if gem_id.is_empty() or dungeon_gems_found.has(gem_id):
+		return false
+	dungeon_gems_found.append(gem_id)
+	if not item_id.is_empty():
+		add_item(item_id, 1)
+	EventBus.dungeon_progress_changed.emit()
+	check_achievements()
+	return true
+
+
+func awaken_dungeon_shrine() -> bool:
+	if dungeon_stones_lit.size() < 4 or dungeon_shrine_awakened:
+		return false
+	dungeon_shrine_awakened = true
+	mark_arc_flag("dungeon_shrine_awakened")
+	add_crown_progress(6)
+	EventBus.dungeon_progress_changed.emit()
+	EventBus.side_quest_changed.emit("underground_dungeon", 2)
+	check_achievements()
+	return true
+
+
+func rescue_dungeon_trepuh() -> bool:
+	if dungeon_trepuh_rescued:
+		return false
+	dungeon_trepuh_rescued = true
+	mark_arc_flag("dungeon_trepuh_rescued")
+	add_crown_progress(4)
+	EventBus.dungeon_progress_changed.emit()
+	check_achievements()
+	return true
+
+
+func claim_dungeon_mole_gift() -> bool:
+	if dungeon_mole_gifted:
+		return false
+	dungeon_mole_gifted = true
+	add_item("deep_medicinal_root", 2)
+	EventBus.dungeon_progress_changed.emit()
+	return true
+
+
+func complete_gribunchik_quiz() -> bool:
+	if dungeon_gribunchik_quiz_done:
+		return false
+	dungeon_gribunchik_quiz_done = true
+	add_item("chanterelle_shroom", 2)
+	add_item("mushroom_pie", 1)
+	add_crown_progress(1)
+	EventBus.dungeon_progress_changed.emit()
+	return true
+
+
+func claim_dungeon_pea_stash() -> bool:
+	var today: int = TimeSystem.total_days
+	if dungeon_pea_stash_day == today:
+		return false
+	dungeon_pea_stash_day = today
+	add_item("pea", 2)
+	add_item("blueberry", 1)
+	EventBus.dungeon_progress_changed.emit()
+	return true
+
+
+func get_dungeon_summary() -> Dictionary:
+	return {
+		"visited": dungeon_visited,
+		"stones": dungeon_stones_lit.size(),
+		"stones_total": 4,
+		"tablets": dungeon_tablets_read.size(),
+		"tablets_total": 6,
+		"gems": dungeon_gems_found.size(),
+		"gems_total": 4,
+		"shrine_awakened": dungeon_shrine_awakened,
+		"trepuh_rescued": dungeon_trepuh_rescued,
+	}
+
+
 func change_fluffiness(delta: int) -> void:
 	fluffiness = clampi(fluffiness + delta, 0, 100)
 	var now_trepuh := is_trepuh_state()
@@ -3138,6 +3261,15 @@ func reset_for_new_game() -> void:
 	wrapped_gifts.clear()
 	gifts_wrapped_total = 0
 	_wrap_uid_seq = 1
+	dungeon_visited = false
+	dungeon_stones_lit.clear()
+	dungeon_tablets_read.clear()
+	dungeon_gems_found.clear()
+	dungeon_shrine_awakened = false
+	dungeon_trepuh_rescued = false
+	dungeon_mole_gifted = false
+	dungeon_gribunchik_quiz_done = false
+	dungeon_pea_stash_day = -1
 	_sandbox_buff_broadcast_accum = 0.0
 	ensure_active_orders()
 	_was_trepuh = false
@@ -3183,6 +3315,7 @@ func _broadcast() -> void:
 	EventBus.nest_theme_changed.emit(nest_theme)
 	EventBus.garden_changed.emit()
 	EventBus.sandbox_buff_changed.emit(sandbox_buff_id, sandbox_buff_timer)
+	EventBus.dungeon_progress_changed.emit()
 	_emit_needs()
 
 
@@ -3275,6 +3408,15 @@ func export_state() -> Dictionary:
 		"wrapped_gifts": wrapped_gifts.duplicate(true),
 		"gifts_wrapped_total": gifts_wrapped_total,
 		"wrap_uid_seq": _wrap_uid_seq,
+		"dungeon_visited": dungeon_visited,
+		"dungeon_stones_lit": dungeon_stones_lit.duplicate(),
+		"dungeon_tablets_read": dungeon_tablets_read.duplicate(),
+		"dungeon_gems_found": dungeon_gems_found.duplicate(),
+		"dungeon_shrine_awakened": dungeon_shrine_awakened,
+		"dungeon_trepuh_rescued": dungeon_trepuh_rescued,
+		"dungeon_mole_gifted": dungeon_mole_gifted,
+		"dungeon_gribunchik_quiz_done": dungeon_gribunchik_quiz_done,
+		"dungeon_pea_stash_day": dungeon_pea_stash_day,
 	}
 
 
@@ -3537,6 +3679,33 @@ func import_state(data: Dictionary) -> void:
 					_wrap_uid_seq += 1
 	gifts_wrapped_total = int(data.get("gifts_wrapped_total", 0))
 	_wrap_uid_seq = maxi(_wrap_uid_seq, int(data.get("wrap_uid_seq", 1)))
+	dungeon_visited = bool(data.get("dungeon_visited", false))
+	dungeon_stones_lit.clear()
+	var saved_ds: Variant = data.get("dungeon_stones_lit", [])
+	if typeof(saved_ds) == TYPE_ARRAY:
+		for ds_val in (saved_ds as Array):
+			var ds := str(ds_val)
+			if not ds.is_empty() and not dungeon_stones_lit.has(ds):
+				dungeon_stones_lit.append(ds)
+	dungeon_tablets_read.clear()
+	var saved_dt: Variant = data.get("dungeon_tablets_read", [])
+	if typeof(saved_dt) == TYPE_ARRAY:
+		for dt_val in (saved_dt as Array):
+			var dt := str(dt_val)
+			if not dt.is_empty() and not dungeon_tablets_read.has(dt):
+				dungeon_tablets_read.append(dt)
+	dungeon_gems_found.clear()
+	var saved_dg: Variant = data.get("dungeon_gems_found", [])
+	if typeof(saved_dg) == TYPE_ARRAY:
+		for dg_val in (saved_dg as Array):
+			var dg := str(dg_val)
+			if not dg.is_empty() and not dungeon_gems_found.has(dg):
+				dungeon_gems_found.append(dg)
+	dungeon_shrine_awakened = bool(data.get("dungeon_shrine_awakened", false))
+	dungeon_trepuh_rescued = bool(data.get("dungeon_trepuh_rescued", false))
+	dungeon_mole_gifted = bool(data.get("dungeon_mole_gifted", false))
+	dungeon_gribunchik_quiz_done = bool(data.get("dungeon_gribunchik_quiz_done", false))
+	dungeon_pea_stash_day = int(data.get("dungeon_pea_stash_day", -1))
 	ensure_active_orders()
 	if data.has("story_arc"):
 		story_arc = int(data.get("story_arc", 1))

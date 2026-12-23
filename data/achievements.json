@@ -160,6 +160,30 @@
       "desc": "Пройди Пироговый суд Хозяина Болот и отведай ягодных пирогов в Замке Ларна и Оци.",
       "icon": "res://assets/original/icons/otsi_berry_pie.png",
       "target": 1
+    },
+    {
+      "id": "dungeon_explorer",
+      "category": "story",
+      "title": "Первооткрыватель Корневых Ходов",
+      "desc": "Спустись в Подземное Попухово и открой уютную сеть Корневых Ходов Земляного попуха.",
+      "icon": "res://assets/original/icons/icon_deep_root.png",
+      "target": 1
+    },
+    {
+      "id": "dungeon_scholar",
+      "category": "story",
+      "title": "Хранитель Древних Скрижалей",
+      "desc": "Прочти все 6 Древних Скрижалей Попухстории в залах Подземного Попухово.",
+      "icon": "res://assets/original/icons/icon_amethyst_gem.png",
+      "target": 6
+    },
+    {
+      "id": "dungeon_shrine_master",
+      "category": "story",
+      "title": "Свет Корневого Маяка",
+      "desc": "Зажги все 4 зачарованных камня и пробуди Корневое Святилище Древних.",
+      "icon": "res://assets/original/icons/icon_rock_crystal.png",
+      "target": 1
     }
   ]
 }

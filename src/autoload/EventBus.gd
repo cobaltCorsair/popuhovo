@@ -170,6 +170,8 @@ signal calendar_requested(tab_idx: int)
 signal gift_wrapped(wrap_entry: Dictionary)
 @warning_ignore("unused_signal")
 signal birthday_celebrated(species_id: String, is_player_birthday: bool)
+@warning_ignore("unused_signal")
+signal dungeon_progress_changed()
 
 
 func _enter_tree() -> void:

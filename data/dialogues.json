@@ -761,6 +761,127 @@
         {"speaker_key": "CHAR_BABY_GNEZDYUH", "portrait": "gnezdyuh", "acc": "gnezdyuh_tail"},
         {"speaker_key": "CHAR_SNEZHIK", "portrait": "snezhik", "acc": "snowflake"}
       ]
+    },
+    "dungeon_earth_greet": {
+      "speaker_key": "CHAR_EARTH_POPUH",
+      "lines": [
+        "DLG_DUNGEON_EARTH_1",
+        "DLG_DUNGEON_EARTH_2",
+        "DLG_DUNGEON_EARTH_3"
+      ]
+    },
+    "dungeon_midnight_greet": {
+      "speaker_key": "CHAR_MIDNIGHT_POPUH",
+      "lines": [
+        "DLG_DUNGEON_MIDNIGHT_1",
+        "DLG_DUNGEON_MIDNIGHT_2",
+        "DLG_DUNGEON_MIDNIGHT_3"
+      ]
+    },
+    "dungeon_elder_mole_greet": {
+      "speaker_key": "CHAR_ELDER_MOLE",
+      "lines": [
+        "DLG_DUNGEON_MOLE_1",
+        "DLG_DUNGEON_MOLE_2",
+        "DLG_DUNGEON_MOLE_3"
+      ],
+      "action": {
+        "id": "mole_trade_root",
+        "label_key": "ACT_MOLE_GET_ROOT"
+      }
+    },
+    "dungeon_gribunchik_greet": {
+      "speaker_key": "CHAR_GRIBUNCHIK",
+      "lines": [
+        "DLG_DUNGEON_GRIBUNCHIK_1",
+        "DLG_DUNGEON_GRIBUNCHIK_2",
+        "DLG_DUNGEON_GRIBUNCHIK_3"
+      ],
+      "action": {
+        "id": "gribunchik_quiz_pass",
+        "label_key": "ACT_GRIBUNCHIK_ANSWER"
+      }
+    },
+    "dungeon_trepuh_king_shy": {
+      "speaker_key": "CHAR_LABYRINTH_TREPUH_KING",
+      "lines": [
+        "DLG_DUNGEON_TREPUH_SHY_1",
+        "DLG_DUNGEON_TREPUH_SHY_2",
+        "DLG_DUNGEON_TREPUH_SHY_3"
+      ],
+      "action": {
+        "id": "trepuh_coax_berry",
+        "label_key": "ACT_TREPUH_COAX_BATH"
+      }
+    },
+    "dungeon_trepuh_king_fluffy": {
+      "speaker_key": "CHAR_LABYRINTH_TREPUH_KING",
+      "lines": [
+        "DLG_DUNGEON_TREPUH_FLUFFY_1",
+        "DLG_DUNGEON_TREPUH_FLUFFY_2"
+      ]
+    },
+    "dungeon_tablet_1": {
+      "speaker_key": "CHAR_TABLET_1",
+      "lines": [
+        "DLG_DUNGEON_TABLET_1_A",
+        "DLG_DUNGEON_TABLET_1_B"
+      ]
+    },
+    "dungeon_tablet_2": {
+      "speaker_key": "CHAR_TABLET_2",
+      "lines": [
+        "DLG_DUNGEON_TABLET_2_A",
+        "DLG_DUNGEON_TABLET_2_B"
+      ]
+    },
+    "dungeon_tablet_3": {
+      "speaker_key": "CHAR_TABLET_3",
+      "lines": [
+        "DLG_DUNGEON_TABLET_3_A",
+        "DLG_DUNGEON_TABLET_3_B"
+      ]
+    },
+    "dungeon_tablet_4": {
+      "speaker_key": "CHAR_TABLET_4",
+      "lines": [
+        "DLG_DUNGEON_TABLET_4_A",
+        "DLG_DUNGEON_TABLET_4_B"
+      ]
+    },
+    "dungeon_tablet_5": {
+      "speaker_key": "CHAR_TABLET_5",
+      "lines": [
+        "DLG_DUNGEON_TABLET_5_A",
+        "DLG_DUNGEON_TABLET_5_B"
+      ]
+    },
+    "dungeon_tablet_6": {
+      "speaker_key": "CHAR_TABLET_6",
+      "lines": [
+        "DLG_DUNGEON_TABLET_6_A",
+        "DLG_DUNGEON_TABLET_6_B"
+      ]
+    },
+    "dungeon_shrine_locked": {
+      "speaker_key": "CHAR_ROOT_SHRINE",
+      "lines": [
+        "DLG_DUNGEON_SHRINE_LOCKED_1",
+        "DLG_DUNGEON_SHRINE_LOCKED_2"
+      ]
+    },
+    "dungeon_shrine_awakened": {
+      "speaker_key": "CHAR_ROOT_SHRINE",
+      "lines": [
+        "DLG_DUNGEON_SHRINE_AWAKENED_1",
+        "DLG_DUNGEON_SHRINE_AWAKENED_2"
+      ]
+    },
+    "dungeon_iron_grate_egg": {
+      "speaker_key": "CHAR_IRON_GRATE",
+      "lines": [
+        "DLG_DUNGEON_IRON_GRATE_1"
+      ]
     }
   }
 }

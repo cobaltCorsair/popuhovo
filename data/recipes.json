@@ -176,6 +176,22 @@
       "result_count": 1,
       "ingredients": { "clover": 2, "cloudberry": 1 },
       "crown_first_bonus": 2
+    },
+    {
+      "id": "recipe_mushroom_pie",
+      "station": "bakery",
+      "result_item": "mushroom_pie",
+      "result_count": 1,
+      "ingredients": { "chanterelle_shroom": 1, "blueberry": 1 },
+      "crown_first_bonus": 3
+    },
+    {
+      "id": "recipe_root_balm",
+      "station": "herbalist",
+      "result_item": "mint_balm",
+      "result_count": 1,
+      "ingredients": { "deep_medicinal_root": 1, "mint": 1 },
+      "crown_first_bonus": 2
     }
   ]
 }

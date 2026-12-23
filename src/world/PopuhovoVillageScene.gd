@@ -376,7 +376,7 @@ class NestTransitionController extends Node:
 	func _on_fast_travel_requested(zone_id: String) -> void:
 		if _busy or _travel != null or village == null:
 			return
-		if _interior != null:
+		if _interior != null and zone_id != "underground_dungeon":
 			_exit_immediate()
 		var gate_returns := {
 			"crystal_shore": Vector2(1506.0, 560.0),
@@ -384,6 +384,7 @@ class NestTransitionController extends Node:
 			"magic_marshes": Vector2(1490.0, 210.0),
 			"snow_peaks": Vector2(560.0, 196.0),
 			"dragon_castle": Vector2(302.0, 360.0),
+			"underground_dungeon": Vector2(592.0, 332.0),
 		}
 		var ret := _travel_return_pos
 		if zone_id != "village":
@@ -394,9 +395,10 @@ class NestTransitionController extends Node:
 	func _decorate_remote_zone(zone: Node) -> void:
 		if zone == null:
 			return
-		var w_ov := WeatherOverlay.new()
-		w_ov.setup(Vector2(640.0, 440.0))
-		zone.add_child(w_ov)
+		if _remote_zone_id != "underground_dungeon":
+			var w_ov := WeatherOverlay.new()
+			w_ov.setup(Vector2(640.0, 440.0))
+			zone.add_child(w_ov)
 		var ysort_val: Variant = zone.get("_ysort")
 		var host: Node = (ysort_val as Node) if ysort_val is Node else zone
 		var toys := SandboxWorldToys.new()
@@ -433,56 +435,17 @@ class NestTransitionController extends Node:
 		host.add_child(comp)
 
 
-	func _on_travel_requested(dest_id: String, return_pos: Vector2) -> void:
-		if _busy or _travel != null or _interior != null or village == null:
-			return
-		_busy = true
-		if return_pos != Vector2.ZERO:
-			_travel_return_pos = return_pos
-		EventBus.interact_prompt_changed.emit("")
-		AudioSystem.play_ui_click()
+	func _instantiate_underground_dungeon() -> Node2D:
+		var dungeon_path: String = "res://src/world/UndergroundDungeonScene.gd"
+		if ResourceLoader.exists(dungeon_path):
+			var dungeon_script: Script = load(dungeon_path) as Script
+			if dungeon_script != null:
+				var inst: Variant = dungeon_script.new()
+				if inst is Node2D:
+					return inst as Node2D
+		return null
 
-		var tw := create_tween()
-		tw.tween_property(_fade_rect, "color:a", 1.0, 0.22)
-		await tw.finished
-
-		village.set_village_active(false)
-		var src_id := "village" if _remote_zone == null else _remote_zone_id
-		if _remote_zone != null:
-			_remote_zone.queue_free()
-			_remote_zone = null
-			_remote_zone_id = ""
-
-		_travel = ParallaxTravelScene.new()
-		_travel.name = "ParallaxTravelScene"
-		_travel.source_id = src_id
-		_travel.destination_id = dest_id
-		_travel.theme_id = dest_id if dest_id != "village" else src_id
-		_travel.direction = 1 if dest_id != "village" else -1
-		village.get_parent().add_child(_travel)
-		if village.get_parent() != null:
-			village.get_parent().move_child(_travel, 1)
-		_travel.travel_finished.connect(_on_travel_finished, CONNECT_ONE_SHOT)
-
-		var tw_in := create_tween()
-		tw_in.tween_property(_fade_rect, "color:a", 0.0, 0.24)
-		await tw_in.finished
-		_busy = false
-
-	func _on_travel_finished(dest_id: String) -> void:
-		while _busy:
-			await get_tree().process_frame
-		if village == null or not is_instance_valid(village):
-			return
-		_busy = true
-		var tw := create_tween()
-		tw.tween_property(_fade_rect, "color:a", 1.0, 0.20)
-		await tw.finished
-
-		if _travel != null:
-			_travel.queue_free()
-			_travel = null
-
+	func _activate_destination(dest_id: String, prev_remote_id: String = "") -> void:
 		if dest_id == "crystal_shore":
 			_remote_zone = CrystalShoreScene.new()
 			_remote_zone.name = "CrystalShoreScene"
@@ -528,10 +491,100 @@ class NestTransitionController extends Node:
 				village.get_parent().move_child(_remote_zone, 1)
 			_decorate_remote_zone(_remote_zone)
 			EventBus.zone_changed.emit("dragon_castle")
+		elif dest_id == "underground_dungeon":
+			var dungeon_node: Node2D = _instantiate_underground_dungeon()
+			if dungeon_node != null:
+				_remote_zone = dungeon_node
+				_remote_zone.name = "UndergroundDungeonScene"
+				_remote_zone_id = "underground_dungeon"
+				village.get_parent().add_child(_remote_zone)
+				if village.get_parent() != null:
+					village.get_parent().move_child(_remote_zone, 1)
+				_decorate_remote_zone(_remote_zone)
+				EventBus.zone_changed.emit("underground_dungeon")
+			else:
+				_remote_zone_id = ""
+				village.set_village_active(true, Vector2(592.0, 332.0))
 		else:
 			_remote_zone_id = ""
-			village.set_village_active(true, _travel_return_pos if _travel_return_pos != Vector2.ZERO else Vector2(1542.0, 560.0))
+			var fallback_pos: Vector2 = Vector2(592.0, 332.0) if prev_remote_id == "underground_dungeon" else Vector2(1542.0, 560.0)
+			village.set_village_active(true, _travel_return_pos if _travel_return_pos != Vector2.ZERO else fallback_pos)
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_TRAVEL_ARRIVED_VILLAGE"))
+
+	func _on_travel_requested(dest_id: String, return_pos: Vector2) -> void:
+		var is_subterranean: bool = (dest_id == "underground_dungeon") or (_remote_zone_id == "underground_dungeon" and dest_id == "village")
+		if _busy or _travel != null or village == null:
+			return
+		if _interior != null and not is_subterranean:
+			return
+		if _remote_zone_id == dest_id and dest_id != "village":
+			return
+		_busy = true
+		if return_pos != Vector2.ZERO:
+			_travel_return_pos = return_pos
+		EventBus.interact_prompt_changed.emit("")
+		AudioSystem.play_ui_click()
+
+		var tw := create_tween()
+		tw.tween_property(_fade_rect, "color:a", 1.0, 0.22)
+		await tw.finished
+
+		var prev_remote_id: String = _remote_zone_id
+		if _interior != null:
+			_interior.queue_free()
+			_interior = null
+
+		if is_subterranean:
+			village.set_village_active(false)
+			if _remote_zone != null:
+				_remote_zone.queue_free()
+				_remote_zone = null
+				_remote_zone_id = ""
+			_activate_destination(dest_id, prev_remote_id)
+			var tw_sub := create_tween()
+			tw_sub.tween_property(_fade_rect, "color:a", 0.0, 0.26)
+			await tw_sub.finished
+			_busy = false
+			return
+
+		village.set_village_active(false)
+		var src_id := "village" if _remote_zone == null else _remote_zone_id
+		if _remote_zone != null:
+			_remote_zone.queue_free()
+			_remote_zone = null
+			_remote_zone_id = ""
+
+		_travel = ParallaxTravelScene.new()
+		_travel.name = "ParallaxTravelScene"
+		_travel.source_id = src_id
+		_travel.destination_id = dest_id
+		_travel.theme_id = dest_id if dest_id != "village" else src_id
+		_travel.direction = 1 if dest_id != "village" else -1
+		village.get_parent().add_child(_travel)
+		if village.get_parent() != null:
+			village.get_parent().move_child(_travel, 1)
+		_travel.travel_finished.connect(_on_travel_finished, CONNECT_ONE_SHOT)
+
+		var tw_in := create_tween()
+		tw_in.tween_property(_fade_rect, "color:a", 0.0, 0.24)
+		await tw_in.finished
+		_busy = false
+
+	func _on_travel_finished(dest_id: String) -> void:
+		while _busy:
+			await get_tree().process_frame
+		if village == null or not is_instance_valid(village):
+			return
+		_busy = true
+		var tw := create_tween()
+		tw.tween_property(_fade_rect, "color:a", 1.0, 0.20)
+		await tw.finished
+
+		if _travel != null:
+			_travel.queue_free()
+			_travel = null
+
+		_activate_destination(dest_id)
 
 		var tw_in := create_tween()
 		tw_in.tween_property(_fade_rect, "color:a", 0.0, 0.24)
@@ -2118,6 +2171,30 @@ func _spawn_landmarks(map_data: Dictionary) -> void:
 			castle_sparks.scale_amount_max = 1.8
 			castle_sparks.color = Color(1.0, 0.80, 0.38, 0.92)
 			body.add_child(castle_sparks)
+		elif lm_id == "underground_dungeon_gate":
+			var dungeon_spores := CPUParticles2D.new()
+			dungeon_spores.position = Vector2(0.0, -24.0)
+			dungeon_spores.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+			dungeon_spores.emission_rect_extents = Vector2(24.0, 12.0)
+			dungeon_spores.amount = 12
+			dungeon_spores.lifetime = 2.4
+			dungeon_spores.gravity = Vector2(0.0, -7.0)
+			dungeon_spores.initial_velocity_min = 2.0
+			dungeon_spores.initial_velocity_max = 6.0
+			dungeon_spores.spread = 35.0
+			dungeon_spores.direction = Vector2.UP
+			dungeon_spores.scale_amount_min = 1.1
+			dungeon_spores.scale_amount_max = 2.0
+			var spore_grad := Gradient.new()
+			spore_grad.colors = PackedColorArray([
+				Color(0.46, 0.96, 0.84, 0.0),
+				Color(0.56, 0.98, 0.86, 0.92),
+				Color(0.98, 0.90, 0.48, 0.86),
+				Color(0.98, 0.90, 0.48, 0.0),
+			])
+			spore_grad.offsets = PackedFloat32Array([0.0, 0.22, 0.72, 1.0])
+			dungeon_spores.color_ramp = spore_grad
+			body.add_child(dungeon_spores)
 
 		var light_cfg: Dictionary = lm.get("light", {})
 		if not light_cfg.is_empty():

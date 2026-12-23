@@ -311,6 +311,216 @@ class BirthdayCrownOverlay extends Node2D:
 		_px(g2_x, g2_y, 1.0, 1.0, Color(1.0, 0.72, 0.86, 0.92 * tw2))
 
 
+class ProceduralAccessoryOverlay extends Node2D:
+	const SUPPORTED_ACCESSORIES: Array[String] = [
+		"earth_cap",
+		"star_eyes",
+		"mushroom_hat",
+		"twig_crown",
+	]
+
+	var accessory_id: String = ""
+	var frame_idx: int = 0
+	var is_sleeping_pose: bool = false
+	var is_clean: bool = false
+	var flip_h: bool = false
+	var clock: float = 0.0
+
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _px(x: float, y: float, w: float, h: float, col: Color) -> void:
+		if w <= 0.0 or h <= 0.0:
+			return
+		var rx: float = (-x - w) if flip_h else x
+		draw_rect(Rect2(floorf(rx), floorf(y), floorf(w), floorf(h)), col)
+
+	func _frame_dy() -> float:
+		if is_sleeping_pose:
+			return 4.0 if frame_idx == 1 else 5.0
+		match frame_idx:
+			1:
+				return 1.0
+			2, 3:
+				return -2.0
+			_:
+				return 0.0
+
+	func _draw() -> void:
+		if accessory_id.is_empty():
+			return
+		var dy: float = _frame_dy()
+		match accessory_id:
+			"earth_cap":
+				_draw_earth_cap(dy)
+			"star_eyes":
+				_draw_star_eyes(dy)
+			"mushroom_hat":
+				_draw_mushroom_hat(dy)
+			"twig_crown":
+				_draw_twig_crown(dy)
+
+	func _draw_earth_cap(dy: float) -> void:
+		var ol := Color("#361C12")
+		var cap_sh := Color("#7D4424")
+		var cap_mid := Color("#A86036")
+		var cap_hi := Color("#CE8450")
+		var strap := Color("#C48A32")
+		var strap_dk := Color("#784E1A")
+		var gem_glow := Color("#FFD85C")
+		var gem_core := Color("#FFF9D6")
+		var pulse: float = 0.72 + 0.28 * sin(clock * 3.6)
+
+		# Snug terracotta miner-burrower cap resting between ears
+		_px(-6.0, -9.0 + dy, 11.0, 2.0, ol)
+		_px(-5.0, -11.0 + dy, 9.0, 2.0, ol)
+		_px(-4.0, -12.0 + dy, 7.0, 1.0, ol)
+
+		# Cap dome shading
+		_px(-5.0, -9.0 + dy, 9.0, 1.0, cap_sh)
+		_px(-4.0, -10.0 + dy, 7.0, 1.0, cap_mid)
+		_px(-3.0, -11.0 + dy, 5.0, 1.0, cap_hi)
+
+		# Brass lantern strap across brim
+		_px(-5.0, -8.0 + dy, 9.0, 1.0, strap_dk)
+		_px(-4.0, -8.0 + dy, 7.0, 1.0, strap)
+
+		# Glowing golden glow-stone lantern mounted at front center
+		var cx: float = (0.5) if flip_h else (-0.5)
+		draw_circle(Vector2(cx, -9.0 + dy), 3.6, Color(1.0, 0.86, 0.36, 0.26 * pulse))
+		_px(-2.0, -10.0 + dy, 3.0, 3.0, ol)
+		_px(-2.0, -10.0 + dy, 3.0, 2.0, gem_glow)
+		_px(-1.0, -10.0 + dy, 1.0, 2.0, gem_core)
+		_px(-1.0, -11.0 + dy, 1.0, 1.0, Color(1.0, 0.96, 0.74, 0.85 * pulse))
+
+	func _draw_star_eyes(dy: float) -> void:
+		if is_sleeping_pose:
+			return
+		var tw1: float = 0.74 + 0.26 * sin(clock * 4.4)
+		var tw2: float = 0.74 + 0.26 * sin(clock * 4.4 + 1.8)
+		var star_gold := Color(1.0, 0.94, 0.56, 0.96 * tw1)
+		var star_gold2 := Color(1.0, 0.94, 0.56, 0.96 * tw2)
+		var star_core := Color(1.0, 0.99, 0.92, 1.0)
+		var star_halo := Color(0.62, 0.88, 1.0, 0.50 * tw1)
+		var star_halo2 := Color(0.62, 0.88, 1.0, 0.50 * tw2)
+
+		if frame_idx == 1:
+			# Soft twinkling starry wink on blink frame
+			_px(-6.0, -2.0 + dy, 3.0, 1.0, star_gold)
+			_px(2.0, -2.0 + dy, 3.0, 1.0, star_gold2)
+			return
+
+		# Left starry iris glow (center -5, -2)
+		_px(-6.0, -3.0 + dy, 3.0, 3.0, star_halo)
+		_px(-5.0, -4.0 + dy, 1.0, 3.0, star_gold)
+		_px(-6.0, -3.0 + dy, 3.0, 1.0, star_gold)
+		_px(-5.0, -3.0 + dy, 1.0, 1.0, star_core)
+
+		# Right starry iris glow (center +3, -2)
+		_px(2.0, -3.0 + dy, 3.0, 3.0, star_halo2)
+		_px(3.0, -4.0 + dy, 1.0, 3.0, star_gold2)
+		_px(2.0, -3.0 + dy, 3.0, 1.0, star_gold2)
+		_px(3.0, -3.0 + dy, 1.0, 1.0, star_core)
+
+		# Tiny celestial brow star-speck
+		var speck_a: float = 0.45 + 0.55 * (0.5 + 0.5 * sin(clock * 3.1))
+		_px(-1.0, -6.0 + dy, 1.0, 1.0, Color(0.84, 0.95, 1.0, 0.90 * speck_a))
+
+	func _draw_mushroom_hat(dy: float) -> void:
+		var ol := Color("#3E1A14")
+		var gill_lt := Color("#F6E6C2")
+		var gill_dk := Color("#D4B484")
+		var cap_sh := Color("#A62C1C")
+		var cap_mid := Color("#D84828")
+		var cap_hi := Color("#F27A3C")
+		var spot := Color("#FFF6E2")
+
+		# Wide cozy spotted mushroom cap silhouette
+		_px(-8.0, -9.0 + dy, 15.0, 2.0, ol)
+		_px(-9.0, -11.0 + dy, 17.0, 2.0, ol)
+		_px(-8.0, -13.0 + dy, 15.0, 2.0, ol)
+		_px(-6.0, -14.0 + dy, 11.0, 1.0, ol)
+		_px(-4.0, -15.0 + dy, 7.0, 1.0, ol)
+
+		# Cream pleated gill underside
+		_px(-7.0, -8.0 + dy, 13.0, 1.0, gill_dk)
+		_px(-6.0, -9.0 + dy, 11.0, 1.0, gill_lt)
+		_px(-4.0, -8.0 + dy, 1.0, 1.0, gill_lt)
+		_px(-1.0, -8.0 + dy, 1.0, 1.0, gill_lt)
+		_px(2.0, -8.0 + dy, 1.0, 1.0, gill_lt)
+
+		# Red-amber mushroom dome
+		_px(-8.0, -10.0 + dy, 15.0, 1.0, cap_sh)
+		_px(-8.0, -11.0 + dy, 15.0, 1.0, cap_mid)
+		_px(-7.0, -12.0 + dy, 13.0, 1.0, cap_mid)
+		_px(-6.0, -13.0 + dy, 11.0, 1.0, cap_hi)
+		_px(-4.0, -14.0 + dy, 7.0, 1.0, cap_hi)
+
+		# Cozy cream mushroom spots
+		_px(-6.0, -11.0 + dy, 2.0, 1.0, spot)
+		_px(-2.0, -13.0 + dy, 2.0, 2.0, spot)
+		_px(3.0, -12.0 + dy, 2.0, 1.0, spot)
+		_px(0.0, -10.0 + dy, 1.0, 1.0, spot)
+
+	func _draw_twig_crown(dy: float) -> void:
+		if is_clean:
+			# Washed royal form: proud golden-plum blossoming circlet!
+			var ol := Color("#361C12")
+			var gold_sh := Color("#B87E22")
+			var gold_mid := Color("#E8B238")
+			var gold_hi := Color("#FFF08A")
+			var gem_plum := Color("#D284FF")
+			var gem_core := Color("#FFF4FF")
+			var tw: float = 0.65 + 0.35 * sin(clock * 4.2)
+
+			_px(-5.0, -9.0 + dy, 9.0, 2.0, ol)
+			_px(-5.0, -11.0 + dy, 2.0, 2.0, ol)
+			_px(-2.0, -12.0 + dy, 3.0, 3.0, ol)
+			_px(2.0, -11.0 + dy, 2.0, 2.0, ol)
+
+			_px(-4.0, -9.0 + dy, 7.0, 1.0, gold_sh)
+			_px(-4.0, -10.0 + dy, 7.0, 1.0, gold_mid)
+			_px(-4.0, -11.0 + dy, 1.0, 1.0, gold_hi)
+			_px(-1.0, -12.0 + dy, 1.0, 2.0, gold_hi)
+			_px(2.0, -11.0 + dy, 1.0, 1.0, gold_hi)
+
+			# Sparkling plum-amethyst royal jewel at center
+			_px(-1.0, -10.0 + dy, 1.0, 1.0, gem_plum)
+			_px(-1.0, -11.0 + dy, 1.0, 1.0, gem_core)
+			_px(-3.0, -9.0 + dy, 1.0, 1.0, Color(1.0, 0.94, 0.62, tw))
+			_px(1.0, -9.0 + dy, 1.0, 1.0, Color(1.0, 0.94, 0.62, tw))
+			return
+
+		# Tangled form: cute crooked woven twig crown tilting slightly right
+		var ol := Color("#261610")
+		var bark_dk := Color("#583824")
+		var bark_lt := Color("#885E3C")
+		var leaf := Color("#68A24E")
+		var leaf_hi := Color("#9AD06E")
+		var bud := Color("#E8A43C")
+
+		# Crooked woven twig band (tilted 1px down on right)
+		_px(-5.0, -10.0 + dy, 5.0, 2.0, ol)
+		_px(0.0, -9.0 + dy, 5.0, 2.0, ol)
+		_px(-4.0, -10.0 + dy, 4.0, 1.0, bark_dk)
+		_px(0.0, -9.0 + dy, 4.0, 1.0, bark_dk)
+		_px(-3.0, -10.0 + dy, 2.0, 1.0, bark_lt)
+		_px(1.0, -9.0 + dy, 2.0, 1.0, bark_lt)
+
+		# Three uneven little twig prongs
+		_px(-5.0, -12.0 + dy, 2.0, 2.0, ol)
+		_px(-4.0, -12.0 + dy, 1.0, 2.0, bark_lt)
+		_px(-1.0, -13.0 + dy, 2.0, 3.0, ol)
+		_px(-1.0, -12.0 + dy, 1.0, 2.0, bark_lt)
+		_px(3.0, -11.0 + dy, 2.0, 2.0, ol)
+		_px(3.0, -11.0 + dy, 1.0, 2.0, bark_lt)
+
+		# Cute tiny moss leaf + amber bud tucked into twigs
+		_px(-5.0, -11.0 + dy, 1.0, 1.0, leaf)
+		_px(-6.0, -12.0 + dy, 1.0, 1.0, leaf_hi)
+		_px(0.0, -12.0 + dy, 1.0, 1.0, bud)
+
+
 var species_id: String = "player_baby"
 var is_player_visual: bool = false
 var is_moving: bool = false
@@ -326,6 +536,7 @@ var show_birthday_crown: bool = false:
 
 var _body: Sprite2D
 var _acc: Sprite2D
+var _proc_acc: ProceduralAccessoryOverlay
 var _wardrobe_overlay: WardrobeVisualOverlay
 var _birthday_crown: BirthdayCrownOverlay
 var _wardrobe_aura: CPUParticles2D
@@ -391,6 +602,12 @@ func _build_nodes() -> void:
 	_acc.hframes = 4
 	_acc.position = _body.position
 	add_child(_acc)
+
+	_proc_acc = ProceduralAccessoryOverlay.new()
+	_proc_acc.z_index = 1
+	_proc_acc.position = _body.position
+	_proc_acc.visible = false
+	add_child(_proc_acc)
 
 	_wardrobe_overlay = WardrobeVisualOverlay.new()
 	_wardrobe_overlay.z_index = 2
@@ -546,8 +763,36 @@ func _configure_ambient_fx(fx_kind: String) -> void:
 			_ambient_fx.gravity = Vector2(0.0, -6.0)
 			_ambient_fx.amount = 4
 			_ambient_fx.emitting = true
+		"earth_lantern":
+			_ambient_fx.color = Color(1.0, 0.84, 0.40, 0.86)
+			_ambient_fx.gravity = Vector2(0.0, -7.0)
+			_ambient_fx.amount = 4
+			_ambient_fx.emitting = true
+		"starlight_motes":
+			_ambient_fx.color = Color(0.76, 0.90, 1.0, 0.88)
+			_ambient_fx.gravity = Vector2(0.0, -8.0)
+			_ambient_fx.amount = 5
+			_ambient_fx.emitting = true
+		"mushroom_spores":
+			_ambient_fx.color = Color(1.0, 0.90, 0.64, 0.82)
+			_ambient_fx.gravity = Vector2(1.2, -5.0)
+			_ambient_fx.amount = 4
+			_ambient_fx.emitting = true
 		_:
 			_ambient_fx.emitting = false
+
+
+func _apply_palette(pal: Dictionary) -> void:
+	if _palette_mat == null or pal.is_empty():
+		return
+	for key in [
+		"outline", "fur_hi", "fur_mid", "fur_sh",
+		"ear_in", "blush", "eye_dk", "eye_mid", "eye_lt",
+		"nose", "mouth", "wing_lt", "wing_md", "wing_ol",
+		"sparkle_1", "sparkle_2"
+	]:
+		if pal.has(key):
+			_palette_mat.set_shader_parameter("u_" + key, Color(str(pal[key])))
 
 
 func apply_species(new_species_id: String, override_accessory: String = "") -> void:
@@ -562,16 +807,8 @@ func apply_species(new_species_id: String, override_accessory: String = "") -> v
 	_base_scale = float(cfg.get("scale", 1.0))
 	scale = Vector2(_base_scale, _base_scale)
 
-	var pal: Dictionary = cfg.get("palette", {})
-	if _palette_mat != null:
-		for key in [
-			"outline", "fur_hi", "fur_mid", "fur_sh",
-			"ear_in", "blush", "eye_dk", "eye_mid", "eye_lt",
-			"nose", "mouth", "wing_lt", "wing_md", "wing_ol",
-			"sparkle_1", "sparkle_2"
-		]:
-			if pal.has(key):
-				_palette_mat.set_shader_parameter("u_" + key, Color(str(pal[key])))
+	var pal: Dictionary = cfg.get("clean_palette", cfg.get("palette", {})) if (is_groomed_clean and cfg.has("clean_palette")) else cfg.get("palette", {})
+	_apply_palette(pal)
 
 	var body_path := str(cfg.get("body_sprite", ""))
 	if species_id == "otsi":
@@ -603,8 +840,22 @@ func apply_species(new_species_id: String, override_accessory: String = "") -> v
 	if ResourceLoader.exists(acc_path) and acc_name != "none":
 		_acc.texture = load(acc_path)
 		_acc.visible = true
+		if _proc_acc != null:
+			_proc_acc.accessory_id = ""
+			_proc_acc.visible = false
+	elif ProceduralAccessoryOverlay.SUPPORTED_ACCESSORIES.has(acc_name):
+		_acc.visible = false
+		if _proc_acc != null:
+			_proc_acc.accessory_id = acc_name
+			_proc_acc.is_clean = is_groomed_clean
+			_proc_acc.position = _body.position
+			_proc_acc.visible = true
+			_proc_acc.queue_redraw()
 	else:
 		_acc.visible = false
+		if _proc_acc != null:
+			_proc_acc.accessory_id = ""
+			_proc_acc.visible = false
 	_acc.position = _body.position
 
 	_configure_ambient_fx("clean_sparkle" if is_groomed_clean else str(cfg.get("ambient_fx", "none")))
@@ -658,12 +909,21 @@ func refresh_player_wardrobe() -> void:
 
 func set_groomed_clean(clean: bool) -> void:
 	is_groomed_clean = clean
+	var cfg := DataRegistry.get_popushok(species_id)
+	if cfg.has("clean_palette"):
+		var target_pal: Dictionary = cfg.get("clean_palette", {}) if clean else cfg.get("palette", {})
+		_apply_palette(target_pal)
+		if _particles != null and not target_pal.is_empty():
+			_particles.color = Color(str(target_pal.get("sparkle_2", "#ffffff")))
 	if _body != null:
 		_body.modulate = Color(1.12, 1.10, 1.08, 1.0) if clean else Color.WHITE
+	if _proc_acc != null:
+		_proc_acc.is_clean = clean
+		if _proc_acc.visible:
+			_proc_acc.queue_redraw()
 	if clean:
 		_configure_ambient_fx("clean_sparkle")
 	else:
-		var cfg := DataRegistry.get_popushok(species_id)
 		_configure_ambient_fx(str(cfg.get("ambient_fx", "none")))
 
 
@@ -706,6 +966,9 @@ func clear_action() -> void:
 	if _acc != null:
 		_acc.position.x = 0.0
 		_acc.rotation = 0.0
+	if _proc_acc != null:
+		_proc_acc.position.x = 0.0
+		_proc_acc.rotation = 0.0
 	if _wardrobe_overlay != null:
 		_wardrobe_overlay.position.x = 0.0
 		_wardrobe_overlay.rotation = 0.0
@@ -716,9 +979,9 @@ func clear_action() -> void:
 
 func _get_speech_theme_kind() -> String:
 	if is_groomed_clean:
-		return "forest"
+		return "royal" if species_id == "labyrinth_trepuh_king" else "forest"
 	match species_id:
-		"wild_trepuh", "trepuh_state", "healer_trepuh", "bramble_trepuh", "plum_trepuh", "bog_trepuh", "pine_trepuh", "sleepy_trepuh", "grove_trepuh", "bog_berry_trepuh":
+		"wild_trepuh", "trepuh_state", "healer_trepuh", "bramble_trepuh", "plum_trepuh", "bog_trepuh", "pine_trepuh", "sleepy_trepuh", "grove_trepuh", "bog_berry_trepuh", "labyrinth_trepuh_king":
 			return "trepuh"
 		"otsi", "fire_popuh":
 			return "fire"
@@ -785,6 +1048,13 @@ func set_sleeping(sleeping: bool) -> void:
 		_acc.frame = 0
 		if not sleeping:
 			_acc.position = Vector2(0.0, _body_y_off)
+	if _proc_acc != null:
+		_proc_acc.is_sleeping_pose = sleeping
+		_proc_acc.frame_idx = 0
+		if not sleeping:
+			_proc_acc.position = Vector2(0.0, _body_y_off)
+		if _proc_acc.visible:
+			_proc_acc.queue_redraw()
 	if _wardrobe_overlay != null:
 		_wardrobe_overlay.is_sleeping_pose = sleeping
 		_wardrobe_overlay.frame_idx = 0
@@ -822,6 +1092,11 @@ func set_facing(dir_x: float) -> void:
 		var want_flip: bool = dir_x < 0.0
 		_body.flip_h = want_flip
 		_acc.flip_h = want_flip
+		if _proc_acc != null:
+			if _proc_acc.flip_h != want_flip:
+				_proc_acc.flip_h = want_flip
+				if _proc_acc.visible:
+					_proc_acc.queue_redraw()
 		if _wardrobe_overlay != null:
 			_wardrobe_overlay.scale = _body.scale
 			if _wardrobe_overlay.flip_h != want_flip:
@@ -1127,6 +1402,14 @@ func _sync_wardrobe_overlay(pos: Vector2, rot: float, fidx: int, sleeping_now: b
 		_wardrobe_overlay.queue_redraw()
 	if _wardrobe_aura != null:
 		_wardrobe_aura.position = Vector2(pos.x, pos.y - 2.0)
+	if _proc_acc != null and _proc_acc.visible:
+		_proc_acc.position = pos
+		_proc_acc.rotation = rot
+		_proc_acc.flip_h = want_flip
+		_proc_acc.frame_idx = fidx
+		_proc_acc.is_sleeping_pose = sleeping_now
+		_proc_acc.clock += delta
+		_proc_acc.queue_redraw()
 	if _birthday_crown != null:
 		_birthday_crown.visible = show_birthday_crown
 		if show_birthday_crown:

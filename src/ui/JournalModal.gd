@@ -11,6 +11,7 @@ const PATHS_OVERLAY_PATH := "res://assets/placeholder/glade_nest/popuhovo_paths_
 const ILLUSTRATED_MAP_PATH := "res://assets/original/ui/map_popuhovo_illustrated.png"
 const MAP_TEXTURES := {
 	"village": "res://assets/original/ui/map_popuhovo_illustrated.png",
+	"underground_dungeon": "res://assets/original/ui/map_underground_dungeon_illustrated.png",
 	"crystal_shore": "res://assets/original/ui/map_crystal_shore_illustrated.png",
 	"bramble_thicket": "res://assets/original/ui/map_bramble_thicket_illustrated.png",
 	"magic_marshes": "res://assets/original/ui/map_magic_marshes_illustrated.png",
@@ -19,6 +20,7 @@ const MAP_TEXTURES := {
 }
 const MAP_ZONE_SPECS := [
 	{"id": "village", "title": "Попухово", "arc": 1},
+	{"id": "underground_dungeon", "title": "Подземелье", "arc": 1},
 	{"id": "crystal_shore", "title": "Хр. берег", "arc": 2},
 	{"id": "bramble_thicket", "title": "Терновая чаща", "arc": 3},
 	{"id": "magic_marshes", "title": "Болота", "arc": 4},
@@ -334,6 +336,12 @@ func _ready() -> void:
 		if visible and _active_tab == TAB_FOLK:
 			_refresh_folk()
 	)
+	EventBus.dungeon_progress_changed.connect(func() -> void:
+		if visible:
+			_refresh_chapters()
+			if _active_tab == TAB_PASS:
+				_refresh_pass_panel()
+	)
 
 
 func _build_ui() -> void:
@@ -587,11 +595,11 @@ func _build_ui() -> void:
 
 	_map_zone_row = HBoxContainer.new()
 	_map_zone_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_map_zone_row.add_theme_constant_override("separation", 6)
+	_map_zone_row.add_theme_constant_override("separation", 5)
 	map_page.add_child(_map_zone_row)
 	for zspec: Dictionary in MAP_ZONE_SPECS:
 		var zid := str(zspec["id"])
-		var zbtn := _make_compact_tab_btn(str(zspec["title"]), "", 14, Vector2(104, 38), 16)
+		var zbtn := _make_compact_tab_btn(str(zspec["title"]), "", 13, Vector2(88, 38), 12)
 		zbtn.pressed.connect(func() -> void: _select_map_zone(zid))
 		_map_zone_row.add_child(zbtn)
 		_map_zone_btns[zid] = zbtn
@@ -914,6 +922,7 @@ func _load_map_nests() -> void:
 		"magic_marshes_gate": "Арка Болот",
 		"snow_peaks_gate": "Ледяная арка",
 		"dragon_castle_gate": "Проход Ларна",
+		"underground_dungeon_gate": "Подземное Попухово",
 	}
 	var lm_offsets := {
 		"school_class": Vector2(24, -22),
@@ -924,6 +933,7 @@ func _load_map_nests() -> void:
 		"magic_marshes_gate": Vector2(-22, 10),
 		"snow_peaks_gate": Vector2(-10, 16),
 		"dragon_castle_gate": Vector2(18, 14),
+		"underground_dungeon_gate": Vector2(0, 14),
 		"barrier_edge": Vector2(10, 10),
 		"stage_teatralnaya": Vector2(-10, 10),
 		"salon_puhmuh": Vector2(-14, 12),
@@ -940,13 +950,16 @@ func _load_map_nests() -> void:
 		"magic_marshes_gate": true,
 		"snow_peaks_gate": true,
 		"dragon_castle_gate": true,
+		"underground_dungeon_gate": true,
 	}
 	_map_canvas.landmark_items.clear()
 	for lm in map_data.get("landmarks", []):
 		var l_id := str(lm.get("id", ""))
-		var sp_path := "%s%s" % [PopuhovoVillageScene.NEST_DIR, str(lm.get("sprite", ""))]
+		var sp_rel := str(lm.get("sprite", ""))
+		var sp_path := sp_rel if sp_rel.begins_with("res://") else "%s%s" % [PopuhovoVillageScene.NEST_DIR, sp_rel]
 		var ltex := load(sp_path) if ResourceLoader.exists(sp_path) else null
 		var pin_l := {
+			"id": l_id,
 			"tex": ltex,
 			"pos": Vector2(float(lm["x"]), float(lm["y"])),
 			"label": str(lm_labels.get(l_id, l_id)),
@@ -980,6 +993,8 @@ func _detect_current_zone() -> String:
 	var root := tree.root if tree != null else null
 	if root == null:
 		return "village"
+	if root.find_child("UndergroundDungeonScene", true, false) != null:
+		return "underground_dungeon"
 	if root.find_child("SnowPeaksScene", true, false) != null:
 		return "snow_peaks"
 	if root.find_child("DragonCastleScene", true, false) != null:
@@ -999,6 +1014,7 @@ func _find_zone_player(zone_id: String) -> Node2D:
 	if root == null:
 		return null
 	var scene_name := str({
+		"underground_dungeon": "UndergroundDungeonScene",
 		"crystal_shore": "CrystalShoreScene",
 		"bramble_thicket": "BrambleThicketScene",
 		"magic_marshes": "MagicMarshesScene",
@@ -1051,6 +1067,10 @@ func _select_map_zone(zone_id: String) -> void:
 	if target == "village":
 		_map_pixel_size = Vector2(1664.0, 1152.0)
 		_load_map_nests()
+	elif target == "underground_dungeon":
+		_map_pixel_size = Vector2(960.0, 640.0)
+		_map_canvas.map_pixel_size = _map_pixel_size
+		_populate_remote_zone_pins(target)
 	else:
 		_map_pixel_size = Vector2(640.0, 440.0)
 		_map_canvas.map_pixel_size = _map_pixel_size
@@ -1100,6 +1120,7 @@ func _trigger_map_fast_travel() -> void:
 
 func _on_map_portal_clicked(pin_id: String) -> void:
 	var dest_map := {
+		"underground_dungeon_gate": "underground_dungeon",
 		"crystal_shore_gate": "crystal_shore",
 		"bramble_thicket_gate": "bramble_thicket",
 		"magic_marshes_gate": "magic_marshes",
@@ -1162,6 +1183,15 @@ func _populate_remote_zone_pins(zone_id: String) -> void:
 			{"id": "table", "pos": Vector2(362, 312), "label": "Пироги и Трепухокос", "kind": "landmark", "offset": Vector2(0, 16)},
 			{"id": "mirror", "pos": Vector2(442, 228), "label": "Зеркальце связи Оци", "kind": "landmark", "offset": Vector2(-12, -16)},
 			{"id": "frost", "pos": Vector2(560, 212), "label": "Кристалл холода (балкон)", "kind": "landmark", "offset": Vector2(-34, 16)},
+		]
+	elif zone_id == "underground_dungeon":
+		raw_pins = [
+			{"id": "travel_arch", "pos": Vector2(480, 134), "label": "Выход на поверхность", "kind": "portal", "offset": Vector2(32, -24)},
+			{"id": "hall_center", "pos": Vector2(440, 188), "label": "Зал «Нового муха» · Земляной", "kind": "nest", "offset": Vector2(0, 12)},
+			{"id": "cool_cellar", "pos": Vector2(160, 175), "label": "Прохладная кладовая", "kind": "landmark", "offset": Vector2(12, 12)},
+			{"id": "thermal_baths", "pos": Vector2(760, 180), "label": "Подземные баньки", "kind": "landmark", "offset": Vector2(-12, 12)},
+			{"id": "mole_grotto", "pos": Vector2(170, 480), "label": "Грибной грот и Кротики", "kind": "nest", "offset": Vector2(16, -24)},
+			{"id": "root_sanctuary", "pos": Vector2(786, 494), "label": "Корневое Святилище Древних", "kind": "landmark", "offset": Vector2(-26, -24)},
 		]
 	for p: Dictionary in raw_pins:
 		var k := str(p.get("kind", "landmark"))
@@ -3089,6 +3119,66 @@ func _refresh_chapters() -> void:
 			var q_chk_lbl := PopuhovoTheme.make_label("   %s%s" % ["✓ " if qok else "○ ", str(qchk[0])], 14, Color(0.22, 0.52, 0.28, 1.0) if qok else PopuhovoTheme.INK_DARK)
 			q_chk_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			qv.add_child(q_chk_lbl)
+
+	# Side-Quest: Mysteries of Underground Popuhovo
+	var d_sum: Dictionary = FluffSystem.get_dungeon_summary()
+	var d_stones: int = int(d_sum.get("stones", 0))
+	var d_stones_total: int = maxi(1, int(d_sum.get("stones_total", 4)))
+	var d_tablets: int = int(d_sum.get("tablets", 0))
+	var d_tablets_total: int = maxi(1, int(d_sum.get("tablets_total", 6)))
+	var d_king_ok: bool = bool(d_sum.get("trepuh_rescued", false))
+	var d_beacon_ok: bool = bool(d_sum.get("shrine_awakened", false))
+	var d_visited: bool = bool(d_sum.get("visited", false)) or d_stones > 0 or d_tablets > 0 or d_king_ok or d_beacon_ok
+	var d_done_steps: int = (1 if d_stones >= d_stones_total else 0) + (1 if d_tablets >= d_tablets_total else 0) + (1 if d_king_ok else 0) + (1 if d_beacon_ok else 0)
+
+	var d_card := PanelContainer.new()
+	d_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	d_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	d_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box())
+	_chapters_vbox.add_child(d_card)
+
+	var dv := VBoxContainer.new()
+	dv.add_theme_constant_override("separation", 6)
+	d_card.add_child(dv)
+
+	var d_top := HBoxContainer.new()
+	d_top.add_theme_constant_override("separation", 10)
+	dv.add_child(d_top)
+	var d_ico := TextureRect.new()
+	var d_ico_p: String = "res://assets/original/dungeon/dungeon_root_shrine.png"
+	if ResourceLoader.exists(d_ico_p):
+		d_ico.texture = load(d_ico_p) as Texture2D
+	d_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	d_ico.custom_minimum_size = Vector2(28, 28)
+	d_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	d_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	d_top.add_child(d_ico)
+	var d_title_lbl := PopuhovoTheme.make_label("Тайны Подземного Попухово", 19, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	d_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	d_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d_top.add_child(d_title_lbl)
+	var d_badge_txt: String = (
+		"✓ Все тайны раскрыты!"
+		if d_done_steps >= 4
+		else ("★ В пещерах: %d / 4" % d_done_steps if d_visited else "○ Спуск в северной роще или из погреба")
+	)
+	var d_bcol: Color = Color(0.28, 0.56, 0.32, 1.0) if d_done_steps >= 4 else (Color(0.58, 0.34, 0.06, 1.0) if d_visited else PopuhovoTheme.INK_MUTED)
+	var d_badge_lbl := PopuhovoTheme.make_label(d_badge_txt, 14, d_bcol, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	d_badge_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d_badge_lbl.custom_minimum_size = Vector2(240, 0)
+	d_top.add_child(d_badge_lbl)
+
+	var d_steps: Array[Array] = [
+		["Зачарованные камни подземелья: %d / %d" % [d_stones, d_stones_total], d_stones >= d_stones_total],
+		["Древние скрижали Подземного Попухово: %d / %d" % [d_tablets, d_tablets_total], d_tablets >= d_tablets_total],
+		["Угостить и успокоить Королевского трепуха в Грибном гроте", d_king_ok],
+		["Зажечь Корневой Маяк в Корневом Святилище Древних", d_beacon_ok],
+	]
+	for dchk: Array in d_steps:
+		var dok: bool = bool(dchk[1])
+		var d_chk_lbl := PopuhovoTheme.make_label("   %s%s" % ["✓ " if dok else "○ ", str(dchk[0])], 14, Color(0.22, 0.52, 0.28, 1.0) if dok else PopuhovoTheme.INK_DARK)
+		d_chk_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		dv.add_child(d_chk_lbl)
 
 	PopuhovoTheme.set_scroll_children_pass(_chapters_vbox)
 	if _chapters_scroll != null:

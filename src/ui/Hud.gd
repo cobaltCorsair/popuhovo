@@ -1247,6 +1247,9 @@ func _get_active_player() -> Node:
 		var castle := main.get_node_or_null("DragonCastleScene")
 		if castle != null and castle.visible and castle.get("player") != null:
 			return castle.get("player") as Node
+		var dungeon := main.get_node_or_null("UndergroundDungeonScene")
+		if dungeon != null and dungeon.visible and dungeon.get("player") != null:
+			return dungeon.get("player") as Node
 		var village := main.get_node_or_null("PopuhovoVillage")
 		if village != null and village.get("player") != null:
 			return village.get("player") as Node

@@ -115,6 +115,11 @@ const SHORT_VILLAGER_NAMES: Dictionary = {
 	"fire_popuh": "Огонёчек",
 }
 
+const SHORT_FESTIVAL_CELL_NAMES: Dictionary = {
+	"fluff_contest": "Конкурс талантов",
+	"strawberry_fire_days": "Попушинки и огонь",
+}
+
 const FALLBACK_ITEM_NAMES: Dictionary = {
 	"maslenitsa_blini": "Блинчики Масленицы",
 	"holiday_honey": "Праздничный мёд",
@@ -693,11 +698,11 @@ func _build_gift_wrap_tab(parent: Control) -> void:
 	parent.add_child(page)
 	_tab_pages.append(page)
 
-	# ── Left Column (~57%): Carved Wrap Style Picker + 2-Col Readable Basket + Birch-Scroll Wrap Button ──
+	# ── Left Column (~59%): Carved Wrap Style Picker + 2-Col Readable Basket + Birch-Scroll Wrap Button ──
 	var left_col := VBoxContainer.new()
 	left_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left_col.size_flags_stretch_ratio = 57.0
+	left_col.size_flags_stretch_ratio = 59.0
 	left_col.add_theme_constant_override("separation", 7)
 	page.add_child(left_col)
 
@@ -783,11 +788,11 @@ func _build_gift_wrap_tab(parent: Control) -> void:
 	_wrap_btn.pressed.connect(_on_wrap_selected_pressed)
 	left_col.add_child(_wrap_btn)
 
-	# ── Right Column (~43%): Ready Wrapped Gifts Shelf (Flush Scrollbar) + Dark-Oak Tip Plaque ──
+	# ── Right Column (~41%): Ready Wrapped Gifts Shelf (Flush Scrollbar) + Dark-Oak Tip Plaque ──
 	var right_col := VBoxContainer.new()
 	right_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right_col.size_flags_stretch_ratio = 43.0
+	right_col.size_flags_stretch_ratio = 41.0
 	right_col.add_theme_constant_override("separation", 7)
 	page.add_child(right_col)
 
@@ -988,12 +993,25 @@ func _refresh_calendar_grid() -> void:
 		elif has_bday:
 			frame_kind = "birthday"
 
+		var cell_pad_x: int = 14
+		var cell_pad_y: int = 13
+		match frame_kind:
+			"normal":
+				cell_pad_x = 18
+				cell_pad_y = 17
+			"festival":
+				cell_pad_x = 15
+				cell_pad_y = 14
+			_:
+				cell_pad_x = 14
+				cell_pad_y = 13
+
 		var base_tint := Color(1.04, 1.01, 0.94, 1.0) if is_selected else Color.WHITE
-		var base_sb: StyleBoxTexture = _make_cell_frame_style(frame_kind, 12, 10, false, base_tint)
+		var base_sb: StyleBoxTexture = _make_cell_frame_style(frame_kind, cell_pad_x, cell_pad_y, false, base_tint)
 		var hover_sb: StyleBoxTexture = _make_cell_frame_style(
 			frame_kind,
-			12,
-			10,
+			cell_pad_x,
+			cell_pad_y,
 			false,
 			Color(1.08, 1.05, 0.99, 1.0) if is_selected else Color(1.06, 1.04, 1.00, 1.0)
 		)
@@ -1012,20 +1030,152 @@ func _refresh_calendar_grid() -> void:
 		)
 		_calendar_grid.add_child(cell)
 
-		var col := VBoxContainer.new()
-		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		col.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		col.add_theme_constant_override("separation", 2)
-		cell.add_child(col)
+		# Layered interior stage: generous centered hero + bottom-anchored nameplate,
+		# with compact corner day-number & status badges overlaid neatly on top.
+		var cell_stage := Control.new()
+		cell_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cell_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cell_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		cell.add_child(cell_stage)
 
-		# Top Row: Crisp Wooden Day-Number Badge (top-left) + ★ / ✓ Mini-Badge (top-right)
+		if has_fest or has_bday:
+			var content_col := VBoxContainer.new()
+			content_col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			content_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			content_col.add_theme_constant_override("separation", 2)
+			cell_stage.add_child(content_col)
+
+			var hero_center := CenterContainer.new()
+			hero_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			hero_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			hero_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			content_col.add_child(hero_center)
+
+			if has_fest:
+				var f_ico := TextureRect.new()
+				f_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				f_ico.custom_minimum_size = Vector2(52, 52)
+				f_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				f_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				f_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				var f_path: String = str(fest.get("icon", ""))
+				if not f_path.is_empty() and ResourceLoader.exists(f_path):
+					f_ico.texture = load(f_path) as Texture2D
+
+				var f_med := _make_cell_medallion(
+					f_ico,
+					Vector2(60, 60),
+					Color(1.0, 0.94, 0.72, 0.90),
+					Color(0.89, 0.68, 0.24, 0.65),
+					2,
+					Color(0.95, 0.76, 0.26, 0.30),
+					4
+				)
+				hero_center.add_child(f_med)
+
+				var short_t: String = str(SHORT_FESTIVAL_CELL_NAMES.get(
+					fest_id,
+					str(fest.get("short_title", fest.get("title", "Праздник")))
+				))
+				var f_pill := _make_cell_nameplate(short_t, Color.WHITE, PopuhovoTheme.CREAM_LIGHT)
+				content_col.add_child(f_pill)
+
+			else:
+				var med_bg := Color(1.0, 0.96, 0.82, 0.92) if (is_player_bday or is_today or is_selected) else Color(1.0, 0.97, 0.92, 0.94)
+				var med_bd := Color(0.88, 0.68, 0.28, 0.62) if (is_player_bday or is_today or is_selected) else Color(0.86, 0.60, 0.64, 0.55)
+				var med_glow := Color(0.94, 0.76, 0.32, 0.24) if (is_player_bday or is_today or is_selected) else Color(0.88, 0.64, 0.62, 0.20)
+
+				if bdays.size() == 1:
+					var bd0: Dictionary = bdays[0]
+					var sid0: String = str(bd0.get("species_id", "player_baby"))
+					var is_pl0: bool = bool(bd0.get("is_player_birthday", false))
+					var p_path0: String = PopuhovoTheme.get_portrait_path(sid0, "crown_gold" if is_pl0 else "")
+					var p_rect := TextureRect.new()
+					p_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+					p_rect.custom_minimum_size = Vector2(58, 58)
+					p_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+					p_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+					p_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					if ResourceLoader.exists(p_path0):
+						p_rect.texture = load(p_path0) as Texture2D
+
+					var p_med := _make_cell_medallion(p_rect, Vector2(62, 62), med_bg, med_bd, 1, med_glow, 3)
+					hero_center.add_child(p_med)
+				else:
+					var dual_pad := MarginContainer.new()
+					dual_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					dual_pad.add_theme_constant_override("margin_top", 10)
+					hero_center.add_child(dual_pad)
+
+					var p_row := HBoxContainer.new()
+					p_row.alignment = BoxContainer.ALIGNMENT_CENTER
+					p_row.add_theme_constant_override("separation", 2)
+					p_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+					for bd_idx in range(mini(2, bdays.size())):
+						var bd: Dictionary = bdays[bd_idx]
+						var sid: String = str(bd.get("species_id", "player_baby"))
+						var is_pl: bool = bool(bd.get("is_player_birthday", false))
+						var p_path: String = PopuhovoTheme.get_portrait_path(sid, "crown_gold" if is_pl else "")
+						var p_rect := TextureRect.new()
+						p_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+						p_rect.custom_minimum_size = Vector2(46, 46)
+						p_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+						p_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+						p_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+						if ResourceLoader.exists(p_path):
+							p_rect.texture = load(p_path) as Texture2D
+						p_row.add_child(p_rect)
+
+					var dual_med := _make_cell_medallion(p_row, Vector2(96, 50), med_bg, med_bd, 1, med_glow, 3)
+					dual_pad.add_child(dual_med)
+
+				var pill_text: String = ""
+				if is_player_bday:
+					pill_text = "★ Твой ДР!"
+				elif bdays.size() == 1:
+					var sid_lbl: String = str(bdays[0].get("species_id", ""))
+					pill_text = _get_short_villager_name(sid_lbl)
+				else:
+					pill_text = "%d друга" % bdays.size()
+
+				var plate_tint := Color(1.22, 1.02, 0.72, 1.0) if is_player_bday else Color(1.28, 0.80, 0.92, 1.0)
+				var text_col := PopuhovoTheme.GOLD_ACCENT if is_player_bday else PopuhovoTheme.CREAM_LIGHT
+				var b_pill := _make_cell_nameplate(pill_text, plate_tint, text_col)
+				content_col.add_child(b_pill)
+		else:
+			var calm_wrap := CenterContainer.new()
+			calm_wrap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			calm_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			cell_stage.add_child(calm_wrap)
+
+			var calm_ico := TextureRect.new()
+			calm_ico.texture = _get_season_texture(_selected_season)
+			calm_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			calm_ico.custom_minimum_size = Vector2(36, 36)
+			calm_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			calm_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			calm_ico.modulate = Color(1.0, 1.0, 1.0, 0.32)
+			calm_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+			var calm_med := _make_cell_medallion(
+				calm_ico,
+				Vector2(48, 48),
+				Color(0.90, 0.80, 0.60, 0.16),
+				Color(0.76, 0.62, 0.40, 0.16),
+				1
+			)
+			calm_wrap.add_child(calm_med)
+
+		# Top Corner Overlay: Crisp Day-Number Badge (top-left) + ★ / ✓ Mini-Badge (top-right)
 		var top_row := HBoxContainer.new()
+		top_row.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 		top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		top_row.add_theme_constant_override("separation", 3)
-		col.add_child(top_row)
+		cell_stage.add_child(top_row)
 
 		var num_badge := _make_day_number_badge(d_idx, is_selected, is_today)
+		num_badge.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		top_row.add_child(num_badge)
 
 		var top_sp := Control.new()
@@ -1036,97 +1186,19 @@ func _refresh_calendar_grid() -> void:
 		var is_done: bool = fest_done or bday_done
 		if is_today and is_done:
 			var td_badge := _make_badge_pill("★ ✓", Color("#4a2c16"), Color("#e0b248"), PopuhovoTheme.GOLD_ACCENT, 10)
+			td_badge.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			td_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			top_row.add_child(td_badge)
 		elif is_today:
 			var t_badge := _make_badge_pill("★", Color("#4a2c16"), Color("#e0b248"), PopuhovoTheme.GOLD_ACCENT, 10)
+			t_badge.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			t_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			top_row.add_child(t_badge)
 		elif is_done:
 			var ok_badge := _make_badge_pill("✓", Color("#2d5a32"), Color("#82c878"), PopuhovoTheme.CREAM_LIGHT, 10)
+			ok_badge.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			ok_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			top_row.add_child(ok_badge)
-
-		# Center Content
-		var mid := VBoxContainer.new()
-		mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		mid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		mid.alignment = BoxContainer.ALIGNMENT_CENTER
-		mid.add_theme_constant_override("separation", 3)
-		col.add_child(mid)
-
-		if has_fest:
-			var ico_center := CenterContainer.new()
-			ico_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			mid.add_child(ico_center)
-
-			var f_ico := TextureRect.new()
-			f_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			f_ico.custom_minimum_size = Vector2(34, 34)
-			f_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			f_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			f_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var f_path: String = str(fest.get("icon", ""))
-			if not f_path.is_empty() and ResourceLoader.exists(f_path):
-				f_ico.texture = load(f_path) as Texture2D
-			ico_center.add_child(f_ico)
-
-			var short_t: String = str(fest.get("short_title", fest.get("title", "Праздник")))
-			var f_pill := _make_cell_nameplate(short_t, Color.WHITE, PopuhovoTheme.CREAM_LIGHT)
-			mid.add_child(f_pill)
-
-		elif has_bday:
-			var p_row := HBoxContainer.new()
-			p_row.alignment = BoxContainer.ALIGNMENT_CENTER
-			p_row.add_theme_constant_override("separation", 3)
-			p_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			mid.add_child(p_row)
-
-			var p_dim: float = 38.0 if bdays.size() == 1 else 30.0
-			for bd_idx in range(mini(2, bdays.size())):
-				var bd: Dictionary = bdays[bd_idx]
-				var sid: String = str(bd.get("species_id", "player_baby"))
-				var is_pl: bool = bool(bd.get("is_player_birthday", false))
-				var p_path: String = PopuhovoTheme.get_portrait_path(sid, "crown_gold" if is_pl else "")
-				var p_rect := TextureRect.new()
-				p_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-				p_rect.custom_minimum_size = Vector2(p_dim, p_dim)
-				p_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-				p_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-				p_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				if ResourceLoader.exists(p_path):
-					p_rect.texture = load(p_path) as Texture2D
-				p_row.add_child(p_rect)
-
-			var pill_text: String = ""
-			if is_player_bday:
-				pill_text = "★ Твой ДР!"
-			elif bdays.size() == 1:
-				var sid0: String = str(bdays[0].get("species_id", ""))
-				pill_text = _get_short_villager_name(sid0)
-			else:
-				pill_text = "%d друга" % bdays.size()
-
-			var plate_tint := Color(1.22, 1.02, 0.72, 1.0) if is_player_bday else Color(1.28, 0.80, 0.92, 1.0)
-			var text_col := PopuhovoTheme.GOLD_ACCENT if is_player_bday else PopuhovoTheme.CREAM_LIGHT
-			var b_pill := _make_cell_nameplate(pill_text, plate_tint, text_col)
-			mid.add_child(b_pill)
-
-		else:
-			var calm_wrap := CenterContainer.new()
-			calm_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			mid.add_child(calm_wrap)
-
-			var calm_ico := TextureRect.new()
-			calm_ico.texture = _get_season_texture(_selected_season)
-			calm_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			calm_ico.custom_minimum_size = Vector2(20, 20)
-			calm_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			calm_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			calm_ico.modulate = Color(1.0, 1.0, 1.0, 0.28)
-			calm_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			calm_wrap.add_child(calm_ico)
 
 	if _season_summary_lbl != null:
 		_season_summary_lbl.text = "%s · Праздников: %d · Дней рождения: %d" % [
@@ -1569,17 +1641,17 @@ func _refresh_wrap_styles() -> void:
 		var card := PanelContainer.new()
 		card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.custom_minimum_size = Vector2(0, 80)
+		card.custom_minimum_size = Vector2(0, 86)
 		card.mouse_filter = Control.MOUSE_FILTER_STOP
 		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 		var frame_kind: String = _get_wrap_frame_kind(wid, is_active)
 		var frame_tint: Color = _get_wrap_frame_tint(wid, is_active)
-		var base_sb: StyleBoxTexture = _make_cell_frame_style(frame_kind, 11, 8, false, frame_tint)
+		var base_sb: StyleBoxTexture = _make_cell_frame_style(frame_kind, 18, 13, false, frame_tint)
 		var hover_sb: StyleBoxTexture = _make_cell_frame_style(
 			frame_kind,
-			11,
-			8,
+			18,
+			13,
 			false,
 			Color(minf(1.12, frame_tint.r + 0.06), minf(1.12, frame_tint.g + 0.05), minf(1.12, frame_tint.b + 0.04), 1.0)
 		)
@@ -1601,7 +1673,7 @@ func _refresh_wrap_styles() -> void:
 
 		var row := HBoxContainer.new()
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_theme_constant_override("separation", 7)
+		row.add_theme_constant_override("separation", 10)
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		card.add_child(row)
 
@@ -1626,7 +1698,7 @@ func _refresh_wrap_styles() -> void:
 		var d_lbl := PopuhovoTheme.make_label(wdesc, 10, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
 		d_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		d_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		d_lbl.custom_minimum_size = Vector2(140, 0)
+		d_lbl.custom_minimum_size = Vector2(120, 0)
 		d_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		d_lbl.add_theme_constant_override("line_spacing", -1)
 		t_col.add_child(d_lbl)
@@ -2149,6 +2221,48 @@ func _make_wreath_medallion(
 	return holder
 
 
+func _make_cell_medallion(
+	inner_ctrl: Control,
+	med_size: Vector2,
+	bg_col: Color,
+	border_col: Color,
+	border_w: int = 1,
+	glow_col: Color = Color(0.0, 0.0, 0.0, 0.0),
+	glow_px: int = 0
+) -> PanelContainer:
+	var disc := PanelContainer.new()
+	disc.custom_minimum_size = med_size
+	disc.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	disc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	disc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	disc.clip_contents = false
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg_col
+	sb.border_color = border_col
+	sb.set_border_width_all(border_w)
+	sb.set_corner_radius_all(int(floor(minf(med_size.x, med_size.y) * 0.5)))
+	sb.corner_detail = 12
+	sb.anti_aliasing = true
+	sb.anti_aliasing_size = 1.0
+	sb.content_margin_left = 0
+	sb.content_margin_right = 0
+	sb.content_margin_top = 0
+	sb.content_margin_bottom = 0
+	if glow_px > 0 and glow_col.a > 0.0:
+		sb.shadow_color = glow_col
+		sb.shadow_size = glow_px
+		sb.shadow_offset = Vector2.ZERO
+	disc.add_theme_stylebox_override("panel", sb)
+
+	var cc := CenterContainer.new()
+	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cc.add_child(inner_ctrl)
+	disc.add_child(cc)
+	return disc
+
+
 func _make_day_number_badge(day_num: int, is_selected: bool, is_today: bool) -> PanelContainer:
 	var badge := PanelContainer.new()
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2164,14 +2278,14 @@ func _make_day_number_badge(day_num: int, is_selected: bool, is_today: bool) -> 
 		sb.border_color = Color("#8c5e30")
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(5)
-	sb.content_margin_left = 5
-	sb.content_margin_right = 5
-	sb.content_margin_top = 1
+	sb.content_margin_left = 4
+	sb.content_margin_right = 4
+	sb.content_margin_top = 0
 	sb.content_margin_bottom = 1
 	badge.add_theme_stylebox_override("panel", sb)
 
 	var text_col := PopuhovoTheme.GOLD_ACCENT if is_selected else PopuhovoTheme.INK_DARK
-	var lbl := PopuhovoTheme.make_label(str(day_num), 12, text_col, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	var lbl := PopuhovoTheme.make_label(str(day_num), 11, text_col, HORIZONTAL_ALIGNMENT_CENTER, false, true)
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	badge.add_child(lbl)
 	return badge
@@ -2182,9 +2296,11 @@ func _make_cell_nameplate(text: String, tint: Color, text_col: Color) -> PanelCo
 	pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pill.add_theme_stylebox_override("panel", _make_darkpill_style("normal", 3, 2, tint))
+	pill.add_theme_stylebox_override("panel", _make_darkpill_style("normal", 6, 2, tint))
 
-	var font_sz: int = 9 if text.length() > 16 else 10
+	var bold_font: Font = PopuhovoTheme.get_bold_font()
+	var w10: float = bold_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x if bold_font != null else float(text.length()) * 6.0
+	var font_sz: int = 9 if w10 > 82.0 else 10
 	var lbl := PopuhovoTheme.make_label(text, font_sz, text_col, HORIZONTAL_ALIGNMENT_CENTER, false, true)
 	lbl.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.01, 0.90))
 	lbl.add_theme_constant_override("outline_size", 1)

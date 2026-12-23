@@ -13,8 +13,9 @@ const ZONE_BGM_PATHS := {
 	"magic_marshes": "res://assets/original/audio/zone_magic_marshes.wav",
 	"snow_peaks": "res://assets/original/audio/zone_snow_peaks.wav",
 	"dragon_castle": "res://assets/original/audio/zone_dragon_castle.wav",
+	"underground_dungeon": "res://assets/original/audio/zone_underground_dungeon.wav",
 }
-const VALID_ZONES := ["village", "crystal_shore", "bramble_thicket", "magic_marshes", "snow_peaks", "dragon_castle"]
+const VALID_ZONES := ["village", "crystal_shore", "bramble_thicket", "magic_marshes", "snow_peaks", "dragon_castle", "underground_dungeon"]
 const BGM_BASE_DB := -16.0
 const BGM_INDOOR_DUCK_DB := 3.5
 const BGM_SILENT_DB := -60.0
@@ -53,6 +54,12 @@ var _amb_drop_phase: float = 0.0
 var _amb_crackle_timer: float = 0.45
 var _amb_crackle_t: float = 0.0
 var _amb_crackle_dur: float = 0.0
+var _amb_cave_hum_phase: float = 0.0
+var _amb_cave_drip_timer: float = 1.6
+var _amb_cave_drip_t: float = 1.0
+var _amb_cave_drip_dur: float = 0.0
+var _amb_cave_drip_freq: float = 920.0
+var _amb_cave_drip_phase: float = 0.0
 
 var _is_headless: bool = false
 var _bgm_players: Dictionary = {}
@@ -182,6 +189,9 @@ func set_zone(zone_id: String) -> void:
 	_amb_crackle_timer = 0.35
 	_amb_crackle_t = 0.0
 	_amb_crackle_dur = 0.0
+	_amb_cave_drip_timer = 1.4
+	_amb_cave_drip_t = 0.0
+	_amb_cave_drip_dur = 0.0
 
 
 func get_current_zone() -> String:
@@ -221,6 +231,8 @@ func _sync_sfx_volume() -> void:
 func _get_active_bgm_key() -> String:
 	if _current_zone != "village" and _bgm_players.has(_current_zone):
 		return _current_zone
+	if _current_zone == "underground_dungeon" and _bgm_players.has("village_night"):
+		return "village_night"
 	return "village_night" if _target_night else "village_day"
 
 
@@ -306,7 +318,7 @@ func _process_ambience(delta: float) -> void:
 	var target_gain := 0.0 if (muted or ambience_volume <= 0.001) else ambience_volume
 	if _indoor_bgm:
 		target_gain *= 0.42
-	var is_rain := TimeSystem.weather_id == "mushroom_rain"
+	var is_rain := TimeSystem.weather_id == "mushroom_rain" and _current_zone != "underground_dungeon"
 	_amb_rain_blend = move_toward(_amb_rain_blend, 1.0 if is_rain else 0.0, delta * 0.9)
 
 	var dt := 1.0 / MIX_RATE
@@ -409,6 +421,48 @@ func _process_ambience(delta: float) -> void:
 					if target_gain > 0.01:
 						_push_tone(chime_f, chime_f * 1.003, 0.72, 0.055 * target_gain, "sine", 0.0)
 						_push_tone(chime_f * 2.0, chime_f * 2.004, 0.44, 0.020 * target_gain, "sine", 0.045)
+			"underground_dungeon":
+				# Gentle low subterranean resonance + random echoing water droplets + soft crystal chimes
+				var cave_swell := 0.55 + 0.45 * sin(_amb_t * 0.23)
+				_amb_cave_hum_phase = fmod(_amb_cave_hum_phase + 74.0 * dt, 1.0)
+				var sub_hum := (sin(_amb_cave_hum_phase * TAU) * 0.010 + sin(_amb_cave_hum_phase * TAU * 1.5) * 0.005) * cave_swell
+				out += _amb_lp2 * (0.038 + 0.016 * cave_swell) + sub_hum
+				_amb_cave_drip_timer -= dt
+				if _amb_cave_drip_timer <= 0.0:
+					_amb_cave_drip_timer = 1.9 + _next_amb_rand() * 2.8
+					_amb_cave_drip_t = 0.0
+					_amb_cave_drip_dur = 0.52
+					_amb_cave_drip_freq = 760.0 + _next_amb_rand() * 520.0
+					_amb_cave_drip_phase = 0.0
+				if _amb_cave_drip_t < _amb_cave_drip_dur:
+					var dp := _amb_cave_drip_t / maxf(0.001, _amb_cave_drip_dur)
+					_amb_cave_drip_t += dt
+					var drip_env := 0.0
+					var drip_pitch := _amb_cave_drip_freq
+					if dp < 0.14:
+						var sub_d := dp / 0.14
+						drip_env = sin(minf(sub_d * 5.0, 1.0) * PI * 0.5) * pow(1.0 - sub_d, 2.0) * 0.036
+						drip_pitch = _amb_cave_drip_freq * (1.0 + 0.42 * sub_d)
+					elif dp >= 0.28 and dp < 0.44:
+						var sub_e1 := (dp - 0.28) / 0.16
+						drip_env = sin(minf(sub_e1 * 4.0, 1.0) * PI * 0.5) * pow(1.0 - sub_e1, 2.1) * 0.016
+						drip_pitch = _amb_cave_drip_freq * (1.04 + 0.28 * sub_e1)
+					elif dp >= 0.58 and dp < 0.78:
+						var sub_e2 := (dp - 0.58) / 0.20
+						drip_env = sin(minf(sub_e2 * 4.0, 1.0) * PI * 0.5) * pow(1.0 - sub_e2, 2.2) * 0.007
+						drip_pitch = _amb_cave_drip_freq * (1.06 + 0.20 * sub_e2)
+					if drip_env > 0.0001:
+						_amb_cave_drip_phase = fmod(_amb_cave_drip_phase + drip_pitch * dt, 1.0)
+						out += sin(_amb_cave_drip_phase * TAU) * drip_env
+				_amb_event_timer -= dt
+				if _amb_event_timer <= 0.0:
+					_amb_event_timer = 3.8 + _next_amb_rand() * 3.6
+					_amb_event_kind = "cave_crystal"
+					_amb_event_t = 0.0
+					_amb_event_dur = 1.15
+					var cave_notes: Array[float] = [880.0, 1046.50, 1174.66, 1318.51, 1567.98]
+					_amb_event_f0 = cave_notes[int(_next_amb_rand() * float(cave_notes.size())) % cave_notes.size()]
+					_amb_event_phase = 0.0
 			_:
 				# Village: soft meadow breeze + gentle bird chirp (day) or cricket pulse (night)
 				var breeze := 0.55 + 0.45 * sin(_amb_t * 0.44)
@@ -469,6 +523,10 @@ func _process_ambience(delta: float) -> void:
 					var env := sin(minf(p * 16.0, 1.0) * PI * 0.5) * pow(1.0 - p, 2.4)
 					_amb_event_phase = fmod(_amb_event_phase + _amb_event_f0 * dt, 1.0)
 					out += sin(_amb_event_phase * TAU) * env * 0.022
+				"cave_crystal":
+					var env := sin(minf(p * 10.0, 1.0) * PI * 0.5) * pow(1.0 - p, 2.1)
+					_amb_event_phase = fmod(_amb_event_phase + _amb_event_f0 * dt, 1.0)
+					out += (sin(_amb_event_phase * TAU) * 0.65 + sin(_amb_event_phase * TAU * 1.5) * 0.20 + sin(_amb_event_phase * TAU * 2.0) * 0.15) * env * 0.024
 
 		# Mushroom rain gentle soft patter texture
 		if _amb_rain_blend > 0.005:
@@ -513,7 +571,13 @@ func play_chirp(species_id: String) -> void:
 			_push_tone(780.0, 1080.0, 0.11, 0.18, "sine")
 		"royal_popuh":
 			_push_tone(460.0, 590.0, 0.14, 0.22, "tri")
-		"trepuh_state", "wild_trepuh", "bramble_trepuh", "plum_trepuh":
+		"earth_popuh":
+			_push_tone(470.0, 620.0, 0.13, 0.20, "tri")
+		"midnight_popuh":
+			_push_tone(740.0, 990.0, 0.13, 0.17, "sine")
+		"gribunchik":
+			_push_tone(580.0, 820.0, 0.12, 0.19, "sine")
+		"trepuh_state", "wild_trepuh", "bramble_trepuh", "plum_trepuh", "labyrinth_trepuh_king":
 			_push_tone(230.0, 175.0, 0.16, 0.20, "rasp")
 		_:
 			_push_tone(640.0, 880.0, 0.11, 0.20, "sine")

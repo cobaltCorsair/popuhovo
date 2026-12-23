@@ -59,6 +59,7 @@ const REMOTE_ZONE_NAMES: Array[String] = [
 	"MagicMarshesScene",
 	"SnowPeaksScene",
 	"DragonCastleScene",
+	"UndergroundDungeonScene",
 	"ParallaxTravelScene",
 ]
 

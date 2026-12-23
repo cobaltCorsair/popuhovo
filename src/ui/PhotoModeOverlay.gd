@@ -78,6 +78,7 @@ const POSE_SPECS: Array[Dictionary] = [
 
 const ZONE_TITLES: Dictionary = {
 	"village": "Деревня Попухово",
+	"underground_dungeon": "Подземное Попухово",
 	"glade_nest": "Уютное гнёздышко",
 	"nest_interior": "Внутри гнёздышка",
 	"crystal_shore": "Хрустальный берег",
@@ -1138,6 +1139,8 @@ func _restore_player_pose() -> void:
 func _detect_current_zone() -> String:
 	var root := get_tree().root
 	if root != null:
+		if root.get_node_or_null("Main/UndergroundDungeonScene") != null:
+			return "underground_dungeon"
 		if root.get_node_or_null("Main/DragonCastleScene") != null:
 			return "dragon_castle"
 		if root.get_node_or_null("Main/CrystalShoreScene") != null:

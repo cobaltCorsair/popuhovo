@@ -15,7 +15,7 @@
         "props": [
           {
             "sprite": "prop_glow_stone_lamp.png",
-            "x": 104,
+            "x": 108,
             "y": 90,
             "col_w": 16,
             "col_h": 10,
@@ -23,17 +23,18 @@
             "action": "toggle_lamp"
           },
           {
-            "sprite": "prop_treasure_chest.png",
-            "x": 158,
-            "y": 90,
-            "col_w": 24,
+            "sprite": "res://assets/original/buildings/underground_dungeon_entrance.png",
+            "x": 160,
+            "y": 86,
+            "scale": 0.46,
+            "col_w": 36,
             "col_h": 12,
-            "prompt_key": "PROMPT_TREASURE",
-            "action": "inspect_treasure"
+            "prompt_key": "PROMPT_CELLAR_TUNNEL_TO_DUNGEON",
+            "action": "enter_underground_dungeon"
           },
           {
             "sprite": "prop_pantry_jars_shelf.png",
-            "x": 208,
+            "x": 212,
             "y": 90,
             "col_w": 28,
             "col_h": 12,
@@ -42,16 +43,25 @@
           },
           {
             "sprite": "prop_fruit_berry_crates.png",
-            "x": 98,
-            "y": 144,
+            "x": 94,
+            "y": 142,
             "col_w": 30,
             "col_h": 12,
             "prompt_key": "PROMPT_CELLAR_FRUITS",
             "action": "take_cellar_fruit"
           },
           {
+            "sprite": "prop_treasure_chest.png",
+            "x": 132,
+            "y": 156,
+            "col_w": 24,
+            "col_h": 12,
+            "prompt_key": "PROMPT_TREASURE",
+            "action": "inspect_treasure"
+          },
+          {
             "sprite": "prop_cellar_barrels_sacks.png",
-            "x": 160,
+            "x": 176,
             "y": 156,
             "col_w": 32,
             "col_h": 12,
@@ -930,7 +940,7 @@
         "props": [
           {
             "sprite": "prop_pantry_jars_shelf.png",
-            "x": 116,
+            "x": 108,
             "y": 90,
             "col_w": 28,
             "col_h": 12,
@@ -938,17 +948,18 @@
             "action": "taste_jam"
           },
           {
-            "sprite": "prop_pumpkin_harvest.png",
-            "x": 162,
-            "y": 90,
-            "col_w": 32,
+            "sprite": "res://assets/original/buildings/underground_dungeon_entrance.png",
+            "x": 160,
+            "y": 86,
+            "scale": 0.46,
+            "col_w": 36,
             "col_h": 12,
-            "prompt_key": "PROMPT_PUMPKIN_HARVEST",
-            "action": "admire_pumpkin_harvest"
+            "prompt_key": "PROMPT_CELLAR_TUNNEL_TO_DUNGEON",
+            "action": "enter_underground_dungeon"
           },
           {
             "sprite": "prop_cellar_barrels_sacks.png",
-            "x": 212,
+            "x": 214,
             "y": 94,
             "col_w": 32,
             "col_h": 12,
@@ -970,17 +981,26 @@
           },
           {
             "sprite": "prop_glow_stone_lamp.png",
-            "x": 152,
-            "y": 154,
+            "x": 132,
+            "y": 156,
             "col_w": 16,
             "col_h": 10,
             "prompt_key": "PROMPT_GLOW_LAMP",
             "action": "toggle_lamp"
           },
           {
+            "sprite": "prop_pumpkin_harvest.png",
+            "x": 170,
+            "y": 156,
+            "col_w": 32,
+            "col_h": 12,
+            "prompt_key": "PROMPT_PUMPKIN_HARVEST",
+            "action": "admire_pumpkin_harvest"
+          },
+          {
             "sprite": "prop_fruit_berry_crates.png",
-            "x": 210,
-            "y": 144,
+            "x": 222,
+            "y": 142,
             "col_w": 30,
             "col_h": 12,
             "prompt_key": "PROMPT_CELLAR_FRUITS",
@@ -1160,7 +1180,7 @@
         "props": [
           {
             "sprite": "prop_glow_stone_lamp.png",
-            "x": 112,
+            "x": 108,
             "y": 90,
             "col_w": 16,
             "col_h": 10,
@@ -1168,18 +1188,19 @@
             "action": "toggle_lamp"
           },
           {
-            "sprite": "prop_cellar_barrels_sacks.png",
-            "x": 154,
-            "y": 90,
-            "col_w": 32,
+            "sprite": "res://assets/original/buildings/underground_dungeon_entrance.png",
+            "x": 160,
+            "y": 86,
+            "scale": 0.46,
+            "col_w": 36,
             "col_h": 12,
-            "prompt_key": "PROMPT_CELLAR_SUPPLIES",
-            "action": "check_supplies"
+            "prompt_key": "PROMPT_CELLAR_TUNNEL_TO_DUNGEON",
+            "action": "enter_underground_dungeon"
           },
           {
             "sprite": "prop_pantry_jars_shelf.png",
-            "x": 208,
-            "y": 94,
+            "x": 212,
+            "y": 92,
             "col_w": 28,
             "col_h": 12,
             "prompt_key": "PROMPT_PANTRY_JARS",
@@ -1199,8 +1220,17 @@
             "spawn_y": 124
           },
           {
+            "sprite": "prop_cellar_barrels_sacks.png",
+            "x": 138,
+            "y": 156,
+            "col_w": 32,
+            "col_h": 12,
+            "prompt_key": "PROMPT_CELLAR_SUPPLIES",
+            "action": "check_supplies"
+          },
+          {
             "sprite": "prop_fruit_berry_crates.png",
-            "x": 154,
+            "x": 186,
             "y": 154,
             "col_w": 30,
             "col_h": 12,
@@ -1209,8 +1239,8 @@
           },
           {
             "sprite": "prop_treasure_chest.png",
-            "x": 214,
-            "y": 144,
+            "x": 228,
+            "y": 140,
             "col_w": 22,
             "col_h": 12,
             "prompt_key": "PROMPT_TREASURE",

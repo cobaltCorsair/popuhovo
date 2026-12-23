@@ -71,6 +71,7 @@ var _school_lesson_idx: int = 0
 var _snack_item: String = "cloudberry"
 var _hearth_pos: Vector2 = Vector2(160.0, 95.0)
 var _mirror_pos: Vector2 = Vector2.ZERO
+var _tunnel_pos: Vector2 = Vector2.ZERO
 var _current_floor: int = 1
 var _nest_cfg: Dictionary = {}
 var _all_floors: Dictionary = {}
@@ -510,6 +511,7 @@ func _clear_floor_nodes() -> void:
 	_companion_npc = null
 	_hearth_pos = Vector2(160.0, 95.0)
 	_mirror_pos = Vector2.ZERO
+	_tunnel_pos = Vector2.ZERO
 	_lamp_pos = Vector2.ZERO
 	_lamp_particles = null
 	_lamp_sprite = null
@@ -702,7 +704,8 @@ func _spawn_props(cfg: Dictionary) -> void:
 	for p_v in cfg.get("props", []):
 		var p: Dictionary = p_v
 		var sprite_name := str(p.get("sprite", "prop_hearth_kettle.png"))
-		var tex: Texture2D = load("%s%s" % [INT_DIR, sprite_name])
+		var sprite_path: String = sprite_name if sprite_name.begins_with("res://") else "%s%s" % [INT_DIR, sprite_name]
+		var tex: Texture2D = load(sprite_path) as Texture2D if ResourceLoader.exists(sprite_path) else null
 		if tex == null:
 			continue
 
@@ -732,6 +735,8 @@ func _spawn_props(cfg: Dictionary) -> void:
 			_mirror_pos = pos
 		elif act == "toggle_lamp":
 			_lamp_pos = pos
+		elif act == "enter_underground_dungeon":
+			_tunnel_pos = pos
 		elif act == "rest_bed" and _bed_pos == Vector2.ZERO:
 			_bed_pos = pos
 
@@ -944,6 +949,28 @@ func _spawn_props(cfg: Dictionary) -> void:
 			dew.scale_amount_max = 1.4
 			dew.color = Color(0.86, 1.0, 0.62, 0.78)
 			body.add_child(dew)
+		elif act == "enter_underground_dungeon":
+			var tunnel_spores := CPUParticles2D.new()
+			tunnel_spores.position = Vector2(0.0, -18.0)
+			tunnel_spores.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+			tunnel_spores.emission_rect_extents = Vector2(12.0, 6.0)
+			tunnel_spores.amount = 8
+			tunnel_spores.lifetime = 1.9
+			tunnel_spores.gravity = Vector2(0.0, -5.5)
+			tunnel_spores.initial_velocity_min = 1.0
+			tunnel_spores.initial_velocity_max = 3.2
+			tunnel_spores.scale_amount_min = 0.85
+			tunnel_spores.scale_amount_max = 1.5
+			var spore_grad := Gradient.new()
+			spore_grad.colors = PackedColorArray([
+				Color(0.50, 0.96, 0.82, 0.0),
+				Color(0.56, 0.98, 0.84, 0.88),
+				Color(0.98, 0.90, 0.48, 0.82),
+				Color(0.98, 0.90, 0.48, 0.0),
+			])
+			spore_grad.offsets = PackedFloat32Array([0.0, 0.25, 0.75, 1.0])
+			tunnel_spores.color_ramp = spore_grad
+			body.add_child(tunnel_spores)
 
 		_ysort.add_child(body)
 		_floor_nodes.append(body)
@@ -1281,6 +1308,15 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		return
 	if act == "change_floor":
 		_change_floor(target_floor, spawn_pos)
+	elif act == "enter_underground_dungeon":
+		_busy = true
+		if player != null:
+			player.ui_locked = true
+		_emote_player("greet", 0.45, prop_pos)
+		AudioSystem.play_ui_click()
+		_spawn_burst(burst_pos, Color(0.56, 0.96, 0.80, 0.96))
+		EventBus.interact_prompt_changed.emit("")
+		EventBus.travel_requested.emit("underground_dungeon", Vector2(592.0, 332.0))
 	elif act == "rest_bed":
 		_enter_bed(prop_pos)
 	elif act == "drink_tea":
@@ -1856,6 +1892,8 @@ func _update_lighting() -> void:
 		lights.append([_mirror_pos + Vector2(0.0, -22.0), 54.0, 0.80, Vector4(0.62, 0.86, 1.0, 1.0)])
 	if _lamp_pos != Vector2.ZERO and _lamp_lit:
 		lights.append([_lamp_pos + Vector2(0.0, -14.0), 76.0, 0.92 * flick, Vector4(1.0, 0.84, 0.42, 1.0)])
+	if _tunnel_pos != Vector2.ZERO:
+		lights.append([_tunnel_pos + Vector2(0.0, -14.0), 66.0, 0.90 * flick, Vector4(0.54, 0.94, 0.78, 1.0)])
 	for dl in _decor_lights:
 		lights.append([dl[0], dl[1], float(dl[2]) * flick, dl[3]])
 
