@@ -15,10 +15,38 @@ const RESIST_REDUCE_PCT := 28.0
 # 16-Bit Pixel Textures (runtime-loaded safely for newly added PNGs without .import sidecars yet)
 const PATH_BELYASH_ICON := "res://assets/original/icons/item_belyash_hot.png"
 const PATH_BELYASH_BASKET := "res://assets/original/ui/prop_belyash_basket.png"
+const PATH_SKY_BG := "res://assets/original/ui/minigame_belyash_sky_bg.png"
+const PATH_HILLS_MID := "res://assets/original/ui/minigame_belyash_hills_mid.png"
+const PATH_GROUND_STRIP := "res://assets/original/ui/minigame_belyash_ground_strip.png"
+const PATH_AROMA_CLOUD := "res://assets/original/ui/minigame_belyash_aroma_cloud.png"
+const PATH_BRANCH_PROP := "res://assets/original/ui/minigame_belyash_branch.png"
+
 const TEX_RAINBOW_BTN: Texture2D = preload("res://assets/original/icons/icon_rainbow_button.png")
 const TEX_STAR_TROPHY: Texture2D = preload("res://assets/original/icons/icon_star_trophy.png")
 const TEX_CEDAR_CONE: Texture2D = preload("res://assets/original/icons/forage_cedar_cone.png")
 const TEX_MOSS_PILLOW: Texture2D = preload("res://assets/original/interior/decor_moss_pillow.png")
+const TEX_STAR_BERRY: Texture2D = preload("res://assets/original/icons/icon_star_berry_gold.png")
+const TEX_BAKERY_NEST: Texture2D = preload("res://assets/placeholder/glade_nest/nest_stump_bakery.png")
+const TEX_STAGE_SQUARE: Texture2D = preload("res://assets/placeholder/glade_nest/village/stage_teatralnaya.png")
+const TEX_LANTERN_POST: Texture2D = preload("res://assets/placeholder/glade_nest/village/lantern_post.png")
+const TEX_FEAST_TABLE: Texture2D = preload("res://assets/original/interior/prop_berry_table.png")
+
+const VILLAGE_SKYLINE_NESTS: Array[Texture2D] = [
+	preload("res://assets/placeholder/glade_nest/nest_royal_snezhik.png"),
+	preload("res://assets/placeholder/glade_nest/nest_gnezdyuh_kindergarten.png"),
+	preload("res://assets/placeholder/glade_nest/nest_mushroom_healer.png"),
+	preload("res://assets/placeholder/glade_nest/nest_pumpkin_autumn.png"),
+	preload("res://assets/placeholder/glade_nest/nest_post_office.png"),
+	preload("res://assets/placeholder/glade_nest/village/landmark_school_house.png"),
+]
+
+const VILLAGE_SKYLINE_TREES: Array[Texture2D] = [
+	preload("res://assets/placeholder/glade_nest/tree_blossom_elder.png"),
+	preload("res://assets/placeholder/glade_nest/tree_maple_amber.png"),
+	preload("res://assets/placeholder/glade_nest/tree_birch_tall.png"),
+	preload("res://assets/placeholder/glade_nest/tree_pine_ancient.png"),
+	preload("res://assets/placeholder/glade_nest/tree_rowan_berries.png"),
+]
 
 const TEX_BABY_FLY: Array[Texture2D] = [
 	preload("res://assets/original/ui/portrait_player_baby.png"),
@@ -61,6 +89,11 @@ const CONE_QUOTES: Array[String] = [
 class BelyashArt extends RefCounted:
 	static var _cached_belyash_icon: Texture2D
 	static var _cached_belyash_basket: Texture2D
+	static var _cached_sky_bg: Texture2D
+	static var _cached_hills_mid: Texture2D
+	static var _cached_ground_strip: Texture2D
+	static var _cached_aroma_cloud: Texture2D
+	static var _cached_branch_prop: Texture2D
 
 	static func load_texture_safe(path: String, fallback_tex: Texture2D = null) -> Texture2D:
 		if not path.is_empty():
@@ -85,11 +118,36 @@ class BelyashArt extends RefCounted:
 			_cached_belyash_basket = load_texture_safe(PATH_BELYASH_BASKET, get_belyash_icon_tex())
 		return _cached_belyash_basket
 
+	static func get_sky_bg_tex() -> Texture2D:
+		if _cached_sky_bg == null:
+			_cached_sky_bg = load_texture_safe(PATH_SKY_BG)
+		return _cached_sky_bg
+
+	static func get_hills_mid_tex() -> Texture2D:
+		if _cached_hills_mid == null:
+			_cached_hills_mid = load_texture_safe(PATH_HILLS_MID)
+		return _cached_hills_mid
+
+	static func get_ground_strip_tex() -> Texture2D:
+		if _cached_ground_strip == null:
+			_cached_ground_strip = load_texture_safe(PATH_GROUND_STRIP)
+		return _cached_ground_strip
+
+	static func get_aroma_cloud_tex() -> Texture2D:
+		if _cached_aroma_cloud == null:
+			_cached_aroma_cloud = load_texture_safe(PATH_AROMA_CLOUD)
+		return _cached_aroma_cloud
+
+	static func get_branch_prop_tex() -> Texture2D:
+		if _cached_branch_prop == null:
+			_cached_branch_prop = load_texture_safe(PATH_BRANCH_PROP)
+		return _cached_branch_prop
+
 	static func draw_walnut_plaque(
 		ci: CanvasItem,
 		rect: Rect2,
-		fill_col: Color = Color(0.129, 0.078, 0.118, 0.88),
-		gold_col: Color = Color(0.784, 0.592, 0.227, 0.96),
+		fill_col: Color = Color(0.245, 0.135, 0.068, 0.92),
+		gold_col: Color = Color(0.865, 0.680, 0.285, 0.96),
 		alpha_mul: float = 1.0
 	) -> void:
 		if ci == null or rect.size.x < 8.0 or rect.size.y < 8.0:
@@ -102,14 +160,14 @@ class BelyashArt extends RefCounted:
 		var rw: float = floorf(rect.size.x)
 		var rh: float = floorf(rect.size.y)
 		var r := Rect2(x, y, rw, rh)
-		ci.draw_rect(Rect2(x, y + 2.0, rw, rh), Color(0.04, 0.02, 0.04, 0.42 * a))
+		ci.draw_rect(Rect2(x, y + 2.0, rw, rh), Color(0.08, 0.04, 0.02, 0.36 * a))
 		ci.draw_rect(r, Color(fill_col.r, fill_col.g, fill_col.b, fill_col.a * a))
-		ci.draw_rect(Rect2(x + 3.0, y + 3.0, maxf(1.0, rw - 6.0), 2.0), Color(1.0, 0.92, 0.72, 0.14 * a))
-		ci.draw_rect(Rect2(x + 3.0, y + rh - 5.0, maxf(1.0, rw - 6.0), 2.0), Color(0.04, 0.02, 0.03, 0.28 * a))
-		ci.draw_rect(r, Color(0.231, 0.125, 0.063, 0.98 * a), false, 2.0)
+		ci.draw_rect(Rect2(x + 3.0, y + 3.0, maxf(1.0, rw - 6.0), 2.0), Color(1.0, 0.93, 0.72, 0.18 * a))
+		ci.draw_rect(Rect2(x + 3.0, y + rh - 5.0, maxf(1.0, rw - 6.0), 2.0), Color(0.09, 0.04, 0.02, 0.24 * a))
+		ci.draw_rect(r, Color(0.231, 0.118, 0.052, 0.98 * a), false, 2.0)
 		ci.draw_rect(Rect2(x + 2.0, y + 2.0, maxf(2.0, rw - 4.0), maxf(2.0, rh - 4.0)), Color(gold_col.r, gold_col.g, gold_col.b, gold_col.a * a), false, 1.5)
-		var stud_col := Color(minf(1.0, gold_col.r + 0.16), minf(1.0, gold_col.g + 0.16), minf(1.0, gold_col.b + 0.14), 0.98 * a)
-		var stud_sh := Color(0.16, 0.08, 0.03, 0.75 * a)
+		var stud_col := Color(minf(1.0, gold_col.r + 0.14), minf(1.0, gold_col.g + 0.14), minf(1.0, gold_col.b + 0.12), 0.98 * a)
+		var stud_sh := Color(0.18, 0.09, 0.03, 0.72 * a)
 		for cp: Vector2 in [
 			Vector2(x + 4.0, y + 4.0),
 			Vector2(x + rw - 6.0, y + 4.0),
@@ -175,8 +233,8 @@ class BelyashStageTextLayer extends Control:
 		if bold_font == null:
 			return
 
-		var plaque_bg := Color(0.129, 0.078, 0.118, 0.88)
-		var gold_trim := Color("#c8973a")
+		var plaque_bg := Color(0.245, 0.135, 0.068, 0.92)
+		var gold_trim := Color("#e0b248")
 		var warn_trim := Color("#e06848")
 
 		# Top-Left: Score & Stars
@@ -186,11 +244,11 @@ class BelyashStageTextLayer extends Control:
 
 		# Top-Center: Bakery -> Puhsteval Square progress bar
 		var pct: int = clampi(int(round(st.progress * 100.0)), 0, 100)
-		var mid_w: float = 344.0
+		var mid_w: float = 360.0
 		var mid_rect := Rect2((w - mid_w) * 0.5, 10.0, mid_w, 32.0)
 		BelyashArt.draw_walnut_plaque(self, mid_rect, plaque_bg, Color("#e2b44b") if pct >= 90 else gold_trim, 1.0)
-		var track_x: float = mid_rect.position.x + 76.0
-		var track_w: float = mid_w - 156.0
+		var track_x: float = mid_rect.position.x + 74.0
+		var track_w: float = mid_w - 176.0
 		var track_y: float = mid_rect.position.y + 13.0
 		draw_rect(Rect2(track_x, track_y, track_w, 7.0), Color(0.06, 0.04, 0.07, 0.92))
 		var fill_w: float = track_w * clampf(st.progress, 0.0, 1.0)
@@ -202,8 +260,8 @@ class BelyashStageTextLayer extends Control:
 		draw_circle(Vector2(marker_x, track_y + 3.5), 5.0, Color("#fff3bd"))
 		draw_circle(Vector2(marker_x, track_y + 3.5), 3.0, Color("#d46a2c"))
 		var lbl_y: float = mid_rect.position.y + 21.0
-		draw_string(bold_font, Vector2(mid_rect.position.x + 8.0, lbl_y), "Пекарня", HORIZONTAL_ALIGNMENT_LEFT, 66.0, 12, Color(0.96, 0.89, 0.74, 0.95))
-		draw_string(bold_font, Vector2(mid_rect.position.x + mid_w - 76.0, lbl_y), "Площадь %d%%" % pct, HORIZONTAL_ALIGNMENT_RIGHT, 68.0, 12, Color(1.0, 0.94, 0.68, 1.0))
+		draw_string(bold_font, Vector2(mid_rect.position.x + 8.0, lbl_y), "Пекарня", HORIZONTAL_ALIGNMENT_LEFT, 64.0, 12, Color(0.96, 0.89, 0.74, 0.95))
+		draw_string(bold_font, Vector2(mid_rect.position.x + mid_w - 98.0, lbl_y), "Площадь %d%%" % pct, HORIZONTAL_ALIGNMENT_RIGHT, 90.0, 12, Color(1.0, 0.94, 0.68, 1.0))
 
 		# Top-Right: Bites & Weight indicator
 		var right_rect := Rect2(w - 216.0, 10.0, 204.0, 32.0)
@@ -255,30 +313,34 @@ class BelyashStageTextLayer extends Control:
 			draw_string(bold_font, Vector2(px - 119.0, py + 1.0), txt, HORIZONTAL_ALIGNMENT_CENTER, 240.0, fsz, Color(0.08, 0.04, 0.03, 0.86 * alpha))
 			draw_string(bold_font, Vector2(px - 120.0, py), txt, HORIZONTAL_ALIGNMENT_CENTER, 240.0, fsz, Color(col.r, col.g, col.b, alpha))
 
-		# Ready-to-launch inviting banner
+		# Ready-to-launch inviting warm storybook parchment scroll card (clear of Bakery & Popushok!)
 		if st.phase == "ready":
-			var rw: float = 470.0
-			var rh: float = 88.0
-			var rrect := Rect2((w - rw) * 0.5 + 48.0, (h - rh) * 0.5 - 6.0, rw, rh)
-			BelyashArt.draw_walnut_plaque(self, rrect, Color(0.14, 0.08, 0.10, 0.92), Color("#e2b44b"), 1.0)
+			var rw: float = 474.0
+			var rh: float = 92.0
+			var rrect := Rect2(w * 0.5 - rw * 0.5 + 86.0, 68.0, rw, rh)
+			BelyashArt.draw_walnut_plaque(self, rrect, Color(0.985, 0.948, 0.855, 0.95), Color("#c99234"), 1.0)
 			var r_title := "Донеси горячие беляши до Площади Пухстеваля!"
 			var r_sub := "Нажми [Space], [W/S] или кликни по небу, чтобы взлететь!"
 			var r_tip := "Обходи облака аромата и шишки · [R] отводит клювик · ★ дают ветерок"
-			draw_string(bold_font, Vector2(rrect.position.x + 12.0, rrect.position.y + 30.0), r_title, HORIZONTAL_ALIGNMENT_CENTER, rw - 24.0, 16, Color(1.0, 0.92, 0.58, 1.0))
+			draw_string(bold_font, Vector2(rrect.position.x + 12.0, rrect.position.y + 30.0), r_title, HORIZONTAL_ALIGNMENT_CENTER, rw - 24.0, 16, Color("#4a240e"))
 			var fsub: Font = body_font if body_font != null else bold_font
-			draw_string(fsub, Vector2(rrect.position.x + 12.0, rrect.position.y + 54.0), r_sub, HORIZONTAL_ALIGNMENT_CENTER, rw - 24.0, 14, Color(1.0, 0.97, 0.88, 0.98))
-			draw_string(fsub, Vector2(rrect.position.x + 12.0, rrect.position.y + 74.0), r_tip, HORIZONTAL_ALIGNMENT_CENTER, rw - 24.0, 12, Color(0.92, 0.85, 0.68, 0.90))
+			draw_string(fsub, Vector2(rrect.position.x + 12.0, rrect.position.y + 54.0), r_sub, HORIZONTAL_ALIGNMENT_CENTER, rw - 24.0, 14, Color("#2f1a0d"))
+			draw_string(fsub, Vector2(rrect.position.x + 12.0, rrect.position.y + 76.0), r_tip, HORIZONTAL_ALIGNMENT_CENTER, rw - 24.0, 12, Color("#6b4524"))
 
-		# Bakery / Square landmark signposts when visible in frame
-		var bakery_sx: float = 68.0 - st.distance_px * 0.95
+		# Bakery / Square landmark signposts when visible in frame (carved wood tag pill!)
+		var bakery_sx: float = 78.0 - st.distance_px * 0.95
 		if bakery_sx > -90.0 and bakery_sx < w + 60.0:
-			draw_string(bold_font, Vector2(bakery_sx - 68.0, h - 108.0), "Пекарня в дупле", HORIZONTAL_ALIGNMENT_CENTER, 140.0, 12, Color(0.12, 0.06, 0.03, 0.85))
-			draw_string(bold_font, Vector2(bakery_sx - 69.0, h - 109.0), "Пекарня в дупле", HORIZONTAL_ALIGNMENT_CENTER, 140.0, 12, Color(1.0, 0.93, 0.72, 0.98))
+			var bx_tag: float = clampf(bakery_sx - 64.0, 12.0, w - 144.0)
+			var btag := Rect2(bx_tag, h - 196.0, 128.0, 22.0)
+			BelyashArt.draw_walnut_plaque(self, btag, Color(0.24, 0.13, 0.06, 0.88), Color("#dfb048"), 1.0)
+			draw_string(bold_font, Vector2(btag.position.x + 6.0, btag.position.y + 15.0), "Пекарня в дупле", HORIZONTAL_ALIGNMENT_CENTER, btag.size.x - 12.0, 11, Color(1.0, 0.94, 0.74, 1.0))
 
 		var sq_sx: float = st.get_square_screen_x()
-		if sq_sx > -120.0 and sq_sx < w + 120.0:
-			draw_string(bold_font, Vector2(sq_sx - 78.0, h - 148.0), "★ Площадь Пухстеваля ★", HORIZONTAL_ALIGNMENT_CENTER, 176.0, 13, Color(0.12, 0.06, 0.03, 0.88))
-			draw_string(bold_font, Vector2(sq_sx - 79.0, h - 149.0), "★ Площадь Пухстеваля ★", HORIZONTAL_ALIGNMENT_CENTER, 176.0, 13, Color(1.0, 0.92, 0.54, 1.0))
+		if sq_sx > -120.0 and sq_sx < w + 60.0:
+			var sx_tag: float = clampf(sq_sx - 92.0, 12.0, w - 196.0)
+			var stag := Rect2(sx_tag, h - 198.0, 184.0, 24.0)
+			BelyashArt.draw_walnut_plaque(self, stag, Color(0.24, 0.13, 0.06, 0.90), Color("#f2c852"), 1.0)
+			draw_string(bold_font, Vector2(stag.position.x + 6.0, stag.position.y + 16.0), "★ Площадь Пухстеваля ★", HORIZONTAL_ALIGNMENT_CENTER, stag.size.x - 12.0, 12, Color(1.0, 0.94, 0.60, 1.0))
 
 
 # ==============================================================================
@@ -366,29 +428,17 @@ class BelyashFlightStageCanvas extends Control:
 
 	func _init_scenery() -> void:
 		bg_clouds.clear()
-		for i in range(7):
-			bg_clouds.append({
-				"x": float(i) * 155.0 + float((i * 37) % 45),
-				"y": 32.0 + float((i * 29) % 72),
-				"w": 64.0 + float((i * 19) % 42),
-				"spd": 12.0 + float(i % 3) * 6.0,
-			})
 		nest_props.clear()
+		# Curated repeating Popuhovo village skyline (real hand-pixelled nests + fairytale trees!)
 		for i in range(6):
 			nest_props.append({
-				"x": float(i) * 215.0 + 130.0,
-				"h": 42.0 + float((i * 13) % 16),
-				"roof_col": Color("#d8a752") if (i % 2 == 0) else Color("#c99446"),
-				"flag_col": Color("#e86f7c") if (i % 3 == 0) else (Color("#6ec8e8") if (i % 3 == 1) else Color("#8ee08a")),
+				"x": 265.0 + float(i) * 235.0,
+				"nest_idx": i % VILLAGE_SKYLINE_NESTS.size(),
+				"tree_idx": i % VILLAGE_SKYLINE_TREES.size(),
+				"tree_dx": -88.0 if (i % 2 == 0) else 86.0,
+				"has_lantern": (i % 2 == 0),
 			})
 		wildflowers.clear()
-		var fcols: Array[Color] = [Color("#fff08a"), Color("#ff9cb8"), Color("#a6e4ff"), Color("#ffffff")]
-		for i in range(28):
-			wildflowers.append({
-				"x": float(i) * 36.0 + float((i * 17) % 19),
-				"y_off": 8.0 + float((i * 11) % 26),
-				"col": fcols[i % fcols.size()],
-			})
 
 	func reset_to_ready() -> void:
 		phase = "ready"
@@ -402,8 +452,8 @@ class BelyashFlightStageCanvas extends Control:
 		resist_cooldown = 0.0
 		invuln_timer = 0.0
 		in_aroma_cloud = false
-		player_x = 152.0
-		player_y = 172.0
+		player_x = 188.0
+		player_y = 152.0
 		player_vy = 0.0
 		player_rot = 0.0
 		chubby_scale_x = 1.0
@@ -704,7 +754,7 @@ class BelyashFlightStageCanvas extends Control:
 
 		match phase:
 			"ready":
-				player_y = 172.0 + sin(clock * 3.0) * 8.0
+				player_y = 152.0 + sin(clock * 3.0) * 7.0
 				player_rot = sin(clock * 2.4) * 0.04
 				basket_swing = sin(clock * 3.0 - 0.6) * 0.08
 			"playing":
@@ -734,17 +784,12 @@ class BelyashFlightStageCanvas extends Control:
 			_passive_score_acc -= float(add_pts)
 			score += add_pts
 
-		# Scroll nests & wildflowers
+		# Scroll village skyline nests & trees gracefully across the hills
 		for np: Dictionary in nest_props:
-			var nx: float = float(np.get("x", 0.0)) - scroll_speed * 0.62 * delta
-			if nx < -110.0:
-				nx += 6.0 * 215.0
+			var nx: float = float(np.get("x", 0.0)) - scroll_speed * 0.58 * delta
+			if nx < -150.0:
+				nx += 6.0 * 235.0
 			np["x"] = nx
-		for wf: Dictionary in wildflowers:
-			var wx: float = float(wf.get("x", 0.0)) - scroll_speed * 1.12 * delta
-			if wx < -20.0:
-				wx += 28.0 * 36.0
-			wf["x"] = wx
 
 		# Vertical kinematics — heavier & slower as bites grow!
 		var gravity: float = 72.0 + float(bites) * 52.0
@@ -973,179 +1018,157 @@ class BelyashFlightStageCanvas extends Control:
 		if w <= 8.0 or h <= 8.0:
 			return
 
-		# 1. Layered 16-bit sunlit village sky gradient
-		var sky_bands: Array[Color] = [
-			Color("#6cb3df"),
-			Color("#84c6e6"),
-			Color("#a5d9e8"),
-			Color("#cfe8db"),
-			Color("#f2e4ba"),
-			Color("#fad7a0"),
-		]
-		var sky_h: float = h - 78.0
-		var band_h: float = ceilf(sky_h / float(sky_bands.size()))
-		for i in range(sky_bands.size()):
-			draw_rect(Rect2(0.0, float(i) * band_h, w, band_h + 1.0), sky_bands[i])
+		# 1. Bespoke 16-bit golden-morning Popuhovo sky + volumetric clouds + misty fairy peaks
+		var sky_tex: Texture2D = BelyashArt.get_sky_bg_tex()
+		if sky_tex != null:
+			draw_texture_rect(sky_tex, Rect2(0.0, 0.0, w, h), false)
+		else:
+			draw_rect(Rect2(0.0, 0.0, w, h), Color("#8ecce6"))
 
-		# 2. Golden pixel sun & gentle sunlit beams
-		var sun_pos := Vector2(w - 118.0, 68.0)
-		draw_circle(sun_pos, 46.0, Color("#fff2b2", 0.16))
-		draw_circle(sun_pos, 32.0, Color("#ffe88a", 0.28))
-		draw_circle(sun_pos, 20.0, Color("#fff5be", 0.96))
-		for r_i in range(8):
-			var ang: float = clock * 0.22 + float(r_i) * (TAU / 8.0)
-			var p0: Vector2 = sun_pos + Vector2(cos(ang), sin(ang)) * 25.0
-			var p1: Vector2 = sun_pos + Vector2(cos(ang), sin(ang)) * 39.0
-			draw_line(p0, p1, Color("#fff2b2", 0.48), 3.0)
+		# Subtle animated warm golden sun pulse over the painted sun
+		var sun_pos := Vector2(w * (358.0 / 440.0), h * (52.0 / 170.0))
+		var sun_pulse: float = 0.85 + 0.15 * sin(clock * 2.0)
+		draw_circle(sun_pos, 42.0 * sun_pulse, Color(1.0, 0.96, 0.72, 0.12))
 
-		# 3. Drifting puffy 16-bit sunlit clouds
-		for c: Dictionary in bg_clouds:
-			var cx: float = floorf(float(c.get("x", 0.0)))
-			var cy: float = floorf(float(c.get("y", 40.0)))
-			var cw: float = float(c.get("w", 70.0))
-			draw_rect(Rect2(cx + 6.0, cy + 8.0, cw - 12.0, 14.0), Color("#f6e5c6", 0.72))
-			draw_rect(Rect2(cx, cy + 4.0, cw, 14.0), Color("#fffaf0", 0.90))
-			draw_rect(Rect2(cx + 12.0, cy - 5.0, cw * 0.52, 14.0), Color("#ffffff", 0.92))
-			draw_rect(Rect2(cx + cw * 0.42, cy - 2.0, cw * 0.36, 12.0), Color("#fffdf5", 0.88))
+		# 2. Seamlessly tiling midground rolling emerald woodland hills (parallax 0.28x)
+		var hills_tex: Texture2D = BelyashArt.get_hills_mid_tex()
+		if hills_tex != null:
+			var hill_w: float = w
+			var hill_h: float = 208.0
+			var hill_y: float = h - hill_h
+			var hill_shift: float = fmod(distance_px * 0.28, hill_w)
+			draw_texture_rect(hills_tex, Rect2(-hill_shift, hill_y, hill_w, hill_h), false)
+			draw_texture_rect(hills_tex, Rect2(hill_w - hill_shift, hill_y, hill_w, hill_h), false)
 
-		# 4. Distant misty Popuhovo hills (parallax layer 1)
-		var hill1_shift: float = fmod(distance_px * 0.18, 220.0)
-		for i in range(-1, int(ceilf(w / 220.0)) + 2):
-			var hx: float = float(i) * 220.0 - hill1_shift
-			draw_circle(Vector2(hx + 110.0, h - 52.0), 132.0, Color("#85b58a"))
-			draw_circle(Vector2(hx + 110.0, h - 56.0), 126.0, Color("#96c596"))
+		# 3. Foreground lush 16-bit meadow strip & cobblestone Popuhovo lane (parallax 1.0x)
+		var ground_tex: Texture2D = BelyashArt.get_ground_strip_tex()
+		if ground_tex != null:
+			var g_w: float = w
+			var g_h: float = 108.0
+			var g_y: float = h - g_h
+			var g_shift: float = fmod(distance_px * 1.0, g_w)
+			draw_texture_rect(ground_tex, Rect2(-g_shift, g_y, g_w, g_h), false)
+			draw_texture_rect(ground_tex, Rect2(g_w - g_shift, g_y, g_w, g_h), false)
 
-		# 5. Midground rolling emerald hills + round thatch Popushok nests (parallax layer 2)
-		var hill2_shift: float = fmod(distance_px * 0.42, 180.0)
-		for i in range(-1, int(ceilf(w / 180.0)) + 2):
-			var hx: float = float(i) * 180.0 - hill2_shift
-			draw_circle(Vector2(hx + 90.0, h - 22.0), 108.0, Color("#63a35c"))
-			draw_circle(Vector2(hx + 90.0, h - 26.0), 102.0, Color("#74b668"))
-
-		# Scrolling round thatch nests on the hills!
+		# 4. REAL Hand-Pixelled Popuhovo Village Skyline (trees, lanterns & canonical nests!)
+		var ridge_y: float = h - 76.0
+		var sq_x: float = get_square_screen_x()
+		var bakery_x: float = 78.0 - distance_px * 0.95
 		for np: Dictionary in nest_props:
 			var nx: float = floorf(float(np.get("x", 0.0)))
-			if nx < -90.0 or nx > w + 90.0:
+			if nx < -140.0 or nx > w + 140.0:
 				continue
-			var nh: float = float(np.get("h", 44.0))
-			var base_y: float = h - 74.0
-			var roof_col: Color = np.get("roof_col", Color("#d8a752")) as Color
-			var flag_col: Color = np.get("flag_col", Color("#e86f7c")) as Color
-			# Cozy round wooden body
-			draw_rect(Rect2(nx - 22.0, base_y - nh * 0.52, 44.0, nh * 0.56), Color("#8c5c32"))
-			draw_rect(Rect2(nx - 20.0, base_y - nh * 0.50, 40.0, nh * 0.52), Color("#a87342"))
-			# Round thatch dome roof
-			draw_circle(Vector2(nx, base_y - nh * 0.50), 25.0, Color("#73471e"))
-			draw_circle(Vector2(nx, base_y - nh * 0.51), 23.0, roof_col)
-			draw_rect(Rect2(nx - 25.0, base_y - nh * 0.50, 50.0, 6.0), Color("#b57f34"))
-			# Warm glowing round window & tiny door
-			draw_circle(Vector2(nx - 8.0, base_y - 14.0), 5.0, Color("#3b2010"))
-			draw_circle(Vector2(nx - 8.0, base_y - 14.0), 3.5, Color("#ffe38c"))
-			draw_rect(Rect2(nx + 4.0, base_y - 16.0, 10.0, 16.0), Color("#593218"))
-			# Tiny chimney puff & little bunting pennant
-			draw_rect(Rect2(nx + 12.0, base_y - nh * 0.96, 6.0, 14.0), Color("#6e4324"))
-			var smoke_y: float = base_y - nh * 1.05 - fmod(clock * 14.0 + nx * 0.1, 16.0)
-			draw_circle(Vector2(nx + 15.0 + sin(clock * 2.0 + nx) * 3.0, smoke_y), 4.0, Color("#fff7e2", 0.52))
-			draw_rect(Rect2(nx - 1.0, base_y - nh * 1.08, 2.0, 10.0), Color("#5c3618"))
-			draw_rect(Rect2(nx + 1.0, base_y - nh * 1.08, 9.0, 5.0), flag_col)
+			# Keep clear breathing room around starting Bakery and destination Square!
+			if absf(nx - bakery_x) < 125.0 or absf(nx - sq_x) < 145.0:
+				continue
+			var t_idx: int = int(np.get("tree_idx", 0)) % VILLAGE_SKYLINE_TREES.size()
+			var t_tex: Texture2D = VILLAGE_SKYLINE_TREES[t_idx]
+			if t_tex != null:
+				var tw: float = float(t_tex.get_width()) * 0.62
+				var th: float = float(t_tex.get_height()) * 0.62
+				var tx: float = nx + float(np.get("tree_dx", -84.0))
+				draw_circle(Vector2(tx, ridge_y - 2.0), tw * 0.30, Color(0.10, 0.20, 0.08, 0.22))
+				draw_texture_rect(t_tex, Rect2(floorf(tx - tw * 0.5), floorf(ridge_y - th + 6.0), tw, th), false)
 
-		# 6. Foreground lush meadow strip + village cobblestone path
-		draw_rect(Rect2(0.0, h - 76.0, w, 76.0), Color("#529648"))
-		draw_rect(Rect2(0.0, h - 76.0, w, 6.0), Color("#86cc6a"))
-		draw_rect(Rect2(0.0, h - 42.0, w, 24.0), Color("#caa472"))
-		draw_rect(Rect2(0.0, h - 42.0, w, 3.0), Color("#e2c291"))
-		var cobble_shift: float = fmod(distance_px * 1.12, 34.0)
-		for i in range(-1, int(ceilf(w / 34.0)) + 2):
-			var cx: float = float(i) * 34.0 - cobble_shift
-			draw_rect(Rect2(cx, h - 35.0, 18.0, 8.0), Color("#b48b58"))
-			draw_rect(Rect2(cx + 14.0, h - 26.0, 14.0, 6.0), Color("#b48b58"))
+			var n_idx: int = int(np.get("nest_idx", 0)) % VILLAGE_SKYLINE_NESTS.size()
+			var n_tex: Texture2D = VILLAGE_SKYLINE_NESTS[n_idx]
+			if n_tex != null:
+				var sc: float = 0.62
+				var nw: float = float(n_tex.get_width()) * sc
+				var nh: float = float(n_tex.get_height()) * sc
+				draw_circle(Vector2(nx, ridge_y), nw * 0.36, Color(0.10, 0.20, 0.08, 0.24))
+				draw_texture_rect(n_tex, Rect2(floorf(nx - nw * 0.5), floorf(ridge_y - nh + 8.0), nw, nh), false)
 
-		for wf: Dictionary in wildflowers:
-			var wx: float = floorf(float(wf.get("x", 0.0)))
-			var wy: float = h - 72.0 + float(wf.get("y_off", 10.0))
-			if wy > h - 46.0 and wy < h - 18.0:
-				wy = h - 14.0
-			var fcol: Color = wf.get("col", Color("#fff08a")) as Color
-			draw_rect(Rect2(wx, wy, 3.0, 3.0), fcol)
-			draw_rect(Rect2(wx + 1.0, wy + 3.0, 1.0, 3.0), Color("#2f6b2e"))
+			if bool(np.get("has_lantern", false)) and TEX_LANTERN_POST != null:
+				var lw: float = float(TEX_LANTERN_POST.get_width()) * 0.72
+				var lh: float = float(TEX_LANTERN_POST.get_height()) * 0.72
+				var lx: float = nx + 44.0
+				draw_texture_rect(TEX_LANTERN_POST, Rect2(floorf(lx - lw * 0.5), floorf(ridge_y - lh + 12.0), lw, lh), false)
+				draw_circle(Vector2(lx, ridge_y - lh + 20.0), 10.0, Color(1.0, 0.90, 0.50, 0.20))
 
-		# 7. Starting Hollow Bakery (scrolls out on left)
-		var bakery_x: float = 68.0 - distance_px * 0.95
-		if bakery_x > -120.0:
-			var by: float = h - 68.0
-			draw_rect(Rect2(bakery_x - 36.0, by - 64.0, 72.0, 66.0), Color("#6e4322"))
-			draw_rect(Rect2(bakery_x - 32.0, by - 60.0, 64.0, 60.0), Color("#8f5b30"))
-			draw_circle(Vector2(bakery_x, by - 62.0), 42.0, Color("#4c8c42"))
-			draw_circle(Vector2(bakery_x, by - 66.0), 36.0, Color("#67ad55"))
-			draw_rect(Rect2(bakery_x - 16.0, by - 30.0, 32.0, 30.0), Color("#3b2010"))
-			draw_rect(Rect2(bakery_x - 13.0, by - 27.0, 26.0, 27.0), Color("#ffcb69"))
-			var belyash_ico: Texture2D = BelyashArt.get_belyash_icon_tex()
-			if belyash_ico != null:
-				draw_texture_rect(belyash_ico, Rect2(bakery_x - 14.0, by - 54.0, 28.0, 28.0), false)
+		# 5. Starting Hollow-Oak Bakery (REAL nest_stump_bakery.png + animated chimney smoke!)
+		if bakery_x > -130.0:
+			var by: float = h - 72.0
+			var bw: float = float(TEX_BAKERY_NEST.get_width()) * 0.92
+			var bh: float = float(TEX_BAKERY_NEST.get_height()) * 0.92
+			draw_circle(Vector2(bakery_x, by + 2.0), bw * 0.42, Color(0.10, 0.20, 0.08, 0.26))
+			draw_texture_rect(TEX_BAKERY_NEST, Rect2(floorf(bakery_x - bw * 0.5), floorf(by - bh + 12.0), bw, bh), false)
+			# Cozy curling bakery chimney puffs drifting up into morning sky
+			for s_i in range(4):
+				var sp: float = fmod(clock * 0.35 + float(s_i) * 0.25, 1.0)
+				var smx: float = bakery_x - 16.0 + sin(clock * 2.2 + float(s_i)) * 4.0 - sp * 14.0
+				var smy: float = by - bh + 10.0 - sp * 34.0
+				var sm_a: float = sin(sp * PI) * 0.58
+				draw_circle(Vector2(smx, smy), 4.0 + sp * 5.0, Color(1.0, 0.97, 0.88, sm_a))
 
-		# 8. Destination Puhsteval Square (scrolls into view on right)
-		var sq_x: float = get_square_screen_x()
-		if sq_x < w + 140.0:
-			var sy: float = h - 68.0
-			# Festive carved wooden arch + warm lantern posts + checkered treat table
-			draw_rect(Rect2(sq_x - 56.0, sy - 92.0, 10.0, 92.0), Color("#6e3e1c"))
-			draw_rect(Rect2(sq_x + 46.0, sy - 92.0, 10.0, 92.0), Color("#6e3e1c"))
-			draw_rect(Rect2(sq_x - 62.0, sy - 98.0, 124.0, 12.0), Color("#8c5226"))
-			draw_rect(Rect2(sq_x - 60.0, sy - 96.0, 120.0, 8.0), Color("#d9a23b"))
-			# Colorful bunting flags
+		# 6. Destination Puhsteval Square (REAL stage_teatralnaya.png + feast table + lanterns + bunting!)
+		if sq_x < w + 160.0:
+			var sy: float = h - 72.0
+			var stw: float = float(TEX_STAGE_SQUARE.get_width()) * 1.35
+			var sth: float = float(TEX_STAGE_SQUARE.get_height()) * 1.35
+			draw_circle(Vector2(sq_x, sy + 2.0), stw * 0.44, Color(0.10, 0.20, 0.08, 0.26))
+			draw_texture_rect(TEX_STAGE_SQUARE, Rect2(floorf(sq_x - stw * 0.5), floorf(sy - sth + 12.0), stw, sth), false)
+			# Flanking glowing festival lanterns + overhead festive pennant garland
+			var lw: float = float(TEX_LANTERN_POST.get_width()) * 0.92
+			var lh: float = float(TEX_LANTERN_POST.get_height()) * 0.92
+			for lx: float in [sq_x - 68.0, sq_x + 68.0]:
+				draw_texture_rect(TEX_LANTERN_POST, Rect2(floorf(lx - lw * 0.5), floorf(sy - lh + 10.0), lw, lh), false)
+				draw_circle(Vector2(lx, sy - lh + 20.0), 16.0, Color(1.0, 0.90, 0.52, 0.28))
 			var bunt_cols: Array[Color] = [Color("#f06c7a"), Color("#ffd966"), Color("#7be0a0"), Color("#74c7f0")]
-			for fi in range(8):
-				var fx: float = sq_x - 48.0 + float(fi) * 13.0
-				draw_rect(Rect2(fx, sy - 86.0, 9.0, 10.0), bunt_cols[fi % bunt_cols.size()])
-			# Glowing lanterns on posts
-			for lx: float in [sq_x - 51.0, sq_x + 51.0]:
-				draw_circle(Vector2(lx, sy - 102.0), 14.0, Color("#ffe885", 0.30))
-				draw_circle(Vector2(lx, sy - 102.0), 6.0, Color("#fff2a8"))
-			# Welcoming feast table
-			draw_rect(Rect2(sq_x - 32.0, sy - 24.0, 64.0, 24.0), Color("#7a4420"))
-			draw_rect(Rect2(sq_x - 35.0, sy - 28.0, 70.0, 8.0), Color("#fff4dc"))
-			draw_rect(Rect2(sq_x - 35.0, sy - 24.0, 70.0, 4.0), Color("#e65f6b"))
+			var prev_b := Vector2(sq_x - 66.0, sy - lh + 22.0)
+			for bi in range(1, 9):
+				var t_b: float = float(bi) / 8.0
+				var bx_b: float = lerpf(sq_x - 66.0, sq_x + 66.0, t_b)
+				var by_b: float = sy - lh + 22.0 + sin(t_b * PI) * 14.0
+				var cur_b := Vector2(bx_b, by_b)
+				draw_line(prev_b, cur_b, Color("#5c3618"), 1.5)
+				if bi < 8:
+					var flag := PackedVector2Array([cur_b + Vector2(-5.0, 0.0), cur_b + Vector2(5.0, 0.0), cur_b + Vector2(0.0, 9.0)])
+					draw_colored_polygon(flag, bunt_cols[bi % bunt_cols.size()])
+				prev_b = cur_b
+			# Welcoming berry feast table in front of stage
+			if TEX_FEAST_TABLE != null:
+				var ftw: float = float(TEX_FEAST_TABLE.get_width()) * 1.15
+				var fth: float = float(TEX_FEAST_TABLE.get_height()) * 1.15
+				draw_texture_rect(TEX_FEAST_TABLE, Rect2(floorf(sq_x - ftw * 0.5), floorf(sy - fth + 18.0), ftw, fth), false)
 
-		# 9. Soft Mossy Pillow if in 4-bite landing or pillow finish
+		# 7. Soft Mossy Pillow if in 4-bite landing or pillow finish
 		if (phase == "pillow_landing" or (phase == "finished" and not finish_delivered)):
 			var py_pil: float = h - 56.0
 			draw_circle(Vector2(pillow_x, py_pil + 10.0), 38.0, Color(0.12, 0.24, 0.08, 0.35))
 			draw_texture_rect(TEX_MOSS_PILLOW, Rect2(pillow_x - 44.0, py_pil - 26.0, 88.0, 56.0), false)
-			draw_rect(Rect2(pillow_x - 32.0, py_pil - 16.0, 64.0, 22.0), Color("#fff5d9", 0.40))
 
-		# 10. Aromatic Steam Temptation Clouds
+		# 8. Hand-Pixelled Golden Aroma Temptation Clouds
+		var aroma_cloud_tex: Texture2D = BelyashArt.get_aroma_cloud_tex()
+		var aroma_belyash_tex: Texture2D = BelyashArt.get_belyash_icon_tex()
 		for cl: Dictionary in aroma_clouds:
 			var cx: float = float(cl.get("x", 0.0))
 			var cy: float = float(cl.get("y", 0.0))
 			var cr: float = float(cl.get("r", 34.0))
-			var pulse: float = 0.88 + 0.12 * sin(clock * 4.5 + float(cl.get("phase", 0.0)))
-			draw_circle(Vector2(cx, cy), cr * 1.12 * pulse, Color("#ffd478", 0.22))
-			draw_circle(Vector2(cx - cr * 0.38, cy + 4.0), cr * 0.65, Color("#ffdf94", 0.45))
-			draw_circle(Vector2(cx + cr * 0.38, cy + 5.0), cr * 0.62, Color("#ffdf94", 0.42))
-			draw_circle(Vector2(cx, cy - 4.0), cr * 0.78, Color("#fff2cc", 0.56))
-			# Mini aromatic curl spirals + tempting pixel belyash icon inside!
-			var aroma_belyash_tex: Texture2D = BelyashArt.get_belyash_icon_tex()
+			var pulse: float = 0.94 + 0.06 * sin(clock * 4.5 + float(cl.get("phase", 0.0)))
+			var cw: float = cr * 2.75 * pulse
+			var ch: float = cr * 2.05 * pulse
+			draw_circle(Vector2(cx, cy), cr * 1.15 * pulse, Color("#ffd478", 0.16))
+			if aroma_cloud_tex != null:
+				draw_texture_rect(aroma_cloud_tex, Rect2(floorf(cx - cw * 0.5), floorf(cy - ch * 0.5), cw, ch), false, Color(1.0, 1.0, 1.0, 0.92))
 			if aroma_belyash_tex != null:
-				draw_texture_rect(aroma_belyash_tex, Rect2(cx - 12.0, cy - 12.0, 24.0, 24.0), false, Color(1.0, 0.96, 0.85, 0.68))
-			for s_i in range(3):
-				var sy_off: float = -cr * 0.45 - fmod(clock * 22.0 + float(s_i) * 9.0, 18.0)
-				var sx_off: float = (float(s_i) - 1.0) * 12.0 + sin(clock * 5.0 + float(s_i)) * 3.0
-				draw_rect(Rect2(cx + sx_off, cy + sy_off, 3.0, 6.0), Color("#fff7dc", 0.72))
+				draw_texture_rect(aroma_belyash_tex, Rect2(floorf(cx - 13.0), floorf(cy - 10.0), 26.0, 26.0), false, Color(1.0, 0.98, 0.90, 0.84))
 
-		# 11. Golden Wind-Gust Stars
+		# 9. Golden Wind-Gust Stars (radiant 16-bit golden 5-point star + breezy wind ribbons!)
 		for st_d: Dictionary in stars:
 			var sx: float = float(st_d.get("x", 0.0))
 			var sy: float = float(st_d.get("y", 0.0))
 			var ph: float = float(st_d.get("phase", 0.0))
-			# Pale-gold wind ribbon trail
 			for w_i in range(3):
 				var wy: float = sy + (float(w_i) - 1.0) * 6.0 + sin(ph + float(w_i)) * 2.0
-				draw_line(Vector2(sx + 12.0, wy), Vector2(sx + 40.0 - float(w_i) * 6.0, wy), Color("#fff8c9", 0.62), 2.0)
+				draw_line(Vector2(sx + 13.0, wy), Vector2(sx + 40.0 - float(w_i) * 6.0, wy), Color("#fff8c9", 0.68), 2.0)
 			var glow_r: float = 17.0 + sin(ph * 1.5) * 3.0
-			draw_circle(Vector2(sx, sy), glow_r, Color("#ffe86b", 0.34))
-			_draw_pixel_star(Vector2(sx, sy), 11.0, Color("#fff6b0"), Color("#e09924"))
+			draw_circle(Vector2(sx, sy), glow_r, Color("#ffe86b", 0.36))
+			_draw_pixel_star(Vector2(sx, sy), 12.5, Color("#fff59e"), Color("#b86b14"))
+			draw_rect(Rect2(floorf(sx - 2.0), floorf(sy - 3.0), 3.0, 3.0), Color("#ffffff", 0.92))
 
-		# 12. Cheeky Gliding Pine-Cones & Twigs
+		# 10. Cheeky Gliding Pine-Cones & Hand-Pixelled Leafy Oak Twigs
+		var branch_tex: Texture2D = BelyashArt.get_branch_prop_tex()
 		for ob: Dictionary in obstacles:
 			var ox: float = float(ob.get("x", 0.0))
 			var oy: float = float(ob.get("y", 0.0))
@@ -1157,17 +1180,14 @@ class BelyashFlightStageCanvas extends Control:
 				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			else:
 				draw_set_transform(Vector2(ox, oy), sin(clock * 4.0 + ox * 0.05) * 0.14, Vector2.ONE)
-				draw_rect(Rect2(-22.0, -4.0, 44.0, 8.0), Color("#593419", hit_alpha))
-				draw_rect(Rect2(-20.0, -2.0, 40.0, 4.0), Color("#805028", hit_alpha))
-				draw_circle(Vector2(-12.0, -7.0), 7.0, Color("#498c44", hit_alpha))
-				draw_circle(Vector2(6.0, -8.0), 8.0, Color("#60ad53", hit_alpha))
-				draw_circle(Vector2(16.0, -4.0), 6.0, Color("#498c44", hit_alpha))
+				if branch_tex != null:
+					draw_texture_rect(branch_tex, Rect2(-32.0, -16.0, 64.0, 32.0), false, Color(1.0, 1.0, 1.0, hit_alpha))
 				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-		# 13. Real Popushok Sprite + Steaming Belyash Basket!
+		# 11. Winged Flying Popushok + Prominent Steaming Belyash Basket!
 		_draw_player_popushok()
 
-		# 14. Particles (steam, golden crumbs, willpower sweat drops, star sparkles)
+		# 12. Particles (steam, golden crumbs, willpower sweat drops, star sparkles)
 		for p: Dictionary in particles:
 			var age: float = float(p.get("age", 0.0))
 			var max_age: float = maxf(0.01, float(p.get("max_age", 0.6)))
@@ -1184,7 +1204,7 @@ class BelyashFlightStageCanvas extends Control:
 			else:
 				draw_rect(Rect2(px - sz * 0.5, py - sz * 0.5, sz, sz), Color(col.r, col.g, col.b, alpha))
 
-		# 15. Inner carved walnut-gold bezel frame
+		# 13. Inner carved walnut-gold bezel frame
 		BelyashArt.draw_inner_bezel(self, w, h)
 
 	func _draw_pixel_star(center: Vector2, r: float, fill_col: Color, rim_col: Color) -> void:
@@ -1216,27 +1236,13 @@ class BelyashFlightStageCanvas extends Control:
 		var height_factor: float = clampf(1.0 - ((shadow_y - player_y) / 280.0), 0.35, 1.0)
 		draw_circle(Vector2(player_x, shadow_y), 22.0 * height_factor * chubby_scale_x, Color(0.14, 0.12, 0.08, 0.24 * height_factor))
 
-		# Steaming belyash basket carried snugly under the paws (unless already napping on pillow with empty basket beside!)
-		var basket_tex: Texture2D = BelyashArt.get_belyash_basket_tex()
-		if not (phase == "finished" and not finish_delivered):
-			var b_pos := Vector2(player_x + 6.0, player_y + 24.0 * chubby_scale_y)
-			draw_set_transform(b_pos, basket_swing, Vector2.ONE)
-			if basket_tex != null:
-				draw_texture_rect(basket_tex, Rect2(-20.0, -18.0, 40.0, 40.0), false, Color(1.0, 1.0, 1.0, blink_alpha))
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		else:
-			# Empty/tipped cozy basket resting next to the pillow
-			if basket_tex != null:
-				draw_texture_rect(basket_tex, Rect2(pillow_x + 36.0, size.y - 72.0, 34.0, 34.0), false)
-
-		# Popushok sprite with hilarious chubby width expansion as bites climb!
-		var base_w: float = 72.0
-		var base_h: float = 58.0
+		# Popushok sprite with hilarious chubby width expansion + animated fluttering wings!
+		var base_w: float = 68.0
+		var base_h: float = 68.0
 		var draw_w: float = base_w * chubby_scale_x
 		var draw_h: float = base_h * chubby_scale_y
 		var tint := Color(1.0, 1.0, 1.0, blink_alpha)
 		if in_aroma_cloud:
-			# Subtle warm appetizing blush tint when sniffing an aroma cloud
 			tint = Color(1.0, 0.94, 0.88, blink_alpha)
 
 		draw_set_transform(Vector2(player_x, player_y), player_rot, Vector2.ONE)
@@ -1255,6 +1261,22 @@ class BelyashFlightStageCanvas extends Control:
 			draw_circle(Vector2(20.0 * chubby_scale_x - 1.0, sw_y - 1.0), 1.8, Color("#ffffff", 0.95))
 
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+		# Prominent steaming woven belyash picnic basket suspended by golden twine beneath paws!
+		var basket_tex: Texture2D = BelyashArt.get_belyash_basket_tex()
+		if not (phase == "finished" and not finish_delivered):
+			var paw_l := Vector2(player_x - 6.0, player_y + 18.0 * chubby_scale_y)
+			var paw_r := Vector2(player_x + 12.0, player_y + 18.0 * chubby_scale_y)
+			var b_pos := Vector2(player_x + 4.0 + basket_swing * 18.0, player_y + 34.0 * chubby_scale_y)
+			draw_line(paw_l, b_pos + Vector2(-8.0, -14.0), Color("#d9a23b", blink_alpha), 2.0)
+			draw_line(paw_r, b_pos + Vector2(8.0, -14.0), Color("#d9a23b", blink_alpha), 2.0)
+			draw_set_transform(b_pos, basket_swing, Vector2.ONE)
+			if basket_tex != null:
+				draw_texture_rect(basket_tex, Rect2(-22.0, -22.0, 44.0, 44.0), false, Color(1.0, 1.0, 1.0, blink_alpha))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		else:
+			if basket_tex != null:
+				draw_texture_rect(basket_tex, Rect2(pillow_x + 36.0, size.y - 72.0, 38.0, 38.0), false)
 
 
 # ==============================================================================
