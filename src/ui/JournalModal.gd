@@ -70,6 +70,7 @@ var _map_hint_lbl: Label
 var _active_map_zone: String = "village"
 var _folk_scroll: ScrollContainer
 var _folk_grid: GridContainer
+var _folk_date_lbl: Label
 var _chapters_scroll: ScrollContainer
 var _chapters_vbox: VBoxContainer
 var _holo_pass: HoloPassCard
@@ -328,6 +329,10 @@ func _ready() -> void:
 			_holo_pass.refresh_data()
 		if visible and _active_tab == TAB_PASS:
 			_refresh_pass_panel()
+	)
+	EventBus.day_changed.connect(func(_d: int, _s: String, _t: int, _y: int) -> void:
+		if visible and _active_tab == TAB_FOLK:
+			_refresh_folk()
 	)
 
 
@@ -639,6 +644,23 @@ func _build_ui() -> void:
 	folk_page.set_anchors_preset(Control.PRESET_FULL_RECT)
 	folk_page.add_theme_constant_override("separation", 6)
 	pages_holder.add_child(folk_page)
+
+	var folk_top_row := HBoxContainer.new()
+	folk_top_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	folk_top_row.add_theme_constant_override("separation", 10)
+	folk_page.add_child(folk_top_row)
+
+	_folk_date_lbl = PopuhovoTheme.make_label("", 14, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_folk_date_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	folk_top_row.add_child(_folk_date_lbl)
+
+	var folk_cal_btn := _make_compact_tab_btn("Календарь и ДР [K]", "", 14, Vector2(184, 36), 14)
+	folk_cal_btn.tooltip_text = "Открыть Календарь праздников и дней рождения Попухово [K]"
+	folk_cal_btn.pressed.connect(func() -> void:
+		_close_journal()
+		EventBus.calendar_requested.emit(0)
+	)
+	folk_top_row.add_child(folk_cal_btn)
 
 	_folk_scroll = ScrollContainer.new()
 	_folk_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1238,8 +1260,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			var album := parent.get_node_or_null("AlbumModal") as Control
 			var photo := parent.get_node_or_null("PhotoModeOverlay") as Control
 			var trader := parent.get_node_or_null("WanderingTraderModal") as Control
+			var cal := parent.get_node_or_null("CalendarModal") as Control
 			var sc_open := sc != null and sc.has_method("is_modal_open") and bool(sc.is_modal_open())
-			if (pause != null and pause.visible) or (dlg != null and dlg.visible) or (pfx != null and pfx.visible) or (salon != null and salon.visible) or (mini != null and mini.visible) or (gar != null and gar.visible) or (post != null and post.visible) or (album != null and album.visible) or (photo != null and photo.visible) or (trader != null and trader.visible) or sc_open:
+			if (pause != null and pause.visible) or (dlg != null and dlg.visible) or (pfx != null and pfx.visible) or (salon != null and salon.visible) or (mini != null and mini.visible) or (gar != null and gar.visible) or (post != null and post.visible) or (album != null and album.visible) or (photo != null and photo.visible) or (trader != null and trader.visible) or (cal != null and cal.visible) or sc_open:
 				return
 		get_viewport().set_input_as_handled()
 		_toggle_journal()
@@ -2128,6 +2151,8 @@ func _refresh_craft(reset_scroll: bool = false) -> void:
 func _refresh_folk() -> void:
 	if _folk_grid == null:
 		return
+	if _folk_date_lbl != null:
+		_folk_date_lbl.text = "Сегодня: %s (Год %d) · Дружба и дни рождения жителей" % [TimeSystem.get_date_label(), TimeSystem.year]
 	var prev_scroll := 0
 	if _folk_scroll != null:
 		_cancel_scroll_tween(_folk_scroll)
@@ -2433,6 +2458,45 @@ func _refresh_folk() -> void:
 				var fav_lbl := PopuhovoTheme.make_label(fav_line, 13, Color("6c5234"))
 				fav_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				vbox.add_child(fav_lbl)
+			var bday_sp: String = "player_baby" if sp_id == "trepuh_state" else FluffSystem.canonical_villager_id(sp_id)
+			var bday_def: Dictionary = DataRegistry.get_villager_birthday(bday_sp)
+			if not bday_def.is_empty():
+				var b_season: String = str(bday_def.get("season", "summer"))
+				var b_day: int = int(bday_def.get("day", 1))
+				var is_bday_today: bool = FluffSystem.is_player_birthday_today() if bday_sp == "player_baby" else FluffSystem.is_villager_birthday_today(bday_sp)
+				var b_text: String = (
+					"★ СЕГОДНЯ ДЕНЬ РОЖДЕНИЯ!"
+					if is_bday_today
+					else "День рождения: %s, день %d" % [TimeSystem.get_season_title(b_season), b_day]
+				)
+				var b_chip := PanelContainer.new()
+				b_chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+				b_chip.mouse_filter = Control.MOUSE_FILTER_PASS
+				var b_sb := StyleBoxFlat.new()
+				if is_bday_today:
+					b_sb.bg_color = Color(0.99, 0.88, 0.44, 0.96)
+					b_sb.border_color = Color(0.76, 0.46, 0.06, 1.0)
+				else:
+					b_sb.bg_color = Color(0.94, 0.88, 0.75, 0.85)
+					b_sb.border_color = Color(0.70, 0.54, 0.34, 0.78)
+				b_sb.set_border_width_all(1)
+				b_sb.set_corner_radius_all(6)
+				b_sb.content_margin_left = 8
+				b_sb.content_margin_right = 8
+				b_sb.content_margin_top = 2
+				b_sb.content_margin_bottom = 2
+				b_chip.add_theme_stylebox_override("panel", b_sb)
+				var b_lbl := PopuhovoTheme.make_label(
+					b_text,
+					12,
+					Color(0.48, 0.22, 0.02, 1.0) if is_bday_today else Color(0.38, 0.24, 0.12, 1.0),
+					HORIZONTAL_ALIGNMENT_LEFT,
+					false,
+					is_bday_today
+				)
+				b_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+				b_chip.add_child(b_lbl)
+				vbox.add_child(b_chip)
 		var desc := PopuhovoTheme.make_label(str(e["desc"]), 14, PopuhovoTheme.INK_MUTED)
 		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vbox.add_child(desc)

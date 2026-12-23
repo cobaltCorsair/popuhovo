@@ -4,6 +4,7 @@ extends Node
 
 const DAY_LENGTH_HOURS := 48.0
 const GAME_HOURS_PER_REAL_SECOND := 0.03  # Long cozy pace (~26.7 real minutes per 48h cycle)
+const DAYS_PER_SEASON := 12
 const WEATHERS: Array[String] = ["clear", "mushroom_rain", "mist", "starfall"]
 const SEASONS: Array[String] = ["spring", "summer", "autumn", "winter"]
 
@@ -11,6 +12,9 @@ var hour_48: float = 12.0
 var manual_night_override: bool = false
 var weather_id: String = "clear"
 var season_id: String = "summer"
+var day_of_season: int = 1
+var total_days: int = 1
+var year: int = 1
 var _weather_timer: float = 180.0
 var _last_phase: String = ""
 
@@ -20,7 +24,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	hour_48 = fmod(hour_48 + delta * GAME_HOURS_PER_REAL_SECOND, DAY_LENGTH_HOURS)
+	var next_h := hour_48 + delta * GAME_HOURS_PER_REAL_SECOND
+	if next_h >= DAY_LENGTH_HOURS:
+		hour_48 = fmod(next_h, DAY_LENGTH_HOURS)
+		advance_day(1)
+	else:
+		hour_48 = next_h
 	var phase := get_phase()
 	if phase != _last_phase:
 		_last_phase = phase
@@ -53,11 +62,19 @@ func toggle_day_night() -> void:
 
 func sleep_rest() -> String:
 	if manual_night_override or hour_48 >= 28.0 or hour_48 < 6.0:
+		var crossed_night := manual_night_override or hour_48 >= 28.0
 		manual_night_override = false
 		hour_48 = 8.0
+		if crossed_night:
+			advance_day(1)
 		_emit_update()
 		return "morning"
-	hour_48 = fmod(hour_48 + 6.0, DAY_LENGTH_HOURS)
+	var next_h := hour_48 + 6.0
+	if next_h >= DAY_LENGTH_HOURS:
+		hour_48 = fmod(next_h, DAY_LENGTH_HOURS)
+		advance_day(1)
+	else:
+		hour_48 = next_h
 	_emit_update()
 	return "nap"
 
@@ -120,6 +137,7 @@ func set_season(next_id: String) -> void:
 		return
 	season_id = target
 	EventBus.season_changed.emit(season_id)
+	EventBus.day_changed.emit(day_of_season, season_id, total_days, year)
 
 
 func cycle_season() -> String:
@@ -127,6 +145,51 @@ func cycle_season() -> String:
 	var next_id := SEASONS[(idx + 1) % SEASONS.size()]
 	set_season(next_id)
 	return next_id
+
+
+func advance_day(days: int = 1) -> void:
+	var steps := maxi(1, days)
+	var season_changed_flag := false
+	for _i in range(steps):
+		total_days += 1
+		day_of_season += 1
+		if day_of_season > DAYS_PER_SEASON:
+			day_of_season = 1
+			var idx := SEASONS.find(season_id)
+			var next_idx := (idx + 1) % SEASONS.size()
+			if season_id == "winter" and SEASONS[next_idx] == "spring":
+				year += 1
+			season_id = SEASONS[next_idx]
+			season_changed_flag = true
+	if season_changed_flag:
+		EventBus.season_changed.emit(season_id)
+	EventBus.day_changed.emit(day_of_season, season_id, total_days, year)
+
+
+func set_calendar_date(next_season: String, next_day: int) -> void:
+	var target_s := next_season if SEASONS.has(next_season) else season_id
+	var target_d := clampi(next_day, 1, DAYS_PER_SEASON)
+	var s_changed := target_s != season_id
+	var d_changed := target_d != day_of_season
+	season_id = target_s
+	day_of_season = target_d
+	if s_changed:
+		EventBus.season_changed.emit(season_id)
+	if s_changed or d_changed:
+		EventBus.day_changed.emit(day_of_season, season_id, total_days, year)
+
+
+func reset_calendar() -> void:
+	season_id = "summer"
+	day_of_season = 1
+	total_days = 1
+	year = 1
+	EventBus.season_changed.emit(season_id)
+	EventBus.day_changed.emit(day_of_season, season_id, total_days, year)
+
+
+func get_date_label() -> String:
+	return "%s, день %d" % [get_season_title(season_id), day_of_season]
 
 
 func get_season_title(sid: String = "") -> String:
@@ -149,6 +212,9 @@ func export_state() -> Dictionary:
 		"manual_night_override": manual_night_override,
 		"weather_id": weather_id,
 		"season_id": season_id,
+		"day_of_season": day_of_season,
+		"total_days": total_days,
+		"year": year,
 	}
 
 
@@ -161,6 +227,10 @@ func import_state(data: Dictionary) -> void:
 		weather_id = "clear"
 	var s := str(data.get("season_id", "summer"))
 	season_id = s if SEASONS.has(s) else "summer"
+	day_of_season = clampi(int(data.get("day_of_season", 1)), 1, DAYS_PER_SEASON)
+	total_days = maxi(1, int(data.get("total_days", 1)))
+	year = maxi(1, int(data.get("year", 1)))
 	_emit_update()
 	EventBus.weather_changed.emit(weather_id)
 	EventBus.season_changed.emit(season_id)
+	EventBus.day_changed.emit(day_of_season, season_id, total_days, year)

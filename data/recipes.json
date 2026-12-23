@@ -144,6 +144,38 @@
       "result_count": 1,
       "ingredients": { "ice_crystal": 1, "bog_cotton": 2, "cedar_cone": 1 },
       "crown_first_bonus": 3
+    },
+    {
+      "id": "birthday_cake",
+      "station": "bakery",
+      "result_item": "birthday_cake",
+      "result_count": 1,
+      "ingredients": { "strawberry": 2, "cloudberry": 2, "hazelnut": 1 },
+      "crown_first_bonus": 3
+    },
+    {
+      "id": "maslenitsa_blini",
+      "station": "hearth",
+      "result_item": "maslenitsa_blini",
+      "result_count": 1,
+      "ingredients": { "cloudberry": 1, "lingonberry": 1, "hazelnut": 1 },
+      "crown_first_bonus": 2
+    },
+    {
+      "id": "heart_candied_berry",
+      "station": "bakery",
+      "result_item": "heart_candied_berry",
+      "result_count": 1,
+      "ingredients": { "strawberry": 2, "mint": 1 },
+      "crown_first_bonus": 2
+    },
+    {
+      "id": "holiday_honey",
+      "station": "herbalist",
+      "result_item": "holiday_honey",
+      "result_count": 1,
+      "ingredients": { "clover": 2, "cloudberry": 1 },
+      "crown_first_bonus": 2
     }
   ]
 }

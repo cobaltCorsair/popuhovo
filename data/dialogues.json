@@ -739,6 +739,28 @@
       "line_speakers": [
         {"speaker_key": "CHAR_HEALER_POPUH", "portrait": "healer_popuh", "acc": ""}
       ]
+    },
+    "calendar_booth_greet": {
+      "speaker_key": "CHAR_CALENDAR_BOOTH",
+      "lines": [
+        "DLG_CALENDAR_BOOTH_1",
+        "DLG_CALENDAR_BOOTH_2"
+      ],
+      "line_speakers": [
+        {"speaker_key": "CHAR_STRAWBERRY_POPUH", "portrait": "strawberry_popuh", "acc": ""},
+        {"speaker_key": "CHAR_STRAWBERRY_POPUH", "portrait": "strawberry_popuh", "acc": ""}
+      ]
+    },
+    "player_birthday_table_greet": {
+      "speaker_key": "CHAR_BIRTHDAY_TABLE",
+      "lines": [
+        "DLG_PLAYER_BDAY_TABLE_1",
+        "DLG_PLAYER_BDAY_TABLE_2"
+      ],
+      "line_speakers": [
+        {"speaker_key": "CHAR_BABY_GNEZDYUH", "portrait": "gnezdyuh", "acc": "gnezdyuh_tail"},
+        {"speaker_key": "CHAR_SNEZHIK", "portrait": "snezhik", "acc": "snowflake"}
+      ]
     }
   }
 }

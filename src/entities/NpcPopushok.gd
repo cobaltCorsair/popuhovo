@@ -43,6 +43,25 @@ const CORONATION_CHATTER_LINES: Array[String] = [
 	"Оци теперь ходит тихо-тихо, чтобы не разбудить двух крошек в своих волосах, хи-хи!",
 ]
 
+const PLAYER_BIRTHDAY_CHIRPS: Array[String] = [
+	"С Днём Рождения, наш Королевский пушистик!! 🎂",
+	"Загляни к столику с тортом на площади!",
+	"Пусть твой пух сегодня сияет ярче всех — с Днём Рождения!! 🎉",
+	"Все друзья на площади ждут тебя у именинного тортика, пиии!",
+]
+
+const HEALER_SHY_BIRTHDAY_CHIRPS: Array[String] = [
+	"Тсс... только не устраивайте шумный хор, я стесняюсь...",
+	"Убегу-ка я тихонько со своего дня рождения... ну, разве что кусочек пломбира!",
+	"Ох, прошу, без громких фанфар... мне и тихого поздравления хватит...",
+]
+
+const VILLAGER_BIRTHDAY_CHIRPS: Array[String] = [
+	"Ура, сегодня мой день рождения! Обожаю сюрпризы!",
+	"Пи-пи-пи, сегодня мой праздник — как приятно получать поздравления! 🎂",
+	"Интересно, какой подарочек с бантиком ждёт меня сегодня?",
+]
+
 const PASSING_GREETING_PAIRS: Array[Dictionary] = [
 	{"a": "Привет, пушистик, пиии!", "b": "И тебе доброго дня, мух-мух!"},
 	{"a": "Как твой пух сегодня?", "b": "Мягкий, как облачко, пиии!"},
@@ -121,7 +140,12 @@ func _ready() -> void:
 	EventBus.flute_played.connect(_on_flute_played)
 	EventBus.season_changed.connect(_on_season_changed)
 	EventBus.coronation_state_changed.connect(_on_coronation_state_changed)
+	EventBus.day_changed.connect(_on_calendar_day_changed)
+	EventBus.calendar_event_changed.connect(_on_calendar_event_changed)
+	EventBus.festival_changed.connect(_on_festival_changed)
+	EventBus.birthday_celebrated.connect(_on_birthday_celebrated)
 	_sync_quest_visual("", 0)
+	_sync_birthday_crown()
 	call_deferred("_sync_schedule_initial")
 
 
@@ -229,6 +253,8 @@ func _process(delta: float) -> void:
 					visual.is_moving = true
 					visual.set_facing(diff_wp.x)
 			return
+	elif _can_festive_guest_chatter():
+		_tick_ambient_chatter(delta)
 
 	# Gentle tiny idle sway / occasional step around home spot
 	_wander_clock += delta
@@ -251,6 +277,14 @@ func _can_follow_schedule() -> bool:
 	if species_id == "wild_trepuh" and not is_washed:
 		return false
 	return true
+
+
+func _can_festive_guest_chatter() -> bool:
+	if is_following_player or _is_washing_at_bath:
+		return false
+	if species_id == "wild_trepuh" and not is_washed:
+		return false
+	return FluffSystem.is_any_festival_active() or FluffSystem.is_player_birthday_today() or FluffSystem.is_villager_birthday_today(species_id)
 
 
 func _is_dialogue_or_modal_open() -> bool:
@@ -325,6 +359,7 @@ func _apply_schedule_phase(phase: String, allow_instant_snap: bool) -> void:
 
 
 func _on_game_loaded() -> void:
+	_sync_birthday_crown()
 	if not enable_schedule:
 		return
 	_schedule_initialized = false
@@ -358,6 +393,45 @@ func _on_season_changed(_season_id: String) -> void:
 func _on_coronation_state_changed(is_coronated: bool) -> void:
 	if is_coronated:
 		_ambient_timer = minf(_ambient_timer, randf_range(2.5, 7.0))
+
+
+func _sync_birthday_crown() -> void:
+	if visual == null:
+		return
+	var is_bday: bool = FluffSystem.is_villager_birthday_today(species_id)
+	visual.show_birthday_crown = is_bday
+
+
+func _on_calendar_day_changed(_day: int, _season: String, _total: int, _year: int) -> void:
+	_sync_birthday_crown()
+	if FluffSystem.is_any_festival_active() or FluffSystem.is_player_birthday_today() or FluffSystem.is_villager_birthday_today(species_id):
+		_ambient_timer = minf(_ambient_timer, randf_range(2.5, 7.5))
+
+
+func _on_calendar_event_changed(_event_id: String) -> void:
+	_sync_birthday_crown()
+	if FluffSystem.is_any_festival_active():
+		_ambient_timer = minf(_ambient_timer, randf_range(2.5, 7.5))
+
+
+func _on_festival_changed(active: bool) -> void:
+	if active:
+		_ambient_timer = minf(_ambient_timer, randf_range(2.5, 7.5))
+
+
+func _on_birthday_celebrated(celebrated_species_id: String, is_player_bday: bool) -> void:
+	if not visible or not is_visible_in_tree() or _is_washing_at_bath or visual == null:
+		return
+	if is_player_bday:
+		var p_node := get_tree().get_first_node_in_group("player") as Node2D
+		if p_node != null and global_position.distance_to(p_node.global_position) <= 180.0:
+			visual.play_action("greet", 0.9, p_node.global_position.x - global_position.x)
+			visual.show_speech(PLAYER_BIRTHDAY_CHIRPS[randi() % PLAYER_BIRTHDAY_CHIRPS.size()], 2.6)
+	elif FluffSystem.canonical_villager_id(species_id) == FluffSystem.canonical_villager_id(celebrated_species_id):
+		if species_id == "healer_popuh" or species_id == "healer_trepuh":
+			visual.play_action("peek", 0.9)
+		else:
+			visual.play_action("greet", 0.95)
 
 
 func _has_active_bubble() -> bool:
@@ -513,7 +587,40 @@ func _tick_ambient_chatter(delta: float) -> void:
 						visual.show_speech("Ой, какой чудесный наряд: %s!" % item_name, 2.5)
 						return
 
-	# 2. Post-coronation celebratory village chatter
+	# 2. Villager's own birthday chatter (with canon shy easter egg for Healer Popuh!)
+	if FluffSystem.is_villager_birthday_today(species_id) and randf() < 0.75:
+		if species_id == "healer_popuh" or species_id == "healer_trepuh":
+			var shy_line: String = HEALER_SHY_BIRTHDAY_CHIRPS[randi() % HEALER_SHY_BIRTHDAY_CHIRPS.size()]
+			if not _is_walking_to_schedule:
+				visual.play_action("peek", 0.85, -(p_node.global_position.x - global_position.x))
+			visual.show_speech(shy_line, 2.9)
+		else:
+			var bday_line: String = VILLAGER_BIRTHDAY_CHIRPS[randi() % VILLAGER_BIRTHDAY_CHIRPS.size()]
+			if not _is_walking_to_schedule and dist_player < 150.0:
+				visual.play_action("greet", 0.8, p_node.global_position.x - global_position.x)
+			visual.show_speech(bday_line, 2.8)
+		return
+
+	# 3. Player's birthday wishes
+	if FluffSystem.is_player_birthday_today() and randf() < 0.68:
+		var wish_line: String = PLAYER_BIRTHDAY_CHIRPS[randi() % PLAYER_BIRTHDAY_CHIRPS.size()]
+		if not _is_walking_to_schedule and dist_player < 150.0:
+			visual.play_action("greet", 0.8, p_node.global_position.x - global_position.x)
+		visual.show_speech(wish_line, 2.8)
+		return
+
+	# 4. Active calendar / Puhsteval festival ambient rhymes & fun
+	if FluffSystem.is_any_festival_active() and randf() < 0.60:
+		var fest_def: Dictionary = FluffSystem.get_active_festival_def()
+		var raw_fest_lines: Variant = fest_def.get("ambient_lines", [])
+		if typeof(raw_fest_lines) == TYPE_ARRAY and not (raw_fest_lines as Array).is_empty():
+			var flines: Array = raw_fest_lines as Array
+			var fline: String = str(flines[randi() % flines.size()])
+			if not fline.is_empty():
+				visual.show_speech(fline, 2.8)
+				return
+
+	# 5. Post-coronation celebratory village chatter
 	if FluffSystem.is_coronated() and randf() < 0.34:
 		var crown_line := _pick_coronation_chatter_line()
 		if not crown_line.is_empty():
@@ -713,6 +820,7 @@ func _sync_quest_visual(_qid: String, _st: int) -> void:
 			_apply_schedule_phase(TimeSystem.get_phase(), false)
 	elif species_id == "snezhik":
 		visual.apply_species("snezhik", "none" if FluffSystem.is_snezhinka_missing_snowflake() else "snowflake")
+	_sync_birthday_crown()
 
 
 func perform_action(act: String) -> void:
@@ -726,6 +834,7 @@ func perform_action(act: String) -> void:
 				visual.trigger_puff(DataRegistry.loc("CHIRP_HEALER_HUM"))
 			AudioSystem.play_wash_splash()
 			FluffSystem.wash_healer_trepuh()
+			_sync_birthday_crown()
 			if enable_schedule and _schedule_initialized:
 				_apply_schedule_phase(TimeSystem.get_phase(), false)
 
@@ -809,6 +918,7 @@ func apply_clean_state_silent() -> void:
 	dialogue_id = "trepuh_clean"
 	if visual != null:
 		visual.apply_species("snezhik")
+	_sync_birthday_crown()
 
 
 func set_hidden_away(hidden: bool) -> void:
@@ -847,6 +957,7 @@ func reset_to_wild_trepuh() -> void:
 		visual.set_flying(false)
 		visual.is_moving = false
 		visual.apply_species("wild_trepuh")
+	_sync_birthday_crown()
 
 
 func wash_at_bath(bath_world_pos: Vector2, player: Node = null) -> void:
@@ -903,6 +1014,7 @@ func wash_at_bath(bath_world_pos: Vector2, player: Node = null) -> void:
 	if visual != null:
 		visual.apply_species(clean_id)
 		visual.trigger_puff(DataRegistry.loc("CHIRP_MUKH"))
+	_sync_birthday_crown()
 	AudioSystem.play_celebrate_chord()
 	FluffSystem.wash_wild_trepuh(name)
 
@@ -970,6 +1082,7 @@ func wash_into_clean_popushok() -> void:
 	is_washed = true
 	species_id = clean_id
 	visual.apply_species(clean_id)
+	_sync_birthday_crown()
 	start_following_player()
 	visual.play_action("bath", 0.95)
 	visual.trigger_puff(DataRegistry.loc("CHIRP_MUKH"))

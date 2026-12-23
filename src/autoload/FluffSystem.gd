@@ -379,6 +379,14 @@ var sandbox_buff_timer: float = 0.0
 var trader_trades_done: int = 0
 var flute_melodies_played: Array[String] = []
 var picnics_hosted: int = 0
+var active_calendar_festival_id: String = ""
+var celebrated_festivals: Array[String] = []
+var festival_activity_done_keys: Dictionary = {}
+var birthday_gifted_years: Dictionary = {}
+var player_birthday_claimed_years: Array[int] = []
+var wrapped_gifts: Array[Dictionary] = []
+var gifts_wrapped_total: int = 0
+var _wrap_uid_seq: int = 1
 
 var _was_trepuh: bool = false
 var _sandbox_buff_broadcast_accum: float = 0.0
@@ -403,9 +411,11 @@ func _ready() -> void:
 	EventBus.ui_modal_changed.connect(func(b: bool) -> void: _ui_modal_open = b)
 	EventBus.dialogue_requested.connect(func(_id: String, _npc: Node) -> void: _dialogue_open = true)
 	EventBus.dialogue_closed.connect(func() -> void: _dialogue_open = false)
+	EventBus.day_changed.connect(func(_d: int, _s: String, _t: int, _y: int) -> void: sync_calendar_today(true))
 	if garden_plots.is_empty():
 		garden_plots = _default_garden_plots()
 	call_deferred("ensure_active_orders")
+	call_deferred("sync_calendar_today", false)
 	_broadcast()
 
 
@@ -1333,33 +1343,84 @@ func add_villager_hearts(species_id: String, delta: int) -> int:
 func give_gift_to_villager(species_id: String, item_id: String) -> Dictionary:
 	if int(inventory.get(item_id, 0)) <= 0:
 		return {"ok": false}
-	var vid := canonical_villager_id(species_id)
 	inventory[item_id] = int(inventory[item_id]) - 1
+	return _deliver_gift_to_villager(species_id, item_id, "")
 
+
+func give_wrapped_gift_to_villager(species_id: String, wrap_uid: String) -> Dictionary:
+	var found_idx := -1
+	for i in range(wrapped_gifts.size()):
+		if str(wrapped_gifts[i].get("uid", "")) == wrap_uid:
+			found_idx = i
+			break
+	if found_idx < 0:
+		return {"ok": false}
+	var entry: Dictionary = wrapped_gifts[found_idx]
+	wrapped_gifts.remove_at(found_idx)
+	var item_id := str(entry.get("item_id", ""))
+	var wrap_style := str(entry.get("wrap_style", "wrap_berry_bow"))
+	return _deliver_gift_to_villager(species_id, item_id, wrap_style)
+
+
+func _deliver_gift_to_villager(species_id: String, item_id: String, wrap_style: String) -> Dictionary:
+	var vid := canonical_villager_id(species_id)
+	var is_wrapped := not wrap_style.is_empty()
 	var prefs := DataRegistry.get_villager_prefs(vid)
 	var loves: Array = prefs.get("loves", []) as Array if typeof(prefs.get("loves", [])) == TYPE_ARRAY else []
 	var likes: Array = prefs.get("likes", []) as Array if typeof(prefs.get("likes", [])) == TYPE_ARRAY else []
+
+	var universal_treasures: Array[String] = ["birthday_cake", "river_pearl", "rainbow_pebble", "holiday_honey"]
+	var is_bday := is_villager_birthday_today(vid)
+	var bday_def := DataRegistry.get_villager_birthday(vid)
+	var bday_key := "%s:%d" % [vid, TimeSystem.year]
+	var first_bday_gift := is_bday and not birthday_gifted_years.has(bday_key)
 
 	var tier := "normal"
 	var heart_delta := 1
 	var fluff_b := 5
 	var reply := str(prefs.get("normal_reply", "Спасибо за подарок, пушочек!"))
 
-	if loves.has(item_id):
+	if loves.has(item_id) or (is_bday and universal_treasures.has(item_id)) or item_id in ["birthday_cake", "river_pearl"]:
 		tier = "love"
 		heart_delta = 2
 		fluff_b = 12
 		reply = str(prefs.get("love_reply", "Ох, это же моё самое любимое лакомство!!"))
-		var favs := get_discovered_favorites(vid).duplicate()
-		if not favs.has(item_id):
-			favs.append(item_id)
-		discovered_favorites[vid] = favs
+		if loves.has(item_id):
+			var favs := get_discovered_favorites(vid).duplicate()
+			if not favs.has(item_id):
+				favs.append(item_id)
+			discovered_favorites[vid] = favs
 		award_crown_milestone("loved_gift_" + vid, 1)
-	elif likes.has(item_id):
+	elif likes.has(item_id) or universal_treasures.has(item_id) or item_id in ["maslenitsa_blini", "heart_candied_berry", "candy_cane", "chocolate_medal"]:
 		tier = "like"
 		heart_delta = 1
 		fluff_b = 8
 		reply = str(prefs.get("like_reply", "Ой, очень вкусно! Спасибо тебе!"))
+
+	if is_wrapped:
+		heart_delta += 1
+		fluff_b += 8
+		if tier == "normal":
+			tier = "like"
+
+	var return_gift_id := ""
+	if first_bday_gift:
+		birthday_gifted_years[bday_key] = true
+		heart_delta = maxi(2, heart_delta * 2)
+		fluff_b += 15
+		award_crown_milestone("birthday_gift_" + vid, 2)
+		if not bday_def.is_empty():
+			var b_rep := str(bday_def.get("birthday_reply", ""))
+			if not b_rep.is_empty():
+				reply = b_rep
+			return_gift_id = str(bday_def.get("return_gift", "rainbow_pebble"))
+			if not return_gift_id.is_empty():
+				add_item(return_gift_id, 1, true)
+		EventBus.birthday_celebrated.emit(vid, false)
+	elif is_wrapped:
+		var ws_def := DataRegistry.get_wrap_style(wrap_style)
+		var ws_name := str(ws_def.get("name", "праздничная лента"))
+		reply = "Ах, какая красивая упаковка («%s»)! %s" % [ws_name, reply]
 
 	var new_hearts := add_villager_hearts(vid, heart_delta)
 	change_fluffiness(fluff_b)
@@ -1367,12 +1428,201 @@ func give_gift_to_villager(species_id: String, item_id: String) -> Dictionary:
 
 	var pop_def := DataRegistry.get_popushok(vid)
 	var vname := DataRegistry.loc(str(pop_def.get("name_key", vid)))
-	if tier == "love":
+	if first_bday_gift:
+		var rg_def := DataRegistry.get_item(return_gift_id)
+		var rg_name := DataRegistry.loc(str(rg_def.get("name_key", return_gift_id)))
+		EventBus.toast_message.emit("★ С Днём рождения, %s! ×2 ♥ · Ответный подарок: %s!" % [vname, rg_name])
+	elif is_wrapped:
+		EventBus.toast_message.emit("♥ %s в восторге от упакованного подарка! (+%d ♥)" % [vname, heart_delta])
+	elif tier == "love":
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_GIFT_LOVE") % vname)
 	elif tier == "like":
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_GIFT_LIKE") % vname)
 
-	return {"ok": true, "tier": tier, "reply": reply, "hearts": new_hearts, "delta": heart_delta}
+	return {
+		"ok": true,
+		"tier": tier,
+		"reply": reply,
+		"hearts": new_hearts,
+		"delta": heart_delta,
+		"is_birthday": first_bday_gift,
+		"wrapped": is_wrapped,
+		"wrap_style": wrap_style,
+		"return_gift": return_gift_id,
+	}
+
+
+func wrap_item_as_gift(item_id: String, wrap_style: String = "wrap_berry_bow") -> Dictionary:
+	if item_id.is_empty() or int(inventory.get(item_id, 0)) <= 0:
+		return {"ok": false, "reason": "no_item"}
+	if wrapped_gifts.size() >= 30:
+		return {"ok": false, "reason": "full"}
+	var ws := DataRegistry.get_wrap_style(wrap_style)
+	var style_id := wrap_style if not ws.is_empty() else "wrap_berry_bow"
+	inventory[item_id] = int(inventory[item_id]) - 1
+	var uid := "wg_%d" % _wrap_uid_seq
+	_wrap_uid_seq += 1
+	var entry: Dictionary = {
+		"uid": uid,
+		"item_id": item_id,
+		"wrap_style": style_id,
+	}
+	wrapped_gifts.append(entry)
+	gifts_wrapped_total += 1
+	award_crown_milestone("first_wrapped_gift", 2)
+	EventBus.gift_wrapped.emit(entry)
+	EventBus.item_collected.emit(item_id, 0)
+	var idef := DataRegistry.get_item(item_id)
+	var iname := DataRegistry.loc(str(idef.get("name_key", item_id)))
+	EventBus.toast_message.emit("♥ Подарок упакован: %s! (+1 ♥ при вручении)" % iname)
+	return {"ok": true, "entry": entry}
+
+
+func unwrap_gift(wrap_uid: String) -> bool:
+	for i in range(wrapped_gifts.size()):
+		if str(wrapped_gifts[i].get("uid", "")) == wrap_uid:
+			var item_id := str(wrapped_gifts[i].get("item_id", ""))
+			wrapped_gifts.remove_at(i)
+			if not item_id.is_empty():
+				add_item(item_id, 1, true)
+			EventBus.gift_wrapped.emit({})
+			return true
+	return false
+
+
+func get_active_festival_def() -> Dictionary:
+	if not active_calendar_festival_id.is_empty():
+		var fd := DataRegistry.get_festival(active_calendar_festival_id)
+		if not fd.is_empty():
+			return fd
+	if festival_active:
+		return DataRegistry.get_festival("puhsteval")
+	return {}
+
+
+func is_any_festival_active() -> bool:
+	return not get_active_festival_def().is_empty()
+
+
+func get_today_birthdays() -> Array[Dictionary]:
+	return DataRegistry.get_birthdays_for_date(TimeSystem.season_id, TimeSystem.day_of_season)
+
+
+func is_villager_birthday_today(species_id: String) -> bool:
+	var vid := canonical_villager_id(species_id)
+	for bd: Dictionary in get_today_birthdays():
+		if str(bd.get("species_id", "")) == vid:
+			return true
+	return false
+
+
+func is_player_birthday_today() -> bool:
+	for bd: Dictionary in get_today_birthdays():
+		if bool(bd.get("is_player_birthday", false)):
+			return true
+	return false
+
+
+func has_gifted_birthday_this_year(species_id: String) -> bool:
+	var vid := canonical_villager_id(species_id)
+	return birthday_gifted_years.has("%s:%d" % [vid, TimeSystem.year])
+
+
+func has_done_festival_activity_this_year(fest_id: String) -> bool:
+	return festival_activity_done_keys.has("%s:%d" % [fest_id, TimeSystem.year])
+
+
+func sync_calendar_today(announce: bool = true) -> void:
+	var today_fest := DataRegistry.get_festival_for_date(TimeSystem.season_id, TimeSystem.day_of_season)
+	var next_fid := str(today_fest.get("id", ""))
+	active_calendar_festival_id = next_fid
+	if not next_fid.is_empty():
+		if not celebrated_festivals.has(next_fid):
+			celebrated_festivals.append(next_fid)
+		if next_fid == "puhsteval":
+			festival_celebrated = true
+	EventBus.calendar_event_changed.emit(next_fid)
+	EventBus.festival_changed.emit(is_any_festival_active())
+	if announce:
+		if not next_fid.is_empty():
+			EventBus.toast_message.emit("★ Сегодня праздник: %s! Загляни на площадь!" % str(today_fest.get("title", "")))
+		else:
+			var bdays := get_today_birthdays()
+			if not bdays.is_empty():
+				if is_player_birthday_today():
+					EventBus.toast_message.emit("★ С Днём Рождения! На площади ждёт именинный торт и открытки!")
+				else:
+					var first_bd: Dictionary = bdays[0]
+					EventBus.toast_message.emit("♥ Сегодня %s! Подарок принесёт ×2 ♥!" % str(first_bd.get("title", "День рождения")))
+
+
+func complete_festival_activity(fest_id: String) -> Dictionary:
+	var fd := DataRegistry.get_festival(fest_id)
+	if fd.is_empty():
+		return {"ok": false}
+	var key := "%s:%d" % [fest_id, TimeSystem.year]
+	var already_done := festival_activity_done_keys.has(key)
+	var nom := ""
+	if fest_id == "fluff_contest" and not DataRegistry.contest_nominations.is_empty():
+		nom = DataRegistry.contest_nominations[(TimeSystem.total_days + celebrated_festivals.size()) % DataRegistry.contest_nominations.size()]
+	var reply := str(fd.get("activity_reply", "Замечательный праздник!"))
+	if not nom.is_empty() and reply.contains("%s"):
+		reply = reply % nom
+	var awarded: Array[Dictionary] = []
+	if not already_done:
+		festival_activity_done_keys[key] = true
+		if not celebrated_festivals.has(fest_id):
+			celebrated_festivals.append(fest_id)
+		var r_list: Variant = fd.get("reward_items", [])
+		if typeof(r_list) == TYPE_ARRAY:
+			for r_var in (r_list as Array):
+				if r_var is Dictionary:
+					var rd := r_var as Dictionary
+					var rid := str(rd.get("id", ""))
+					var amt := maxi(1, int(rd.get("amount", 1)))
+					if not rid.is_empty():
+						add_item(rid, amt, true)
+						awarded.append({"id": rid, "amount": amt})
+		var c_bonus := int(fd.get("crown_bonus", 2))
+		award_crown_milestone("festival_act_" + fest_id, c_bonus)
+		if celebrated_festivals.size() >= 4:
+			award_crown_milestone("festival_collector_4", 3)
+		change_fluffiness(15)
+		AudioSystem.play_celebrate_chord()
+	else:
+		change_fluffiness(6)
+		AudioSystem.play_bubble_pop()
+	EventBus.calendar_event_changed.emit(fest_id)
+	check_achievements()
+	return {
+		"ok": true,
+		"already_done": already_done,
+		"reply": reply,
+		"nomination": nom,
+		"rewards": awarded,
+	}
+
+
+func claim_player_birthday_cake() -> Dictionary:
+	if not is_player_birthday_today():
+		return {"ok": false}
+	var already := player_birthday_claimed_years.has(TimeSystem.year)
+	if not already:
+		player_birthday_claimed_years.append(TimeSystem.year)
+		add_item("birthday_cake", 1, true)
+		add_item("holiday_honey", 1, true)
+		add_item("river_pearl", 1, true)
+		award_crown_milestone("player_birthday_celebrated", 3)
+		change_fluffiness(25)
+		restore_hunger(35.0)
+		AudioSystem.play_celebrate_chord()
+		EventBus.birthday_celebrated.emit("player_baby", true)
+		EventBus.toast_message.emit("★ С Днём Рождения! Получен Именинный торт, Праздничный мёд и Речная жемчужина!")
+	else:
+		change_fluffiness(8)
+		AudioSystem.play_bubble_pop()
+		EventBus.toast_message.emit("♥ Вся деревня желает тебе счастливого Дня Королевского Пушения!")
+	return {"ok": true, "already_claimed": already}
 
 
 func ensure_active_orders() -> void:
@@ -1850,6 +2100,13 @@ func is_letter_unlocked(letter_id: String) -> bool:
 		return discovered_cauldron_combos.size() >= int(rule.substr(9))
 	if rule == "coronation":
 		return seen_cutscenes.has("royal_coronation") or crown_progress >= 100
+	if rule == "player_birthday":
+		return is_player_birthday_today() or not player_birthday_claimed_years.is_empty()
+	if rule.begins_with("event:"):
+		var eid := rule.substr(6)
+		return active_calendar_festival_id == eid or celebrated_festivals.has(eid)
+	if rule.begins_with("season:"):
+		return TimeSystem.season_id == rule.substr(7)
 	if rule.begins_with("hearts:"):
 		var parts: PackedStringArray = rule.substr(7).split(":")
 		if parts.size() >= 2:
@@ -2873,6 +3130,14 @@ func reset_for_new_game() -> void:
 	trader_trades_done = 0
 	flute_melodies_played.clear()
 	picnics_hosted = 0
+	active_calendar_festival_id = ""
+	celebrated_festivals.clear()
+	festival_activity_done_keys.clear()
+	birthday_gifted_years.clear()
+	player_birthday_claimed_years.clear()
+	wrapped_gifts.clear()
+	gifts_wrapped_total = 0
+	_wrap_uid_seq = 1
 	_sandbox_buff_broadcast_accum = 0.0
 	ensure_active_orders()
 	_was_trepuh = false
@@ -2890,9 +3155,9 @@ func reset_for_new_game() -> void:
 	_warn_energy_cd = 0.0
 	TimeSystem.manual_night_override = false
 	TimeSystem.hour_48 = 9.0
-	TimeSystem.season_id = "summer"
+	TimeSystem.reset_calendar()
 	TimeSystem._emit_update()
-	EventBus.season_changed.emit(TimeSystem.season_id)
+	sync_calendar_today(false)
 	_broadcast()
 	EventBus.flight_mode_changed.emit(false)
 
@@ -2910,7 +3175,8 @@ func _broadcast() -> void:
 	EventBus.side_quest_changed.emit("pie_festival", pie_festival_quest_stage)
 	EventBus.side_quest_changed.emit("school_book", school_book_quest_stage)
 	EventBus.wardrobe_changed.emit()
-	EventBus.festival_changed.emit(festival_active)
+	EventBus.festival_changed.emit(is_any_festival_active())
+	EventBus.calendar_event_changed.emit(active_calendar_festival_id)
 	EventBus.companion_changed.emit(active_companion_id)
 	EventBus.yard_decor_changed.emit()
 	EventBus.nest_furniture_changed.emit()
@@ -3001,6 +3267,14 @@ func export_state() -> Dictionary:
 		"trader_trades_done": trader_trades_done,
 		"flute_melodies_played": flute_melodies_played.duplicate(),
 		"picnics_hosted": picnics_hosted,
+		"active_calendar_festival_id": active_calendar_festival_id,
+		"celebrated_festivals": celebrated_festivals.duplicate(),
+		"festival_activity_done_keys": festival_activity_done_keys.duplicate(),
+		"birthday_gifted_years": birthday_gifted_years.duplicate(),
+		"player_birthday_claimed_years": player_birthday_claimed_years.duplicate(),
+		"wrapped_gifts": wrapped_gifts.duplicate(true),
+		"gifts_wrapped_total": gifts_wrapped_total,
+		"wrap_uid_seq": _wrap_uid_seq,
 	}
 
 
@@ -3232,6 +3506,37 @@ func import_state(data: Dictionary) -> void:
 		if not fmp.is_empty() and not flute_melodies_played.has(fmp):
 			flute_melodies_played.append(fmp)
 	picnics_hosted = int(data.get("picnics_hosted", 0))
+	active_calendar_festival_id = str(data.get("active_calendar_festival_id", ""))
+	celebrated_festivals.clear()
+	for cf_val in data.get("celebrated_festivals", []):
+		var cf := str(cf_val)
+		if not cf.is_empty() and not celebrated_festivals.has(cf):
+			celebrated_festivals.append(cf)
+	var saved_fadk: Variant = data.get("festival_activity_done_keys", {})
+	festival_activity_done_keys = (saved_fadk as Dictionary).duplicate() if typeof(saved_fadk) == TYPE_DICTIONARY else {}
+	var saved_bgy: Variant = data.get("birthday_gifted_years", {})
+	birthday_gifted_years = (saved_bgy as Dictionary).duplicate() if typeof(saved_bgy) == TYPE_DICTIONARY else {}
+	player_birthday_claimed_years.clear()
+	for pby_val in data.get("player_birthday_claimed_years", []):
+		var yv := int(pby_val)
+		if yv > 0 and not player_birthday_claimed_years.has(yv):
+			player_birthday_claimed_years.append(yv)
+	wrapped_gifts.clear()
+	var saved_wg: Variant = data.get("wrapped_gifts", [])
+	if typeof(saved_wg) == TYPE_ARRAY:
+		for wg_val in (saved_wg as Array):
+			if typeof(wg_val) == TYPE_DICTIONARY:
+				var wgd := wg_val as Dictionary
+				var iid := str(wgd.get("item_id", ""))
+				if not iid.is_empty():
+					wrapped_gifts.append({
+						"uid": str(wgd.get("uid", "wg_%d" % _wrap_uid_seq)),
+						"item_id": iid,
+						"wrap_style": str(wgd.get("wrap_style", "wrap_berry_bow")),
+					})
+					_wrap_uid_seq += 1
+	gifts_wrapped_total = int(data.get("gifts_wrapped_total", 0))
+	_wrap_uid_seq = maxi(_wrap_uid_seq, int(data.get("wrap_uid_seq", 1)))
 	ensure_active_orders()
 	if data.has("story_arc"):
 		story_arc = int(data.get("story_arc", 1))

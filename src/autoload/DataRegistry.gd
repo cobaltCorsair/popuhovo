@@ -20,6 +20,14 @@ var moth_species: Array[Dictionary] = []
 var schedules: Dictionary = {}
 var achievements: Array[Dictionary] = []
 var achievements_by_id: Dictionary = {}
+var calendar_days_per_season: int = 12
+var calendar_festivals: Array[Dictionary] = []
+var calendar_festivals_by_id: Dictionary = {}
+var calendar_birthdays: Array[Dictionary] = []
+var calendar_birthdays_by_species: Dictionary = {}
+var gift_wrap_styles: Array[Dictionary] = []
+var gift_wrap_styles_by_id: Dictionary = {}
+var contest_nominations: Array[String] = []
 var dialogues: Dictionary = {}
 var strings: Dictionary = {}
 var _translations: Dictionary = {}
@@ -39,6 +47,7 @@ func _ready() -> void:
 	_load_minigames("res://data/minigames.json")
 	schedules = _load_json("res://data/schedules.json").get("schedules", {})
 	_load_achievements("res://data/achievements.json")
+	_load_calendar("res://data/calendar.json")
 	dialogues = _load_json("res://data/dialogues.json").get("dialogues", {})
 
 
@@ -269,6 +278,104 @@ func _load_achievements(path: String) -> void:
 
 func get_achievement(ach_id: String) -> Dictionary:
 	return achievements_by_id.get(ach_id, {})
+
+
+func _load_calendar(path: String) -> void:
+	calendar_festivals.clear()
+	calendar_festivals_by_id.clear()
+	calendar_birthdays.clear()
+	calendar_birthdays_by_species.clear()
+	gift_wrap_styles.clear()
+	gift_wrap_styles_by_id.clear()
+	contest_nominations.clear()
+	var root := _load_json(path)
+	calendar_days_per_season = maxi(1, int(root.get("days_per_season", 12)))
+	for entry in root.get("festivals", []):
+		if typeof(entry) == TYPE_DICTIONARY:
+			var fd := entry as Dictionary
+			var fid := str(fd.get("id", ""))
+			if not fid.is_empty():
+				calendar_festivals.append(fd)
+				calendar_festivals_by_id[fid] = fd
+	for entry in root.get("birthdays", []):
+		if typeof(entry) == TYPE_DICTIONARY:
+			var bd := entry as Dictionary
+			var sid := str(bd.get("species_id", ""))
+			if not sid.is_empty():
+				calendar_birthdays.append(bd)
+				calendar_birthdays_by_species[sid] = bd
+	for entry in root.get("wrap_styles", []):
+		if typeof(entry) == TYPE_DICTIONARY:
+			var wd := entry as Dictionary
+			var wid := str(wd.get("id", ""))
+			if not wid.is_empty():
+				gift_wrap_styles.append(wd)
+				gift_wrap_styles_by_id[wid] = wd
+	for nom in root.get("contest_nominations", []):
+		var ns := str(nom)
+		if not ns.is_empty():
+			contest_nominations.append(ns)
+
+
+func get_festival(fest_id: String) -> Dictionary:
+	return calendar_festivals_by_id.get(fest_id, {})
+
+
+func get_festival_for_date(season_id: String, day: int) -> Dictionary:
+	for fd: Dictionary in calendar_festivals:
+		if str(fd.get("season", "")) == season_id and int(fd.get("day", -1)) == day:
+			return fd
+	return {}
+
+
+func get_birthdays_for_date(season_id: String, day: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for bd: Dictionary in calendar_birthdays:
+		if str(bd.get("season", "")) == season_id and int(bd.get("day", -1)) == day:
+			out.append(bd)
+	return out
+
+
+func get_villager_birthday(species_id: String) -> Dictionary:
+	return calendar_birthdays_by_species.get(species_id, {})
+
+
+func get_wrap_style(wrap_id: String) -> Dictionary:
+	return gift_wrap_styles_by_id.get(wrap_id, {})
+
+
+func get_next_calendar_highlight(season_id: String, day: int) -> Dictionary:
+	var seasons_order: Array[String] = ["spring", "summer", "autumn", "winter"]
+	var s_idx := seasons_order.find(season_id)
+	if s_idx < 0:
+		s_idx = 0
+	var cur_abs := s_idx * calendar_days_per_season + (day - 1)
+	var year_len := seasons_order.size() * calendar_days_per_season
+	var best_dist := 9999
+	var best_entry: Dictionary = {}
+	for fd: Dictionary in calendar_festivals:
+		var fi := seasons_order.find(str(fd.get("season", "")))
+		if fi < 0:
+			continue
+		var f_abs := fi * calendar_days_per_season + (int(fd.get("day", 1)) - 1)
+		var dist := posmod(f_abs - cur_abs, year_len)
+		if dist == 0:
+			return {"kind": "festival", "days_away": 0, "data": fd}
+		if dist < best_dist:
+			best_dist = dist
+			best_entry = {"kind": "festival", "days_away": dist, "data": fd}
+	for bd: Dictionary in calendar_birthdays:
+		var bi := seasons_order.find(str(bd.get("season", "")))
+		if bi < 0:
+			continue
+		var b_abs := bi * calendar_days_per_season + (int(bd.get("day", 1)) - 1)
+		var dist := posmod(b_abs - cur_abs, year_len)
+		if dist == 0:
+			return {"kind": "birthday", "days_away": 0, "data": bd}
+		if dist < best_dist:
+			best_dist = dist
+			best_entry = {"kind": "birthday", "days_away": dist, "data": bd}
+	return best_entry
 
 
 func get_dialogue(dialogue_id: String) -> Dictionary:

@@ -28,8 +28,8 @@ const MIST_WISP_POSITIONS: Array[Vector2] = [
 const TRADER_PHASE_POSITIONS: Dictionary = {
 	"morning": Vector2(752.0, 932.0),
 	"day": Vector2(1264.0, 594.0),
-	"evening": Vector2(842.0, 574.0),
-	"night": Vector2(842.0, 574.0),
+	"evening": Vector2(784.0, 594.0),
+	"night": Vector2(784.0, 594.0),
 }
 const TRADER_CHIRPS: Array[String] = [
 	"«Меняю диковинки!»",
@@ -458,7 +458,7 @@ func _notify_pickup_collected(pickup: WeatherPickupNode) -> void:
 
 func move_trader_to_phase(phase: String) -> void:
 	_spawn_trader()
-	var target: Vector2 = TRADER_PHASE_POSITIONS.get(phase, Vector2(842.0, 574.0))
+	var target: Vector2 = TRADER_PHASE_POSITIONS.get(phase, Vector2(784.0, 594.0))
 	var old_pos: Vector2 = _trader_stall.position
 	var moved: bool = (not _current_phase.is_empty()) and (old_pos.distance_squared_to(target) > 4.0)
 	_current_phase = phase

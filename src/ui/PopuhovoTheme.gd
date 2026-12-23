@@ -951,6 +951,7 @@ static func sync_modal_lock(ui_layer: Node) -> void:
 	var garden := ui_layer.get_node_or_null("GreenhouseGardenModal") as Control
 	var postbox := ui_layer.get_node_or_null("PostboxModal") as Control
 	var album := ui_layer.get_node_or_null("AlbumModal") as Control
+	var calendar := ui_layer.get_node_or_null("CalendarModal") as Control
 	var photo := ui_layer.get_node_or_null("PhotoModeOverlay") as Control
 	var swamp := ui_layer.get_node_or_null("SwampMasterModal") as Control
 	var castle := ui_layer.get_node_or_null("DragonCastleModal") as Control
@@ -967,11 +968,12 @@ static func sync_modal_lock(ui_layer: Node) -> void:
 	var garden_open := garden != null and garden.visible
 	var post_open := postbox != null and postbox.visible
 	var album_open := album != null and album.visible
+	var calendar_open := calendar != null and calendar.visible
 	var photo_open := photo != null and photo.visible
 	var swamp_open := swamp != null and swamp.visible
 	var castle_open := castle != null and castle.visible
 	var trader_open := trader != null and trader.visible
-	var blocking := title_open or pause_open or journal_open or puhflix_open or cutscene_open or salon_open or mini_open or garden_open or post_open or album_open or photo_open or swamp_open or castle_open or trader_open
+	var blocking := title_open or pause_open or journal_open or puhflix_open or cutscene_open or salon_open or mini_open or garden_open or post_open or album_open or calendar_open or photo_open or swamp_open or castle_open or trader_open
 
 	if hud != null:
 		hud.visible = (not title_open) and (not photo_open)

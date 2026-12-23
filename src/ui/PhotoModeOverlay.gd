@@ -94,6 +94,7 @@ const BLOCKING_SIBLINGS: Array[String] = [
 	"DialogueBox",
 	"PauseMenu",
 	"AlbumModal",
+	"CalendarModal",
 	"SalonWardrobeModal",
 	"MinigamesModal",
 	"GreenhouseGardenModal",

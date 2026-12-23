@@ -56,6 +56,7 @@ var _season_btn: Button
 var _mail_btn: Button
 var _mail_badge_wrap: Control
 var _mail_badge_label: Label
+var _calendar_btn: Button
 
 var _prompt_panel: PanelContainer
 var _prompt_label: Label
@@ -122,7 +123,24 @@ func _ready() -> void:
 	)
 	EventBus.time_updated.connect(_on_time_updated)
 	EventBus.weather_changed.connect(func(_w: String) -> void: _sync_weather_btn())
-	EventBus.season_changed.connect(func(_s: String) -> void: _sync_season_btn())
+	EventBus.season_changed.connect(func(_s: String) -> void:
+		_sync_season_btn()
+		_sync_calendar_btn()
+		_sync_mail_btn()
+	)
+	EventBus.day_changed.connect(func(_d: int, _s: String, _t: int, _y: int) -> void:
+		_sync_season_btn()
+		_sync_calendar_btn()
+		_sync_mail_btn()
+	)
+	EventBus.calendar_event_changed.connect(func(_e: String) -> void:
+		_sync_calendar_btn()
+		_sync_mail_btn()
+	)
+	EventBus.birthday_celebrated.connect(func(_sp: String, _is_player: bool) -> void:
+		_sync_calendar_btn()
+		_sync_mail_btn()
+	)
 	EventBus.mailbox_requested.connect(func() -> void: _sync_mail_btn())
 	EventBus.ui_modal_changed.connect(func(is_blocking: bool) -> void:
 		_ui_locked = is_blocking
@@ -135,12 +153,23 @@ func _ready() -> void:
 	EventBus.game_loaded.connect(func() -> void:
 		_hotbar_page = 0
 		_refresh()
+		_sync_weather_btn()
+		_sync_season_btn()
+		_sync_calendar_btn()
+		_sync_mail_btn()
 	)
 	EventBus.new_game_started.connect(func() -> void:
 		_hotbar_page = 0
 		_refresh()
+		_sync_weather_btn()
+		_sync_season_btn()
+		_sync_calendar_btn()
+		_sync_mail_btn()
 	)
-	EventBus.festival_changed.connect(func(_a: bool) -> void: _sync_mail_btn())
+	EventBus.festival_changed.connect(func(_a: bool) -> void:
+		_sync_calendar_btn()
+		_sync_mail_btn()
+	)
 	EventBus.crown_changed.connect(func(_p: int, _g: bool) -> void: _sync_mail_btn())
 	EventBus.well_rested_changed.connect(_on_well_rested_changed)
 	EventBus.sandbox_buff_changed.connect(_on_sandbox_buff_changed)
@@ -508,8 +537,8 @@ func _build_ui() -> void:
 	_clock_card.offset_left = -472.0
 	_clock_card.offset_right = -10.0
 	_clock_card.offset_top = 8.0
-	_clock_card.offset_bottom = 158.0
-	_clock_card.custom_minimum_size = Vector2(462, 150)
+	_clock_card.offset_bottom = 194.0
+	_clock_card.custom_minimum_size = Vector2(462, 186)
 	add_child(_clock_card)
 
 	# 2a. Left Carved Birch Time, Weather & Season Plaque (tucked seamlessly behind right Celestial Medallion)
@@ -805,8 +834,32 @@ func _build_ui() -> void:
 	photo_btn.pressed.connect(func() -> void: EventBus.photo_mode_requested.emit())
 	dock_row.add_child(photo_btn)
 
+	# 2d. Clickable Calendar & Events Pill directly below dock_row
+	_calendar_btn = PopuhovoTheme.make_hud_pill_button(
+		"",
+		"",
+		12,
+		Vector2(462, 30),
+		true,
+		10,
+		false
+	)
+	_calendar_btn.position = Vector2(0, 152)
+	_calendar_btn.size = Vector2(462, 30)
+	if _calendar_btn.has_meta("pill_label"):
+		var cal_lbl_var: Variant = _calendar_btn.get_meta("pill_label")
+		if cal_lbl_var is Label:
+			var cal_lbl := cal_lbl_var as Label
+			cal_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			cal_lbl.clip_text = true
+			cal_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			cal_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_calendar_btn.pressed.connect(func() -> void: EventBus.calendar_requested.emit(0))
+	_clock_card.add_child(_calendar_btn)
+
 	_sync_weather_btn()
 	_sync_season_btn()
+	_sync_calendar_btn()
 	_sync_mail_btn()
 
 	# 3. Bottom-Center Compact Interaction Pill + 6-Slot Berry Basket
@@ -1646,6 +1699,137 @@ func _season_toast_text(sid: String) -> String:
 	return "Сезон: %s" % TimeSystem.get_season_title(sid)
 
 
+func _sync_calendar_btn() -> void:
+	if _calendar_btn == null:
+		return
+	var sid: String = TimeSystem.season_id
+	var day_num: int = TimeSystem.day_of_season
+	var date_short: String = "%s, Д.%d" % [TimeSystem.get_season_title(sid), day_num]
+	var active_fest: Dictionary = FluffSystem.get_active_festival_def()
+	var today_bdays: Array[Dictionary] = FluffSystem.get_today_birthdays()
+	var text: String = ""
+	var tip: String = ""
+	var mode: String = "normal"
+
+	if not active_fest.is_empty():
+		mode = "festival"
+		var fest_short: String = str(active_fest.get("short_title", active_fest.get("title", "Праздник")))
+		var fest_full: String = str(active_fest.get("title", fest_short))
+		text = "★ %s · Сегодня: %s! [K]" % [date_short, fest_short]
+		tip = "%s (Год %d)\nСегодня праздник: %s!\nНажми, чтобы открыть Календарь [K]" % [
+			TimeSystem.get_date_label(),
+			TimeSystem.year,
+			fest_full,
+		]
+	elif not today_bdays.is_empty():
+		mode = "birthday"
+		if FluffSystem.is_player_birthday_today():
+			text = "★ %s · Твой День Рождения! [K]" % date_short
+			tip = "%s (Год %d)\nТвой День Королевского Пушения!\nЗагляни на площадь и в Календарь [K]" % [
+				TimeSystem.get_date_label(),
+				TimeSystem.year,
+			]
+		else:
+			var b_names: Array[String] = []
+			for bd: Dictionary in today_bdays:
+				var bsid: String = str(bd.get("species_id", ""))
+				var pdef: Dictionary = DataRegistry.get_popushok(bsid)
+				var bname: String = DataRegistry.loc(str(pdef.get("name_key", bsid)))
+				b_names.append(bname)
+			var display_bname: String = b_names[0] if b_names.size() == 1 else "%s (+%d)" % [b_names[0], b_names.size() - 1]
+			text = "♥ %s · День рождения: %s! [K]" % [date_short, display_bname]
+			tip = "%s (Год %d)\nСегодня День рождения: %s!\nПодарок принесёт ×2 ♥ · Открыть Календарь [K]" % [
+				TimeSystem.get_date_label(),
+				TimeSystem.year,
+				", ".join(b_names),
+			]
+	else:
+		mode = "normal"
+		var hl: Dictionary = DataRegistry.get_next_calendar_highlight(sid, day_num)
+		if not hl.is_empty():
+			var hl_kind: String = str(hl.get("kind", ""))
+			var hl_days: int = int(hl.get("days_away", 1))
+			var hl_data_var: Variant = hl.get("data", {})
+			var hl_data: Dictionary = hl_data_var as Dictionary if hl_data_var is Dictionary else {}
+			var hl_season: String = str(hl_data.get("season", sid))
+			var hl_day: int = int(hl_data.get("day", 1))
+			var hl_name: String = ""
+			var hl_full: String = ""
+			if hl_kind == "festival":
+				hl_name = str(hl_data.get("short_title", hl_data.get("title", "Праздник")))
+				hl_full = str(hl_data.get("title", hl_name))
+			else:
+				if bool(hl_data.get("is_player_birthday", false)):
+					hl_name = "Твой ДР"
+					hl_full = str(hl_data.get("title", "Твой День Рождения"))
+				else:
+					var bd_title: String = str(hl_data.get("title", ""))
+					hl_full = bd_title
+					if bd_title.begins_with("День рождения "):
+						hl_name = "ДР " + bd_title.substr("День рождения ".length())
+					else:
+						var bsid2: String = str(hl_data.get("species_id", ""))
+						var pdef2: Dictionary = DataRegistry.get_popushok(bsid2)
+						hl_name = "ДР: %s" % DataRegistry.loc(str(pdef2.get("name_key", bsid2)))
+			if hl_season == sid:
+				text = "%s · Скоро: %s (Д.%d) [K]" % [date_short, hl_name, hl_day]
+			else:
+				text = "%s · Скоро: %s (%s, Д.%d) [K]" % [date_short, hl_name, TimeSystem.get_season_title(hl_season), hl_day]
+			tip = "%s (Год %d)\nБлижайшее событие: %s — %s, день %d (через %d дн.)\nНажми, чтобы открыть Календарь [K]" % [
+				TimeSystem.get_date_label(),
+				TimeSystem.year,
+				hl_full,
+				TimeSystem.get_season_title(hl_season),
+				hl_day,
+				hl_days,
+			]
+		else:
+			text = "%s · Календарь Попухово [K]" % date_short
+			tip = "%s (Год %d)\nНажми, чтобы открыть Календарь [K]" % [TimeSystem.get_date_label(), TimeSystem.year]
+
+	PopuhovoTheme.set_hud_pill_content(_calendar_btn, text)
+	_calendar_btn.tooltip_text = tip
+	_apply_calendar_pill_theme(mode)
+
+
+func _apply_calendar_pill_theme(mode: String) -> void:
+	if _calendar_btn == null:
+		return
+	var sb_n: StyleBoxTexture = PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_normal.png", 0, 0)
+	var sb_h: StyleBoxTexture = PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_hover.png", 0, 0)
+	var sb_p: StyleBoxTexture = PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_pressed.png", 0, 0)
+	var lbl_col: Color = PopuhovoTheme.CREAM_LIGHT
+	var out_col: Color = Color(0.12, 0.05, 0.02, 0.90)
+	var out_sz: int = 1
+
+	if mode == "festival":
+		sb_n.modulate_color = Color(1.30, 1.04, 0.56, 1.0)
+		sb_h.modulate_color = Color(1.40, 1.12, 0.64, 1.0)
+		sb_p.modulate_color = Color(1.16, 0.92, 0.48, 1.0)
+		lbl_col = Color(1.0, 0.94, 0.64, 1.0)
+		out_col = Color(0.16, 0.07, 0.01, 0.96)
+		out_sz = 2
+	elif mode == "birthday":
+		sb_n.modulate_color = Color(1.32, 0.78, 0.90, 1.0)
+		sb_h.modulate_color = Color(1.42, 0.86, 0.98, 1.0)
+		sb_p.modulate_color = Color(1.18, 0.68, 0.80, 1.0)
+		lbl_col = Color(1.0, 0.93, 0.72, 1.0)
+		out_col = Color(0.24, 0.04, 0.10, 0.96)
+		out_sz = 2
+
+	_calendar_btn.add_theme_stylebox_override("normal", sb_n)
+	_calendar_btn.add_theme_stylebox_override("hover", sb_h)
+	_calendar_btn.add_theme_stylebox_override("pressed", sb_p)
+	_calendar_btn.add_theme_stylebox_override("disabled", sb_n)
+	if _calendar_btn.has_meta("pill_label"):
+		var cal_lbl_var: Variant = _calendar_btn.get_meta("pill_label")
+		if cal_lbl_var is Label:
+			var cal_lbl := cal_lbl_var as Label
+			cal_lbl.add_theme_color_override("font_color", lbl_col)
+			cal_lbl.add_theme_color_override("font_outline_color", out_col)
+			cal_lbl.add_theme_constant_override("outline_size", out_sz)
+
+
 func _sync_mail_btn() -> void:
 	if _mail_btn != null:
 		PopuhovoTheme.set_hud_pill_content(
@@ -1710,9 +1894,9 @@ func _sync_toast_pos() -> void:
 	var left_bound := (_hero_wrap.position.x + hero_w + 14.0) if _hero_wrap != null else 416.0
 
 	var clock_w := maxf(_clock_card.size.x, _clock_card.get_combined_minimum_size().x) if _clock_card != null else 462.0
-	var clock_h := maxf(_clock_card.size.y, _clock_card.get_combined_minimum_size().y) if _clock_card != null else 150.0
+	var clock_h := maxf(_clock_card.size.y, _clock_card.get_combined_minimum_size().y) if _clock_card != null else 186.0
 	var clock_left := minf(_clock_card.position.x, vp_w - 10.0 - clock_w) if _clock_card != null else (vp_w - 472.0)
-	var clock_bottom := (_clock_card.position.y + clock_h) if _clock_card != null else 154.0
+	var clock_bottom := (_clock_card.position.y + clock_h) if _clock_card != null else 194.0
 	var right_bound := clock_left - 14.0
 	var gap := right_bound - left_bound
 

@@ -667,6 +667,7 @@ func _is_other_modal_open() -> bool:
 		"GreenhouseGardenModal",
 		"PostboxModal",
 		"AlbumModal",
+		"CalendarModal",
 		"PhotoModeOverlay",
 		"SwampMasterModal",
 		"DragonCastleModal",

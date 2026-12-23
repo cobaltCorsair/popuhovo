@@ -15,6 +15,52 @@ const TEX_FERN := "res://assets/placeholder/glade_nest/fern.png"
 const TEX_WILDFLOWERS := "res://assets/placeholder/glade_nest/wildflowers.png"
 const TEX_SHRUB := "res://assets/placeholder/glade_nest/forest_shrub.png"
 const TEX_FISHING_SIGNPOST: Texture2D = preload("res://assets/original/ui/fishing_signpost.png")
+const TEX_PROP_PUHYOLKA: Texture2D = preload("res://assets/original/festivals/prop_puhyolka.png")
+const TEX_PROP_MAYPOLE: Texture2D = preload("res://assets/original/festivals/prop_maypole.png")
+const TEX_PROP_PUMPKIN_LANTERN: Texture2D = preload("res://assets/original/festivals/prop_pumpkin_lantern.png")
+const TEX_PROP_TREPUH_EFFIGY: Texture2D = preload("res://assets/original/festivals/prop_trepuh_effigy.png")
+const TEX_PROP_BIRTHDAY_TABLE: Texture2D = preload("res://assets/original/festivals/prop_birthday_table.png")
+const TEX_PROP_GIFT_BOOTH: Texture2D = preload("res://assets/original/festivals/prop_gift_booth.png")
+
+const GIFT_BOOTH_POS := Vector2(964.0, 604.0)
+const FESTIVAL_CENTERPIECE_POS := Vector2(848.0, 584.0)
+const BIRTHDAY_TABLE_DUAL_POS := Vector2(710.0, 596.0)
+
+const FESTIVAL_GUEST_DIALOGUES: Dictionary = {
+	"strawberry_popuh": "festival_guest_strawberry",
+	"solar_popuh": "festival_guest_solar",
+	"blueberry_popuh": "festival_guest_blueberry",
+	"lingon_popuh": "festival_guest_lingon",
+	"pine_snezhik": "festival_guest_pine",
+	"marsh_popuh": "marsh_keeper_greet",
+	"healer_popuh": "festival_guest_healer",
+	"frost_elder": "snow_elder_greet",
+	"aurora_snezhik": "snow_aurora_greet",
+	"fire_popuh": "fire_popuh_greet",
+	"mint_popuh": "mint_school_greet",
+	"gnezdyuh": "gnezdyuh_sandbox_greet",
+	"snezhik": "trepuh_clean",
+}
+
+const DEFAULT_FESTIVAL_GUESTS: Array[String] = [
+	"strawberry_popuh",
+	"solar_popuh",
+	"blueberry_popuh",
+	"lingon_popuh",
+	"pine_snezhik",
+	"marsh_popuh",
+	"healer_popuh",
+	"frost_elder",
+]
+
+const PLAYER_BIRTHDAY_GUESTS: Array[String] = [
+	"gnezdyuh",
+	"snezhik",
+	"strawberry_popuh",
+	"solar_popuh",
+	"blueberry_popuh",
+	"fire_popuh",
+]
 
 const NEST_DIR := "res://assets/placeholder/glade_nest/"
 const DECO_BUSH_DIR := "res://assets/placeholder/glade_nest/bushes/"
@@ -71,6 +117,9 @@ var _cloud_layer: Node2D
 var _weather_overlay: WeatherOverlay
 var _festival_decor: PuhstevalDecor
 var _festival_guest_nodes: Array[Node2D] = []
+var _festival_centerpiece_node: FestivalCenterpieceInteractable
+var _birthday_table_node: BirthdayTableInteractable
+var _gift_booth_node: GiftBoothInteractable
 var _fireflies: CPUParticles2D
 var _falling_leaves: CPUParticles2D
 var _wildlife: AmbientWildlife
@@ -814,6 +863,424 @@ class GroundShadowOval extends Node2D:
 				draw_rect(Rect2(-half_w, float(dy), half_w * 2.0, 1.0), col)
 
 
+class FestivalPropFxOverlay extends Node2D:
+	var fx_kind: String = "festive"
+	var clock: float = 0.0
+
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		z_index = 2
+
+	func _draw_sparkle(cx: float, cy: float, r: float, col: Color) -> void:
+		var fx: float = floorf(cx)
+		var fy: float = floorf(cy)
+		draw_rect(Rect2(fx, fy - r, 1.0, r * 2.0 + 1.0), col)
+		draw_rect(Rect2(fx - r, fy, r * 2.0 + 1.0, 1.0), col)
+
+	func _draw() -> void:
+		match fx_kind:
+			"birthday_candles":
+				# Warm flickering glow & lively flames over the 3 birthday cake candles
+				var candle_xs: Array[float] = [-4.5, 0.0, 4.5]
+				var pulse: float = 0.85 + 0.15 * sin(clock * 7.2)
+				draw_circle(Vector2(0.0, -37.0), 17.0, Color(1.0, 0.84, 0.40, 0.16 * pulse))
+				draw_circle(Vector2(0.0, -37.5), 10.5, Color(1.0, 0.90, 0.52, 0.24 * pulse))
+				for i in range(candle_xs.size()):
+					var cx: float = candle_xs[i]
+					var cy: float = -39.5 if i == 1 else -38.5
+					var sway: float = sin(clock * 9.0 + float(i) * 1.9) * 0.65
+					var flick: float = 0.80 + 0.20 * sin(clock * 12.5 + float(i) * 2.3)
+					draw_circle(Vector2(cx + sway * 0.4, cy), 4.5, Color(1.0, 0.78, 0.30, 0.28 * flick))
+					draw_rect(Rect2(floorf(cx + sway) - 1.0, floorf(cy) - 2.0, 2.0, 3.0), Color(1.0, 0.82, 0.30, 0.92))
+					draw_rect(Rect2(floorf(cx + sway * 0.5), floorf(cy) - 1.0, 1.0, 2.0), Color(1.0, 0.99, 0.86, 0.98))
+				# Tiny celebratory sparkles drifting around the table
+				var bcols: Array[Color] = [
+					Color(1.0, 0.58, 0.78, 0.90),
+					Color(1.0, 0.90, 0.44, 0.92),
+					Color(0.56, 0.88, 1.0, 0.90),
+				]
+				for i in range(3):
+					var p: float = fmod(clock * 0.55 + float(i) * 0.33, 1.0)
+					var sx: float = (-11.0 + float(i) * 11.0) + sin(clock * 2.4 + float(i) * 1.7) * 2.5
+					var sy: float = -24.0 - p * 22.0
+					var c: Color = bcols[i]
+					c.a *= sin(p * PI)
+					_draw_sparkle(sx, sy, 1.0, c)
+			"gift_booth":
+				# Subtle pastel ribbon glints over the cozy gift-wrapping counter
+				for i in range(2):
+					var p: float = fmod(clock * 0.48 + float(i) * 0.5, 1.0)
+					var a: float = sin(p * PI) * 0.85
+					if a > 0.12:
+						var gx: float = -9.0 + float(i) * 18.0
+						var gy: float = -26.0 - float(i) * 5.0 + sin(clock * 2.2 + float(i)) * 1.5
+						var gcol := Color(1.0, 0.88, 0.44, a) if i == 0 else Color(1.0, 0.66, 0.82, a)
+						_draw_sparkle(gx, gy, 1.0, gcol)
+			"maslenitsa":
+				# Rising iridescent soap bubbles & spring petals around the friendly Trepuh-effigy
+				for i in range(4):
+					var p: float = fmod(clock * 0.52 + float(i) * 0.25, 1.0)
+					var a: float = sin(p * PI) * 0.90
+					var bx: float = floorf((-13.0 + float(i) * 8.5) + sin(clock * 2.8 + float(i) * 1.6) * 3.0)
+					var by: float = floorf(-16.0 - p * 26.0)
+					var rim := Color(0.68, 0.96, 1.0, a) if i % 2 == 0 else Color(1.0, 0.78, 0.90, a)
+					draw_rect(Rect2(bx, by, 3.0, 1.0), rim)
+					draw_rect(Rect2(bx, by + 2.0, 3.0, 1.0), rim)
+					draw_rect(Rect2(bx, by, 1.0, 3.0), rim)
+					draw_rect(Rect2(bx + 2.0, by, 1.0, 3.0), rim)
+					draw_rect(Rect2(bx + 1.0, by + 1.0, 1.0, 1.0), Color(1.0, 1.0, 1.0, a))
+			"puh_halloween":
+				# Warm candle-firefly glow from the cozy pumpkin windows + orbiting fireflies
+				var pulse: float = 0.86 + 0.14 * sin(clock * 4.8)
+				draw_circle(Vector2(0.0, -18.0), 22.0, Color(1.0, 0.68, 0.22, 0.14 * pulse))
+				draw_circle(Vector2(-8.0, -17.0), 7.5, Color(1.0, 0.84, 0.36, 0.24 * pulse))
+				draw_circle(Vector2(8.0, -17.0), 7.5, Color(1.0, 0.84, 0.36, 0.24 * pulse))
+				for i in range(4):
+					var ang: float = clock * (1.6 + float(i) * 0.25) + float(i) * 1.57
+					var fx: float = cos(ang) * (16.0 + float(i % 2) * 4.0)
+					var fy: float = -22.0 + sin(ang * 1.4) * 8.0
+					var fa: float = 0.50 + 0.50 * sin(clock * 5.2 + float(i) * 2.1)
+					draw_circle(Vector2(fx, fy), 3.0, Color(1.0, 0.84, 0.34, 0.28 * fa))
+					draw_rect(Rect2(floorf(fx), floorf(fy), 2.0, 2.0), Color(1.0, 0.97, 0.78, 0.95 * fa))
+			"puhyolka":
+				# Shimmering starlight atop the New Year Puhyolka + twinkling tree ornaments
+				var sp: float = 0.82 + 0.18 * sin(clock * 4.2)
+				draw_circle(Vector2(0.0, -47.0), 11.0, Color(1.0, 0.90, 0.44, 0.24 * sp))
+				_draw_sparkle(0.0, -47.5, 2.0, Color(1.0, 0.96, 0.70, 0.95 * sp))
+				var orn_pts: Array[Vector2] = [
+					Vector2(-6.0, -30.0),
+					Vector2(6.0, -28.0),
+					Vector2(-9.0, -18.0),
+					Vector2(8.0, -16.0),
+				]
+				var orn_cols: Array[Color] = [
+					Color(1.0, 0.46, 0.52, 1.0),
+					Color(1.0, 0.90, 0.44, 1.0),
+					Color(0.62, 0.90, 1.0, 1.0),
+					Color(1.0, 0.84, 0.38, 1.0),
+				]
+				for i in range(orn_pts.size()):
+					var tw: float = 0.35 + 0.65 * (0.5 + 0.5 * sin(clock * 4.5 + float(i) * 1.7))
+					var c: Color = orn_cols[i]
+					c.a = tw
+					draw_circle(orn_pts[i], 3.0, Color(c.r, c.g, c.b, 0.25 * tw))
+					draw_rect(Rect2(floorf(orn_pts[i].x), floorf(orn_pts[i].y), 1.5, 1.5), c)
+			_:
+				# Warm celebratory aura + drifting sparkles for Maypole, Puhsteval, Contests & Lanterns
+				var pulse: float = 0.86 + 0.14 * sin(clock * 3.6)
+				draw_circle(Vector2(0.0, -24.0), 22.0, Color(1.0, 0.84, 0.44, 0.13 * pulse))
+				var fcols: Array[Color] = [
+					Color(1.0, 0.62, 0.78, 0.92),
+					Color(1.0, 0.90, 0.42, 0.92),
+					Color(0.56, 0.94, 0.86, 0.90),
+				]
+				for i in range(3):
+					var p: float = fmod(clock * 0.50 + float(i) * 0.33, 1.0)
+					var sx: float = (-12.0 + float(i) * 12.0) + sin(clock * 2.5 + float(i) * 1.9) * 3.0
+					var sy: float = -18.0 - p * 26.0
+					var c: Color = fcols[i]
+					c.a *= sin(p * PI)
+					_draw_sparkle(sx, sy, 1.0, c)
+
+
+class GiftBoothInteractable extends StaticBody2D:
+	var owner_village: PopuhovoVillageScene
+	var _fx: FestivalPropFxOverlay
+	var _clock: float = 0.0
+
+	func _ready() -> void:
+		collision_layer = 1
+		collision_mask = 0
+		var col := CollisionShape2D.new()
+		var sh := RectangleShape2D.new()
+		sh.size = Vector2(30.0, 12.0)
+		col.shape = sh
+		col.position = Vector2(0.0, -5.0)
+		add_child(col)
+
+		var shadow := GroundShadowOval.new()
+		shadow.position = Vector2(0.0, -2.0)
+		shadow.rx = 22.0
+		shadow.ry = 7.0
+		shadow.alpha = 0.24
+		shadow.z_index = -1
+		add_child(shadow)
+
+		var spr := Sprite2D.new()
+		spr.texture = TEX_PROP_GIFT_BOOTH
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		spr.scale = Vector2(0.78, 0.78)
+		spr.position = Vector2(0.0, -22.0)
+		add_child(spr)
+
+		_fx = FestivalPropFxOverlay.new()
+		_fx.fx_kind = "gift_booth"
+		add_child(_fx)
+
+		var area := Area2D.new()
+		area.collision_layer = 4
+		area.collision_mask = 0
+		var acol := CollisionShape2D.new()
+		var ashape := CircleShape2D.new()
+		ashape.radius = 24.0
+		acol.shape = ashape
+		acol.position = Vector2(0.0, -6.0)
+		area.add_child(acol)
+		add_child(area)
+
+	func _process(delta: float) -> void:
+		_clock += delta
+		if _fx != null:
+			_fx.clock = _clock
+			_fx.queue_redraw()
+
+	func get_prompt() -> String:
+		return "[E] Упаковать подарок в бантик"
+
+	func interact(p: Node) -> void:
+		if p != null and p.has_method("play_interaction_emote"):
+			p.play_interaction_emote("greet", 0.55, global_position)
+		AudioSystem.play_ui_click()
+		EventBus.calendar_requested.emit(1)
+
+
+class FestivalCenterpieceInteractable extends StaticBody2D:
+	var owner_village: PopuhovoVillageScene
+	var festival_id: String = "puhsteval"
+	var festival_def: Dictionary = {}
+	var _fx: FestivalPropFxOverlay
+	var _clock: float = 0.0
+
+	func _ready() -> void:
+		collision_layer = 1
+		collision_mask = 0
+		var col := CollisionShape2D.new()
+		var sh := RectangleShape2D.new()
+		sh.size = Vector2(26.0, 10.0)
+		col.shape = sh
+		col.position = Vector2(0.0, -4.0)
+		add_child(col)
+
+		var shadow := GroundShadowOval.new()
+		shadow.position = Vector2(0.0, -2.0)
+		shadow.rx = 22.0
+		shadow.ry = 7.5
+		shadow.alpha = 0.24
+		shadow.z_index = -1
+		add_child(shadow)
+
+		var tex: Texture2D = TEX_PROP_BIRTHDAY_TABLE
+		var sc: float = 0.82
+		var spr_y: float = -21.0
+		var fx_kind: String = "festive"
+		match festival_id:
+			"maslenitsa":
+				tex = TEX_PROP_TREPUH_EFFIGY
+				sc = 0.84
+				spr_y = -24.0
+				fx_kind = "maslenitsa"
+			"wreath_festival":
+				tex = TEX_PROP_MAYPOLE
+				sc = 0.86
+				spr_y = -25.0
+				fx_kind = "festive"
+			"puh_halloween":
+				tex = TEX_PROP_PUMPKIN_LANTERN
+				sc = 0.84
+				spr_y = -22.0
+				fx_kind = "puh_halloween"
+			"puhyolka":
+				tex = TEX_PROP_PUHYOLKA
+				sc = 0.88
+				spr_y = -26.0
+				fx_kind = "puhyolka"
+			"fluff_contest", "flying_trepuh_night":
+				tex = TEX_PROP_MAYPOLE
+				sc = 0.84
+				spr_y = -25.0
+				fx_kind = "festive"
+			"puhsteval", "strawberry_fire_days":
+				tex = TEX_PROP_BIRTHDAY_TABLE
+				sc = 0.82
+				spr_y = -20.0
+				fx_kind = "festive"
+
+		var spr := Sprite2D.new()
+		spr.texture = tex
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		spr.scale = Vector2(sc, sc)
+		spr.position = Vector2(0.0, spr_y)
+		add_child(spr)
+
+		_fx = FestivalPropFxOverlay.new()
+		_fx.fx_kind = fx_kind
+		add_child(_fx)
+
+		var area := Area2D.new()
+		area.collision_layer = 4
+		area.collision_mask = 0
+		var acol := CollisionShape2D.new()
+		var ashape := CircleShape2D.new()
+		ashape.radius = 28.0
+		acol.shape = ashape
+		acol.position = Vector2(0.0, -6.0)
+		area.add_child(acol)
+		add_child(area)
+
+	func _process(delta: float) -> void:
+		_clock += delta
+		if _fx != null:
+			_fx.clock = _clock
+			_fx.queue_redraw()
+
+	func get_dynamic_light() -> Dictionary:
+		var pulse: float = 0.90 + 0.10 * sin(_clock * 4.4)
+		var lcol := Color(1.0, 0.84, 0.44, 1.0)
+		var rad: float = 72.0
+		match festival_id:
+			"puh_halloween":
+				lcol = Color(1.0, 0.66, 0.24, 1.0)
+				rad = 84.0
+			"puhyolka":
+				lcol = Color(1.0, 0.90, 0.56, 1.0)
+				rad = 82.0
+			"strawberry_fire_days":
+				lcol = Color(1.0, 0.64, 0.54, 1.0)
+				rad = 78.0
+			"flying_trepuh_night":
+				lcol = Color(0.72, 0.96, 0.86, 1.0)
+				rad = 80.0
+		return {
+			"pos": global_position + Vector2(0.0, -24.0),
+			"radius": rad,
+			"color": lcol,
+			"strength": 0.84 * pulse,
+		}
+
+	func get_prompt() -> String:
+		return str(festival_def.get("activity_prompt", "[E] Участвовать в празднике!"))
+
+	func interact(p: Node) -> void:
+		if p != null and p.has_method("play_interaction_emote"):
+			var emote := "play"
+			match festival_id:
+				"maslenitsa":
+					emote = "bath"
+				"fluff_contest":
+					emote = "sing"
+				"puhsteval":
+					emote = "eat"
+				"puh_halloween", "strawberry_fire_days", "flying_trepuh_night":
+					emote = "warm"
+				_:
+					emote = "play"
+			p.play_interaction_emote(emote, 1.0, global_position)
+
+		var res: Dictionary = FluffSystem.complete_festival_activity(festival_id)
+		var reply: String = str(res.get("reply", ""))
+		if owner_village != null:
+			owner_village._spawn_festival_confetti_burst(global_position + Vector2(0.0, -24.0))
+			owner_village._trigger_nearby_guest_cheers(global_position, festival_id, false)
+		if not reply.is_empty():
+			EventBus.toast_message.emit("🎊 %s" % reply)
+
+
+class BirthdayTableInteractable extends StaticBody2D:
+	var owner_village: PopuhovoVillageScene
+	var celebrant_names: String = ""
+	var _fx: FestivalPropFxOverlay
+	var _clock: float = 0.0
+	var _berry_tasted_day: int = -1
+
+	func _ready() -> void:
+		collision_layer = 1
+		collision_mask = 0
+		var col := CollisionShape2D.new()
+		var sh := RectangleShape2D.new()
+		sh.size = Vector2(28.0, 10.0)
+		col.shape = sh
+		col.position = Vector2(0.0, -4.0)
+		add_child(col)
+
+		var shadow := GroundShadowOval.new()
+		shadow.position = Vector2(0.0, -2.0)
+		shadow.rx = 22.0
+		shadow.ry = 7.0
+		shadow.alpha = 0.24
+		shadow.z_index = -1
+		add_child(shadow)
+
+		var spr := Sprite2D.new()
+		spr.texture = TEX_PROP_BIRTHDAY_TABLE
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		spr.scale = Vector2(0.80, 0.80)
+		spr.position = Vector2(0.0, -20.0)
+		add_child(spr)
+
+		_fx = FestivalPropFxOverlay.new()
+		_fx.fx_kind = "birthday_candles"
+		add_child(_fx)
+
+		var area := Area2D.new()
+		area.collision_layer = 4
+		area.collision_mask = 0
+		var acol := CollisionShape2D.new()
+		var ashape := CircleShape2D.new()
+		ashape.radius = 26.0
+		acol.shape = ashape
+		acol.position = Vector2(0.0, -6.0)
+		area.add_child(acol)
+		add_child(area)
+
+	func _process(delta: float) -> void:
+		_clock += delta
+		if _fx != null:
+			_fx.clock = _clock
+			_fx.queue_redraw()
+
+	func get_dynamic_light() -> Dictionary:
+		var flick: float = 0.88 + 0.12 * sin(_clock * 6.8)
+		return {
+			"pos": global_position + Vector2(0.0, -34.0),
+			"radius": 68.0,
+			"color": Color(1.0, 0.84, 0.44, 1.0),
+			"strength": 0.82 * flick,
+		}
+
+	func get_prompt() -> String:
+		if FluffSystem.is_player_birthday_today():
+			return "[E] Загадать желание и взять Именинный торт!"
+		var who: String = celebrant_names if not celebrant_names.is_empty() else "Друг Попухово"
+		return "[E] Праздничный столик · День рождения: %s" % who
+
+	func interact(p: Node) -> void:
+		if FluffSystem.is_player_birthday_today():
+			if p != null and p.has_method("play_interaction_emote"):
+				p.play_interaction_emote("play", 1.05, global_position)
+			FluffSystem.claim_player_birthday_cake()
+			if owner_village != null:
+				owner_village._spawn_festival_confetti_burst(global_position + Vector2(0.0, -28.0))
+				owner_village._trigger_nearby_guest_cheers(global_position, "", true)
+			return
+
+		var who: String = celebrant_names if not celebrant_names.is_empty() else "именинника"
+		if _berry_tasted_day != TimeSystem.total_days:
+			_berry_tasted_day = TimeSystem.total_days
+			if p != null and p.has_method("play_interaction_emote"):
+				p.play_interaction_emote("eat", 0.95, global_position)
+			FluffSystem.change_fluffiness(10)
+			AudioSystem.play_berry_pick()
+			if owner_village != null:
+				owner_village._spawn_festival_confetti_burst(global_position + Vector2(0.0, -24.0))
+			EventBus.toast_message.emit("🎂 День рождения: %s! Праздничная ягодка (+10 пушистости)! Принеси завёрнутый подарок за ×2 ♥!" % who)
+		else:
+			if p != null and p.has_method("play_interaction_emote"):
+				p.play_interaction_emote("greet", 0.55, global_position)
+			AudioSystem.play_ui_click()
+			EventBus.toast_message.emit("🎂 Подари завёрнутый подарок для %s — получишь ×2 ♥!" % who)
+			EventBus.calendar_requested.emit(0)
+
+
 class VillageDepthLayer extends Node2D:
 	var tree_entries: Array[Vector3] = []
 
@@ -900,10 +1367,13 @@ func _ready() -> void:
 	EventBus.game_loaded.connect(func() -> void:
 		_sync_snezhinka_from_save()
 		_sync_companion()
-		_sync_festival_guests(FluffSystem.festival_active)
+		_sync_calendar_plaza_props()
+		_sync_festival_guests(FluffSystem.is_any_festival_active())
 	)
 	EventBus.companion_changed.connect(func(_cid: String) -> void: _sync_companion())
-	EventBus.festival_changed.connect(_sync_festival_guests)
+	EventBus.festival_changed.connect(_on_festival_changed)
+	EventBus.calendar_event_changed.connect(_on_calendar_event_changed)
+	EventBus.day_changed.connect(_on_day_changed)
 	EventBus.ui_modal_changed.connect(func(b: bool) -> void:
 		_ui_locked = b
 		if b:
@@ -912,7 +1382,8 @@ func _ready() -> void:
 	EventBus.zoom_delta_requested.connect(func(d: float) -> void: _apply_zoom(_zoom_level + d))
 	_on_time_updated(TimeSystem.hour_48, TimeSystem.get_phase(), TimeSystem.is_night())
 	_sync_companion()
-	_sync_festival_guests(FluffSystem.festival_active)
+	_sync_calendar_plaza_props()
+	_sync_festival_guests(FluffSystem.is_any_festival_active())
 	call_deferred("_install_transition_controller")
 	EventBus.zone_changed.emit.call_deferred("village")
 
@@ -962,6 +1433,8 @@ func _on_new_game_reset_story() -> void:
 	_pending_squeak_dialogue = false
 	if _snezhinka_npc != null and is_instance_valid(_snezhinka_npc):
 		_snezhinka_npc.reset_to_wild_trepuh()
+	_sync_calendar_plaza_props()
+	_sync_festival_guests(FluffSystem.is_any_festival_active())
 
 
 func _sync_snezhinka_from_save() -> void:
@@ -1616,6 +2089,15 @@ func _spawn_village_props(map_data: Dictionary) -> void:
 		body.add_child(spr)
 		_ysort.add_child(body)
 
+	# Permanent Cozy Gift-Wrapping Ribbon Booth at east edge of central plaza
+	var booth := GiftBoothInteractable.new()
+	booth.name = "GiftWrappingBooth"
+	booth.position = GIFT_BOOTH_POS
+	booth.owner_village = self
+	_ysort.add_child(booth)
+	_gift_booth_node = booth
+	_add_static_light(GIFT_BOOTH_POS + Vector2(0.0, -24.0), 46.0, 0.68, Vector4(1.0, 0.80, 0.46, 1.0), true)
+
 
 func _spawn_nature_props(map_data: Dictionary) -> void:
 	var boulder_tex := load(TEX_BOULDER)
@@ -2003,32 +2485,207 @@ func _sync_companion() -> void:
 	_dynamic_companion_node = comp
 
 
+func _on_festival_changed(active: bool) -> void:
+	_sync_calendar_plaza_props()
+	_sync_festival_guests(active)
+
+
+func _on_calendar_event_changed(_event_id: String) -> void:
+	_sync_calendar_plaza_props()
+	_sync_festival_guests(FluffSystem.is_any_festival_active())
+
+
+func _on_day_changed(_day: int, _season: String, _total: int, _year: int) -> void:
+	_sync_calendar_plaza_props()
+	_sync_festival_guests(FluffSystem.is_any_festival_active())
+
+
+func _format_today_birthday_names(today_bdays: Array[Dictionary]) -> String:
+	var names: Array[String] = []
+	for bd: Dictionary in today_bdays:
+		if bool(bd.get("is_player_birthday", false)):
+			continue
+		var sid: String = str(bd.get("species_id", ""))
+		var pdef: Dictionary = DataRegistry.get_popushok(sid)
+		var nkey: String = str(pdef.get("name_key", ""))
+		var localized: String = DataRegistry.loc(nkey) if not nkey.is_empty() else ""
+		if localized.is_empty() or localized == nkey:
+			localized = str(bd.get("title", sid)).replace("День рождения ", "")
+		if not localized.is_empty() and not names.has(localized):
+			names.append(localized)
+	return ", ".join(names)
+
+
+func _sync_calendar_plaza_props() -> void:
+	if _festival_centerpiece_node != null and is_instance_valid(_festival_centerpiece_node):
+		if _festival_centerpiece_node.get_parent() != null:
+			_festival_centerpiece_node.get_parent().remove_child(_festival_centerpiece_node)
+		_festival_centerpiece_node.queue_free()
+	_festival_centerpiece_node = null
+
+	if _birthday_table_node != null and is_instance_valid(_birthday_table_node):
+		if _birthday_table_node.get_parent() != null:
+			_birthday_table_node.get_parent().remove_child(_birthday_table_node)
+		_birthday_table_node.queue_free()
+	_birthday_table_node = null
+
+	if _ysort == null:
+		return
+
+	var fest_def: Dictionary = FluffSystem.get_active_festival_def()
+	var has_fest: bool = not fest_def.is_empty()
+	var today_bdays: Array[Dictionary] = FluffSystem.get_today_birthdays()
+	var has_bday: bool = not today_bdays.is_empty()
+
+	if has_fest:
+		var cp := FestivalCenterpieceInteractable.new()
+		cp.name = "FestivalCenterpiece_%s" % str(fest_def.get("id", "puhsteval"))
+		cp.festival_id = str(fest_def.get("id", "puhsteval"))
+		cp.festival_def = fest_def
+		cp.owner_village = self
+		cp.position = FESTIVAL_CENTERPIECE_POS
+		_ysort.add_child(cp)
+		_festival_centerpiece_node = cp
+
+	if has_bday:
+		var btable := BirthdayTableInteractable.new()
+		btable.name = "BirthdayCakeTable"
+		btable.owner_village = self
+		btable.celebrant_names = _format_today_birthday_names(today_bdays)
+		btable.position = BIRTHDAY_TABLE_DUAL_POS if has_fest else FESTIVAL_CENTERPIECE_POS
+		_ysort.add_child(btable)
+		_birthday_table_node = btable
+
+
 func _sync_festival_guests(active: bool) -> void:
 	for gn in _festival_guest_nodes:
 		if is_instance_valid(gn):
+			if gn.get_parent() != null:
+				gn.get_parent().remove_child(gn)
 			gn.queue_free()
 	_festival_guest_nodes.clear()
-	if not active or _ysort == null:
+	if _ysort == null:
 		return
-	var guests := [
-		["strawberry_popuh", "festival_guest_strawberry", Vector2(746.0, 558.0)],
-		["solar_popuh", "festival_guest_solar", Vector2(774.0, 612.0)],
-		["blueberry_popuh", "festival_guest_blueberry", Vector2(954.0, 562.0)],
-		["lingon_popuh", "festival_guest_lingon", Vector2(900.0, 616.0)],
-		["pine_snezhik", "festival_guest_pine", Vector2(720.0, 600.0)],
-		["marsh_popuh", "marsh_keeper_greet", Vector2(948.0, 600.0)],
-		["healer_popuh", "festival_guest_healer", Vector2(806.0, 526.0)],
-		["frost_elder", "snow_elder_greet", Vector2(860.0, 526.0)],
-	]
-	for g: Array in guests:
+
+	var fest_def: Dictionary = FluffSystem.get_active_festival_def()
+	var has_fest: bool = (not fest_def.is_empty()) or active
+	var is_player_bday: bool = FluffSystem.is_player_birthday_today()
+	var has_bday: bool = not FluffSystem.get_today_birthdays().is_empty()
+	if not has_fest and not is_player_bday:
+		return
+
+	var species_list: Array[String] = []
+	var slots: Array[Vector2] = []
+	var focus_center: Vector2 = FESTIVAL_CENTERPIECE_POS
+
+	if is_player_bday and not has_fest:
+		for sp_id: String in PLAYER_BIRTHDAY_GUESTS:
+			species_list.append(sp_id)
+		# Cheerful 6-friend birthday party circle around the birthday table (848, 584)
+		slots = [
+			Vector2(806.0, 544.0),
+			Vector2(886.0, 546.0),
+			Vector2(786.0, 590.0),
+			Vector2(900.0, 616.0),
+			Vector2(848.0, 538.0),
+			Vector2(772.0, 614.0),
+		]
+	else:
+		var raw_guests: Variant = fest_def.get("guests", [])
+		if typeof(raw_guests) == TYPE_ARRAY:
+			for g_raw in (raw_guests as Array):
+				var gid: String = str(g_raw)
+				if not gid.is_empty() and not species_list.has(gid):
+					species_list.append(gid)
+		if species_list.is_empty():
+			for def_id: String in DEFAULT_FESTIVAL_GUESTS:
+				species_list.append(def_id)
+		if is_player_bday:
+			for b_id: String in PLAYER_BIRTHDAY_GUESTS:
+				if not species_list.has(b_id) and species_list.size() < 8:
+					species_list.append(b_id)
+		# Open plaza slots clear of centerpiece (848, 584), gift booth (964, 604),
+		# wash tub (906, 582), campfire (822, 624), and dual birthday table (710, 596)
+		var west_slot: Vector2 = Vector2(682.0, 574.0) if (has_fest and has_bday) else Vector2(720.0, 600.0)
+		slots = [
+			Vector2(746.0, 558.0),
+			Vector2(774.0, 612.0),
+			Vector2(954.0, 562.0),
+			Vector2(900.0, 616.0),
+			west_slot,
+			Vector2(936.0, 630.0),
+			Vector2(806.0, 540.0),
+			Vector2(860.0, 540.0),
+		]
+
+	var spawn_count: int = mini(species_list.size(), slots.size())
+	for i in range(spawn_count):
+		var sp_id: String = species_list[i]
+		var dlg_id: String = str(FESTIVAL_GUEST_DIALOGUES.get(sp_id, "gnezdyuh_sandbox_greet"))
 		var npc := NpcPopushok.new()
-		npc.name = "FestivalGuest_%s" % str(g[0])
-		npc.species_id = str(g[0])
-		npc.dialogue_id = str(g[1])
+		npc.name = "FestivalGuest_%s" % sp_id
+		npc.species_id = sp_id
+		npc.dialogue_id = dlg_id
 		npc.is_washed = true
-		npc.position = g[2] as Vector2
+		npc.position = slots[i]
 		_ysort.add_child(npc)
+		if npc.visual != null:
+			npc.visual.set_facing(focus_center.x - npc.position.x)
 		_festival_guest_nodes.append(npc)
+
+
+func _spawn_festival_confetti_burst(world_pos: Vector2) -> void:
+	var burst_cols: Array[Color] = [
+		Color(1.0, 0.56, 0.76, 0.96),
+		Color(1.0, 0.88, 0.36, 0.96),
+		Color(0.52, 0.94, 0.84, 0.96),
+	]
+	for i in range(burst_cols.size()):
+		var offset := Vector2(float(i - 1) * 10.0, -float(i % 2) * 6.0)
+		_spawn_landmark_burst(world_pos + offset, burst_cols[i])
+
+
+func _trigger_nearby_guest_cheers(origin: Vector2, fest_id: String, is_player_bday: bool) -> void:
+	var cheer_lines: Array[String] = [
+		"Ура-а-а!! Какой чудесный праздник, пиии!",
+		"Мух-мух! Веселье на всю полянку!",
+		"Пи-пи-пи, как красиво!! ✨",
+	]
+	if is_player_bday:
+		cheer_lines = [
+			"С Днём Рождения, наш Королевский пушистик!! 🎂",
+			"Ура!! Загадывай самое доброе желание!! 🎉",
+			"С праздником, пушистик!! Тортик объедение!",
+		]
+	elif not fest_id.is_empty():
+		var fd: Dictionary = DataRegistry.get_festival(fest_id)
+		var raw_lines: Variant = fd.get("ambient_lines", [])
+		if typeof(raw_lines) == TYPE_ARRAY and not (raw_lines as Array).is_empty():
+			cheer_lines = []
+			for l_raw in (raw_lines as Array):
+				var ls: String = str(l_raw)
+				if not ls.is_empty():
+					cheer_lines.append(ls)
+
+	var all_npcs: Array[Node2D] = []
+	for gn: Node2D in _festival_guest_nodes:
+		if is_instance_valid(gn):
+			all_npcs.append(gn)
+	for vn: Node2D in _npc_nodes:
+		if is_instance_valid(vn):
+			all_npcs.append(vn)
+
+	var cheered: int = 0
+	for n: Node2D in all_npcs:
+		if not (n is NpcPopushok) or not n.visible:
+			continue
+		var npc := n as NpcPopushok
+		if npc.visual == null or npc.global_position.distance_to(origin) > 165.0:
+			continue
+		npc.visual.play_action("greet", 0.95, origin.x - npc.global_position.x)
+		if cheered < 3 and not cheer_lines.is_empty():
+			npc.visual.show_speech(cheer_lines[(cheered + randi()) % cheer_lines.size()], 2.6)
+			cheered += 1
 
 
 func _process(delta: float) -> void:
@@ -2149,6 +2806,16 @@ func _update_lighting_shader() -> void:
 		_append_dynamic_lights(candidates, focus, _weather_events.get_dynamic_lights())
 	if _world_garden != null and is_instance_valid(_world_garden):
 		_append_dynamic_lights(candidates, focus, _world_garden.get_dynamic_lights())
+	if _festival_decor != null and is_instance_valid(_festival_decor):
+		_append_dynamic_lights(candidates, focus, _festival_decor.get_dynamic_lights())
+	if _festival_centerpiece_node != null and is_instance_valid(_festival_centerpiece_node):
+		var clight: Dictionary = _festival_centerpiece_node.get_dynamic_light()
+		if not clight.is_empty():
+			_append_dynamic_lights(candidates, focus, [clight])
+	if _birthday_table_node != null and is_instance_valid(_birthday_table_node):
+		var blight: Dictionary = _birthday_table_node.get_dynamic_light()
+		if not blight.is_empty():
+			_append_dynamic_lights(candidates, focus, [blight])
 
 	if candidates.size() > MAX_LIGHTS:
 		candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["dist"]) < float(b["dist"]))
@@ -2179,7 +2846,7 @@ func _append_dynamic_lights(candidates: Array[Dictionary], focus: Vector2, entri
 		elif entry.has("pos") and entry["pos"] is Vector2:
 			wpos = entry["pos"] as Vector2
 		var rad := float(entry.get("rad", entry.get("radius", 56.0)))
-		var inten := float(entry.get("inten", entry.get("intensity", 0.8)))
+		var inten := float(entry.get("inten", entry.get("intensity", entry.get("strength", 0.8))))
 		var col_v4 := Vector4(1.0, 0.88, 0.56, 1.0)
 		var col_raw: Variant = entry.get("col", entry.get("color", null))
 		if col_raw is Vector4:

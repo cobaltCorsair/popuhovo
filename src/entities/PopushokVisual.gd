@@ -249,16 +249,85 @@ class WardrobeVisualOverlay extends Node2D:
 		WardrobeArt.draw_sprite_overlay(self, head_id, neck_id, face_id, frame_idx, is_sleeping_pose, clock, flip_h)
 
 
+class BirthdayCrownOverlay extends Node2D:
+	var clock: float = 0.0
+	var head_top_y: float = -9.5
+	var is_sleeping_pose: bool = false
+
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _px(x: float, y: float, w: float, h: float, col: Color) -> void:
+		draw_rect(Rect2(floorf(x), floorf(y), w, h), col)
+
+	func _draw() -> void:
+		var y0: float = floorf(head_top_y) + (3.0 if is_sleeping_pose else 0.0)
+		var ol := Color("#3A1D28")
+		var rose := Color("#FF5E92")
+		var rose_sh := Color("#D93D70")
+		var gold := Color("#FFE066")
+		var cream := Color("#FFF7E4")
+		var sky := Color("#68D4FF")
+
+		# Tiny festive cone party hat outline + body
+		_px(-4.0, y0 - 2.0, 9.0, 2.0, ol)
+		_px(-3.0, y0 - 4.0, 7.0, 2.0, ol)
+		_px(-2.0, y0 - 6.0, 5.0, 2.0, ol)
+		_px(-1.0, y0 - 8.0, 3.0, 2.0, ol)
+
+		# Ruffled cream brim
+		_px(-3.0, y0 - 1.0, 7.0, 1.0, cream)
+		_px(-2.0, y0 - 2.0, 1.0, 1.0, gold)
+		_px(0.0, y0 - 2.0, 1.0, 1.0, sky)
+		_px(2.0, y0 - 2.0, 1.0, 1.0, gold)
+
+		# Striped festive cone
+		_px(-2.0, y0 - 3.0, 5.0, 1.0, rose)
+		_px(1.0, y0 - 3.0, 2.0, 1.0, rose_sh)
+		_px(-2.0, y0 - 4.0, 5.0, 1.0, gold)
+		_px(-1.0, y0 - 5.0, 3.0, 1.0, rose)
+		_px(0.0, y0 - 5.0, 1.0, 1.0, sky)
+		_px(-1.0, y0 - 6.0, 3.0, 1.0, rose)
+		_px(0.0, y0 - 7.0, 1.0, 1.0, gold)
+
+		# Cute golden pom-pom on top
+		_px(-1.0, y0 - 9.0, 3.0, 2.0, gold)
+		_px(0.0, y0 - 9.0, 1.0, 1.0, cream)
+
+		# Floating bobbing golden sparkle above the hat so birthday villager stands out at a glance
+		var bob: float = sin(clock * 4.2) * 1.6
+		var tw: float = 0.55 + 0.45 * sin(clock * 6.0)
+		var sp_x: float = floorf(sin(clock * 2.1) * 1.5)
+		var sp_y: float = floorf(y0 - 14.5 + bob)
+		draw_circle(Vector2(sp_x + 0.5, sp_y + 0.5), 3.6, Color(1.0, 0.88, 0.36, 0.24 * tw))
+		_px(sp_x, sp_y - 2.0, 1.0, 5.0, Color(1.0, 0.90, 0.42, 0.95 * tw))
+		_px(sp_x - 2.0, sp_y, 5.0, 1.0, Color(1.0, 0.90, 0.42, 0.95 * tw))
+		_px(sp_x, sp_y, 1.0, 1.0, Color(1.0, 0.99, 0.92, 1.0))
+
+		# Tiny secondary pastel glint
+		var tw2: float = 0.40 + 0.60 * (0.5 + 0.5 * sin(clock * 5.2 + 2.1))
+		var g2_x: float = floorf(5.0 + cos(clock * 2.8) * 1.0)
+		var g2_y: float = floorf(y0 - 10.0 - bob * 0.6)
+		_px(g2_x, g2_y, 1.0, 1.0, Color(1.0, 0.72, 0.86, 0.92 * tw2))
+
+
 var species_id: String = "player_baby"
 var is_player_visual: bool = false
 var is_moving: bool = false
 var is_sleeping: bool = false
 var is_flying: bool = false
 var is_groomed_clean: bool = false
+var show_birthday_crown: bool = false:
+	set(value):
+		if show_birthday_crown == value:
+			return
+		show_birthday_crown = value
+		_sync_birthday_crown_visibility()
 
 var _body: Sprite2D
 var _acc: Sprite2D
 var _wardrobe_overlay: WardrobeVisualOverlay
+var _birthday_crown: BirthdayCrownOverlay
 var _wardrobe_aura: CPUParticles2D
 var _particles: CPUParticles2D
 var _ambient_fx: CPUParticles2D
@@ -332,6 +401,12 @@ func _build_nodes() -> void:
 	_wardrobe_overlay.flip_h = _body.flip_h
 	_wardrobe_overlay.visible = false
 	add_child(_wardrobe_overlay)
+
+	_birthday_crown = BirthdayCrownOverlay.new()
+	_birthday_crown.z_index = 4
+	_birthday_crown.position = _body.position
+	_birthday_crown.visible = show_birthday_crown
+	add_child(_birthday_crown)
 
 	_wardrobe_aura = CPUParticles2D.new()
 	_wardrobe_aura.emitting = false
@@ -534,8 +609,21 @@ func apply_species(new_species_id: String, override_accessory: String = "") -> v
 
 	_configure_ambient_fx("clean_sparkle" if is_groomed_clean else str(cfg.get("ambient_fx", "none")))
 	_particles.color = Color(str(pal.get("sparkle_2", "#ffffff")))
+	_sync_birthday_crown_visibility()
 	if is_player_visual:
 		refresh_player_wardrobe()
+
+
+func _sync_birthday_crown_visibility() -> void:
+	if _birthday_crown == null:
+		return
+	_birthday_crown.visible = show_birthday_crown
+	if _custom_body_tex != null:
+		_birthday_crown.head_top_y = -float(_custom_body_tex.get_height()) * 0.44
+	else:
+		_birthday_crown.head_top_y = -9.5
+	if show_birthday_crown:
+		_birthday_crown.queue_redraw()
 
 
 func refresh_player_wardrobe() -> void:
@@ -621,6 +709,9 @@ func clear_action() -> void:
 	if _wardrobe_overlay != null:
 		_wardrobe_overlay.position.x = 0.0
 		_wardrobe_overlay.rotation = 0.0
+	if _birthday_crown != null:
+		_birthday_crown.position.x = 0.0
+		_birthday_crown.rotation = 0.0
 
 
 func _get_speech_theme_kind() -> String:
@@ -1036,3 +1127,11 @@ func _sync_wardrobe_overlay(pos: Vector2, rot: float, fidx: int, sleeping_now: b
 		_wardrobe_overlay.queue_redraw()
 	if _wardrobe_aura != null:
 		_wardrobe_aura.position = Vector2(pos.x, pos.y - 2.0)
+	if _birthday_crown != null:
+		_birthday_crown.visible = show_birthday_crown
+		if show_birthday_crown:
+			_birthday_crown.position = pos
+			_birthday_crown.rotation = rot
+			_birthday_crown.is_sleeping_pose = sleeping_now
+			_birthday_crown.clock += delta
+			_birthday_crown.queue_redraw()

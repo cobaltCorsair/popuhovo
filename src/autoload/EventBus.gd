@@ -160,6 +160,16 @@ signal season_changed(season_id: String)
 signal water_treasure_caught(treasure_id: String)
 @warning_ignore("unused_signal")
 signal coronation_state_changed(is_coronated: bool)
+@warning_ignore("unused_signal")
+signal day_changed(day_of_season: int, season_id: String, total_days: int, year: int)
+@warning_ignore("unused_signal")
+signal calendar_event_changed(event_id: String)
+@warning_ignore("unused_signal")
+signal calendar_requested(tab_idx: int)
+@warning_ignore("unused_signal")
+signal gift_wrapped(wrap_entry: Dictionary)
+@warning_ignore("unused_signal")
+signal birthday_celebrated(species_id: String, is_player_birthday: bool)
 
 
 func _enter_tree() -> void:
@@ -188,6 +198,7 @@ func _register_default_inputs() -> void:
 		"toggle_sandbox": [KEY_V],
 		"toggle_build": [KEY_B],
 		"toggle_flute": [KEY_Q],
+		"toggle_calendar": [KEY_K],
 		"hotbar_1": [KEY_1],
 		"hotbar_2": [KEY_2],
 		"hotbar_3": [KEY_3],

@@ -7,6 +7,20 @@ const TYPE_SPEED := 54.0
 const GIFT_ITEMS_PER_PAGE := 8
 const GIFT_GRID_COLUMNS := 4
 
+const GIFT_BOX_ICONS: Dictionary = {
+	"wrap_berry_bow": preload("res://assets/original/icons/gift_box_berry.png"),
+	"wrap_moss_ribbon": preload("res://assets/original/icons/gift_box_moss.png"),
+	"wrap_frost_silk": preload("res://assets/original/icons/gift_box_frost.png"),
+	"wrap_royal_gold": preload("res://assets/original/icons/gift_box_gold.png"),
+}
+
+const UNIVERSAL_GIFT_TREASURES: Array[String] = [
+	"birthday_cake",
+	"river_pearl",
+	"rainbow_pebble",
+	"holiday_honey",
+]
+
 const NEST_ICON_MAP := {
 	"nest_royal_door": "res://assets/placeholder/glade_nest/nest_royal_snezhik.png",
 	"nest_kindergarten_door": "res://assets/placeholder/glade_nest/nest_kindergarten_twin.png",
@@ -136,7 +150,7 @@ var _gift_page_lbl: Label
 var _gift_prev_btn: Button
 var _gift_next_btn: Button
 var _gift_grid: GridContainer
-var _gift_owned_cache: Array[String] = []
+var _gift_owned_cache: Array[Dictionary] = []
 var _gift_page: int = 0
 var _gift_pan_accum: float = 0.0
 var _gift_scroll_cd: float = 0.0
@@ -404,10 +418,10 @@ func _on_dialogue_requested(dialogue_id: String, npc_ref: Node) -> void:
 	var giftable := (not _current_npc_species.is_empty()) and (dialogue_id != "trepuh_dirty" and dialogue_id != "trepuh_follow_to_bath")
 	if _hearts_lbl != null:
 		_hearts_lbl.visible = giftable
-		if giftable:
-			_hearts_lbl.text = _format_hearts(FluffSystem.get_villager_hearts(_current_npc_species))
 	if _gift_btn != null:
 		_gift_btn.visible = giftable
+	if giftable:
+		_refresh_hearts_and_gift_cue()
 	_refresh_care_button()
 	_refresh_companion_button()
 	if _order_btn != null:
@@ -514,6 +528,42 @@ func _format_hearts(hearts: int) -> String:
 	for i in range(5):
 		s += "♥" if i < hearts else "♡"
 	return s
+
+
+func _refresh_hearts_and_gift_cue() -> void:
+	if _current_npc_species.is_empty():
+		return
+	var hearts: int = FluffSystem.get_villager_hearts(_current_npc_species)
+	var is_bday: bool = FluffSystem.is_villager_birthday_today(_current_npc_species)
+	var already_gifted: bool = FluffSystem.has_gifted_birthday_this_year(_current_npc_species)
+	if _hearts_lbl != null:
+		if is_bday:
+			_hearts_lbl.text = "%s (%d/5) · ★ ДЕНЬ РОЖДЕНИЯ!" % [_format_hearts(hearts), hearts]
+			_hearts_lbl.add_theme_color_override("font_color", Color(0.72, 0.38, 0.02, 1.0))
+			_hearts_lbl.add_theme_color_override("font_outline_color", Color(1.0, 0.96, 0.82, 0.92))
+			_hearts_lbl.add_theme_constant_override("outline_size", 1)
+		else:
+			_hearts_lbl.text = _format_hearts(hearts)
+			_hearts_lbl.add_theme_color_override("font_color", Color(0.84, 0.22, 0.34, 1.0))
+			_hearts_lbl.add_theme_constant_override("outline_size", 0)
+	if _gift_btn != null:
+		var highlight_bday: bool = is_bday and not already_gifted
+		if is_bday:
+			if already_gifted:
+				_gift_btn.text = "Подарить ✓"
+				_gift_btn.tooltip_text = "Именинный подарок уже вручён в этом году — можно подарить ещё!"
+			else:
+				_gift_btn.text = "Подарить (×2 ♥!)"
+				_gift_btn.tooltip_text = "Сегодня День рождения! Первый подарок принесёт ×2 ♥ и ответный сюрприз!"
+		else:
+			_gift_btn.text = DataRegistry.loc("DLG_BTN_GIFT")
+			_gift_btn.tooltip_text = "Подарить угощение или упакованный подарок"
+		var n_sb := _gift_btn.get_theme_stylebox("normal") as StyleBoxTexture
+		var h_sb := _gift_btn.get_theme_stylebox("hover") as StyleBoxTexture
+		if n_sb != null:
+			n_sb.modulate_color = Color(1.06, 0.96, 0.62, 1.0) if highlight_bday else Color.WHITE
+		if h_sb != null:
+			h_sb.modulate_color = Color(1.10, 1.00, 0.70, 1.0) if highlight_bday else Color.WHITE
 
 
 func _toggle_gift_tray() -> void:
@@ -628,8 +678,7 @@ func _on_care_chosen(care_item_id: String) -> void:
 		_gift_tray.visible = false
 	if _care_btn != null:
 		_care_btn.visible = false
-	if _hearts_lbl != null:
-		_hearts_lbl.text = _format_hearts(int(res.get("hearts", 0)))
+	_refresh_hearts_and_gift_cue()
 	_refresh_companion_button()
 	AudioSystem.play_celebrate_chord()
 	_full_text = str(res.get("reply", "Пиии-мух! Спасибо за мягкий и чистый пух!"))
@@ -646,6 +695,24 @@ func _get_gift_total_pages() -> int:
 func _populate_gift_tray() -> void:
 	if _gift_grid == null:
 		return
+	var entries: Array[Dictionary] = []
+
+	# 1. Wrapped gifts ALWAYS appear at the very top of the gift tray
+	for wg: Dictionary in FluffSystem.wrapped_gifts:
+		var w_uid: String = str(wg.get("uid", ""))
+		var w_iid: String = str(wg.get("item_id", ""))
+		var w_style: String = str(wg.get("wrap_style", "wrap_berry_bow"))
+		if w_uid.is_empty() or w_iid.is_empty():
+			continue
+		entries.append({
+			"kind": "wrapped",
+			"uid": w_uid,
+			"item_id": w_iid,
+			"wrap_style": w_style,
+		})
+
+	# 2. Regular inventory items (keepsakes/treasures, dishes, crafts, berries & non-usable treasures)
+	var treasures: Array[String] = []
 	var dishes: Array[String] = []
 	var crafts: Array[String] = []
 	var others: Array[String] = []
@@ -655,19 +722,34 @@ func _populate_gift_tray() -> void:
 			continue
 		var def: Dictionary = DataRegistry.get_item(iid)
 		var cat: String = str(def.get("category", "berry"))
-		if cat == "dish":
+		if UNIVERSAL_GIFT_TREASURES.has(iid) or cat == "treasure" or cat == "gift":
+			treasures.append(iid)
+		elif cat == "dish":
 			dishes.append(iid)
 		elif cat == "craft":
 			crafts.append(iid)
 		else:
 			others.append(iid)
+	treasures.sort()
 	dishes.sort()
 	crafts.sort()
 	others.sort()
-	var owned: Array[String] = dishes
-	owned.append_array(crafts)
-	owned.append_array(others)
-	_gift_owned_cache = owned
+	var ordered_ids: Array[String] = []
+	ordered_ids.append_array(treasures)
+	ordered_ids.append_array(dishes)
+	ordered_ids.append_array(crafts)
+	ordered_ids.append_array(others)
+	for iid: String in ordered_ids:
+		var cnt: int = int(FluffSystem.inventory.get(iid, 0))
+		if cnt <= 0:
+			continue
+		entries.append({
+			"kind": "item",
+			"item_id": iid,
+			"count": cnt,
+		})
+
+	_gift_owned_cache = entries
 
 	var total_pages: int = _get_gift_total_pages()
 	_gift_page = clampi(_gift_page, 0, total_pages - 1)
@@ -678,8 +760,13 @@ func _render_gift_page() -> void:
 	if _gift_grid == null:
 		return
 	_clear_gift_grid()
+	var is_bday: bool = (not _current_npc_species.is_empty()) and FluffSystem.is_villager_birthday_today(_current_npc_species)
 	if _gift_tray_title_lbl != null:
-		_gift_tray_title_lbl.text = "🍓 Угостить — выбери подарок"
+		_gift_tray_title_lbl.text = (
+			"★ День рождения — выбери подарок (×2 ♥!)"
+			if is_bday
+			else "★ Угостить — выбери подарок"
+		)
 
 	if _gift_owned_cache.is_empty():
 		_gift_grid.columns = 1
@@ -715,16 +802,24 @@ func _render_gift_page() -> void:
 	var rendered_count: int = 0
 
 	for idx in range(start_idx, end_idx):
-		var iid: String = _gift_owned_cache[idx]
-		var def: Dictionary = DataRegistry.get_item(iid)
-		var iname: String = DataRegistry.loc(str(def.get("name_key", iid)))
-		var cnt: int = int(FluffSystem.inventory.get(iid, 0))
-		var is_fav: bool = favs.has(iid)
-		var gbtn: Button = _make_treat_card_btn(iid, iname, cnt, is_fav)
-		gbtn.tooltip_text = "%s%s (%d шт.) — подарить" % ["★ Любимое! " if is_fav else "", iname, cnt]
-		var chosen: String = iid
-		gbtn.pressed.connect(func() -> void: _on_gift_chosen(chosen))
-		_gift_grid.add_child(gbtn)
+		var entry: Dictionary = _gift_owned_cache[idx]
+		var kind: String = str(entry.get("kind", "item"))
+		if kind == "wrapped":
+			var wbtn: Button = _make_wrapped_gift_card_btn(entry)
+			var chosen_uid: String = str(entry.get("uid", ""))
+			wbtn.pressed.connect(func() -> void: _on_wrapped_gift_chosen(chosen_uid))
+			_gift_grid.add_child(wbtn)
+		else:
+			var iid: String = str(entry.get("item_id", ""))
+			var def: Dictionary = DataRegistry.get_item(iid)
+			var iname: String = DataRegistry.loc(str(def.get("name_key", iid)))
+			var cnt: int = int(FluffSystem.inventory.get(iid, int(entry.get("count", 1))))
+			var is_fav: bool = favs.has(iid)
+			var gbtn: Button = _make_treat_card_btn(iid, iname, cnt, is_fav)
+			gbtn.tooltip_text = "%s%s (%d шт.) — подарить" % ["★ Любимое! " if is_fav else "", iname, cnt]
+			var chosen: String = iid
+			gbtn.pressed.connect(func() -> void: _on_gift_chosen(chosen))
+			_gift_grid.add_child(gbtn)
 		rendered_count += 1
 
 	# Pad partial pages with invisible spacers so arrow buttons & card widths never jump
@@ -738,6 +833,115 @@ func _render_gift_page() -> void:
 
 	PopuhovoTheme.set_scroll_children_pass(_gift_grid)
 	call_deferred("_sync_portrait_anchors")
+
+
+func _make_wrapped_gift_card_btn(wrap_entry: Dictionary) -> Button:
+	var item_id: String = str(wrap_entry.get("item_id", ""))
+	var wrap_style: String = str(wrap_entry.get("wrap_style", "wrap_berry_bow"))
+	var idef: Dictionary = DataRegistry.get_item(item_id)
+	var iname: String = DataRegistry.loc(str(idef.get("name_key", item_id)))
+	var ws_def: Dictionary = DataRegistry.get_wrap_style(wrap_style)
+	var ws_name: String = str(ws_def.get("name", "Праздничная лента"))
+
+	var btn := Button.new()
+	btn.text = ""
+	btn.custom_minimum_size = Vector2(144, 42)
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.mouse_filter = Control.MOUSE_FILTER_PASS
+	btn.mouse_force_pass_scroll_events = true
+	btn.tooltip_text = "Упакованный подарок (%s)\nВнутри: %s\nДаёт бонус +1 ♥ (в День Рождения ×2 ♥!)" % [ws_name, iname]
+
+	var norm_sb := StyleBoxFlat.new()
+	norm_sb.bg_color = Color(1.0, 0.96, 0.80, 0.98)
+	norm_sb.border_color = Color(0.86, 0.60, 0.12, 1.0)
+	norm_sb.set_border_width_all(2)
+	norm_sb.set_corner_radius_all(8)
+
+	var hov_sb := StyleBoxFlat.new()
+	hov_sb.bg_color = Color(1.0, 0.98, 0.88, 1.0)
+	hov_sb.border_color = Color(0.98, 0.74, 0.18, 1.0)
+	hov_sb.set_border_width_all(2)
+	hov_sb.set_corner_radius_all(8)
+
+	var prs_sb := StyleBoxFlat.new()
+	prs_sb.bg_color = Color(0.95, 0.88, 0.68, 0.98)
+	prs_sb.border_color = Color(0.76, 0.50, 0.08, 1.0)
+	prs_sb.set_border_width_all(2)
+	prs_sb.set_corner_radius_all(8)
+
+	btn.add_theme_stylebox_override("normal", norm_sb)
+	btn.add_theme_stylebox_override("hover", hov_sb)
+	btn.add_theme_stylebox_override("pressed", prs_sb)
+	btn.add_theme_stylebox_override("disabled", prs_sb)
+
+	var mc := MarginContainer.new()
+	mc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mc.add_theme_constant_override("margin_left", 8)
+	mc.add_theme_constant_override("margin_right", 8)
+	mc.add_theme_constant_override("margin_top", 4)
+	mc.add_theme_constant_override("margin_bottom", 4)
+	btn.add_child(mc)
+
+	var hbox := HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 5)
+	hbox.alignment = BoxContainer.ALIGNMENT_BEGIN
+	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mc.add_child(hbox)
+
+	var tex_var: Variant = GIFT_BOX_ICONS.get(wrap_style, GIFT_BOX_ICONS["wrap_berry_bow"])
+	var box_tex: Texture2D = tex_var as Texture2D
+	if box_tex != null:
+		var ico := TextureRect.new()
+		ico.texture = box_tex
+		ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ico.custom_minimum_size = Vector2(24, 24)
+		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hbox.add_child(ico)
+
+	var name_lbl := PopuhovoTheme.make_label(
+		"Подарок: %s" % iname,
+		12,
+		Color("5e2c04"),
+		HORIZONTAL_ALIGNMENT_LEFT,
+		false,
+		true
+	)
+	name_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	name_lbl.clip_text = true
+	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_child(name_lbl)
+
+	var badge_pill := PanelContainer.new()
+	badge_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var bp_sb := StyleBoxFlat.new()
+	bp_sb.bg_color = Color(0.98, 0.80, 0.34, 0.98)
+	bp_sb.border_color = Color(0.74, 0.44, 0.08, 1.0)
+	bp_sb.set_border_width_all(1)
+	bp_sb.set_corner_radius_all(6)
+	bp_sb.content_margin_left = 5
+	bp_sb.content_margin_right = 5
+	bp_sb.content_margin_top = 0
+	bp_sb.content_margin_bottom = 0
+	badge_pill.add_theme_stylebox_override("panel", bp_sb)
+	hbox.add_child(badge_pill)
+
+	var badge_lbl := PopuhovoTheme.make_label("+1♥", 11, Color("5a1f06"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	badge_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	badge_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge_pill.add_child(badge_lbl)
+
+	return btn
 
 
 func _make_treat_card_btn(item_id: String, label_text: String, cnt: int, is_fav: bool) -> Button:
@@ -896,22 +1100,43 @@ func _on_gift_tray_gui_input(event: InputEvent) -> void:
 func _on_gift_chosen(item_id: String) -> void:
 	if _current_npc_species.is_empty():
 		return
-	var res := FluffSystem.give_gift_to_villager(_current_npc_species, item_id)
+	var res: Dictionary = FluffSystem.give_gift_to_villager(_current_npc_species, item_id)
+	_apply_gift_result(res)
+
+
+func _on_wrapped_gift_chosen(wrap_uid: String) -> void:
+	if _current_npc_species.is_empty() or wrap_uid.is_empty():
+		return
+	var res: Dictionary = FluffSystem.give_wrapped_gift_to_villager(_current_npc_species, wrap_uid)
+	_apply_gift_result(res)
+
+
+func _apply_gift_result(res: Dictionary) -> void:
 	if not bool(res.get("ok", false)):
 		return
 	if _gift_tray != null:
 		_gift_tray.visible = false
-	if _hearts_lbl != null:
-		_hearts_lbl.text = _format_hearts(int(res.get("hearts", 0)))
+	_refresh_hearts_and_gift_cue()
 	_refresh_companion_button()
-	var tier := str(res.get("tier", "normal"))
-	if tier == "love":
+	var tier: String = str(res.get("tier", "normal"))
+	var is_bday: bool = bool(res.get("is_birthday", false))
+	var is_wrapped: bool = bool(res.get("wrapped", false))
+	if is_bday or is_wrapped or tier == "love":
 		AudioSystem.play_celebrate_chord()
 	else:
 		AudioSystem.play_berry_pick()
 	if _npc_ref != null and _npc_ref.get("visual") != null:
-		_npc_ref.visual.play_action("sing" if tier == "love" else "greet", 1.1)
-	_full_text = str(res.get("reply", "Спасибо за подарок!"))
+		_npc_ref.visual.play_action("sing" if (is_bday or is_wrapped or tier == "love") else "greet", 1.25 if is_bday else 1.1)
+	var reply_txt: String = str(res.get("reply", "Спасибо за подарок!"))
+	if is_bday:
+		var rg_id: String = str(res.get("return_gift", ""))
+		if not rg_id.is_empty():
+			var rg_def: Dictionary = DataRegistry.get_item(rg_id)
+			var rg_name: String = DataRegistry.loc(str(rg_def.get("name_key", rg_id)))
+			reply_txt += "\n★ Ответный подарок: %s! (×2 ♥)" % rg_name
+		else:
+			reply_txt += "\n★ С Днём рождения! (×2 ♥)"
+	_full_text = reply_txt
 	_body.text = _full_text
 	_body.visible_characters = -1
 
@@ -926,8 +1151,7 @@ func _on_order_pressed() -> void:
 	_active_order_id = ""
 	if _order_btn != null:
 		_order_btn.visible = false
-	if _hearts_lbl != null and not _current_npc_species.is_empty():
-		_hearts_lbl.text = _format_hearts(FluffSystem.get_villager_hearts(_current_npc_species))
+	_refresh_hearts_and_gift_cue()
 	AudioSystem.play_celebrate_chord()
 	if _npc_ref != null and _npc_ref.get("visual") != null:
 		_npc_ref.visual.play_action("sing", 1.2)

@@ -69,6 +69,8 @@ func peek_save_metadata() -> Dictionary:
 		"is_gold_crown": crown_pct >= FluffSystem.GOLD_CROWN_THRESHOLD,
 		"is_coronated": seen_coronated or crown_pct >= 100,
 		"season_id": season_val,
+		"day_of_season": clampi(int(time_d.get("day_of_season", 1)), 1, TimeSystem.DAYS_PER_SEASON),
+		"year": maxi(1, int(time_d.get("year", 1))),
 		"weather_id": str(time_d.get("weather_id", "clear")),
 		"hour_48": float(time_d.get("hour_48", 12.0)),
 		"caught_water_treasures": wt_count,
