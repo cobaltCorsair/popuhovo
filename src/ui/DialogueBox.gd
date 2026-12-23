@@ -75,6 +75,13 @@ const CUSTOM_PORTRAIT_MAP: Dictionary = {
 
 const VN_PROMPT_ICON_PATH := "res://assets/original/icons/icon_puhtestat.png"
 const VN_HISTORY_ICON_PATH := "res://assets/original/icons/icon_larn_storybook.png"
+const TEX_WAX_SEAL: Texture2D = preload("res://assets/original/ui/ui_mail_seal_badge.png")
+const TEX_BIRCH_SPREAD: Texture2D = preload("res://assets/original/ui/ui_panel_birch.png")
+const TEX_VN_PROMPT_BAR: Texture2D = preload("res://assets/original/ui/ui_vn_prompt_bar.png")
+const TEX_VN_CROWN_CREST: Texture2D = preload("res://assets/original/ui/ui_vn_crown_crest.png")
+const TEX_VN_CHOICE_HEARTH: Texture2D = preload("res://assets/original/ui/ui_vn_choice_hearth.png")
+const TEX_VN_CHOICE_SPARK: Texture2D = preload("res://assets/original/ui/ui_vn_choice_spark.png")
+const TEX_VN_CHOICE_LORE: Texture2D = preload("res://assets/original/ui/ui_vn_choice_lore.png")
 
 const POPUSHOK_PORTRAIT_MAP := {
 	"intro_wings_ready": "player_baby",
@@ -181,8 +188,8 @@ var _speaker: Label
 var _hearts_lbl: Label
 var _vn_header_pill: PanelContainer
 var _vn_header_lbl: Label
-var _vn_header_style_normal: StyleBoxFlat
-var _vn_header_style_callback: StyleBoxFlat
+var _vn_header_style_normal: StyleBoxTexture
+var _vn_header_style_callback: StyleBoxTexture
 var _history_btn: Button
 var _body: Label
 var _gift_tray: PanelContainer
@@ -195,6 +202,7 @@ var _gift_owned_cache: Array[Dictionary] = []
 var _gift_page: int = 0
 var _gift_pan_accum: float = 0.0
 var _gift_scroll_cd: float = 0.0
+var _vn_scrim: ColorRect
 var _vn_memory_banner: PanelContainer
 var _vn_memory_icon: TextureRect
 var _vn_memory_lbl: Label
@@ -245,6 +253,13 @@ func _ready() -> void:
 
 
 func _build_ui() -> void:
+	_vn_scrim = ColorRect.new()
+	_vn_scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_vn_scrim.color = Color(0.05, 0.028, 0.015, 0.46)
+	_vn_scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vn_scrim.visible = false
+	add_child(_vn_scrim)
+
 	var dlg_root := Control.new()
 	_dlg_root = dlg_root
 	dlg_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -332,33 +347,21 @@ func _build_ui() -> void:
 	_hearts_lbl.visible = false
 	name_row.add_child(_hearts_lbl)
 
-	_vn_header_style_normal = StyleBoxFlat.new()
-	_vn_header_style_normal.bg_color = Color(0.24, 0.14, 0.08, 0.96)
-	_vn_header_style_normal.border_color = Color(0.88, 0.68, 0.26, 0.98)
-	_vn_header_style_normal.set_border_width_all(2)
-	_vn_header_style_normal.set_corner_radius_all(8)
-	_vn_header_style_normal.content_margin_left = 10
-	_vn_header_style_normal.content_margin_right = 10
-	_vn_header_style_normal.content_margin_top = 4
-	_vn_header_style_normal.content_margin_bottom = 4
+	_vn_header_style_normal = PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_normal.png", 12, 5)
+	_vn_header_style_normal.modulate_color = Color(1.06, 0.96, 0.80, 1.0)
 
-	_vn_header_style_callback = StyleBoxFlat.new()
-	_vn_header_style_callback.bg_color = Color(0.14, 0.23, 0.42, 0.97)
-	_vn_header_style_callback.border_color = Color(0.96, 0.78, 0.34, 1.0)
-	_vn_header_style_callback.set_border_width_all(2)
-	_vn_header_style_callback.set_corner_radius_all(8)
-	_vn_header_style_callback.content_margin_left = 10
-	_vn_header_style_callback.content_margin_right = 10
-	_vn_header_style_callback.content_margin_top = 4
-	_vn_header_style_callback.content_margin_bottom = 4
+	_vn_header_style_callback = PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_normal.png", 12, 5)
+	_vn_header_style_callback.modulate_color = Color(0.58, 0.84, 1.42, 1.0)
 
 	_vn_header_pill = PanelContainer.new()
 	_vn_header_pill.visible = false
+	_vn_header_pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_vn_header_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_vn_header_pill.add_theme_stylebox_override("panel", _vn_header_style_normal)
 	name_row.add_child(_vn_header_pill)
 
 	_vn_header_lbl = PopuhovoTheme.make_label("", 13, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_vn_header_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_vn_header_lbl.add_theme_color_override("font_outline_color", Color(0.12, 0.05, 0.02, 0.94))
 	_vn_header_lbl.add_theme_constant_override("outline_size", 1)
 	_vn_header_pill.add_child(_vn_header_lbl)
@@ -507,29 +510,47 @@ func _build_ui() -> void:
 	_build_history_panel(dlg_root)
 
 
+func _make_vn_oak_bar_style(pad_x: int = 44, pad_y: int = 10) -> StyleBoxTexture:
+	var sb := StyleBoxTexture.new()
+	sb.texture = TEX_VN_PROMPT_BAR
+	sb.texture_margin_left = 50
+	sb.texture_margin_right = 50
+	sb.texture_margin_top = 18
+	sb.texture_margin_bottom = 18
+	sb.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	sb.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	sb.content_margin_left = pad_x
+	sb.content_margin_right = pad_x
+	sb.content_margin_top = pad_y
+	sb.content_margin_bottom = pad_y
+	return sb
+
+
+func _make_vn_choice_scroll_style(tex: Texture2D, tint: Color = Color.WHITE) -> StyleBoxTexture:
+	var sb := StyleBoxTexture.new()
+	sb.texture = tex
+	sb.texture_margin_left = 50
+	sb.texture_margin_right = 50
+	sb.texture_margin_top = 14
+	sb.texture_margin_bottom = 14
+	sb.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	sb.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	sb.modulate_color = tint
+	return sb
+
+
 func _build_vn_memory_banner(dlg_root: Control) -> void:
 	_vn_memory_banner = PanelContainer.new()
 	_vn_memory_banner.visible = false
+	_vn_memory_banner.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_vn_memory_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_vn_memory_banner.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_vn_memory_banner.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_vn_memory_banner.offset_left = 152
-	_vn_memory_banner.offset_right = -12
+	_vn_memory_banner.offset_left = 114
+	_vn_memory_banner.offset_right = -114
 	_vn_memory_banner.offset_top = -234
 	_vn_memory_banner.offset_bottom = -234
-
-	var banner_sb := StyleBoxFlat.new()
-	banner_sb.bg_color = Color(0.18, 0.10, 0.05, 0.96)
-	banner_sb.border_color = Color(0.95, 0.76, 0.30, 1.0)
-	banner_sb.set_border_width_all(2)
-	banner_sb.set_corner_radius_all(10)
-	banner_sb.shadow_color = Color(0.05, 0.02, 0.01, 0.48)
-	banner_sb.shadow_size = 6
-	banner_sb.content_margin_left = 14
-	banner_sb.content_margin_right = 14
-	banner_sb.content_margin_top = 8
-	banner_sb.content_margin_bottom = 8
-	_vn_memory_banner.add_theme_stylebox_override("panel", banner_sb)
+	_vn_memory_banner.add_theme_stylebox_override("panel", _make_vn_oak_bar_style(44, 14))
 	dlg_root.add_child(_vn_memory_banner)
 
 	var hbox := HBoxContainer.new()
@@ -538,17 +559,28 @@ func _build_vn_memory_banner(dlg_root: Control) -> void:
 	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_vn_memory_banner.add_child(hbox)
 
+	var icon_socket := PanelContainer.new()
+	icon_socket.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icon_socket.custom_minimum_size = Vector2(34, 34)
+	icon_socket.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	icon_socket.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon_socket.add_theme_stylebox_override("panel", PopuhovoTheme.make_slot_style(true))
+	hbox.add_child(icon_socket)
+
 	_vn_memory_icon = TextureRect.new()
 	_vn_memory_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_vn_memory_icon.custom_minimum_size = Vector2(26, 26)
+	_vn_memory_icon.custom_minimum_size = Vector2(22, 22)
 	_vn_memory_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_vn_memory_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_vn_memory_icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_vn_memory_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_vn_memory_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hbox.add_child(_vn_memory_icon)
+	icon_socket.add_child(_vn_memory_icon)
 
 	_vn_memory_lbl = PopuhovoTheme.make_label("", 14, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_vn_memory_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_vn_memory_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_vn_memory_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_vn_memory_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_vn_memory_lbl.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.01, 0.94))
 	_vn_memory_lbl.add_theme_constant_override("outline_size", 1)
@@ -557,40 +589,71 @@ func _build_vn_memory_banner(dlg_root: Control) -> void:
 
 
 func _build_vn_choices_panel(dlg_root: Control) -> void:
+	# Authentic centered woodland storybook composition:
+	# Crowned carved walnut-oak prompt ribbon + 3 path-themed botanical rolled parchment scrolls!
 	_vn_choices_panel = PanelContainer.new()
 	_vn_choices_panel.visible = false
-	_vn_choices_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_vn_choices_panel.mouse_filter = Control.MOUSE_FILTER_PASS
 	_vn_choices_panel.mouse_force_pass_scroll_events = false
 	_vn_choices_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_vn_choices_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_vn_choices_panel.offset_left = 152
-	_vn_choices_panel.offset_right = -12
-	_vn_choices_panel.offset_top = -234
-	_vn_choices_panel.offset_bottom = -234
-
-	var ch_sb := StyleBoxFlat.new()
-	ch_sb.bg_color = Color(0.20, 0.12, 0.06, 0.97)
-	ch_sb.border_color = Color(0.86, 0.66, 0.25, 0.98)
-	ch_sb.set_border_width_all(3)
-	ch_sb.set_corner_radius_all(12)
-	ch_sb.shadow_color = Color(0.05, 0.02, 0.01, 0.56)
-	ch_sb.shadow_size = 10
-	ch_sb.content_margin_left = 16
-	ch_sb.content_margin_right = 16
-	ch_sb.content_margin_top = 12
-	ch_sb.content_margin_bottom = 12
-	_vn_choices_panel.add_theme_stylebox_override("panel", ch_sb)
+	_vn_choices_panel.offset_left = 124
+	_vn_choices_panel.offset_right = -124
+	_vn_choices_panel.offset_top = -236
+	_vn_choices_panel.offset_bottom = -236
+	var empty_sb := StyleBoxEmpty.new()
+	empty_sb.content_margin_left = 0
+	empty_sb.content_margin_right = 0
+	empty_sb.content_margin_top = 0
+	empty_sb.content_margin_bottom = 2
+	_vn_choices_panel.add_theme_stylebox_override("panel", empty_sb)
 	dlg_root.add_child(_vn_choices_panel)
 
 	var vbox := VBoxContainer.new()
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vbox.add_theme_constant_override("separation", 8)
+	vbox.add_theme_constant_override("separation", 5)
+	vbox.mouse_filter = Control.MOUSE_FILTER_PASS
 	_vn_choices_panel.add_child(vbox)
+
+	# Crowned walnut-oak prompt ribbon wrapper (allows the 16-bit royal crown crest to rise cleanly above the rim!)
+	var prompt_stage := Control.new()
+	prompt_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	prompt_stage.custom_minimum_size = Vector2(0, 56)
+	prompt_stage.mouse_filter = Control.MOUSE_FILTER_PASS
+	vbox.add_child(prompt_stage)
+
+	var prompt_plaque := PanelContainer.new()
+	prompt_plaque.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	prompt_plaque.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	prompt_plaque.offset_left = 14
+	prompt_plaque.offset_right = -14
+	prompt_plaque.offset_top = 10
+	prompt_plaque.offset_bottom = 0
+	prompt_plaque.mouse_filter = Control.MOUSE_FILTER_STOP
+	prompt_plaque.add_theme_stylebox_override("panel", _make_vn_oak_bar_style(44, 9))
+	prompt_stage.add_child(prompt_plaque)
+
+	var crown_crest := TextureRect.new()
+	crown_crest.texture = TEX_VN_CROWN_CREST
+	crown_crest.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	crown_crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	crown_crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	crown_crest.anchor_left = 0.5
+	crown_crest.anchor_right = 0.5
+	crown_crest.anchor_top = 0.0
+	crown_crest.anchor_bottom = 0.0
+	crown_crest.offset_left = -46
+	crown_crest.offset_right = 46
+	crown_crest.offset_top = -1
+	crown_crest.offset_bottom = 20
+	crown_crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prompt_stage.add_child(crown_crest)
 
 	var prompt_row := HBoxContainer.new()
 	prompt_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	prompt_row.add_theme_constant_override("separation", 8)
-	vbox.add_child(prompt_row)
+	prompt_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prompt_plaque.add_child(prompt_row)
 
 	var prompt_ico := TextureRect.new()
 	prompt_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -603,46 +666,57 @@ func _build_vn_choices_panel(dlg_root: Control) -> void:
 		prompt_ico.texture = load(VN_PROMPT_ICON_PATH) as Texture2D
 	prompt_row.add_child(prompt_ico)
 
-	_vn_prompt_lbl = PopuhovoTheme.make_label("Твой выбор:", 15, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_vn_prompt_lbl = PopuhovoTheme.make_label("Твой выбор:", 15, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_vn_prompt_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_vn_prompt_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_vn_prompt_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_vn_prompt_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_vn_prompt_lbl.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.01, 0.94))
-	_vn_prompt_lbl.add_theme_constant_override("outline_size", 1)
+	_vn_prompt_lbl.add_theme_constant_override("outline_size", 2)
+	_vn_prompt_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	prompt_row.add_child(_vn_prompt_lbl)
 
-	var key_hint := PopuhovoTheme.make_label("[1 / 2 / 3]", 12, Color(0.95, 0.88, 0.72, 0.85), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	var key_hint := PopuhovoTheme.make_label("1 · 2 · 3", 12, Color(0.95, 0.88, 0.72, 0.88), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	key_hint.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	key_hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	key_hint.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.01, 0.90))
+	key_hint.add_theme_constant_override("outline_size", 1)
+	key_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	prompt_row.add_child(key_hint)
 
 	_vn_choices_list = VBoxContainer.new()
 	_vn_choices_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_vn_choices_list.add_theme_constant_override("separation", 7)
+	_vn_choices_list.add_theme_constant_override("separation", 4)
+	_vn_choices_list.mouse_filter = Control.MOUSE_FILTER_PASS
 	vbox.add_child(_vn_choices_list)
 
 
 func _build_history_panel(dlg_root: Control) -> void:
 	_history_panel = PanelContainer.new()
 	_history_panel.visible = false
+	_history_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_history_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	_history_panel.mouse_force_pass_scroll_events = false
 	_history_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_history_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_history_panel.offset_left = 152
-	_history_panel.offset_right = -12
-	_history_panel.offset_top = -234
-	_history_panel.offset_bottom = -234
+	_history_panel.offset_left = 124
+	_history_panel.offset_right = -124
+	_history_panel.offset_top = -236
+	_history_panel.offset_bottom = -236
 
-	var hist_sb := StyleBoxFlat.new()
-	hist_sb.bg_color = Color(0.97, 0.93, 0.83, 0.98)
-	hist_sb.border_color = Color(0.38, 0.22, 0.10, 1.0)
-	hist_sb.set_border_width_all(3)
-	hist_sb.set_corner_radius_all(12)
-	hist_sb.shadow_color = Color(0.06, 0.03, 0.01, 0.48)
-	hist_sb.shadow_size = 8
-	hist_sb.content_margin_left = 16
-	hist_sb.content_margin_right = 16
-	hist_sb.content_margin_top = 10
-	hist_sb.content_margin_bottom = 12
+	# Authentic mossy carved oak-and-birch storybook scroll frame (ui_panel_birch.png)!
+	var hist_sb := StyleBoxTexture.new()
+	hist_sb.texture = TEX_BIRCH_SPREAD
+	hist_sb.texture_margin_left = 52
+	hist_sb.texture_margin_right = 52
+	hist_sb.texture_margin_top = 32
+	hist_sb.texture_margin_bottom = 32
+	hist_sb.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	hist_sb.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	hist_sb.content_margin_left = 34
+	hist_sb.content_margin_right = 34
+	hist_sb.content_margin_top = 26
+	hist_sb.content_margin_bottom = 26
 	_history_panel.add_theme_stylebox_override("panel", hist_sb)
 	dlg_root.add_child(_history_panel)
 
@@ -668,10 +742,12 @@ func _build_history_panel(dlg_root: Control) -> void:
 		hist_ico.texture = load(VN_HISTORY_ICON_PATH) as Texture2D
 	hdr.add_child(hist_ico)
 
-	var title_lbl := PopuhovoTheme.make_label("История беседы", 16, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	var title_lbl := PopuhovoTheme.make_label("История беседы", 16, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	title_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	hdr.add_child(title_lbl)
 
 	_history_count_lbl = PopuhovoTheme.make_label("", 12, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, false)
+	_history_count_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_history_count_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hdr.add_child(_history_count_lbl)
 
@@ -726,6 +802,8 @@ func _on_dialogue_requested(dialogue_id: String, npc_ref: Node) -> void:
 	_vn_backlog.clear()
 	_pending_vn_episode_id = ""
 	_vn_memory_banner_active = false
+	if _vn_scrim != null:
+		_vn_scrim.visible = false
 	if _vn_header_pill != null:
 		_vn_header_pill.visible = false
 	if _vn_choices_panel != null:
@@ -939,21 +1017,21 @@ func _sync_portrait_anchors() -> void:
 		_portrait_prop_frame.position = Vector2(14.0, _panel.position.y + roundf((_panel.size.y - 148.0) * 0.5))
 	var parent_ctrl: Control = _panel.get_parent_control()
 	if parent_ctrl != null:
-		var rel_bottom: float = _panel.position.y - parent_ctrl.size.y - 8.0
+		var rel_bottom: float = _panel.position.y - parent_ctrl.size.y - 6.0
 		if _gift_tray != null:
 			var tray_h: float = maxf(54.0, _gift_tray.get_combined_minimum_size().y)
 			_gift_tray.offset_bottom = rel_bottom
 			_gift_tray.offset_top = rel_bottom - tray_h
 		if _vn_memory_banner != null:
-			var mem_h: float = maxf(46.0, _vn_memory_banner.get_combined_minimum_size().y)
+			var mem_h: float = maxf(52.0, _vn_memory_banner.get_combined_minimum_size().y)
 			_vn_memory_banner.offset_bottom = rel_bottom
 			_vn_memory_banner.offset_top = rel_bottom - mem_h
 		if _vn_choices_panel != null:
 			var ch_h: float = maxf(184.0, _vn_choices_panel.get_combined_minimum_size().y)
-			_vn_choices_panel.offset_bottom = rel_bottom
-			_vn_choices_panel.offset_top = rel_bottom - ch_h
+			_vn_choices_panel.offset_bottom = rel_bottom + 2.0
+			_vn_choices_panel.offset_top = rel_bottom + 2.0 - ch_h
 		if _history_panel != null:
-			var hist_h: float = 256.0
+			var hist_h: float = 248.0
 			_history_panel.offset_bottom = rel_bottom
 			_history_panel.offset_top = rel_bottom - hist_h
 
@@ -1854,6 +1932,8 @@ func _close() -> void:
 	_vn_backlog.clear()
 	_pending_vn_episode_id = ""
 	_vn_memory_banner_active = false
+	if _vn_scrim != null:
+		_vn_scrim.visible = false
 	if _gift_tray != null:
 		_gift_tray.visible = false
 	if _vn_choices_panel != null:
@@ -2064,6 +2144,8 @@ func _start_vn_episode(episode_id: String, npc_ref: Node) -> void:
 		_action_btn.visible = false
 	if _hearts_lbl != null:
 		_hearts_lbl.visible = false
+	if _vn_scrim != null:
+		_vn_scrim.visible = false
 	if _vn_choices_panel != null:
 		_vn_choices_panel.visible = false
 	if _vn_memory_banner != null:
@@ -2114,7 +2196,7 @@ func _show_vn_line() -> void:
 		if is_cb:
 			_vn_header_pill.add_theme_stylebox_override("panel", _vn_header_style_callback)
 			_vn_header_lbl.text = "★ Память прошлого выбора"
-			_vn_header_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.62, 1.0))
+			_vn_header_lbl.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0, 1.0))
 		else:
 			_vn_header_pill.add_theme_stylebox_override("panel", _vn_header_style_normal)
 			_vn_header_lbl.text = "★ Новелла · %s" % ep_title
@@ -2153,6 +2235,11 @@ func _enter_vn_choice_phase() -> void:
 		_next_btn.visible = false
 	_populate_vn_choices()
 	if _vn_choices_panel != null and (_history_panel == null or not _history_panel.visible):
+		if _vn_scrim != null:
+			_vn_scrim.visible = true
+			_vn_scrim.modulate.a = 0.0
+			var sc_tw: Tween = create_tween()
+			sc_tw.tween_property(_vn_scrim, "modulate:a", 1.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		_vn_choices_panel.visible = true
 		_vn_choices_panel.modulate.a = 0.0
 		var tw: Tween = create_tween()
@@ -2195,27 +2282,35 @@ func _make_vn_choice_card(idx: int, ch: Dictionary, prev_choice_id: String) -> B
 	var trait_def: Dictionary = DataRegistry.get_vn_trait(trait_id)
 	var trait_name: String = str(trait_def.get("name", trait_id))
 	var trait_icon: String = str(trait_def.get("icon", ""))
-	var trait_color_hex: String = str(trait_def.get("color", "#c9425a"))
-	var trait_col: Color = Color(trait_color_hex) if trait_color_hex.is_valid_html_color() else Color(0.79, 0.26, 0.35, 1.0)
 	var is_prev: bool = (not prev_choice_id.is_empty()) and (prev_choice_id == cid)
+
+	# Path-specific bespoke 16-bit botanical parchment scroll + storybook ink color!
+	var scroll_tex: Texture2D = TEX_VN_CHOICE_HEARTH
+	var ink_col := Color("#8b2238")
+	var hover_tint := Color(1.07, 1.01, 0.95, 1.0)
+	if trait_id == "mischief":
+		scroll_tex = TEX_VN_CHOICE_SPARK
+		ink_col = Color("#8f5106")
+		hover_tint = Color(1.09, 1.03, 0.88, 1.0)
+	elif trait_id == "wisdom":
+		scroll_tex = TEX_VN_CHOICE_LORE
+		ink_col = Color("#244b8f")
+		hover_tint = Color(1.02, 1.05, 1.11, 1.0)
 
 	var btn := Button.new()
 	btn.text = ""
-	btn.custom_minimum_size = Vector2(0, 52)
+	btn.custom_minimum_size = Vector2(0, 62)
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn.focus_mode = Control.FOCUS_NONE
 	if not hint_txt.is_empty():
 		btn.tooltip_text = hint_txt
 
-	var norm_sb: StyleBoxTexture = PopuhovoTheme.make_button_style("ui_btn_compact_normal.png", 12, 8, true)
-	var hov_sb: StyleBoxTexture = PopuhovoTheme.make_button_style("ui_btn_compact_hover.png", 12, 8, true)
-	var prs_sb: StyleBoxTexture = PopuhovoTheme.make_button_style("ui_btn_compact_pressed.png", 12, 8, true)
-	if is_prev:
-		norm_sb.modulate_color = Color(1.04, 0.98, 0.80, 1.0)
-	hov_sb.modulate_color = Color(1.09, 0.97, 0.72, 1.0)
-	prs_sb.modulate_color = Color(0.99, 0.89, 0.64, 1.0)
+	var norm_tint := Color(1.04, 0.99, 0.88, 1.0) if is_prev else Color.WHITE
+	var norm_sb: StyleBoxTexture = _make_vn_choice_scroll_style(scroll_tex, norm_tint)
+	var hov_sb: StyleBoxTexture = _make_vn_choice_scroll_style(scroll_tex, hover_tint)
+	var prs_sb: StyleBoxTexture = _make_vn_choice_scroll_style(scroll_tex, Color(0.93, 0.88, 0.78, 1.0))
 	btn.add_theme_stylebox_override("normal", norm_sb)
 	btn.add_theme_stylebox_override("hover", hov_sb)
 	btn.add_theme_stylebox_override("pressed", prs_sb)
@@ -2224,10 +2319,10 @@ func _make_vn_choice_card(idx: int, ch: Dictionary, prev_choice_id: String) -> B
 	var mc := MarginContainer.new()
 	mc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mc.add_theme_constant_override("margin_left", 10)
-	mc.add_theme_constant_override("margin_right", 10)
-	mc.add_theme_constant_override("margin_top", 5)
-	mc.add_theme_constant_override("margin_bottom", 5)
+	mc.add_theme_constant_override("margin_left", 52)
+	mc.add_theme_constant_override("margin_right", 48)
+	mc.add_theme_constant_override("margin_top", 8)
+	mc.add_theme_constant_override("margin_bottom", 9)
 	btn.add_child(mc)
 
 	var hbox := HBoxContainer.new()
@@ -2236,66 +2331,98 @@ func _make_vn_choice_card(idx: int, ch: Dictionary, prev_choice_id: String) -> B
 	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mc.add_child(hbox)
 
-	var keycap := PanelContainer.new()
-	keycap.custom_minimum_size = Vector2(28, 26)
-	keycap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	keycap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var kc_sb := StyleBoxFlat.new()
-	kc_sb.bg_color = Color(0.22, 0.13, 0.06, 0.96)
-	kc_sb.border_color = Color(0.84, 0.64, 0.24, 0.95)
-	kc_sb.set_border_width_all(1)
-	kc_sb.set_corner_radius_all(6)
-	kc_sb.content_margin_left = 4
-	kc_sb.content_margin_right = 4
-	kc_sb.content_margin_top = 1
-	kc_sb.content_margin_bottom = 1
-	keycap.add_theme_stylebox_override("panel", kc_sb)
-	hbox.add_child(keycap)
+	# Authentic 16-bit crimson wax seal numbered 1 / 2 / 3
+	var seal_wrap := Control.new()
+	seal_wrap.custom_minimum_size = Vector2(28, 28)
+	seal_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	seal_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_child(seal_wrap)
 
-	var kc_lbl := PopuhovoTheme.make_label(str(idx + 1), 13, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	var seal_tex := TextureRect.new()
+	seal_tex.texture = TEX_WAX_SEAL
+	seal_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	seal_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	seal_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	seal_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	seal_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	seal_wrap.add_child(seal_tex)
+
+	var kc_lbl := PopuhovoTheme.make_label(str(idx + 1), 13, Color("#fff6de"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	kc_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	kc_lbl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	kc_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	kc_lbl.add_theme_color_override("font_outline_color", Color(0.28, 0.05, 0.04, 0.95))
+	kc_lbl.add_theme_constant_override("outline_size", 2)
 	kc_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	keycap.add_child(kc_lbl)
+	seal_wrap.add_child(kc_lbl)
+
+	# Carved golden-rimmed woven basket medallion cradling the 16-bit Path Crest
+	var crest_socket := PanelContainer.new()
+	crest_socket.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	crest_socket.custom_minimum_size = Vector2(36, 36)
+	crest_socket.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	crest_socket.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	crest_socket.add_theme_stylebox_override("panel", PopuhovoTheme.make_slot_style(is_prev or trait_id == "mischief"))
+	hbox.add_child(crest_socket)
 
 	var ico := TextureRect.new()
 	ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	ico.custom_minimum_size = Vector2(24, 24)
+	ico.custom_minimum_size = Vector2(22, 22)
 	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ico.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if not trait_icon.is_empty() and ResourceLoader.exists(trait_icon):
 		ico.texture = load(trait_icon) as Texture2D
-	hbox.add_child(ico)
+	crest_socket.add_child(ico)
+
+	# Two-line fairytale typography: bold choice + delicate colored path whisper
+	var txt_col := VBoxContainer.new()
+	txt_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	txt_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	txt_col.add_theme_constant_override("separation", 1)
+	txt_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_child(txt_col)
 
 	var text_lbl := PopuhovoTheme.make_label(label_txt, 15, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	text_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	text_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text_lbl.add_theme_constant_override("line_spacing", 1)
 	text_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	text_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hbox.add_child(text_lbl)
+	txt_col.add_child(text_lbl)
 
-	var path_pill := PanelContainer.new()
-	path_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	path_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var pp_sb := StyleBoxFlat.new()
-	pp_sb.bg_color = Color(trait_col.r * 0.88, trait_col.g * 0.88, trait_col.b * 0.88, 0.96)
-	pp_sb.border_color = Color(minf(1.0, trait_col.r + 0.25), minf(1.0, trait_col.g + 0.25), minf(1.0, trait_col.b + 0.25), 0.95)
-	pp_sb.set_border_width_all(1)
-	pp_sb.set_corner_radius_all(8)
-	pp_sb.content_margin_left = 9
-	pp_sb.content_margin_right = 9
-	pp_sb.content_margin_top = 3
-	pp_sb.content_margin_bottom = 3
-	path_pill.add_theme_stylebox_override("panel", pp_sb)
-	hbox.add_child(path_pill)
+	var sub_txt: String = "✦ %s" % trait_name
+	if is_prev:
+		sub_txt += " · ✓ Твой прошлый выбор"
+	elif not hint_txt.is_empty():
+		var clean_hint: String = hint_txt.replace("+1 %s · " % trait_name, "").replace("+1 %s" % trait_name, "").strip_edges()
+		if not clean_hint.is_empty():
+			sub_txt += " · %s" % clean_hint
+	var sub_lbl := PopuhovoTheme.make_label(sub_txt, 12, ink_col, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	sub_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	sub_lbl.clip_text = true
+	sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	txt_col.add_child(sub_lbl)
 
-	var pill_text: String = ("%s ✓" % trait_name) if is_prev else trait_name
-	var pp_lbl := PopuhovoTheme.make_label(pill_text, 12, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_CENTER, false, true)
-	pp_lbl.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.02, 0.90))
-	pp_lbl.add_theme_constant_override("outline_size", 1)
-	pp_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	path_pill.add_child(pp_lbl)
+	# Subtle storybook flourish arrow on the right (brightens on hover!)
+	var arrow_lbl := PopuhovoTheme.make_label("✓" if is_prev else "❯", 16, ink_col, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	arrow_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	arrow_lbl.custom_minimum_size = Vector2(22, 0)
+	arrow_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	arrow_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_child(arrow_lbl)
+
+	btn.mouse_entered.connect(func() -> void:
+		arrow_lbl.text = "✦" if is_prev else "✦❯"
+		text_lbl.add_theme_color_override("font_color", Color(0.14, 0.05, 0.01, 1.0))
+	)
+	btn.mouse_exited.connect(func() -> void:
+		arrow_lbl.text = "✓" if is_prev else "❯"
+		text_lbl.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
+	)
 
 	return btn
 
@@ -2327,6 +2454,8 @@ func _on_vn_choice_selected(choice_idx: int) -> void:
 
 	if _vn_choices_panel != null:
 		_vn_choices_panel.visible = false
+	if _vn_scrim != null:
+		_vn_scrim.visible = false
 
 	_append_backlog("Твой выбор", choice_label, "choice")
 	_show_vn_memory_banner(res)
@@ -2447,6 +2576,9 @@ func _toggle_history_panel() -> void:
 	if _vn_memory_banner != null:
 		_vn_memory_banner.visible = false
 	_rebuild_history_list()
+	if _vn_scrim != null:
+		_vn_scrim.visible = true
+		_vn_scrim.modulate.a = 1.0
 	_history_panel.visible = true
 	call_deferred("_sync_portrait_anchors")
 	call_deferred("_scroll_history_to_bottom")
@@ -2456,9 +2588,12 @@ func _close_history_panel() -> void:
 	if _history_panel == null or not _history_panel.visible:
 		return
 	_history_panel.visible = false
-	if _vn_active and _vn_phase == "choosing" and _vn_choices_panel != null:
+	var show_choices: bool = _vn_active and _vn_phase == "choosing" and _vn_choices_panel != null
+	if show_choices:
 		_vn_choices_panel.visible = true
 		_vn_choices_panel.modulate.a = 1.0
+	if _vn_scrim != null:
+		_vn_scrim.visible = show_choices
 	if _vn_active and _vn_memory_banner_active and _vn_memory_banner != null:
 		_vn_memory_banner.visible = true
 		_vn_memory_banner.modulate.a = 1.0
@@ -2489,26 +2624,30 @@ func _rebuild_history_list() -> void:
 		var row_card := PanelContainer.new()
 		row_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row_card.mouse_filter = Control.MOUSE_FILTER_PASS
-		var rsb := StyleBoxFlat.new()
-		rsb.set_corner_radius_all(8)
-		rsb.set_border_width_all(1)
-		rsb.content_margin_left = 10
-		rsb.content_margin_right = 10
-		rsb.content_margin_top = 6
-		rsb.content_margin_bottom = 6
-		if kind == "choice":
-			rsb.bg_color = Color(0.99, 0.93, 0.74, 0.96)
-			rsb.border_color = Color(0.80, 0.56, 0.16, 0.95)
-		elif kind == "callback":
-			rsb.bg_color = Color(0.89, 0.93, 0.99, 0.96)
-			rsb.border_color = Color(0.32, 0.52, 0.84, 0.90)
-		elif kind == "memory":
-			rsb.bg_color = Color(0.24, 0.15, 0.08, 0.95)
-			rsb.border_color = Color(0.88, 0.68, 0.26, 0.95)
+		if kind == "memory":
+			row_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			row_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(14, 11))
 		else:
-			rsb.bg_color = Color(0.94, 0.89, 0.77, 0.90)
-			rsb.border_color = Color(0.72, 0.58, 0.39, 0.72)
-		row_card.add_theme_stylebox_override("panel", rsb)
+			var rsb := StyleBoxFlat.new()
+			rsb.set_corner_radius_all(6)
+			rsb.border_width_left = 4
+			rsb.border_width_top = 1
+			rsb.border_width_right = 1
+			rsb.border_width_bottom = 1
+			rsb.content_margin_left = 12
+			rsb.content_margin_right = 12
+			rsb.content_margin_top = 7
+			rsb.content_margin_bottom = 7
+			if kind == "choice":
+				rsb.bg_color = Color(0.985, 0.935, 0.785, 0.96)
+				rsb.border_color = Color(0.76, 0.48, 0.14, 0.95)
+			elif kind == "callback":
+				rsb.bg_color = Color(0.91, 0.94, 0.99, 0.96)
+				rsb.border_color = Color(0.28, 0.48, 0.80, 0.92)
+			else:
+				rsb.bg_color = Color(0.955, 0.910, 0.805, 0.92)
+				rsb.border_color = Color(0.66, 0.50, 0.32, 0.78)
+			row_card.add_theme_stylebox_override("panel", rsb)
 		_history_list.add_child(row_card)
 
 		var rv := VBoxContainer.new()
@@ -2520,7 +2659,7 @@ func _rebuild_history_list() -> void:
 		var hdr_text: String = sp
 		var hdr_col: Color = Color(0.42, 0.22, 0.08, 1.0)
 		if kind == "choice":
-			hdr_text = "▶ Твой выбор"
+			hdr_text = "✦ Твой выбор"
 			hdr_col = Color(0.56, 0.28, 0.02, 1.0)
 		elif kind == "callback":
 			hdr_text = "★ Память · %s" % sp
@@ -2531,11 +2670,13 @@ func _rebuild_history_list() -> void:
 
 		if not hdr_text.is_empty():
 			var sp_lbl := PopuhovoTheme.make_label(hdr_text, 12, hdr_col, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+			sp_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			sp_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			rv.add_child(sp_lbl)
 
 		var body_col: Color = PopuhovoTheme.CREAM_LIGHT if kind == "memory" else PopuhovoTheme.INK_DARK
 		var txt_lbl := PopuhovoTheme.make_label(txt, 14, body_col, HORIZONTAL_ALIGNMENT_LEFT, false, kind == "choice")
+		txt_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		txt_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		txt_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		txt_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
