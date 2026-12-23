@@ -29,6 +29,10 @@ var gift_wrap_styles: Array[Dictionary] = []
 var gift_wrap_styles_by_id: Dictionary = {}
 var contest_nominations: Array[String] = []
 var dialogues: Dictionary = {}
+var vn_traits: Dictionary = {}
+var vn_endings: Dictionary = {}
+var vn_episodes: Array[Dictionary] = []
+var vn_episodes_by_id: Dictionary = {}
 var strings: Dictionary = {}
 var _translations: Dictionary = {}
 var current_locale: String = "ru"
@@ -49,6 +53,7 @@ func _ready() -> void:
 	_load_achievements("res://data/achievements.json")
 	_load_calendar("res://data/calendar.json")
 	dialogues = _load_json("res://data/dialogues.json").get("dialogues", {})
+	_load_vn_stories("res://data/vn_stories.json")
 
 
 func _load_json(path: String) -> Dictionary:
@@ -380,6 +385,70 @@ func get_next_calendar_highlight(season_id: String, day: int) -> Dictionary:
 
 func get_dialogue(dialogue_id: String) -> Dictionary:
 	return dialogues.get(dialogue_id, {})
+
+
+func _load_vn_stories(path: String) -> void:
+	vn_traits.clear()
+	vn_endings.clear()
+	vn_episodes.clear()
+	vn_episodes_by_id.clear()
+	var root := _load_json(path)
+	var traits_raw: Variant = root.get("traits", {})
+	if typeof(traits_raw) == TYPE_DICTIONARY:
+		vn_traits = (traits_raw as Dictionary).duplicate(true)
+	var endings_raw: Variant = root.get("endings", {})
+	if typeof(endings_raw) == TYPE_DICTIONARY:
+		vn_endings = (endings_raw as Dictionary).duplicate(true)
+	for entry in root.get("episodes", []):
+		if typeof(entry) == TYPE_DICTIONARY:
+			var ed: Dictionary = (entry as Dictionary).duplicate(true)
+			var eid: String = str(ed.get("id", ""))
+			if not eid.is_empty():
+				vn_episodes.append(ed)
+				vn_episodes_by_id[eid] = ed
+	vn_episodes.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a.get("order", 0)) < int(b.get("order", 0))
+	)
+
+
+func get_vn_episode(episode_id: String) -> Dictionary:
+	return vn_episodes_by_id.get(episode_id, {})
+
+
+func get_vn_episodes_for_npc(species_id: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if species_id.is_empty():
+		return out
+	var aliases: Array[String] = [species_id]
+	match species_id:
+		"snezhik_nostar", "wild_trepuh":
+			aliases.append("snezhik")
+		"healer_trepuh":
+			aliases.append("healer_popuh")
+		"elder_mole":
+			aliases.append("dungeon_elder_mole")
+		"dungeon_elder_mole":
+			aliases.append("elder_mole")
+	for ep: Dictionary in vn_episodes:
+		var ids_raw: Variant = ep.get("npc_ids", [])
+		if typeof(ids_raw) != TYPE_ARRAY:
+			continue
+		var matched: bool = false
+		for nid_v in (ids_raw as Array):
+			if aliases.has(str(nid_v)):
+				matched = true
+				break
+		if matched:
+			out.append(ep)
+	return out
+
+
+func get_vn_trait(trait_id: String) -> Dictionary:
+	return vn_traits.get(trait_id, {})
+
+
+func get_vn_ending(ending_id: String) -> Dictionary:
+	return vn_endings.get(ending_id, {})
 
 
 func load_map(map_id: String) -> Dictionary:

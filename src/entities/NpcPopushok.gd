@@ -70,6 +70,59 @@ const PASSING_GREETING_PAIRS: Array[Dictionary] = [
 	{"a": "Не забыл про ягодки, мух-мух?", "b": "Уже припас горсточку, пиии!"},
 ]
 
+const VN_AMBIENT_LINES_BY_SPECIES: Dictionary = {
+	"gnezdyuh": [
+		{"flag": "vn_vow_care", "line": "Помню твоё первое обещание, уголёк — у тёплого крыла всегда тихо и уютно."},
+		{"flag": "vn_vow_mischief", "line": "С твоим обещанием весёлого Пухстеваля малыши в садике только и ждут новых игр!"},
+		{"flag": "vn_vow_wisdom", "line": "Любознательный мой уголёк! Всё разгадываешь тайны Барьера и старой летописи?"},
+	],
+	"snezhik": [
+		{"flag": "vn_snezhik_promise_hug", "line": "После твоего тёплого объятия моя снежинка совсем не боится растаять, пиии!"},
+		{"flag": "vn_snezhik_promise_tease", "line": "Эй, чёрненький, устроим ещё раз гонки со снежными искрами, хи-хи!"},
+		{"flag": "vn_snezhik_promise_star", "line": "Я так горжусь, что мой шестилучевой узор попал в твою летопись, пиии!"},
+	],
+	"strawberry_popuh": [
+		{"flag": "vn_berry_reconcile_tea", "line": "Теперь перед каждой примеркой в Салоне «Пухмух» пьём клубнично-черничный чай!"},
+		{"flag": "vn_berry_reconcile_fashion", "line": "Представляешь, принт черничной лапки стал главным хитом журнала «Гламух»!"},
+		{"flag": "vn_berry_reconcile_chronicle", "line": "Как здорово ты раскусил историю с крошечной лапкой — у тебя глаз алмаз!"},
+	],
+	"blueberry_popuh": [
+		{"flag": "vn_berry_reconcile_tea", "line": "Ах, какое мудрое примирение за ягодным чаем — муза вернулась ко мне с новой силой!"},
+		{"flag": "vn_berry_reconcile_fashion", "line": "Кто бы подумал, что моя случайная лапка станет писком моды в Салоне, мух-мух!"},
+		{"flag": "vn_berry_reconcile_chronicle", "line": "Благодарю за честное расследование у Салона — малыш-непоседа и я в полном восторге!"},
+	],
+	"healer_popuh": [
+		{"flag": "vn_bramble_mercy", "line": "В нашу мятную баньку у мостика дикие трепухи теперь заглядывают сами, без страха!"},
+		{"flag": "vn_bramble_contest", "line": "После твоего конкурса колючих причёсок у меня в очереди за гребешками пол-чащи!"},
+		{"flag": "vn_bramble_investigate", "line": "Твоя карта чистых троп спасла не один пушистый хвостик от смолистых колючек."},
+	],
+	"healer_trepuh": [
+		{"flag": "vn_bramble_mercy", "line": "В мятную баньку у мостика трепухи теперь заглядывают сами — хм, мудро придумано!"},
+		{"flag": "vn_bramble_contest", "line": "Даже самые колючие озорники до сих пор смеются с твоего конкурса причёсок!"},
+		{"flag": "vn_bramble_investigate", "line": "Твоя карта обходных троп в чаще здорово бережёт шёрстку малышей."},
+	],
+	"lingon_popuh": [
+		{"flag": "vn_bramble_mercy", "line": "Тёплая мятная банька у мостика усмирила даже самых колючих озорников!"},
+		{"flag": "vn_bramble_contest", "line": "Ха-ха, конкурс смешных колючих причёсок в чаще до сих пор все вспоминают!"},
+		{"flag": "vn_bramble_investigate", "line": "По твоей карте безопасных троп собирать бруснику в чаще — одно удовольствие!"},
+	],
+	"agent_puhpuher": [
+		{"flag": "vn_puhpix_verdict_kind", "line": "Обычай «Ночного кусочка» в Пекарне закрыл дело о пироге изящнее любого замка."},
+		{"flag": "vn_puhpix_verdict_prank", "line": "Феноменальная премьера по нашему делу! Мне даже подали крепкий кофе в антракте."},
+		{"flag": "vn_puhpix_verdict_archive", "line": "Золотая картотека «Пух-Пикса» сияет образцовым порядком благодаря вашему вердикту."},
+	],
+	"veseluh": [
+		{"flag": "vn_puhpix_verdict_kind", "line": "Добрый обычай «Ночного кусочка» растрогал всю Театральную, пиии!"},
+		{"flag": "vn_puhpix_verdict_prank", "line": "Аншлаг на комедии «Тайна двух пуговок»! Давай сочиним продолжение, ха-ха!"},
+		{"flag": "vn_puhpix_verdict_archive", "line": "Заглядывал в ваш золотой архив «Пух-Пикса» — столько сюжетов для новых пьес!"},
+	],
+	"vnimun": [
+		{"flag": "vn_puhpix_verdict_kind", "line": "Твой добрый вердикт о «Ночном кусочке» согрел всех застенчивых пушистиков."},
+		{"flag": "vn_puhpix_verdict_prank", "line": "Комедия по делу о полночном пироге вышла и смешной, и удивительно доброй."},
+		{"flag": "vn_puhpix_verdict_archive", "line": "Честный архив «Пух-Пикса» бережёт порядок лучше любых громких слов."},
+	],
+}
+
 const PASSING_GREET_DIST := 72.0
 const PASSING_GREET_GLOBAL_LOCK_MSEC := 9000
 
@@ -90,6 +143,7 @@ var _is_washing_at_bath: bool = false
 var _schedule_phase: String = ""
 var _schedule_target: Vector2 = Vector2.ZERO
 var _ambient_timer: float = 0.0
+var _vn_ambient_idx: int = 0
 var _greet_banter_cd: float = 0.0
 var _complimented_outfit_key: String = ""
 var _schedule_initialized: bool = false
@@ -144,6 +198,7 @@ func _ready() -> void:
 	EventBus.calendar_event_changed.connect(_on_calendar_event_changed)
 	EventBus.festival_changed.connect(_on_festival_changed)
 	EventBus.birthday_celebrated.connect(_on_birthday_celebrated)
+	EventBus.vn_choice_made.connect(_on_vn_choice_made)
 	_sync_quest_visual("", 0)
 	_sync_birthday_crown()
 	call_deferred("_sync_schedule_initial")
@@ -253,7 +308,7 @@ func _process(delta: float) -> void:
 					visual.is_moving = true
 					visual.set_facing(diff_wp.x)
 			return
-	elif _can_festive_guest_chatter():
+	elif _can_festive_guest_chatter() or _can_vn_reactive_chatter():
 		_tick_ambient_chatter(delta)
 
 	# Gentle tiny idle sway / occasional step around home spot
@@ -285,6 +340,45 @@ func _can_festive_guest_chatter() -> bool:
 	if species_id == "wild_trepuh" and not is_washed:
 		return false
 	return FluffSystem.is_any_festival_active() or FluffSystem.is_player_birthday_today() or FluffSystem.is_villager_birthday_today(species_id)
+
+
+func _can_vn_reactive_chatter() -> bool:
+	if is_following_player or _is_washing_at_bath:
+		return false
+	if species_id == "wild_trepuh" and not is_washed:
+		return false
+	return not get_vn_ambient_lines().is_empty()
+
+
+func get_vn_ambient_lines() -> Array[String]:
+	var out: Array[String] = []
+	var entries_raw: Variant = VN_AMBIENT_LINES_BY_SPECIES.get(species_id, [])
+	if typeof(entries_raw) != TYPE_ARRAY:
+		return out
+	for entry_v in (entries_raw as Array):
+		if typeof(entry_v) != TYPE_DICTIONARY:
+			continue
+		var entry: Dictionary = entry_v as Dictionary
+		var flag_id: String = str(entry.get("flag", ""))
+		if FluffSystem.has_vn_flag(flag_id):
+			var line_txt: String = str(entry.get("line", ""))
+			if not line_txt.is_empty():
+				out.append(line_txt)
+	return out
+
+
+func _pick_vn_ambient_line() -> String:
+	var vn_lines: Array[String] = get_vn_ambient_lines()
+	if vn_lines.is_empty():
+		return ""
+	var line_txt: String = vn_lines[_vn_ambient_idx % vn_lines.size()]
+	_vn_ambient_idx += 1
+	return line_txt
+
+
+func _on_vn_choice_made(_episode_id: String, _choice_id: String, _trait_id: String) -> void:
+	if not get_vn_ambient_lines().is_empty():
+		_ambient_timer = minf(_ambient_timer, randf_range(2.5, 6.0))
 
 
 func _is_dialogue_or_modal_open() -> bool:
@@ -620,7 +714,15 @@ func _tick_ambient_chatter(delta: float) -> void:
 				visual.show_speech(fline, 2.8)
 				return
 
-	# 5. Post-coronation celebratory village chatter
+	# 5. Visual Novel choice-reactive village chatter
+	var vn_line: String = _pick_vn_ambient_line()
+	if not vn_line.is_empty() and randf() < 0.58:
+		if not _is_walking_to_schedule and dist_player < 150.0:
+			visual.play_action("greet", 0.75, p_node.global_position.x - global_position.x)
+		visual.show_speech(vn_line, 2.9)
+		return
+
+	# 6. Post-coronation celebratory village chatter
 	if FluffSystem.is_coronated() and randf() < 0.34:
 		var crown_line := _pick_coronation_chatter_line()
 		if not crown_line.is_empty():

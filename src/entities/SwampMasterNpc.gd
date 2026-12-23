@@ -19,6 +19,12 @@ const AMBIENT_KEYS_CORONATED: Array[String] = [
 	"CHIRP_SWAMP_CORONATED_3",
 	"CHIRP_SWAMP_CORONATED_4",
 ]
+const VN_AMBIENT_LINES: Array[Dictionary] = [
+	{"flag": "vn_barrier_warm", "line": "Хе-хе, тёплый купол мягко пропускает добрые дары от людей прямо к Пухалтарю."},
+	{"flag": "vn_barrier_open", "line": "По твоему совету оставил тайную тропку для самых добрых чудаков!"},
+	{"flag": "vn_barrier_study", "line": "Ларн прислал записку про руны Барьера — вместе укрепим наш купол!"},
+	{"flag": "vn_bramble_mercy", "line": "Доброе слово про терновых трепухов дошло до болот — малыши в рогах одобряют!"},
+]
 
 var species_id: String = "swamp_master"
 var _sprite: Sprite2D
@@ -28,6 +34,7 @@ var _perch_burst: CPUParticles2D
 var _speech_bubble: SpeechBubbleOverlay
 var _ambient_cd: float = 7.5
 var _ambient_idx: int = 0
+var _vn_ambient_idx: int = 0
 var _anim_clock: float = 0.0
 var _is_perching: bool = false
 var _perched_player: PlayerPopushok = null
@@ -107,6 +114,7 @@ func _ready() -> void:
 	EventBus.dialogue_closed.connect(_on_dialogue_closed)
 	EventBus.ui_modal_changed.connect(_on_ui_modal_changed)
 	EventBus.swamp_master_perch_requested.connect(_on_perch_requested)
+	EventBus.vn_choice_made.connect(_on_vn_choice_made)
 
 
 func _exit_tree() -> void:
@@ -154,12 +162,39 @@ func _process(delta: float) -> void:
 	_ambient_cd -= delta
 	if _ambient_cd <= 0.0:
 		_ambient_cd = randf_range(11.0, 17.5)
-		var keys: Array[String] = AMBIENT_KEYS
-		if FluffSystem.is_coronated():
-			keys = AMBIENT_KEYS_CORONATED
-		var k: String = keys[_ambient_idx % keys.size()]
+		var msg: String = _pick_ambient_line()
+		show_speech(msg, 4.2)
+
+
+func get_vn_ambient_lines() -> Array[String]:
+	var out: Array[String] = []
+	for entry: Dictionary in VN_AMBIENT_LINES:
+		var flag_id: String = str(entry.get("flag", ""))
+		if FluffSystem.has_vn_flag(flag_id):
+			var line_txt: String = str(entry.get("line", ""))
+			if not line_txt.is_empty():
+				out.append(line_txt)
+	return out
+
+
+func _pick_ambient_line() -> String:
+	var vn_lines: Array[String] = get_vn_ambient_lines()
+	if not vn_lines.is_empty() and (_ambient_idx % 2 == 0 or randf() < 0.62):
+		var vn_msg: String = vn_lines[_vn_ambient_idx % vn_lines.size()]
+		_vn_ambient_idx += 1
 		_ambient_idx += 1
-		show_speech(DataRegistry.loc(k), 4.2)
+		return vn_msg
+	var keys: Array[String] = AMBIENT_KEYS
+	if FluffSystem.is_coronated():
+		keys = AMBIENT_KEYS_CORONATED
+	var k: String = keys[_ambient_idx % keys.size()]
+	_ambient_idx += 1
+	return DataRegistry.loc(k)
+
+
+func _on_vn_choice_made(_episode_id: String, _choice_id: String, _trait_id: String) -> void:
+	if not get_vn_ambient_lines().is_empty():
+		_ambient_cd = minf(_ambient_cd, randf_range(2.5, 5.5))
 
 
 func show_speech(msg: String, duration: float = 4.2) -> void:

@@ -29,6 +29,13 @@ const AMBIENT_LINES_CORONATED: Array[String] = [
 	"Дружба, скреплённая под люстрой замка, переживёт любые метели.",
 	"Даже северный кристалл сияет мягче, когда в гости заходит Золотой Король.",
 ]
+const VN_AMBIENT_LINES: Array[Dictionary] = [
+	{"flag": "vn_barrier_study", "line": "Руны Барьера, о которых мы говорили с Хозяином болот, засияли ещё спокойнее."},
+	{"flag": "vn_castle_banquet_cozy", "line": "Тихий ужин с пирогом Оци и сказками у камина — лучший вечер в этом веке."},
+	{"flag": "vn_castle_banquet_grand", "line": "Оци всё ещё планирует твой бал под люстрой… придётся прикрывать свитки от искр."},
+	{"flag": "vn_castle_banquet_opera", "line": "Мы с Оци уже пишем четвёртый акт нашей замковой оперы в стихах!"},
+	{"flag": "vn_dungeon_bridge_lore", "line": "Самоцветные скрижали из Подземелья стали украшением моей библиотеки."},
+]
 
 var species_id: String = "larn"
 var _sprite: Sprite2D
@@ -38,6 +45,7 @@ var _frost_burst: CPUParticles2D
 var _speech_bubble: SpeechBubbleOverlay
 var _ambient_cd: float = 6.5
 var _ambient_idx: int = 0
+var _vn_ambient_idx: int = 0
 var _anim_clock: float = 0.0
 var _dialogue_open: bool = false
 var _ui_modal_open: bool = false
@@ -140,6 +148,7 @@ func _ready() -> void:
 	EventBus.dialogue_requested.connect(_on_dialogue_requested)
 	EventBus.dialogue_closed.connect(_on_dialogue_closed)
 	EventBus.ui_modal_changed.connect(_on_ui_modal_changed)
+	EventBus.vn_choice_made.connect(_on_vn_choice_made)
 
 
 func _build_speech_bubble() -> void:
@@ -214,12 +223,39 @@ func _process(delta: float) -> void:
 	_ambient_cd -= delta
 	if _ambient_cd <= 0.0:
 		_ambient_cd = randf_range(8.0, 11.0)
-		var lines: Array[String] = AMBIENT_LINES
-		if FluffSystem.is_coronated():
-			lines = AMBIENT_LINES_CORONATED
-		var msg: String = lines[_ambient_idx % lines.size()]
-		_ambient_idx += 1
+		var msg: String = _pick_ambient_line()
 		show_speech(msg, 4.2)
+
+
+func get_vn_ambient_lines() -> Array[String]:
+	var out: Array[String] = []
+	for entry: Dictionary in VN_AMBIENT_LINES:
+		var flag_id: String = str(entry.get("flag", ""))
+		if FluffSystem.has_vn_flag(flag_id):
+			var line_txt: String = str(entry.get("line", ""))
+			if not line_txt.is_empty():
+				out.append(line_txt)
+	return out
+
+
+func _pick_ambient_line() -> String:
+	var vn_lines: Array[String] = get_vn_ambient_lines()
+	if not vn_lines.is_empty() and (_ambient_idx % 2 == 0 or randf() < 0.62):
+		var vn_msg: String = vn_lines[_vn_ambient_idx % vn_lines.size()]
+		_vn_ambient_idx += 1
+		_ambient_idx += 1
+		return vn_msg
+	var lines: Array[String] = AMBIENT_LINES
+	if FluffSystem.is_coronated():
+		lines = AMBIENT_LINES_CORONATED
+	var msg: String = lines[_ambient_idx % lines.size()]
+	_ambient_idx += 1
+	return msg
+
+
+func _on_vn_choice_made(_episode_id: String, _choice_id: String, _trait_id: String) -> void:
+	if not get_vn_ambient_lines().is_empty():
+		_ambient_cd = minf(_ambient_cd, randf_range(2.5, 5.0))
 
 
 func _enter_state(next_state: String) -> void:

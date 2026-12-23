@@ -264,6 +264,30 @@
       "desc": "Сложи пушистую башню Попуховика высотой не меньше 4 попушков.",
       "icon": "res://assets/original/icons/icon_ice_skates.png",
       "target": 4
+    },
+    {
+      "id": "vn_first_choice",
+      "category": "story",
+      "title": "Нить Судьбы",
+      "desc": "Прими первое сюжетное решение в беседе с жителем Попухово.",
+      "icon": "res://assets/original/icons/heart_candied_berry.png",
+      "target": 1
+    },
+    {
+      "id": "vn_five_choices",
+      "category": "story",
+      "title": "Мастер Новеллы",
+      "desc": "Пройди 5 ветвящихся бесед с жителями и хранителями Попухово.",
+      "icon": "res://assets/original/icons/icon_larn_storybook.png",
+      "target": 5
+    },
+    {
+      "id": "vn_destiny_ending",
+      "category": "story",
+      "title": "Слово Короля",
+      "desc": "Открой свой финал судьбы в главе «Слово Золотого Короля».",
+      "icon": "res://assets/original/ui/icon_crown_gold.png",
+      "target": 1
     }
   ]
 }

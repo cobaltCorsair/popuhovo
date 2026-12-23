@@ -10,6 +10,25 @@ const MEADOW_TILE_PATH := "res://assets/placeholder/glade_nest/glade_meadow_tile
 const PATHS_OVERLAY_PATH := "res://assets/placeholder/glade_nest/popuhovo_paths_overlay.png"
 const ILLUSTRATED_MAP_PATH := "res://assets/original/ui/map_popuhovo_illustrated.png"
 const TEX_PUH_GAZETTE: Texture2D = preload("res://assets/original/icons/icon_puh_gazette.png")
+const TEX_PUHTESTAT: Texture2D = preload("res://assets/original/icons/icon_puhtestat.png")
+const TEX_VN_CARE: Texture2D = preload("res://assets/original/icons/heart_candied_berry.png")
+const TEX_VN_MISCHIEF: Texture2D = preload("res://assets/original/icons/treasure_star_dust.png")
+const TEX_VN_WISDOM: Texture2D = preload("res://assets/original/icons/icon_larn_storybook.png")
+const PATH_PORTRAIT_ELDER_MOLE := "res://assets/original/portraits/elder_mole_portrait.png"
+const PATH_PORTRAIT_AGENT_PUHPUHER := "res://assets/original/ui/portrait_agent_puhpuher.png"
+const CHAPTERS_SUBTAB_ARCS := 0
+const CHAPTERS_SUBTAB_VN := 1
+const VN_SPEAKER_INST := {
+	"Гнездюх": "Гнездюхом",
+	"Снежинка": "Снежинкой",
+	"Клубничная попушечка": "Клубничной попушечкой",
+	"Агент Дейл Пухпухер": "Агентом Дейлом Пухпухером",
+	"Лечебный попух": "Лечебным попухом",
+	"Староста Крот": "Старостой Кротом",
+	"Хозяин Болот": "Хозяином Болот",
+	"Морозный Старейшина": "Морозным Старейшиной",
+	"Дракон Ларн": "Драконом Ларном",
+}
 const MAP_TEXTURES := {
 	"village": "res://assets/original/ui/map_popuhovo_illustrated.png",
 	"underground_dungeon": "res://assets/original/ui/map_underground_dungeon_illustrated.png",
@@ -78,6 +97,14 @@ var _folk_grid: GridContainer
 var _folk_date_lbl: Label
 var _chapters_scroll: ScrollContainer
 var _chapters_vbox: VBoxContainer
+var _chapters_subtab: int = CHAPTERS_SUBTAB_ARCS
+var _chapters_subtab_btns: Array[Button] = []
+var _chapters_vn_status_lbl: Label
+var _chapters_hint_lbl: Label
+var _chapters_nav_box: Control
+var _vn_scroll: ScrollContainer
+var _vn_vbox: VBoxContainer
+var _vn_nav_box: Control
 var _holo_pass: HoloPassCard
 var _pass_summary: Label
 var _pass_demo_btn: Button
@@ -293,14 +320,20 @@ func _ready() -> void:
 			_refresh_folk()
 	)
 	EventBus.story_arc_changed.connect(func(_a: int, _c: int) -> void:
+		_update_chapters_subtab_badges()
 		if visible:
 			_refresh_chapters()
+			if _chapters_subtab == CHAPTERS_SUBTAB_VN:
+				_refresh_vn_chronicle()
 			if _active_tab == TAB_PASS:
 				_refresh_pass_panel()
 	)
 	EventBus.story_stage_changed.connect(func(_s: int, _b: int) -> void:
+		_update_chapters_subtab_badges()
 		if visible:
 			_refresh_chapters()
+			if _chapters_subtab == CHAPTERS_SUBTAB_VN:
+				_refresh_vn_chronicle()
 	)
 	EventBus.side_quest_changed.connect(func(_q: String, _st: int) -> void:
 		if visible:
@@ -348,6 +381,8 @@ func _ready() -> void:
 	EventBus.daily_orders_changed.connect(_on_daily_orders_changed)
 	EventBus.deep_burrow_progress_changed.connect(_on_deep_burrow_progress_changed)
 	EventBus.baby_nursery_changed.connect(_on_baby_nursery_changed)
+	EventBus.vn_choice_made.connect(_on_vn_choice_made)
+	EventBus.vn_ending_unlocked.connect(_on_vn_ending_unlocked)
 
 
 func _build_ui() -> void:
@@ -718,11 +753,34 @@ func _build_ui() -> void:
 		folk_footer.add_child(folk_nav_box)
 	_tab_pages.append(folk_page)
 
-	# Page 4: Story Chapters & Cutscene Archive
+	# Page 4: Story Chapters & Visual Novel Choice Tree
 	var chapters_page := VBoxContainer.new()
 	chapters_page.set_anchors_preset(Control.PRESET_FULL_RECT)
 	chapters_page.add_theme_constant_override("separation", 6)
 	pages_holder.add_child(chapters_page)
+
+	var chapters_subtab_row := HBoxContainer.new()
+	chapters_subtab_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	chapters_subtab_row.add_theme_constant_override("separation", 8)
+	chapters_page.add_child(chapters_subtab_row)
+
+	var subtab_arcs_btn := _make_compact_tab_btn("Сюжетные главы (I–VI)", "", 14, Vector2(214, 38), 16)
+	subtab_arcs_btn.pressed.connect(set_chapters_subtab.bind(CHAPTERS_SUBTAB_ARCS))
+	chapters_subtab_row.add_child(subtab_arcs_btn)
+	_chapters_subtab_btns.append(subtab_arcs_btn)
+
+	var subtab_vn_btn := _make_compact_tab_btn("Новелла · Выборы и Судьбы", "", 14, Vector2(246, 38), 16)
+	subtab_vn_btn.pressed.connect(set_chapters_subtab.bind(CHAPTERS_SUBTAB_VN))
+	chapters_subtab_row.add_child(subtab_vn_btn)
+	_chapters_subtab_btns.append(subtab_vn_btn)
+
+	var ch_sub_sp := Control.new()
+	ch_sub_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	chapters_subtab_row.add_child(ch_sub_sp)
+
+	_chapters_vn_status_lbl = PopuhovoTheme.make_label("", 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	_chapters_vn_status_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	chapters_subtab_row.add_child(_chapters_vn_status_lbl)
 
 	_chapters_scroll = ScrollContainer.new()
 	_chapters_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -734,14 +792,25 @@ func _build_ui() -> void:
 	_chapters_vbox.add_theme_constant_override("separation", 12)
 	PopuhovoTheme.add_scroll_child(_chapters_scroll, _chapters_vbox, 10)
 
+	_vn_scroll = ScrollContainer.new()
+	_vn_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_vn_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_vn_scroll.visible = false
+	chapters_page.add_child(_vn_scroll)
+
+	_vn_vbox = VBoxContainer.new()
+	_vn_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_vn_vbox.add_theme_constant_override("separation", 10)
+	PopuhovoTheme.add_scroll_child(_vn_scroll, _vn_vbox, 10)
+
 	var chapters_footer := HBoxContainer.new()
 	chapters_footer.alignment = BoxContainer.ALIGNMENT_CENTER
 	chapters_footer.add_theme_constant_override("separation", 10)
 	chapters_page.add_child(chapters_footer)
 
-	var chapters_hint := PopuhovoTheme.make_label("Поручения, главы и задания · листай колёсиком, трекпадом, ↑/↓ или кнопками", 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
-	chapters_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	chapters_footer.add_child(chapters_hint)
+	_chapters_hint_lbl = PopuhovoTheme.make_label("Поручения, главы и задания · листай колёсиком, трекпадом, ↑/↓ или кнопками", 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+	_chapters_hint_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	chapters_footer.add_child(_chapters_hint_lbl)
 
 	var chapters_nav: Dictionary = _make_scroll_nav_bar(
 		_chapters_scroll,
@@ -753,9 +822,26 @@ func _build_ui() -> void:
 		260,
 		15
 	)
-	var chapters_nav_box: Control = chapters_nav.get("box", null) as Control
-	if chapters_nav_box != null:
-		chapters_footer.add_child(chapters_nav_box)
+	_chapters_nav_box = chapters_nav.get("box", null) as Control
+	if _chapters_nav_box != null:
+		chapters_footer.add_child(_chapters_nav_box)
+
+	var vn_nav: Dictionary = _make_scroll_nav_bar(
+		_vn_scroll,
+		"▲",
+		"▼",
+		"Пролистать древо решений вверх",
+		"Пролистать древо решений вниз",
+		Vector2(42, 32),
+		260,
+		15
+	)
+	_vn_nav_box = vn_nav.get("box", null) as Control
+	if _vn_nav_box != null:
+		_vn_nav_box.visible = false
+		chapters_footer.add_child(_vn_nav_box)
+
+	_update_chapters_subtab_ui()
 	_tab_pages.append(chapters_page)
 
 	# Page 5: Interactive Holographic Popushok Pass ("Пухо-паспорт")
@@ -1241,7 +1327,7 @@ func _get_active_scroll_container() -> ScrollContainer:
 		TAB_FOLK:
 			return _folk_scroll
 		TAB_CHAPTERS:
-			return _chapters_scroll
+			return _vn_scroll if _chapters_subtab == CHAPTERS_SUBTAB_VN else _chapters_scroll
 		_:
 			return null
 
@@ -1337,6 +1423,8 @@ func _toggle_journal() -> void:
 		_sync_map_to_current_zone()
 		_refresh_folk()
 		_refresh_chapters()
+		_refresh_vn_chronicle()
+		_update_chapters_subtab_badges()
 		_refresh_pass_panel()
 		if _holo_pass != null:
 			_holo_pass.set_active_rendering(_active_tab == TAB_PASS)
@@ -1357,6 +1445,8 @@ func _open_tab(tab_idx: int) -> void:
 			_sync_map_to_current_zone()
 		_refresh_folk()
 		_refresh_chapters()
+		_refresh_vn_chronicle()
+		_update_chapters_subtab_badges()
 		PopuhovoTheme.sync_modal_lock(get_parent())
 	call_deferred("_sync_book_scale")
 	call_deferred("_sync_all_scroll_navs")
@@ -1384,10 +1474,76 @@ func _open_cauldron_mode() -> void:
 
 
 func _open_order_board() -> void:
+	set_chapters_subtab(CHAPTERS_SUBTAB_ARCS)
 	if _chapters_scroll != null:
 		_cancel_scroll_tween(_chapters_scroll)
 		_chapters_scroll.scroll_vertical = 0
 	_open_tab(TAB_CHAPTERS)
+
+
+func open_vn_chronicle() -> void:
+	set_chapters_subtab(CHAPTERS_SUBTAB_VN)
+	if _vn_scroll != null:
+		_cancel_scroll_tween(_vn_scroll)
+		_vn_scroll.scroll_vertical = 0
+	_open_tab(TAB_CHAPTERS)
+
+
+func set_chapters_subtab(idx: int) -> void:
+	_chapters_subtab = clampi(idx, CHAPTERS_SUBTAB_ARCS, CHAPTERS_SUBTAB_VN)
+	_update_chapters_subtab_ui()
+	if _chapters_subtab == CHAPTERS_SUBTAB_VN:
+		_refresh_vn_chronicle()
+	else:
+		_refresh_chapters()
+	call_deferred("_sync_all_scroll_navs")
+
+
+func _update_chapters_subtab_badges() -> void:
+	var avail_vn: int = FluffSystem.get_available_vn_count()
+	if _chapters_subtab_btns.size() > CHAPTERS_SUBTAB_VN:
+		var vn_btn: Button = _chapters_subtab_btns[CHAPTERS_SUBTAB_VN]
+		if vn_btn != null:
+			vn_btn.text = (
+				"Новелла · Выборы (%d новых)" % avail_vn
+				if avail_vn > 0
+				else "Новелла · Выборы и Судьбы"
+			)
+	if _chapters_vn_status_lbl != null:
+		var total_eps: int = maxi(1, DataRegistry.vn_episodes.size())
+		var done_cnt: int = FluffSystem.vn_choices.size()
+		var endings_cnt: int = FluffSystem.vn_unlocked_endings.size()
+		_chapters_vn_status_lbl.text = "Развилок: %d / %d · Финалов: %d / 3" % [done_cnt, total_eps, endings_cnt]
+
+
+func _update_chapters_subtab_ui() -> void:
+	_update_chapters_subtab_badges()
+	var is_vn: bool = (_chapters_subtab == CHAPTERS_SUBTAB_VN)
+	if _chapters_scroll != null:
+		_chapters_scroll.visible = not is_vn
+	if _vn_scroll != null:
+		_vn_scroll.visible = is_vn
+	if _chapters_nav_box != null:
+		_chapters_nav_box.visible = not is_vn
+	if _vn_nav_box != null:
+		_vn_nav_box.visible = is_vn
+	if _chapters_hint_lbl != null:
+		_chapters_hint_lbl.text = (
+			"Древо решений и Судьбы · выбери беседу, чтобы начать или переиграть развилку"
+			if is_vn
+			else "Поручения, главы и задания · листай колёсиком, трекпадом, ↑/↓ или кнопками"
+		)
+	var avail_vn: int = FluffSystem.get_available_vn_count()
+	for i in range(_chapters_subtab_btns.size()):
+		var btn: Button = _chapters_subtab_btns[i]
+		if btn == null:
+			continue
+		if i == _chapters_subtab:
+			btn.modulate = Color(1.0, 0.96, 0.78, 1.0)
+		elif i == CHAPTERS_SUBTAB_VN and avail_vn > 0:
+			btn.modulate = Color(1.0, 0.94, 0.74, 0.98)
+		else:
+			btn.modulate = Color(0.88, 0.84, 0.80, 0.90)
 
 
 func _open_nest_decor() -> void:
@@ -1423,7 +1579,11 @@ func _switch_tab(idx: int) -> void:
 	elif idx == TAB_FOLK:
 		_refresh_folk()
 	elif idx == TAB_CHAPTERS:
-		_refresh_chapters()
+		_update_chapters_subtab_ui()
+		if _chapters_subtab == CHAPTERS_SUBTAB_VN:
+			_refresh_vn_chronicle()
+		else:
+			_refresh_chapters()
 	elif idx == TAB_PASS:
 		_refresh_pass_panel()
 	if _holo_pass != null:
@@ -1768,6 +1928,124 @@ func _on_baby_nursery_changed() -> void:
 func _on_open_endless_hub_pressed() -> void:
 	_close_journal()
 	EventBus.endless_hub_requested.emit(0)
+
+
+func _on_vn_choice_made(_episode_id: String, _choice_id: String, _trait_id: String) -> void:
+	_update_chapters_subtab_badges()
+	if visible:
+		if _active_tab == TAB_CHAPTERS:
+			_update_chapters_subtab_ui()
+			if _chapters_subtab == CHAPTERS_SUBTAB_VN:
+				_refresh_vn_chronicle()
+		elif _active_tab == TAB_PASS:
+			_refresh_pass_panel()
+
+
+func _on_vn_ending_unlocked(_ending_id: String) -> void:
+	_update_chapters_subtab_badges()
+	if visible:
+		if _active_tab == TAB_CHAPTERS:
+			_update_chapters_subtab_ui()
+			if _chapters_subtab == CHAPTERS_SUBTAB_VN:
+				_refresh_vn_chronicle()
+		elif _active_tab == TAB_PASS:
+			_refresh_pass_panel()
+
+
+func _on_vn_episode_launch_pressed(episode_id: String) -> void:
+	if episode_id.is_empty():
+		return
+	AudioSystem.play_ui_click()
+	_close_journal()
+	EventBus.vn_episode_requested.emit(episode_id, null)
+
+
+func _resolve_vn_portrait_path(portrait_id: String) -> String:
+	if portrait_id == "elder_mole" or portrait_id == "dungeon_elder_mole":
+		return PATH_PORTRAIT_ELDER_MOLE
+	if portrait_id == "agent_puhpuher":
+		return PATH_PORTRAIT_AGENT_PUHPUHER
+	return PopuhovoTheme.get_portrait_path(portrait_id)
+
+
+func _get_vn_trait_tex(trait_id: String) -> Texture2D:
+	match trait_id:
+		"care":
+			return TEX_VN_CARE
+		"mischief":
+			return TEX_VN_MISCHIEF
+		"wisdom":
+			return TEX_VN_WISDOM
+		_:
+			var tdef: Dictionary = DataRegistry.get_vn_trait(trait_id)
+			var ipath: String = str(tdef.get("icon", ""))
+			if not ipath.is_empty() and ResourceLoader.exists(ipath):
+				return load(ipath) as Texture2D
+			return TEX_PUHTESTAT
+
+
+func _roman_chapter(num: int) -> String:
+	match num:
+		1:
+			return "I"
+		2:
+			return "II"
+		3:
+			return "III"
+		4:
+			return "IV"
+		5:
+			return "V"
+		6:
+			return "VI"
+		_:
+			return str(num)
+
+
+func _ru_decisions_word(n: int) -> String:
+	var mod100: int = n % 100
+	var mod10: int = n % 10
+	if mod100 >= 11 and mod100 <= 14:
+		return "сюжетных решений"
+	if mod10 == 1:
+		return "сюжетное решение"
+	if mod10 >= 2 and mod10 <= 4:
+		return "сюжетных решения"
+	return "сюжетных решений"
+
+
+func _make_vn_action_btn(label_text: String, style_kind: String) -> Button:
+	var btn := Button.new()
+	btn.text = label_text
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.add_theme_font_override("font", PopuhovoTheme.get_bold_font())
+	btn.add_theme_font_size_override("font_size", 14 if style_kind == "gold" else 13)
+	btn.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
+	btn.add_theme_color_override("font_hover_color", Color(0.08, 0.03, 0.01, 1.0))
+	btn.add_theme_color_override("font_pressed_color", PopuhovoTheme.INK_DARK)
+	btn.add_theme_color_override("font_disabled_color", Color(0.45, 0.34, 0.24, 0.78))
+	btn.add_theme_color_override("font_outline_color", Color(1.0, 0.96, 0.80, 0.55))
+	btn.add_theme_constant_override("outline_size", 1)
+
+	if style_kind == "gold":
+		btn.custom_minimum_size = Vector2(168, 40)
+		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		btn.add_theme_stylebox_override("normal", _make_flat_btn_style(Color("#f7ca62"), Color("#b3731c"), 7, 7))
+		btn.add_theme_stylebox_override("hover", _make_flat_btn_style(Color("#ffdc7d"), Color("#c78420"), 7, 7))
+		btn.add_theme_stylebox_override("pressed", _make_flat_btn_style(Color("#e6b54a"), Color("#9c6014"), 8, 6))
+	elif style_kind == "parchment":
+		btn.custom_minimum_size = Vector2(168, 40)
+		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		btn.add_theme_stylebox_override("normal", _make_flat_btn_style(Color("#efe2b8"), Color("#9d7743"), 7, 7))
+		btn.add_theme_stylebox_override("hover", _make_flat_btn_style(Color("#f9eec6"), Color("#b2884e"), 7, 7))
+		btn.add_theme_stylebox_override("pressed", _make_flat_btn_style(Color("#dfd09c"), Color("#876436"), 8, 6))
+	else:
+		btn.custom_minimum_size = Vector2(124, 38)
+		btn.disabled = true
+		btn.add_theme_stylebox_override("normal", _make_flat_btn_style(Color("#e6dcc8"), Color("#c4b296"), 6, 6))
+		btn.add_theme_stylebox_override("disabled", _make_flat_btn_style(Color("#e6dcc8"), Color("#c4b296"), 6, 6))
+	return btn
 
 
 func _make_star_quality_badge(stars: int) -> PanelContainer:
@@ -3346,6 +3624,518 @@ func _refresh_chapters() -> void:
 	PopuhovoTheme.set_scroll_children_pass(_chapters_vbox)
 	if _chapters_scroll != null:
 		call_deferred("_restore_scroll_vertical", _chapters_scroll, prev_scroll)
+	_update_chapters_subtab_badges()
+
+
+func _refresh_vn_chronicle() -> void:
+	if _vn_vbox == null:
+		return
+	var prev_scroll: int = 0
+	if _vn_scroll != null:
+		_cancel_scroll_tween(_vn_scroll)
+		prev_scroll = _vn_scroll.scroll_vertical
+	for ch in _vn_vbox.get_children():
+		_vn_vbox.remove_child(ch)
+		ch.queue_free()
+
+	_update_chapters_subtab_badges()
+
+	var episodes: Array[Dictionary] = DataRegistry.vn_episodes
+	var total_eps: int = maxi(1, episodes.size())
+	var completed_cnt: int = FluffSystem.vn_choices.size()
+	var total_endings: int = maxi(1, DataRegistry.vn_endings.size())
+	var unlocked_endings_cnt: int = FluffSystem.vn_unlocked_endings.size()
+	var royal_title: String = FluffSystem.get_vn_royal_title()
+	var dom_trait: String = FluffSystem.get_dominant_vn_trait()
+
+	var care_score: int = int(FluffSystem.vn_traits.get("care", 0))
+	var mischief_score: int = int(FluffSystem.vn_traits.get("mischief", 0))
+	var wisdom_score: int = int(FluffSystem.vn_traits.get("wisdom", 0))
+	var total_trait_pts: int = care_score + mischief_score + wisdom_score
+	var meter_max: float = float(maxi(3, total_trait_pts))
+
+	# 1. Top Royal Destiny Summary Card
+	var summary_card := PanelContainer.new()
+	summary_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var sum_sb := StyleBoxFlat.new()
+	sum_sb.bg_color = Color(0.992, 0.962, 0.878, 1.0)
+	sum_sb.border_color = Color("#cfa03c")
+	sum_sb.set_border_width_all(2)
+	sum_sb.set_corner_radius_all(10)
+	sum_sb.content_margin_left = 16
+	sum_sb.content_margin_right = 16
+	sum_sb.content_margin_top = 12
+	sum_sb.content_margin_bottom = 12
+	summary_card.add_theme_stylebox_override("panel", sum_sb)
+	_vn_vbox.add_child(summary_card)
+
+	var sum_v := VBoxContainer.new()
+	sum_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sum_v.add_theme_constant_override("separation", 10)
+	summary_card.add_child(sum_v)
+
+	# Header Row: icon + royal path title + stat pills
+	var hdr_row := HBoxContainer.new()
+	hdr_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	hdr_row.add_theme_constant_override("separation", 12)
+	sum_v.add_child(hdr_row)
+
+	var title_slot := PanelContainer.new()
+	title_slot.custom_minimum_size = Vector2(46, 46)
+	title_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	title_slot.add_theme_stylebox_override("panel", PopuhovoTheme.make_slot_style(true))
+	hdr_row.add_child(title_slot)
+
+	var title_ico := TextureRect.new()
+	title_ico.texture = TEX_PUHTESTAT
+	title_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	title_ico.custom_minimum_size = Vector2(32, 32)
+	title_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	title_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	title_slot.add_child(title_ico)
+
+	var title_col := VBoxContainer.new()
+	title_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	title_col.add_theme_constant_override("separation", 2)
+	hdr_row.add_child(title_col)
+
+	var royal_lbl := PopuhovoTheme.make_label("Путь Короля: %s" % royal_title, 19, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	royal_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title_col.add_child(royal_lbl)
+
+	var dom_def: Dictionary = DataRegistry.get_vn_trait(dom_trait)
+	var path_desc: String = (
+		str(dom_def.get("desc", ""))
+		if completed_cnt > 0
+		else "Веди сюжетные беседы с жителями Попухово и Замка Дракона, формируй свой Путь Короля и открывай финалы судьбы!"
+	)
+	var path_desc_lbl := PopuhovoTheme.make_label(path_desc, 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+	path_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title_col.add_child(path_desc_lbl)
+
+	var pills_row := HBoxContainer.new()
+	pills_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pills_row.add_theme_constant_override("separation", 8)
+	hdr_row.add_child(pills_row)
+
+	for pill_spec: Array in [
+		["Развилок: %d / %d" % [completed_cnt, total_eps], Color("#f6ebd0"), Color("#c49a52"), Color("#5c3a12")],
+		["Финалов: %d / %d" % [unlocked_endings_cnt, total_endings], Color("#fff1c4") if unlocked_endings_cnt > 0 else Color("#f3ebda"), Color("#d4921c") if unlocked_endings_cnt > 0 else Color("#bfa988"), Color("#7a4604") if unlocked_endings_cnt > 0 else PopuhovoTheme.INK_MUTED],
+	]:
+		var sp_pill := PanelContainer.new()
+		var sp_sb := StyleBoxFlat.new()
+		sp_sb.bg_color = pill_spec[1] as Color
+		sp_sb.border_color = pill_spec[2] as Color
+		sp_sb.set_border_width_all(1)
+		sp_sb.set_corner_radius_all(7)
+		sp_sb.content_margin_left = 10
+		sp_sb.content_margin_right = 10
+		sp_sb.content_margin_top = 4
+		sp_sb.content_margin_bottom = 4
+		sp_pill.add_theme_stylebox_override("panel", sp_sb)
+		pills_row.add_child(sp_pill)
+		var sp_lbl := PopuhovoTheme.make_label(str(pill_spec[0]), 13, pill_spec[3] as Color, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+		sp_pill.add_child(sp_lbl)
+
+	# 3 Royal Path Meters Row
+	var meters_row := HBoxContainer.new()
+	meters_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	meters_row.add_theme_constant_override("separation", 10)
+	sum_v.add_child(meters_row)
+
+	var meter_specs: Array[Dictionary] = [
+		{
+			"id": "care",
+			"name": "Сердце Уюта",
+			"score": care_score,
+			"tex": TEX_VN_CARE,
+			"fill": Color("#c9425a"),
+			"bg": Color("#fdf2f4"),
+			"border": Color("#dfa7b1"),
+		},
+		{
+			"id": "mischief",
+			"name": "Искорка Задора",
+			"score": mischief_score,
+			"tex": TEX_VN_MISCHIEF,
+			"fill": Color("#d4881c"),
+			"bg": Color("#fef8ea"),
+			"border": Color("#e0bf7e"),
+		},
+		{
+			"id": "wisdom",
+			"name": "Хранитель Летописи",
+			"score": wisdom_score,
+			"tex": TEX_VN_WISDOM,
+			"fill": Color("#3d6cb8"),
+			"bg": Color("#f1f6fd"),
+			"border": Color("#9db8e0"),
+		},
+	]
+	for ms: Dictionary in meter_specs:
+		var mid: String = str(ms["id"])
+		var mscore: int = int(ms["score"])
+		var mfill: Color = ms["fill"] as Color
+		var is_lead: bool = (completed_cnt > 0 and dom_trait == mid and mscore > 0)
+
+		var mcard := PanelContainer.new()
+		mcard.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var msb := StyleBoxFlat.new()
+		msb.bg_color = ms["bg"] as Color
+		msb.border_color = Color("#d8941c") if is_lead else (ms["border"] as Color)
+		msb.set_border_width_all(2 if is_lead else 1)
+		msb.set_corner_radius_all(8)
+		msb.content_margin_left = 12
+		msb.content_margin_right = 12
+		msb.content_margin_top = 8
+		msb.content_margin_bottom = 9
+		mcard.add_theme_stylebox_override("panel", msb)
+		meters_row.add_child(mcard)
+
+		var mv := VBoxContainer.new()
+		mv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mv.add_theme_constant_override("separation", 6)
+		mcard.add_child(mv)
+
+		var mtop := HBoxContainer.new()
+		mtop.alignment = BoxContainer.ALIGNMENT_CENTER
+		mtop.add_theme_constant_override("separation", 7)
+		mv.add_child(mtop)
+
+		var mico := TextureRect.new()
+		mico.texture = ms["tex"] as Texture2D
+		mico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		mico.custom_minimum_size = Vector2(22, 22)
+		mico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		mico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		mtop.add_child(mico)
+
+		var mname_txt: String = ("★ " + str(ms["name"])) if is_lead else str(ms["name"])
+		var mname_lbl := PopuhovoTheme.make_label(mname_txt, 13, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+		mname_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mtop.add_child(mname_lbl)
+
+		var mscore_lbl := PopuhovoTheme.make_label(str(mscore), 15, mfill, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+		mtop.add_child(mscore_lbl)
+
+		var mbar := ProgressBar.new()
+		mbar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mbar.custom_minimum_size = Vector2(0, 10)
+		mbar.min_value = 0.0
+		mbar.max_value = meter_max
+		mbar.value = float(mscore)
+		mbar.show_percentage = false
+
+		var bar_bg := StyleBoxFlat.new()
+		bar_bg.bg_color = Color(0.87, 0.82, 0.74, 0.88)
+		bar_bg.border_color = Color(0.74, 0.66, 0.56, 0.75)
+		bar_bg.set_border_width_all(1)
+		bar_bg.set_corner_radius_all(4)
+		var bar_fill := StyleBoxFlat.new()
+		bar_fill.bg_color = mfill
+		bar_fill.set_corner_radius_all(4)
+		mbar.add_theme_stylebox_override("background", bar_bg)
+		mbar.add_theme_stylebox_override("fill", bar_fill)
+		mv.add_child(mbar)
+
+	# Active Ending Banner (if unlocked)
+	if not FluffSystem.vn_active_ending.is_empty():
+		var edef: Dictionary = DataRegistry.get_vn_ending(FluffSystem.vn_active_ending)
+		if not edef.is_empty():
+			var end_banner := PanelContainer.new()
+			end_banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var eb_sb := StyleBoxFlat.new()
+			eb_sb.bg_color = Color("#fff4d2")
+			eb_sb.border_color = Color("#d4921c")
+			eb_sb.set_border_width_all(2)
+			eb_sb.set_corner_radius_all(8)
+			eb_sb.content_margin_left = 14
+			eb_sb.content_margin_right = 14
+			eb_sb.content_margin_top = 10
+			eb_sb.content_margin_bottom = 10
+			end_banner.add_theme_stylebox_override("panel", eb_sb)
+			sum_v.add_child(end_banner)
+
+			var eb_row := HBoxContainer.new()
+			eb_row.alignment = BoxContainer.ALIGNMENT_CENTER
+			eb_row.add_theme_constant_override("separation", 12)
+			end_banner.add_child(eb_row)
+
+			var eb_slot := PanelContainer.new()
+			eb_slot.custom_minimum_size = Vector2(44, 44)
+			eb_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var ebs_sb := StyleBoxFlat.new()
+			ebs_sb.bg_color = Color("#ffebc0")
+			ebs_sb.border_color = Color("#c98a1e")
+			ebs_sb.set_border_width_all(1)
+			ebs_sb.set_corner_radius_all(8)
+			ebs_sb.content_margin_left = 5
+			ebs_sb.content_margin_right = 5
+			ebs_sb.content_margin_top = 5
+			ebs_sb.content_margin_bottom = 5
+			eb_slot.add_theme_stylebox_override("panel", ebs_sb)
+			eb_row.add_child(eb_slot)
+
+			var eb_ico := TextureRect.new()
+			var e_icon_path: String = str(edef.get("icon", ""))
+			if not e_icon_path.is_empty() and ResourceLoader.exists(e_icon_path):
+				eb_ico.texture = load(e_icon_path) as Texture2D
+			else:
+				eb_ico.texture = _get_vn_trait_tex(str(edef.get("trait", "care")))
+			eb_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			eb_ico.custom_minimum_size = Vector2(30, 30)
+			eb_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			eb_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			eb_slot.add_child(eb_ico)
+
+			var eb_col := VBoxContainer.new()
+			eb_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			eb_col.add_theme_constant_override("separation", 3)
+			eb_row.add_child(eb_col)
+
+			var eb_title := PopuhovoTheme.make_label("★ Финал судьбы: %s" % str(edef.get("title", "")), 16, Color("#7c4604"), HORIZONTAL_ALIGNMENT_LEFT, false, true)
+			eb_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			eb_col.add_child(eb_title)
+
+			var eb_summary := PopuhovoTheme.make_label(str(edef.get("summary", "")), 13, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT)
+			eb_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			eb_col.add_child(eb_summary)
+
+			if FluffSystem.vn_unlocked_endings.size() > 1:
+				var unlocked_names: Array[String] = []
+				for ueid: String in FluffSystem.vn_unlocked_endings:
+					var udef: Dictionary = DataRegistry.get_vn_ending(ueid)
+					var utitle: String = str(udef.get("title", ueid))
+					if not utitle.is_empty():
+						unlocked_names.append(utitle)
+				if not unlocked_names.is_empty():
+					var eb_all := PopuhovoTheme.make_label("Открытые финалы: %s" % ", ".join(unlocked_names), 12, Color("#6c4b22"), HORIZONTAL_ALIGNMENT_LEFT, false, true)
+					eb_all.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+					eb_col.add_child(eb_all)
+
+	# 2. Section Heading for 10 Episodes
+	var ep_hdr_row := HBoxContainer.new()
+	ep_hdr_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	ep_hdr_row.add_theme_constant_override("separation", 10)
+	_vn_vbox.add_child(ep_hdr_row)
+
+	var ep_hdr_lbl := PopuhovoTheme.make_label("Ветви истории Попухово (%d бесед)" % episodes.size(), 18, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	ep_hdr_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ep_hdr_row.add_child(ep_hdr_lbl)
+
+	var ep_legend := PopuhovoTheme.make_label("★ Доступна · ✓ Решено · ↺ Можно переиграть", 12, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
+	ep_hdr_row.add_child(ep_legend)
+
+	# 3. 10 Interactive Branching Episode Cards
+	for ep: Dictionary in episodes:
+		var ep_id: String = str(ep.get("id", ""))
+		var ep_order: int = int(ep.get("order", 1))
+		var ep_title: String = str(ep.get("title", ep_id))
+		var ep_subtitle: String = str(ep.get("subtitle", ""))
+		var ep_speaker: String = str(ep.get("speaker_name", ""))
+		var ep_portrait: String = str(ep.get("portrait", ""))
+		var ep_prompt: String = str(ep.get("prompt", ""))
+		var ep_min_arc: int = int(ep.get("min_arc", 1))
+		var ep_min_choices: int = int(ep.get("min_vn_choices", 0))
+		var chosen_id: String = FluffSystem.get_vn_choice(ep_id)
+		var is_completed: bool = not chosen_id.is_empty()
+		var is_unlocked: bool = FluffSystem.is_vn_episode_unlocked(ep)
+		var is_available: bool = is_unlocked and not is_completed
+
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var c_sb := StyleBoxFlat.new()
+		if is_available:
+			c_sb.bg_color = Color("#fff9ea")
+			c_sb.border_color = Color("#d69624")
+			c_sb.set_border_width_all(2)
+		elif is_completed:
+			c_sb.bg_color = Color("#f3f8ed")
+			c_sb.border_color = Color("#6c9f66")
+			c_sb.set_border_width_all(2)
+		else:
+			c_sb.bg_color = Color("#eee7da")
+			c_sb.border_color = Color("#b8a892")
+			c_sb.set_border_width_all(1)
+		c_sb.set_corner_radius_all(9)
+		c_sb.content_margin_left = 16
+		c_sb.content_margin_right = 16
+		c_sb.content_margin_top = 12
+		c_sb.content_margin_bottom = 12
+		card.add_theme_stylebox_override("panel", c_sb)
+		_vn_vbox.add_child(card)
+
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 14)
+		card.add_child(row)
+
+		# Left: 48x48 Speaker Portrait inside cozy warm wooden frame
+		var p_frame := PanelContainer.new()
+		p_frame.custom_minimum_size = Vector2(58, 58)
+		p_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var pf_sb := StyleBoxFlat.new()
+		pf_sb.bg_color = Color("#f3e6cc") if is_unlocked else Color("#ddd4c4")
+		pf_sb.border_color = Color("#c88a24") if is_available else (Color("#6c9466") if is_completed else Color("#8f785c"))
+		pf_sb.set_border_width_all(2)
+		pf_sb.set_corner_radius_all(8)
+		pf_sb.content_margin_left = 4
+		pf_sb.content_margin_right = 4
+		pf_sb.content_margin_top = 4
+		pf_sb.content_margin_bottom = 4
+		p_frame.add_theme_stylebox_override("panel", pf_sb)
+		row.add_child(p_frame)
+
+		var p_ico := TextureRect.new()
+		p_ico.custom_minimum_size = Vector2(48, 48)
+		p_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		p_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		p_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var p_path: String = _resolve_vn_portrait_path(ep_portrait)
+		if not p_path.is_empty() and ResourceLoader.exists(p_path):
+			p_ico.texture = load(p_path) as Texture2D
+		p_ico.modulate = Color.WHITE if is_unlocked else Color(0.55, 0.52, 0.48, 0.72)
+		p_frame.add_child(p_ico)
+
+		# Center: Title, subtitle, status pill, and choice/prompt/lock details
+		var mid := VBoxContainer.new()
+		mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mid.add_theme_constant_override("separation", 4)
+		row.add_child(mid)
+
+		var top_line := HBoxContainer.new()
+		top_line.alignment = BoxContainer.ALIGNMENT_CENTER
+		top_line.add_theme_constant_override("separation", 8)
+		mid.add_child(top_line)
+
+		var ep_title_lbl := PopuhovoTheme.make_label(
+			"#%d · %s" % [ep_order, ep_title],
+			16,
+			PopuhovoTheme.INK_DARK if is_unlocked else PopuhovoTheme.INK_MUTED,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			false,
+			true
+		)
+		ep_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ep_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		top_line.add_child(ep_title_lbl)
+
+		var badge_txt: String = ""
+		var badge_bg: Color = Color("#efe6d4")
+		var badge_bd: Color = Color("#bfa988")
+		var badge_col: Color = PopuhovoTheme.INK_MUTED
+		if is_available:
+			badge_txt = "★ Доступна!"
+			badge_bg = Color("#ffefc0")
+			badge_bd = Color("#d4921c")
+			badge_col = Color("#7c4604")
+		elif is_completed:
+			badge_txt = "✓ Решено"
+			badge_bg = Color("#dff2d9")
+			badge_bd = Color("#4e9448")
+			badge_col = Color("#245e29")
+		elif FluffSystem.story_arc < ep_min_arc:
+			badge_txt = "Откроется в Главе %s" % _roman_chapter(ep_min_arc)
+		else:
+			badge_txt = "Нужно %d реш." % ep_min_choices
+
+		var st_pill := PanelContainer.new()
+		st_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var st_sb := StyleBoxFlat.new()
+		st_sb.bg_color = badge_bg
+		st_sb.border_color = badge_bd
+		st_sb.set_border_width_all(1)
+		st_sb.set_corner_radius_all(6)
+		st_sb.content_margin_left = 8
+		st_sb.content_margin_right = 8
+		st_sb.content_margin_top = 2
+		st_sb.content_margin_bottom = 2
+		st_pill.add_theme_stylebox_override("panel", st_sb)
+		top_line.add_child(st_pill)
+
+		var st_lbl := PopuhovoTheme.make_label(badge_txt, 12, badge_col, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+		st_pill.add_child(st_lbl)
+
+		var speaker_inst: String = str(VN_SPEAKER_INST.get(ep_speaker, ""))
+		var talk_part: String = ("Разговор с %s" % speaker_inst) if not speaker_inst.is_empty() else ("Собеседник: %s" % ep_speaker)
+		var sub_txt: String = "%s · %s" % [ep_subtitle, talk_part] if not ep_subtitle.is_empty() else talk_part
+		var sub_lbl := PopuhovoTheme.make_label(sub_txt, 12, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+		sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		mid.add_child(sub_lbl)
+
+		if is_completed:
+			var chosen_ch: Dictionary = {}
+			var ch_raw: Variant = ep.get("choices", [])
+			if typeof(ch_raw) == TYPE_ARRAY:
+				for c_v in (ch_raw as Array):
+					if typeof(c_v) == TYPE_DICTIONARY and str((c_v as Dictionary).get("id", "")) == chosen_id:
+						chosen_ch = c_v as Dictionary
+						break
+			var c_trait: String = str(chosen_ch.get("trait", "care"))
+			var c_label: String = str(chosen_ch.get("label", chosen_id))
+			var c_conseq: String = str(chosen_ch.get("consequence_summary", ""))
+			var tdef: Dictionary = DataRegistry.get_vn_trait(c_trait)
+			var tcol: Color = Color(str(tdef.get("color", "#5e3d16")))
+
+			var ch_row := HBoxContainer.new()
+			ch_row.alignment = BoxContainer.ALIGNMENT_CENTER
+			ch_row.add_theme_constant_override("separation", 6)
+			mid.add_child(ch_row)
+
+			var c_ico := TextureRect.new()
+			c_ico.texture = _get_vn_trait_tex(c_trait)
+			c_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			c_ico.custom_minimum_size = Vector2(18, 18)
+			c_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			c_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			c_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ch_row.add_child(c_ico)
+
+			var c_lbl := PopuhovoTheme.make_label("Твой выбор: «%s»" % c_label, 13, tcol, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+			c_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			c_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			ch_row.add_child(c_lbl)
+
+			if not c_conseq.is_empty():
+				var cons_lbl := PopuhovoTheme.make_label(c_conseq, 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+				cons_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				mid.add_child(cons_lbl)
+		elif is_unlocked:
+			var who_txt: String = speaker_inst if not speaker_inst.is_empty() else ep_speaker
+			var prompt_txt: String = "«%s» — поговори с %s или начни прямо сейчас!" % [ep_prompt, who_txt]
+			var prompt_lbl := PopuhovoTheme.make_label(prompt_txt, 13, Color("#5c3f1e"), HORIZONTAL_ALIGNMENT_LEFT)
+			prompt_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			mid.add_child(prompt_lbl)
+		else:
+			var lock_txt: String = ""
+			if FluffSystem.story_arc < ep_min_arc:
+				lock_txt = "Откроется в Главе %s — продолжай сюжетные главы Попухово." % _roman_chapter(ep_min_arc)
+			else:
+				var need_more: int = maxi(1, ep_min_choices - FluffSystem.vn_choices.size())
+				lock_txt = "Прими ещё %d %s в беседах (или дойди до Главы VI)!" % [need_more, _ru_decisions_word(need_more)]
+			var lock_lbl := PopuhovoTheme.make_label(lock_txt, 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+			lock_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			mid.add_child(lock_lbl)
+
+		# Right: Interactive Launch / Replay / Locked button
+		var act_btn: Button
+		if is_available:
+			act_btn = _make_vn_action_btn("▶ Начать беседу", "gold")
+			act_btn.pressed.connect(_on_vn_episode_launch_pressed.bind(ep_id))
+		elif is_completed:
+			act_btn = _make_vn_action_btn("↺ Изменить выбор", "parchment")
+			act_btn.pressed.connect(_on_vn_episode_launch_pressed.bind(ep_id))
+		else:
+			act_btn = _make_vn_action_btn("Закрыто", "locked")
+		act_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(act_btn)
+
+	PopuhovoTheme.set_scroll_children_pass(_vn_vbox)
+	if _vn_scroll != null:
+		call_deferred("_restore_scroll_vertical", _vn_scroll, prev_scroll)
 
 
 func _process(delta: float) -> void:

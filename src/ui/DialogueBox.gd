@@ -67,8 +67,14 @@ const NEST_ICON_MAP := {
 
 const CUSTOM_PORTRAIT_MAP: Dictionary = {
 	"dungeon_elder_mole_greet": "res://assets/original/portraits/elder_mole_portrait.png",
+	"elder_mole": "res://assets/original/portraits/elder_mole_portrait.png",
+	"dungeon_elder_mole": "res://assets/original/portraits/elder_mole_portrait.png",
 	"agent_puhpuher_greet": "res://assets/original/ui/portrait_agent_puhpuher.png",
+	"agent_puhpuher": "res://assets/original/ui/portrait_agent_puhpuher.png",
 }
+
+const VN_PROMPT_ICON_PATH := "res://assets/original/icons/icon_puhtestat.png"
+const VN_HISTORY_ICON_PATH := "res://assets/original/icons/icon_larn_storybook.png"
 
 const POPUSHOK_PORTRAIT_MAP := {
 	"intro_wings_ready": "player_baby",
@@ -163,6 +169,7 @@ const POPUSHOK_PORTRAIT_MAP := {
 	"sea_popuh_greet": "sea_popuh",
 }
 
+var _dlg_root: Control
 var _panel: PanelContainer
 var _portrait_popushok: AnimatedPopushokPortrait
 var _portrait_bust_frame: Control
@@ -172,6 +179,11 @@ var _portrait_prop_frame: Control
 var _portrait_prop: TextureRect
 var _speaker: Label
 var _hearts_lbl: Label
+var _vn_header_pill: PanelContainer
+var _vn_header_lbl: Label
+var _vn_header_style_normal: StyleBoxFlat
+var _vn_header_style_callback: StyleBoxFlat
+var _history_btn: Button
 var _body: Label
 var _gift_tray: PanelContainer
 var _gift_tray_title_lbl: Label
@@ -183,8 +195,20 @@ var _gift_owned_cache: Array[Dictionary] = []
 var _gift_page: int = 0
 var _gift_pan_accum: float = 0.0
 var _gift_scroll_cd: float = 0.0
+var _vn_memory_banner: PanelContainer
+var _vn_memory_icon: TextureRect
+var _vn_memory_lbl: Label
+var _vn_memory_banner_active: bool = false
+var _vn_choices_panel: PanelContainer
+var _vn_prompt_lbl: Label
+var _vn_choices_list: VBoxContainer
+var _history_panel: PanelContainer
+var _history_count_lbl: Label
+var _history_scroll: ScrollContainer
+var _history_list: VBoxContainer
 var _order_btn: Button
 var _gift_btn: Button
+var _vn_story_btn: Button
 var _care_btn: Button
 var _companion_btn: Button
 var _action_btn: Button
@@ -202,6 +226,14 @@ var _reveal_pos: float = 0.0
 var _npc_ref: Node = null
 var _action_id: String = ""
 
+var _vn_active: bool = false
+var _vn_episode_id: String = ""
+var _vn_episode: Dictionary = {}
+var _vn_phase: String = ""
+var _vn_lines: Array[Dictionary] = []
+var _vn_backlog: Array[Dictionary] = []
+var _pending_vn_episode_id: String = ""
+
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -209,10 +241,12 @@ func _ready() -> void:
 	visible = false
 	_build_ui()
 	EventBus.dialogue_requested.connect(_on_dialogue_requested)
+	EventBus.vn_episode_requested.connect(_on_vn_episode_requested)
 
 
 func _build_ui() -> void:
 	var dlg_root := Control.new()
+	_dlg_root = dlg_root
 	dlg_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dlg_root.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	dlg_root.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -297,6 +331,63 @@ func _build_ui() -> void:
 	_hearts_lbl = PopuhovoTheme.make_label("", 17, Color(0.84, 0.22, 0.34, 1.0), HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	_hearts_lbl.visible = false
 	name_row.add_child(_hearts_lbl)
+
+	_vn_header_style_normal = StyleBoxFlat.new()
+	_vn_header_style_normal.bg_color = Color(0.24, 0.14, 0.08, 0.96)
+	_vn_header_style_normal.border_color = Color(0.88, 0.68, 0.26, 0.98)
+	_vn_header_style_normal.set_border_width_all(2)
+	_vn_header_style_normal.set_corner_radius_all(8)
+	_vn_header_style_normal.content_margin_left = 10
+	_vn_header_style_normal.content_margin_right = 10
+	_vn_header_style_normal.content_margin_top = 4
+	_vn_header_style_normal.content_margin_bottom = 4
+
+	_vn_header_style_callback = StyleBoxFlat.new()
+	_vn_header_style_callback.bg_color = Color(0.14, 0.23, 0.42, 0.97)
+	_vn_header_style_callback.border_color = Color(0.96, 0.78, 0.34, 1.0)
+	_vn_header_style_callback.set_border_width_all(2)
+	_vn_header_style_callback.set_corner_radius_all(8)
+	_vn_header_style_callback.content_margin_left = 10
+	_vn_header_style_callback.content_margin_right = 10
+	_vn_header_style_callback.content_margin_top = 4
+	_vn_header_style_callback.content_margin_bottom = 4
+
+	_vn_header_pill = PanelContainer.new()
+	_vn_header_pill.visible = false
+	_vn_header_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_vn_header_pill.add_theme_stylebox_override("panel", _vn_header_style_normal)
+	name_row.add_child(_vn_header_pill)
+
+	_vn_header_lbl = PopuhovoTheme.make_label("", 13, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_vn_header_lbl.add_theme_color_override("font_outline_color", Color(0.12, 0.05, 0.02, 0.94))
+	_vn_header_lbl.add_theme_constant_override("outline_size", 1)
+	_vn_header_pill.add_child(_vn_header_lbl)
+
+	var name_spacer := Control.new()
+	name_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_row.add_child(name_spacer)
+
+	_history_btn = Button.new()
+	_history_btn.text = "История [H]"
+	_history_btn.tooltip_text = "Открыть журнал реплик этой беседы (клавиша H)"
+	_history_btn.custom_minimum_size = Vector2(114, 30)
+	_history_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_history_btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_history_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_history_btn.focus_mode = Control.FOCUS_NONE
+	_history_btn.add_theme_font_override("font", PopuhovoTheme.get_bold_font())
+	_history_btn.add_theme_font_size_override("font_size", 13)
+	_history_btn.add_theme_color_override("font_color", PopuhovoTheme.CREAM_LIGHT)
+	_history_btn.add_theme_color_override("font_hover_color", PopuhovoTheme.GOLD_ACCENT)
+	_history_btn.add_theme_color_override("font_pressed_color", PopuhovoTheme.GOLD_ACCENT)
+	_history_btn.add_theme_color_override("font_outline_color", Color(0.12, 0.05, 0.02, 0.92))
+	_history_btn.add_theme_constant_override("outline_size", 1)
+	_history_btn.add_theme_stylebox_override("normal", PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_normal.png", 10, 4))
+	_history_btn.add_theme_stylebox_override("hover", PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_hover.png", 10, 4))
+	_history_btn.add_theme_stylebox_override("pressed", PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_pressed.png", 10, 4))
+	_history_btn.pressed.connect(_toggle_history_panel)
+	name_row.add_child(_history_btn)
 
 	_body = PopuhovoTheme.make_label("", 18, PopuhovoTheme.INK_DARK)
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -387,6 +478,11 @@ func _build_ui() -> void:
 	_gift_btn.pressed.connect(_toggle_gift_tray)
 	btn_row.add_child(_gift_btn)
 
+	_vn_story_btn = _make_dlg_btn("★ Сюжетная беседа", Vector2(168, 42))
+	_vn_story_btn.visible = false
+	_vn_story_btn.pressed.connect(_on_vn_story_btn_pressed)
+	btn_row.add_child(_vn_story_btn)
+
 	_care_btn = _make_dlg_btn(DataRegistry.loc("DLG_BTN_CARE"), Vector2(142, 42))
 	_care_btn.visible = false
 	_care_btn.pressed.connect(_on_care_btn_pressed)
@@ -406,11 +502,242 @@ func _build_ui() -> void:
 	_next_btn.pressed.connect(_advance_or_skip)
 	btn_row.add_child(_next_btn)
 
+	_build_vn_memory_banner(dlg_root)
+	_build_vn_choices_panel(dlg_root)
+	_build_history_panel(dlg_root)
+
+
+func _build_vn_memory_banner(dlg_root: Control) -> void:
+	_vn_memory_banner = PanelContainer.new()
+	_vn_memory_banner.visible = false
+	_vn_memory_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vn_memory_banner.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_vn_memory_banner.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_vn_memory_banner.offset_left = 152
+	_vn_memory_banner.offset_right = -12
+	_vn_memory_banner.offset_top = -234
+	_vn_memory_banner.offset_bottom = -234
+
+	var banner_sb := StyleBoxFlat.new()
+	banner_sb.bg_color = Color(0.18, 0.10, 0.05, 0.96)
+	banner_sb.border_color = Color(0.95, 0.76, 0.30, 1.0)
+	banner_sb.set_border_width_all(2)
+	banner_sb.set_corner_radius_all(10)
+	banner_sb.shadow_color = Color(0.05, 0.02, 0.01, 0.48)
+	banner_sb.shadow_size = 6
+	banner_sb.content_margin_left = 14
+	banner_sb.content_margin_right = 14
+	banner_sb.content_margin_top = 8
+	banner_sb.content_margin_bottom = 8
+	_vn_memory_banner.add_theme_stylebox_override("panel", banner_sb)
+	dlg_root.add_child(_vn_memory_banner)
+
+	var hbox := HBoxContainer.new()
+	hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hbox.add_theme_constant_override("separation", 10)
+	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vn_memory_banner.add_child(hbox)
+
+	_vn_memory_icon = TextureRect.new()
+	_vn_memory_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_vn_memory_icon.custom_minimum_size = Vector2(26, 26)
+	_vn_memory_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_vn_memory_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_vn_memory_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_vn_memory_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_child(_vn_memory_icon)
+
+	_vn_memory_lbl = PopuhovoTheme.make_label("", 14, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_vn_memory_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_vn_memory_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_vn_memory_lbl.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.01, 0.94))
+	_vn_memory_lbl.add_theme_constant_override("outline_size", 1)
+	_vn_memory_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_child(_vn_memory_lbl)
+
+
+func _build_vn_choices_panel(dlg_root: Control) -> void:
+	_vn_choices_panel = PanelContainer.new()
+	_vn_choices_panel.visible = false
+	_vn_choices_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_vn_choices_panel.mouse_force_pass_scroll_events = false
+	_vn_choices_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_vn_choices_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_vn_choices_panel.offset_left = 152
+	_vn_choices_panel.offset_right = -12
+	_vn_choices_panel.offset_top = -234
+	_vn_choices_panel.offset_bottom = -234
+
+	var ch_sb := StyleBoxFlat.new()
+	ch_sb.bg_color = Color(0.20, 0.12, 0.06, 0.97)
+	ch_sb.border_color = Color(0.86, 0.66, 0.25, 0.98)
+	ch_sb.set_border_width_all(3)
+	ch_sb.set_corner_radius_all(12)
+	ch_sb.shadow_color = Color(0.05, 0.02, 0.01, 0.56)
+	ch_sb.shadow_size = 10
+	ch_sb.content_margin_left = 16
+	ch_sb.content_margin_right = 16
+	ch_sb.content_margin_top = 12
+	ch_sb.content_margin_bottom = 12
+	_vn_choices_panel.add_theme_stylebox_override("panel", ch_sb)
+	dlg_root.add_child(_vn_choices_panel)
+
+	var vbox := VBoxContainer.new()
+	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vbox.add_theme_constant_override("separation", 8)
+	_vn_choices_panel.add_child(vbox)
+
+	var prompt_row := HBoxContainer.new()
+	prompt_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	prompt_row.add_theme_constant_override("separation", 8)
+	vbox.add_child(prompt_row)
+
+	var prompt_ico := TextureRect.new()
+	prompt_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	prompt_ico.custom_minimum_size = Vector2(20, 20)
+	prompt_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	prompt_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	prompt_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	prompt_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if ResourceLoader.exists(VN_PROMPT_ICON_PATH):
+		prompt_ico.texture = load(VN_PROMPT_ICON_PATH) as Texture2D
+	prompt_row.add_child(prompt_ico)
+
+	_vn_prompt_lbl = PopuhovoTheme.make_label("Твой выбор:", 15, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_vn_prompt_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_vn_prompt_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_vn_prompt_lbl.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.01, 0.94))
+	_vn_prompt_lbl.add_theme_constant_override("outline_size", 1)
+	prompt_row.add_child(_vn_prompt_lbl)
+
+	var key_hint := PopuhovoTheme.make_label("[1 / 2 / 3]", 12, Color(0.95, 0.88, 0.72, 0.85), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	key_hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	prompt_row.add_child(key_hint)
+
+	_vn_choices_list = VBoxContainer.new()
+	_vn_choices_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_vn_choices_list.add_theme_constant_override("separation", 7)
+	vbox.add_child(_vn_choices_list)
+
+
+func _build_history_panel(dlg_root: Control) -> void:
+	_history_panel = PanelContainer.new()
+	_history_panel.visible = false
+	_history_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_history_panel.mouse_force_pass_scroll_events = false
+	_history_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_history_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_history_panel.offset_left = 152
+	_history_panel.offset_right = -12
+	_history_panel.offset_top = -234
+	_history_panel.offset_bottom = -234
+
+	var hist_sb := StyleBoxFlat.new()
+	hist_sb.bg_color = Color(0.97, 0.93, 0.83, 0.98)
+	hist_sb.border_color = Color(0.38, 0.22, 0.10, 1.0)
+	hist_sb.set_border_width_all(3)
+	hist_sb.set_corner_radius_all(12)
+	hist_sb.shadow_color = Color(0.06, 0.03, 0.01, 0.48)
+	hist_sb.shadow_size = 8
+	hist_sb.content_margin_left = 16
+	hist_sb.content_margin_right = 16
+	hist_sb.content_margin_top = 10
+	hist_sb.content_margin_bottom = 12
+	_history_panel.add_theme_stylebox_override("panel", hist_sb)
+	dlg_root.add_child(_history_panel)
+
+	var vbox := VBoxContainer.new()
+	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vbox.add_theme_constant_override("separation", 6)
+	_history_panel.add_child(vbox)
+
+	var hdr := HBoxContainer.new()
+	hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr.add_theme_constant_override("separation", 8)
+	vbox.add_child(hdr)
+
+	var hist_ico := TextureRect.new()
+	hist_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	hist_ico.custom_minimum_size = Vector2(20, 20)
+	hist_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	hist_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	hist_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hist_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if ResourceLoader.exists(VN_HISTORY_ICON_PATH):
+		hist_ico.texture = load(VN_HISTORY_ICON_PATH) as Texture2D
+	hdr.add_child(hist_ico)
+
+	var title_lbl := PopuhovoTheme.make_label("История беседы", 16, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	hdr.add_child(title_lbl)
+
+	_history_count_lbl = PopuhovoTheme.make_label("", 12, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, false)
+	_history_count_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hdr.add_child(_history_count_lbl)
+
+	var hdr_spacer := Control.new()
+	hdr_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hdr.add_child(hdr_spacer)
+
+	var close_btn := Button.new()
+	close_btn.text = "✕ [Esc / H]"
+	close_btn.custom_minimum_size = Vector2(96, 26)
+	close_btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	close_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	close_btn.focus_mode = Control.FOCUS_NONE
+	close_btn.add_theme_font_override("font", PopuhovoTheme.get_bold_font())
+	close_btn.add_theme_font_size_override("font_size", 12)
+	close_btn.add_theme_color_override("font_color", PopuhovoTheme.CREAM_LIGHT)
+	close_btn.add_theme_color_override("font_hover_color", PopuhovoTheme.GOLD_ACCENT)
+	close_btn.add_theme_stylebox_override("normal", PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_normal.png", 8, 3))
+	close_btn.add_theme_stylebox_override("hover", PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_hover.png", 8, 3))
+	close_btn.add_theme_stylebox_override("pressed", PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_pressed.png", 8, 3))
+	close_btn.pressed.connect(_close_history_panel)
+	hdr.add_child(close_btn)
+
+	var divider := ColorRect.new()
+	divider.custom_minimum_size = Vector2(0, 1)
+	divider.color = Color(0.68, 0.54, 0.36, 0.55)
+	divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_child(divider)
+
+	_history_scroll = ScrollContainer.new()
+	_history_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_history_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_history_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vbox.add_child(_history_scroll)
+
+	_history_list = VBoxContainer.new()
+	_history_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_history_list.add_theme_constant_override("separation", 6)
+	PopuhovoTheme.add_scroll_child(_history_scroll, _history_list, 10)
+
 
 func _on_dialogue_requested(dialogue_id: String, npc_ref: Node) -> void:
 	var cfg := DataRegistry.get_dialogue(dialogue_id)
 	if cfg.is_empty():
 		return
+	_vn_active = false
+	_vn_episode_id = ""
+	_vn_episode = {}
+	_vn_phase = ""
+	_vn_lines.clear()
+	_vn_backlog.clear()
+	_pending_vn_episode_id = ""
+	_vn_memory_banner_active = false
+	if _vn_header_pill != null:
+		_vn_header_pill.visible = false
+	if _vn_choices_panel != null:
+		_vn_choices_panel.visible = false
+	if _vn_memory_banner != null:
+		_vn_memory_banner.visible = false
+	if _history_panel != null:
+		_history_panel.visible = false
+	if _next_btn != null:
+		_next_btn.visible = true
+		_next_btn.text = "%s [E / Space]" % DataRegistry.loc("DLG_NEXT")
+
 	_npc_ref = npc_ref
 	_current_dialogue_id = dialogue_id
 	_lines = cfg.get("lines", [])
@@ -465,6 +792,7 @@ func _on_dialogue_requested(dialogue_id: String, npc_ref: Node) -> void:
 		_gift_btn.visible = giftable
 	if giftable:
 		_refresh_hearts_and_gift_cue()
+	_refresh_vn_story_button(dialogue_id, npc_ref)
 	_refresh_care_button()
 	_refresh_companion_button()
 	if _order_btn != null:
@@ -536,12 +864,18 @@ func _show_custom_bust_portrait(tex_path: String) -> void:
 
 
 func _set_speaker_portrait(sp_id: String, acc_id: String = "") -> void:
-	if sp_id == "elder_mole":
+	if sp_id == "elder_mole" or sp_id == "dungeon_elder_mole":
 		_show_custom_bust_portrait("res://assets/original/portraits/elder_mole_portrait.png")
 		return
 	if sp_id == "agent_puhpuher":
 		_show_custom_bust_portrait("res://assets/original/ui/portrait_agent_puhpuher.png")
 		return
+	if CUSTOM_PORTRAIT_MAP.has(sp_id):
+		_show_custom_bust_portrait(str(CUSTOM_PORTRAIT_MAP[sp_id]))
+		return
+	var resolved_acc: String = acc_id
+	if sp_id == "player_baby" and resolved_acc.is_empty():
+		resolved_acc = "crown_gold" if FluffSystem.is_gold_crown() else "crown_grey"
 	if _portrait_prop_frame != null:
 		_portrait_prop_frame.visible = false
 	if _portrait_custom_bust != null:
@@ -551,7 +885,7 @@ func _set_speaker_portrait(sp_id: String, acc_id: String = "") -> void:
 		if bg_rect != null:
 			bg_rect.modulate = Color.WHITE
 	if AnimatedPopushokPortrait.is_bust_species(sp_id) and _portrait_bust_frame != null:
-		PopuhovoTheme.update_popushok_portrait(_portrait_bust, sp_id, acc_id)
+		PopuhovoTheme.update_popushok_portrait(_portrait_bust, sp_id, resolved_acc)
 		PopuhovoTheme.apply_bust_frame_theme(_portrait_bust_frame, sp_id)
 		if _portrait_bust != null:
 			_portrait_bust.visible = true
@@ -559,7 +893,7 @@ func _set_speaker_portrait(sp_id: String, acc_id: String = "") -> void:
 		if _portrait_popushok != null:
 			_portrait_popushok.visible = false
 	else:
-		PopuhovoTheme.update_popushok_portrait(_portrait_popushok, sp_id, acc_id)
+		PopuhovoTheme.update_popushok_portrait(_portrait_popushok, sp_id, resolved_acc)
 		if _portrait_popushok != null:
 			_portrait_popushok.visible = true
 		if _portrait_bust_frame != null:
@@ -580,6 +914,7 @@ func _show_current_line() -> void:
 		_reveal_pos = 0.0
 		_body.text = _full_text
 		_body.visible_characters = 0
+		_append_backlog(_speaker.text, _full_text, "line")
 	call_deferred("_sync_portrait_anchors")
 
 
@@ -602,11 +937,25 @@ func _sync_portrait_anchors() -> void:
 		_portrait_bust_frame.position = Vector2(8.0, _panel.position.y + roundf((_panel.size.y - 156.0) * 0.5))
 	if _portrait_prop_frame != null:
 		_portrait_prop_frame.position = Vector2(14.0, _panel.position.y + roundf((_panel.size.y - 148.0) * 0.5))
-	if _gift_tray != null and _gift_tray.get_parent_control() != null:
-		var rel_bottom := _panel.position.y - _gift_tray.get_parent_control().size.y - 8.0
-		var tray_h := maxf(54.0, _gift_tray.get_combined_minimum_size().y)
-		_gift_tray.offset_bottom = rel_bottom
-		_gift_tray.offset_top = rel_bottom - tray_h
+	var parent_ctrl: Control = _panel.get_parent_control()
+	if parent_ctrl != null:
+		var rel_bottom: float = _panel.position.y - parent_ctrl.size.y - 8.0
+		if _gift_tray != null:
+			var tray_h: float = maxf(54.0, _gift_tray.get_combined_minimum_size().y)
+			_gift_tray.offset_bottom = rel_bottom
+			_gift_tray.offset_top = rel_bottom - tray_h
+		if _vn_memory_banner != null:
+			var mem_h: float = maxf(46.0, _vn_memory_banner.get_combined_minimum_size().y)
+			_vn_memory_banner.offset_bottom = rel_bottom
+			_vn_memory_banner.offset_top = rel_bottom - mem_h
+		if _vn_choices_panel != null:
+			var ch_h: float = maxf(184.0, _vn_choices_panel.get_combined_minimum_size().y)
+			_vn_choices_panel.offset_bottom = rel_bottom
+			_vn_choices_panel.offset_top = rel_bottom - ch_h
+		if _history_panel != null:
+			var hist_h: float = 256.0
+			_history_panel.offset_bottom = rel_bottom
+			_history_panel.offset_top = rel_bottom - hist_h
 
 
 func _make_dlg_btn(label: String, min_sz: Vector2) -> Button:
@@ -678,6 +1027,8 @@ func _toggle_gift_tray() -> void:
 	if _gift_tray == null:
 		return
 	AudioSystem.play_ui_click()
+	if _history_panel != null and _history_panel.visible:
+		_history_panel.visible = false
 	if _gift_tray.visible and _tray_mode == "gift":
 		_gift_tray.visible = false
 		return
@@ -724,6 +1075,8 @@ func _on_care_btn_pressed() -> void:
 	if _gift_tray == null:
 		return
 	AudioSystem.play_ui_click()
+	if _history_panel != null and _history_panel.visible:
+		_history_panel.visible = false
 	if _gift_tray.visible and _tray_mode == "care":
 		_gift_tray.visible = false
 		return
@@ -792,6 +1145,7 @@ func _on_care_chosen(care_item_id: String) -> void:
 	_full_text = str(res.get("reply", "Пиии-мух! Спасибо за мягкий и чистый пух!"))
 	_body.text = _full_text
 	_body.visible_characters = -1
+	_append_backlog(_speaker.text, _full_text, "line")
 
 
 func _get_gift_total_pages() -> int:
@@ -1247,6 +1601,7 @@ func _apply_gift_result(res: Dictionary) -> void:
 	_full_text = reply_txt
 	_body.text = _full_text
 	_body.visible_characters = -1
+	_append_backlog(_speaker.text, _full_text, "line")
 
 
 func _on_order_pressed() -> void:
@@ -1274,6 +1629,7 @@ func _on_order_pressed() -> void:
 	]
 	_body.text = _full_text
 	_body.visible_characters = -1
+	_append_backlog(_speaker.text, _full_text, "line")
 
 
 func _process(delta: float) -> void:
@@ -1288,6 +1644,7 @@ func _process(delta: float) -> void:
 		_body.visible_characters = mini(int(_reveal_pos), _full_text.length())
 		if _body.visible_characters >= _full_text.length():
 			_body.visible_characters = -1
+			_on_line_fully_revealed()
 		else:
 			typing = true
 	if _portrait_popushok != null:
@@ -1302,7 +1659,9 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
 		if mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT]:
-			if mb.pressed and _tray_mode == "gift" and _is_event_over_gift_tray(event):
+			if _history_panel != null and _history_panel.visible and _is_event_over_control(_history_panel, event):
+				PopuhovoTheme.handle_scroll_input(_history_scroll, event, 72.0, false)
+			elif mb.pressed and _tray_mode == "gift" and _is_event_over_gift_tray(event):
 				if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_LEFT:
 					_step_gift_page(-1)
 				else:
@@ -1310,7 +1669,9 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 	elif event is InputEventPanGesture:
-		if _tray_mode == "gift" and _is_event_over_gift_tray(event):
+		if _history_panel != null and _history_panel.visible and _is_event_over_control(_history_panel, event):
+			PopuhovoTheme.handle_scroll_input(_history_scroll, event, 72.0, false)
+		elif _tray_mode == "gift" and _is_event_over_gift_tray(event):
 			_handle_gift_pan_gesture(event as InputEventPanGesture)
 		get_viewport().set_input_as_handled()
 		return
@@ -1329,14 +1690,69 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("toggle_pause"):
 		get_viewport().set_input_as_handled()
-		_close()
+		if _history_panel != null and _history_panel.visible:
+			_close_history_panel()
+		else:
+			_close()
 		return
+	if event is InputEventKey:
+		var kev: InputEventKey = event as InputEventKey
+		if kev.pressed and not kev.echo:
+			var phys: Key = kev.physical_keycode
+			var logi: Key = kev.keycode
+			if phys == KEY_H or logi == KEY_H:
+				get_viewport().set_input_as_handled()
+				_toggle_history_panel()
+				return
+			if _vn_active and _vn_phase == "choosing" and (_history_panel == null or not _history_panel.visible):
+				if phys == KEY_1 or logi == KEY_1 or phys == KEY_KP_1:
+					get_viewport().set_input_as_handled()
+					_on_vn_choice_selected(0)
+					return
+				if phys == KEY_2 or logi == KEY_2 or phys == KEY_KP_2:
+					get_viewport().set_input_as_handled()
+					_on_vn_choice_selected(1)
+					return
+				if phys == KEY_3 or logi == KEY_3 or phys == KEY_KP_3:
+					get_viewport().set_input_as_handled()
+					_on_vn_choice_selected(2)
+					return
+			if _vn_active and (phys in [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6] or logi in [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6]):
+				get_viewport().set_input_as_handled()
+				return
 	if event.is_action_pressed("interact") or event.is_action_pressed("puff") or event.is_action_pressed("ui_accept"):
 		get_viewport().set_input_as_handled()
+		if _history_panel != null and _history_panel.visible:
+			return
+		if _vn_active and _vn_phase == "choosing":
+			return
 		_advance_or_skip()
 
 
 func _advance_or_skip() -> void:
+	if _history_panel != null and _history_panel.visible:
+		return
+	if _vn_active:
+		if _vn_phase == "choosing":
+			return
+		if _body.visible_characters != -1 and _body.visible_characters < _full_text.length():
+			_body.visible_characters = -1
+			_on_line_fully_revealed()
+			return
+		if _vn_phase == "intro":
+			if _line_idx >= _vn_lines.size() - 1:
+				_enter_vn_choice_phase()
+			else:
+				_line_idx += 1
+				_show_vn_line()
+			return
+		if _vn_phase == "reply":
+			_line_idx += 1
+			if _line_idx >= _vn_lines.size():
+				_close()
+			else:
+				_show_vn_line()
+			return
 	if _body.visible_characters != -1 and _body.visible_characters < _full_text.length():
 		_body.visible_characters = -1
 		return
@@ -1426,11 +1842,33 @@ func _on_action_pressed() -> void:
 
 func _close() -> void:
 	var closing_id := _current_dialogue_id
+	var was_vn: bool = _vn_active
 	_current_dialogue_id = ""
 	_current_npc_species = ""
 	_active_order_id = ""
+	_vn_active = false
+	_vn_episode_id = ""
+	_vn_episode = {}
+	_vn_phase = ""
+	_vn_lines.clear()
+	_vn_backlog.clear()
+	_pending_vn_episode_id = ""
+	_vn_memory_banner_active = false
 	if _gift_tray != null:
 		_gift_tray.visible = false
+	if _vn_choices_panel != null:
+		_vn_choices_panel.visible = false
+	if _vn_memory_banner != null:
+		_vn_memory_banner.visible = false
+	if _vn_header_pill != null:
+		_vn_header_pill.visible = false
+	if _history_panel != null:
+		_history_panel.visible = false
+	if _vn_story_btn != null:
+		_vn_story_btn.visible = false
+	if _next_btn != null:
+		_next_btn.visible = true
+		_next_btn.text = "%s [E / Space]" % DataRegistry.loc("DLG_NEXT")
 	_gift_owned_cache.clear()
 	_gift_page = 0
 	_gift_pan_accum = 0.0
@@ -1442,6 +1880,8 @@ func _close() -> void:
 	visible = false
 	_npc_ref = null
 	EventBus.dialogue_closed.emit()
+	if was_vn:
+		PopuhovoTheme.sync_modal_lock(get_parent())
 	if closing_id == "intro_wings_ready":
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_INTRO_HINT"))
 	elif closing_id == "crystal_shore_mint":
@@ -1488,3 +1928,642 @@ func _close() -> void:
 		FluffSystem.advance_school_book_quest(3)
 	elif closing_id == "castle_play_4acts":
 		FluffSystem.mark_castle_play_watched()
+
+
+# ── Visual Novel Story Mode, Branching Choices & Conversation Backlog ──
+
+func _resolve_vn_species_id(dialogue_id: String, npc_ref: Node) -> String:
+	if dialogue_id in [
+		"trepuh_dirty",
+		"trepuh_follow_to_bath",
+		"intro_wings_ready",
+		"story_tummy_rumble",
+		"story_heard_squeak",
+	]:
+		return ""
+	if not _current_npc_species.is_empty():
+		return _normalize_vn_species(_current_npc_species)
+	if npc_ref != null and is_instance_valid(npc_ref):
+		var sp_v: Variant = npc_ref.get("species_id")
+		if sp_v != null and not str(sp_v).is_empty():
+			return _normalize_vn_species(str(sp_v))
+	if dialogue_id.begins_with("dungeon_elder_mole"):
+		return "elder_mole"
+	if dialogue_id.begins_with("agent_puhpuher"):
+		return "agent_puhpuher"
+	if POPUSHOK_PORTRAIT_MAP.has(dialogue_id):
+		var mapped: String = str(POPUSHOK_PORTRAIT_MAP[dialogue_id])
+		if mapped != "player_baby":
+			return _normalize_vn_species(mapped)
+	return ""
+
+
+func _normalize_vn_species(sp_id: String) -> String:
+	if sp_id.begins_with("swamp_master"):
+		return "swamp_master"
+	if sp_id.begins_with("larn"):
+		return "larn"
+	if sp_id.begins_with("otsi"):
+		return "otsi"
+	if sp_id == "dungeon_elder_mole":
+		return "elder_mole"
+	return sp_id
+
+
+func _refresh_vn_story_button(dialogue_id: String, npc_ref: Node) -> void:
+	if _vn_story_btn == null:
+		return
+	var vn_sp: String = _resolve_vn_species_id(dialogue_id, npc_ref)
+	if vn_sp.is_empty():
+		_pending_vn_episode_id = ""
+		_vn_story_btn.visible = false
+		return
+	var avail_ep: Dictionary = FluffSystem.get_available_vn_episode_for_npc(vn_sp)
+	var any_ep: Dictionary = FluffSystem.get_any_unlocked_vn_episode_for_npc(vn_sp)
+	var n_sb: StyleBoxTexture = _vn_story_btn.get_theme_stylebox("normal") as StyleBoxTexture
+	var h_sb: StyleBoxTexture = _vn_story_btn.get_theme_stylebox("hover") as StyleBoxTexture
+	var p_sb: StyleBoxTexture = _vn_story_btn.get_theme_stylebox("pressed") as StyleBoxTexture
+	if not avail_ep.is_empty():
+		_pending_vn_episode_id = str(avail_ep.get("id", ""))
+		_vn_story_btn.text = "★ Сюжетная беседа"
+		_vn_story_btn.tooltip_text = "%s — твой выбор повлияет на сюжет!" % str(avail_ep.get("title", ""))
+		_vn_story_btn.add_theme_color_override("font_color", Color(0.24, 0.10, 0.01, 1.0))
+		_vn_story_btn.add_theme_color_override("font_outline_color", Color(1.0, 0.96, 0.78, 0.75))
+		_vn_story_btn.add_theme_constant_override("outline_size", 1)
+		if n_sb != null:
+			n_sb.modulate_color = Color(1.08, 0.94, 0.56, 1.0)
+		if h_sb != null:
+			h_sb.modulate_color = Color(1.14, 1.00, 0.66, 1.0)
+		if p_sb != null:
+			p_sb.modulate_color = Color(0.98, 0.84, 0.46, 1.0)
+		_vn_story_btn.visible = true
+	elif not any_ep.is_empty():
+		_pending_vn_episode_id = str(any_ep.get("id", ""))
+		_vn_story_btn.text = "↺ Беседа по душам"
+		_vn_story_btn.tooltip_text = "Переиграть сюжетную беседу: %s" % str(any_ep.get("title", ""))
+		_vn_story_btn.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
+		_vn_story_btn.add_theme_constant_override("outline_size", 0)
+		if n_sb != null:
+			n_sb.modulate_color = Color(1.0, 0.98, 0.92, 1.0)
+		if h_sb != null:
+			h_sb.modulate_color = Color(1.04, 1.01, 0.95, 1.0)
+		if p_sb != null:
+			p_sb.modulate_color = Color(0.94, 0.91, 0.85, 1.0)
+		_vn_story_btn.visible = true
+	else:
+		_pending_vn_episode_id = ""
+		_vn_story_btn.visible = false
+
+
+func _on_vn_story_btn_pressed() -> void:
+	if _pending_vn_episode_id.is_empty():
+		return
+	AudioSystem.play_ui_click()
+	var ep_id: String = _pending_vn_episode_id
+	var npc: Node = _npc_ref
+	_start_vn_episode(ep_id, npc)
+
+
+func _on_vn_episode_requested(episode_id: String, npc_ref: Node) -> void:
+	_start_vn_episode(episode_id, npc_ref)
+
+
+func _start_vn_episode(episode_id: String, npc_ref: Node) -> void:
+	var ep: Dictionary = DataRegistry.get_vn_episode(episode_id)
+	if ep.is_empty():
+		return
+	var intro_lines: Array[Dictionary] = FluffSystem.build_vn_intro_lines(episode_id)
+	if intro_lines.is_empty():
+		return
+
+	_current_dialogue_id = ""
+	_current_npc_species = ""
+	_active_order_id = ""
+	_action_id = ""
+	_pending_vn_episode_id = ""
+	_lines.clear()
+	_line_speakers.clear()
+	_gift_owned_cache.clear()
+	_gift_page = 0
+	_gift_pan_accum = 0.0
+	_gift_scroll_cd = 0.0
+
+	if _gift_tray != null:
+		_gift_tray.visible = false
+	if _order_btn != null:
+		_order_btn.visible = false
+	if _gift_btn != null:
+		_gift_btn.visible = false
+	if _vn_story_btn != null:
+		_vn_story_btn.visible = false
+	if _care_btn != null:
+		_care_btn.visible = false
+	if _companion_btn != null:
+		_companion_btn.visible = false
+	if _action_btn != null:
+		_action_btn.visible = false
+	if _hearts_lbl != null:
+		_hearts_lbl.visible = false
+	if _vn_choices_panel != null:
+		_vn_choices_panel.visible = false
+	if _vn_memory_banner != null:
+		_vn_memory_banner.visible = false
+	if _history_panel != null:
+		_history_panel.visible = false
+
+	_vn_active = true
+	_vn_episode_id = episode_id
+	_vn_episode = ep
+	_vn_phase = "intro"
+	_vn_lines = intro_lines
+	_vn_backlog.clear()
+	_vn_memory_banner_active = false
+	_line_idx = 0
+	_npc_ref = npc_ref
+
+	if _next_btn != null:
+		_next_btn.visible = true
+		_next_btn.text = "%s [E / Space]" % DataRegistry.loc("DLG_NEXT")
+
+	EventBus.ui_modal_changed.emit(true)
+	call_deferred("_ensure_vn_modal_lock")
+	_show_vn_line()
+	visible = true
+
+
+func _ensure_vn_modal_lock() -> void:
+	if _vn_active and visible:
+		EventBus.ui_modal_changed.emit(true)
+
+
+func _show_vn_line() -> void:
+	if _line_idx < 0 or _line_idx >= _vn_lines.size():
+		return
+	var ld: Dictionary = _vn_lines[_line_idx]
+	var ep_title: String = str(_vn_episode.get("title", ""))
+	var sp_name: String = str(ld.get("speaker", _vn_episode.get("speaker_name", "")))
+	var port_id: String = str(ld.get("portrait", _vn_episode.get("portrait", "player_baby")))
+	var line_text: String = str(ld.get("text", ""))
+	var is_cb: bool = bool(ld.get("is_callback", false))
+
+	_speaker.text = sp_name
+	_set_speaker_portrait(port_id)
+
+	if _vn_header_pill != null and _vn_header_lbl != null:
+		_vn_header_pill.visible = true
+		if is_cb:
+			_vn_header_pill.add_theme_stylebox_override("panel", _vn_header_style_callback)
+			_vn_header_lbl.text = "★ Память прошлого выбора"
+			_vn_header_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.62, 1.0))
+		else:
+			_vn_header_pill.add_theme_stylebox_override("panel", _vn_header_style_normal)
+			_vn_header_lbl.text = "★ Новелла · %s" % ep_title
+			_vn_header_lbl.add_theme_color_override("font_color", PopuhovoTheme.GOLD_ACCENT)
+
+	if _next_btn != null:
+		_next_btn.visible = true
+		if _vn_phase == "reply" and _line_idx >= _vn_lines.size() - 1:
+			_next_btn.text = "Завершить [E / Space]"
+		else:
+			_next_btn.text = "%s [E / Space]" % DataRegistry.loc("DLG_NEXT")
+
+	_full_text = line_text
+	_reveal_pos = 0.0
+	_body.text = _full_text
+	if _full_text.is_empty():
+		_body.visible_characters = -1
+		_on_line_fully_revealed()
+	else:
+		_body.visible_characters = 0
+
+	_append_backlog(sp_name, line_text, "callback" if is_cb else "line")
+	call_deferred("_sync_portrait_anchors")
+
+
+func _on_line_fully_revealed() -> void:
+	if _vn_active and _vn_phase == "intro" and _line_idx >= _vn_lines.size() - 1:
+		_enter_vn_choice_phase()
+
+
+func _enter_vn_choice_phase() -> void:
+	if not _vn_active or _vn_phase == "choosing":
+		return
+	_vn_phase = "choosing"
+	if _next_btn != null:
+		_next_btn.visible = false
+	_populate_vn_choices()
+	if _vn_choices_panel != null and (_history_panel == null or not _history_panel.visible):
+		_vn_choices_panel.visible = true
+		_vn_choices_panel.modulate.a = 0.0
+		var tw: Tween = create_tween()
+		tw.tween_property(_vn_choices_panel, "modulate:a", 1.0, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	call_deferred("_sync_portrait_anchors")
+
+
+func _populate_vn_choices() -> void:
+	if _vn_choices_list == null:
+		return
+	for ch_node in _vn_choices_list.get_children():
+		_vn_choices_list.remove_child(ch_node)
+		ch_node.queue_free()
+
+	if _vn_prompt_lbl != null:
+		_vn_prompt_lbl.text = str(_vn_episode.get("prompt", "Твой выбор:"))
+
+	var prev_choice_id: String = FluffSystem.get_vn_choice(_vn_episode_id)
+	var choices_raw: Variant = _vn_episode.get("choices", [])
+	if typeof(choices_raw) != TYPE_ARRAY:
+		return
+	var choices_arr: Array = choices_raw as Array
+	for idx in range(choices_arr.size()):
+		var c_v: Variant = choices_arr[idx]
+		if typeof(c_v) != TYPE_DICTIONARY:
+			continue
+		var ch_dict: Dictionary = c_v as Dictionary
+		var card_btn: Button = _make_vn_choice_card(idx, ch_dict, prev_choice_id)
+		var captured_idx: int = idx
+		card_btn.pressed.connect(func() -> void: _on_vn_choice_selected(captured_idx))
+		_vn_choices_list.add_child(card_btn)
+	call_deferred("_sync_portrait_anchors")
+
+
+func _make_vn_choice_card(idx: int, ch: Dictionary, prev_choice_id: String) -> Button:
+	var cid: String = str(ch.get("id", ""))
+	var label_txt: String = str(ch.get("label", ""))
+	var hint_txt: String = str(ch.get("hint", ""))
+	var trait_id: String = str(ch.get("trait", "care"))
+	var trait_def: Dictionary = DataRegistry.get_vn_trait(trait_id)
+	var trait_name: String = str(trait_def.get("name", trait_id))
+	var trait_icon: String = str(trait_def.get("icon", ""))
+	var trait_color_hex: String = str(trait_def.get("color", "#c9425a"))
+	var trait_col: Color = Color(trait_color_hex) if trait_color_hex.is_valid_html_color() else Color(0.79, 0.26, 0.35, 1.0)
+	var is_prev: bool = (not prev_choice_id.is_empty()) and (prev_choice_id == cid)
+
+	var btn := Button.new()
+	btn.text = ""
+	btn.custom_minimum_size = Vector2(0, 52)
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	btn.focus_mode = Control.FOCUS_NONE
+	if not hint_txt.is_empty():
+		btn.tooltip_text = hint_txt
+
+	var norm_sb: StyleBoxTexture = PopuhovoTheme.make_button_style("ui_btn_compact_normal.png", 12, 8, true)
+	var hov_sb: StyleBoxTexture = PopuhovoTheme.make_button_style("ui_btn_compact_hover.png", 12, 8, true)
+	var prs_sb: StyleBoxTexture = PopuhovoTheme.make_button_style("ui_btn_compact_pressed.png", 12, 8, true)
+	if is_prev:
+		norm_sb.modulate_color = Color(1.04, 0.98, 0.80, 1.0)
+	hov_sb.modulate_color = Color(1.09, 0.97, 0.72, 1.0)
+	prs_sb.modulate_color = Color(0.99, 0.89, 0.64, 1.0)
+	btn.add_theme_stylebox_override("normal", norm_sb)
+	btn.add_theme_stylebox_override("hover", hov_sb)
+	btn.add_theme_stylebox_override("pressed", prs_sb)
+	btn.add_theme_stylebox_override("disabled", prs_sb)
+
+	var mc := MarginContainer.new()
+	mc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mc.add_theme_constant_override("margin_left", 10)
+	mc.add_theme_constant_override("margin_right", 10)
+	mc.add_theme_constant_override("margin_top", 5)
+	mc.add_theme_constant_override("margin_bottom", 5)
+	btn.add_child(mc)
+
+	var hbox := HBoxContainer.new()
+	hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hbox.add_theme_constant_override("separation", 10)
+	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mc.add_child(hbox)
+
+	var keycap := PanelContainer.new()
+	keycap.custom_minimum_size = Vector2(28, 26)
+	keycap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	keycap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var kc_sb := StyleBoxFlat.new()
+	kc_sb.bg_color = Color(0.22, 0.13, 0.06, 0.96)
+	kc_sb.border_color = Color(0.84, 0.64, 0.24, 0.95)
+	kc_sb.set_border_width_all(1)
+	kc_sb.set_corner_radius_all(6)
+	kc_sb.content_margin_left = 4
+	kc_sb.content_margin_right = 4
+	kc_sb.content_margin_top = 1
+	kc_sb.content_margin_bottom = 1
+	keycap.add_theme_stylebox_override("panel", kc_sb)
+	hbox.add_child(keycap)
+
+	var kc_lbl := PopuhovoTheme.make_label(str(idx + 1), 13, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	kc_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	keycap.add_child(kc_lbl)
+
+	var ico := TextureRect.new()
+	ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ico.custom_minimum_size = Vector2(24, 24)
+	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not trait_icon.is_empty() and ResourceLoader.exists(trait_icon):
+		ico.texture = load(trait_icon) as Texture2D
+	hbox.add_child(ico)
+
+	var text_lbl := PopuhovoTheme.make_label(label_txt, 15, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	text_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text_lbl.add_theme_constant_override("line_spacing", 1)
+	text_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	text_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_child(text_lbl)
+
+	var path_pill := PanelContainer.new()
+	path_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	path_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pp_sb := StyleBoxFlat.new()
+	pp_sb.bg_color = Color(trait_col.r * 0.88, trait_col.g * 0.88, trait_col.b * 0.88, 0.96)
+	pp_sb.border_color = Color(minf(1.0, trait_col.r + 0.25), minf(1.0, trait_col.g + 0.25), minf(1.0, trait_col.b + 0.25), 0.95)
+	pp_sb.set_border_width_all(1)
+	pp_sb.set_corner_radius_all(8)
+	pp_sb.content_margin_left = 9
+	pp_sb.content_margin_right = 9
+	pp_sb.content_margin_top = 3
+	pp_sb.content_margin_bottom = 3
+	path_pill.add_theme_stylebox_override("panel", pp_sb)
+	hbox.add_child(path_pill)
+
+	var pill_text: String = ("%s ✓" % trait_name) if is_prev else trait_name
+	var pp_lbl := PopuhovoTheme.make_label(pill_text, 12, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	pp_lbl.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.02, 0.90))
+	pp_lbl.add_theme_constant_override("outline_size", 1)
+	pp_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	path_pill.add_child(pp_lbl)
+
+	return btn
+
+
+func _on_vn_choice_selected(choice_idx: int) -> void:
+	if not _vn_active or _vn_phase != "choosing":
+		return
+	var choices_raw: Variant = _vn_episode.get("choices", [])
+	if typeof(choices_raw) != TYPE_ARRAY:
+		return
+	var choices_arr: Array = choices_raw as Array
+	if choice_idx < 0 or choice_idx >= choices_arr.size():
+		return
+	var c_v: Variant = choices_arr[choice_idx]
+	if typeof(c_v) != TYPE_DICTIONARY:
+		return
+	var ch: Dictionary = c_v as Dictionary
+	var choice_id: String = str(ch.get("id", ""))
+	var choice_label: String = str(ch.get("label", ""))
+	if choice_id.is_empty():
+		return
+
+	var res: Dictionary = FluffSystem.apply_vn_choice(_vn_episode_id, choice_id)
+	if not bool(res.get("ok", false)):
+		return
+
+	AudioSystem.play_celebrate_chord()
+	_trigger_active_portrait_react(0.85)
+
+	if _vn_choices_panel != null:
+		_vn_choices_panel.visible = false
+
+	_append_backlog("Твой выбор", choice_label, "choice")
+	_show_vn_memory_banner(res)
+
+	var reply_raw: Variant = res.get("reply_lines", [])
+	var reply_lines: Array[Dictionary] = []
+	if typeof(reply_raw) == TYPE_ARRAY:
+		for rl_v in (reply_raw as Array):
+			if typeof(rl_v) == TYPE_DICTIONARY:
+				reply_lines.append(rl_v as Dictionary)
+
+	_vn_phase = "reply"
+	_vn_lines = reply_lines
+	_line_idx = 0
+	if _next_btn != null:
+		_next_btn.visible = true
+
+	if _vn_lines.is_empty():
+		_close()
+	else:
+		_show_vn_line()
+
+
+func _show_vn_memory_banner(res: Dictionary) -> void:
+	if _vn_memory_banner == null or _vn_memory_lbl == null:
+		return
+	var trait_id: String = str(res.get("trait", "care"))
+	var trait_def: Dictionary = DataRegistry.get_vn_trait(trait_id)
+	var trait_name: String = str(trait_def.get("name", ""))
+	var icon_path: String = str(trait_def.get("icon", ""))
+	var memory_note: String = str(res.get("memory_note", ""))
+	var reward_summary: String = str(res.get("reward_summary", ""))
+	var is_replay: bool = bool(res.get("is_replay", false))
+	var ending_id: String = str(res.get("ending_id", ""))
+
+	var banner_text: String = ""
+	if not ending_id.is_empty():
+		var end_def: Dictionary = DataRegistry.get_vn_ending(ending_id)
+		var end_title: String = str(end_def.get("title", ""))
+		var end_icon: String = str(end_def.get("icon", ""))
+		if not end_icon.is_empty():
+			icon_path = end_icon
+		banner_text = "★ Открыт финал: %s!" % end_title
+		if not reward_summary.is_empty():
+			banner_text += " · %s" % reward_summary
+	else:
+		var parts: Array[String] = []
+		if not memory_note.is_empty():
+			parts.append("★ %s" % memory_note)
+		if not trait_name.is_empty():
+			parts.append(("Путь: %s" if is_replay else "+1 %s") % trait_name)
+		if not reward_summary.is_empty():
+			parts.append(reward_summary)
+		banner_text = " · ".join(parts)
+
+	if _vn_memory_icon != null:
+		if not icon_path.is_empty() and ResourceLoader.exists(icon_path):
+			_vn_memory_icon.texture = load(icon_path) as Texture2D
+			_vn_memory_icon.visible = true
+		else:
+			_vn_memory_icon.visible = false
+
+	_vn_memory_lbl.text = banner_text
+	_vn_memory_banner_active = true
+	if _history_panel == null or not _history_panel.visible:
+		_vn_memory_banner.visible = true
+		_vn_memory_banner.modulate.a = 0.0
+		var tw: Tween = create_tween()
+		tw.tween_property(_vn_memory_banner, "modulate:a", 1.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_append_backlog("Память выбора", banner_text, "memory")
+	call_deferred("_sync_portrait_anchors")
+
+
+func _trigger_active_portrait_react(duration: float = 0.85) -> void:
+	if _portrait_popushok != null and _portrait_popushok.visible:
+		_portrait_popushok.trigger_react(duration)
+	if _portrait_bust != null and _portrait_bust_frame != null and _portrait_bust_frame.visible and _portrait_bust.visible:
+		_portrait_bust.trigger_react(duration)
+	if _portrait_custom_bust != null and _portrait_custom_bust.visible and _portrait_bust_frame != null and _portrait_bust_frame.visible:
+		var base_y: float = _portrait_custom_bust.position.y
+		var tw: Tween = create_tween()
+		tw.tween_property(_portrait_custom_bust, "position:y", base_y - 5.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_portrait_custom_bust, "position:y", base_y, 0.20).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	if _npc_ref != null and is_instance_valid(_npc_ref):
+		var vis_v: Variant = _npc_ref.get("visual")
+		if vis_v != null and vis_v is Object and (vis_v as Object).has_method("play_action"):
+			(vis_v as Object).call("play_action", "sing", 1.2)
+
+
+func _append_backlog(speaker: String, text: String, kind: String = "line") -> void:
+	var clean_text: String = text.strip_edges()
+	if clean_text.is_empty():
+		return
+	if not _vn_backlog.is_empty():
+		var last: Dictionary = _vn_backlog[_vn_backlog.size() - 1]
+		if str(last.get("speaker", "")) == speaker and str(last.get("text", "")) == clean_text and str(last.get("kind", "")) == kind:
+			return
+	_vn_backlog.append({
+		"speaker": speaker,
+		"text": clean_text,
+		"kind": kind,
+	})
+	if _history_panel != null and _history_panel.visible:
+		_rebuild_history_list()
+
+
+func _toggle_history_panel() -> void:
+	if _history_panel == null:
+		return
+	AudioSystem.play_ui_click()
+	if _history_panel.visible:
+		_close_history_panel()
+		return
+	if _gift_tray != null:
+		_gift_tray.visible = false
+	if _vn_choices_panel != null:
+		_vn_choices_panel.visible = false
+	if _vn_memory_banner != null:
+		_vn_memory_banner.visible = false
+	_rebuild_history_list()
+	_history_panel.visible = true
+	call_deferred("_sync_portrait_anchors")
+	call_deferred("_scroll_history_to_bottom")
+
+
+func _close_history_panel() -> void:
+	if _history_panel == null or not _history_panel.visible:
+		return
+	_history_panel.visible = false
+	if _vn_active and _vn_phase == "choosing" and _vn_choices_panel != null:
+		_vn_choices_panel.visible = true
+		_vn_choices_panel.modulate.a = 1.0
+	if _vn_active and _vn_memory_banner_active and _vn_memory_banner != null:
+		_vn_memory_banner.visible = true
+		_vn_memory_banner.modulate.a = 1.0
+	call_deferred("_sync_portrait_anchors")
+
+
+func _rebuild_history_list() -> void:
+	if _history_list == null:
+		return
+	for ch in _history_list.get_children():
+		_history_list.remove_child(ch)
+		ch.queue_free()
+
+	if _history_count_lbl != null:
+		_history_count_lbl.text = "(%d)" % _vn_backlog.size() if not _vn_backlog.is_empty() else ""
+
+	if _vn_backlog.is_empty():
+		var empty_lbl := PopuhovoTheme.make_label("Пока нет записанных реплик.", 14, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+		empty_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_history_list.add_child(empty_lbl)
+		return
+
+	for entry: Dictionary in _vn_backlog:
+		var kind: String = str(entry.get("kind", "line"))
+		var sp: String = str(entry.get("speaker", ""))
+		var txt: String = str(entry.get("text", ""))
+
+		var row_card := PanelContainer.new()
+		row_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row_card.mouse_filter = Control.MOUSE_FILTER_PASS
+		var rsb := StyleBoxFlat.new()
+		rsb.set_corner_radius_all(8)
+		rsb.set_border_width_all(1)
+		rsb.content_margin_left = 10
+		rsb.content_margin_right = 10
+		rsb.content_margin_top = 6
+		rsb.content_margin_bottom = 6
+		if kind == "choice":
+			rsb.bg_color = Color(0.99, 0.93, 0.74, 0.96)
+			rsb.border_color = Color(0.80, 0.56, 0.16, 0.95)
+		elif kind == "callback":
+			rsb.bg_color = Color(0.89, 0.93, 0.99, 0.96)
+			rsb.border_color = Color(0.32, 0.52, 0.84, 0.90)
+		elif kind == "memory":
+			rsb.bg_color = Color(0.24, 0.15, 0.08, 0.95)
+			rsb.border_color = Color(0.88, 0.68, 0.26, 0.95)
+		else:
+			rsb.bg_color = Color(0.94, 0.89, 0.77, 0.90)
+			rsb.border_color = Color(0.72, 0.58, 0.39, 0.72)
+		row_card.add_theme_stylebox_override("panel", rsb)
+		_history_list.add_child(row_card)
+
+		var rv := VBoxContainer.new()
+		rv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rv.add_theme_constant_override("separation", 2)
+		rv.mouse_filter = Control.MOUSE_FILTER_PASS
+		row_card.add_child(rv)
+
+		var hdr_text: String = sp
+		var hdr_col: Color = Color(0.42, 0.22, 0.08, 1.0)
+		if kind == "choice":
+			hdr_text = "▶ Твой выбор"
+			hdr_col = Color(0.56, 0.28, 0.02, 1.0)
+		elif kind == "callback":
+			hdr_text = "★ Память · %s" % sp
+			hdr_col = Color(0.18, 0.34, 0.62, 1.0)
+		elif kind == "memory":
+			hdr_text = "★ Память выбора"
+			hdr_col = PopuhovoTheme.GOLD_ACCENT
+
+		if not hdr_text.is_empty():
+			var sp_lbl := PopuhovoTheme.make_label(hdr_text, 12, hdr_col, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+			sp_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			rv.add_child(sp_lbl)
+
+		var body_col: Color = PopuhovoTheme.CREAM_LIGHT if kind == "memory" else PopuhovoTheme.INK_DARK
+		var txt_lbl := PopuhovoTheme.make_label(txt, 14, body_col, HORIZONTAL_ALIGNMENT_LEFT, false, kind == "choice")
+		txt_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		txt_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		txt_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rv.add_child(txt_lbl)
+
+	PopuhovoTheme.set_scroll_children_pass(_history_list)
+
+
+func _scroll_history_to_bottom() -> void:
+	if _history_scroll == null:
+		return
+	var vbar: VScrollBar = _history_scroll.get_v_scroll_bar()
+	if vbar != null:
+		_history_scroll.scroll_vertical = int(vbar.max_value)
+
+
+func _is_event_over_control(ctrl: Control, event: InputEvent) -> bool:
+	if ctrl == null or not ctrl.visible or not ctrl.is_visible_in_tree():
+		return false
+	var local_rect := Rect2(Vector2.ZERO, ctrl.size)
+	if event is InputEventMouse:
+		var m_ev: InputEventMouse = event as InputEventMouse
+		var local_pos: Vector2 = ctrl.get_global_transform_with_canvas().affine_inverse() * m_ev.position
+		return local_rect.has_point(local_pos)
+	if event is InputEventPanGesture:
+		if local_rect.has_point(ctrl.get_local_mouse_position()):
+			return true
+		var p_ev: InputEventPanGesture = event as InputEventPanGesture
+		var local_p: Vector2 = ctrl.get_global_transform_with_canvas().affine_inverse() * p_ev.position
+		return local_rect.has_point(local_p)
+	return false

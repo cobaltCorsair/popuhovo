@@ -192,6 +192,14 @@ signal rainbow_buttons_changed(amount: int)
 signal lore_hub_requested(tab_index: int)
 @warning_ignore("unused_signal")
 signal lore_progress_changed()
+@warning_ignore("unused_signal")
+signal letters_updated()
+@warning_ignore("unused_signal")
+signal vn_episode_requested(episode_id: String, npc_ref: Node)
+@warning_ignore("unused_signal")
+signal vn_choice_made(episode_id: String, choice_id: String, trait_id: String)
+@warning_ignore("unused_signal")
+signal vn_ending_unlocked(ending_id: String)
 
 
 func _enter_tree() -> void:

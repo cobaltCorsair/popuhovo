@@ -658,6 +658,14 @@ var books_read: Array[String] = []
 var human_gift_day: int = -1
 var human_gifts_claimed: int = 0
 
+# ── Visual Novel Branching Story State ──
+var vn_choices: Dictionary = {}
+var vn_flags: Dictionary = {}
+var vn_traits: Dictionary = {"care": 0, "mischief": 0, "wisdom": 0}
+var vn_history: Array[Dictionary] = []
+var vn_unlocked_endings: Array[String] = []
+var vn_active_ending: String = ""
+
 var _was_trepuh: bool = false
 var _sandbox_buff_broadcast_accum: float = 0.0
 var _suppress_ach_check: bool = false
@@ -683,6 +691,10 @@ func _ready() -> void:
 	EventBus.dialogue_requested.connect(func(id: String, _npc: Node) -> void:
 		_dialogue_open = true
 		_active_dialogue_id = id
+	)
+	EventBus.vn_episode_requested.connect(func(_ep_id: String, _npc: Node) -> void:
+		_dialogue_open = true
+		_active_dialogue_id = ""
 	)
 	EventBus.dialogue_closed.connect(func() -> void:
 		_dialogue_open = false
@@ -2428,6 +2440,10 @@ func is_letter_unlocked(letter_id: String) -> bool:
 		var parts: PackedStringArray = rule.substr(7).split(":")
 		if parts.size() >= 2:
 			return get_villager_hearts(parts[0]) >= int(parts[1])
+	if rule == "vn_any_choice":
+		return not vn_choices.is_empty()
+	if rule.begins_with("vn_flag:"):
+		return has_vn_flag(rule.substr(8))
 	return false
 
 
@@ -3244,6 +3260,12 @@ func get_achievement_progress(ach_id: String) -> Dictionary:
 			current = 1 if puhtestat_earned else 0
 		"puhovik_master":
 			current = mini(target, puhovik_best_height)
+		"vn_first_choice":
+			current = mini(target, vn_choices.size())
+		"vn_five_choices":
+			current = mini(target, vn_choices.size())
+		"vn_destiny_ending":
+			current = 1 if not vn_unlocked_endings.is_empty() else 0
 		_:
 			current = 1 if unlocked_achievements.has(ach_id) else 0
 	var done := unlocked_achievements.has(ach_id) or current >= target
@@ -4346,6 +4368,245 @@ func claim_human_altar_gift() -> Dictionary:
 	return {"ok": true, "note": note, "item_id": "human_village_bell"}
 
 
+# ── Visual Novel Branching Story Engine ──
+
+func has_vn_flag(flag_id: String) -> bool:
+	return not flag_id.is_empty() and bool(vn_flags.get(flag_id, false))
+
+
+func get_vn_choice(episode_id: String) -> String:
+	return str(vn_choices.get(episode_id, ""))
+
+
+func is_vn_episode_unlocked(ep: Dictionary) -> bool:
+	if ep.is_empty():
+		return false
+	var min_arc: int = int(ep.get("min_arc", 1))
+	if story_arc < min_arc:
+		return false
+	var min_choices: int = int(ep.get("min_vn_choices", 0))
+	if min_choices > 0:
+		return vn_choices.size() >= min_choices or story_arc >= 6 or is_coronated()
+	return true
+
+
+func get_available_vn_episode_for_npc(species_id: String) -> Dictionary:
+	var eps: Array[Dictionary] = DataRegistry.get_vn_episodes_for_npc(species_id)
+	for ep: Dictionary in eps:
+		var eid: String = str(ep.get("id", ""))
+		if not eid.is_empty() and not vn_choices.has(eid) and is_vn_episode_unlocked(ep):
+			return ep
+	return {}
+
+
+func get_any_unlocked_vn_episode_for_npc(species_id: String) -> Dictionary:
+	var avail: Dictionary = get_available_vn_episode_for_npc(species_id)
+	if not avail.is_empty():
+		return avail
+	var eps: Array[Dictionary] = DataRegistry.get_vn_episodes_for_npc(species_id)
+	for ep: Dictionary in eps:
+		if is_vn_episode_unlocked(ep):
+			return ep
+	return {}
+
+
+func get_available_vn_count() -> int:
+	var cnt: int = 0
+	for ep: Dictionary in DataRegistry.vn_episodes:
+		var eid: String = str(ep.get("id", ""))
+		if not eid.is_empty() and not vn_choices.has(eid) and is_vn_episode_unlocked(ep):
+			cnt += 1
+	return cnt
+
+
+func get_dominant_vn_trait() -> String:
+	var care_v: int = int(vn_traits.get("care", 0))
+	var mischief_v: int = int(vn_traits.get("mischief", 0))
+	var wisdom_v: int = int(vn_traits.get("wisdom", 0))
+	var max_v: int = maxi(care_v, maxi(mischief_v, wisdom_v))
+	var tied: Array[String] = []
+	for tid: String in ["care", "mischief", "wisdom"]:
+		if int(vn_traits.get(tid, 0)) == max_v:
+			tied.append(tid)
+	if tied.size() == 1:
+		return tied[0]
+	if not vn_active_ending.is_empty():
+		var edef: Dictionary = DataRegistry.get_vn_ending(vn_active_ending)
+		var etrait: String = str(edef.get("trait", ""))
+		if tied.has(etrait):
+			return etrait
+	return tied[0] if not tied.is_empty() else "care"
+
+
+func get_vn_royal_title() -> String:
+	if not vn_active_ending.is_empty():
+		var edef: Dictionary = DataRegistry.get_vn_ending(vn_active_ending)
+		var etitle: String = str(edef.get("title", ""))
+		if not etitle.is_empty():
+			return etitle
+	if vn_choices.size() >= 1:
+		var dom: String = get_dominant_vn_trait()
+		var tdef: Dictionary = DataRegistry.get_vn_trait(dom)
+		var ttitle: String = str(tdef.get("title", ""))
+		if not ttitle.is_empty():
+			return ttitle
+	return "Юный Королевский попушок"
+
+
+func build_vn_intro_lines(episode_id: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var ep: Dictionary = DataRegistry.get_vn_episode(episode_id)
+	if ep.is_empty():
+		return out
+	var intro_raw: Variant = ep.get("intro_lines", [])
+	if typeof(intro_raw) == TYPE_ARRAY:
+		for ln_v in (intro_raw as Array):
+			if typeof(ln_v) == TYPE_DICTIONARY:
+				out.append((ln_v as Dictionary).duplicate(true))
+	var cb_raw: Variant = ep.get("callback_by_flag", {})
+	if typeof(cb_raw) == TYPE_DICTIONARY:
+		var cb_dict: Dictionary = cb_raw as Dictionary
+		var added_cb: int = 0
+		for flag_k in cb_dict.keys():
+			if added_cb >= 2:
+				break
+			var fkey: String = str(flag_k)
+			if has_vn_flag(fkey):
+				var cb_entry: Variant = cb_dict[flag_k]
+				if typeof(cb_entry) == TYPE_DICTIONARY:
+					var line_d: Dictionary = (cb_entry as Dictionary).duplicate(true)
+					line_d["is_callback"] = true
+					out.append(line_d)
+					added_cb += 1
+	return out
+
+
+func apply_vn_choice(episode_id: String, choice_id: String) -> Dictionary:
+	var ep: Dictionary = DataRegistry.get_vn_episode(episode_id)
+	if ep.is_empty():
+		return {"ok": false}
+	var choices_raw: Variant = ep.get("choices", [])
+	if typeof(choices_raw) != TYPE_ARRAY:
+		return {"ok": false}
+	var ch: Dictionary = {}
+	for c_v in (choices_raw as Array):
+		if typeof(c_v) == TYPE_DICTIONARY and str((c_v as Dictionary).get("id", "")) == choice_id:
+			ch = c_v as Dictionary
+			break
+	if ch.is_empty():
+		return {"ok": false}
+
+	var is_replay: bool = vn_choices.has(episode_id)
+	if is_replay:
+		var old_choice_id: String = str(vn_choices.get(episode_id, ""))
+		for c_v in (choices_raw as Array):
+			if typeof(c_v) == TYPE_DICTIONARY and str((c_v as Dictionary).get("id", "")) == old_choice_id:
+				var old_ch: Dictionary = c_v as Dictionary
+				var old_flag: String = str(old_ch.get("flag", ""))
+				if not old_flag.is_empty():
+					vn_flags.erase(old_flag)
+				var old_trait: String = str(old_ch.get("trait", ""))
+				if vn_traits.has(old_trait):
+					vn_traits[old_trait] = maxi(0, int(vn_traits.get(old_trait, 0)) - 1)
+				break
+
+	vn_choices[episode_id] = choice_id
+	var new_flag: String = str(ch.get("flag", ""))
+	if not new_flag.is_empty():
+		vn_flags[new_flag] = true
+	var trait_id: String = str(ch.get("trait", "care"))
+	if not vn_traits.has(trait_id):
+		vn_traits[trait_id] = 0
+	vn_traits[trait_id] = int(vn_traits.get(trait_id, 0)) + 1
+
+	var reward_summary: String = ""
+	if not is_replay:
+		var reward_parts: Array[String] = []
+		var hearts_raw: Variant = ch.get("hearts", {})
+		if typeof(hearts_raw) == TYPE_DICTIONARY:
+			var hd: Dictionary = hearts_raw as Dictionary
+			for vid_k in hd.keys():
+				var hv: int = int(hd[vid_k])
+				if hv > 0:
+					var vid_s: String = str(vid_k)
+					add_villager_hearts(vid_s, hv)
+					reward_parts.append("+%d ♥ %s" % [hv, _resolve_villager_display_name(vid_s)])
+		var items_raw: Variant = ch.get("items", {})
+		if typeof(items_raw) == TYPE_DICTIONARY:
+			var idict: Dictionary = items_raw as Dictionary
+			for iid_k in idict.keys():
+				var cnt: int = int(idict[iid_k])
+				if cnt > 0:
+					var iid_s: String = str(iid_k)
+					add_item(iid_s, cnt, true)
+					var idef: Dictionary = DataRegistry.get_item(iid_s)
+					var iname: String = DataRegistry.loc(str(idef.get("name_key", iid_s)))
+					reward_parts.append("%s ×%d" % [iname, cnt])
+		var rb: int = int(ch.get("rainbow_buttons", 0))
+		if rb > 0:
+			add_rainbow_buttons(rb)
+			reward_parts.append("+%d пуг." % rb)
+		var fb: int = int(ch.get("fluff_bonus", 0))
+		if fb > 0:
+			change_fluffiness(fb)
+			reward_parts.append("+%d пух" % fb)
+		var cb: int = int(ch.get("crown_bonus", 0))
+		if cb > 0:
+			add_crown_progress(cb)
+			reward_parts.append("+%d%% короны" % cb)
+		reward_summary = " · ".join(reward_parts)
+	else:
+		reward_summary = "Выбор обновлён (повторная беседа)"
+
+	var hist_entry: Dictionary = {
+		"episode_id": episode_id,
+		"episode_title": str(ep.get("title", episode_id)),
+		"choice_id": choice_id,
+		"choice_label": str(ch.get("label", choice_id)),
+		"trait": trait_id,
+		"memory_note": str(ch.get("memory_note", "")),
+		"consequence_summary": str(ch.get("consequence_summary", "")),
+		"day": TimeSystem.total_days,
+	}
+	var updated_idx: int = -1
+	for hi in range(vn_history.size()):
+		if str(vn_history[hi].get("episode_id", "")) == episode_id:
+			updated_idx = hi
+			break
+	if updated_idx >= 0:
+		vn_history[updated_idx] = hist_entry
+	else:
+		vn_history.append(hist_entry)
+
+	var ending_id: String = str(ch.get("ending_id", ""))
+	if not ending_id.is_empty():
+		vn_active_ending = ending_id
+		if not vn_unlocked_endings.has(ending_id):
+			vn_unlocked_endings.append(ending_id)
+		EventBus.vn_ending_unlocked.emit(ending_id)
+
+	check_achievements()
+	EventBus.vn_choice_made.emit(episode_id, choice_id, trait_id)
+	EventBus.letters_updated.emit()
+
+	var reply_lines: Array[Dictionary] = []
+	var rep_raw: Variant = ch.get("reply_lines", [])
+	if typeof(rep_raw) == TYPE_ARRAY:
+		for rl_v in (rep_raw as Array):
+			if typeof(rl_v) == TYPE_DICTIONARY:
+				reply_lines.append((rl_v as Dictionary).duplicate(true))
+
+	return {
+		"ok": true,
+		"memory_note": str(ch.get("memory_note", "")),
+		"trait": trait_id,
+		"reward_summary": reward_summary,
+		"is_replay": is_replay,
+		"ending_id": ending_id,
+		"reply_lines": reply_lines,
+	}
+
+
 func change_fluffiness(delta: int) -> void:
 	fluffiness = clampi(fluffiness + delta, 0, 100)
 	var now_trepuh := is_trepuh_state()
@@ -4498,6 +4759,12 @@ func reset_for_new_game() -> void:
 	books_read.clear()
 	human_gift_day = -1
 	human_gifts_claimed = 0
+	vn_choices.clear()
+	vn_flags.clear()
+	vn_traits = {"care": 0, "mischief": 0, "wisdom": 0}
+	vn_history.clear()
+	vn_unlocked_endings.clear()
+	vn_active_ending = ""
 	_active_dialogue_id = ""
 	_sandbox_buff_broadcast_accum = 0.0
 	ensure_active_orders()
@@ -4550,6 +4817,7 @@ func _broadcast() -> void:
 	EventBus.baby_nursery_changed.emit()
 	EventBus.deep_burrow_progress_changed.emit(deep_burrow_max_depth)
 	EventBus.lore_progress_changed.emit()
+	EventBus.letters_updated.emit()
 	_emit_needs()
 
 
@@ -4697,6 +4965,12 @@ func export_state() -> Dictionary:
 		"books_read": books_read.duplicate(),
 		"human_gift_day": human_gift_day,
 		"human_gifts_claimed": human_gifts_claimed,
+		"vn_choices": vn_choices.duplicate(),
+		"vn_flags": vn_flags.duplicate(),
+		"vn_traits": vn_traits.duplicate(),
+		"vn_history": vn_history.duplicate(true),
+		"vn_unlocked_endings": vn_unlocked_endings.duplicate(),
+		"vn_active_ending": vn_active_ending,
 	}
 
 
@@ -5101,6 +5375,39 @@ func import_state(data: Dictionary) -> void:
 				books_read.append(brs)
 	human_gift_day = int(data.get("human_gift_day", -1))
 	human_gifts_claimed = maxi(0, int(data.get("human_gifts_claimed", 0)))
+	vn_choices.clear()
+	var saved_vnc: Variant = data.get("vn_choices", {})
+	if typeof(saved_vnc) == TYPE_DICTIONARY:
+		for vnc_k in (saved_vnc as Dictionary).keys():
+			var ek: String = str(vnc_k)
+			var cv: String = str((saved_vnc as Dictionary)[vnc_k])
+			if not ek.is_empty() and not cv.is_empty():
+				vn_choices[ek] = cv
+	vn_flags.clear()
+	var saved_vnf: Variant = data.get("vn_flags", {})
+	if typeof(saved_vnf) == TYPE_DICTIONARY:
+		for vnf_k in (saved_vnf as Dictionary).keys():
+			if bool((saved_vnf as Dictionary)[vnf_k]):
+				vn_flags[str(vnf_k)] = true
+	vn_traits = {"care": 0, "mischief": 0, "wisdom": 0}
+	var saved_vnt: Variant = data.get("vn_traits", {})
+	if typeof(saved_vnt) == TYPE_DICTIONARY:
+		for tid_k: String in ["care", "mischief", "wisdom"]:
+			vn_traits[tid_k] = maxi(0, int((saved_vnt as Dictionary).get(tid_k, 0)))
+	vn_history.clear()
+	var saved_vnh: Variant = data.get("vn_history", [])
+	if typeof(saved_vnh) == TYPE_ARRAY:
+		for vnh_v in (saved_vnh as Array):
+			if typeof(vnh_v) == TYPE_DICTIONARY:
+				vn_history.append((vnh_v as Dictionary).duplicate(true))
+	vn_unlocked_endings.clear()
+	var saved_vne: Variant = data.get("vn_unlocked_endings", [])
+	if typeof(saved_vne) == TYPE_ARRAY:
+		for vne_v in (saved_vne as Array):
+			var es: String = str(vne_v)
+			if not es.is_empty() and not vn_unlocked_endings.has(es):
+				vn_unlocked_endings.append(es)
+	vn_active_ending = str(data.get("vn_active_ending", ""))
 	_active_dialogue_id = ""
 	ensure_daily_orders_and_gazette()
 	ensure_active_baby()

@@ -57,6 +57,9 @@ func peek_save_metadata() -> Dictionary:
 		seen_coronated = (seen_raw as Array).has("royal_coronation")
 	var wt_raw: Variant = fluff_d.get("caught_water_treasures", [])
 	var wt_count := (wt_raw as Array).size() if typeof(wt_raw) == TYPE_ARRAY else 0
+	var vn_raw: Variant = fluff_d.get("vn_choices", {})
+	var vn_choices_count: int = (vn_raw as Dictionary).size() if typeof(vn_raw) == TYPE_DICTIONARY else 0
+	var vn_active_ending: String = str(fluff_d.get("vn_active_ending", ""))
 	var season_val := str(time_d.get("season_id", "summer"))
 	if not TimeSystem.SEASONS.has(season_val):
 		season_val = "summer"
@@ -74,6 +77,8 @@ func peek_save_metadata() -> Dictionary:
 		"weather_id": str(time_d.get("weather_id", "clear")),
 		"hour_48": float(time_d.get("hour_48", 12.0)),
 		"caught_water_treasures": wt_count,
+		"vn_choices_count": vn_choices_count,
+		"vn_active_ending": vn_active_ending,
 	}
 
 

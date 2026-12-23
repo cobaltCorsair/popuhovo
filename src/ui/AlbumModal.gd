@@ -386,14 +386,21 @@ func _ready() -> void:
 	EventBus.nest_guest_hosted.connect(_on_nest_guest_hosted)
 	EventBus.crown_changed.connect(_on_endless_crown_changed)
 	EventBus.lore_progress_changed.connect(_on_lore_progress_changed)
+	EventBus.vn_choice_made.connect(_on_vn_choice_made)
+	EventBus.vn_ending_unlocked.connect(_on_vn_ending_unlocked)
 	get_viewport().size_changed.connect(_sync_layout)
 	resized.connect(_sync_layout)
 	call_deferred("_sync_layout")
 
 
 func _exit_tree() -> void:
-	if EventBus != null and EventBus.lore_progress_changed.is_connected(_on_lore_progress_changed):
-		EventBus.lore_progress_changed.disconnect(_on_lore_progress_changed)
+	if EventBus != null:
+		if EventBus.lore_progress_changed.is_connected(_on_lore_progress_changed):
+			EventBus.lore_progress_changed.disconnect(_on_lore_progress_changed)
+		if EventBus.vn_choice_made.is_connected(_on_vn_choice_made):
+			EventBus.vn_choice_made.disconnect(_on_vn_choice_made)
+		if EventBus.vn_ending_unlocked.is_connected(_on_vn_ending_unlocked):
+			EventBus.vn_ending_unlocked.disconnect(_on_vn_ending_unlocked)
 
 
 func open_modal(tab_idx: int = 0) -> void:
@@ -781,6 +788,14 @@ func _on_endless_crown_changed(_pct: int, _is_gold: bool) -> void:
 
 
 func _on_lore_progress_changed() -> void:
+	_refresh_endless_view()
+
+
+func _on_vn_choice_made(_episode_id: String, _choice_id: String, _trait_id: String) -> void:
+	_refresh_endless_view()
+
+
+func _on_vn_ending_unlocked(_ending_id: String) -> void:
 	_refresh_endless_view()
 
 
@@ -1715,6 +1730,83 @@ func _add_endless_treasury_section() -> void:
 		var l_val: Label = PopuhovoTheme.make_label(str(lsp.get("value", "0")), 13, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
 		l_val.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		lrow.add_child(l_val)
+
+	# Visual Novel Royal Destiny Title & Unlocked Endings Ribbon Row
+	var vn_title: String = FluffSystem.get_vn_royal_title()
+	var vn_done: int = FluffSystem.vn_choices.size()
+	var vn_total: int = maxi(1, DataRegistry.vn_episodes.size())
+	var vn_endings_done: int = FluffSystem.vn_unlocked_endings.size()
+	var vn_endings_total: int = maxi(1, DataRegistry.vn_endings.size())
+
+	var vn_bar := PanelContainer.new()
+	vn_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var vnb_sb := StyleBoxFlat.new()
+	vnb_sb.bg_color = Color(0.992, 0.962, 0.878, 1.0)
+	vnb_sb.border_color = Color("#cfa03c")
+	vnb_sb.set_border_width_all(1)
+	vnb_sb.set_corner_radius_all(8)
+	vnb_sb.content_margin_left = 10
+	vnb_sb.content_margin_right = 10
+	vnb_sb.content_margin_top = 6
+	vnb_sb.content_margin_bottom = 6
+	vn_bar.add_theme_stylebox_override("panel", vnb_sb)
+	lr_vbox.add_child(vn_bar)
+
+	var vn_vbox := VBoxContainer.new()
+	vn_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vn_vbox.add_theme_constant_override("separation", 4)
+	vn_bar.add_child(vn_vbox)
+
+	var vn_row := HBoxContainer.new()
+	vn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	vn_row.add_theme_constant_override("separation", 8)
+	vn_vbox.add_child(vn_row)
+
+	var vn_ico := TextureRect.new()
+	vn_ico.texture = TEX_PUHTESTAT
+	vn_ico.custom_minimum_size = Vector2(20, 20)
+	vn_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	vn_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	vn_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	vn_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	vn_row.add_child(vn_ico)
+
+	var vn_title_lbl: Label = PopuhovoTheme.make_label("Путь Короля: %s" % vn_title, 13, Color("#5c3608"), HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	vn_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vn_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vn_row.add_child(vn_title_lbl)
+
+	for vspec: Array in [
+		["Развилки: %d / %d" % [vn_done, vn_total], Color("#f4e8ce"), Color("#c29b58"), PopuhovoTheme.INK_DARK],
+		["Финалы: %d / %d" % [vn_endings_done, vn_endings_total], Color("#fff0be") if vn_endings_done > 0 else Color("#f1e8d6"), Color("#d4921c") if vn_endings_done > 0 else Color("#bba888"), Color("#7a4604") if vn_endings_done > 0 else PopuhovoTheme.INK_MUTED],
+	]:
+		var vp := PanelContainer.new()
+		vp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var vp_sb := StyleBoxFlat.new()
+		vp_sb.bg_color = vspec[1] as Color
+		vp_sb.border_color = vspec[2] as Color
+		vp_sb.set_border_width_all(1)
+		vp_sb.set_corner_radius_all(6)
+		vp_sb.content_margin_left = 8
+		vp_sb.content_margin_right = 8
+		vp_sb.content_margin_top = 2
+		vp_sb.content_margin_bottom = 2
+		vp.add_theme_stylebox_override("panel", vp_sb)
+		vn_row.add_child(vp)
+		var vp_lbl: Label = PopuhovoTheme.make_label(str(vspec[0]), 12, vspec[3] as Color, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+		vp.add_child(vp_lbl)
+
+	if vn_endings_done > 0:
+		var end_titles: Array[String] = []
+		for ueid: String in FluffSystem.vn_unlocked_endings:
+			var edef: Dictionary = DataRegistry.get_vn_ending(ueid)
+			var etitle: String = str(edef.get("title", ueid))
+			if not etitle.is_empty():
+				end_titles.append(etitle)
+		if not end_titles.is_empty():
+			var vn_ends_lbl: Label = PopuhovoTheme.make_label("★ Открытые финалы: %s" % ", ".join(end_titles), 12, Color("#6e4918"), HORIZONTAL_ALIGNMENT_LEFT)
+			vn_ends_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			vn_vbox.add_child(vn_ends_lbl)
 
 
 func _add_wardrobe_section() -> void:
