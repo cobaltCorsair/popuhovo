@@ -4,11 +4,19 @@ extends StaticBody2D
 ## Оци / Оцелот (Otsi): proud fiery crown prince of Dragon Castle, baker of berry pies,
 ## keeper of the magic mirror, vanity puff, and a very long dark braid.
 
-const SPRITE_PATH := "res://assets/original/sprites/species/otsi_48x64.png"
-const SPRITE_CROWNED_PATH := "res://assets/original/sprites/species/otsi_crowned_48x64.png"
-const TEX_NORMAL: Texture2D = preload("res://assets/original/sprites/species/otsi_48x64.png")
-const TEX_CROWNED: Texture2D = preload("res://assets/original/sprites/species/otsi_crowned_48x64.png")
-const SPEECH_ANCHOR := Vector2(0.0, -68.0)
+const SPRITE_PATH := "res://assets/original/sprites/species/otsi_anim_sheet.png"
+const TEX_ANIM: Texture2D = preload("res://assets/original/sprites/species/otsi_anim_sheet.png")
+const SPEECH_ANCHOR := Vector2(0.0, -70.0)
+const STROLL_SPEED := 32.0
+const PROXIMITY_PAUSE_DIST := 52.0
+const STROLL_OFFSETS: Array[Vector2] = [
+	Vector2.ZERO,
+	Vector2(-34.0, -12.0),
+	Vector2(24.0, -14.0),
+	Vector2(-12.0, 10.0),
+]
+const IDLE_FRAMES: Array[int] = [0, 1, 2, 1, 3, 0]
+const IDLE_FRAME_DURS: Array[float] = [0.64, 0.56, 0.34, 0.54, 0.62, 0.58]
 
 const AMBIENT_LINES: Array[String] = [
 	"Осторожно, не запутайся в моей длинной косе!",
@@ -16,11 +24,11 @@ const AMBIENT_LINES: Array[String] = [
 	"Длинная тёмная коса не для драк, а для уюта!",
 ]
 const AMBIENT_LINES_CORONATED: Array[String] = [
-	"Два пушистика в моих волосах — лучшая корона на свете!",
-	"Снежинка щекочет кудри прохладной звёздочкой, хи-хи!",
-	"Наш золотой король мурлычет в косе, как тёплый чайничек!",
-	"Ларн делает вид, что строг, а сам втайне рисует вас в летописи!",
-	"В печи румянится праздничный ягодный пирог в честь Коронации!",
+	"Да здравствует наш Золотой Король! Корона сияет ярче камина!",
+	"В печи румянится праздничный ягодный пирог в честь твоей Коронации!",
+	"Заходи чаще в гости — длинная коса всегда готова к уютным играм!",
+	"Ларн делает вид, что строг, а сам втайне гордится твоим титулом!",
+	"После Золотой Коронации даже сахарная глазурь на пирогах слаще!",
 ]
 
 var species_id: String = "otsi"
@@ -28,6 +36,8 @@ var _sprite: Sprite2D
 var _interact_area: Area2D
 var _sparkles: CPUParticles2D
 var _heart_burst: CPUParticles2D
+var _pie_aroma: CPUParticles2D
+var _fire_burst: CPUParticles2D
 var _speech_bubble: SpeechBubbleOverlay
 var _ambient_cd: float = 8.2
 var _ambient_idx: int = 0
@@ -37,6 +47,20 @@ var _perched_player: PlayerPopushok = null
 var _perch_saved_pos: Vector2 = Vector2.ZERO
 var _dialogue_open: bool = false
 var _ui_modal_open: bool = false
+
+var _home_pos: Vector2 = Vector2.ZERO
+var _home_initialized: bool = false
+var _state: String = "idle"
+var _state_time: float = 0.0
+var _state_dur: float = 2.8
+var _waypoint_idx: int = 0
+var _target_pos: Vector2 = Vector2.ZERO
+var _fire_burst_fired: bool = false
+var _greet_hearts_fired: bool = false
+var _last_action_state: String = ""
+var _player_was_close: bool = false
+var _close_wave_cd: float = 0.0
+var _shadow_pulse: float = 0.0
 
 
 func _ready() -> void:
@@ -66,11 +90,13 @@ func _ready() -> void:
 
 	_sprite = Sprite2D.new()
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_sprite.texture = TEX_ANIM
 	_sprite.hframes = 4
-	_sprite.frame = 0
-	_sprite.offset = Vector2(0.0, -30.0)
+	_sprite.vframes = 4
+	_sprite.frame_coords = Vector2i(0, 0)
+	_sprite.scale = Vector2(0.56, 0.56)
+	_sprite.offset = Vector2(0.0, -58.0)
 	add_child(_sprite)
-	_sync_coronated_sprite()
 
 	_sparkles = CPUParticles2D.new()
 	_sparkles.position = Vector2(-2.0, -32.0)
@@ -93,7 +119,7 @@ func _ready() -> void:
 	add_child(_sparkles)
 
 	_heart_burst = CPUParticles2D.new()
-	_heart_burst.position = Vector2(-10.0, -34.0)
+	_heart_burst.position = Vector2(10.0, -34.0)
 	_heart_burst.one_shot = true
 	_heart_burst.emitting = false
 	_heart_burst.amount = 18
@@ -114,7 +140,51 @@ func _ready() -> void:
 	_heart_burst.color_ramp = hb_grad
 	add_child(_heart_burst)
 
+	_pie_aroma = CPUParticles2D.new()
+	_pie_aroma.position = Vector2(0.0, -34.0)
+	_pie_aroma.emitting = false
+	_pie_aroma.amount = 12
+	_pie_aroma.lifetime = 1.35
+	_pie_aroma.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+	_pie_aroma.emission_sphere_radius = 9.0
+	_pie_aroma.gravity = Vector2(0.0, -15.0)
+	_pie_aroma.initial_velocity_min = 4.0
+	_pie_aroma.initial_velocity_max = 11.0
+	_pie_aroma.spread = 70.0
+	_pie_aroma.direction = Vector2(0.0, -1.0)
+	_pie_aroma.scale_amount_min = 1.3
+	_pie_aroma.scale_amount_max = 2.4
+	var pa_grad := Gradient.new()
+	pa_grad.set_color(0, Color(1.0, 0.96, 0.72, 0.94))
+	pa_grad.add_point(0.55, Color(1.0, 0.82, 0.42, 0.78))
+	pa_grad.set_color(pa_grad.get_point_count() - 1, Color(1.0, 0.66, 0.36, 0.0))
+	_pie_aroma.color_ramp = pa_grad
+	add_child(_pie_aroma)
+
+	_fire_burst = CPUParticles2D.new()
+	_fire_burst.position = Vector2(14.0, -36.0)
+	_fire_burst.one_shot = true
+	_fire_burst.emitting = false
+	_fire_burst.amount = 16
+	_fire_burst.lifetime = 0.95
+	_fire_burst.explosiveness = 0.88
+	_fire_burst.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+	_fire_burst.emission_sphere_radius = 7.0
+	_fire_burst.gravity = Vector2(0.0, -18.0)
+	_fire_burst.initial_velocity_min = 10.0
+	_fire_burst.initial_velocity_max = 28.0
+	_fire_burst.spread = 180.0
+	_fire_burst.scale_amount_min = 1.4
+	_fire_burst.scale_amount_max = 2.6
+	var fb_grad := Gradient.new()
+	fb_grad.set_color(0, Color(1.0, 0.96, 0.68, 0.98))
+	fb_grad.add_point(0.45, Color(1.0, 0.64, 0.18, 0.90))
+	fb_grad.set_color(fb_grad.get_point_count() - 1, Color(0.92, 0.24, 0.16, 0.0))
+	_fire_burst.color_ramp = fb_grad
+	add_child(_fire_burst)
+
 	_build_speech_bubble()
+	_enter_state("idle")
 
 	EventBus.dialogue_requested.connect(_on_dialogue_requested)
 	EventBus.dialogue_closed.connect(_on_dialogue_closed)
@@ -127,14 +197,11 @@ func _exit_tree() -> void:
 	_restore_perched_player()
 
 
-func _sync_coronated_sprite() -> void:
-	if _sprite == null:
-		return
-	_sprite.texture = TEX_CROWNED if FluffSystem.is_coronated() else TEX_NORMAL
-
-
-func _on_coronation_state_changed(_is_coronated: bool) -> void:
-	_sync_coronated_sprite()
+func _on_coronation_state_changed(is_coronated: bool) -> void:
+	if is_coronated and is_inside_tree() and is_visible_in_tree() and not _is_perching:
+		_enter_state("greet")
+		if _heart_burst != null:
+			_heart_burst.restart()
 
 
 func _build_speech_bubble() -> void:
@@ -146,27 +213,65 @@ func _build_speech_bubble() -> void:
 
 
 func _draw() -> void:
+	var shadow_r := 11.5 + _shadow_pulse
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.45))
-	draw_circle(Vector2(0.0, 2.0), 11.5, Color(0.16, 0.09, 0.05, 0.32))
+	draw_circle(Vector2(0.0, 2.0), shadow_r, Color(0.16, 0.09, 0.05, 0.32))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _process(delta: float) -> void:
+	if not _home_initialized:
+		_home_pos = position
+		_target_pos = _home_pos
+		_home_initialized = true
+
 	_anim_clock += delta
-	if _sprite != null:
-		if _is_perching:
-			_sprite.frame = 3 if int(_anim_clock * 4.0) % 2 == 0 else 2
-		else:
-			_sprite.frame = int(floor(_anim_clock / 0.55)) % 4
+	if _close_wave_cd > 0.0:
+		_close_wave_cd = maxf(0.0, _close_wave_cd - delta)
 
 	if _speech_bubble != null:
 		_speech_bubble.update_bubble(delta, SPEECH_ANCHOR, scale)
 
+	if _is_perching:
+		if _pie_aroma != null and _pie_aroma.emitting:
+			_pie_aroma.emitting = false
+		if _sprite != null:
+			_sprite.flip_h = false
+			var perch_col := 0 if int(floor(_anim_clock * 2.2)) % 2 == 0 else 2
+			_set_frame(perch_col, 3)
+		return
+
+	var p_node: Node2D = null
+	if visible and is_visible_in_tree():
+		p_node = get_tree().get_first_node_in_group("player") as Node2D
+
+	var player_dist := INF
+	if p_node != null:
+		player_dist = global_position.distance_to(p_node.global_position)
+	var player_close := p_node != null and player_dist <= PROXIMITY_PAUSE_DIST
+	var stroll_blocked := _dialogue_open or _ui_modal_open or _is_perching or player_close
+
+	if player_close and not _player_was_close and not _dialogue_open and not _ui_modal_open:
+		_face_node(p_node)
+		if _close_wave_cd <= 0.0:
+			_close_wave_cd = 12.0
+			_enter_state("greet")
+		elif _state == "stroll":
+			_enter_state("idle")
+	elif stroll_blocked and _state == "stroll":
+		if player_close:
+			_face_node(p_node)
+		_enter_state("idle")
+	elif player_close and _state == "idle" and not _dialogue_open and not _ui_modal_open:
+		_face_node(p_node)
+	_player_was_close = player_close
+
+	_update_state(delta, stroll_blocked, player_close)
+
 	if _dialogue_open or _ui_modal_open or not visible or not is_visible_in_tree():
 		return
 
-	var p_node := get_tree().get_first_node_in_group("player") as Node2D
-	if p_node == null or global_position.distance_to(p_node.global_position) > 260.0:
+	if p_node == null or player_dist > 260.0:
 		return
 
 	_ambient_cd -= delta
@@ -178,6 +283,195 @@ func _process(delta: float) -> void:
 		var msg: String = lines[_ambient_idx % lines.size()]
 		_ambient_idx += 1
 		show_speech(msg, 4.2)
+
+
+func _enter_state(next_state: String) -> void:
+	var needs_redraw := (_shadow_pulse != 0.0)
+	_state = next_state
+	_state_time = 0.0
+	_fire_burst_fired = false
+	_greet_hearts_fired = false
+	_shadow_pulse = 0.0
+	if _pie_aroma != null:
+		_pie_aroma.emitting = (next_state == "pie_bake")
+
+	match next_state:
+		"idle":
+			_state_dur = randf_range(2.2, 3.8)
+			_set_frame(0, 0)
+		"stroll":
+			var next_idx := _pick_next_waypoint_idx()
+			_waypoint_idx = next_idx
+			_target_pos = _home_pos + STROLL_OFFSETS[_waypoint_idx]
+			_state_dur = 4.2
+			_set_frame(0, 1)
+		"pie_bake":
+			_state_dur = 3.0
+			_last_action_state = "pie_bake"
+			_set_frame(0, 2)
+		"braid_flourish":
+			_state_dur = 2.8
+			_last_action_state = "braid_flourish"
+			_set_frame(0, 3)
+		"greet":
+			_state_dur = 1.65
+			_set_frame(1, 3)
+		_:
+			_state = "idle"
+			_state_dur = randf_range(2.2, 3.8)
+			_set_frame(0, 0)
+
+	if needs_redraw:
+		queue_redraw()
+
+
+func _update_state(delta: float, stroll_blocked: bool, player_close: bool) -> void:
+	_state_time += delta
+
+	match _state:
+		"idle":
+			_set_frame(_sample_idle_frame(_state_time), 0)
+			if _state_time >= _state_dur:
+				if _dialogue_open or _ui_modal_open:
+					_state_time = 0.0
+					_state_dur = randf_range(2.2, 3.8)
+				else:
+					_enter_state(_choose_next_after_idle(stroll_blocked, player_close))
+
+		"stroll":
+			var to_target := _target_pos - position
+			var dist := to_target.length()
+			if dist <= 1.2 or _state_time >= _state_dur:
+				position = _target_pos
+				_shadow_pulse = 0.0
+				queue_redraw()
+				var r := randf()
+				if r < 0.40:
+					_enter_state("pie_bake")
+				elif r < 0.74:
+					_enter_state("braid_flourish")
+				else:
+					_enter_state("idle")
+				return
+			var dir := to_target / dist
+			position = position.move_toward(_target_pos, STROLL_SPEED * delta)
+			if _sprite != null and absf(dir.x) > 0.1:
+				_sprite.flip_h = dir.x < -0.1
+			var walk_col := int(floor(_state_time * 6.4)) % 4
+			_set_frame(walk_col, 1)
+			_shadow_pulse = sin(_state_time * 6.4 * PI) * 1.0
+			queue_redraw()
+
+		"pie_bake":
+			var col := 0
+			if _state_time < 0.65:
+				col = 0
+			elif _state_time < 1.45:
+				col = 1
+			elif _state_time < 2.30:
+				col = 2
+			else:
+				col = 3
+			_set_frame(col, 2)
+			if _state_time >= _state_dur:
+				_enter_state("idle")
+
+		"braid_flourish":
+			var col := 0
+			if _state_time < 0.55:
+				col = 0
+			elif _state_time < 1.40:
+				col = 1
+				if not _fire_burst_fired:
+					_fire_burst_fired = true
+					_fire_spark_burst()
+			elif _state_time < 2.15:
+				col = 2
+			else:
+				col = 3
+			_set_frame(col, 3)
+			if _state_time >= _state_dur:
+				_enter_state("idle")
+
+		"greet":
+			var col := 1
+			if _state_time < 0.50:
+				col = 1
+				if not _fire_burst_fired:
+					_fire_burst_fired = true
+					_fire_spark_burst()
+			elif _state_time < 1.15:
+				col = 2
+				if not _greet_hearts_fired:
+					_greet_hearts_fired = true
+					if _heart_burst != null:
+						_heart_burst.position = Vector2(0.0, -40.0)
+						_heart_burst.restart()
+			else:
+				col = 3
+			_set_frame(col, 3)
+			if _state_time >= _state_dur:
+				_enter_state("idle")
+
+
+func _choose_next_after_idle(stroll_blocked: bool, player_close: bool) -> String:
+	if stroll_blocked:
+		if player_close:
+			return "pie_bake" if randf() < 0.42 else "idle"
+		return "idle"
+	var roll := randf()
+	if roll < 0.48:
+		return "stroll"
+	if roll < 0.76:
+		return "pie_bake" if _last_action_state != "pie_bake" else "braid_flourish"
+	return "braid_flourish" if _last_action_state != "braid_flourish" else "pie_bake"
+
+
+func _pick_next_waypoint_idx() -> int:
+	var count := STROLL_OFFSETS.size()
+	if count <= 1:
+		return 0
+	var candidate := randi_range(0, count - 1)
+	if candidate == _waypoint_idx:
+		candidate = (_waypoint_idx + 1 + randi_range(0, count - 2)) % count
+	return candidate
+
+
+func _sample_idle_frame(elapsed: float) -> int:
+	var total := 0.0
+	for d: float in IDLE_FRAME_DURS:
+		total += d
+	var t_cyc := fmod(maxf(0.0, elapsed), total)
+	var acc := 0.0
+	for i in range(IDLE_FRAMES.size()):
+		acc += IDLE_FRAME_DURS[i]
+		if t_cyc < acc:
+			return IDLE_FRAMES[i]
+	return IDLE_FRAMES[0]
+
+
+func _set_frame(col: int, row: int) -> void:
+	if _sprite == null:
+		return
+	var target := Vector2i(clampi(col, 0, 3), clampi(row, 0, 3))
+	if _sprite.frame_coords != target:
+		_sprite.frame_coords = target
+
+
+func _fire_spark_burst() -> void:
+	if _fire_burst == null:
+		return
+	var hx := -14.0 if (_sprite != null and _sprite.flip_h) else 14.0
+	_fire_burst.position = Vector2(hx, -36.0)
+	_fire_burst.restart()
+
+
+func _face_node(target: Node2D) -> void:
+	if _sprite == null or target == null:
+		return
+	var dx := target.global_position.x - global_position.x
+	if absf(dx) > 4.0:
+		_sprite.flip_h = dx < -4.0
 
 
 func show_speech(msg: String, duration: float = 4.2) -> void:
@@ -196,9 +490,11 @@ func get_prompt_text() -> String:
 
 
 func interact(player: Node = null) -> void:
-	if _sprite != null and player is Node2D:
-		var dx := (player as Node2D).global_position.x - global_position.x
-		_sprite.flip_h = dx < -4.0
+	if player is Node2D:
+		_face_node(player as Node2D)
+	_close_wave_cd = 12.0
+	if not _is_perching:
+		_enter_state("greet")
 	if player != null and player.has_method("play_interaction_emote"):
 		player.play_interaction_emote("greet", 0.85, global_position)
 	AudioSystem.play_celebrate_chord()
@@ -210,6 +506,8 @@ func interact(player: Node = null) -> void:
 
 func _on_dialogue_requested(_id: String, _npc: Node) -> void:
 	_dialogue_open = true
+	if _state == "stroll":
+		_enter_state("idle")
 	if _speech_bubble != null:
 		_speech_bubble.visible = false
 
@@ -220,6 +518,8 @@ func _on_dialogue_closed() -> void:
 
 func _on_ui_modal_changed(is_blocking: bool) -> void:
 	_ui_modal_open = is_blocking
+	if is_blocking and _state == "stroll":
+		_enter_state("idle")
 	if is_blocking and _speech_bubble != null:
 		_speech_bubble.visible = false
 
@@ -232,17 +532,19 @@ func _on_braid_perch_requested() -> void:
 		return
 
 	_is_perching = true
+	_enter_state("idle")
 	_perched_player = p_node
 	_perch_saved_pos = p_node.global_position
 	p_node.is_animating_action = true
 	p_node.velocity = Vector2.ZERO
 	if _sprite != null:
 		_sprite.flip_h = false
+		_set_frame(0, 3)
 	if p_node.visual != null:
 		p_node.visual.is_moving = false
 		p_node.visual.play_action("nap", 2.6)
 
-	var perch_pos := global_position + Vector2(-10.0, -30.0)
+	var perch_pos := global_position + Vector2(12.0, -28.0)
 	p_node.z_index = 18
 	var tw_hop := create_tween()
 	tw_hop.tween_method(func(t: float) -> void:
@@ -257,9 +559,10 @@ func _on_braid_perch_requested() -> void:
 		return
 
 	if _heart_burst != null:
+		_heart_burst.position = Vector2(12.0, -34.0)
 		_heart_burst.restart()
 	AudioSystem.play_celebrate_chord()
-	var perch_msg := "Пи-пи! Мягкая косичка! ✨"
+	var perch_msg := "Пи-пи! Мягкая косичка!"
 	show_speech(perch_msg, 2.4)
 	if p_node != null and is_instance_valid(p_node) and p_node.visual != null:
 		p_node.visual.trigger_puff(perch_msg)

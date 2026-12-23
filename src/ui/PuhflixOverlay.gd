@@ -3,9 +3,8 @@ extends Control
 
 ## Animated Magic Mirror «Пухфликс» modal with 5 live scenic pixel-art broadcasts.
 
-const TEX_OTSI_NORMAL: Texture2D = preload("res://assets/original/sprites/species/otsi_48x64.png")
-const TEX_OTSI_CROWNED: Texture2D = preload("res://assets/original/sprites/species/otsi_crowned_48x64.png")
-const TEX_LARN_SHEET: Texture2D = preload("res://assets/original/sprites/species/larn_48x64.png")
+const TEX_OTSI_ANIM: Texture2D = preload("res://assets/original/sprites/species/otsi_anim_sheet.png")
+const TEX_LARN_ANIM: Texture2D = preload("res://assets/original/sprites/species/larn_anim_sheet.png")
 const TEX_SWAMP_SHEET: Texture2D = preload("res://assets/original/sprites/species/swamp_master_48x64.png")
 
 const CHANNELS: Array[Dictionary] = [
@@ -88,8 +87,8 @@ class PuhflixScreenCanvas extends Control:
 		anim_royal = _load_anim_set(pfx, "royal_popuh")
 		anim_mint = _load_anim_set(pfx, "mint_popuh")
 
-		tex_otsi_sheet = TEX_OTSI_NORMAL
-		tex_larn_sheet = TEX_LARN_SHEET
+		tex_otsi_sheet = TEX_OTSI_ANIM
+		tex_larn_sheet = TEX_LARN_ANIM
 		tex_swamp_sheet = TEX_SWAMP_SHEET
 
 		var ui_dir := "res://assets/original/ui/"
@@ -130,7 +129,8 @@ class PuhflixScreenCanvas extends Control:
 		tex_seed = load("%sdandelion_seed.png" % wl)
 
 	func refresh_coronated_sprites() -> void:
-		tex_otsi_sheet = TEX_OTSI_CROWNED if FluffSystem.is_coronated() else TEX_OTSI_NORMAL
+		tex_otsi_sheet = TEX_OTSI_ANIM
+		tex_larn_sheet = TEX_LARN_ANIM
 		queue_redraw()
 
 	func _load_anim_set(dir: String, sp: String) -> Dictionary:
@@ -546,21 +546,31 @@ class PuhflixScreenCanvas extends Control:
 			var ea := sin(ep * PI) * 0.85
 			draw_rect(Rect2(roundf(ex), roundf(ey), 2.0, 2.0), Color(1.0, 0.84, 0.34, ea))
 
-		# Otsi baking behind the oak pastry counter (cropped cleanly at counter lip)
-		var otsi_sheet: Texture2D = TEX_OTSI_CROWNED if FluffSystem.is_coronated() else TEX_OTSI_NORMAL
-		var otsi_bob := sin(t * 3.0) * 2.4
-		var otsi_breath := 1.0 + 0.022 * sin(t * 3.0)
-		var otsi_frame := int(floor(t * 2.4)) % 4
+		# Otsi baking behind the oak pastry counter — animated Row 2 (pie_bake: hold -> sniff -> beam -> chuckle)
+		var otsi_bob := sin(t * 2.8) * 2.0
+		var otsi_breath := 1.0 + 0.020 * sin(t * 2.8)
+		var otsi_cyc := fmod(t, 3.4)
+		var otsi_col: int = 0
+		if otsi_cyc < 0.75:
+			otsi_col = 0
+		elif otsi_cyc < 1.65:
+			otsi_col = 1
+		elif otsi_cyc < 2.60:
+			otsi_col = 2
+		else:
+			otsi_col = 3
 		var otsi_pos := Vector2(w * 0.43, h * 0.675 + otsi_bob)
-		_draw_sheet_frame(
-			otsi_sheet,
-			otsi_frame,
+		_draw_sheet_cell(
+			tex_otsi_sheet,
+			otsi_col,
+			2,
+			4,
 			4,
 			otsi_pos,
-			Vector2(2.02 * otsi_breath, 2.02 * (2.0 - otsi_breath)),
+			Vector2(1.01 * otsi_breath, 1.01 * (2.0 - otsi_breath)),
 			false,
 			Color.WHITE,
-			0.34
+			0.32
 		)
 
 		# Gnezdyuh eagerly inspecting the mint & cinnamon aroma behind the right counter
@@ -712,18 +722,47 @@ class PuhflixScreenCanvas extends Control:
 			Color.WHITE
 		)
 
-		# Larn gazing peacefully at the stars from the right side of the terrace
+		# Larn alternating Row 3 (chronicle_read) and Row 2 (magic_frost) beneath the aurora
 		var larn_pos := Vector2(w * 0.645, h * 0.625)
 		var larn_breath := 1.0 + 0.02 * cos(t * 2.0)
-		var larn_frame := int(floor(t * 1.5)) % 4
+		var larn_cyc := fmod(t, 8.0)
+		var larn_row: int = 3
+		var larn_col: int = 0
+		var frost_boost := 0.0
+		if larn_cyc < 4.4:
+			larn_row = 3
+			if larn_cyc < 1.0:
+				larn_col = 0
+			elif larn_cyc < 2.0:
+				larn_col = 1
+			elif larn_cyc < 3.4:
+				larn_col = 2
+			else:
+				larn_col = 3
+		else:
+			larn_row = 2
+			var f_t := larn_cyc - 4.4
+			if f_t < 0.75:
+				larn_col = 0
+			elif f_t < 1.55:
+				larn_col = 1
+				frost_boost = 0.08
+			elif f_t < 2.75:
+				larn_col = 2
+				frost_boost = 0.16
+			else:
+				larn_col = 3
+				frost_boost = 0.06
 		_draw_ground_shadow(Vector2(larn_pos.x, h * 0.835), 22.0, 5.5, 0.34)
-		draw_circle(larn_pos + Vector2(-18.0, -4.0), 13.0, Color(0.58, 0.88, 1.0, 0.16 + 0.06 * cos(t * 2.8)))
-		_draw_sheet_frame(
+		draw_circle(larn_pos + Vector2(-18.0, -4.0), 13.0 + frost_boost * 42.0, Color(0.58, 0.88, 1.0, 0.16 + frost_boost + 0.06 * cos(t * 2.8)))
+		_draw_sheet_cell(
 			tex_larn_sheet,
-			larn_frame,
+			larn_col,
+			larn_row,
+			4,
 			4,
 			larn_pos,
-			Vector2(1.82 * larn_breath, 1.82 * (2.0 - larn_breath)),
+			Vector2(0.91 * larn_breath, 0.91 * (2.0 - larn_breath)),
 			false,
 			Color.WHITE
 		)
@@ -813,6 +852,32 @@ class PuhflixScreenCanvas extends Control:
 			var px := box_x + 13.0 + float(c_i) * pip_step
 			var active := c_i == channel
 			draw_circle(Vector2(px, 19.0), 3.2 if active else 2.2, Color(1.0, 0.88, 0.38, 0.98) if active else Color(0.75, 0.82, 0.90, 0.55))
+
+	func _draw_sheet_cell(
+		sheet: Texture2D,
+		col_idx: int,
+		row_idx: int,
+		cols: int,
+		rows: int,
+		center: Vector2,
+		scale_vec: Vector2,
+		flip_x: bool = false,
+		col: Color = Color.WHITE,
+		crop_bottom_ratio: float = 0.0
+	) -> void:
+		if sheet == null:
+			return
+		var c_cnt := maxi(1, cols)
+		var r_cnt := maxi(1, rows)
+		var fw := float(sheet.get_width()) / float(c_cnt)
+		var fh := float(sheet.get_height()) / float(r_cnt)
+		var keep_h := fh * clampf(1.0 - crop_bottom_ratio, 0.1, 1.0)
+		var src := Rect2(float(posmod(col_idx, c_cnt)) * fw, float(clampi(row_idx, 0, r_cnt - 1)) * fh, fw, keep_h)
+		var sx := -scale_vec.x if flip_x else scale_vec.x
+		var sy := scale_vec.y
+		draw_set_transform(Vector2(roundf(center.x), roundf(center.y)), 0.0, Vector2(sx, sy))
+		draw_texture_rect_region(sheet, Rect2(-fw * 0.5, -fh * 0.5, fw, keep_h), src, col)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	func _draw_sheet_frame(
 		sheet: Texture2D,

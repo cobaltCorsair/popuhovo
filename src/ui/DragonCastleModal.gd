@@ -1270,27 +1270,27 @@ func _sync_portraits_for_tab() -> void:
 	match _active_tab:
 		0:
 			if crowned:
-				_set_expressions("larn_happy", "otsi_pie", "👑 Настроение: в кудрях Оци уютно спят два пушистика — печём праздничный пирог!")
+				_set_expressions("larn_happy", "otsi_pie", "★ Настроение: празднуем Золотую Корону — свежий ягодный пирог и прогулка на косе!")
 			else:
 				_set_expressions("larn", "otsi_pie", "Настроение: свежие пироги и прогулка на косе!")
 		1:
 			if FluffSystem.has_arc_flag("arc6_trepuhokos_done") and FluffSystem.has_arc_flag("arc6_mirror_called"):
 				var mood_1 := (
-					"👑 Настроение: Попухово празднует Золотую Корону и сладкий кокос!"
+					"★ Настроение: Попухово празднует Золотую Корону и сладкий кокос!"
 					if crowned
 					else "Настроение: тайна кокоса раскрыта и Попухово на связи!"
 				)
 				_set_expressions("larn_happy", "otsi_happy", mood_1)
 			else:
 				var mood_1b := (
-					"👑 Настроение: даже с пушистиками в волосах Оци расследует колючий фрукт!"
+					"★ Настроение: даже в день Коронации Оци расследует загадку колючего фрукта!"
 					if crowned
 					else "Настроение: великое расследование колючего фрукта!"
 				)
 				_set_expressions("larn_amused", "otsi_dramatic", mood_1b)
 		2:
 			var mood_2 := (
-				"👑 Настроение: победные кофейные гонки под люстрой в честь Коронации!"
+				"★ Настроение: победные кофейные гонки под люстрой в честь Коронации!"
 				if crowned
 				else "Настроение: кофейные гонки под самой люстрой!"
 			)
@@ -1298,14 +1298,14 @@ func _sync_portraits_for_tab() -> void:
 		3:
 			if FluffSystem.castle_pie_trial_done:
 				var mood_3 := (
-					"👑 Настроение: Пироговый суд и Коронация вписаны золотом в летопись Ларна!"
+					"★ Настроение: Пироговый суд и Коронация вписаны золотом в летопись Ларна!"
 					if crowned
 					else "Настроение: Пироговый суд завершён — праздник в замке!"
 				)
 				_set_expressions("larn_happy", "otsi_pie", mood_3)
 			else:
 				var mood_3b := (
-					"👑 Настроение: сказки у камина для Золотого Короля и Снежинки!"
+					"★ Настроение: сказки у камина для Золотого Короля и Снежика!"
 					if crowned
 					else "Настроение: сказки у камина и подготовка к суду"
 				)
@@ -1334,7 +1334,7 @@ func _refresh_all() -> void:
 	if _coronation_banner != null:
 		_coronation_banner.visible = crowned
 	if crowned:
-		_hearts_label.text = "Ларн: %d/5 ♥ · Оци: %d/5 ♥ · 👑 Золотая Корона (%d%%)" % [larn_h, otsi_h, FluffSystem.crown_progress]
+		_hearts_label.text = "Ларн: %d/5 ♥ · Оци: %d/5 ♥ · ★ Золотая Корона (%d%%)" % [larn_h, otsi_h, FluffSystem.crown_progress]
 	else:
 		_hearts_label.text = "Ларн: %d/5 ♥ · Оци: %d/5 ♥ · Корона: %d%%" % [larn_h, otsi_h, FluffSystem.crown_progress]
 

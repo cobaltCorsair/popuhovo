@@ -9,9 +9,8 @@ const INTERIORS_JSON := "res://data/interiors.json"
 const MAX_LIGHTS := 32
 const TEX_STAR_TROPHY: Texture2D = preload("res://assets/original/icons/icon_star_trophy.png")
 const TEX_NEST_GUEST_TEA: Texture2D = preload("res://assets/original/icons/icon_nest_guest_tea.png")
-const TEX_GUEST_LARN: Texture2D = preload("res://assets/original/sprites/species/larn_48x64.png")
-const TEX_GUEST_OTSI: Texture2D = preload("res://assets/original/sprites/species/otsi_48x64.png")
-const TEX_GUEST_OTSI_CROWNED: Texture2D = preload("res://assets/original/sprites/species/otsi_crowned_48x64.png")
+const TEX_GUEST_LARN_ANIM: Texture2D = preload("res://assets/original/sprites/species/larn_anim_sheet.png")
+const TEX_GUEST_OTSI_ANIM: Texture2D = preload("res://assets/original/sprites/species/otsi_anim_sheet.png")
 const TEX_GUEST_SWAMP_MASTER: Texture2D = preload("res://assets/original/sprites/species/swamp_master_48x64.png")
 const NEST_GUEST_POS := Vector2(174.0, 122.0)
 const ANNUAL_TROPHY_POS := Vector2(130.0, 94.0)
@@ -374,11 +373,14 @@ class NestGuestNpc extends StaticBody2D:
 	var _popushok_npc: NpcPopushok = null
 	var _humanoid_sprite: Sprite2D = null
 	var _is_animated_sheet: bool = false
+	var _is_grid_anim_sheet: bool = false
 	var _is_humanoid: bool = false
 	var _speech_bubble: SpeechBubbleOverlay = null
 	var _tea_badge: Sprite2D = null
 	var _tea_badge_base_y: float = -32.0
+	var _speech_anchor_y: float = -48.0
 	var _clock: float = 0.0
+	var _celebrate_timer: float = 0.0
 	var _ambient_cd: float = 3.8
 	var _ambient_idx: int = 0
 	var _chat_idx: int = 0
@@ -455,23 +457,30 @@ class NestGuestNpc extends StaticBody2D:
 			_humanoid_sprite = Sprite2D.new()
 			_humanoid_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			if guest_id == "larn":
-				_humanoid_sprite.texture = TEX_GUEST_LARN
+				_humanoid_sprite.texture = TEX_GUEST_LARN_ANIM
 				_humanoid_sprite.hframes = 4
-				_humanoid_sprite.scale = Vector2(0.64, 0.64)
-				_humanoid_sprite.offset = Vector2(0.0, -30.0)
+				_humanoid_sprite.vframes = 4
+				_humanoid_sprite.frame_coords = Vector2i(0, 0)
+				_humanoid_sprite.scale = Vector2(0.54, 0.54)
+				_humanoid_sprite.offset = Vector2(0.0, -58.0)
 				_is_animated_sheet = true
+				_is_grid_anim_sheet = true
 			elif guest_id == "otsi":
-				_humanoid_sprite.texture = TEX_GUEST_OTSI_CROWNED if FluffSystem.is_coronated() else TEX_GUEST_OTSI
+				_humanoid_sprite.texture = TEX_GUEST_OTSI_ANIM
 				_humanoid_sprite.hframes = 4
-				_humanoid_sprite.scale = Vector2(0.64, 0.64)
-				_humanoid_sprite.offset = Vector2(0.0, -30.0)
+				_humanoid_sprite.vframes = 4
+				_humanoid_sprite.frame_coords = Vector2i(0, 0)
+				_humanoid_sprite.scale = Vector2(0.54, 0.54)
+				_humanoid_sprite.offset = Vector2(0.0, -58.0)
 				_is_animated_sheet = true
+				_is_grid_anim_sheet = true
 			elif guest_id == "swamp_master":
 				_humanoid_sprite.texture = TEX_GUEST_SWAMP_MASTER
 				_humanoid_sprite.hframes = 4
 				_humanoid_sprite.scale = Vector2(0.64, 0.64)
 				_humanoid_sprite.offset = Vector2(0.0, -30.0)
 				_is_animated_sheet = true
+				_is_grid_anim_sheet = false
 			else:
 				var ppath: String = PopuhovoTheme.get_portrait_path(guest_id)
 				if ResourceLoader.exists(ppath):
@@ -479,6 +488,7 @@ class NestGuestNpc extends StaticBody2D:
 				_humanoid_sprite.scale = Vector2(0.46, 0.46)
 				_humanoid_sprite.offset = Vector2(0.0, -32.0)
 				_is_animated_sheet = false
+				_is_grid_anim_sheet = false
 			_humanoid_sprite.flip_h = true
 			add_child(_humanoid_sprite)
 
@@ -487,7 +497,8 @@ class NestGuestNpc extends StaticBody2D:
 			_speech_bubble.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			_speech_bubble.visible = false
 			add_child(_speech_bubble)
-			_tea_badge_base_y = -44.0
+			_tea_badge_base_y = -58.0 if _is_grid_anim_sheet else -44.0
+			_speech_anchor_y = -64.0 if _is_grid_anim_sheet else -48.0
 		else:
 			_popushok_npc = NpcPopushok.new()
 			_popushok_npc.name = "GuestPopushokVisual"
@@ -524,14 +535,19 @@ class NestGuestNpc extends StaticBody2D:
 		_clock += delta
 		if _interact_cd > 0.0:
 			_interact_cd = maxf(0.0, _interact_cd - delta)
+		if _celebrate_timer > 0.0:
+			_celebrate_timer = maxf(0.0, _celebrate_timer - delta)
 		if _humanoid_sprite != null and _is_animated_sheet:
-			_humanoid_sprite.frame = int(floor(_clock / 0.58)) % 4
+			if _is_grid_anim_sheet:
+				_update_guest_grid_anim()
+			else:
+				_humanoid_sprite.frame = int(floor(_clock / 0.58)) % 4
 		if _tea_badge != null:
 			_tea_badge.visible = not tea_served
 			if _tea_badge.visible:
 				_tea_badge.position.y = _tea_badge_base_y + sin(_clock * 3.4) * 2.0
 		if _speech_bubble != null:
-			_speech_bubble.update_bubble(delta, Vector2(0.0, -48.0), scale)
+			_speech_bubble.update_bubble(delta, Vector2(0.0, _speech_anchor_y), scale)
 
 		if owner_scene != null and (owner_scene._ui_locked or owner_scene._busy):
 			return
@@ -539,6 +555,61 @@ class NestGuestNpc extends StaticBody2D:
 		if _ambient_cd <= 0.0:
 			_ambient_cd = randf_range(7.5, 11.5)
 			_say_line(_pick_ambient_line(), 3.6)
+
+	func _update_guest_grid_anim() -> void:
+		if _humanoid_sprite == null:
+			return
+		var row: int = 0
+		var col: int = 0
+		if guest_id == "larn":
+			if _celebrate_timer > 0.0:
+				var p := 1.0 - (_celebrate_timer / 1.8)
+				row = 2
+				col = 0 if p < 0.25 else (2 if p < 0.72 else 3)
+			else:
+				var cyc := fmod(_clock, 14.8)
+				if cyc < 4.2:
+					row = 0
+					var l_idle: Array[int] = [0, 1, 0, 2, 3, 1]
+					col = l_idle[int(floor(cyc / 0.70)) % l_idle.size()]
+				elif cyc < 8.0:
+					row = 3
+					var rt := cyc - 4.2
+					col = 0 if rt < 0.90 else (1 if rt < 1.75 else (2 if rt < 2.95 else 3))
+				elif cyc < 12.0:
+					row = 0
+					var l_idle2: Array[int] = [0, 1, 0, 2, 3, 1]
+					col = l_idle2[int(floor((cyc - 8.0) / 0.67)) % l_idle2.size()]
+				else:
+					row = 2
+					var ft := cyc - 12.0
+					col = 0 if ft < 0.55 else (1 if ft < 1.15 else (2 if ft < 2.05 else 3))
+		elif guest_id == "otsi":
+			if _celebrate_timer > 0.0:
+				var p := 1.0 - (_celebrate_timer / 1.8)
+				row = 3
+				col = 1 if p < 0.30 else (2 if p < 0.72 else 3)
+			else:
+				var cyc := fmod(_clock, 14.0)
+				if cyc < 3.8:
+					row = 0
+					var o_idle: Array[int] = [0, 1, 2, 1, 3, 0]
+					col = o_idle[int(floor(cyc / 0.63)) % o_idle.size()]
+				elif cyc < 7.2:
+					row = 2
+					var pt := cyc - 3.8
+					col = 0 if pt < 0.75 else (1 if pt < 1.65 else (2 if pt < 2.60 else 3))
+				elif cyc < 10.8:
+					row = 0
+					var o_idle2: Array[int] = [0, 1, 2, 1, 3, 0]
+					col = o_idle2[int(floor((cyc - 7.2) / 0.60)) % o_idle2.size()]
+				else:
+					row = 3
+					var bt := cyc - 10.8
+					col = 0 if bt < 0.65 else (1 if bt < 1.55 else (2 if bt < 2.45 else 3))
+		var target := Vector2i(clampi(col, 0, 3), clampi(row, 0, 3))
+		if _humanoid_sprite.frame_coords != target:
+			_humanoid_sprite.frame_coords = target
 
 	func _pick_ambient_line() -> String:
 		if tea_served and randf() < 0.55:
@@ -593,7 +664,7 @@ class NestGuestNpc extends StaticBody2D:
 				elif guest_id == "swamp_master":
 					theme_k = "swamp"
 				_speech_bubble.show_bubble(msg, dur, theme_k)
-				_speech_bubble.update_bubble(0.0, Vector2(0.0, -48.0), scale)
+				_speech_bubble.update_bubble(0.0, Vector2(0.0, _speech_anchor_y), scale)
 		elif _popushok_npc != null and _popushok_npc.visual != null:
 			_popushok_npc.visual.show_speech(msg, dur)
 
@@ -615,6 +686,8 @@ class NestGuestNpc extends StaticBody2D:
 		_interact_cd = 0.85
 		if p is Node2D:
 			_face_toward((p as Node2D).global_position)
+		if _is_grid_anim_sheet:
+			_celebrate_timer = 1.8
 
 		if not tea_served:
 			var res: Dictionary = {}

@@ -57,8 +57,8 @@ const TEX_GEM_PLAQUE_BG: Texture2D = preload("res://assets/original/ui/gem_mosai
 const TEX_FASHION_COVER_BG: Texture2D = preload("res://assets/original/ui/lore_fashion_cover_bg.png")
 
 # Stage Actor 16-bit Sprites / Portraits
-const TEX_ACTOR_LARN: Texture2D = preload("res://assets/original/sprites/species/larn_48x64.png")
-const TEX_ACTOR_OTSI: Texture2D = preload("res://assets/original/sprites/species/otsi_48x64.png")
+const TEX_ACTOR_LARN_ANIM: Texture2D = preload("res://assets/original/sprites/species/larn_anim_sheet.png")
+const TEX_ACTOR_OTSI_ANIM: Texture2D = preload("res://assets/original/sprites/species/otsi_anim_sheet.png")
 const TEX_ACTOR_SWAMP: Texture2D = preload("res://assets/original/sprites/species/swamp_master_48x64.png")
 const TEX_ACTOR_GNEZDYUH: Texture2D = preload("res://assets/original/ui/portrait_gnezdyuh.png")
 const TEX_ACTOR_SNEZHIK: Texture2D = preload("res://assets/original/ui/portrait_snezhik.png")
@@ -913,17 +913,55 @@ class LiveTheaterStageCanvas extends Control:
 				var larn_x := cx + 84.0
 				var otsi_y := base_y - 40.0
 				var larn_y := base_y - 41.0
+				var otsi_row: int = 0
+				var otsi_frame: int = 0
+				var otsi_flip: bool = false
+				var larn_row: int = 0
+				var larn_frame: int = 0
+				var larn_flip: bool = false
 				if is_playing:
 					match current_act:
 						0:
-							# Act 1: Otsi circles around her braid, Larn flaps happily!
-							otsi_x = cx - 72.0 + cos(t * 5.5) * 34.0
-							otsi_y = base_y - 40.0 - absf(sin(t * 6.5)) * 10.0
-							larn_y = base_y - 46.0 - absf(sin(t * 8.0)) * 14.0
+							# Act 1: Otsi joyfully circles his braid (walk + braid flourish), Larn steps & sparkles!
+							var o_cyc := fmod(t, 2.4)
+							var o_ang := t * 3.6
+							otsi_x = cx - 72.0 + cos(o_ang) * 34.0
+							otsi_y = base_y - 40.0 - absf(sin(t * 6.0)) * 7.0
+							if o_cyc < 1.65:
+								otsi_row = 1
+								otsi_frame = int(floor(t * 6.2)) % 4
+								otsi_flip = -sin(o_ang) < 0.0
+							else:
+								otsi_row = 3
+								otsi_frame = 0 if o_cyc < 2.05 else 2
+								otsi_flip = false
+							var l_cyc := fmod(t, 2.8)
+							if l_cyc < 1.35:
+								var l_ang := t * 3.2
+								larn_x = cx + 82.0 + sin(l_ang) * 18.0
+								larn_y = base_y - 42.0 - absf(sin(t * 6.4)) * 6.0
+								larn_row = 1
+								larn_frame = int(floor(t * 5.8)) % 4
+								larn_flip = cos(l_ang) < 0.0
+							else:
+								larn_x = cx + 82.0
+								larn_y = base_y - 41.0 - absf(sin(t * 4.0)) * 3.0
+								larn_row = 2
+								larn_frame = mini(3, int(floor((l_cyc - 1.35) / 0.36)))
+								larn_flip = false
+								if larn_frame == 2:
+									draw_circle(Vector2(larn_x - 12.0, larn_y - 8.0), 16.0, Color(0.56, 0.90, 1.0, 0.24))
 						1:
-							# Act 2: «Пипипипипи! Я люблю тебя больше, чем клубнику!» — floating hearts!
-							otsi_x = cx - 44.0
-							larn_x = cx + 44.0
+							# Act 2: Otsi presents sweet berry pie, Larn reads glowing chronicle & smiles tenderly beneath hearts!
+							otsi_x = cx - 46.0
+							larn_x = cx + 46.0
+							otsi_row = 2
+							otsi_frame = int(floor(t * 1.8)) % 4
+							otsi_flip = false
+							larn_row = 3
+							larn_frame = int(floor(t * 1.4)) % 4
+							larn_flip = false
+							draw_circle(Vector2(larn_x + 8.0, larn_y - 4.0), 14.0, Color(0.64, 0.88, 1.0, 0.16 + 0.06 * sin(t * 3.8)))
 							for hi in range(5):
 								var hp := fmod(t * 0.9 + float(hi) * 0.21, 1.0)
 								var hx := cx + sin(hp * TAU + float(hi)) * 34.0
@@ -937,27 +975,79 @@ class LiveTheaterStageCanvas extends Control:
 									Vector2(hx, hy + 8.0),
 								]), hc)
 						2:
-							# Act 3: Dramatic intrigue — Larn swears innocence with exclamation glints!
+							# Act 3: Dramatic intrigue — Otsi turns with braid toss, Larn gestures earnestly with frost magic!
 							otsi_x = cx - 96.0
-							larn_x = cx + 56.0 + sin(t * 14.0) * 3.0
-							larn_y = base_y - 42.0 - absf(sin(t * 6.0)) * 9.0
+							otsi_row = 3
+							otsi_frame = 0 if fmod(t, 1.5) < 0.78 else 1
+							otsi_flip = true
+							larn_x = cx + 56.0 + sin(t * 10.0) * 2.5
+							larn_y = base_y - 42.0 - absf(sin(t * 5.5)) * 7.0
+							var frost_seq: Array[int] = [1, 2, 3, 2]
+							larn_row = 2
+							larn_frame = frost_seq[int(floor(t * 2.6)) % 4]
+							larn_flip = false
+							draw_circle(Vector2(larn_x - 10.0, larn_y - 8.0), 15.0 + sin(t * 8.0) * 3.0, Color(0.52, 0.88, 1.0, 0.22))
 							draw_rect(Rect2(larn_x + 34.0, larn_y - 34.0, 4.0, 14.0), Color("#ffd852"))
 							draw_rect(Rect2(larn_x + 34.0, larn_y - 16.0, 4.0, 4.0), Color("#ffd852"))
 						3:
-							# Act 4: Grand shadow dance & gifts!
-							otsi_x = cx - 48.0 + sin(t * 4.2) * 28.0
-							larn_x = cx + 48.0 - sin(t * 4.2) * 28.0
-							otsi_y = base_y - 42.0 - absf(sin(t * 6.0)) * 12.0
-							larn_y = base_y - 43.0 - absf(cos(t * 6.0)) * 12.0
+							# Act 4: Grand finale dance & flourishes!
+							var fin_cyc := fmod(t, 3.2)
 							# Dancing silhouettes behind them
 							draw_circle(Vector2(cx - 110.0, base_y - 30.0), 18.0, Color(0.14, 0.08, 0.24, 0.45))
 							draw_circle(Vector2(cx + 110.0, base_y - 30.0), 18.0, Color(0.14, 0.08, 0.24, 0.45))
+							if fin_cyc < 1.8:
+								var sw := sin(t * 3.6)
+								var dsw := cos(t * 3.6)
+								otsi_x = cx - 48.0 + sw * 28.0
+								larn_x = cx + 48.0 - sw * 28.0
+								otsi_y = base_y - 42.0 - absf(sin(t * 6.0)) * 9.0
+								larn_y = base_y - 43.0 - absf(cos(t * 6.0)) * 9.0
+								otsi_row = 1
+								otsi_frame = int(floor(t * 6.2)) % 4
+								otsi_flip = dsw < 0.0
+								larn_row = 1
+								larn_frame = int(floor(t * 5.8)) % 4
+								larn_flip = (-dsw) < 0.0
+							else:
+								otsi_x = cx - 48.0
+								larn_x = cx + 48.0
+								otsi_y = base_y - 40.0
+								larn_y = base_y - 41.0
+								otsi_row = 3
+								otsi_frame = 2 if fin_cyc < 2.55 else 3
+								otsi_flip = false
+								larn_row = 2
+								larn_frame = 2 if fin_cyc < 2.60 else 3
+								larn_flip = false
+								draw_circle(Vector2(larn_x - 10.0, larn_y - 10.0), 18.0, Color(0.58, 0.92, 1.0, 0.24))
 				else:
-					otsi_y -= absf(sin(t * 2.4)) * 4.0
-					larn_y -= absf(sin(t * 2.4 + 1.2)) * 4.0
+					otsi_y -= absf(sin(t * 2.4)) * 3.0
+					larn_y -= absf(sin(t * 2.4 + 1.2)) * 3.0
+					otsi_row = 0
+					otsi_frame = int(floor(t * 2.0)) % 4
+					larn_row = 0
+					larn_frame = int(floor(t * 1.8 + 1.0)) % 4
 
-				_draw_actor_sprite(TEX_ACTOR_OTSI, Vector2(otsi_x, otsi_y), Vector2(62.0, 82.0))
-				_draw_actor_sprite(TEX_ACTOR_LARN, Vector2(larn_x, larn_y), Vector2(62.0, 82.0))
+				_draw_anim_sheet_actor(TEX_ACTOR_OTSI_ANIM, Vector2(otsi_x, otsi_y), Vector2(62.0, 82.0), otsi_row, otsi_frame, otsi_flip)
+				_draw_anim_sheet_actor(TEX_ACTOR_LARN_ANIM, Vector2(larn_x, larn_y), Vector2(62.0, 82.0), larn_row, larn_frame, larn_flip)
+
+	func _draw_anim_sheet_actor(tex: Texture2D, center_pos: Vector2, draw_sz: Vector2, row_idx: int, frame_idx: int, flip_h: bool = false) -> void:
+		if tex == null:
+			return
+		# Grounded oval stage floor contact shadow
+		draw_set_transform(Vector2(center_pos.x, center_pos.y + draw_sz.y * 0.44), 0.0, Vector2(1.0, 0.28))
+		draw_circle(Vector2.ZERO, draw_sz.x * 0.36, Color(0.10, 0.05, 0.03, 0.38))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var cols: int = 4
+		var rows: int = 4
+		var fw: float = float(tex.get_width()) / float(cols)
+		var fh: float = float(tex.get_height()) / float(rows)
+		var col: int = posmod(frame_idx, cols)
+		var row: int = clampi(row_idx, 0, rows - 1)
+		var src := Rect2(float(col) * fw, float(row) * fh, fw, fh)
+		draw_set_transform(center_pos, 0.0, Vector2(-1.0 if flip_h else 1.0, 1.0))
+		draw_texture_rect_region(tex, Rect2(-draw_sz * 0.5, draw_sz), src)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	func _draw_actor_sprite(tex: Texture2D, center_pos: Vector2, draw_sz: Vector2) -> void:
 		if tex == null:

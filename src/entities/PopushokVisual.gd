@@ -9,7 +9,6 @@ const FLY_TEX_PATH := "res://assets/original/sprites/popushok_fly_32x32.png"
 const SHADER_PATH := "res://shaders/palette_swap.gdshader"
 const SpeechBubbleScript := preload("res://src/ui/SpeechBubbleOverlay.gd")
 const OTSI_NORMAL_TEX: Texture2D = preload("res://assets/original/sprites/species/otsi_48x64.png")
-const OTSI_CROWNED_TEX: Texture2D = preload("res://assets/original/sprites/species/otsi_crowned_48x64.png")
 
 
 class FlyGroundShadow extends Node2D:
@@ -774,14 +773,7 @@ var _action_flip_stage: int = 0
 
 func _ready() -> void:
 	_build_nodes()
-	if not EventBus.coronation_state_changed.is_connected(_on_coronation_state_changed):
-		EventBus.coronation_state_changed.connect(_on_coronation_state_changed)
 	apply_species(species_id)
-
-
-func _on_coronation_state_changed(_is_coronated: bool) -> void:
-	if species_id == "otsi":
-		apply_species(species_id)
 
 
 func _build_nodes() -> void:
@@ -1022,7 +1014,7 @@ func apply_species(new_species_id: String, override_accessory: String = "") -> v
 
 	var body_path := str(cfg.get("body_sprite", ""))
 	if species_id == "otsi":
-		_custom_body_tex = OTSI_CROWNED_TEX if FluffSystem.is_coronated() else OTSI_NORMAL_TEX
+		_custom_body_tex = OTSI_NORMAL_TEX
 		_body_y_off = float(cfg.get("body_offset_y", -28.0))
 		if not is_sleeping and not is_flying:
 			_body.material = null
