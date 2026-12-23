@@ -26,6 +26,8 @@ const TEX_FEST_ARCH_AUTUMN: Texture2D = preload("res://assets/original/festivals
 const TEX_FEST_ARCH_WINTER: Texture2D = preload("res://assets/original/festivals/fest_arch_winter.png")
 const TEX_FEST_TREAT_STALL: Texture2D = preload("res://assets/original/festivals/fest_treat_stall.png")
 const TEX_ICON_BABY_RATTLE: Texture2D = preload("res://assets/original/icons/icon_baby_rattle.png")
+const TEX_ICON_HUMAN_BELL: Texture2D = preload("res://assets/original/icons/icon_human_bell.png")
+const TEX_ICON_ICE_SKATES: Texture2D = preload("res://assets/original/icons/icon_ice_skates.png")
 
 const GIFT_BOOTH_POS := Vector2(964.0, 604.0)
 const BABY_NURSERY_CRADLE_POS := Vector2(636.0, 464.0)
@@ -33,6 +35,9 @@ const FESTIVAL_CENTERPIECE_POS := Vector2(848.0, 584.0)
 const BIRTHDAY_TABLE_DUAL_POS := Vector2(710.0, 596.0)
 const FESTIVAL_ARCH_POS := Vector2(846.0, 532.0)
 const FESTIVAL_FEAST_STALL_POS := Vector2(716.0, 558.0)
+const HUMAN_ALTAR_GIFT_POS := Vector2(798.0, 194.0)
+const WINTER_ICE_RINK_POS := Vector2(1356.0, 618.0)
+const ICE_RINK_INTERACT_POS := Vector2(1332.0, 622.0)
 
 const FESTIVAL_GUEST_DIALOGUES: Dictionary = {
 	"strawberry_popuh": "festival_guest_strawberry",
@@ -156,6 +161,10 @@ var _world_garden: WorldGardenPlots
 var _weather_events: WeatherWorldEvents
 var _sandbox_toys: SandboxWorldToys
 var _dynamic_companion_node: NpcPopushok
+var _puhpix_clue_nodes: Array[PuhPixClueInteractable] = []
+var _human_altar_gift_node: HumanAltarGiftInteractable
+var _winter_ice_rink_node: WinterIceRinkNode
+var _ice_rink_interactable: IceRinkInteractable
 
 ## Static night light entries: Vector4(world_x, world_y, radius, base_intensity) + color + flicker flag
 var _static_lights_pr: Array[Vector4] = []
@@ -382,6 +391,7 @@ class NestTransitionController extends Node:
 			_exit_immediate()
 		var gate_returns: Dictionary = {
 			"crystal_shore": Vector2(1506.0, 560.0),
+			"sea_grotto": Vector2(1506.0, 560.0),
 			"bramble_thicket": Vector2(1460.0, 932.0),
 			"magic_marshes": Vector2(1490.0, 210.0),
 			"snow_peaks": Vector2(560.0, 196.0),
@@ -398,7 +408,7 @@ class NestTransitionController extends Node:
 	func _decorate_remote_zone(zone: Node) -> void:
 		if zone == null:
 			return
-		if _remote_zone_id != "underground_dungeon" and _remote_zone_id != "endless_burrows":
+		if _remote_zone_id != "underground_dungeon" and _remote_zone_id != "endless_burrows" and _remote_zone_id != "sea_grotto":
 			var w_ov := WeatherOverlay.new()
 			w_ov.setup(Vector2(640.0, 440.0))
 			zone.add_child(w_ov)
@@ -458,6 +468,16 @@ class NestTransitionController extends Node:
 					return inst as Node2D
 		return null
 
+	func _instantiate_sea_grotto() -> Node2D:
+		var grotto_path: String = "res://src/world/SeaGrottoScene.gd"
+		if ResourceLoader.exists(grotto_path):
+			var grotto_script: Script = load(grotto_path) as Script
+			if grotto_script != null:
+				var inst: Variant = grotto_script.new()
+				if inst is Node2D:
+					return inst as Node2D
+		return null
+
 	func _activate_destination(dest_id: String, prev_remote_id: String = "") -> void:
 		if dest_id == "crystal_shore":
 			_remote_zone = CrystalShoreScene.new()
@@ -468,6 +488,20 @@ class NestTransitionController extends Node:
 				village.get_parent().move_child(_remote_zone, 1)
 			_decorate_remote_zone(_remote_zone)
 			EventBus.zone_changed.emit("crystal_shore")
+		elif dest_id == "sea_grotto":
+			var grotto_node: Node2D = _instantiate_sea_grotto()
+			if grotto_node != null:
+				_remote_zone = grotto_node
+				_remote_zone.name = "SeaGrottoScene"
+				_remote_zone_id = "sea_grotto"
+				village.get_parent().add_child(_remote_zone)
+				if village.get_parent() != null:
+					village.get_parent().move_child(_remote_zone, 1)
+				_decorate_remote_zone(_remote_zone)
+				EventBus.zone_changed.emit("sea_grotto")
+			else:
+				_remote_zone_id = ""
+				village.set_village_active(true, Vector2(1506.0, 560.0))
 		elif dest_id == "bramble_thicket":
 			_remote_zone = BrambleThicketScene.new()
 			_remote_zone.name = "BrambleThicketScene"
@@ -535,7 +569,7 @@ class NestTransitionController extends Node:
 		else:
 			_remote_zone_id = ""
 			var was_subterranean: bool = prev_remote_id == "underground_dungeon" or prev_remote_id == "endless_burrows"
-			var fallback_pos: Vector2 = Vector2(592.0, 332.0) if was_subterranean else Vector2(1542.0, 560.0)
+			var fallback_pos: Vector2 = Vector2(592.0, 332.0) if was_subterranean else (Vector2(1506.0, 560.0) if prev_remote_id == "sea_grotto" else Vector2(1542.0, 560.0))
 			village.set_village_active(true, _travel_return_pos if _travel_return_pos != Vector2.ZERO else fallback_pos)
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_TRAVEL_ARRIVED_VILLAGE"))
 
@@ -543,8 +577,10 @@ class NestTransitionController extends Node:
 		var is_subterranean: bool = (
 			dest_id == "underground_dungeon"
 			or dest_id == "endless_burrows"
+			or dest_id == "sea_grotto"
 			or (_remote_zone_id == "underground_dungeon" and dest_id == "village")
 			or _remote_zone_id == "endless_burrows"
+			or (_remote_zone_id == "sea_grotto" and (dest_id == "crystal_shore" or dest_id == "village"))
 		)
 		if _busy or _travel != null or village == null:
 			return
@@ -672,6 +708,10 @@ class DialogueInteractable extends Node2D:
 				return DataRegistry.loc("PROMPT_WARM_SPRING_STONE")
 		elif dialogue_id == "magic_pond_shore" and FluffSystem.school_book_quest_stage == 1:
 			return DataRegistry.loc("PROMPT_POND_SEARCH_BOOK")
+		elif dialogue_id == "stage_teatralnaya":
+			return "[E] Живой Театр на Театральной улице"
+		elif dialogue_id == "altar_puhaltar":
+			return "[E] Пухалтарь · Библиотека Ларна, Словарь и Самоцветное имя"
 		return DataRegistry.loc(prompt_key)
 
 	func interact(player: Node) -> void:
@@ -708,10 +748,10 @@ class DialogueInteractable extends Node2D:
 					anim = "sing"
 			player.play_interaction_emote(anim, 0.85, focus_pos)
 		if dialogue_id == "stage_teatralnaya":
-			if FluffSystem.castle_pie_trial_done:
-				EventBus.dialogue_requested.emit("castle_play_4acts", self)
-				return
-			EventBus.minigame_requested.emit("puhraoke")
+			AudioSystem.play_page_turn()
+			if owner_village != null:
+				owner_village._spawn_landmark_burst(focus_pos + Vector2(0.0, -28.0), Color(1.0, 0.84, 0.44, 0.96))
+			EventBus.lore_hub_requested.emit(1)
 			return
 		elif dialogue_id == "magic_pond_shore":
 			if FluffSystem.school_book_quest_stage == 1:
@@ -722,9 +762,10 @@ class DialogueInteractable extends Node2D:
 			EventBus.minigame_requested.emit("moth_catch")
 			return
 		elif dialogue_id == "altar_puhaltar":
-			FluffSystem.set_festival_active(not FluffSystem.festival_active)
+			AudioSystem.play_page_turn()
 			if owner_village != null:
 				owner_village._spawn_landmark_burst(focus_pos + Vector2(0.0, -24.0), Color(1.0, 0.86, 0.42, 0.96))
+			EventBus.lore_hub_requested.emit(2)
 			return
 		EventBus.dialogue_requested.emit(dialogue_id, self)
 
@@ -1777,6 +1818,603 @@ class FestivalFeastStallInteractable extends StaticBody2D:
 		EventBus.toast_message.emit("Ах, какой ароматный чай из самовара и румяный ягодный пирог!")
 
 
+class PuhPixClueInteractable extends Node2D:
+	## Interactive «Пух-Пикс» detective clue spot with glowing blueberry pawprints
+	## and floating magnifying sparkle; hides automatically once collected.
+	var clue_id: String = "clue_footprints"
+	var clue_title: String = "Черничные следы"
+	var owner_village: PopuhovoVillageScene
+	var _area: Area2D
+	var _clock: float = 0.0
+
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _ready() -> void:
+		_area = Area2D.new()
+		_area.collision_layer = 4
+		_area.collision_mask = 0
+		_area.input_pickable = true
+		var acol := CollisionShape2D.new()
+		var ashape := CircleShape2D.new()
+		ashape.radius = 20.0
+		acol.shape = ashape
+		acol.position = Vector2(0.0, -4.0)
+		_area.add_child(acol)
+		_area.input_event.connect(_on_area_input_event)
+		add_child(_area)
+
+		if not EventBus.lore_progress_changed.is_connected(_on_lore_progress_changed):
+			EventBus.lore_progress_changed.connect(_on_lore_progress_changed)
+		if not EventBus.game_loaded.is_connected(_on_state_sync):
+			EventBus.game_loaded.connect(_on_state_sync)
+		if not EventBus.new_game_started.is_connected(_on_state_sync):
+			EventBus.new_game_started.connect(_on_state_sync)
+		_sync_visibility()
+
+	func _exit_tree() -> void:
+		if EventBus != null:
+			if EventBus.lore_progress_changed.is_connected(_on_lore_progress_changed):
+				EventBus.lore_progress_changed.disconnect(_on_lore_progress_changed)
+			if EventBus.game_loaded.is_connected(_on_state_sync):
+				EventBus.game_loaded.disconnect(_on_state_sync)
+			if EventBus.new_game_started.is_connected(_on_state_sync):
+				EventBus.new_game_started.disconnect(_on_state_sync)
+
+	func _on_lore_progress_changed() -> void:
+		_sync_visibility()
+
+	func _on_state_sync() -> void:
+		_sync_visibility()
+
+	func _on_area_input_event(_vp: Node, event: InputEvent, _shape_idx: int) -> void:
+		if not visible or (owner_village != null and owner_village._ui_locked):
+			return
+		if event is InputEventMouseButton:
+			var mb: InputEventMouseButton = event as InputEventMouseButton
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				get_viewport().set_input_as_handled()
+				interact(owner_village.player if owner_village != null else null)
+
+	func _is_clue_found() -> bool:
+		return FluffSystem.puhpix_clues_found.has(clue_id)
+
+	func _sync_visibility() -> void:
+		var found: bool = _is_clue_found()
+		visible = not found
+		set_process(not found)
+		if _area != null:
+			_area.collision_layer = 0 if found else 4
+			_area.input_pickable = not found
+		if not found:
+			queue_redraw()
+
+	func _process(delta: float) -> void:
+		_clock += delta
+		queue_redraw()
+
+	func _draw_pawprint(origin: Vector2, rot: float, pulse: float) -> void:
+		var glow_col := Color(0.46, 0.72, 1.0, 0.24 * pulse)
+		var print_dark := Color(0.20, 0.16, 0.56, 0.92)
+		var print_bright := Color(0.48, 0.54, 0.98, 0.92)
+		draw_circle(origin, 5.2, glow_col)
+		var c: float = cos(rot)
+		var s: float = sin(rot)
+		var pad_pts: Array[Vector2] = [
+			Vector2(0.0, 1.0),
+			Vector2(-2.4, -2.0),
+			Vector2(0.0, -3.0),
+			Vector2(2.4, -2.0),
+		]
+		for idx: int in range(pad_pts.size()):
+			var lp: Vector2 = pad_pts[idx]
+			var rp := Vector2(lp.x * c - lp.y * s, lp.x * s + lp.y * c) + origin
+			var rad: float = 2.0 if idx == 0 else 1.15
+			draw_circle(rp, rad + 0.5, print_dark)
+			draw_circle(rp, rad, print_bright)
+
+	func _draw() -> void:
+		if not visible:
+			return
+		var pulse: float = 0.78 + 0.22 * sin(_clock * 4.2)
+		# Soft ground detective aura ring
+		draw_circle(Vector2(0.0, -1.0), 12.5, Color(0.42, 0.62, 1.0, 0.14 * pulse))
+		# Three glowing blueberry pawprints trailing across the ground
+		_draw_pawprint(Vector2(-7.0, 2.0), -0.35, pulse)
+		_draw_pawprint(Vector2(1.0, -2.0), 0.18, pulse)
+		_draw_pawprint(Vector2(8.0, 1.0), -0.20, pulse)
+
+		# Floating magnifying lens + bright golden-blue detective sparkle above prints
+		var bob_y: float = -15.5 + sin(_clock * 3.4) * 2.2
+		var mag_c := Vector2(0.0, bob_y)
+		draw_circle(mag_c, 7.5, Color(0.54, 0.84, 1.0, 0.22 * pulse))
+		draw_line(mag_c + Vector2(2.5, 2.5), mag_c + Vector2(6.0, 6.0), Color(0.32, 0.18, 0.08, 0.96), 2.2)
+		draw_line(mag_c + Vector2(2.5, 2.5), mag_c + Vector2(5.4, 5.4), Color(0.84, 0.62, 0.24, 0.96), 1.2)
+		draw_circle(mag_c, 4.2, Color(0.24, 0.14, 0.06, 0.95))
+		draw_circle(mag_c, 3.2, Color(0.94, 0.78, 0.32, 0.98))
+		draw_circle(mag_c, 2.2, Color(0.76, 0.96, 1.0, 0.94))
+		# Crisp starlight cross glint on the lens
+		var glint_a: float = 0.65 + 0.35 * sin(_clock * 6.0)
+		var gcol := Color(1.0, 0.98, 0.76, glint_a)
+		draw_rect(Rect2(floorf(mag_c.x - 1.0), floorf(mag_c.y - 4.0), 1.0, 3.0), gcol)
+		draw_rect(Rect2(floorf(mag_c.x - 2.0), floorf(mag_c.y - 3.0), 3.0, 1.0), gcol)
+
+	func get_dynamic_light() -> Dictionary:
+		if not visible:
+			return {}
+		var pulse: float = 0.85 + 0.15 * sin(_clock * 4.2)
+		return {
+			"pos": global_position + Vector2(0.0, -8.0),
+			"radius": 44.0,
+			"color": Color(0.56, 0.74, 1.0, 1.0),
+			"strength": 0.68 * pulse,
+		}
+
+	func get_prompt() -> String:
+		return "[E] Осмотреть улику «Пух-Пикса»"
+
+	func interact(p: Node) -> void:
+		if _is_clue_found():
+			_sync_visibility()
+			return
+		if p != null and p.has_method("play_interaction_emote"):
+			p.play_interaction_emote("peek", 0.85, global_position)
+		var newly_found: bool = FluffSystem.find_puhpix_clue(clue_id)
+		if not newly_found:
+			_sync_visibility()
+			return
+		AudioSystem.play_flute_melody([659.25, 783.99, 987.77, 1318.51], 0.07)
+		if owner_village != null:
+			owner_village._spawn_landmark_burst(global_position + Vector2(0.0, -8.0), Color(0.56, 0.76, 1.0, 0.96))
+
+		var count_now: int = FluffSystem.puhpix_clues_found.size()
+		EventBus.toast_message.emit(
+			"Улика «Пух-Пикса» найдена (%d / 4): %s! (+1 Радужная пуговка)" % [count_now, clue_title]
+		)
+		_sync_visibility()
+		if count_now >= 3:
+			EventBus.lore_hub_requested.emit(0)
+
+
+class HumanAltarGiftInteractable extends Node2D:
+	## Cozy woven altar cloth holding the human village's daily gift bell beside Puhaltar.
+	var owner_village: PopuhovoVillageScene
+	var _bell_spr: Sprite2D
+	var _clock: float = 0.0
+	var _claimable: bool = false
+
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _ready() -> void:
+		_bell_spr = Sprite2D.new()
+		_bell_spr.texture = TEX_ICON_HUMAN_BELL
+		_bell_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_bell_spr.scale = Vector2(0.56, 0.56)
+		_bell_spr.position = Vector2(0.0, -10.0)
+		add_child(_bell_spr)
+
+		var area := Area2D.new()
+		area.collision_layer = 4
+		area.collision_mask = 0
+		area.input_pickable = true
+		var acol := CollisionShape2D.new()
+		var ashape := CircleShape2D.new()
+		ashape.radius = 22.0
+		acol.shape = ashape
+		acol.position = Vector2(0.0, -6.0)
+		area.add_child(acol)
+		area.input_event.connect(_on_area_input_event)
+		add_child(area)
+
+		if not EventBus.lore_progress_changed.is_connected(_on_lore_progress_changed):
+			EventBus.lore_progress_changed.connect(_on_lore_progress_changed)
+		if not EventBus.day_changed.is_connected(_on_day_sync):
+			EventBus.day_changed.connect(_on_day_sync)
+		if not EventBus.game_loaded.is_connected(_on_state_sync):
+			EventBus.game_loaded.connect(_on_state_sync)
+		if not EventBus.new_game_started.is_connected(_on_state_sync):
+			EventBus.new_game_started.connect(_on_state_sync)
+		_refresh_claimable()
+
+	func _exit_tree() -> void:
+		if EventBus != null:
+			if EventBus.lore_progress_changed.is_connected(_on_lore_progress_changed):
+				EventBus.lore_progress_changed.disconnect(_on_lore_progress_changed)
+			if EventBus.day_changed.is_connected(_on_day_sync):
+				EventBus.day_changed.disconnect(_on_day_sync)
+			if EventBus.game_loaded.is_connected(_on_state_sync):
+				EventBus.game_loaded.disconnect(_on_state_sync)
+			if EventBus.new_game_started.is_connected(_on_state_sync):
+				EventBus.new_game_started.disconnect(_on_state_sync)
+
+	func _on_lore_progress_changed() -> void:
+		_refresh_claimable()
+
+	func _on_day_sync(_day: int, _season: String, _total: int, _year: int) -> void:
+		_refresh_claimable()
+
+	func _on_state_sync() -> void:
+		_refresh_claimable()
+
+	func _on_area_input_event(_vp: Node, event: InputEvent, _shape_idx: int) -> void:
+		if owner_village != null and owner_village._ui_locked:
+			return
+		if event is InputEventMouseButton:
+			var mb: InputEventMouseButton = event as InputEventMouseButton
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				get_viewport().set_input_as_handled()
+				interact(owner_village.player if owner_village != null else null)
+
+	func _can_claim() -> bool:
+		return FluffSystem.can_claim_human_altar_gift()
+
+	func _refresh_claimable() -> void:
+		_claimable = _can_claim()
+		if _bell_spr != null:
+			_bell_spr.modulate = Color.WHITE if _claimable else Color(0.84, 0.80, 0.74, 0.85)
+		queue_redraw()
+
+	func _process(delta: float) -> void:
+		_clock += delta
+		var cur_claimable: bool = _can_claim()
+		if cur_claimable != _claimable:
+			_refresh_claimable()
+		if _bell_spr != null:
+			var bob: float = sin(_clock * 3.0) * 1.4 if _claimable else 0.0
+			_bell_spr.position = Vector2(0.0, -10.0 + bob)
+			_bell_spr.rotation = sin(_clock * 2.4) * 0.08 if _claimable else 0.0
+		if _claimable:
+			queue_redraw()
+
+	func _draw() -> void:
+		# Ground shadow & cozy tiny woven cloth with crimson-gold embroidery
+		draw_rect(Rect2(-12.0, -2.0, 24.0, 7.0), Color(0.10, 0.18, 0.08, 0.26))
+		draw_rect(Rect2(-11.0, -5.0, 22.0, 8.0), Color("#382214"))
+		draw_rect(Rect2(-10.0, -4.0, 20.0, 6.0), Color("#F2E5C6"))
+		draw_rect(Rect2(-9.0, -3.0, 18.0, 4.0), Color("#FAF1DA"))
+		# Embroidered crimson & gold trim stitches
+		for sx: int in [-8, -4, 0, 4, 8]:
+			draw_rect(Rect2(float(sx), -4.0, 2.0, 1.0), Color("#B83E3A"))
+			draw_rect(Rect2(float(sx), 1.0, 2.0, 1.0), Color("#D2982E"))
+		if _claimable:
+			var pulse: float = 0.78 + 0.22 * sin(_clock * 3.8)
+			draw_circle(Vector2(0.0, -11.0), 15.0, Color(1.0, 0.88, 0.44, 0.18 * pulse))
+			draw_circle(Vector2(0.0, -11.0), 9.0, Color(1.0, 0.94, 0.62, 0.24 * pulse))
+			for i: int in range(3):
+				var p: float = fmod(_clock * 0.48 + float(i) * 0.33, 1.0)
+				var a: float = sin(p * PI) * 0.92
+				var gx: float = floorf((-7.0 + float(i) * 7.0) + sin(_clock * 2.4 + float(i) * 1.9) * 2.0)
+				var gy: float = floorf(-12.0 - p * 14.0)
+				draw_rect(Rect2(gx, gy - 1.0, 1.0, 3.0), Color(1.0, 0.94, 0.56, a))
+				draw_rect(Rect2(gx - 1.0, gy, 3.0, 1.0), Color(1.0, 0.94, 0.56, a))
+
+	func get_dynamic_light() -> Dictionary:
+		if not _claimable:
+			return {}
+		var pulse: float = 0.86 + 0.14 * sin(_clock * 3.6)
+		return {
+			"pos": global_position + Vector2(0.0, -12.0),
+			"radius": 52.0,
+			"color": Color(1.0, 0.88, 0.46, 1.0),
+			"strength": 0.76 * pulse,
+		}
+
+	func get_prompt() -> String:
+		if _can_claim():
+			return "[E] Принять дар человеческой деревни у Пухалтаря"
+		return "[E] Колокольчик даров (приходите завтра)"
+
+	func interact(p: Node) -> void:
+		if not _can_claim():
+			AudioSystem.play_flute_note(880.0, 0.16, 0.10)
+			EventBus.toast_message.emit("Сегодняшний дар от соседней деревни уже собран — загляни к Пухалтарю завтра!")
+			return
+		if p != null and p.has_method("play_interaction_emote"):
+			p.play_interaction_emote("pray", 0.9, global_position)
+		var res: Dictionary = FluffSystem.claim_human_altar_gift()
+		AudioSystem.play_celebrate_chord()
+		AudioSystem.play_flute_note(1046.50, 0.26, 0.14)
+		if owner_village != null:
+			owner_village._spawn_landmark_burst(global_position + Vector2(0.0, -14.0), Color(1.0, 0.90, 0.44, 0.98))
+
+		var note_txt: String = str(res.get("note", ""))
+		if note_txt.is_empty():
+			note_txt = "Дар человеческой деревни принят! Записка: «Нашим добрым пушистым соседям — пусть в Попухово всегда будет тепло!»"
+		EventBus.toast_message.emit("Дар людей (+2 Радужные пуговки): %s" % note_txt)
+		_refresh_claimable()
+
+
+class WinterIceRinkNode extends Node2D:
+	## Translucent pastel-cyan frozen ice-skating rink overlay across Magic Pond & shore
+	## with carved spiral skate marks and festive winter pine cones; winter-only!
+	var _clock: float = 0.0
+
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		z_index = -14
+
+	func _ready() -> void:
+		if not EventBus.season_changed.is_connected(_on_season_changed):
+			EventBus.season_changed.connect(_on_season_changed)
+		if not EventBus.game_loaded.is_connected(_on_state_sync):
+			EventBus.game_loaded.connect(_on_state_sync)
+		if not EventBus.new_game_started.is_connected(_on_state_sync):
+			EventBus.new_game_started.connect(_on_state_sync)
+		_sync_season()
+
+	func _exit_tree() -> void:
+		if EventBus != null:
+			if EventBus.season_changed.is_connected(_on_season_changed):
+				EventBus.season_changed.disconnect(_on_season_changed)
+			if EventBus.game_loaded.is_connected(_on_state_sync):
+				EventBus.game_loaded.disconnect(_on_state_sync)
+			if EventBus.new_game_started.is_connected(_on_state_sync):
+				EventBus.new_game_started.disconnect(_on_state_sync)
+
+	func _on_season_changed(_season_id: String) -> void:
+		_sync_season()
+
+	func _on_state_sync() -> void:
+		_sync_season()
+
+	func _sync_season() -> void:
+		var is_winter: bool = TimeSystem.season_id == "winter"
+		visible = is_winter
+		set_process(is_winter)
+		if is_winter:
+			queue_redraw()
+
+	func _process(delta: float) -> void:
+		_clock += delta
+		queue_redraw()
+
+	func _make_ellipse_pts(center: Vector2, rx: float, ry: float, angle: float, steps: int = 32) -> PackedVector2Array:
+		var pts := PackedVector2Array()
+		var ca: float = cos(angle)
+		var sa: float = sin(angle)
+		for i: int in range(steps):
+			var t: float = (float(i) / float(steps)) * TAU
+			var lx: float = cos(t) * rx
+			var ly: float = sin(t) * ry
+			pts.append(center + Vector2(lx * ca - ly * sa, lx * sa + ly * ca))
+		return pts
+
+	func _draw_pine_cone(pos: Vector2) -> void:
+		# Tiny festive snow-dusted winter pine cone + evergreen tuft
+		draw_rect(Rect2(pos.x - 5.0, pos.y - 1.0, 10.0, 3.0), Color(0.18, 0.36, 0.24, 0.88))
+		draw_rect(Rect2(pos.x - 3.0, pos.y - 5.0, 6.0, 5.0), Color("#362010"))
+		draw_rect(Rect2(pos.x - 2.0, pos.y - 4.0, 4.0, 3.0), Color("#7B4D26"))
+		draw_rect(Rect2(pos.x - 1.0, pos.y - 5.0, 2.0, 2.0), Color("#9E6836"))
+		draw_rect(Rect2(pos.x - 2.0, pos.y - 6.0, 4.0, 2.0), Color(0.94, 0.98, 1.0, 0.94))
+
+	func _draw() -> void:
+		if not visible:
+			return
+		var shimmer: float = 0.86 + 0.14 * sin(_clock * 2.4)
+		var ice_fill := Color(0.74, 0.94, 0.99, 0.64)
+		var ice_core := Color(0.86, 0.98, 1.0, 0.56)
+		var ice_rim := Color(0.94, 0.99, 1.0, 0.78)
+		var skate_col := Color(0.96, 1.0, 1.0, 0.68)
+
+		# Main frozen Magic Pond oval + southwest shore skating apron
+		var pond_c := Vector2(80.0, -60.0)
+		var pond_pts: PackedVector2Array = _make_ellipse_pts(pond_c, 104.0, 60.0, -0.14, 36)
+		var pond_inner: PackedVector2Array = _make_ellipse_pts(pond_c, 92.0, 50.0, -0.14, 32)
+		draw_colored_polygon(pond_pts, ice_fill)
+		draw_colored_polygon(pond_inner, ice_core)
+		var pond_outline: PackedVector2Array = pond_pts.duplicate()
+		pond_outline.append(pond_pts[0])
+		draw_polyline(pond_outline, ice_rim, 2.0)
+
+		var apron_pts: PackedVector2Array = _make_ellipse_pts(Vector2(0.0, 0.0), 46.0, 24.0, -0.08, 28)
+		var apron_inner: PackedVector2Array = _make_ellipse_pts(Vector2(0.0, 0.0), 38.0, 18.0, -0.08, 24)
+		draw_colored_polygon(apron_pts, ice_fill)
+		draw_colored_polygon(apron_inner, ice_core)
+		var apron_outline: PackedVector2Array = apron_pts.duplicate()
+		apron_outline.append(apron_pts[0])
+		draw_polyline(apron_outline, ice_rim, 1.8)
+
+		# Diagonal pastel crystal sheen streaks
+		var sheen_col := Color(1.0, 1.0, 1.0, 0.24 * shimmer)
+		draw_line(pond_c + Vector2(-58.0, -18.0), pond_c + Vector2(-18.0, -38.0), sheen_col, 3.0)
+		draw_line(pond_c + Vector2(10.0, -24.0), pond_c + Vector2(56.0, -44.0), sheen_col, 2.6)
+		draw_line(Vector2(-24.0, 4.0), Vector2(6.0, -12.0), sheen_col, 2.4)
+
+		# Carved spiral & figure-8 skate marks etched into the ice
+		var spiral_a := PackedVector2Array()
+		for i: int in range(26):
+			var t: float = float(i) * 0.34
+			var r: float = 3.0 + float(i) * 0.92
+			spiral_a.append(pond_c + Vector2(-16.0 + cos(t) * r * 1.35, -4.0 + sin(t) * r * 0.65))
+		draw_polyline(spiral_a, skate_col, 1.2)
+
+		var spiral_b := PackedVector2Array()
+		for i: int in range(22):
+			var t: float = float(i) * 0.36
+			var r: float = 2.0 + float(i) * 0.72
+			spiral_b.append(Vector2(4.0 + cos(t) * r * 1.25, -2.0 + sin(t) * r * 0.58))
+		draw_polyline(spiral_b, skate_col, 1.1)
+
+		var fig8 := PackedVector2Array()
+		for i: int in range(29):
+			var t: float = (float(i) / 28.0) * TAU
+			var fx: float = pond_c.x + 36.0 + sin(t) * 24.0
+			var fy: float = pond_c.y + 4.0 + sin(t * 2.0) * 11.0
+			fig8.append(Vector2(fx, fy))
+		draw_polyline(fig8, skate_col, 1.1)
+
+		# Gentle twinkling ice-crystal glints across the frozen surface
+		var glints: Array[Vector2] = [
+			Vector2(-14.0, -4.0),
+			Vector2(18.0, 5.0),
+			pond_c + Vector2(-38.0, 10.0),
+			pond_c + Vector2(14.0, -16.0),
+			pond_c + Vector2(52.0, 14.0),
+		]
+		for i: int in range(glints.size()):
+			var tw: float = 0.35 + 0.65 * (0.5 + 0.5 * sin(_clock * 3.6 + float(i) * 1.5))
+			var gp: Vector2 = glints[i]
+			var gc := Color(1.0, 1.0, 1.0, 0.85 * tw)
+			draw_rect(Rect2(floorf(gp.x), floorf(gp.y - 2.0), 1.0, 5.0), gc)
+			draw_rect(Rect2(floorf(gp.x - 2.0), floorf(gp.y), 5.0, 1.0), gc)
+
+		# Tiny festive winter pine cones framing the skating rink corners
+		for corner: Vector2 in [
+			Vector2(-40.0, -12.0),
+			Vector2(-36.0, 18.0),
+			Vector2(40.0, 14.0),
+			Vector2(34.0, -20.0),
+		]:
+			_draw_pine_cone(corner)
+
+
+class IceRinkInteractable extends Node2D:
+	## Winter-only skates marker beside the frozen Magic Pond shore.
+	var owner_village: PopuhovoVillageScene
+	var _area: Area2D
+	var _skates_spr: Sprite2D
+	var _clock: float = 0.0
+	var _spinning: bool = false
+
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _ready() -> void:
+		_skates_spr = Sprite2D.new()
+		_skates_spr.texture = TEX_ICON_ICE_SKATES
+		_skates_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_skates_spr.scale = Vector2(0.62, 0.62)
+		_skates_spr.position = Vector2(0.0, -13.0)
+		add_child(_skates_spr)
+
+		_area = Area2D.new()
+		_area.collision_layer = 4
+		_area.collision_mask = 0
+		_area.input_pickable = true
+		var acol := CollisionShape2D.new()
+		var ashape := CircleShape2D.new()
+		ashape.radius = 24.0
+		acol.shape = ashape
+		acol.position = Vector2(0.0, -6.0)
+		_area.add_child(acol)
+		_area.input_event.connect(_on_area_input_event)
+		add_child(_area)
+
+		if not EventBus.season_changed.is_connected(_on_season_changed):
+			EventBus.season_changed.connect(_on_season_changed)
+		if not EventBus.game_loaded.is_connected(_on_state_sync):
+			EventBus.game_loaded.connect(_on_state_sync)
+		if not EventBus.new_game_started.is_connected(_on_state_sync):
+			EventBus.new_game_started.connect(_on_state_sync)
+		_sync_season()
+
+	func _exit_tree() -> void:
+		if EventBus != null:
+			if EventBus.season_changed.is_connected(_on_season_changed):
+				EventBus.season_changed.disconnect(_on_season_changed)
+			if EventBus.game_loaded.is_connected(_on_state_sync):
+				EventBus.game_loaded.disconnect(_on_state_sync)
+			if EventBus.new_game_started.is_connected(_on_state_sync):
+				EventBus.new_game_started.disconnect(_on_state_sync)
+
+	func _on_season_changed(_season_id: String) -> void:
+		_sync_season()
+
+	func _on_state_sync() -> void:
+		_sync_season()
+
+	func _sync_season() -> void:
+		var is_winter: bool = TimeSystem.season_id == "winter"
+		visible = is_winter
+		set_process(is_winter)
+		if _area != null:
+			_area.collision_layer = 4 if is_winter else 0
+			_area.input_pickable = is_winter
+		if is_winter:
+			queue_redraw()
+
+	func _on_area_input_event(_vp: Node, event: InputEvent, _shape_idx: int) -> void:
+		if not visible or (owner_village != null and owner_village._ui_locked):
+			return
+		if event is InputEventMouseButton:
+			var mb: InputEventMouseButton = event as InputEventMouseButton
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				get_viewport().set_input_as_handled()
+				interact(owner_village.player if owner_village != null else null)
+
+	func _process(delta: float) -> void:
+		_clock += delta
+		if _skates_spr != null:
+			_skates_spr.position = Vector2(0.0, -13.0 + sin(_clock * 3.0) * 1.2)
+		queue_redraw()
+
+	func _draw() -> void:
+		if not visible:
+			return
+		var pulse: float = 0.80 + 0.20 * sin(_clock * 3.6)
+		# Tiny snow-dusted wooden skate bench & frosty aura
+		draw_rect(Rect2(-11.0, -1.0, 22.0, 4.0), Color(0.14, 0.22, 0.30, 0.28))
+		draw_rect(Rect2(-9.0, -7.0, 18.0, 6.0), Color("#362012"))
+		draw_rect(Rect2(-8.0, -6.0, 16.0, 4.0), Color("#8B5A2E"))
+		draw_rect(Rect2(-9.0, -8.0, 18.0, 2.0), Color(0.92, 0.98, 1.0, 0.94))
+		draw_circle(Vector2(0.0, -13.0), 13.5, Color(0.68, 0.95, 1.0, 0.20 * pulse))
+
+	func get_dynamic_light() -> Dictionary:
+		if not visible:
+			return {}
+		var pulse: float = 0.88 + 0.12 * sin(_clock * 3.2)
+		return {
+			"pos": global_position + Vector2(0.0, -12.0),
+			"radius": 58.0,
+			"color": Color(0.68, 0.95, 1.0, 1.0),
+			"strength": 0.72 * pulse,
+		}
+
+	func get_prompt() -> String:
+		return "[E] Покататься на коньках по замёрзшему пруду!"
+
+	func interact(p: Node) -> void:
+		if not visible or _spinning:
+			return
+		_spinning = true
+		AudioSystem.play_flute_melody([1046.50, 1318.51, 1567.98, 2093.0], 0.065)
+		AudioSystem.play_celebrate_chord()
+		if owner_village != null:
+			owner_village._spawn_landmark_burst(global_position + Vector2(12.0, -14.0), Color(0.74, 0.96, 1.0, 0.98))
+			owner_village._spawn_landmark_burst(WINTER_ICE_RINK_POS + Vector2(0.0, -8.0), Color(0.94, 0.99, 1.0, 0.96))
+
+		var res: Dictionary = FluffSystem.record_ice_rink_trick()
+		var bonus_btns: int = int(res.get("bonus_buttons", 0))
+		var toast_txt: String = (
+			"Изящный пируэт на льду Волшебного пруда! (+15 пушистости, +%d Радужные пуговки!)" % bonus_btns
+			if bonus_btns > 0
+			else "Изящный пируэт на льду Волшебного пруда! (+15 пушистости · трюков: %d)" % FluffSystem.ice_rink_tricks_done
+		)
+		EventBus.toast_message.emit(toast_txt)
+
+		if p is PlayerPopushok:
+			var player_node: PlayerPopushok = p as PlayerPopushok
+			if player_node.has_method("play_interaction_emote"):
+				player_node.play_interaction_emote("play", 1.15, WINTER_ICE_RINK_POS)
+			var vis: PopushokVisual = player_node.visual
+			if vis != null:
+				var tw: Tween = create_tween()
+				tw.set_parallel(true)
+				tw.tween_property(vis, "rotation", TAU, 0.65).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+				tw.tween_property(vis, "position:y", -10.0, 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+				tw.tween_property(vis, "position:y", 0.0, 0.33).set_delay(0.32).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+				tw.finished.connect(_on_spin_finished.bind(vis))
+				return
+		_spinning = false
+
+	func _on_spin_finished(vis: PopushokVisual) -> void:
+		if is_instance_valid(vis):
+			vis.rotation = 0.0
+			vis.position.y = 0.0
+		_spinning = false
+
+
 class VillageDepthLayer extends Node2D:
 	var tree_entries: Array[Vector3] = []
 
@@ -1848,6 +2486,8 @@ func _ready() -> void:
 	_spawn_nature_props(map_data)
 	_spawn_bushes(map_data)
 	_spawn_npcs(map_data)
+	_spawn_canon_lore_npcs()
+	_spawn_canon_lore_world_spots()
 	_spawn_player(map_data)
 	_setup_sandbox_layers()
 	_setup_ambiance(map_data)
@@ -2786,6 +3426,73 @@ func _spawn_npcs(map_data: Dictionary) -> void:
 	_sync_snezhinka_from_save()
 
 
+func _spawn_canon_lore_npcs() -> void:
+	if _ysort == null:
+		return
+	var canon_specs: Array[Dictionary] = [
+		{"id": "suetun", "dialogue": "suetun_greet", "pos": Vector2(674.0, 616.0)},
+		{"id": "vnimun", "dialogue": "vnimun_greet", "pos": Vector2(736.0, 594.0)},
+		{"id": "veseluh", "dialogue": "veseluh_greet", "pos": Vector2(278.0, 646.0)},
+		{"id": "agent_puhpuher", "dialogue": "agent_puhpuher_greet", "pos": Vector2(644.0, 636.0)},
+		{"id": "star_snezhik", "dialogue": "star_snezhik_greet", "pos": Vector2(714.0, 208.0)},
+		{"id": "super_snezh", "dialogue": "super_snezh_greet", "pos": Vector2(898.0, 536.0)},
+	]
+	for spec: Dictionary in canon_specs:
+		var sp_id: String = str(spec["id"])
+		var npc := NpcPopushok.new()
+		npc.name = "Npc_%s" % sp_id
+		npc.species_id = sp_id
+		npc.dialogue_id = str(spec["dialogue"])
+		npc.is_washed = true
+		npc.enable_schedule = true
+		npc.position = spec["pos"] as Vector2
+		_ysort.add_child(npc)
+		_npc_nodes.append(npc)
+
+
+func _spawn_canon_lore_world_spots() -> void:
+	if _ysort == null:
+		return
+	# 1. Four interactive Puh-Pix detective clue spots across Popuhovo
+	var clue_specs: Array[Dictionary] = [
+		{"id": "clue_footprints", "title": "Черничные следы у ручья", "pos": Vector2(1276.0, 616.0)},
+		{"id": "clue_berry_basket", "title": "Забытая ягодная корзинка у Оранжереи", "pos": Vector2(652.0, 902.0)},
+		{"id": "clue_bush_fluff", "title": "Клочок пуха у Терновника", "pos": Vector2(1396.0, 940.0)},
+		{"id": "clue_wigwam_note", "title": "Записка у Вигвама духов", "pos": Vector2(1050.0, 294.0)},
+	]
+	for cspec: Dictionary in clue_specs:
+		var clue := PuhPixClueInteractable.new()
+		clue.name = "PuhPixClue_%s" % str(cspec["id"])
+		clue.clue_id = str(cspec["id"])
+		clue.clue_title = str(cspec["title"])
+		clue.owner_village = self
+		clue.position = cspec["pos"] as Vector2
+		_ysort.add_child(clue)
+		_puhpix_clue_nodes.append(clue)
+
+	# 2. Human Village Gift Bell resting on tiny woven cloth beside Puhaltar
+	var human_gift := HumanAltarGiftInteractable.new()
+	human_gift.name = "HumanAltarGift"
+	human_gift.owner_village = self
+	human_gift.position = HUMAN_ALTAR_GIFT_POS
+	_ysort.add_child(human_gift)
+	_human_altar_gift_node = human_gift
+
+	# 3. Winter-only Ice-Skating Rink over Magic Pond & interactive skates marker
+	var rink := WinterIceRinkNode.new()
+	rink.name = "WinterIceRink"
+	rink.position = WINTER_ICE_RINK_POS
+	add_child(rink)
+	_winter_ice_rink_node = rink
+
+	var skates := IceRinkInteractable.new()
+	skates.name = "IceRinkInteractable"
+	skates.owner_village = self
+	skates.position = ICE_RINK_INTERACT_POS
+	_ysort.add_child(skates)
+	_ice_rink_interactable = skates
+
+
 func _spawn_player(map_data: Dictionary) -> void:
 	var sp: Dictionary = map_data.get("player_spawn", {"x": 582, "y": 506})
 	player = PlayerPopushok.new()
@@ -3406,6 +4113,19 @@ func _update_lighting_shader() -> void:
 		var slight: Dictionary = _festival_feast_stall_node.get_dynamic_light()
 		if not slight.is_empty():
 			_append_dynamic_lights(candidates, focus, [slight])
+	for clue_node: PuhPixClueInteractable in _puhpix_clue_nodes:
+		if clue_node != null and is_instance_valid(clue_node):
+			var p_light: Dictionary = clue_node.get_dynamic_light()
+			if not p_light.is_empty():
+				_append_dynamic_lights(candidates, focus, [p_light])
+	if _human_altar_gift_node != null and is_instance_valid(_human_altar_gift_node):
+		var hg_light: Dictionary = _human_altar_gift_node.get_dynamic_light()
+		if not hg_light.is_empty():
+			_append_dynamic_lights(candidates, focus, [hg_light])
+	if _ice_rink_interactable != null and is_instance_valid(_ice_rink_interactable):
+		var ice_light: Dictionary = _ice_rink_interactable.get_dynamic_light()
+		if not ice_light.is_empty():
+			_append_dynamic_lights(candidates, focus, [ice_light])
 
 	if candidates.size() > MAX_LIGHTS:
 		candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["dist"]) < float(b["dist"]))

@@ -57,6 +57,7 @@ const BLOCKING_SIBLINGS: Array[String] = [
 	"WanderingTraderModal",
 	"CauldronModal",
 	"EndlessHubModal",
+	"LoreActivitiesModal",
 ]
 
 const REMOTE_ZONE_NAMES: Array[String] = [
@@ -67,6 +68,7 @@ const REMOTE_ZONE_NAMES: Array[String] = [
 	"DragonCastleScene",
 	"UndergroundDungeonScene",
 	"EndlessBurrowsScene",
+	"SeaGrottoScene",
 	"ParallaxTravelScene",
 ]
 

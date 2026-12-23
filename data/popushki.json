@@ -1004,6 +1004,209 @@
         "CHIRP_TREPUH",
         "CHIRP_KING_TREPUH"
       ]
+    },
+    "suetun": {
+      "name_key": "CHAR_SUETUN",
+      "scale": 0.94,
+      "accessory": "lynx_tufts",
+      "ambient_fx": "none",
+      "palette": {
+        "outline": "#384052",
+        "fur_hi": "#f4f7fc",
+        "fur_mid": "#cfd6e2",
+        "fur_sh": "#9da8bc",
+        "ear_in": "#f4c2ce",
+        "blush": "#f6b8c8",
+        "eye_dk": "#18325c",
+        "eye_mid": "#4290dc",
+        "eye_lt": "#a8e2ff",
+        "nose": "#c68898",
+        "mouth": "#687086",
+        "wing_lt": "#e8eef8",
+        "wing_md": "#b6c2d6",
+        "wing_ol": "#48546c",
+        "sparkle_1": "#ffffff",
+        "sparkle_2": "#98d8ff"
+      },
+      "chirp_keys": [
+        "CHIRP_SUETUN",
+        "CHIRP_PIPIPI",
+        "CHIRP_PUFF"
+      ]
+    },
+    "vnimun": {
+      "name_key": "CHAR_VNIMUN",
+      "scale": 0.96,
+      "accessory": "cozy_scarf",
+      "ambient_fx": "sun_motes",
+      "palette": {
+        "outline": "#4e3824",
+        "fur_hi": "#fff7e2",
+        "fur_mid": "#f0d8ae",
+        "fur_sh": "#c8a472",
+        "ear_in": "#f2bea6",
+        "blush": "#f0b496",
+        "eye_dk": "#224634",
+        "eye_mid": "#58a876",
+        "eye_lt": "#b8f0c8",
+        "nose": "#b87a5c",
+        "mouth": "#78543a",
+        "wing_lt": "#fcf0d4",
+        "wing_md": "#dcc092",
+        "wing_ol": "#664a2e",
+        "sparkle_1": "#fffbe8",
+        "sparkle_2": "#c6f0b8"
+      },
+      "chirp_keys": [
+        "CHIRP_VNIMUN",
+        "CHIRP_MUKH",
+        "CHIRP_TIN"
+      ]
+    },
+    "veseluh": {
+      "name_key": "CHAR_VESELUH",
+      "scale": 0.94,
+      "accessory": "twin_tufts",
+      "ambient_fx": "petals",
+      "palette": {
+        "outline": "#4a2c48",
+        "fur_hi": "#ffe8c4",
+        "fur_mid": "#f8b48e",
+        "fur_sh": "#b88cd4",
+        "ear_in": "#f8b6d2",
+        "blush": "#ff9eb8",
+        "eye_dk": "#361e52",
+        "eye_mid": "#9e64e0",
+        "eye_lt": "#ffe89a",
+        "nose": "#c86c8e",
+        "mouth": "#744468",
+        "wing_lt": "#e8d0ff",
+        "wing_md": "#b68ce8",
+        "wing_ol": "#4c326e",
+        "sparkle_1": "#fff4b8",
+        "sparkle_2": "#d8a8ff"
+      },
+      "chirp_keys": [
+        "CHIRP_VESELUH",
+        "CHIRP_PIPIPI",
+        "CHIRP_MUKH"
+      ]
+    },
+    "star_snezhik": {
+      "name_key": "CHAR_STAR_SNEZHIK",
+      "scale": 0.92,
+      "accessory": "star_crest",
+      "ambient_fx": "starlight_motes",
+      "palette": {
+        "outline": "#4a5878",
+        "fur_hi": "#ffffff",
+        "fur_mid": "#f2f6ff",
+        "fur_sh": "#cddaf2",
+        "ear_in": "#f6c6d2",
+        "blush": "#fbd0dc",
+        "eye_dk": "#1a2858",
+        "eye_mid": "#4a7ce0",
+        "eye_lt": "#fff4a8",
+        "nose": "#df96a8",
+        "mouth": "#6e7894",
+        "wing_lt": "#eef6ff",
+        "wing_md": "#b8c8e2",
+        "wing_ol": "#64769c",
+        "sparkle_1": "#fff8c4",
+        "sparkle_2": "#ffd45c"
+      },
+      "chirp_keys": [
+        "CHIRP_STAR_SNEZHIK",
+        "CHIRP_SNOW_CHIME",
+        "CHIRP_TIN"
+      ]
+    },
+    "super_snezh": {
+      "name_key": "CHAR_SUPER_SNEZH",
+      "scale": 0.92,
+      "accessory": "hero_cape",
+      "ambient_fx": "snow_sparkles",
+      "palette": {
+        "outline": "#384664",
+        "fur_hi": "#fffef8",
+        "fur_mid": "#edf2fc",
+        "fur_sh": "#c2d4ee",
+        "ear_in": "#f6bcc4",
+        "blush": "#ffadb8",
+        "eye_dk": "#142c58",
+        "eye_mid": "#2c7ee0",
+        "eye_lt": "#a6e8ff",
+        "nose": "#dc8490",
+        "mouth": "#5c6882",
+        "wing_lt": "#f0f7ff",
+        "wing_md": "#b6d2f2",
+        "wing_ol": "#48608a",
+        "sparkle_1": "#fff298",
+        "sparkle_2": "#ff5c6c"
+      },
+      "chirp_keys": [
+        "CHIRP_SUPER_SNEZH",
+        "CHIRP_PUFF",
+        "CHIRP_PI"
+      ]
+    },
+    "sea_popuh": {
+      "name_key": "CHAR_SEA_POPUH",
+      "scale": 0.9,
+      "accessory": "shell_crest",
+      "ambient_fx": "sea_bubbles",
+      "palette": {
+        "outline": "#184654",
+        "fur_hi": "#e8fffc",
+        "fur_mid": "#7ce4dc",
+        "fur_sh": "#3ba8ae",
+        "ear_in": "#f6c8e4",
+        "blush": "#f4b8dc",
+        "eye_dk": "#0e3848",
+        "eye_mid": "#22b8c8",
+        "eye_lt": "#b8fff8",
+        "nose": "#4c96a4",
+        "mouth": "#2a6e7c",
+        "wing_lt": "#e6f6ff",
+        "wing_md": "#96d8e8",
+        "wing_ol": "#24667a",
+        "sparkle_1": "#ffffff",
+        "sparkle_2": "#8cf5ff"
+      },
+      "chirp_keys": [
+        "CHIRP_SEA_POPUH",
+        "CHIRP_TIN",
+        "CHIRP_PI"
+      ]
+    },
+    "agent_puhpuher": {
+      "name_key": "CHAR_AGENT_PUHPUHER",
+      "scale": 0.96,
+      "accessory": "detective_hat",
+      "ambient_fx": "none",
+      "palette": {
+        "outline": "#2a160c",
+        "fur_hi": "#c88e64",
+        "fur_mid": "#8e5838",
+        "fur_sh": "#5a3420",
+        "ear_in": "#dca484",
+        "blush": "#c87e6c",
+        "eye_dk": "#26140a",
+        "eye_mid": "#c88024",
+        "eye_lt": "#ffe086",
+        "nose": "#58301c",
+        "mouth": "#462616",
+        "wing_lt": "#b67e56",
+        "wing_md": "#7a4a2e",
+        "wing_ol": "#341c10",
+        "sparkle_1": "#fff2c2",
+        "sparkle_2": "#e8b454"
+      },
+      "chirp_keys": [
+        "CHIRP_AGENT_PUHPUHER",
+        "CHIRP_MUKH",
+        "CHIRP_PUFF"
+      ]
     }
   }
 }

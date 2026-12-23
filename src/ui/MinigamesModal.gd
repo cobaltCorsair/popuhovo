@@ -1,19 +1,359 @@
 class_name MinigamesModal
 extends Control
 
-## Cozy Minigames Pavilion modal with 4 playable Popuhovo activities:
+## Cozy Minigames Pavilion modal with 5 playable Popuhovo activities:
 ## 1) "puhraoke" — Ритм-сцена Театра «Пухраоке» (4 lanes, 18s musical round)
-## 2) "school_quiz" — Урок в Школе Попухово (5-question chalkboard quiz)
+## 2) "school_quiz" — Попушкола: 4 спецкурса и Экзамен на Пухтестат (Мух! / Пух! / Фух!)
 ## 3) "moth_catch" — Ночной сачок у Волшебного пруда (20s pond moth catching + 6-badge collection)
 ## 4) "water_fishing" — Уютная рыбалка на водные сокровища (Волшебный пруд и Хрустальный берег)
+## 5) "puhovik_stack" — Многоуровневый попуховик (cozy Popushok tower stacking & balance)
 
-const MODE_ORDER: Array[String] = ["puhraoke", "school_quiz", "moth_catch", "water_fishing"]
+const MODE_ORDER: Array[String] = ["puhraoke", "school_quiz", "moth_catch", "water_fishing", "puhovik_stack"]
 const MODE_TITLES: Dictionary = {
-	"puhraoke": "🎵 Пухраоке",
-	"school_quiz": "📚 Школа",
-	"moth_catch": "🦋 Пруд",
+	"puhraoke": "Пухраоке",
+	"school_quiz": "Школа",
+	"moth_catch": "Пруд",
 	"water_fishing": "Рыбалка",
+	"puhovik_stack": "Попуховик",
 }
+
+const TEX_PUHTESTAT: Texture2D = preload("res://assets/original/icons/icon_puhtestat.png")
+const TEX_RAINBOW_BUTTON: Texture2D = preload("res://assets/original/icons/icon_rainbow_button.png")
+
+const SCHOOL_COURSE_ORDER: Array[String] = ["course_fluff", "course_flora", "course_flight", "course_exam"]
+const SCHOOL_COURSES: Dictionary = {
+	"course_fluff": {
+		"title": "Уход за пухом",
+		"short_title": "Уход за пухом",
+		"teacher": "Учитель Чистюшок",
+		"teacher_short": "Учитель Чистюшок",
+		"portrait": "strawberry_popuh",
+		"board_tag": "✦ Попушкола · Уход за пухом ✦",
+	},
+	"course_flora": {
+		"title": "Травы и грибы",
+		"short_title": "Травы и грибы",
+		"teacher": "Учитель Травничок и Грибунчик",
+		"teacher_short": "Травничок и Грибунчик",
+		"portrait": "mint_popuh",
+		"board_tag": "✦ Попушкола · Травы и грибы ✦",
+	},
+	"course_flight": {
+		"title": "Полёты и быт",
+		"short_title": "Полёты и быт",
+		"teacher": "Учитель Ветерок",
+		"teacher_short": "Учитель Ветерок",
+		"portrait": "snezhik",
+		"board_tag": "✦ Попушкола · Полёты и быт ✦",
+	},
+	"course_exam": {
+		"title": "Экзамен на Пухтестат",
+		"short_title": "Экзамен на Пухтестат",
+		"teacher": "Строгий Лечебный попух",
+		"teacher_short": "Лечебный попух",
+		"portrait": "healer_popuh",
+		"board_tag": "★ Экзамен на Пухтестат · Строгий Лечебный попух ★",
+	},
+}
+
+const SCHOOL_COURSE_QUESTIONS: Dictionary = {
+	"course_fluff": [
+		{
+			"id": "fluff_comb",
+			"question": "Чем в Попухово бережнее всего распушить шёрстку после прогулки по колючей чаще?",
+			"choices": [
+				"Сухой еловой шишкой",
+				"Золотым или деревянным гребешком и мятным бальзамом",
+				"Ледяной сосулькой",
+				"Громким чиханием в кусты",
+			],
+			"correct": 1,
+			"explain": "Золотой гребешок и капля мятного бальзама снимают все репьи и делают пух шелковистым, как облачко!",
+		},
+		{
+			"id": "fluff_bath",
+			"question": "Что случается с попушочком, если он долго забывает купаться и расчёсываться?",
+			"choices": [
+				"Он становится прозрачным",
+				"Пух сбивается в колтуны, и попушок превращается в колючего трепуха",
+				"У него вырастают рога как у оленя",
+				"Он начинает светиться синим",
+			],
+			"correct": 1,
+			"explain": "Без тёплого купания пух спутывается, но купель с шёлковым шампунем мигом возвращает мягкость!",
+		},
+		{
+			"id": "fluff_slippers",
+			"question": "Зачем аккуратные попушочки надевают мягкие тапочки на лапки перед прогулкой по росе и на кухне?",
+			"choices": [
+				"Чтобы топать громче всех в деревне",
+				"Чтобы сберечь чистый пух на лапках от росы, грязи и липкого мёда",
+				"Чтобы быстрее копать подземные ходы",
+				"Чтобы кататься на них как на лыжах",
+			],
+			"correct": 1,
+			"explain": "Мягкие тапочки на лапки берегут пушистые пяточки от сырого мха, сока ягод и липких крошек!",
+		},
+		{
+			"id": "fluff_honey",
+			"question": "Как по заветам Чистюшка правильно угощаться Праздничным мёдом, чтобы не попасть на перепушение?",
+			"choices": [
+				"Нырнуть в горшочек с головой",
+				"Есть аккуратно ложечкой и сразу умыть щёчки и лапки",
+				"Намазать мёд на крылышки для блеска",
+				"Смешать мёд с хвоей и песком",
+			],
+			"correct": 1,
+			"explain": "Мёд в Попухово сладкий, но липкий — аккуратная ложечка и тёплая водичка сохраняют идеальную пушистость!",
+		},
+		{
+			"id": "fluff_drying",
+			"question": "Как правильно сушить и распушать шёрстку сразу после тёплого купания в баньке?",
+			"choices": [
+				"Выбежать без шапки на мороз",
+				"Лечь отдохнуть в сырую лужу",
+				"Промокнуть мягким полотенцем и бережно распушить гребешком по росту шерсти",
+				"Покататься по репейнику",
+			],
+			"correct": 2,
+			"explain": "Тёплое полотенце и бережное распушение от ушек до хвостика — главный секрет Чистюшка!",
+		},
+	],
+	"course_flora": [
+		{
+			"id": "flora_mushroom_rule",
+			"question": "Как звучит золотое правило Грибунчика при сборе грибов в лесу и пещерах?",
+			"choices": [
+				"Пробуй каждый гриб на зубок!",
+				"Знаешь гриб — можно! Не знаешь — не трогай!",
+				"Собирай только самые яркие в крапинку",
+				"Грибы вообще нельзя класть в корзинку",
+			],
+			"correct": 1,
+			"explain": "Гриб-мух! «Знаешь гриб — можно, а не знаешь гриб — не трогай!» — закон каждого умного грибника.",
+		},
+		{
+			"id": "flora_three_fruits",
+			"question": "Сколько сладких ягод или фруктов подряд можно съесть попушку, прежде чем заболит животик?",
+			"choices": [
+				"Только одну ягодку в неделю",
+				"Две — третий фрукт подряд уже даст лёгкую хворь животика!",
+				"Семь полных корзинок без остановки",
+				"Сколько угодно, ограничений нет",
+			],
+			"correct": 1,
+			"explain": "Правило трёх фруктов: две сладкие ягоды радуют, а третья подряд просит перерыва (если ты не «Выспавшийся»)!",
+		},
+		{
+			"id": "flora_peas",
+			"question": "Какой свежий зелёный плод мигом успокаивает животик попушка и обнуляет счётчик фруктов?",
+			"choices": [
+				"Сладкая малина",
+				"Свежий зелёный горошек",
+				"Береговой камешек",
+				"Сосновая иголка",
+			],
+			"correct": 1,
+			"explain": "Зелёный горошек — главный лекарь Травничка: с ним и в прятки играют, и животик он успокаивает за секунду!",
+		},
+		{
+			"id": "flora_dill",
+			"question": "Зачем Травничок и Лечебный попух кладут душистый укроп и мяту в тёплый луговой отвар?",
+			"choices": [
+				"Чтобы чай мгновенно превратился в лёд",
+				"Для лёгкого животика, бодрости и свежего травяного аромата пуха",
+				"Чтобы покрасить лапки в изумрудный цвет",
+				"Только для украшения крышки чайника",
+			],
+			"correct": 1,
+			"explain": "Веточка укропа и листик мяты в тёплом отваре бережно снимают тяжесть в животике и дарят бодрость!",
+		},
+		{
+			"id": "flora_hybrid_berry",
+			"question": "Какая северная ягода рядом с клубникой в Оранжерее дарит хрустальную Ледяную землянику?",
+			"choices": [
+				"Морозная клюква",
+				"Колючий репейник",
+				"Сухой камыш",
+				"Горький мухомор",
+			],
+			"correct": 0,
+			"explain": "Соседство Клубники и Морозной клюквы в Оранжерее рождает редкую Ледяную землянику — гордость Травничка!",
+		},
+	],
+	"course_flight": [
+		{
+			"id": "flight_48h",
+			"question": "Сколько часов длятся настоящие неспешные сутки в волшебном мире Попухово?",
+			"choices": [
+				"12 часов",
+				"24 часа",
+				"Целых 48 часов — чтобы успеть и полетать, и выспаться!",
+				"Ровно 8 часов",
+			],
+			"correct": 2,
+			"explain": "В сутках Попухово 48 часов! Хватает времени на полёты, чаепития с пирогами и долгий мягкий сон.",
+		},
+		{
+			"id": "flight_domes",
+			"question": "Зачем над деревней Попухово и уютными гнёздышками держат волшебные пух-купола и Тёплый купол?",
+			"choices": [
+				"Чтобы никто не слышал песен на площади",
+				"Чтобы беречь тепло, тихий свет и мягкий пух от бурь и непогоды",
+				"Чтобы прятать корзинки с орешками",
+				"Чтобы останавливать ветер навсегда",
+			],
+			"correct": 1,
+			"explain": "Пух-купола и Тёплый купол Хозяина Болот укрывают деревню бережным барьером и хранят уют в любую погоду!",
+		},
+		{
+			"id": "flight_underground",
+			"question": "Чем славится уютная Подземная деревня под корнями старых деревьев Попухово?",
+			"choices": [
+				"Там только пустые тёмные камни",
+				"Светящимися грибами, тёплой Подземной банькой и мудрым Старостой Кротом",
+				"Жаркой пустыней с кактусами",
+				"Водопадом из солёной воды",
+			],
+			"correct": 1,
+			"explain": "В Подземной деревне светло от грибов, шумит паром банька, а Староста Крот угощает целебными корешками!",
+		},
+		{
+			"id": "flight_snow_peaks",
+			"question": "Что сияет высоко на Северных Снежных пиках — родине Снежинки и Морозного Старейшины?",
+			"choices": [
+				"Тропические пальмы и гамаки",
+				"Зеркальное озеро, северное сияние и хрустальный Маяк сияния",
+				"Громадная мельница из шишек",
+				"Болотные кочки без снега",
+			],
+			"correct": 1,
+			"explain": "На Снежных пиках переливается Зеркальное озеро и светит Маяк сияния — любимое место для полётов на ветерке!",
+		},
+		{
+			"id": "flight_gliding",
+			"question": "Как по науке Учителя Ветерка юному попушочку правильнее всего планировать с высокой ветки?",
+			"choices": [
+				"Закрыть глаза и нырнуть вниз камнем",
+				"Распушить хвостик-руль, расправить крылышки и поймать мягкий поток воздуха",
+				"Спрятать крылышки под шарфик",
+				"Набить щёки шишками для утяжеления",
+			],
+			"correct": 1,
+			"explain": "Распушённый хвостик держит равновесие, а лёгкие крылышки превращают любой спуск в плавный полёт!",
+		},
+	],
+}
+
+const EXAM_CORRECT_REACTIONS: Array[String] = [
+	"Хм... Верно! Не расслабляться — это был разминочный билет! ",
+	"Гм-м, точно в цель! Даже мой градусник одобрительно пискнул! ",
+	"Принято! Так и запишу в протокол пушистости: «знает на Мух»! ",
+	"Без единой запинки?! У тебя точно нет шпаргалки в тапочке?! ",
+	"Отменно! Я бы наградил тебя пирогом... но случайно съел его с нервов! ",
+]
+
+const EXAM_WRONG_REACTIONS: Array[String] = [
+	"Ай-яй-яй! Попался на билете! Срочно прописываю двойную дозу учебника! ",
+	"Ой, мимо! Мой стетоскоп чуть с ушей не подпрыгнул! ",
+	"Неверно! Ещё пара таких промахов — и отправлю на перепушение с укропным отваром! ",
+	"Гм! Голова забита ягодными пирогами вместо конспектов? Запомни крепко: ",
+	"Ох, промах! Собери пушинки в кулачок — вытянем следующий билет! ",
+]
+
+const PUHOVIK_STACK_STEP_Y := 40.0
+const PUHOVIK_HIT_HALF_W := 40.0
+const PUHOVIK_PERFECT_HALF_W := 11.0
+const PUHOVIK_MOSS_HALF_W := 118.0
+const PUHOVIK_SCALE_FREQS: Array[float] = [
+	523.25, 587.33, 659.25, 783.99, 880.0, 1046.50, 1174.66, 1318.51, 1567.98,
+]
+const PUHOVIK_PALETTES: Array[Dictionary] = [
+	{
+		"id": "strawberry",
+		"name": "Клубничный",
+		"species": "strawberry_popuh",
+		"outline": Color("#642840"),
+		"fur_hi": Color("#ffd2e4"),
+		"fur_mid": Color("#ff98be"),
+		"fur_sh": Color("#d86692"),
+		"ear_in": Color("#fff0f5"),
+		"blush": Color("#ff5c8a"),
+		"eye": Color("#381624"),
+		"wing": Color("#ffbad4"),
+		"badge": "none",
+	},
+	{
+		"id": "snezhik",
+		"name": "Снежик",
+		"species": "snezhik",
+		"outline": Color("#4c5d7a"),
+		"fur_hi": Color("#ffffff"),
+		"fur_mid": Color("#eef4fc"),
+		"fur_sh": Color("#c4d8ee"),
+		"ear_in": Color("#f8c8d0"),
+		"blush": Color("#fcb8c8"),
+		"eye": Color("#2a6eb8"),
+		"wing": Color("#d8f2ff"),
+		"badge": "star",
+	},
+	{
+		"id": "mint",
+		"name": "Мятный",
+		"species": "mint_popuh",
+		"outline": Color("#3b5e52"),
+		"fur_hi": Color("#e8fff2"),
+		"fur_mid": Color("#b4ecd0"),
+		"fur_sh": Color("#7bc2a0"),
+		"ear_in": Color("#f6c6ca"),
+		"blush": Color("#f4a6b8"),
+		"eye": Color("#245242"),
+		"wing": Color("#d4fae4"),
+		"badge": "none",
+	},
+	{
+		"id": "solar",
+		"name": "Солнечный",
+		"species": "solar_popuh",
+		"outline": Color("#634624"),
+		"fur_hi": Color("#fff7ce"),
+		"fur_mid": Color("#fae082"),
+		"fur_sh": Color("#d8a842"),
+		"ear_in": Color("#f8bfa2"),
+		"blush": Color("#f4926c"),
+		"eye": Color("#4a2c12"),
+		"wing": Color("#ffeca8"),
+		"badge": "none",
+	},
+	{
+		"id": "blueberry",
+		"name": "Черничный",
+		"species": "blueberry_popuh",
+		"outline": Color("#382e66"),
+		"fur_hi": Color("#dcd6ff"),
+		"fur_mid": Color("#a89af2"),
+		"fur_sh": Color("#7466c4"),
+		"ear_in": Color("#f0bce0"),
+		"blush": Color("#e08ec4"),
+		"eye": Color("#261c52"),
+		"wing": Color("#c8bfff"),
+		"badge": "none",
+	},
+	{
+		"id": "royal",
+		"name": "Королевский",
+		"species": "royal_popuh",
+		"outline": Color("#14121e"),
+		"fur_hi": Color("#605a78"),
+		"fur_mid": Color("#3e3a52"),
+		"fur_sh": Color("#262436"),
+		"ear_in": Color("#d68a9a"),
+		"blush": Color("#cc768c"),
+		"eye": Color("#f6bc32"),
+		"wing": Color("#56506e"),
+		"badge": "crown",
+	},
+]
 
 const FISHING_WAIT_MIN := 1.6
 const FISHING_WAIT_MAX := 3.4
@@ -918,6 +1258,725 @@ class FishingCanvas extends Control:
 			_text_layer.queue_redraw()
 
 
+class PuhovikTextOverlay extends Control:
+	var owner_stage: Control
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		set_anchors_preset(Control.PRESET_FULL_RECT)
+
+	func _draw_hud_pill(rect: Rect2, bg_col: Color, border_col: Color, text: String, font: Font, font_size: int, text_col: Color) -> void:
+		if rect.size.x < 4.0 or rect.size.y < 4.0:
+			return
+		draw_rect(rect, bg_col)
+		draw_rect(rect, border_col, false, 2.0)
+		var inner_r: Rect2 = Rect2(rect.position + Vector2(3.0, 3.0), Vector2(maxf(1.0, rect.size.x - 6.0), maxf(1.0, rect.size.y - 6.0)))
+		draw_rect(inner_r, Color(border_col.r, border_col.g, border_col.b, border_col.a * 0.38), false, 1.0)
+		var baseline_y: float = rect.position.y + rect.size.y * 0.5 + float(font_size) * 0.34
+		draw_string(font, Vector2(rect.position.x + 8.0, baseline_y), text, HORIZONTAL_ALIGNMENT_CENTER, maxf(10.0, rect.size.x - 16.0), font_size, text_col)
+
+	func _draw() -> void:
+		if owner_stage == null:
+			return
+		var pc := owner_stage as PuhovikStageCanvas
+		if pc == null:
+			return
+		var s: Vector2 = size
+		if s.x <= 8.0 or s.y <= 8.0:
+			return
+		var bold_font: Font = PopuhovoTheme.get_bold_font()
+		var body_font: Font = PopuhovoTheme.get_body_font()
+		if bold_font == null:
+			return
+		var w: float = s.x
+
+		# Top HUD inside the stage: Высота: N | [Space / Клик] Поставить попушка! | Рекорд: M
+		var pill_h: float = 30.0
+		var side_w: float = clampf(w * 0.18, 128.0, 158.0)
+		var left_txt: String = "Высота: %d" % pc.stack.size()
+		if pc.perfect_streak >= 2:
+			left_txt = "Высота: %d · ×%d" % [pc.stack.size(), pc.perfect_streak]
+		_draw_hud_pill(
+			Rect2(12.0, 10.0, side_w, pill_h),
+			Color(0.11, 0.08, 0.16, 0.84),
+			Color(0.98, 0.84, 0.44, 0.90),
+			left_txt,
+			bold_font,
+			14,
+			Color(1.0, 0.95, 0.78, 1.0)
+		)
+
+		var right_txt: String = "Рекорд: %d" % maxi(pc.best_height, pc.stack.size())
+		_draw_hud_pill(
+			Rect2(w - side_w - 12.0, 10.0, side_w, pill_h),
+			Color(0.11, 0.08, 0.16, 0.84),
+			Color(0.74, 0.92, 0.98, 0.88),
+			right_txt,
+			bold_font,
+			14,
+			Color(0.88, 0.98, 1.0, 1.0)
+		)
+
+		var center_w: float = clampf(w - side_w * 2.0 - 44.0, 220.0, 344.0)
+		var center_x: float = (w - center_w) * 0.5
+		var center_txt: String = "[Space / Клик] Поставить попушка!" if pc.phase != "finished" else "Пуфф! Мягкая посадка!"
+		var center_col: Color = Color(1.0, 0.96, 0.84, 0.98) if pc.phase != "finished" else Color(1.0, 0.90, 0.52, 1.0)
+		var center_font: Font = body_font if (body_font != null and pc.phase != "finished") else bold_font
+		_draw_hud_pill(
+			Rect2(center_x, 10.0, center_w, pill_h),
+			Color(0.10, 0.13, 0.22, 0.80),
+			Color(0.95, 0.82, 0.56, 0.78),
+			center_txt,
+			center_font,
+			14,
+			center_col
+		)
+
+		# Floating landing & celebratory popups
+		for pp: Dictionary in pc.popups:
+			var age: float = float(pp.get("age", 0.0))
+			var max_age: float = maxf(0.01, float(pp.get("max_age", 1.0)))
+			var t: float = clampf(age / max_age, 0.0, 1.0)
+			var p_wx: float = float(pp.get("wx", 0.0))
+			var p_wy: float = float(pp.get("wy", 60.0))
+			var scr: Vector2 = pc.world_to_screen(p_wx, p_wy) + Vector2(0.0, -t * 34.0)
+			var txt: String = str(pp.get("text", ""))
+			var col: Color = pp.get("color", Color.WHITE) as Color
+			var alpha: float = 1.0 - pow(t, 1.8)
+			var fsz: int = int(pp.get("size", 17))
+			draw_string(bold_font, scr + Vector2(-139.0, 1.0), txt, HORIZONTAL_ALIGNMENT_CENTER, 280.0, fsz, Color(0.08, 0.04, 0.10, 0.85 * alpha))
+			draw_string(bold_font, scr + Vector2(-140.0, 0.0), txt, HORIZONTAL_ALIGNMENT_CENTER, 280.0, fsz, Color(col.r, col.g, col.b, alpha))
+
+
+class PuhovikStageCanvas extends Control:
+	signal popushok_landed(height: int, is_perfect: bool)
+	signal round_finished(height: int)
+	signal stage_clicked()
+
+	var clock: float = 0.0
+	var phase: String = "swinging"  # "swinging" | "dropping" | "tumbling" | "finished"
+	var stack: Array[Dictionary] = []  # {x, world_y, color_idx, squish, perfect, phase}
+	var cur_color_idx: int = 0
+	var cur_x: float = 0.0
+	var cur_world_y: float = 162.0
+	var cur_rot: float = 0.0
+	var drop_vx: float = 0.0
+	var drop_vy: float = 0.0
+	var tumble_ang_vel: float = 0.0
+	var tumble_elapsed: float = 0.0
+	var swing_phase: float = 0.0
+	var swing_anchor_x: float = 0.0
+	var cam_y: float = 0.0
+	var target_cam_y: float = 0.0
+	var best_height: int = 0
+	var perfect_streak: int = 0
+	var cloud_release_boost: float = 0.0
+	var particles: Array[Dictionary] = []  # {wx, wy, vx, vy, kind, color, age, max_age, sz}
+	var popups: Array[Dictionary] = []  # {text, wx, wy, color, age, max_age, size}
+	var snowflakes: Array[Dictionary] = []  # {x_norm, y_norm, spd, drift, sz, ph}
+	var _text_layer: PuhovikTextOverlay
+
+	func _init() -> void:
+		clip_contents = true
+		custom_minimum_size = Vector2(760.0, 340.0)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		for i in range(36):
+			snowflakes.append({
+				"x_norm": fmod(float(i * 37 + 11) * 0.029, 1.0),
+				"y_norm": fmod(float(i * 53 + 7) * 0.031, 1.0),
+				"spd": 0.045 + float(i % 5) * 0.016,
+				"drift": 8.0 + float(i % 4) * 5.0,
+				"sz": 2.0 if (i % 3 != 0) else 3.0,
+				"ph": float(i) * 0.85,
+			})
+		_text_layer = PuhovikTextOverlay.new()
+		_text_layer.owner_stage = self
+		add_child(_text_layer)
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton:
+			var mb := event as InputEventMouseButton
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				accept_event()
+				stage_clicked.emit()
+
+	func world_to_screen(wx: float, wy: float) -> Vector2:
+		var w: float = maxf(size.x, 760.0)
+		var h: float = maxf(size.y, 340.0)
+		var ground_y: float = h - 48.0
+		return Vector2(w * 0.5 + wx, ground_y - (wy - cam_y))
+
+	func _get_swing_world_y() -> float:
+		var n: int = stack.size()
+		if n == 0:
+			return 162.0
+		if n == 1:
+			return 174.0
+		var top_y: float = float(stack[n - 1].get("world_y", 22.0))
+		return maxf(192.0, top_y + 112.0)
+
+	func reset_round(saved_best: int) -> void:
+		best_height = saved_best
+		stack.clear()
+		particles.clear()
+		popups.clear()
+		phase = "swinging"
+		cur_color_idx = 0
+		cur_x = 0.0
+		cur_rot = 0.0
+		drop_vx = 0.0
+		drop_vy = 0.0
+		tumble_ang_vel = 0.0
+		tumble_elapsed = 0.0
+		swing_phase = 0.0
+		swing_anchor_x = 0.0
+		cam_y = 0.0
+		target_cam_y = 0.0
+		perfect_streak = 0
+		cloud_release_boost = 0.0
+		cur_world_y = _get_swing_world_y()
+		queue_redraw()
+
+	func get_current_palette() -> Dictionary:
+		var idx: int = posmod(cur_color_idx, PUHOVIK_PALETTES.size())
+		return PUHOVIK_PALETTES[idx]
+
+	func trigger_drop() -> bool:
+		if phase != "swinging":
+			return false
+		phase = "dropping"
+		drop_vx = 0.0
+		drop_vy = -120.0
+		cur_rot = 0.0
+		cloud_release_boost = 1.0
+		_spawn_burst(cur_x, cur_world_y + 26.0, 5, "star", Color("#fff4c4"), Color("#ffd0e6"))
+		return true
+
+	func _add_popup(text: String, wx: float, wy: float, col: Color, fsz: int = 17, dur: float = 1.05) -> void:
+		popups.append({
+			"text": text,
+			"wx": wx,
+			"wy": wy,
+			"color": col,
+			"age": 0.0,
+			"max_age": dur,
+			"size": fsz,
+		})
+
+	func _spawn_burst(wx: float, wy: float, count: int, kind: String, col_a: Color, col_b: Color) -> void:
+		for i in range(count):
+			var ang: float = TAU * float(i) / float(maxi(1, count)) + randf_range(-0.25, 0.25)
+			var spd: float = randf_range(42.0, 128.0)
+			var pkind: String = kind
+			if kind == "mixed":
+				pkind = "heart" if (i % 3 == 0) else "star"
+			particles.append({
+				"wx": wx + randf_range(-8.0, 8.0),
+				"wy": wy + randf_range(-4.0, 6.0),
+				"vx": cos(ang) * spd,
+				"vy": sin(ang) * spd + 38.0,
+				"kind": pkind,
+				"color": col_a if (i % 2 == 0) else col_b,
+				"age": 0.0,
+				"max_age": randf_range(0.50, 0.92),
+				"sz": randf_range(3.0, 5.0),
+			})
+
+	func step(delta: float) -> void:
+		clock += delta
+		cam_y = lerpf(cam_y, target_cam_y, minf(1.0, delta * 5.2))
+		cloud_release_boost = maxf(0.0, cloud_release_boost - delta * 2.8)
+
+		for sn: Dictionary in snowflakes:
+			var yn: float = float(sn.get("y_norm", 0.0)) + float(sn.get("spd", 0.05)) * delta
+			if yn > 1.04:
+				yn -= 1.08
+			sn["y_norm"] = yn
+
+		for entry: Dictionary in stack:
+			var sq: float = float(entry.get("squish", 0.0))
+			if sq > 0.0:
+				entry["squish"] = maxf(0.0, sq - delta * 2.6)
+
+		var w: float = maxf(size.x, 760.0)
+		var swing_amp: float = minf(w * 0.24, 184.0)
+		var swing_spd: float = minf(3.30, 1.80 + float(stack.size()) * 0.135)
+
+		if phase == "swinging":
+			swing_phase += delta * swing_spd
+			var prev_x: float = cur_x
+			cur_x = swing_anchor_x + sin(swing_phase) * swing_amp
+			var vx_est: float = (cur_x - prev_x) / maxf(0.001, delta)
+			cur_rot = clampf(-vx_est * 0.00055, -0.22, 0.22)
+			cur_world_y = _get_swing_world_y() + sin(clock * 4.2) * 3.0
+		elif phase == "dropping":
+			drop_vy -= 1220.0 * delta
+			cur_world_y += drop_vy * delta
+			var target_land_y: float = 22.0
+			if not stack.is_empty():
+				var top_entry: Dictionary = stack[stack.size() - 1]
+				target_land_y = float(top_entry.get("world_y", 22.0)) + PUHOVIK_STACK_STEP_Y
+			if cur_world_y <= target_land_y:
+				_resolve_landing(target_land_y)
+		elif phase == "tumbling":
+			tumble_elapsed += delta
+			drop_vy -= 940.0 * delta
+			cur_x += drop_vx * delta
+			cur_world_y += drop_vy * delta
+			cur_rot += tumble_ang_vel * delta
+			if cur_world_y <= 18.0 or tumble_elapsed >= 0.85:
+				cur_world_y = 18.0
+				cur_rot = clampf(cur_rot * 0.25, -0.35, 0.35)
+				phase = "finished"
+				_spawn_burst(cur_x, 20.0, 14, "fluff", Color("#d4fce2"), Color("#ffffff"))
+				_add_popup("Пуфф! Мягкая посадка!", cur_x, 54.0, Color("#ffe888"), 19, 1.55)
+				round_finished.emit(stack.size())
+
+		for idx in range(particles.size() - 1, -1, -1):
+			var pt: Dictionary = particles[idx]
+			var age: float = float(pt.get("age", 0.0)) + delta
+			pt["age"] = age
+			var vy: float = float(pt.get("vy", 0.0)) - 135.0 * delta
+			pt["vy"] = vy
+			pt["wx"] = float(pt.get("wx", 0.0)) + float(pt.get("vx", 0.0)) * delta
+			pt["wy"] = float(pt.get("wy", 0.0)) + vy * delta
+			if age >= float(pt.get("max_age", 0.7)):
+				particles.remove_at(idx)
+
+		for idx in range(popups.size() - 1, -1, -1):
+			var pp: Dictionary = popups[idx]
+			var age: float = float(pp.get("age", 0.0)) + delta
+			pp["age"] = age
+			if age >= float(pp.get("max_age", 1.0)):
+				popups.remove_at(idx)
+
+		queue_redraw()
+
+	func _resolve_landing(target_land_y: float) -> void:
+		var is_first: bool = stack.is_empty()
+		var hit_ok: bool = false
+		var is_perfect: bool = false
+		var final_x: float = cur_x
+		var miss_dir: float = 1.0
+
+		if is_first:
+			if absf(cur_x) <= PUHOVIK_MOSS_HALF_W:
+				hit_ok = true
+				is_perfect = absf(cur_x) <= 14.0
+				if is_perfect:
+					final_x = cur_x * 0.35
+			else:
+				miss_dir = 1.0 if cur_x >= 0.0 else -1.0
+		else:
+			var top_entry: Dictionary = stack[stack.size() - 1]
+			var top_x: float = float(top_entry.get("x", 0.0))
+			var dx: float = cur_x - top_x
+			if absf(dx) <= PUHOVIK_HIT_HALF_W:
+				hit_ok = true
+				is_perfect = absf(dx) <= PUHOVIK_PERFECT_HALF_W
+				if is_perfect:
+					final_x = lerpf(cur_x, top_x, 0.65)
+			else:
+				miss_dir = 1.0 if dx >= 0.0 else -1.0
+
+		if hit_ok:
+			if not stack.is_empty():
+				stack[stack.size() - 1]["squish"] = 0.68
+			stack.append({
+				"x": final_x,
+				"world_y": target_land_y,
+				"color_idx": cur_color_idx,
+				"squish": 1.0,
+				"perfect": is_perfect,
+				"phase": randf() * TAU,
+			})
+			if is_perfect:
+				perfect_streak += 1
+				_spawn_burst(final_x, target_land_y + 12.0, 16, "mixed", Color("#ffe86b"), Color("#ff8ec4"))
+				_add_popup("Идеально! Мух!", final_x, target_land_y + 34.0, Color("#ffe86b"), 19, 1.15)
+			else:
+				perfect_streak = 0
+				_spawn_burst(final_x, target_land_y + 8.0, 9, "mixed", Color("#9ef8d2"), Color("#ffb8d8"))
+				_add_popup("+1 Пух!", final_x, target_land_y + 30.0, Color("#ccfde4"), 16, 0.90)
+
+			var new_height: int = stack.size()
+			best_height = maxi(best_height, new_height)
+			popushok_landed.emit(new_height, is_perfect)
+
+			cur_color_idx = (cur_color_idx + 1) % PUHOVIK_PALETTES.size()
+			target_cam_y = maxf(0.0, float(new_height - 3) * PUHOVIK_STACK_STEP_Y)
+			swing_anchor_x = clampf(final_x * 0.55, -96.0, 96.0)
+			cur_world_y = _get_swing_world_y()
+			cur_rot = 0.0
+			phase = "swinging"
+		else:
+			perfect_streak = 0
+			phase = "tumbling"
+			drop_vx = miss_dir * 96.0
+			drop_vy = 112.0
+			tumble_ang_vel = miss_dir * 5.0
+			tumble_elapsed = 0.0
+			_add_popup("Ой! Пуфф!", cur_x, target_land_y + 24.0, Color("#ffd6a8"), 17, 0.78)
+			AudioSystem.play_boing()
+
+	func _draw_pixel_star(center: Vector2, r: float, col: Color) -> void:
+		var cx: float = floorf(center.x)
+		var cy: float = floorf(center.y)
+		var arm: float = maxf(2.0, floorf(r))
+		draw_rect(Rect2(cx - 1.0, cy - arm, 2.0, maxf(2.0, arm * 2.0)), col)
+		draw_rect(Rect2(cx - arm, cy - 1.0, maxf(2.0, arm * 2.0), 2.0), col)
+		draw_rect(Rect2(cx - 1.0, cy - 1.0, 2.0, 2.0), Color(1.0, 1.0, 0.96, col.a))
+
+	func _draw_pixel_heart(center: Vector2, col: Color) -> void:
+		var cx: float = floorf(center.x)
+		var cy: float = floorf(center.y)
+		draw_rect(Rect2(cx - 3.0, cy - 2.0, 2.0, 2.0), col)
+		draw_rect(Rect2(cx + 1.0, cy - 2.0, 2.0, 2.0), col)
+		draw_rect(Rect2(cx - 3.0, cy - 1.0, 6.0, 2.0), col)
+		draw_rect(Rect2(cx - 2.0, cy + 1.0, 4.0, 1.0), col)
+		draw_rect(Rect2(cx - 1.0, cy + 2.0, 2.0, 1.0), col)
+
+	func _draw_popushok(pos: Vector2, pal: Dictionary, rot: float, squish: float, happy_eyes: bool, wing_flap: float) -> void:
+		var ol: Color = pal.get("outline", Color("#221822")) as Color
+		var hi: Color = pal.get("fur_hi", Color.WHITE) as Color
+		var mid: Color = pal.get("fur_mid", Color("#ff98be")) as Color
+		var sh: Color = pal.get("fur_sh", Color("#d86692")) as Color
+		var ear_in: Color = pal.get("ear_in", Color("#ffd8e0")) as Color
+		var blush: Color = pal.get("blush", Color("#ff7096")) as Color
+		var eye_col: Color = pal.get("eye", Color("#221822")) as Color
+		var wing_col: Color = pal.get("wing", Color("#ffd8e8")) as Color
+		var badge: String = str(pal.get("badge", "none"))
+
+		var bounce: float = sin(squish * PI) * squish if squish > 0.0 else 0.0
+		var sx: float = 1.0 + bounce * 0.24
+		var sy: float = 1.0 - bounce * 0.20
+		var y_drop: float = bounce * 4.5
+
+		draw_set_transform(Vector2(floorf(pos.x), floorf(pos.y + y_drop)), rot, Vector2(sx, sy))
+
+		# Tiny fluttery side wings
+		var wy_off: float = sin(wing_flap) * 3.0
+		draw_circle(Vector2(-29.0, 0.0 + wy_off), 8.5, ol)
+		draw_circle(Vector2(-29.0, 0.0 + wy_off), 6.5, wing_col)
+		draw_circle(Vector2(29.0, 0.0 + wy_off), 8.5, ol)
+		draw_circle(Vector2(29.0, 0.0 + wy_off), 6.5, wing_col)
+
+		# Fluffy rounded ears
+		var left_ear := PackedVector2Array([Vector2(-20.0, -14.0), Vector2(-14.0, -30.0), Vector2(-4.0, -19.0)])
+		var right_ear := PackedVector2Array([Vector2(20.0, -14.0), Vector2(14.0, -30.0), Vector2(4.0, -19.0)])
+		draw_colored_polygon(left_ear, ol)
+		draw_colored_polygon(right_ear, ol)
+		var left_ear_m := PackedVector2Array([Vector2(-18.0, -15.0), Vector2(-14.0, -27.0), Vector2(-6.0, -19.0)])
+		var right_ear_m := PackedVector2Array([Vector2(18.0, -15.0), Vector2(14.0, -27.0), Vector2(6.0, -19.0)])
+		draw_colored_polygon(left_ear_m, mid)
+		draw_colored_polygon(right_ear_m, mid)
+		var left_ear_i := PackedVector2Array([Vector2(-15.5, -16.5), Vector2(-13.5, -23.5), Vector2(-9.0, -19.0)])
+		var right_ear_i := PackedVector2Array([Vector2(15.5, -16.5), Vector2(13.5, -23.5), Vector2(9.0, -19.0)])
+		draw_colored_polygon(left_ear_i, ear_in)
+		draw_colored_polygon(right_ear_i, ear_in)
+
+		# Plump fluffy cloud-shaped body (outer outline + shaded fluff + top highlight)
+		draw_circle(Vector2(-12.0, 3.0), 19.0, ol)
+		draw_circle(Vector2(12.0, 3.0), 19.0, ol)
+		draw_circle(Vector2(0.0, -4.0), 22.0, ol)
+		draw_circle(Vector2(0.0, 6.0), 21.0, ol)
+
+		draw_circle(Vector2(-12.0, 3.0), 16.5, sh)
+		draw_circle(Vector2(12.0, 3.0), 16.5, sh)
+		draw_circle(Vector2(0.0, 6.0), 18.5, sh)
+
+		draw_circle(Vector2(-11.0, 1.0), 15.5, mid)
+		draw_circle(Vector2(11.0, 1.0), 15.5, mid)
+		draw_circle(Vector2(0.0, -4.0), 19.5, mid)
+		draw_circle(Vector2(0.0, 3.0), 17.0, mid)
+
+		# Soft top fluff highlight tufts
+		draw_circle(Vector2(-6.0, -12.0), 9.0, hi)
+		draw_circle(Vector2(5.0, -13.0), 8.0, hi)
+		draw_circle(Vector2(0.0, -16.0), 7.5, hi)
+
+		# Cute tucked bottom paws
+		draw_circle(Vector2(-11.0, 19.0), 5.5, ol)
+		draw_circle(Vector2(11.0, 19.0), 5.5, ol)
+		draw_circle(Vector2(-11.0, 19.0), 3.8, hi)
+		draw_circle(Vector2(11.0, 19.0), 3.8, hi)
+
+		# Rosy cheeks
+		draw_circle(Vector2(-14.0, 4.0), 4.2, Color(blush.r, blush.g, blush.b, 0.72))
+		draw_circle(Vector2(14.0, 4.0), 4.2, Color(blush.r, blush.g, blush.b, 0.72))
+
+		# Expressive 16-bit eyes
+		if happy_eyes:
+			draw_arc(Vector2(-9.0, -1.0), 4.0, PI * 1.1, PI * 1.9, 8, eye_col, 2.2)
+			draw_arc(Vector2(9.0, -1.0), 4.0, PI * 1.1, PI * 1.9, 8, eye_col, 2.2)
+		else:
+			draw_circle(Vector2(-9.0, -2.0), 4.4, eye_col)
+			draw_circle(Vector2(9.0, -2.0), 4.4, eye_col)
+			draw_rect(Rect2(-11.0, -4.5, 2.0, 2.0), Color.WHITE)
+			draw_rect(Rect2(7.0, -4.5, 2.0, 2.0), Color.WHITE)
+			draw_rect(Rect2(-8.0, 0.0, 1.5, 1.5), Color(1.0, 1.0, 1.0, 0.75))
+			draw_rect(Rect2(10.0, 0.0, 1.5, 1.5), Color(1.0, 1.0, 1.0, 0.75))
+
+		# Tiny nose & happy smile
+		draw_rect(Rect2(-1.5, 2.0, 3.0, 2.0), blush)
+		draw_arc(Vector2(-2.2, 5.2), 2.4, 0.15, PI - 0.15, 6, ol, 1.4)
+		draw_arc(Vector2(2.2, 5.2), 2.4, 0.15, PI - 0.15, 6, ol, 1.4)
+
+		# Special canon head details: Snezhik icy forehead star / Royal mini golden crown!
+		if badge == "star":
+			_draw_pixel_star(Vector2(0.0, -13.0), 4.0, Color("#76d6ff"))
+		elif badge == "crown":
+			var cr_ol := PackedVector2Array([
+				Vector2(-10.0, -20.0), Vector2(-11.0, -30.0), Vector2(-4.0, -25.0),
+				Vector2(0.0, -33.0), Vector2(4.0, -25.0), Vector2(11.0, -30.0), Vector2(10.0, -20.0),
+			])
+			draw_colored_polygon(cr_ol, Color("#5e3608"))
+			var cr_in := PackedVector2Array([
+				Vector2(-8.0, -21.5), Vector2(-9.0, -28.0), Vector2(-3.5, -24.0),
+				Vector2(0.0, -30.5), Vector2(3.5, -24.0), Vector2(9.0, -28.0), Vector2(8.0, -21.5),
+			])
+			draw_colored_polygon(cr_in, Color("#ffd84c"))
+			draw_rect(Rect2(-1.0, -26.0, 2.0, 2.0), Color("#ff6896"))
+
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	func _draw_ribbon_cloud(center: Vector2) -> void:
+		var cx: float = floorf(center.x)
+		var cy: float = floorf(center.y)
+		# Crisp 16-bit cloud silhouette
+		var ol := Color("#546888")
+		var sh := Color("#c4daf4")
+		var hi := Color("#ffffff")
+		draw_circle(Vector2(cx - 18.0, cy + 2.0), 13.0, ol)
+		draw_circle(Vector2(cx + 18.0, cy + 2.0), 13.0, ol)
+		draw_circle(Vector2(cx - 7.0, cy - 5.0), 15.0, ol)
+		draw_circle(Vector2(cx + 8.0, cy - 4.0), 14.0, ol)
+		draw_circle(Vector2(cx, cy + 4.0), 13.0, ol)
+
+		draw_circle(Vector2(cx - 18.0, cy + 2.0), 10.5, sh)
+		draw_circle(Vector2(cx + 18.0, cy + 2.0), 10.5, sh)
+		draw_circle(Vector2(cx, cy + 4.0), 11.0, sh)
+
+		draw_circle(Vector2(cx - 17.0, cy), 9.5, hi)
+		draw_circle(Vector2(cx + 17.0, cy), 9.5, hi)
+		draw_circle(Vector2(cx - 7.0, cy - 5.0), 12.5, hi)
+		draw_circle(Vector2(cx + 8.0, cy - 4.0), 11.5, hi)
+		draw_circle(Vector2(cx, cy + 1.0), 10.5, hi)
+
+		# Cute pink-gold bow beneath the cloud
+		var bow_col := Color("#ff8cb6")
+		var bow_ol := Color("#742848")
+		draw_circle(Vector2(cx - 6.0, cy + 14.0), 5.0, bow_ol)
+		draw_circle(Vector2(cx + 6.0, cy + 14.0), 5.0, bow_ol)
+		draw_circle(Vector2(cx - 6.0, cy + 14.0), 3.4, bow_col)
+		draw_circle(Vector2(cx + 6.0, cy + 14.0), 3.4, bow_col)
+		draw_circle(Vector2(cx, cy + 14.0), 3.6, Color("#ffd859"))
+
+	func _draw() -> void:
+		var s: Vector2 = size
+		if s.x <= 8.0 or s.y <= 8.0:
+			return
+		var w: float = s.x
+		var h: float = s.y
+
+		# 1. Cozy festive twilight snowy-meadow sky (16-bit color bands)
+		var sky_bands: Array[Color] = [
+			Color("#16203d"),
+			Color("#1d2b52"),
+			Color("#263969"),
+			Color("#334c80"),
+			Color("#476294"),
+			Color("#647ca8"),
+			Color("#8a9bc0"),
+			Color("#b7bdd4"),
+		]
+		var band_h: float = ceilf(h / float(sky_bands.size()))
+		for bi in range(sky_bands.size()):
+			var by: float = float(bi) * band_h
+			var bh: float = maxf(1.0, minf(band_h + 1.0, h - by))
+			draw_rect(Rect2(0.0, by, w, bh), sky_bands[bi])
+
+		# 2. Twinkling twilight pixel stars (gentle parallax as tower climbs!)
+		for si in range(28):
+			var sx: float = fmod(float(si * 79 + 31), w - 20.0) + 10.0
+			var sy: float = fmod(float(si * 43 + 18) + cam_y * 0.14, h * 0.68) + 12.0
+			var twinkle: float = 0.35 + 0.65 * (0.5 + 0.5 * sin(clock * 2.8 + float(si) * 1.4))
+			var scol := Color(1.0, 0.96, 0.80, twinkle) if (si % 3 != 0) else Color(0.76, 0.94, 1.0, twinkle)
+			if si % 5 == 0:
+				_draw_pixel_star(Vector2(sx, sy), 3.0, scol)
+			else:
+				draw_rect(Rect2(floorf(sx), floorf(sy), 2.0, 2.0), scol)
+
+		# 3. Distant snowy meadow hills, pine trees & glowing cozy puff-domes (parallax 0.35)
+		var hill_y: float = h - 72.0 + cam_y * 0.35
+		if hill_y < h + 60.0:
+			# Back snow ridge
+			for hi_i in range(7):
+				var hx: float = w * (float(hi_i) / 6.0)
+				var hr: float = 96.0 + float((hi_i * 29) % 38)
+				draw_circle(Vector2(hx, hill_y + 38.0), hr, Color("#cad8ee"))
+			# Mid meadow hill
+			for hi_j in range(6):
+				var mx: float = w * (0.08 + float(hi_j) * 0.17)
+				var mr: float = 82.0 + float((hi_j * 23) % 30)
+				draw_circle(Vector2(mx, hill_y + 52.0), mr, Color("#dce8f6"))
+			# Snowy pine silhouettes on sides
+			for pi in [0.07, 0.14, 0.21, 0.79, 0.86, 0.93]:
+				var px: float = w * float(pi)
+				var py: float = hill_y + 6.0
+				var p_col := Color("#2a4d54")
+				var snow_cap := Color("#eef6ff")
+				draw_colored_polygon(PackedVector2Array([Vector2(px, py - 40.0), Vector2(px - 16.0, py - 12.0), Vector2(px + 16.0, py - 12.0)]), p_col)
+				draw_colored_polygon(PackedVector2Array([Vector2(px, py - 24.0), Vector2(px - 22.0, py + 8.0), Vector2(px + 22.0, py + 8.0)]), p_col)
+				draw_colored_polygon(PackedVector2Array([Vector2(px, py - 40.0), Vector2(px - 8.0, py - 26.0), Vector2(px + 8.0, py - 26.0)]), snow_cap)
+			# Tiny glowing village puff-domes on the far hills
+			for dome_x in [w * 0.28, w * 0.72]:
+				var dy: float = hill_y + 2.0
+				draw_circle(Vector2(dome_x, dy), 16.0, Color("#ffe8aa", 0.22))
+				draw_circle(Vector2(dome_x, dy), 11.0, Color("#c99666"))
+				draw_circle(Vector2(dome_x, dy - 2.0), 10.0, Color("#eef5fc"))
+				draw_rect(Rect2(floorf(dome_x - 3.0), floorf(dy - 2.0), 6.0, 6.0), Color("#ffdc72"))
+
+		# 4. Warm festive garland string lights across top-left and top-right
+		var garland_cols: Array[Color] = [
+			Color("#ffd859"),
+			Color("#ff84b6"),
+			Color("#78f2c8"),
+			Color("#8cd6ff"),
+			Color("#ffb65c"),
+		]
+		for side in [-1, 1]:
+			var pts := PackedVector2Array()
+			var segs: int = 12
+			var x_start: float = 0.0 if side < 0 else w
+			var x_end: float = w * 0.34 if side < 0 else w * 0.66
+			for k in range(segs + 1):
+				var t: float = float(k) / float(segs)
+				var gx: float = lerpf(x_start, x_end, t)
+				var sag: float = sin(t * PI) * 26.0
+				var gy: float = 42.0 + sag + sin(clock * 1.6 + t * 3.0) * 1.2
+				pts.append(Vector2(gx, gy))
+			draw_polyline(pts, Color("#3a281c"), 2.0)
+			for k in range(1, segs, 2):
+				var bpos: Vector2 = pts[k] + Vector2(0.0, 4.0)
+				var gcol: Color = garland_cols[(k + (0 if side < 0 else 2)) % garland_cols.size()]
+				var glow: float = 0.45 + 0.55 * (0.5 + 0.5 * sin(clock * 3.6 + float(k) * 1.1 + float(side)))
+				draw_circle(bpos, 9.0, Color(gcol.r, gcol.g, gcol.b, 0.20 * glow))
+				draw_circle(bpos, 4.0, gcol)
+				draw_rect(Rect2(floorf(bpos.x - 1.0), floorf(bpos.y - 1.0), 2.0, 2.0), Color(1.0, 1.0, 0.94, 0.90))
+
+		# 5. Soft fluffy moss cushion at the bottom (scrolls down smoothly with cam_y)
+		var ground_y: float = h - 48.0 + cam_y
+		if ground_y < h + 80.0:
+			var moss_top_y: float = ground_y - 2.0
+			var moss_h: float = maxf(4.0, h - moss_top_y + 12.0)
+			draw_rect(Rect2(0.0, moss_top_y + 12.0, w, moss_h), Color("#2c6848"))
+			draw_rect(Rect2(0.0, moss_top_y + 4.0, w, 16.0), Color("#469664"))
+			# Fluffy moss scallops along the cushion rim
+			var puff_count: int = int(ceilf(w / 28.0)) + 2
+			for mp in range(puff_count):
+				var mpx: float = float(mp) * 28.0 - 10.0
+				var mpy: float = moss_top_y + 8.0 + float((mp * 7) % 4)
+				draw_circle(Vector2(mpx, mpy), 18.0, Color("#5ab478"))
+				draw_circle(Vector2(mpx - 2.0, mpy - 4.0), 12.0, Color("#7cd092"))
+			# Cozy central woven target cushion where Popushok #1 sits
+			var mat_cx: float = w * 0.5
+			var mat_y: float = ground_y + 4.0
+			draw_set_transform(Vector2(mat_cx, mat_y), 0.0, Vector2(1.0, 0.34))
+			draw_circle(Vector2.ZERO, 92.0, Color("#3a6648", 0.55))
+			draw_circle(Vector2.ZERO, 76.0, Color("#d49a4c"))
+			draw_circle(Vector2.ZERO, 68.0, Color("#f4ddb0"))
+			draw_circle(Vector2.ZERO, 44.0, Color("#ffecc4"))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			# Subtle pixel clover blades
+			for ci in range(10):
+				var clx: float = w * (0.06 + float(ci) * 0.095)
+				if absf(clx - mat_cx) < 82.0:
+					continue
+				draw_rect(Rect2(floorf(clx), floorf(ground_y + 6.0), 2.0, 6.0), Color("#a2ecb2"))
+				draw_rect(Rect2(floorf(clx - 3.0), floorf(ground_y + 8.0), 2.0, 4.0), Color("#7cd092"))
+
+		# 6. Stacked Popushki tower (drawn bottom-to-top with soft contact shadow & cozy breathing sway)
+		for idx in range(stack.size()):
+			var entry: Dictionary = stack[idx]
+			var ex: float = float(entry.get("x", 0.0))
+			var ewy: float = float(entry.get("world_y", 22.0))
+			var cidx: int = posmod(int(entry.get("color_idx", 0)), PUHOVIK_PALETTES.size())
+			var sq: float = float(entry.get("squish", 0.0))
+			var ph: float = float(entry.get("phase", 0.0))
+			var sway: float = sin(clock * 2.1 + float(idx) * 0.45) * minf(float(idx) * 0.65, 5.5)
+			var scr: Vector2 = world_to_screen(ex + sway, ewy)
+			if scr.y > h + 46.0 or scr.y < -52.0:
+				continue
+			# Cozy fluff shadow underneath each Popushok
+			draw_set_transform(Vector2(scr.x, scr.y + 19.0), 0.0, Vector2(1.0, 0.34))
+			draw_circle(Vector2.ZERO, 24.0, Color(0.10, 0.08, 0.14, 0.34))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			var pal: Dictionary = PUHOVIK_PALETTES[cidx]
+			var happy: bool = (sq > 0.15) or bool(entry.get("perfect", false)) and sin(clock * 2.5 + ph) > 0.65
+			_draw_popushok(scr, pal, sway * 0.015, sq, happy, clock * 5.0 + ph)
+
+		# 7. Swinging ribbon cloud + active Popushok (swinging, dropping, tumbling, or resting on moss)
+		var cur_pal: Dictionary = get_current_palette()
+		var cur_scr: Vector2 = world_to_screen(cur_x, cur_world_y)
+		if phase == "swinging":
+			var cloud_pos := Vector2(cur_scr.x, cur_scr.y - 44.0)
+			# Subtle faint golden alignment sparkle on top target
+			if not stack.is_empty():
+				var top_e: Dictionary = stack[stack.size() - 1]
+				var top_scr: Vector2 = world_to_screen(float(top_e.get("x", 0.0)), float(top_e.get("world_y", 22.0)) + 22.0)
+				if absf(cur_x - float(top_e.get("x", 0.0))) <= PUHOVIK_PERFECT_HALF_W:
+					draw_circle(top_scr, 10.0, Color(1.0, 0.92, 0.48, 0.32))
+			# Silky ribbon line connecting cloud bow to Popushok
+			draw_line(cloud_pos + Vector2(0.0, 14.0), cur_scr + Vector2(0.0, -18.0), Color("#ffd882"), 2.5)
+			_draw_ribbon_cloud(cloud_pos)
+			_draw_popushok(cur_scr, cur_pal, cur_rot, 0.0, false, clock * 9.5)
+		elif phase == "dropping":
+			var ghost_cloud := Vector2(cur_scr.x, world_to_screen(cur_x, _get_swing_world_y()).y - 44.0 - cloud_release_boost * 14.0)
+			_draw_ribbon_cloud(ghost_cloud)
+			_draw_popushok(cur_scr, cur_pal, 0.0, 0.0, true, clock * 18.0)
+		elif phase == "tumbling" or phase == "finished":
+			if phase == "finished":
+				draw_set_transform(Vector2(cur_scr.x, cur_scr.y + 18.0), 0.0, Vector2(1.0, 0.35))
+				draw_circle(Vector2.ZERO, 24.0, Color(0.10, 0.18, 0.14, 0.38))
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			_draw_popushok(cur_scr, cur_pal, cur_rot, 0.35 if phase == "finished" else 0.0, phase == "finished", clock * 12.0)
+
+		# 8. Gentle drifting pixel snowflakes
+		for sn: Dictionary in snowflakes:
+			var snx: float = float(sn.get("x_norm", 0.0)) * w + sin(clock * 1.4 + float(sn.get("ph", 0.0))) * float(sn.get("drift", 10.0))
+			var sny: float = float(sn.get("y_norm", 0.0)) * h
+			var snsz: float = maxf(2.0, float(sn.get("sz", 2.0)))
+			draw_rect(Rect2(floorf(snx), floorf(sny), snsz, snsz), Color(0.95, 0.98, 1.0, 0.68))
+
+		# 9. Celebratory stars, hearts & soft moss fluff particles
+		for pt: Dictionary in particles:
+			var age: float = float(pt.get("age", 0.0))
+			var max_age: float = maxf(0.01, float(pt.get("max_age", 0.7)))
+			var t: float = clampf(age / max_age, 0.0, 1.0)
+			var alpha: float = 1.0 - t
+			var pcol: Color = pt.get("color", Color.WHITE) as Color
+			var dcol := Color(pcol.r, pcol.g, pcol.b, alpha)
+			var pscr: Vector2 = world_to_screen(float(pt.get("wx", 0.0)), float(pt.get("wy", 0.0)))
+			var kind: String = str(pt.get("kind", "star"))
+			var psz: float = maxf(2.0, float(pt.get("sz", 4.0)))
+			if kind == "heart":
+				_draw_pixel_heart(pscr, dcol)
+			elif kind == "fluff":
+				draw_circle(pscr, psz + t * 5.0, Color(pcol.r, pcol.g, pcol.b, alpha * 0.78))
+			else:
+				_draw_pixel_star(pscr, psz, dcol)
+
+		# 10. Crisp dark-oak inner border frame
+		draw_rect(Rect2(1.5, 1.5, w - 3.0, h - 3.0), Color(0.22, 0.13, 0.06, 0.85), false, 3.0)
+
+		if _text_layer != null:
+			_text_layer.queue_redraw()
+
+
 var _active_mode: String = "puhraoke"
 var _clock: float = 0.0
 
@@ -939,13 +1998,23 @@ var _puh_score: int = 0
 var _puh_combo: int = 0
 var _puh_notes: Array[Dictionary] = []
 
-# Mode B: School Quiz
+# Mode B: School Quiz (Popushkola Special Courses + Strict Exam + Puhtestat)
+var _quiz_course_id: String = "course_fluff"
+var _quiz_course_btns: Dictionary = {}
+var _quiz_puhtestat_pill: PanelContainer
 var _quiz_progress_lbl: Label
 var _quiz_score_lbl: Label
 var _quiz_best_lbl: Label
+var _quiz_teacher_lbl: Label
+var _quiz_board_tag_lbl: Label
 var _quiz_question_lbl: Label
+var _quiz_diploma_banner: PanelContainer
+var _quiz_diploma_title_lbl: Label
+var _quiz_diploma_sub_lbl: Label
 var _quiz_explain_lbl: Label
 var _quiz_grade_lbl: Label
+var _quiz_footer_hint_lbl: Label
+var _quiz_choice_grid: GridContainer
 var _quiz_teacher_portrait: AnimatedPopushokPortrait
 var _quiz_choice_btns: Array[Button] = []
 var _quiz_next_btn: Button
@@ -956,6 +2025,8 @@ var _quiz_correct: int = 0
 var _quiz_answered: bool = false
 var _quiz_finished: bool = false
 var _quiz_recorded: bool = false
+var _quiz_just_earned_diploma: bool = false
+var _local_puhtestat_earned: bool = false
 
 # Mode C: Moth Catch
 var _moth_pond: MothPondCanvas
@@ -995,6 +2066,22 @@ var _fish_card_new_lbl: Label
 var _fish_card_lore: Label
 var _fish_card_bonus: Label
 
+# Mode E: Multi-level Puhovik Tower Stacking
+var _puhovik_stage: PuhovikStageCanvas
+var _puhovik_buttons_lbl: Label
+var _puhovik_next_lbl: Label
+var _puhovik_action_btn: Button
+var _puhovik_replay_btn: Button
+var _puhovik_result_card: PanelContainer
+var _puhovik_res_title_lbl: Label
+var _puhovik_res_nom_lbl: Label
+var _puhovik_res_stats_lbl: Label
+var _puhovik_res_new_best_pill: PanelContainer
+var _puhovik_res_reward_lbl: Label
+var _puhovik_height: int = 0
+var _puhovik_finished: bool = false
+var _puhovik_finish_grace: float = 0.0
+
 
 func _ready() -> void:
 	visible = false
@@ -1007,6 +2094,16 @@ func _ready() -> void:
 			_refresh_fishing_hud()
 			_refresh_fishing_strip()
 	)
+	if EventBus.has_signal("rainbow_buttons_changed"):
+		EventBus.rainbow_buttons_changed.connect(func(_amt: int) -> void:
+			if visible and _active_mode == "puhovik_stack":
+				_refresh_puhovik_hud()
+		)
+	if EventBus.has_signal("lore_progress_changed"):
+		EventBus.lore_progress_changed.connect(func() -> void:
+			if visible and _active_mode == "school_quiz":
+				_refresh_quiz_course_pills()
+		)
 
 
 func open_mode(game_id: String) -> void:
@@ -1025,6 +2122,8 @@ func _open_game(game_id: String) -> void:
 	elif game_id == "water_fishing_shore":
 		target = "water_fishing"
 		_fish_spot = "shore"
+	elif game_id == "puhovik" or game_id == "puhovik_stack":
+		target = "puhovik_stack"
 	elif not MODE_ORDER.has(game_id):
 		target = "puhraoke"
 	visible = true
@@ -1071,6 +2170,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			if is_cast_key:
 				get_viewport().set_input_as_handled()
 				_on_fishing_primary_action()
+	elif _active_mode == "puhovik_stack" and event is InputEventKey:
+		var pkev := event as InputEventKey
+		if pkev.pressed and not pkev.echo:
+			var is_drop_key: bool = (
+				pkev.keycode == KEY_SPACE
+				or pkev.physical_keycode == KEY_SPACE
+				or pkev.keycode == KEY_ENTER
+				or pkev.keycode == KEY_KP_ENTER
+			)
+			if is_drop_key:
+				get_viewport().set_input_as_handled()
+				_on_puhovik_primary_action()
 
 
 func _keycode_to_lane(phys: Key, logical: Key) -> int:
@@ -1105,12 +2216,12 @@ func _build_ui() -> void:
 	root_vbox.add_theme_constant_override("separation", 10)
 	book.add_child(root_vbox)
 
-	# Header Row: Title + 4 Mode Switch Buttons + Close
+	# Header Row: Title + 5 Mode Switch Buttons + Close
 	var hdr := HBoxContainer.new()
-	hdr.add_theme_constant_override("separation", 7)
+	hdr.add_theme_constant_override("separation", 5)
 	root_vbox.add_child(hdr)
 
-	_header_title_lbl = PopuhovoTheme.make_label("Игры Попухово", 22, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_header_title_lbl = PopuhovoTheme.make_label("Игры Попухово", 20, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_header_title_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hdr.add_child(_header_title_lbl)
 
@@ -1118,15 +2229,15 @@ func _build_ui() -> void:
 	hdr_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hdr.add_child(hdr_sp)
 
-	for mid in MODE_ORDER:
+	for mid: String in MODE_ORDER:
 		var m_icon: Texture2D = TEX_FISHING_ROD if mid == "water_fishing" else null
-		var mbtn := _make_compact_btn(str(MODE_TITLES[mid]), m_icon, 14, Vector2(106, 40), 14)
+		var mbtn: Button = _make_compact_btn(str(MODE_TITLES.get(mid, mid)), m_icon, 13, Vector2(76, 38), 11)
 		mbtn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		mbtn.pressed.connect(func() -> void: _switch_mode(mid))
 		hdr.add_child(mbtn)
 		_mode_btns[mid] = mbtn
 
-	var close_btn := _make_compact_btn("✕ [Esc]", null, 14, Vector2(96, 40), 14)
+	var close_btn := _make_compact_btn("✕ [Esc]", null, 13, Vector2(78, 38), 11)
 	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close_btn.pressed.connect(_close_modal)
 	hdr.add_child(close_btn)
@@ -1153,6 +2264,10 @@ func _build_ui() -> void:
 	body_stack.add_child(fish_box)
 	_mode_containers["water_fishing"] = fish_box
 
+	var puhovik_box := _build_puhovik_panel()
+	body_stack.add_child(puhovik_box)
+	_mode_containers["puhovik_stack"] = puhovik_box
+
 
 func _make_compact_btn(text: String, icon_tex: Texture2D = null, font_size: int = 14, min_size: Vector2 = Vector2(106, 40), pad_x: int = 14) -> Button:
 	var btn := Button.new()
@@ -1169,24 +2284,24 @@ func _make_compact_btn(text: String, icon_tex: Texture2D = null, font_size: int 
 	btn.add_theme_color_override("font_disabled_color", Color(0.32, 0.22, 0.14, 0.85))
 	btn.add_theme_color_override("font_outline_color", Color(1.0, 0.96, 0.86, 0.45))
 	btn.add_theme_constant_override("outline_size", 1)
-	btn.add_theme_constant_override("h_separation", 6)
-	btn.add_theme_stylebox_override("normal", PopuhovoTheme.make_button_style("ui_btn_compact_normal.png", pad_x, 9, true))
-	btn.add_theme_stylebox_override("hover", PopuhovoTheme.make_button_style("ui_btn_compact_hover.png", pad_x, 9, true))
-	var p_st := PopuhovoTheme.make_button_style("ui_btn_compact_pressed.png", pad_x, 9, true)
+	btn.add_theme_constant_override("h_separation", 5)
+	btn.add_theme_stylebox_override("normal", PopuhovoTheme.make_button_style("ui_btn_compact_normal.png", pad_x, 8, true))
+	btn.add_theme_stylebox_override("hover", PopuhovoTheme.make_button_style("ui_btn_compact_hover.png", pad_x, 8, true))
+	var p_st := PopuhovoTheme.make_button_style("ui_btn_compact_pressed.png", pad_x, 8, true)
 	p_st.content_margin_top += 1
 	p_st.content_margin_bottom = maxf(8.0, p_st.content_margin_bottom - 1.0)
 	btn.add_theme_stylebox_override("pressed", p_st)
-	btn.add_theme_stylebox_override("disabled", PopuhovoTheme.make_button_style("ui_btn_compact_disabled.png", pad_x, 9, true))
+	btn.add_theme_stylebox_override("disabled", PopuhovoTheme.make_button_style("ui_btn_compact_disabled.png", pad_x, 8, true))
 	if icon_tex != null:
 		btn.icon = icon_tex
 		btn.expand_icon = false
-		btn.add_theme_constant_override("icon_max_width", 20)
+		btn.add_theme_constant_override("icon_max_width", 18)
 	btn.pressed.connect(func() -> void: AudioSystem.play_ui_click())
 	return btn
 
 
 func _switch_mode(mode_id: String) -> void:
-	var target := mode_id if MODE_ORDER.has(mode_id) else "puhraoke"
+	var target: String = mode_id if MODE_ORDER.has(mode_id) else "puhraoke"
 	# Pause active timers when leaving a tab
 	if _active_mode != target:
 		_puh_playing = false
@@ -1198,11 +2313,11 @@ func _switch_mode(mode_id: String) -> void:
 		_reset_fishing_idle()
 
 	_active_mode = target
-	for mid in MODE_ORDER:
-		var cont: Control = _mode_containers.get(mid, null)
+	for mid: String in MODE_ORDER:
+		var cont: Control = _mode_containers.get(mid, null) as Control
 		if cont != null:
 			cont.visible = (mid == _active_mode)
-		var btn: Button = _mode_btns.get(mid, null)
+		var btn: Button = _mode_btns.get(mid, null) as Button
 		if btn != null:
 			btn.modulate = Color(1.0, 0.96, 0.78, 1.0) if mid == _active_mode else Color(0.88, 0.84, 0.80, 0.90)
 
@@ -1211,7 +2326,7 @@ func _switch_mode(mode_id: String) -> void:
 			_header_title_lbl.text = "Театр «Пухраоке»"
 			_reset_puhraoke_idle()
 		"school_quiz":
-			_header_title_lbl.text = "Школа Попухово"
+			_header_title_lbl.text = "Попушкола"
 			_start_quiz_round()
 		"moth_catch":
 			_header_title_lbl.text = "Волшебный пруд"
@@ -1219,6 +2334,9 @@ func _switch_mode(mode_id: String) -> void:
 		"water_fishing":
 			_header_title_lbl.text = "Уютная рыбалка"
 			_set_fishing_spot(_fish_spot)
+		"puhovik_stack":
+			_header_title_lbl.text = "Попуховик"
+			_start_puhovik_round()
 
 
 # ==============================================================================
@@ -1452,39 +2570,128 @@ func _refresh_puhraoke_hud() -> void:
 
 
 # ==============================================================================
-# MODE B: SCHOOL QUIZ
+# MODE B: SCHOOL QUIZ (POPUSHKOLA SPECIAL COURSES + EXAM + PUHTESTAT)
 # ==============================================================================
+
+func _is_puhtestat_earned() -> bool:
+	var val: Variant = FluffSystem.get("puhtestat_earned")
+	if val != null:
+		return bool(val)
+	return _local_puhtestat_earned
+
+
+func _is_course_passed(cid: String) -> bool:
+	if int(FluffSystem.minigame_best_scores.get("school_%s" % cid, 0)) >= 4:
+		return true
+	var passed_var: Variant = FluffSystem.get("school_courses_passed")
+	if typeof(passed_var) == TYPE_ARRAY and (passed_var as Array).has(cid):
+		return true
+	if typeof(passed_var) == TYPE_DICTIONARY:
+		var pd := passed_var as Dictionary
+		if pd.has(cid):
+			var entry: Variant = pd[cid]
+			if typeof(entry) == TYPE_BOOL and bool(entry):
+				return true
+			if typeof(entry) == TYPE_INT and int(entry) >= 4:
+				return true
+	var comp_var: Variant = FluffSystem.get("school_completed_courses")
+	if typeof(comp_var) == TYPE_ARRAY and (comp_var as Array).has(cid):
+		return true
+	if typeof(comp_var) == TYPE_DICTIONARY and bool((comp_var as Dictionary).get(cid, false)):
+		return true
+	return false
+
+
+func _get_course_best(cid: String) -> int:
+	var cbest: int = int(FluffSystem.minigame_best_scores.get("school_%s" % cid, 0))
+	if cid == "course_exam":
+		return maxi(cbest, int(FluffSystem.minigame_best_scores.get("school_quiz", 0)))
+	return cbest
+
 
 func _build_quiz_panel() -> VBoxContainer:
 	var box := VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	box.add_theme_constant_override("separation", 12)
+	box.add_theme_constant_override("separation", 7)
 
+	# School Header Bar: Progress + Golden Puhtestat Pill + Score + Best
 	var top_bar := HBoxContainer.new()
-	top_bar.add_theme_constant_override("separation", 14)
+	top_bar.add_theme_constant_override("separation", 10)
 	box.add_child(top_bar)
 
-	_quiz_progress_lbl = PopuhovoTheme.make_label("Вопрос 1 / 5", 17, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_quiz_progress_lbl = PopuhovoTheme.make_label("Вопрос 1 / 5", 16, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	_quiz_progress_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_quiz_progress_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	top_bar.add_child(_quiz_progress_lbl)
 
-	_quiz_score_lbl = PopuhovoTheme.make_label("Верно: 0 / 5", 17, Color("2c6a38"), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	# Golden "Пухтестат получен ✓" pill shown on School header whenever puhtestat_earned is true
+	_quiz_puhtestat_pill = PanelContainer.new()
+	_quiz_puhtestat_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var pt_sb := StyleBoxFlat.new()
+	pt_sb.bg_color = Color("#fff1b8")
+	pt_sb.border_color = Color("#d8941c")
+	pt_sb.set_border_width_all(2)
+	pt_sb.set_corner_radius_all(8)
+	pt_sb.content_margin_left = 8
+	pt_sb.content_margin_right = 10
+	pt_sb.content_margin_top = 3
+	pt_sb.content_margin_bottom = 3
+	_quiz_puhtestat_pill.add_theme_stylebox_override("panel", pt_sb)
+	top_bar.add_child(_quiz_puhtestat_pill)
+
+	var pt_row := HBoxContainer.new()
+	pt_row.add_theme_constant_override("separation", 5)
+	_quiz_puhtestat_pill.add_child(pt_row)
+
+	var pt_ico := TextureRect.new()
+	pt_ico.texture = TEX_PUHTESTAT
+	pt_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	pt_ico.custom_minimum_size = Vector2(20, 20)
+	pt_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pt_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pt_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pt_row.add_child(pt_ico)
+
+	var pt_lbl := PopuhovoTheme.make_label("Пухтестат получен ✓", 13, Color("#6e3e04"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	pt_row.add_child(pt_lbl)
+	_quiz_puhtestat_pill.visible = _is_puhtestat_earned()
+
+	_quiz_score_lbl = PopuhovoTheme.make_label("Верно: 0 / 5", 15, Color("2c6a38"), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
 	top_bar.add_child(_quiz_score_lbl)
 
-	_quiz_best_lbl = PopuhovoTheme.make_label("Рекорд: 0 / 5", 16, Color("8a5a2b"), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	_quiz_best_lbl = PopuhovoTheme.make_label("Рекорд: 0 / 5", 15, Color("8a5a2b"), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
 	top_bar.add_child(_quiz_best_lbl)
 
-	# 16-bit Pixel-Art Woodland School Chalkboard with animated Mint Popushok teacher
+	# 4 Canon Special Course Selector Pills neatly arranged right above the chalkboard
+	var course_row := HBoxContainer.new()
+	course_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	course_row.add_theme_constant_override("separation", 6)
+	box.add_child(course_row)
+
+	_quiz_course_btns.clear()
+	for cid: String in SCHOOL_COURSE_ORDER:
+		var cmeta: Dictionary = SCHOOL_COURSES.get(cid, {}) as Dictionary
+		var ctitle: String = str(cmeta.get("short_title", cid))
+		var cteacher: String = str(cmeta.get("teacher", ""))
+		var cicon: Texture2D = TEX_PUHTESTAT if cid == "course_exam" else null
+		var cbtn := _make_compact_btn(ctitle, cicon, 13, Vector2(140, 34), 10)
+		cbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cbtn.tooltip_text = "%s (%s)" % [str(cmeta.get("title", ctitle)), cteacher]
+		cbtn.pressed.connect(func() -> void: _select_quiz_course(cid))
+		course_row.add_child(cbtn)
+		_quiz_course_btns[cid] = cbtn
+
+	# 16-bit Pixel-Art Woodland School Chalkboard with dynamic course teacher
 	var board := Control.new()
 	board.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	board.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	board.custom_minimum_size = Vector2(0, 212)
+	board.custom_minimum_size = Vector2(0, 198)
 	board.clip_contents = true
 	box.add_child(board)
 
 	if ResourceLoader.exists(BG_SCHOOL_BOARD_PATH):
 		var board_bg := TextureRect.new()
-		board_bg.texture = load(BG_SCHOOL_BOARD_PATH)
+		board_bg.texture = load(BG_SCHOOL_BOARD_PATH) as Texture2D
 		board_bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		board_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		board_bg.stretch_mode = TextureRect.STRETCH_SCALE
@@ -1494,10 +2701,10 @@ func _build_quiz_panel() -> VBoxContainer:
 
 	var board_margin := MarginContainer.new()
 	board_margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	board_margin.add_theme_constant_override("margin_left", 52)
-	board_margin.add_theme_constant_override("margin_right", 48)
-	board_margin.add_theme_constant_override("margin_top", 38)
-	board_margin.add_theme_constant_override("margin_bottom", 50)
+	board_margin.add_theme_constant_override("margin_left", 46)
+	board_margin.add_theme_constant_override("margin_right", 44)
+	board_margin.add_theme_constant_override("margin_top", 24)
+	board_margin.add_theme_constant_override("margin_bottom", 34)
 	board.add_child(board_margin)
 
 	var board_hbox := HBoxContainer.new()
@@ -1508,107 +2715,261 @@ func _build_quiz_panel() -> VBoxContainer:
 
 	var teacher_wrap := VBoxContainer.new()
 	teacher_wrap.alignment = BoxContainer.ALIGNMENT_CENTER
-	teacher_wrap.custom_minimum_size = Vector2(118, 0)
-	teacher_wrap.add_theme_constant_override("separation", 2)
+	teacher_wrap.custom_minimum_size = Vector2(124, 0)
+	teacher_wrap.add_theme_constant_override("separation", 3)
 	board_hbox.add_child(teacher_wrap)
 
 	var t_center := CenterContainer.new()
 	teacher_wrap.add_child(t_center)
-	_quiz_teacher_portrait = PopuhovoTheme.make_popushok_portrait("mint_popuh", "", 2, true)
+	_quiz_teacher_portrait = PopuhovoTheme.make_popushok_portrait("strawberry_popuh", "", 2, true)
 	t_center.add_child(_quiz_teacher_portrait)
 
-	var t_cap := PopuhovoTheme.make_label("Учитель Мятный", 12, Color(0.84, 0.96, 0.84, 0.92), HORIZONTAL_ALIGNMENT_CENTER, false, true)
-	teacher_wrap.add_child(t_cap)
+	_quiz_teacher_lbl = PopuhovoTheme.make_label("Учитель Чистюшок", 12, Color(0.86, 0.97, 0.84, 0.94), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	_quiz_teacher_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	teacher_wrap.add_child(_quiz_teacher_lbl)
 
 	var board_vbox := VBoxContainer.new()
 	board_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	board_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	board_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	board_vbox.add_theme_constant_override("separation", 8)
+	board_vbox.add_theme_constant_override("separation", 6)
 	board_hbox.add_child(board_vbox)
 
-	var chalk_tag := PopuhovoTheme.make_label("✦ Школьная доска Попухово ✦", 13, Color(0.84, 0.95, 0.80, 0.88), HORIZONTAL_ALIGNMENT_CENTER, false, true)
-	board_vbox.add_child(chalk_tag)
+	_quiz_board_tag_lbl = PopuhovoTheme.make_label("✦ Попушкола · Уход за пухом ✦", 13, Color(0.84, 0.95, 0.80, 0.92), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	board_vbox.add_child(_quiz_board_tag_lbl)
 
-	_quiz_question_lbl = PopuhovoTheme.make_label("", 20, Color(0.98, 0.97, 0.90, 1.0), HORIZONTAL_ALIGNMENT_CENTER, true)
+	_quiz_question_lbl = PopuhovoTheme.make_label("", 18, Color(0.98, 0.97, 0.90, 1.0), HORIZONTAL_ALIGNMENT_CENTER, true)
 	_quiz_question_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_quiz_question_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	board_vbox.add_child(_quiz_question_lbl)
 
-	_quiz_grade_lbl = PopuhovoTheme.make_label("", 22, Color(1.0, 0.90, 0.45, 1.0), HORIZONTAL_ALIGNMENT_CENTER, true)
+	# Golden Diploma Banner for 4-5 / 5 ("Мух! — Отлично!") with icon_puhtestat.png
+	var dip_center := CenterContainer.new()
+	board_vbox.add_child(dip_center)
+
+	_quiz_diploma_banner = PanelContainer.new()
+	_quiz_diploma_banner.visible = false
+	var dip_sb := StyleBoxFlat.new()
+	dip_sb.bg_color = Color(0.995, 0.952, 0.805, 0.96)
+	dip_sb.border_color = Color("#e09e24")
+	dip_sb.set_border_width_all(3)
+	dip_sb.set_corner_radius_all(10)
+	dip_sb.content_margin_left = 16
+	dip_sb.content_margin_right = 18
+	dip_sb.content_margin_top = 8
+	dip_sb.content_margin_bottom = 8
+	_quiz_diploma_banner.add_theme_stylebox_override("panel", dip_sb)
+	dip_center.add_child(_quiz_diploma_banner)
+
+	var dip_row := HBoxContainer.new()
+	dip_row.add_theme_constant_override("separation", 12)
+	_quiz_diploma_banner.add_child(dip_row)
+
+	var dip_ico := TextureRect.new()
+	dip_ico.texture = TEX_PUHTESTAT
+	dip_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	dip_ico.custom_minimum_size = Vector2(36, 36)
+	dip_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	dip_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	dip_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	dip_row.add_child(dip_ico)
+
+	var dip_col := VBoxContainer.new()
+	dip_col.add_theme_constant_override("separation", 1)
+	dip_row.add_child(dip_col)
+
+	_quiz_diploma_title_lbl = PopuhovoTheme.make_label("Мух! — Отлично!", 20, Color("#703c04"), HORIZONTAL_ALIGNMENT_LEFT, true)
+	dip_col.add_child(_quiz_diploma_title_lbl)
+
+	_quiz_diploma_sub_lbl = PopuhovoTheme.make_label("Почётная печать Попушколы и диплом «Пухтестат»!", 13, Color("#5c3a12"), HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	dip_col.add_child(_quiz_diploma_sub_lbl)
+
+	_quiz_grade_lbl = PopuhovoTheme.make_label("", 20, Color(1.0, 0.90, 0.45, 1.0), HORIZONTAL_ALIGNMENT_CENTER, true)
+	_quiz_grade_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_quiz_grade_lbl.visible = false
 	board_vbox.add_child(_quiz_grade_lbl)
 
-	_quiz_explain_lbl = PopuhovoTheme.make_label("", 15, Color(0.86, 0.96, 0.86, 0.96), HORIZONTAL_ALIGNMENT_CENTER)
+	_quiz_explain_lbl = PopuhovoTheme.make_label("", 14, Color(0.86, 0.96, 0.86, 0.96), HORIZONTAL_ALIGNMENT_CENTER)
 	_quiz_explain_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_quiz_explain_lbl.visible = false
 	board_vbox.add_child(_quiz_explain_lbl)
 
 	# 4 Answer Buttons (A / B / C / D) in 2x2 grid
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 10)
-	box.add_child(grid)
+	_quiz_choice_grid = GridContainer.new()
+	_quiz_choice_grid.columns = 2
+	_quiz_choice_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_quiz_choice_grid.add_theme_constant_override("h_separation", 10)
+	_quiz_choice_grid.add_theme_constant_override("v_separation", 8)
+	box.add_child(_quiz_choice_grid)
 
 	_quiz_choice_btns.clear()
 	for i in range(4):
-		var c_idx := i
-		var cbtn := PopuhovoTheme.make_button("", "", 15, Vector2(360, 64), 28)
+		var c_idx: int = i
+		var cbtn := PopuhovoTheme.make_button("", "", 14, Vector2(360, 56), 22)
 		cbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cbtn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cbtn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		cbtn.pressed.connect(func() -> void: _answer_quiz(c_idx))
-		grid.add_child(cbtn)
+		_quiz_choice_grid.add_child(cbtn)
 		_quiz_choice_btns.append(cbtn)
 
 	# Footer Action Row
 	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 12)
+	foot.add_theme_constant_override("separation", 10)
 	box.add_child(foot)
 
-	var foot_sp := Control.new()
-	foot_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	foot.add_child(foot_sp)
+	_quiz_footer_hint_lbl = PopuhovoTheme.make_label("Учитель Чистюшок · 4–5 верных = «Мух!»", 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_quiz_footer_hint_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_quiz_footer_hint_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	foot.add_child(_quiz_footer_hint_lbl)
 
-	_quiz_next_btn = PopuhovoTheme.make_button("Следующий вопрос →", "", 15, Vector2(236, 42), 28)
+	_quiz_next_btn = PopuhovoTheme.make_button("Следующий вопрос →", "", 14, Vector2(218, 40), 22)
 	_quiz_next_btn.visible = false
 	_quiz_next_btn.pressed.connect(_advance_quiz)
 	foot.add_child(_quiz_next_btn)
 
-	_quiz_replay_btn = PopuhovoTheme.make_button("↻ Новый урок", "", 15, Vector2(194, 42), 28)
+	_quiz_replay_btn = PopuhovoTheme.make_button("↻ Новый урок", "", 14, Vector2(184, 40), 22)
 	_quiz_replay_btn.pressed.connect(_start_quiz_round)
 	foot.add_child(_quiz_replay_btn)
 
 	return box
 
 
-func _start_quiz_round() -> void:
-	var raw := DataRegistry.get_quiz_questions()
-	var pool: Array[Dictionary] = []
-	for q in raw:
-		pool.append(q)
-	pool.shuffle()
-	_quiz_pool.clear()
-	for i in range(mini(QUIZ_ROUND_SIZE, pool.size())):
-		_quiz_pool.append(pool[i])
+func _select_quiz_course(course_id: String) -> void:
+	if not SCHOOL_COURSES.has(course_id):
+		return
+	_quiz_course_id = course_id
+	_start_quiz_round()
 
+
+func _refresh_quiz_course_pills() -> void:
+	for cid: String in SCHOOL_COURSE_ORDER:
+		var cbtn: Button = _quiz_course_btns.get(cid, null) as Button
+		if cbtn == null:
+			continue
+		var cmeta: Dictionary = SCHOOL_COURSES.get(cid, {}) as Dictionary
+		var base_title: String = str(cmeta.get("short_title", cid))
+		var passed: bool = _is_course_passed(cid)
+		cbtn.text = ("%s ✓" % base_title) if passed else base_title
+		if cid == _quiz_course_id:
+			cbtn.modulate = Color(1.0, 0.96, 0.72, 1.0)
+		elif cid == "course_exam":
+			cbtn.modulate = Color(0.96, 0.90, 0.78, 0.94)
+		else:
+			cbtn.modulate = Color(0.88, 0.85, 0.80, 0.90)
+	if _quiz_puhtestat_pill != null:
+		_quiz_puhtestat_pill.visible = _is_puhtestat_earned()
+
+
+func _build_course_question_pool(course_id: String) -> Array[Dictionary]:
+	var pool: Array[Dictionary] = []
+	if course_id == "course_exam":
+		var used_ids: Dictionary = {}
+		var guaranteed: Array[Dictionary] = []
+		var extras: Array[Dictionary] = []
+		for sub_cid: String in ["course_fluff", "course_flora", "course_flight"]:
+			var sub_arr: Array = SCHOOL_COURSE_QUESTIONS.get(sub_cid, []) as Array
+			var sub_copy: Array[Dictionary] = []
+			for raw_q: Variant in sub_arr:
+				if typeof(raw_q) == TYPE_DICTIONARY:
+					sub_copy.append((raw_q as Dictionary).duplicate(true))
+			sub_copy.shuffle()
+			if not sub_copy.is_empty():
+				var first_q: Dictionary = sub_copy[0]
+				guaranteed.append(first_q)
+				used_ids[str(first_q.get("id", ""))] = true
+				for k in range(1, sub_copy.size()):
+					extras.append(sub_copy[k])
+		for reg_q: Dictionary in DataRegistry.get_quiz_questions():
+			var qid: String = str(reg_q.get("id", ""))
+			if not used_ids.has(qid):
+				extras.append(reg_q.duplicate(true))
+		extras.shuffle()
+		for gq: Dictionary in guaranteed:
+			pool.append(gq)
+		for eq: Dictionary in extras:
+			if pool.size() >= QUIZ_ROUND_SIZE:
+				break
+			var eqid: String = str(eq.get("id", ""))
+			if not used_ids.has(eqid):
+				used_ids[eqid] = true
+				pool.append(eq)
+		pool.shuffle()
+		return pool
+
+	var course_arr: Array = SCHOOL_COURSE_QUESTIONS.get(course_id, []) as Array
+	for raw_q: Variant in course_arr:
+		if typeof(raw_q) == TYPE_DICTIONARY:
+			pool.append((raw_q as Dictionary).duplicate(true))
+	pool.shuffle()
+	var out: Array[Dictionary] = []
+	for i in range(mini(QUIZ_ROUND_SIZE, pool.size())):
+		out.append(pool[i])
+	return out
+
+
+func _start_quiz_round() -> void:
+	if not SCHOOL_COURSES.has(_quiz_course_id):
+		_quiz_course_id = "course_fluff"
+	var cmeta: Dictionary = SCHOOL_COURSES.get(_quiz_course_id, {}) as Dictionary
+	var portrait_id: String = str(cmeta.get("portrait", "mint_popuh"))
+	if _quiz_teacher_portrait != null:
+		_quiz_teacher_portrait.set_species(portrait_id, "")
+		_quiz_teacher_portrait.trigger_react(0.55)
+	if _quiz_teacher_lbl != null:
+		_quiz_teacher_lbl.text = str(cmeta.get("teacher_short", "Учитель"))
+	if _quiz_board_tag_lbl != null:
+		_quiz_board_tag_lbl.text = str(cmeta.get("board_tag", "✦ Попушкола ✦"))
+		_quiz_board_tag_lbl.add_theme_color_override(
+			"font_color",
+			Color(1.0, 0.90, 0.56, 0.96) if _quiz_course_id == "course_exam" else Color(0.84, 0.95, 0.80, 0.92)
+		)
+	if _quiz_footer_hint_lbl != null:
+		var teacher_full: String = str(cmeta.get("teacher", ""))
+		if _quiz_course_id == "course_exam":
+			_quiz_footer_hint_lbl.text = "%s · 4–5/5 = «Мух!» и Пухтестат" % teacher_full
+		else:
+			_quiz_footer_hint_lbl.text = "%s · 4–5/5 «Мух!», 3/5 «Пух!», 0–2/5 «Фух!»" % teacher_full
+	if _quiz_replay_btn != null:
+		_quiz_replay_btn.text = "↻ Новый экзамен" if _quiz_course_id == "course_exam" else "↻ Новый урок"
+
+	_quiz_pool = _build_course_question_pool(_quiz_course_id)
 	_quiz_idx = 0
 	_quiz_correct = 0
 	_quiz_answered = false
 	_quiz_finished = _quiz_pool.is_empty()
 	_quiz_recorded = false
+	_quiz_just_earned_diploma = false
+	_refresh_quiz_course_pills()
 	_refresh_quiz_view()
 
 
+func _record_quiz_completion() -> void:
+	if _quiz_recorded or _quiz_pool.is_empty():
+		return
+	_quiz_recorded = true
+	if FluffSystem.has_method("record_school_course"):
+		var res: Variant = FluffSystem.call("record_school_course", _quiz_course_id, _quiz_correct, QUIZ_ROUND_SIZE)
+		if typeof(res) == TYPE_DICTIONARY:
+			_quiz_just_earned_diploma = bool((res as Dictionary).get("earned_diploma", false))
+	FluffSystem.record_minigame_score("school_quiz", _quiz_correct)
+	FluffSystem.record_minigame_score("school_%s" % _quiz_course_id, _quiz_correct)
+	if _quiz_course_id == "course_exam" and _quiz_correct >= 4:
+		_local_puhtestat_earned = true
+	_refresh_quiz_course_pills()
+
+
 func _refresh_quiz_view() -> void:
-	var total := _quiz_pool.size()
-	var best := int(FluffSystem.minigame_best_scores.get("school_quiz", 0))
+	var total: int = _quiz_pool.size()
+	var cmeta: Dictionary = SCHOOL_COURSES.get(_quiz_course_id, {}) as Dictionary
+	var ctitle: String = str(cmeta.get("title", "Попушкола"))
+	var best: int = _get_course_best(_quiz_course_id)
 	if _quiz_score_lbl != null:
 		_quiz_score_lbl.text = "Верно: %d / %d" % [_quiz_correct, maxi(1, total)]
 	if _quiz_best_lbl != null:
 		_quiz_best_lbl.text = "Рекорд: %d / %d" % [best, QUIZ_ROUND_SIZE]
+	if _quiz_puhtestat_pill != null:
+		_quiz_puhtestat_pill.visible = _is_puhtestat_earned()
 
 	if _quiz_finished or _quiz_idx >= total:
 		_show_quiz_summary()
@@ -1616,9 +2977,11 @@ func _refresh_quiz_view() -> void:
 
 	var q: Dictionary = _quiz_pool[_quiz_idx]
 	if _quiz_progress_lbl != null:
-		_quiz_progress_lbl.text = "Вопрос %d / %d" % [_quiz_idx + 1, total]
+		_quiz_progress_lbl.text = "%s · Вопрос %d / %d" % [ctitle, _quiz_idx + 1, total]
 	if _quiz_question_lbl != null:
 		_quiz_question_lbl.text = str(q.get("question", ""))
+	if _quiz_diploma_banner != null:
+		_quiz_diploma_banner.visible = false
 	if _quiz_grade_lbl != null:
 		_quiz_grade_lbl.visible = false
 	if _quiz_explain_lbl != null:
@@ -1626,9 +2989,11 @@ func _refresh_quiz_view() -> void:
 		_quiz_explain_lbl.text = ""
 	if _quiz_next_btn != null:
 		_quiz_next_btn.visible = false
+	if _quiz_choice_grid != null:
+		_quiz_choice_grid.visible = true
 
-	var choices: Array = q.get("choices", [])
-	var letters := ["A", "B", "C", "D"]
+	var choices: Array = q.get("choices", []) as Array
+	var letters: Array[String] = ["A", "B", "C", "D"]
 	for i in range(4):
 		var btn: Button = _quiz_choice_btns[i]
 		btn.visible = i < choices.size()
@@ -1643,15 +3008,17 @@ func _answer_quiz(choice_idx: int) -> void:
 		return
 	_quiz_answered = true
 	var q: Dictionary = _quiz_pool[_quiz_idx]
-	var correct_idx := int(q.get("correct", 0))
-	var is_right := (choice_idx == correct_idx)
+	var correct_idx: int = int(q.get("correct", 0))
+	var is_right: bool = (choice_idx == correct_idx)
 	if is_right:
 		_quiz_correct += 1
 		AudioSystem.play_berry_pick()
 		if _quiz_teacher_portrait != null:
-			_quiz_teacher_portrait.trigger_react(0.80)
+			_quiz_teacher_portrait.trigger_react(0.82)
 	else:
 		AudioSystem.play_chirp("trepuh_state")
+		if _quiz_teacher_portrait != null and _quiz_course_id == "course_exam":
+			_quiz_teacher_portrait.trigger_react(0.55)
 
 	for i in range(4):
 		var btn: Button = _quiz_choice_btns[i]
@@ -1663,24 +3030,28 @@ func _answer_quiz(choice_idx: int) -> void:
 		else:
 			btn.modulate = Color(0.84, 0.80, 0.76, 0.85)
 
-	var prefix := "✓ Верно! " if is_right else "✗ Почти! "
+	var prefix: String = "✓ Верно! " if is_right else "✗ Почти! "
+	if _quiz_course_id == "course_exam":
+		if is_right:
+			prefix = "✓ Лечебный попух: «%s» " % EXAM_CORRECT_REACTIONS[_quiz_idx % EXAM_CORRECT_REACTIONS.size()].strip_edges()
+		else:
+			prefix = "✗ Лечебный попух: «%s» " % EXAM_WRONG_REACTIONS[_quiz_idx % EXAM_WRONG_REACTIONS.size()].strip_edges()
 	if _quiz_explain_lbl != null:
 		_quiz_explain_lbl.text = prefix + str(q.get("explain", ""))
-		_quiz_explain_lbl.add_theme_color_override("font_color", Color(0.78, 0.98, 0.80, 1.0) if is_right else Color(1.0, 0.86, 0.72, 1.0))
+		_quiz_explain_lbl.add_theme_color_override("font_color", Color(0.80, 0.99, 0.82, 1.0) if is_right else Color(1.0, 0.86, 0.72, 1.0))
 		_quiz_explain_lbl.visible = true
 
-	var total := _quiz_pool.size()
+	var total: int = _quiz_pool.size()
 	if _quiz_score_lbl != null:
 		_quiz_score_lbl.text = "Верно: %d / %d" % [_quiz_correct, total]
 
-	if _quiz_idx + 1 >= total and not _quiz_recorded:
-		_quiz_recorded = true
-		FluffSystem.record_minigame_score("school_quiz", _quiz_correct)
+	if _quiz_idx + 1 >= total:
+		_record_quiz_completion()
 		if _quiz_best_lbl != null:
-			_quiz_best_lbl.text = "Рекорд: %d / %d" % [int(FluffSystem.minigame_best_scores.get("school_quiz", 0)), QUIZ_ROUND_SIZE]
+			_quiz_best_lbl.text = "Рекорд: %d / %d" % [_get_course_best(_quiz_course_id), QUIZ_ROUND_SIZE]
 
 	if _quiz_next_btn != null:
-		_quiz_next_btn.text = "Итоги урока →" if (_quiz_idx + 1 >= total) else "Следующий вопрос →"
+		_quiz_next_btn.text = "Итоги экзамена →" if (_quiz_idx + 1 >= total and _quiz_course_id == "course_exam") else ("Итоги урока →" if (_quiz_idx + 1 >= total) else "Следующий вопрос →")
 		_quiz_next_btn.visible = true
 
 
@@ -1693,41 +3064,89 @@ func _advance_quiz() -> void:
 
 
 func _show_quiz_summary() -> void:
-	var total := maxi(1, _quiz_pool.size())
-	if not _quiz_recorded and not _quiz_pool.is_empty():
-		_quiz_recorded = true
-		FluffSystem.record_minigame_score("school_quiz", _quiz_correct)
-
-	var grade := "«Пи!»"
-	var grade_col := Color(1.0, 0.82, 0.70, 1.0)
-	var remark := "Не беда — перечитаем заметки и попробуем снова!"
-	if _quiz_correct >= 4:
-		grade = "«Мух!»"
-		grade_col = Color(1.0, 0.90, 0.42, 1.0)
-		remark = "Высшая похвала Гнездюха и Мятного попушка! Блестящий знаток Попухово!"
-		AudioSystem.play_celebrate_chord()
-	elif _quiz_correct >= 2:
-		grade = "«Пух!»"
-		grade_col = Color(0.76, 0.96, 0.82, 1.0)
-		remark = "Хороший урок! Ещё немного прогулок по Попухово — и будет «Мух!»."
+	var total: int = maxi(1, _quiz_pool.size())
+	_record_quiz_completion()
+	var cmeta: Dictionary = SCHOOL_COURSES.get(_quiz_course_id, {}) as Dictionary
+	var ctitle: String = str(cmeta.get("title", "Попушкола"))
+	var cteacher: String = str(cmeta.get("teacher", "Учитель"))
+	var is_exam: bool = (_quiz_course_id == "course_exam")
 
 	if _quiz_progress_lbl != null:
-		_quiz_progress_lbl.text = "Урок окончен!"
+		_quiz_progress_lbl.text = "%s · Итоги" % ctitle
 	if _quiz_score_lbl != null:
 		_quiz_score_lbl.text = "Верно: %d / %d" % [_quiz_correct, total]
 	if _quiz_best_lbl != null:
-		_quiz_best_lbl.text = "Рекорд: %d / %d" % [int(FluffSystem.minigame_best_scores.get("school_quiz", 0)), QUIZ_ROUND_SIZE]
+		_quiz_best_lbl.text = "Рекорд: %d / %d" % [_get_course_best(_quiz_course_id), QUIZ_ROUND_SIZE]
 	if _quiz_question_lbl != null:
-		_quiz_question_lbl.text = "Итог урока: %d из %d верных ответов" % [_quiz_correct, total]
-	if _quiz_grade_lbl != null:
-		_quiz_grade_lbl.text = "Школьная оценка: %s" % grade
-		_quiz_grade_lbl.add_theme_color_override("font_color", grade_col)
-		_quiz_grade_lbl.visible = true
-	if _quiz_explain_lbl != null:
-		_quiz_explain_lbl.text = remark
-		_quiz_explain_lbl.add_theme_color_override("font_color", Color(0.92, 0.96, 0.88, 0.95))
-		_quiz_explain_lbl.visible = true
-	for btn in _quiz_choice_btns:
+		_quiz_question_lbl.text = "Результат: %d из %d верных ответов" % [_quiz_correct, total]
+
+	if _quiz_correct >= 4:
+		# 4-5 / 5: «Мух! — Отлично!» + golden diploma banner with icon_puhtestat.png
+		if _quiz_diploma_banner != null:
+			_quiz_diploma_banner.visible = true
+		if _quiz_diploma_title_lbl != null:
+			_quiz_diploma_title_lbl.text = "Мух! — Отлично!"
+		if _quiz_diploma_sub_lbl != null:
+			if _quiz_just_earned_diploma:
+				_quiz_diploma_sub_lbl.text = "Торжественно вручён диплом «Пухтестат» (+4 пуговки, +3% Короны)!"
+			elif is_exam:
+				_quiz_diploma_sub_lbl.text = "Торжественно вручён диплом «Пухтестат»!"
+			else:
+				_quiz_diploma_sub_lbl.text = "Спецкурс «%s» сдан на золотую отметку!" % ctitle
+		if _quiz_grade_lbl != null:
+			_quiz_grade_lbl.visible = false
+		if _quiz_explain_lbl != null:
+			if is_exam:
+				_quiz_explain_lbl.text = "Строгий Лечебный попух смахивает слезу гордости: «Мух! Безупречный знаток Попухово — Пухтестат заслужен честно!»"
+			else:
+				_quiz_explain_lbl.text = "%s хлопает лапками в восторге: «Блестяще! Можешь смело пробовать Экзамен на Пухтестат!»" % cteacher
+			_quiz_explain_lbl.add_theme_color_override("font_color", Color(0.95, 0.98, 0.86, 0.98))
+			_quiz_explain_lbl.visible = true
+		if _quiz_replay_btn != null:
+			_quiz_replay_btn.text = "↻ Пройти ещё"
+		AudioSystem.play_celebrate_chord()
+		if _quiz_teacher_portrait != null:
+			_quiz_teacher_portrait.trigger_react(0.95)
+	elif _quiz_correct == 3:
+		# 3 / 5: «Пух! — Удовлетворительно!»
+		if _quiz_diploma_banner != null:
+			_quiz_diploma_banner.visible = false
+		if _quiz_grade_lbl != null:
+			_quiz_grade_lbl.text = "Пух! — Удовлетворительно!"
+			_quiz_grade_lbl.add_theme_color_override("font_color", Color(0.76, 0.98, 0.84, 1.0))
+			_quiz_grade_lbl.visible = true
+		if _quiz_explain_lbl != null:
+			if is_exam:
+				_quiz_explain_lbl.text = "Лечебный попух поправляет очки: «Твёрдый Пух! Уже совсем близко — ещё один верный билет, и Пухтестат твой!»"
+			else:
+				_quiz_explain_lbl.text = "%s одобрительно кивает: «Хорошая основа! Загляни ещё раз на урок — и будет золотой Мух!»" % cteacher
+			_quiz_explain_lbl.add_theme_color_override("font_color", Color(0.90, 0.97, 0.88, 0.96))
+			_quiz_explain_lbl.visible = true
+		if _quiz_replay_btn != null:
+			_quiz_replay_btn.text = "↻ Улучшить оценку"
+		AudioSystem.play_berry_pick()
+	else:
+		# 0-2 / 5: «Фух! — Ужасно! Идите на перепушение!!!»
+		if _quiz_diploma_banner != null:
+			_quiz_diploma_banner.visible = false
+		if _quiz_grade_lbl != null:
+			_quiz_grade_lbl.text = "Фух! — Ужасно! Идите на перепушение!!!"
+			_quiz_grade_lbl.add_theme_color_override("font_color", Color(1.0, 0.82, 0.56, 1.0))
+			_quiz_grade_lbl.visible = true
+		if _quiz_explain_lbl != null:
+			if is_exam:
+				_quiz_explain_lbl.text = "Лечебный попух машет гребешком: «Караул, все билеты растрепались! Выпей укропного чаю, распуши ушки — и смело на пересдачу!»"
+			else:
+				_quiz_explain_lbl.text = "Не унывай! В Попухово перепушение — дело весёлое: отряхни пушинки, загляни в подсказки и попробуй ещё разок!"
+			_quiz_explain_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.78, 0.96))
+			_quiz_explain_lbl.visible = true
+		if _quiz_replay_btn != null:
+			_quiz_replay_btn.text = "↻ На перепушение!"
+		AudioSystem.play_chirp("trepuh_state")
+
+	if _quiz_choice_grid != null:
+		_quiz_choice_grid.visible = false
+	for btn: Button in _quiz_choice_btns:
 		btn.visible = false
 	if _quiz_next_btn != null:
 		_quiz_next_btn.visible = false
@@ -2523,6 +3942,347 @@ func _refresh_fishing_strip() -> void:
 		tcol.add_child(rl)
 
 
+# ==============================================================================
+# MODE E: MULTI-LEVEL PUHOVIK TOWER STACKING («МНОГОУРОВНЕВЫЙ ПОПУХОВИК»)
+# ==============================================================================
+
+func _get_puhovik_best_height() -> int:
+	var best: int = int(FluffSystem.minigame_best_scores.get("puhovik_stack", 0))
+	var alt_v: Variant = FluffSystem.get("puhovik_best_height")
+	if alt_v != null:
+		best = maxi(best, int(alt_v))
+	return best
+
+
+func _get_puhovik_nomination(height: int) -> String:
+	if height >= 12:
+		return "«Легенда Пуховой Башни до самых звёзд!»"
+	if height >= 9:
+		return "«Самая высокая башенка пуха!»"
+	if height >= 6:
+		return "«Мастер равновесия!»"
+	if height >= 4:
+		return "«Архитектор мягкого облачка!»"
+	if height >= 2:
+		return "«Самые уютные обнимашки башенкой!»"
+	return "«Самая мягкая посадка на мох!»"
+
+
+func _format_buttons_word(n: int) -> String:
+	var mod100: int = n % 100
+	var mod10: int = n % 10
+	if mod100 >= 11 and mod100 <= 14:
+		return "Радужных пуговок"
+	if mod10 == 1:
+		return "Радужная пуговка"
+	if mod10 >= 2 and mod10 <= 4:
+		return "Радужные пуговки"
+	return "Радужных пуговок"
+
+
+func _build_puhovik_panel() -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.add_theme_constant_override("separation", 8)
+
+	# Top bar: cozy title + Rainbow Buttons pill + instant replay button
+	var top_bar := HBoxContainer.new()
+	top_bar.add_theme_constant_override("separation", 10)
+	box.add_child(top_bar)
+
+	var sub_lbl := PopuhovoTheme.make_label("Многоуровневый попуховик — складывайте пушистую башенку на мховой подушке!", 14, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	sub_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	top_bar.add_child(sub_lbl)
+
+	var btn_pill := PanelContainer.new()
+	btn_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var bp_sb := StyleBoxFlat.new()
+	bp_sb.bg_color = Color(0.985, 0.950, 0.875, 1.0)
+	bp_sb.border_color = Color("cfa968")
+	bp_sb.set_border_width_all(2)
+	bp_sb.set_corner_radius_all(8)
+	bp_sb.content_margin_left = 8
+	bp_sb.content_margin_right = 10
+	bp_sb.content_margin_top = 4
+	bp_sb.content_margin_bottom = 4
+	btn_pill.add_theme_stylebox_override("panel", bp_sb)
+	top_bar.add_child(btn_pill)
+
+	var bp_row := HBoxContainer.new()
+	bp_row.add_theme_constant_override("separation", 5)
+	btn_pill.add_child(bp_row)
+
+	var bp_ico := TextureRect.new()
+	bp_ico.texture = TEX_RAINBOW_BUTTON
+	bp_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	bp_ico.custom_minimum_size = Vector2(20, 20)
+	bp_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bp_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	bp_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bp_row.add_child(bp_ico)
+
+	_puhovik_buttons_lbl = PopuhovoTheme.make_label("Пуговок: 0", 14, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	bp_row.add_child(_puhovik_buttons_lbl)
+
+	_puhovik_replay_btn = _make_compact_btn("↻ Сыграть ещё", null, 13, Vector2(138, 36), 12)
+	_puhovik_replay_btn.pressed.connect(_start_puhovik_round)
+	top_bar.add_child(_puhovik_replay_btn)
+
+	# Stage Frame (dark-oak wood frame around the snowy-meadow stacking canvas)
+	var stage_frame := PanelContainer.new()
+	stage_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stage_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stage_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	stage_frame.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(8, 8))
+	box.add_child(stage_frame)
+
+	var stage_holder := Control.new()
+	stage_holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	stage_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stage_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stage_frame.add_child(stage_holder)
+
+	_puhovik_stage = PuhovikStageCanvas.new()
+	_puhovik_stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_puhovik_stage.stage_clicked.connect(_on_puhovik_primary_action)
+	_puhovik_stage.popushok_landed.connect(_on_puhovik_landed)
+	_puhovik_stage.round_finished.connect(_on_puhovik_round_finished)
+	stage_holder.add_child(_puhovik_stage)
+
+	# Celebratory Cozy Round-End Overlay Card (zero harsh failure — every player wins a canon nomination!)
+	var res_center := CenterContainer.new()
+	res_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	res_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage_holder.add_child(res_center)
+
+	_puhovik_result_card = PanelContainer.new()
+	_puhovik_result_card.visible = false
+	_puhovik_result_card.custom_minimum_size = Vector2(510, 0)
+	var r_sb := StyleBoxFlat.new()
+	r_sb.bg_color = Color(0.995, 0.968, 0.898, 0.97)
+	r_sb.border_color = Color("#d89624")
+	r_sb.set_border_width_all(3)
+	r_sb.set_corner_radius_all(12)
+	r_sb.shadow_color = Color(0.06, 0.04, 0.08, 0.45)
+	r_sb.shadow_size = 12
+	r_sb.content_margin_left = 22
+	r_sb.content_margin_right = 22
+	r_sb.content_margin_top = 14
+	r_sb.content_margin_bottom = 14
+	_puhovik_result_card.add_theme_stylebox_override("panel", r_sb)
+	res_center.add_child(_puhovik_result_card)
+
+	var res_col := VBoxContainer.new()
+	res_col.alignment = BoxContainer.ALIGNMENT_CENTER
+	res_col.add_theme_constant_override("separation", 7)
+	_puhovik_result_card.add_child(res_col)
+
+	_puhovik_res_title_lbl = PopuhovoTheme.make_label("Пуфф! Мягкая посадка!", 22, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, true)
+	res_col.add_child(_puhovik_res_title_lbl)
+
+	var nom_pill := PanelContainer.new()
+	var nom_sb := StyleBoxFlat.new()
+	nom_sb.bg_color = Color("#fff0bc")
+	nom_sb.border_color = Color("#d8921c")
+	nom_sb.set_border_width_all(2)
+	nom_sb.set_corner_radius_all(8)
+	nom_sb.content_margin_left = 12
+	nom_sb.content_margin_right = 12
+	nom_sb.content_margin_top = 5
+	nom_sb.content_margin_bottom = 5
+	nom_pill.add_theme_stylebox_override("panel", nom_sb)
+	res_col.add_child(nom_pill)
+
+	_puhovik_res_nom_lbl = PopuhovoTheme.make_label("1-е место · «Мастер равновесия!»", 15, Color("#703c04"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	_puhovik_res_nom_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	nom_pill.add_child(_puhovik_res_nom_lbl)
+
+	var stats_row := HBoxContainer.new()
+	stats_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	stats_row.add_theme_constant_override("separation", 10)
+	res_col.add_child(stats_row)
+
+	_puhovik_res_stats_lbl = PopuhovoTheme.make_label("Высота башенки: 0 · Рекорд: 0", 15, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	stats_row.add_child(_puhovik_res_stats_lbl)
+
+	_puhovik_res_new_best_pill = PanelContainer.new()
+	_puhovik_res_new_best_pill.visible = false
+	var nb_sb := StyleBoxFlat.new()
+	nb_sb.bg_color = Color("#dff6ee")
+	nb_sb.border_color = Color("#2e8b6f")
+	nb_sb.set_border_width_all(2)
+	nb_sb.set_corner_radius_all(6)
+	nb_sb.content_margin_left = 8
+	nb_sb.content_margin_right = 8
+	nb_sb.content_margin_top = 2
+	nb_sb.content_margin_bottom = 2
+	_puhovik_res_new_best_pill.add_theme_stylebox_override("panel", nb_sb)
+	stats_row.add_child(_puhovik_res_new_best_pill)
+
+	var nb_lbl := PopuhovoTheme.make_label("★ НОВЫЙ РЕКОРД!", 12, Color("#1c634d"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	_puhovik_res_new_best_pill.add_child(nb_lbl)
+
+	var rew_center := CenterContainer.new()
+	res_col.add_child(rew_center)
+
+	var rew_row := HBoxContainer.new()
+	rew_row.add_theme_constant_override("separation", 6)
+	rew_center.add_child(rew_row)
+
+	var rew_ico := TextureRect.new()
+	rew_ico.texture = TEX_RAINBOW_BUTTON
+	rew_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	rew_ico.custom_minimum_size = Vector2(24, 24)
+	rew_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rew_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	rew_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	rew_row.add_child(rew_ico)
+
+	_puhovik_res_reward_lbl = PopuhovoTheme.make_label("+1 Радужная пуговка", 15, Color("#2c6a38"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	rew_row.add_child(_puhovik_res_reward_lbl)
+
+	var card_btn_center := CenterContainer.new()
+	res_col.add_child(card_btn_center)
+
+	var card_replay_btn := PopuhovoTheme.make_button("↻ Сыграть ещё", "", 15, Vector2(210, 42), 24)
+	card_replay_btn.pressed.connect(_start_puhovik_round)
+	card_btn_center.add_child(card_replay_btn)
+
+	# Bottom action bar: Current swinging Popushok info + Drop / Replay button
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 12)
+	box.add_child(foot)
+
+	_puhovik_next_lbl = PopuhovoTheme.make_label("На облачке: Клубничный попушок · Проигравших нет!", 14, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_puhovik_next_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_puhovik_next_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	foot.add_child(_puhovik_next_lbl)
+
+	_puhovik_action_btn = PopuhovoTheme.make_button("Поставить попушка! [Space]", "", 14, Vector2(266, 40), 22)
+	_puhovik_action_btn.pressed.connect(_on_puhovik_primary_action)
+	foot.add_child(_puhovik_action_btn)
+
+	return box
+
+
+func _start_puhovik_round() -> void:
+	_puhovik_height = 0
+	_puhovik_finished = false
+	_puhovik_finish_grace = 0.0
+	if _puhovik_result_card != null:
+		_puhovik_result_card.visible = false
+	if _puhovik_stage != null:
+		_puhovik_stage.reset_round(_get_puhovik_best_height())
+	_refresh_puhovik_hud()
+
+
+func _on_puhovik_primary_action() -> void:
+	if _active_mode != "puhovik_stack" or _puhovik_stage == null:
+		return
+	if _puhovik_finished:
+		if _puhovik_finish_grace <= 0.0:
+			_start_puhovik_round()
+		return
+	if _puhovik_stage.trigger_drop():
+		if AudioSystem.has_method("_push_tone"):
+			AudioSystem._push_tone(480.0, 360.0, 0.07, 0.09, "sine")
+
+
+func _on_puhovik_landed(height: int, is_perfect: bool) -> void:
+	_puhovik_height = height
+	var landed_pal: Dictionary = PUHOVIK_PALETTES[posmod(height - 1, PUHOVIK_PALETTES.size())]
+	var sp_id: String = str(landed_pal.get("species", "player_baby"))
+	AudioSystem.play_chirp(sp_id)
+	var note_idx: int = mini(height - 1, PUHOVIK_SCALE_FREQS.size() - 1)
+	var freq: float = PUHOVIK_SCALE_FREQS[maxi(0, note_idx)]
+	if AudioSystem.has_method("play_flute_note"):
+		AudioSystem.play_flute_note(freq, 0.24, 0.17)
+		if is_perfect:
+			AudioSystem.play_flute_note(freq * 1.5, 0.28, 0.12)
+	elif AudioSystem.has_method("_push_tone"):
+		AudioSystem._push_tone(freq, freq * 1.02, 0.16, 0.16, "sine")
+	_refresh_puhovik_hud()
+
+
+func _on_puhovik_round_finished(height: int) -> void:
+	_puhovik_height = height
+	_puhovik_finished = true
+	_puhovik_finish_grace = 0.45
+
+	var prev_best: int = _get_puhovik_best_height()
+	var is_new_best: bool = height > prev_best and height > 0
+
+	var btns_var_before: Variant = FluffSystem.get("rainbow_buttons")
+	var btns_before: int = int(btns_var_before) if btns_var_before != null else 0
+	var awarded_buttons: int = 0
+
+	if FluffSystem.has_method("record_puhovik_score"):
+		var res: Variant = FluffSystem.call("record_puhovik_score", height)
+		if typeof(res) == TYPE_DICTIONARY:
+			var rd := res as Dictionary
+			awarded_buttons = int(rd.get("buttons", rd.get("reward_buttons", 0)))
+
+	FluffSystem.record_minigame_score("puhovik_stack", height)
+
+	var btns_var_after: Variant = FluffSystem.get("rainbow_buttons")
+	var btns_after: int = int(btns_var_after) if btns_var_after != null else btns_before
+	if btns_after > btns_before:
+		awarded_buttons = btns_after - btns_before
+	elif awarded_buttons <= 0:
+		awarded_buttons = clampi(1 + int(floor(float(height) / 3.0)), 1, 5)
+		if FluffSystem.has_method("add_rainbow_buttons"):
+			FluffSystem.add_rainbow_buttons(awarded_buttons)
+
+	var final_best: int = maxi(_get_puhovik_best_height(), height)
+	if _puhovik_stage != null:
+		_puhovik_stage.best_height = final_best
+
+	var nom: String = _get_puhovik_nomination(height)
+	if _puhovik_res_title_lbl != null:
+		_puhovik_res_title_lbl.text = "Пуфф! Мягкая посадка!"
+	if _puhovik_res_nom_lbl != null:
+		_puhovik_res_nom_lbl.text = "1-е место · %s" % nom
+	if _puhovik_res_stats_lbl != null:
+		_puhovik_res_stats_lbl.text = "Высота башенки: %d · Рекорд: %d" % [height, final_best]
+	if _puhovik_res_new_best_pill != null:
+		_puhovik_res_new_best_pill.visible = is_new_best
+	if _puhovik_res_reward_lbl != null:
+		_puhovik_res_reward_lbl.text = "+%d %s" % [awarded_buttons, _format_buttons_word(awarded_buttons)]
+	if _puhovik_result_card != null:
+		_puhovik_result_card.visible = true
+
+	if height >= 4:
+		AudioSystem.play_celebrate_chord()
+	else:
+		AudioSystem.play_berry_pick()
+	_refresh_puhovik_hud()
+
+
+func _step_puhovik(delta: float) -> void:
+	if _puhovik_stage == null:
+		return
+	if _puhovik_finish_grace > 0.0:
+		_puhovik_finish_grace = maxf(0.0, _puhovik_finish_grace - delta)
+	_puhovik_stage.step(delta)
+
+
+func _refresh_puhovik_hud() -> void:
+	var btns_v: Variant = FluffSystem.get("rainbow_buttons")
+	var btns_cnt: int = int(btns_v) if btns_v != null else 0
+	if _puhovik_buttons_lbl != null:
+		_puhovik_buttons_lbl.text = "Пуговок: %d" % btns_cnt
+	if _puhovik_next_lbl != null and _puhovik_stage != null:
+		if _puhovik_finished:
+			_puhovik_next_lbl.text = "Каждый попушок занял 1-е место! Нажмите «Сыграть ещё» или Space."
+		else:
+			var pal: Dictionary = _puhovik_stage.get_current_palette()
+			var cname: String = str(pal.get("name", "Пушистый"))
+			_puhovik_next_lbl.text = "На облачке: %s попушок · Ловите центр для «Идеально! Мух!»" % cname
+	if _puhovik_action_btn != null:
+		_puhovik_action_btn.text = "↻ Сыграть ещё [Space]" if _puhovik_finished else "Поставить попушка! [Space]"
+
+
 func _process(delta: float) -> void:
 	if not visible:
 		return
@@ -2538,3 +4298,5 @@ func _process(delta: float) -> void:
 				icon.queue_redraw()
 	elif _active_mode == "water_fishing":
 		_step_fishing(delta)
+	elif _active_mode == "puhovik_stack":
+		_step_puhovik(delta)

@@ -21,6 +21,12 @@ const TEX_STAR_BERRY_GOLD: Texture2D = preload("res://assets/original/icons/icon
 const TEX_PUH_GAZETTE: Texture2D = preload("res://assets/original/icons/icon_puh_gazette.png")
 const TEX_BABY_RATTLE: Texture2D = preload("res://assets/original/icons/icon_baby_rattle.png")
 const TEX_NEST_GUEST_TEA: Texture2D = preload("res://assets/original/icons/icon_nest_guest_tea.png")
+const TEX_PUHPIX_BADGE: Texture2D = preload("res://assets/original/icons/icon_puhpix_badge.png")
+const TEX_THEATER_POSTER: Texture2D = preload("res://assets/original/icons/icon_theater_poster.png")
+const TEX_PUHTESTAT: Texture2D = preload("res://assets/original/icons/icon_puhtestat.png")
+const TEX_LARN_STORYBOOK: Texture2D = preload("res://assets/original/icons/icon_larn_storybook.png")
+const TEX_SEA_SHELL_PEARL: Texture2D = preload("res://assets/original/icons/icon_sea_shell_pearl.png")
+const TEX_ICE_SKATES: Texture2D = preload("res://assets/original/icons/icon_ice_skates.png")
 const TEX_WT_ICONS: Dictionary = {
 	"wt_dew_carp": preload("res://assets/original/icons/wt_dew_carp.png"),
 	"wt_lily_frog": preload("res://assets/original/icons/wt_lily_frog.png"),
@@ -47,6 +53,7 @@ const ZONE_NAMES := {
 	"glade_nest": "Уютное гнёздышко",
 	"nest_interior": "Внутри гнёздышка",
 	"crystal_shore": "Хрустальный берег",
+	"sea_grotto": "Ракушечный Грот у Моря",
 	"bramble_thicket": "Терновая чаща",
 	"magic_marshes": "Волшебные болота",
 	"snow_peaks": "Снежные пики",
@@ -204,6 +211,10 @@ class PostcardPreviewCanvas extends Control:
 		elif zone_id == "crystal_shore":
 			hill_back = Color(0.36, 0.68, 0.78, 1.0)
 			hill_front = Color(0.46, 0.74, 0.48, 1.0)
+		elif zone_id == "sea_grotto":
+			sky_col = Color(0.14, 0.56, 0.68, 1.0) if phase_id != "night" else Color(0.08, 0.24, 0.38, 1.0)
+			hill_back = Color(0.18, 0.66, 0.64, 1.0)
+			hill_front = Color(0.86, 0.48, 0.44, 1.0)
 		elif zone_id == "bramble_thicket":
 			hill_back = Color(0.28, 0.36, 0.24, 1.0)
 			hill_front = Color(0.20, 0.28, 0.18, 1.0)
@@ -234,6 +245,22 @@ class PostcardPreviewCanvas extends Control:
 				var sy: float = 10.0 + float((i * 23) % 34)
 				var scol: Color = Color(0.68, 0.54, 1.0, 0.88) if (i % 3 == 0) else (Color(0.48, 0.96, 0.96, 0.86) if (i % 3 == 1) else Color(1.0, 0.90, 0.48, 0.90))
 				draw_rect(Rect2(sx, sy, 2.5, 2.5), scol)
+		elif zone_id == "sea_grotto":
+			draw_polygon(
+				PackedVector2Array([Vector2(w * 0.22, 0.0), Vector2(w * 0.38, 0.0), Vector2(w * 0.26, h * 0.72), Vector2(w * 0.08, h * 0.72)]),
+				PackedColorArray([Color(0.64, 0.98, 0.96, 0.24), Color(0.64, 0.98, 0.96, 0.24), Color(0.64, 0.98, 0.96, 0.0), Color(0.64, 0.98, 0.96, 0.0)])
+			)
+			draw_polygon(
+				PackedVector2Array([Vector2(w * 0.60, 0.0), Vector2(w * 0.78, 0.0), Vector2(w * 0.66, h * 0.76), Vector2(w * 0.48, h * 0.76)]),
+				PackedColorArray([Color(0.72, 1.0, 0.96, 0.22), Color(0.72, 1.0, 0.96, 0.22), Color(0.72, 1.0, 0.96, 0.0), Color(0.72, 1.0, 0.96, 0.0)])
+			)
+			draw_circle(Vector2(w * 0.76, h * 0.24), 14.0, Color(0.98, 0.94, 0.84, 0.26))
+			draw_circle(Vector2(w * 0.76, h * 0.24), 6.5, Color(1.0, 0.96, 0.88, 0.78))
+			for i in range(8):
+				var bx: float = 16.0 + float(i) * 26.0
+				var by: float = 14.0 + float((i * 17) % 44)
+				var bcol: Color = Color(0.82, 1.0, 1.0, 0.76) if (i % 2 == 0) else Color(1.0, 0.78, 0.72, 0.74)
+				draw_circle(Vector2(bx, by), 2.2, bcol)
 		elif phase_id == "night":
 			draw_circle(Vector2(w * 0.80, h * 0.22), 10.0, Color(1.0, 0.96, 0.78, 0.9))
 			for i in range(6):
@@ -358,9 +385,15 @@ func _ready() -> void:
 	EventBus.crown_prestige_up.connect(_on_crown_prestige_up)
 	EventBus.nest_guest_hosted.connect(_on_nest_guest_hosted)
 	EventBus.crown_changed.connect(_on_endless_crown_changed)
+	EventBus.lore_progress_changed.connect(_on_lore_progress_changed)
 	get_viewport().size_changed.connect(_sync_layout)
 	resized.connect(_sync_layout)
 	call_deferred("_sync_layout")
+
+
+func _exit_tree() -> void:
+	if EventBus != null and EventBus.lore_progress_changed.is_connected(_on_lore_progress_changed):
+		EventBus.lore_progress_changed.disconnect(_on_lore_progress_changed)
 
 
 func open_modal(tab_idx: int = 0) -> void:
@@ -745,6 +778,10 @@ func _on_nest_guest_hosted(_species_id: String) -> void:
 func _on_endless_crown_changed(_pct: int, _is_gold: bool) -> void:
 	if visible and _active_tab == TAB_COLLECTIONS:
 		_refresh_collections()
+
+
+func _on_lore_progress_changed() -> void:
+	_refresh_endless_view()
 
 
 func _is_endless_treasure_found(item_id: String) -> bool:
@@ -1560,6 +1597,124 @@ func _add_endless_treasury_section() -> void:
 		var s_val := PopuhovoTheme.make_label(str(sp.get("value", "0")), 13, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
 		s_val.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		ch_row.add_child(s_val)
+
+	# Compact Canon Lorebook Chronicles & Titles Ribbon
+	var cases_solved: int = FluffSystem.puhpix_cases_solved
+	var plays_staged: int = FluffSystem.theater_plays_staged.size()
+	var puhtestat_str: String = FluffSystem.puhtestat_grade.strip_edges()
+	if puhtestat_str.is_empty():
+		puhtestat_str = "В учёбе"
+	var fashion_covers: int = FluffSystem.fashion_covers_won
+	var puhovik_best: int = FluffSystem.puhovik_best_height
+	var gem_mosaic_name: String = FluffSystem.gem_mosaic_name.strip_edges()
+
+	var lore_ribbon := PanelContainer.new()
+	lore_ribbon.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var lr_sb := StyleBoxFlat.new()
+	lr_sb.bg_color = Color(0.968, 0.946, 0.888, 1.0)
+	lr_sb.border_color = Color("5c8ca6")
+	lr_sb.set_border_width_all(2)
+	lr_sb.set_corner_radius_all(9)
+	lr_sb.content_margin_left = 14
+	lr_sb.content_margin_right = 14
+	lr_sb.content_margin_top = 10
+	lr_sb.content_margin_bottom = 10
+	lore_ribbon.add_theme_stylebox_override("panel", lr_sb)
+	sec.add_child(lore_ribbon)
+
+	var lr_vbox := VBoxContainer.new()
+	lr_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lr_vbox.add_theme_constant_override("separation", 8)
+	lore_ribbon.add_child(lr_vbox)
+
+	var lr_hdr := HBoxContainer.new()
+	lr_hdr.add_theme_constant_override("separation", 8)
+	lr_vbox.add_child(lr_hdr)
+
+	var lr_ico := TextureRect.new()
+	lr_ico.texture = TEX_LARN_STORYBOOK
+	lr_ico.custom_minimum_size = Vector2(20, 20)
+	lr_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lr_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	lr_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	lr_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	lr_hdr.add_child(lr_ico)
+
+	var lr_title: Label = PopuhovoTheme.make_label("Хроники и Титулы Попухово", 15, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	lr_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lr_hdr.add_child(lr_title)
+
+	if not gem_mosaic_name.is_empty():
+		var gem_pill := PanelContainer.new()
+		gem_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var gp_sb := StyleBoxFlat.new()
+		gp_sb.bg_color = Color(0.99, 0.94, 0.78, 1.0)
+		gp_sb.border_color = Color("c88a28")
+		gp_sb.set_border_width_all(1)
+		gp_sb.set_corner_radius_all(7)
+		gp_sb.content_margin_left = 10
+		gp_sb.content_margin_right = 10
+		gp_sb.content_margin_top = 2
+		gp_sb.content_margin_bottom = 2
+		gem_pill.add_theme_stylebox_override("panel", gp_sb)
+		lr_hdr.add_child(gem_pill)
+		var gem_lbl: Label = PopuhovoTheme.make_label("Самоцветное имя: %s" % gem_mosaic_name, 12, Color("6c3a04"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+		gem_pill.add_child(gem_lbl)
+
+	var lore_grid := GridContainer.new()
+	lore_grid.columns = 3
+	lore_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lore_grid.add_theme_constant_override("h_separation", 10)
+	lore_grid.add_theme_constant_override("v_separation", 6)
+	lr_vbox.add_child(lore_grid)
+
+	var lore_specs: Array[Dictionary] = [
+		{"label": "Дела Пух-Пикса", "value": "%d" % cases_solved, "tex": TEX_PUHPIX_BADGE},
+		{"label": "Спектаклей в Театре", "value": "%d" % plays_staged, "tex": TEX_THEATER_POSTER},
+		{"label": "Пухтестат", "value": puhtestat_str, "tex": TEX_PUHTESTAT},
+		{"label": "Обложек Журнала мод", "value": "%d" % fashion_covers, "tex": TEX_SEA_SHELL_PEARL},
+		{"label": "Рекорд Попуховика", "value": "%d" % puhovik_best if puhovik_best > 0 else "0", "tex": TEX_ICE_SKATES},
+		{"label": "Самоцветное имя", "value": gem_mosaic_name if not gem_mosaic_name.is_empty() else "Не задано", "tex": TEX_LARN_STORYBOOK},
+	]
+	for lsp: Dictionary in lore_specs:
+		var lchip := PanelContainer.new()
+		lchip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var lch_sb := StyleBoxFlat.new()
+		lch_sb.bg_color = Color(0.942, 0.916, 0.855, 1.0)
+		lch_sb.border_color = Color("8baec2")
+		lch_sb.set_border_width_all(1)
+		lch_sb.set_corner_radius_all(7)
+		lch_sb.content_margin_left = 8
+		lch_sb.content_margin_right = 8
+		lch_sb.content_margin_top = 5
+		lch_sb.content_margin_bottom = 5
+		lchip.add_theme_stylebox_override("panel", lch_sb)
+		lore_grid.add_child(lchip)
+
+		var lrow := HBoxContainer.new()
+		lrow.add_theme_constant_override("separation", 7)
+		lchip.add_child(lrow)
+
+		var l_ico := TextureRect.new()
+		var ltex_raw: Variant = lsp.get("tex", null)
+		if ltex_raw is Texture2D:
+			l_ico.texture = ltex_raw as Texture2D
+		l_ico.custom_minimum_size = Vector2(20, 20)
+		l_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		l_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		l_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		l_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		lrow.add_child(l_ico)
+
+		var l_lbl: Label = PopuhovoTheme.make_label(str(lsp.get("label", "")), 12, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+		l_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		l_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lrow.add_child(l_lbl)
+
+		var l_val: Label = PopuhovoTheme.make_label(str(lsp.get("value", "0")), 13, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+		l_val.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		lrow.add_child(l_val)
 
 
 func _add_wardrobe_section() -> void:

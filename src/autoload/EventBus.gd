@@ -188,6 +188,10 @@ signal deep_burrow_progress_changed(depth: int)
 signal nest_guest_hosted(species_id: String)
 @warning_ignore("unused_signal")
 signal rainbow_buttons_changed(amount: int)
+@warning_ignore("unused_signal")
+signal lore_hub_requested(tab_index: int)
+@warning_ignore("unused_signal")
+signal lore_progress_changed()
 
 
 func _enter_tree() -> void:

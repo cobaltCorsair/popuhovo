@@ -882,6 +882,82 @@
       "lines": [
         "DLG_DUNGEON_IRON_GRATE_1"
       ]
+    },
+    "suetun_greet": {
+      "speaker_key": "CHAR_SUETUN",
+      "lines": [
+        "DLG_SUETUN_1",
+        "DLG_SUETUN_2",
+        "DLG_SUETUN_3"
+      ],
+      "action": {
+        "id": "open_fashion_mag",
+        "label_key": "ACT_OPEN_FASHION_MAG"
+      }
+    },
+    "vnimun_greet": {
+      "speaker_key": "CHAR_VNIMUN",
+      "lines": [
+        "DLG_VNIMUN_1",
+        "DLG_VNIMUN_2",
+        "DLG_VNIMUN_3"
+      ]
+    },
+    "veseluh_greet": {
+      "speaker_key": "CHAR_VESELUH",
+      "lines": [
+        "DLG_VESELUH_1",
+        "DLG_VESELUH_2",
+        "DLG_VESELUH_3"
+      ],
+      "action": {
+        "id": "open_theater",
+        "label_key": "ACT_OPEN_THEATER"
+      }
+    },
+    "agent_puhpuher_greet": {
+      "speaker_key": "CHAR_AGENT_PUHPUHER",
+      "lines": [
+        "DLG_AGENT_PUHPUHER_1",
+        "DLG_AGENT_PUHPUHER_2",
+        "DLG_AGENT_PUHPUHER_3"
+      ],
+      "action": {
+        "id": "open_puhpix_board",
+        "label_key": "ACT_OPEN_PUHPIX_BOARD"
+      }
+    },
+    "star_snezhik_greet": {
+      "speaker_key": "CHAR_STAR_SNEZHIK",
+      "lines": [
+        "DLG_STAR_SNEZHIK_1",
+        "DLG_STAR_SNEZHIK_2",
+        "DLG_STAR_SNEZHIK_3"
+      ],
+      "action": {
+        "id": "open_larn_library",
+        "label_key": "ACT_OPEN_LARN_LIBRARY"
+      }
+    },
+    "super_snezh_greet": {
+      "speaker_key": "CHAR_SUPER_SNEZH",
+      "lines": [
+        "DLG_SUPER_SNEZH_1",
+        "DLG_SUPER_SNEZH_2",
+        "DLG_SUPER_SNEZH_3"
+      ]
+    },
+    "sea_popuh_greet": {
+      "speaker_key": "CHAR_SEA_POPUH",
+      "lines": [
+        "DLG_SEA_POPUH_1",
+        "DLG_SEA_POPUH_2",
+        "DLG_SEA_POPUH_3"
+      ],
+      "action": {
+        "id": "befriend_sea_popuh",
+        "label_key": "ACT_BEFRIEND_SEA_POPUH"
+      }
     }
   }
 }

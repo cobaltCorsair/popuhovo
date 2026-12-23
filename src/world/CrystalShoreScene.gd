@@ -12,6 +12,7 @@ const MAX_LIGHTS := 32
 const GLADE_DIR := "res://assets/placeholder/glade_nest/"
 const VILLAGE_DIR := "res://assets/placeholder/glade_nest/village/"
 const TEX_FISHING_SIGNPOST: Texture2D = preload("res://assets/original/ui/fishing_signpost.png")
+const TEX_ENERGY_BUBBLE: Texture2D = preload("res://assets/original/icons/icon_energy_bubble.png")
 
 var player: PlayerPopushok
 var _cam: Camera2D
@@ -221,6 +222,127 @@ class PierFishingSpot extends Node2D:
 		EventBus.minigame_requested.emit("water_fishing_shore")
 
 
+class EnergyBubbleDiveInteractable extends Node2D:
+	var owner_shore: CrystalShoreScene
+	var _bubble_spr: Sprite2D
+	var _ripples: CrystalRippleVisual
+	var _burst: CPUParticles2D
+	var _clock: float = 0.0
+	var _diving: bool = false
+
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _ready() -> void:
+		_ripples = CrystalRippleVisual.new()
+		_ripples.position = Vector2(0.0, 2.0)
+		add_child(_ripples)
+
+		_bubble_spr = Sprite2D.new()
+		_bubble_spr.texture = TEX_ENERGY_BUBBLE
+		_bubble_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_bubble_spr.scale = Vector2(1.35, 1.35)
+		_bubble_spr.position = Vector2(0.0, -20.0)
+		_bubble_spr.modulate = Color(1.0, 1.0, 1.0, 0.92)
+		add_child(_bubble_spr)
+
+		var mini_bubbles := CPUParticles2D.new()
+		mini_bubbles.position = Vector2(0.0, -10.0)
+		mini_bubbles.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+		mini_bubbles.emission_sphere_radius = 16.0
+		mini_bubbles.amount = 14
+		mini_bubbles.lifetime = 2.0
+		mini_bubbles.gravity = Vector2(0.0, -12.0)
+		mini_bubbles.initial_velocity_min = 2.0
+		mini_bubbles.initial_velocity_max = 7.0
+		mini_bubbles.spread = 180.0
+		mini_bubbles.scale_amount_min = 1.1
+		mini_bubbles.scale_amount_max = 2.2
+		var grad := Gradient.new()
+		grad.set_color(0, Color(0.70, 0.98, 1.0, 0.92))
+		grad.add_point(0.55, Color(0.92, 0.80, 1.0, 0.78))
+		grad.set_color(grad.get_point_count() - 1, Color(0.76, 0.98, 1.0, 0.0))
+		mini_bubbles.color_ramp = grad
+		mini_bubbles.emitting = true
+		add_child(mini_bubbles)
+
+		_burst = CPUParticles2D.new()
+		_burst.position = Vector2(0.0, -18.0)
+		_burst.one_shot = true
+		_burst.emitting = false
+		_burst.explosiveness = 0.90
+		_burst.amount = 24
+		_burst.lifetime = 0.95
+		_burst.gravity = Vector2(0.0, -16.0)
+		_burst.initial_velocity_min = 16.0
+		_burst.initial_velocity_max = 42.0
+		_burst.spread = 180.0
+		_burst.scale_amount_min = 1.4
+		_burst.scale_amount_max = 2.8
+		_burst.color = Color(0.72, 0.98, 1.0, 0.95)
+		add_child(_burst)
+
+		var area := Area2D.new()
+		area.collision_layer = 4
+		area.collision_mask = 0
+		area.input_pickable = true
+		var acol := CollisionShape2D.new()
+		var ashape := CircleShape2D.new()
+		ashape.radius = 30.0
+		acol.shape = ashape
+		acol.position = Vector2(-8.0, -2.0)
+		area.add_child(acol)
+		area.input_event.connect(_on_area_input_event)
+		add_child(area)
+
+	func _on_area_input_event(_vp: Node, event: InputEvent, _shape_idx: int) -> void:
+		if owner_shore != null and owner_shore._ui_locked:
+			return
+		if event is InputEventMouseButton:
+			var mb := event as InputEventMouseButton
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				get_viewport().set_input_as_handled()
+				interact(owner_shore.player if owner_shore != null else null)
+
+	func _process(delta: float) -> void:
+		_clock += delta
+		var bob: float = sin(_clock * 2.4) * 3.0
+		if _bubble_spr != null:
+			_bubble_spr.position.y = -20.0 + bob
+			var s_pulse: float = 1.35 + sin(_clock * 3.1) * 0.04
+			_bubble_spr.scale = Vector2(s_pulse, s_pulse)
+		if _ripples != null:
+			_ripples.clock = _clock
+			_ripples.queue_redraw()
+		queue_redraw()
+
+	func _draw() -> void:
+		var pulse: float = 0.5 + 0.5 * sin(_clock * 2.8)
+		var center := Vector2(0.0, -20.0 + sin(_clock * 2.4) * 3.0)
+		draw_circle(center, 22.0 + pulse * 3.0, Color(0.46, 0.95, 1.0, 0.14 + 0.08 * pulse))
+		var rim_col := Color.from_hsv(fmod(0.50 + 0.14 * sin(_clock * 1.1), 1.0), 0.36, 1.0, 0.42 + 0.18 * pulse)
+		draw_arc(center, 18.5 + pulse * 1.4, 0.0, TAU, 28, rim_col, 1.3)
+		draw_arc(center, 14.5, -2.55, -1.65, 10, Color(1.0, 1.0, 1.0, 0.65), 1.4)
+
+	func get_prompt() -> String:
+		return "[E] Нырнуть в Энергетическом пузыре в Ракушечный Грот"
+
+	func interact(p: Node) -> void:
+		if _diving:
+			return
+		_diving = true
+		if _burst != null:
+			_burst.restart()
+			_burst.emitting = true
+		if p != null and p.has_method("play_interaction_emote"):
+			p.play_interaction_emote("greet", 0.6, global_position)
+		AudioSystem.play_bubble_pop()
+		AudioSystem.play_flute_note(880.0, 0.32, 0.16)
+		AudioSystem.play_pickup()
+		EventBus.toast_message.emit("Перламутровый Энергетический пузырь укрыл твой пух — ныряем к Ракушечным попушкам!")
+		EventBus.travel_requested.emit("sea_grotto", Vector2.ZERO)
+
+
 func _ready() -> void:
 	_build_ground_and_lake()
 	_build_bounds()
@@ -238,8 +360,8 @@ func _ready() -> void:
 	if overlay != null:
 		_light_mat = overlay.material as ShaderMaterial
 
-	EventBus.ui_modal_changed.connect(func(b: bool) -> void: _ui_locked = b)
-	EventBus.zoom_delta_requested.connect(func(d: float) -> void: _apply_zoom(_zoom_level + d))
+	EventBus.ui_modal_changed.connect(_on_ui_modal_changed)
+	EventBus.zoom_delta_requested.connect(_on_zoom_delta_requested)
 	EventBus.time_updated.connect(_on_time_updated)
 
 	_on_time_updated(TimeSystem.hour_48, TimeSystem.get_phase(), TimeSystem.is_night())
@@ -249,7 +371,21 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if EventBus.ui_modal_changed.is_connected(_on_ui_modal_changed):
+		EventBus.ui_modal_changed.disconnect(_on_ui_modal_changed)
+	if EventBus.zoom_delta_requested.is_connected(_on_zoom_delta_requested):
+		EventBus.zoom_delta_requested.disconnect(_on_zoom_delta_requested)
+	if EventBus.time_updated.is_connected(_on_time_updated):
+		EventBus.time_updated.disconnect(_on_time_updated)
 	EventBus.interact_prompt_changed.emit("")
+
+
+func _on_ui_modal_changed(is_blocking: bool) -> void:
+	_ui_locked = is_blocking
+
+
+func _on_zoom_delta_requested(delta: float) -> void:
+	_apply_zoom(_zoom_level + delta)
 
 
 func _build_ground_and_lake() -> void:
@@ -439,6 +575,14 @@ func _spawn_shore_entities() -> void:
 	pier_fish.position = Vector2(494.0, 232.0)
 	_ysort.add_child(pier_fish)
 	_shadow_entries.append(Vector3(494.0, 233.0, 10.0))
+
+	# Shimmering Energy Bubble Dive Portal at the open eastern water edge (clear of pier, Mint, crystals & rocks)
+	var bubble_dive := EnergyBubbleDiveInteractable.new()
+	bubble_dive.name = "EnergyBubbleDiveInteractable"
+	bubble_dive.owner_shore = self
+	bubble_dive.position = Vector2(432.0, 318.0)
+	_ysort.add_child(bubble_dive)
+	_add_static_light(bubble_dive.position + Vector2(0.0, -16.0), 86.0, 0.96, Vector4(0.46, 0.95, 1.0, 1.0), true)
 
 	# Cozy lakeside WashTub
 	var tub := WashTub.new()

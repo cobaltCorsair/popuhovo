@@ -317,6 +317,13 @@ class ProceduralAccessoryOverlay extends Node2D:
 		"star_eyes",
 		"mushroom_hat",
 		"twig_crown",
+		"lynx_tufts",
+		"cozy_scarf",
+		"twin_tufts",
+		"star_crest",
+		"hero_cape",
+		"shell_crest",
+		"detective_hat",
 	]
 
 	var accessory_id: String = ""
@@ -359,6 +366,20 @@ class ProceduralAccessoryOverlay extends Node2D:
 				_draw_mushroom_hat(dy)
 			"twig_crown":
 				_draw_twig_crown(dy)
+			"lynx_tufts":
+				_draw_lynx_tufts(dy)
+			"cozy_scarf":
+				_draw_cozy_scarf(dy)
+			"twin_tufts":
+				_draw_twin_tufts(dy)
+			"star_crest":
+				_draw_star_crest(dy)
+			"hero_cape":
+				_draw_hero_cape(dy)
+			"shell_crest":
+				_draw_shell_crest(dy)
+			"detective_hat":
+				_draw_detective_hat(dy)
 
 	func _draw_earth_cap(dy: float) -> void:
 		var ol := Color("#361C12")
@@ -519,6 +540,190 @@ class ProceduralAccessoryOverlay extends Node2D:
 		_px(-5.0, -11.0 + dy, 1.0, 1.0, leaf)
 		_px(-6.0, -12.0 + dy, 1.0, 1.0, leaf_hi)
 		_px(0.0, -12.0 + dy, 1.0, 1.0, bud)
+
+	func _draw_lynx_tufts(dy: float) -> void:
+		var ol := Color("#384052")
+		var fur_sh := Color("#9DA8BC")
+		var fur_mid := Color("#CFD6E2")
+		var fur_hi := Color("#F6F9FF")
+		var blue_pin := Color("#54A8F0")
+		var twitch: float = -1.0 if sin(clock * 5.2) > 0.72 else 0.0
+
+		# Left expressive lynx ear tuft
+		_px(-9.0, -12.0 + dy + twitch, 3.0, 3.0, ol)
+		_px(-10.0, -14.0 + dy + twitch, 2.0, 2.0, ol)
+		_px(-8.0, -11.0 + dy + twitch, 2.0, 2.0, fur_mid)
+		_px(-9.0, -13.0 + dy + twitch, 1.0, 2.0, fur_hi)
+		_px(-8.0, -12.0 + dy + twitch, 1.0, 1.0, fur_sh)
+
+		# Right expressive lynx ear tuft
+		_px(5.0, -12.0 + dy + twitch, 3.0, 3.0, ol)
+		_px(7.0, -14.0 + dy + twitch, 2.0, 2.0, ol)
+		_px(5.0, -11.0 + dy + twitch, 2.0, 2.0, fur_mid)
+		_px(7.0, -13.0 + dy + twitch, 1.0, 2.0, fur_hi)
+		_px(6.0, -12.0 + dy + twitch, 1.0, 1.0, fur_sh)
+
+		# Stylish silver cheek tufts & tiny sky-blue fashion clip
+		_px(-9.0, 1.0 + dy, 2.0, 2.0, ol)
+		_px(-8.0, 1.0 + dy, 1.0, 1.0, fur_hi)
+		_px(6.0, 1.0 + dy, 2.0, 2.0, ol)
+		_px(6.0, 1.0 + dy, 1.0, 1.0, fur_hi)
+		_px(4.0, -10.0 + dy, 2.0, 1.0, blue_pin)
+
+	func _draw_cozy_scarf(dy: float) -> void:
+		var ol := Color("#4A2C1A")
+		var knit_sh := Color("#A86032")
+		var knit_mid := Color("#D8884A")
+		var knit_hi := Color("#FFF2D4")
+		var stripe_sage := Color("#6AB684")
+		var sway: float = 1.0 if sin(clock * 2.2) > 0.35 else 0.0
+
+		# Soft knitted scarf wrap around neck
+		_px(-7.0, 3.0 + dy, 13.0, 4.0, ol)
+		_px(-6.0, 4.0 + dy, 11.0, 2.0, knit_mid)
+		_px(-6.0, 5.0 + dy, 11.0, 1.0, knit_sh)
+		_px(-4.0, 4.0 + dy, 2.0, 2.0, knit_hi)
+		_px(1.0, 4.0 + dy, 2.0, 2.0, stripe_sage)
+		_px(-1.0, 4.0 + dy, 1.0, 1.0, knit_hi)
+
+		# Draped cozy scarf tail on side with cream fringe
+		_px(-7.0 + sway, 6.0 + dy, 4.0, 4.0, ol)
+		_px(-6.0 + sway, 6.0 + dy, 2.0, 3.0, knit_mid)
+		_px(-6.0 + sway, 7.0 + dy, 2.0, 1.0, stripe_sage)
+		_px(-6.0 + sway, 9.0 + dy, 1.0, 1.0, knit_hi)
+		_px(-5.0 + sway, 9.0 + dy, 1.0, 1.0, knit_hi)
+
+	func _draw_twin_tufts(dy: float) -> void:
+		var ol := Color("#4A2C48")
+		var peach_sh := Color("#E08A64")
+		var peach_mid := Color("#FFBE8C")
+		var peach_hi := Color("#FFF0D0")
+		var lav_sh := Color("#966CC4")
+		var lav_mid := Color("#C89CF0")
+		var lav_hi := Color("#F2E2FF")
+		var gold := Color("#FFE678")
+		var b1: float = -1.0 if sin(clock * 4.8) > 0.35 else 0.0
+		var b2: float = -1.0 if sin(clock * 4.8 + 1.6) > 0.35 else 0.0
+
+		# Left sunny peach tuft
+		_px(-6.0, -13.0 + dy + b1, 4.0, 4.0, ol)
+		_px(-5.0, -14.0 + dy + b1, 2.0, 2.0, ol)
+		_px(-5.0, -12.0 + dy + b1, 2.0, 2.0, peach_mid)
+		_px(-4.0, -11.0 + dy + b1, 1.0, 1.0, peach_sh)
+		_px(-5.0, -13.0 + dy + b1, 1.0, 1.0, peach_hi)
+
+		# Right playful lavender tuft
+		_px(1.0, -13.0 + dy + b2, 4.0, 4.0, ol)
+		_px(2.0, -14.0 + dy + b2, 2.0, 2.0, ol)
+		_px(2.0, -12.0 + dy + b2, 2.0, 2.0, lav_mid)
+		_px(3.0, -11.0 + dy + b2, 1.0, 1.0, lav_sh)
+		_px(2.0, -13.0 + dy + b2, 1.0, 1.0, lav_hi)
+
+		# Cheerful gold spark between the tufts
+		_px(-1.0, -11.0 + dy, 1.0, 1.0, gold)
+
+	func _draw_star_crest(dy: float) -> void:
+		var ol := Color("#6E4414")
+		var gold_mid := Color("#F4BE36")
+		var gold_hi := Color("#FFF088")
+		var core := Color("#FFFFFF")
+		var silver := Color("#DCEEFF")
+		var bob: float = -1.0 if sin(clock * 3.2) > 0.30 else 0.0
+		var tw: float = 0.72 + 0.28 * sin(clock * 4.8)
+		var cx: float = 0.5 if flip_h else -0.5
+
+		# Soft golden celestial halo
+		draw_circle(Vector2(cx, -12.5 + dy + bob), 4.2, Color(1.0, 0.90, 0.44, 0.24 * tw))
+
+		# Golden 4-point star crest outline + luminous body
+		_px(-2.0, -16.0 + dy + bob, 3.0, 7.0, ol)
+		_px(-4.0, -14.0 + dy + bob, 7.0, 3.0, ol)
+		_px(-1.0, -15.0 + dy + bob, 1.0, 5.0, gold_mid)
+		_px(-3.0, -13.0 + dy + bob, 5.0, 1.0, gold_mid)
+		_px(-2.0, -14.0 + dy + bob, 3.0, 3.0, gold_hi)
+		_px(-1.0, -13.0 + dy + bob, 1.0, 1.0, core)
+
+		# Alternating silver-gold wing/star glints
+		var tw_alt: float = 0.45 + 0.55 * (0.5 + 0.5 * sin(clock * 5.6 + 1.4))
+		_px(-5.0, -11.0 + dy, 1.0, 1.0, Color(silver.r, silver.g, silver.b, tw))
+		_px(4.0, -15.0 + dy + bob, 1.0, 1.0, Color(1.0, 0.95, 0.65, tw_alt))
+
+	func _draw_hero_cape(dy: float) -> void:
+		var ol := Color("#4E101C")
+		var red_sh := Color("#9C1A2E")
+		var red_mid := Color("#E02C44")
+		var red_hi := Color("#FF6472")
+		var gold := Color("#FFE05C")
+		var gold_hi := Color("#FFFCE0")
+		var wave: float = 1.0 if sin(clock * 7.5) > 0.0 else 0.0
+
+		# Billowing crimson hero cape trailing behind facing direction
+		_px(-11.0, 2.0 + dy, 6.0, 6.0, ol)
+		_px(-12.0 - wave, 5.0 + dy, 5.0, 4.0, ol)
+		_px(-10.0, 3.0 + dy, 5.0, 4.0, red_mid)
+		_px(-11.0 - wave, 6.0 + dy, 4.0, 2.0, red_sh)
+		_px(-9.0, 3.0 + dy, 3.0, 2.0, red_hi)
+		_px(-11.0 - wave, 8.0 + dy, 4.0, 1.0, gold)
+
+		# Hero neck strap & gleaming golden clasp
+		_px(-5.0, 3.0 + dy, 9.0, 2.0, ol)
+		_px(-4.0, 4.0 + dy, 7.0, 1.0, red_mid)
+		_px(-1.0, 3.0 + dy, 2.0, 2.0, gold)
+		_px(-1.0, 3.0 + dy, 1.0, 1.0, gold_hi)
+
+	func _draw_shell_crest(dy: float) -> void:
+		var ol := Color("#184654")
+		var aqua_dk := Color("#2B98A4")
+		var aqua_lt := Color("#8EF2EC")
+		var lilac_hi := Color("#E6D4FF")
+		var pearl := Color("#FFDCE8")
+		var pearl_hi := Color("#FFFFFF")
+		var sh: float = 0.70 + 0.30 * sin(clock * 3.8)
+		var cx: float = 0.5 if flip_h else -0.5
+
+		# Soft iridescent sea-pearl glow
+		draw_circle(Vector2(cx, -10.5 + dy), 4.0, Color(0.58, 0.96, 1.0, 0.22 * sh))
+
+		# Scalloped sea-shell crown fan
+		_px(-6.0, -12.0 + dy, 11.0, 4.0, ol)
+		_px(-4.0, -14.0 + dy, 7.0, 2.0, ol)
+		_px(-5.0, -11.0 + dy, 9.0, 2.0, aqua_dk)
+		_px(-4.0, -12.0 + dy, 7.0, 2.0, aqua_lt)
+		_px(-3.0, -13.0 + dy, 5.0, 1.0, lilac_hi)
+		_px(-3.0, -11.0 + dy, 1.0, 2.0, lilac_hi)
+		_px(1.0, -11.0 + dy, 1.0, 2.0, lilac_hi)
+
+		# Glowing central rose-pearl
+		_px(-2.0, -11.0 + dy, 3.0, 3.0, pearl)
+		_px(-1.0, -11.0 + dy, 1.0, 1.0, pearl_hi)
+
+	func _draw_detective_hat(dy: float) -> void:
+		var ol := Color("#2A160C")
+		var tweed_sh := Color("#583620")
+		var tweed_mid := Color("#7E5234")
+		var tweed_hi := Color("#A8744E")
+		var plaid_lt := Color("#C8986C")
+		var band := Color("#3E2416")
+		var brass := Color("#FFE066")
+
+		# Cozy deerstalker cap silhouette with front and back visors
+		_px(-8.0, -9.0 + dy, 15.0, 2.0, ol)
+		_px(-6.0, -12.0 + dy, 11.0, 3.0, ol)
+		_px(-4.0, -13.0 + dy, 7.0, 1.0, ol)
+
+		# Tweed dome + subtle checkered accents
+		_px(-5.0, -10.0 + dy, 9.0, 1.0, tweed_sh)
+		_px(-5.0, -11.0 + dy, 9.0, 1.0, tweed_mid)
+		_px(-3.0, -12.0 + dy, 5.0, 1.0, tweed_hi)
+		_px(-4.0, -11.0 + dy, 1.0, 1.0, plaid_lt)
+		_px(0.0, -11.0 + dy, 1.0, 1.0, plaid_lt)
+		_px(2.0, -10.0 + dy, 1.0, 1.0, plaid_lt)
+
+		# Front & back visors + dark band + brass detective pin
+		_px(-7.0, -8.0 + dy, 3.0, 1.0, tweed_sh)
+		_px(3.0, -8.0 + dy, 3.0, 1.0, tweed_hi)
+		_px(-5.0, -9.0 + dy, 9.0, 1.0, band)
+		_px(1.0, -9.0 + dy, 2.0, 1.0, brass)
 
 
 var species_id: String = "player_baby"
@@ -778,6 +983,11 @@ func _configure_ambient_fx(fx_kind: String) -> void:
 			_ambient_fx.gravity = Vector2(1.2, -5.0)
 			_ambient_fx.amount = 4
 			_ambient_fx.emitting = true
+		"sea_bubbles":
+			_ambient_fx.color = Color(0.62, 0.96, 1.0, 0.88)
+			_ambient_fx.gravity = Vector2(0.5, -10.0)
+			_ambient_fx.amount = 5
+			_ambient_fx.emitting = true
 		_:
 			_ambient_fx.emitting = false
 
@@ -985,7 +1195,7 @@ func _get_speech_theme_kind() -> String:
 			return "trepuh"
 		"otsi", "fire_popuh":
 			return "fire"
-		"larn", "snezhik", "frost_elder", "aurora_snezhik", "pine_snezhik":
+		"larn", "snezhik", "frost_elder", "aurora_snezhik", "pine_snezhik", "star_snezhik", "super_snezh", "sea_popuh":
 			return "snow"
 		"swamp_master":
 			return "swamp"

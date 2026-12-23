@@ -464,6 +464,42 @@ const NEST_GUEST_POOL: Array[String] = [
 const NEST_GUEST_TREATS: Array[String] = [
 	"strawberry_cake", "holiday_honey", "aurora_tea", "mushroom_pie", "river_pearl",
 ]
+const PUHPIX_CLUE_IDS: Array[String] = [
+	"clue_footprints", "clue_berry_basket", "clue_bush_fluff", "clue_wigwam_note",
+]
+const FASHION_THEMES: Array[Dictionary] = [
+	{
+		"id": "berry_glamuh",
+		"title": "Ягодный гламух",
+		"desc": "Сочные ягодные акценты, цветочные штрихи и самый искристый пух для первой полосы!",
+		"headline": "Сенсация номера: «Ягодный гламух» покорил всех модников Попухово!",
+	},
+	{
+		"id": "winter_cozy",
+		"title": "Зимний уют и варюжки",
+		"desc": "Тёплые варюжки, мягкий шарфик и румянец Снежиков — главный тренд прохладного дня!",
+		"headline": "Хит обложки: тёплые варюжки и уютный пух согрели весь выпуск!",
+	},
+	{
+		"id": "royal_ball",
+		"title": "Королевский приём",
+		"desc": "Благородные ленты, золотое сияние короны и сказочная осанка Замка Ларна и Оци!",
+		"headline": "Королевский приём: золотой стиль на обложке Журнала мод!",
+	},
+	{
+		"id": "detective_chic",
+		"title": "Сыщик Пух-Пикса",
+		"desc": "Загадочный взгляд, аккуратный пух и готовность раскрыть любую тайну деревни!",
+		"headline": "Стиль сыщика Пух-Пикса: элегантность и зоркий взгляд на главной странице!",
+	},
+]
+const HUMAN_ALTAR_NOTES: Array[String] = [
+	"Записка из соседней деревни: «Оставили у алтаря звонкий колокольчик и горсть ягод. Пусть маленькие лесные хранители не знают бед!»",
+	"Записка от девочки Ани: «Я слышала на опушке нежное „Пиии-мух!“ и повязала цветную ленточку на ветку. Спасибо за добрый ветер!»",
+	"Записка старого мельника: «Утром на крыльце снова заметили крошечные крылатые следы — к хорошему урожаю. Примите наш скромный дар!»",
+	"Записка деревенского звонаря: «Этот колокольчик звенит так тихо и светло, будто смеются пушистые зверьки. Пусть бережёт вашу полянку!»",
+	"Записка от всей соседней деревни: «Мы храним тишину у лесной тропы и уважаем ваш Барьер. Тепла, ягод и мира вам, лесные друзья!»",
+]
 
 var fluffiness: int = 85
 var fruit_streak: int = 0
@@ -597,11 +633,37 @@ var year_stats: Dictionary = {
 	"star3": 0,
 }
 
+# ── Core Canon Lore Expansion (All 8 Lorebook Features) ──
+var puhpix_clues_found: Array[String] = []
+var puhpix_cases_solved: int = 0
+var theater_plays_staged: Array[String] = []
+var theater_posters_collected: Array[String] = []
+var sea_grotto_visited: bool = false
+var sea_shells_collected: int = 0
+var sea_popushki_befriended: bool = false
+var fashion_theme_day: int = -1
+var fashion_theme_id: String = "berry_glamuh"
+var fashion_submitted_day: int = -1
+var fashion_covers_won: int = 0
+var school_courses_passed: Array[String] = []
+var puhtestat_grade: String = ""
+var puhtestat_earned: bool = false
+var puhovik_best_height: int = 0
+var ice_rink_tricks_done: int = 0
+var ice_rink_last_reward_day: int = -1
+var gem_mosaic_name: String = ""
+var gem_mosaic_gems: Array[String] = []
+var altar_melody_sung: bool = false
+var books_read: Array[String] = []
+var human_gift_day: int = -1
+var human_gifts_claimed: int = 0
+
 var _was_trepuh: bool = false
 var _sandbox_buff_broadcast_accum: float = 0.0
 var _suppress_ach_check: bool = false
 var _ui_modal_open: bool = false
 var _dialogue_open: bool = false
+var _active_dialogue_id: String = ""
 var _rested_broadcast_accum: float = 0.0
 var _needs_broadcast_accum: float = 0.0
 var _fluff_drift_accum: float = 0.0
@@ -618,8 +680,19 @@ var _warn_energy_cd: float = 0.0
 
 func _ready() -> void:
 	EventBus.ui_modal_changed.connect(func(b: bool) -> void: _ui_modal_open = b)
-	EventBus.dialogue_requested.connect(func(_id: String, _npc: Node) -> void: _dialogue_open = true)
-	EventBus.dialogue_closed.connect(func() -> void: _dialogue_open = false)
+	EventBus.dialogue_requested.connect(func(id: String, _npc: Node) -> void:
+		_dialogue_open = true
+		_active_dialogue_id = id
+	)
+	EventBus.dialogue_closed.connect(func() -> void:
+		_dialogue_open = false
+		if _active_dialogue_id == "vnimun_greet":
+			_active_dialogue_id = ""
+			change_fluffiness(12)
+			EventBus.toast_message.emit(DataRegistry.loc("TOAST_VNIMUN_CALM"))
+		else:
+			_active_dialogue_id = ""
+	)
 	EventBus.day_changed.connect(func(_d: int, _s: String, _t: int, _y: int) -> void: sync_calendar_today(true))
 	EventBus.day_changed.connect(_on_endless_day_changed)
 	EventBus.year_ended.connect(_on_endless_year_ended)
@@ -3161,6 +3234,16 @@ func get_achievement_progress(ach_id: String) -> Dictionary:
 			current = mini(target, nest_guests_hosted)
 		"crown_prestige_1":
 			current = mini(target, crown_prestige_level)
+		"puhpix_detective":
+			current = mini(target, puhpix_cases_solved)
+		"theater_prima":
+			current = mini(target, theater_plays_staged.size())
+		"sea_grotto_friend":
+			current = 1 if sea_popushki_befriended else 0
+		"puhtestat_grad":
+			current = 1 if puhtestat_earned else 0
+		"puhovik_master":
+			current = mini(target, puhovik_best_height)
 		_:
 			current = 1 if unlocked_achievements.has(ach_id) else 0
 	var done := unlocked_achievements.has(ach_id) or current >= target
@@ -3607,6 +3690,8 @@ func _on_endless_day_changed(_day_of_season: int, _season_id: String, _total_day
 	ensure_daily_orders_and_gazette()
 	ensure_active_baby()
 	get_today_nest_guest()
+	get_today_fashion_theme()
+	EventBus.lore_progress_changed.emit()
 
 
 func _on_endless_year_ended(completed_year: int) -> void:
@@ -4046,6 +4131,221 @@ func get_year_almanac_snapshot(for_year: int = -1) -> Dictionary:
 	}
 
 
+# ── Core Canon Lore Expansion API (All 8 Lorebook Features) ──
+
+func find_puhpix_clue(clue_id: String) -> bool:
+	if clue_id.is_empty() or puhpix_clues_found.has(clue_id):
+		return false
+	puhpix_clues_found.append(clue_id)
+	add_rainbow_buttons(1)
+	EventBus.lore_progress_changed.emit()
+	check_achievements()
+	return true
+
+
+func solve_puhpix_case() -> Dictionary:
+	if puhpix_clues_found.size() < 3:
+		return {"ok": false, "cases": puhpix_cases_solved}
+	puhpix_cases_solved += 1
+	puhpix_clues_found.clear()
+	add_rainbow_buttons(4)
+	add_crown_progress(3)
+	EventBus.lore_progress_changed.emit()
+	check_achievements()
+	return {"ok": true, "cases": puhpix_cases_solved}
+
+
+func record_theater_play(play_id: String, style_tag: String = "classic") -> Dictionary:
+	if play_id.is_empty():
+		return {"ok": false, "first": false, "style": style_tag}
+	var is_first: bool = not theater_plays_staged.has(play_id)
+	if is_first:
+		theater_plays_staged.append(play_id)
+	if not theater_posters_collected.has(play_id):
+		theater_posters_collected.append(play_id)
+	add_item("theater_playbill", 1, true)
+	if is_first:
+		add_rainbow_buttons(3)
+		add_crown_progress(2)
+	else:
+		add_rainbow_buttons(1)
+	EventBus.lore_progress_changed.emit()
+	check_achievements()
+	return {"ok": true, "first": is_first, "style": style_tag}
+
+
+func record_sea_grotto_visit() -> void:
+	sea_grotto_visited = true
+	EventBus.lore_progress_changed.emit()
+	check_achievements()
+
+
+func collect_sea_treasure(item_id: String) -> void:
+	sea_shells_collected += 1
+	add_item(item_id, 1)
+	roll_item_star_quality(item_id, 0.12)
+	EventBus.lore_progress_changed.emit()
+
+
+func befriend_sea_popushki() -> bool:
+	if sea_popushki_befriended:
+		return false
+	sea_popushki_befriended = true
+	add_rainbow_buttons(3)
+	add_crown_progress(2)
+	add_item("sea_shell_pearl", 1, true)
+	add_villager_hearts("sea_popuh", 2)
+	EventBus.lore_progress_changed.emit()
+	check_achievements()
+	return true
+
+
+func get_today_fashion_theme() -> Dictionary:
+	var today: int = TimeSystem.total_days
+	if fashion_theme_day != today:
+		fashion_theme_day = today
+		var season_idx: int = maxi(0, TimeSystem.SEASONS.find(TimeSystem.season_id))
+		var idx: int = posmod(today + season_idx, FASHION_THEMES.size())
+		if TimeSystem.season_id == "winter" and posmod(TimeSystem.day_of_season, 2) == 1:
+			idx = 1
+		fashion_theme_id = str(FASHION_THEMES[idx].get("id", "berry_glamuh"))
+	var chosen: Dictionary = FASHION_THEMES[0]
+	for entry: Dictionary in FASHION_THEMES:
+		if str(entry.get("id", "")) == fashion_theme_id:
+			chosen = entry
+			break
+	return {
+		"id": str(chosen.get("id", "berry_glamuh")),
+		"title": str(chosen.get("title", "Ягодный гламух")),
+		"desc": str(chosen.get("desc", "")),
+		"submitted_today": fashion_submitted_day == today,
+	}
+
+
+func submit_fashion_magazine_entry() -> Dictionary:
+	var theme: Dictionary = get_today_fashion_theme()
+	var today: int = TimeSystem.total_days
+	if fashion_submitted_day == today:
+		return {
+			"ok": false,
+			"score": 0,
+			"headline": "Сегодняшний выпуск Журнала мод уже в печати! Загляни завтра.",
+		}
+	var score: int = 80
+	for slot_key in ["head", "neck", "face", "aura"]:
+		if not str(equipped_wardrobe.get(slot_key, "")).is_empty():
+			score += 4
+	if fluffiness >= 80:
+		score += 4
+	score = clampi(score, 75, 100)
+	var headline: String = "Выпуск дня: «%s» — пушистый стиль на %d из 100!" % [str(theme.get("title", "Ягодный гламух")), score]
+	for entry: Dictionary in FASHION_THEMES:
+		if str(entry.get("id", "")) == str(theme.get("id", "")):
+			headline = str(entry.get("headline", headline))
+			break
+	fashion_submitted_day = today
+	fashion_covers_won += 1
+	add_rainbow_buttons(3)
+	add_crown_progress(2)
+	EventBus.lore_progress_changed.emit()
+	check_achievements()
+	return {"ok": true, "score": score, "headline": headline}
+
+
+func record_school_course(course_id: String, correct: int, total: int) -> Dictionary:
+	var safe_total: int = maxi(1, total)
+	var grade: String = "Мух!" if correct >= 4 else ("Пух!" if correct == 3 else "Фух!")
+	var passed: bool = grade == "Мух!" or grade == "Пух!"
+	if passed and not course_id.is_empty() and not school_courses_passed.has(course_id):
+		school_courses_passed.append(course_id)
+	var earned_diploma: bool = false
+	if not puhtestat_earned and passed and (course_id == "course_exam" or school_courses_passed.size() >= 2 or grade == "Мух!"):
+		puhtestat_earned = true
+		puhtestat_grade = grade
+		earned_diploma = true
+		add_item("puhtestat_diploma", 1, true)
+		add_rainbow_buttons(4)
+		add_crown_progress(3)
+	elif puhtestat_earned and grade == "Мух!" and puhtestat_grade != "Мух!":
+		puhtestat_grade = "Мух!"
+	EventBus.lore_progress_changed.emit()
+	check_achievements()
+	return {"grade": grade, "earned_diploma": earned_diploma, "correct": correct, "total": safe_total}
+
+
+func record_puhovik_score(height: int) -> bool:
+	var clamped_h: int = maxi(0, height)
+	var is_new_best: bool = clamped_h > puhovik_best_height
+	puhovik_best_height = maxi(puhovik_best_height, clamped_h)
+	@warning_ignore("integer_division")
+	var reward_buttons: int = mini(3, maxi(1, int(clamped_h / 2)))
+	add_rainbow_buttons(reward_buttons)
+	EventBus.lore_progress_changed.emit()
+	check_achievements()
+	return is_new_best
+
+
+func record_ice_rink_trick() -> Dictionary:
+	ice_rink_tricks_done += 1
+	change_fluffiness(15)
+	var bonus_buttons: int = 0
+	var today: int = TimeSystem.total_days
+	if ice_rink_last_reward_day != today:
+		ice_rink_last_reward_day = today
+		bonus_buttons = 2
+		add_rainbow_buttons(bonus_buttons)
+	EventBus.lore_progress_changed.emit()
+	return {"ok": true, "bonus_buttons": bonus_buttons}
+
+
+func set_gem_mosaic(name_txt: String, gems: Array) -> void:
+	gem_mosaic_name = name_txt.strip_edges().substr(0, 16)
+	gem_mosaic_gems.clear()
+	for g in gems:
+		var gs: String = str(g).strip_edges()
+		if not gs.is_empty():
+			gem_mosaic_gems.append(gs)
+	EventBus.lore_progress_changed.emit()
+
+
+func mark_book_read(book_id: String) -> bool:
+	if book_id.is_empty() or books_read.has(book_id):
+		return false
+	books_read.append(book_id)
+	EventBus.lore_progress_changed.emit()
+	return true
+
+
+func mark_altar_melody_sung() -> bool:
+	var is_first: bool = not altar_melody_sung
+	altar_melody_sung = true
+	if is_first:
+		add_rainbow_buttons(2)
+		add_crown_progress(2)
+	EventBus.lore_progress_changed.emit()
+	return is_first
+
+
+func can_claim_human_altar_gift() -> bool:
+	return human_gift_day != TimeSystem.total_days
+
+
+func claim_human_altar_gift() -> Dictionary:
+	if not can_claim_human_altar_gift():
+		return {
+			"ok": false,
+			"note": "Сегодняшний дар от соседней деревни уже собран — загляни к Пухалтарю завтра!",
+			"item_id": "",
+		}
+	var note: String = HUMAN_ALTAR_NOTES[posmod(human_gifts_claimed, HUMAN_ALTAR_NOTES.size())]
+	human_gift_day = TimeSystem.total_days
+	human_gifts_claimed += 1
+	add_item("human_village_bell", 1, true)
+	add_rainbow_buttons(2)
+	EventBus.lore_progress_changed.emit()
+	return {"ok": true, "note": note, "item_id": "human_village_bell"}
+
+
 func change_fluffiness(delta: int) -> void:
 	fluffiness = clampi(fluffiness + delta, 0, 100)
 	var now_trepuh := is_trepuh_state()
@@ -4175,6 +4475,30 @@ func reset_for_new_game() -> void:
 	nest_guests_hosted = 0
 	yearly_chronicles.clear()
 	year_stats = _default_year_stats()
+	puhpix_clues_found.clear()
+	puhpix_cases_solved = 0
+	theater_plays_staged.clear()
+	theater_posters_collected.clear()
+	sea_grotto_visited = false
+	sea_shells_collected = 0
+	sea_popushki_befriended = false
+	fashion_theme_day = -1
+	fashion_theme_id = "berry_glamuh"
+	fashion_submitted_day = -1
+	fashion_covers_won = 0
+	school_courses_passed.clear()
+	puhtestat_grade = ""
+	puhtestat_earned = false
+	puhovik_best_height = 0
+	ice_rink_tricks_done = 0
+	ice_rink_last_reward_day = -1
+	gem_mosaic_name = ""
+	gem_mosaic_gems.clear()
+	altar_melody_sung = false
+	books_read.clear()
+	human_gift_day = -1
+	human_gifts_claimed = 0
+	_active_dialogue_id = ""
 	_sandbox_buff_broadcast_accum = 0.0
 	ensure_active_orders()
 	_was_trepuh = false
@@ -4225,6 +4549,7 @@ func _broadcast() -> void:
 	EventBus.daily_orders_changed.emit()
 	EventBus.baby_nursery_changed.emit()
 	EventBus.deep_burrow_progress_changed.emit(deep_burrow_max_depth)
+	EventBus.lore_progress_changed.emit()
 	_emit_needs()
 
 
@@ -4349,6 +4674,29 @@ func export_state() -> Dictionary:
 		"nest_guests_hosted": nest_guests_hosted,
 		"yearly_chronicles": yearly_chronicles.duplicate(true),
 		"year_stats": year_stats.duplicate(),
+		"puhpix_clues_found": puhpix_clues_found.duplicate(),
+		"puhpix_cases_solved": puhpix_cases_solved,
+		"theater_plays_staged": theater_plays_staged.duplicate(),
+		"theater_posters_collected": theater_posters_collected.duplicate(),
+		"sea_grotto_visited": sea_grotto_visited,
+		"sea_shells_collected": sea_shells_collected,
+		"sea_popushki_befriended": sea_popushki_befriended,
+		"fashion_theme_day": fashion_theme_day,
+		"fashion_theme_id": fashion_theme_id,
+		"fashion_submitted_day": fashion_submitted_day,
+		"fashion_covers_won": fashion_covers_won,
+		"school_courses_passed": school_courses_passed.duplicate(),
+		"puhtestat_grade": puhtestat_grade,
+		"puhtestat_earned": puhtestat_earned,
+		"puhovik_best_height": puhovik_best_height,
+		"ice_rink_tricks_done": ice_rink_tricks_done,
+		"ice_rink_last_reward_day": ice_rink_last_reward_day,
+		"gem_mosaic_name": gem_mosaic_name,
+		"gem_mosaic_gems": gem_mosaic_gems.duplicate(),
+		"altar_melody_sung": altar_melody_sung,
+		"books_read": books_read.duplicate(),
+		"human_gift_day": human_gift_day,
+		"human_gifts_claimed": human_gifts_claimed,
 	}
 
 
@@ -4693,6 +5041,67 @@ func import_state(data: Dictionary) -> void:
 	if typeof(saved_ys) == TYPE_DICTIONARY:
 		for ys_k in year_stats.keys():
 			year_stats[ys_k] = int((saved_ys as Dictionary).get(ys_k, 0))
+	puhpix_clues_found.clear()
+	var saved_pc: Variant = data.get("puhpix_clues_found", [])
+	if typeof(saved_pc) == TYPE_ARRAY:
+		for pc_val in (saved_pc as Array):
+			var pcs: String = str(pc_val)
+			if not pcs.is_empty() and not puhpix_clues_found.has(pcs):
+				puhpix_clues_found.append(pcs)
+	puhpix_cases_solved = maxi(0, int(data.get("puhpix_cases_solved", 0)))
+	theater_plays_staged.clear()
+	var saved_tps: Variant = data.get("theater_plays_staged", [])
+	if typeof(saved_tps) == TYPE_ARRAY:
+		for tps_val in (saved_tps as Array):
+			var tpss: String = str(tps_val)
+			if not tpss.is_empty() and not theater_plays_staged.has(tpss):
+				theater_plays_staged.append(tpss)
+	theater_posters_collected.clear()
+	var saved_tpc: Variant = data.get("theater_posters_collected", [])
+	if typeof(saved_tpc) == TYPE_ARRAY:
+		for tpc_val in (saved_tpc as Array):
+			var tpcs: String = str(tpc_val)
+			if not tpcs.is_empty() and not theater_posters_collected.has(tpcs):
+				theater_posters_collected.append(tpcs)
+	sea_grotto_visited = bool(data.get("sea_grotto_visited", false))
+	sea_shells_collected = maxi(0, int(data.get("sea_shells_collected", 0)))
+	sea_popushki_befriended = bool(data.get("sea_popushki_befriended", false))
+	fashion_theme_day = int(data.get("fashion_theme_day", -1))
+	var saved_ftid: String = str(data.get("fashion_theme_id", "berry_glamuh"))
+	fashion_theme_id = saved_ftid if not saved_ftid.is_empty() else "berry_glamuh"
+	fashion_submitted_day = int(data.get("fashion_submitted_day", -1))
+	fashion_covers_won = maxi(0, int(data.get("fashion_covers_won", 0)))
+	school_courses_passed.clear()
+	var saved_scp: Variant = data.get("school_courses_passed", [])
+	if typeof(saved_scp) == TYPE_ARRAY:
+		for scp_val in (saved_scp as Array):
+			var scps: String = str(scp_val)
+			if not scps.is_empty() and not school_courses_passed.has(scps):
+				school_courses_passed.append(scps)
+	puhtestat_grade = str(data.get("puhtestat_grade", ""))
+	puhtestat_earned = bool(data.get("puhtestat_earned", false))
+	puhovik_best_height = maxi(0, int(data.get("puhovik_best_height", 0)))
+	ice_rink_tricks_done = maxi(0, int(data.get("ice_rink_tricks_done", 0)))
+	ice_rink_last_reward_day = int(data.get("ice_rink_last_reward_day", -1))
+	gem_mosaic_name = str(data.get("gem_mosaic_name", "")).strip_edges().substr(0, 16)
+	gem_mosaic_gems.clear()
+	var saved_gmg: Variant = data.get("gem_mosaic_gems", [])
+	if typeof(saved_gmg) == TYPE_ARRAY:
+		for gmg_val in (saved_gmg as Array):
+			var gmgs: String = str(gmg_val).strip_edges()
+			if not gmgs.is_empty():
+				gem_mosaic_gems.append(gmgs)
+	altar_melody_sung = bool(data.get("altar_melody_sung", false))
+	books_read.clear()
+	var saved_br: Variant = data.get("books_read", [])
+	if typeof(saved_br) == TYPE_ARRAY:
+		for br_val in (saved_br as Array):
+			var brs: String = str(br_val)
+			if not brs.is_empty() and not books_read.has(brs):
+				books_read.append(brs)
+	human_gift_day = int(data.get("human_gift_day", -1))
+	human_gifts_claimed = maxi(0, int(data.get("human_gifts_claimed", 0)))
+	_active_dialogue_id = ""
 	ensure_daily_orders_and_gazette()
 	ensure_active_baby()
 	get_today_nest_guest()

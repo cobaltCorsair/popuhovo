@@ -9,6 +9,7 @@ const ZONE_BGM_PATHS := {
 	"village_day": BGM_DAY_PATH,
 	"village_night": BGM_NIGHT_PATH,
 	"crystal_shore": "res://assets/original/audio/zone_crystal_shore.wav",
+	"sea_grotto": "res://assets/original/audio/zone_crystal_shore.wav",
 	"bramble_thicket": "res://assets/original/audio/zone_bramble_thicket.wav",
 	"magic_marshes": "res://assets/original/audio/zone_magic_marshes.wav",
 	"snow_peaks": "res://assets/original/audio/zone_snow_peaks.wav",
@@ -16,7 +17,7 @@ const ZONE_BGM_PATHS := {
 	"underground_dungeon": "res://assets/original/audio/zone_underground_dungeon.wav",
 	"endless_burrows": "res://assets/original/audio/zone_endless_burrows.wav",
 }
-const VALID_ZONES := ["village", "crystal_shore", "bramble_thicket", "magic_marshes", "snow_peaks", "dragon_castle", "underground_dungeon", "endless_burrows"]
+const VALID_ZONES := ["village", "crystal_shore", "sea_grotto", "bramble_thicket", "magic_marshes", "snow_peaks", "dragon_castle", "underground_dungeon", "endless_burrows"]
 const BURROW_CRYSTAL_NOTES: Array[float] = [587.33, 659.25, 783.99, 880.0, 1046.50, 1174.66, 1318.51]
 const BGM_BASE_DB := -16.0
 const BGM_INDOOR_DUCK_DB := 3.5
@@ -233,6 +234,8 @@ func _sync_sfx_volume() -> void:
 func _get_active_bgm_key() -> String:
 	if _current_zone != "village" and _bgm_players.has(_current_zone):
 		return _current_zone
+	if _current_zone == "sea_grotto" and _bgm_players.has("crystal_shore"):
+		return "crystal_shore"
 	if _current_zone == "underground_dungeon" or _current_zone == "endless_burrows":
 		return "village_night"
 	return "village_night" if _target_night else "village_day"
@@ -320,7 +323,7 @@ func _process_ambience(delta: float) -> void:
 	var target_gain := 0.0 if (muted or ambience_volume <= 0.001) else ambience_volume
 	if _indoor_bgm:
 		target_gain *= 0.42
-	var is_rain: bool = TimeSystem.weather_id == "mushroom_rain" and _current_zone != "underground_dungeon" and _current_zone != "endless_burrows"
+	var is_rain: bool = TimeSystem.weather_id == "mushroom_rain" and _current_zone != "underground_dungeon" and _current_zone != "endless_burrows" and _current_zone != "sea_grotto"
 	_amb_rain_blend = move_toward(_amb_rain_blend, 1.0 if is_rain else 0.0, delta * 0.9)
 
 	var dt := 1.0 / MIX_RATE
@@ -355,6 +358,45 @@ func _process_ambience(delta: float) -> void:
 					_amb_event_dur = 0.85
 					var notes := [1318.51, 1567.98, 1760.0, 1975.53]
 					_amb_event_f0 = notes[int(_next_amb_rand() * 4.0) % 4]
+					_amb_event_phase = 0.0
+			"sea_grotto":
+				# Cozy underwater current swell + rising pearl-bubble plops + soft underwater shell chimes
+				var grotto_swell: float = 0.50 + 0.50 * sin(_amb_t * 0.34) * cos(_amb_t * 0.19)
+				_amb_cave_hum_phase = fmod(_amb_cave_hum_phase + 92.0 * dt, 1.0)
+				var water_bed: float = _amb_lp2 * (0.052 + 0.028 * grotto_swell)
+				var sub_current: float = (sin(_amb_cave_hum_phase * TAU) * 0.008 + sin(_amb_cave_hum_phase * TAU * 1.5) * 0.004) * (0.65 + 0.35 * grotto_swell)
+				out += water_bed + sub_current
+				_amb_cave_drip_timer -= dt
+				if _amb_cave_drip_timer <= 0.0:
+					_amb_cave_drip_timer = 0.85 + _next_amb_rand() * 1.45
+					_amb_cave_drip_t = 0.0
+					_amb_cave_drip_dur = 0.34
+					_amb_cave_drip_freq = 360.0 + _next_amb_rand() * 280.0
+					_amb_cave_drip_phase = 0.0
+				if _amb_cave_drip_t < _amb_cave_drip_dur:
+					var bp: float = _amb_cave_drip_t / maxf(0.001, _amb_cave_drip_dur)
+					_amb_cave_drip_t += dt
+					var bub_env: float = 0.0
+					var bub_pitch: float = _amb_cave_drip_freq
+					if bp < 0.36:
+						var b1: float = bp / 0.36
+						bub_env = sin(b1 * PI) * 0.030
+						bub_pitch = _amb_cave_drip_freq * (1.0 + 0.82 * b1 * b1)
+					elif bp >= 0.46 and bp < 0.86:
+						var b2: float = (bp - 0.46) / 0.40
+						bub_env = sin(b2 * PI) * 0.020
+						bub_pitch = _amb_cave_drip_freq * (1.28 + 0.72 * b2 * b2)
+					if bub_env > 0.0001:
+						_amb_cave_drip_phase = fmod(_amb_cave_drip_phase + bub_pitch * dt, 1.0)
+						out += sin(_amb_cave_drip_phase * TAU) * bub_env
+				_amb_event_timer -= dt
+				if _amb_event_timer <= 0.0:
+					_amb_event_timer = 3.1 + _next_amb_rand() * 3.0
+					_amb_event_kind = "sea_bubble_chime"
+					_amb_event_t = 0.0
+					_amb_event_dur = 1.05
+					var sea_notes: Array[float] = [783.99, 987.77, 1174.66, 1318.51, 1567.98]
+					_amb_event_f0 = sea_notes[int(_next_amb_rand() * float(sea_notes.size())) % sea_notes.size()]
 					_amb_event_phase = 0.0
 			"bramble_thicket":
 				# Deep leafy rustle + rare distant soft owl-coo two-tone
@@ -520,6 +562,11 @@ func _process_ambience(delta: float) -> void:
 					var env := sin(minf(p * 12.0, 1.0) * PI * 0.5) * pow(1.0 - p, 2.2)
 					_amb_event_phase = fmod(_amb_event_phase + _amb_event_f0 * dt, 1.0)
 					out += (sin(_amb_event_phase * TAU) * 0.7 + sin(_amb_event_phase * TAU * 1.5) * 0.3) * env * 0.022
+				"sea_bubble_chime":
+					var env: float = sin(minf(p * 10.0, 1.0) * PI * 0.5) * pow(1.0 - p, 2.0)
+					var shimmer_f: float = _amb_event_f0 * (1.0 + 0.015 * sin(p * TAU * 2.5))
+					_amb_event_phase = fmod(_amb_event_phase + shimmer_f * dt, 1.0)
+					out += (sin(_amb_event_phase * TAU) * 0.74 + sin(_amb_event_phase * TAU * 1.5) * 0.26) * env * 0.020
 				"owl":
 					# Soft two-note coo: first short coo, gap, longer coo
 					var coo_env := 0.0
@@ -611,6 +658,28 @@ func play_chirp(species_id: String) -> void:
 			_push_tone(740.0, 990.0, 0.13, 0.17, "sine")
 		"gribunchik":
 			_push_tone(580.0, 820.0, 0.12, 0.19, "sine")
+		"suetun":
+			_push_tone(720.0, 980.0, 0.075, 0.17, "sine", 0.0)
+			_push_tone(860.0, 1120.0, 0.085, 0.15, "sine", 0.065)
+		"vnimun":
+			_push_tone(420.0, 510.0, 0.17, 0.17, "tri", 0.0)
+			_push_tone(510.0, 560.0, 0.15, 0.11, "sine", 0.09)
+		"veseluh":
+			_push_tone(640.0, 880.0, 0.08, 0.17, "sine", 0.0)
+			_push_tone(880.0, 1174.66, 0.11, 0.16, "tri", 0.075)
+		"star_snezhik":
+			_push_tone(987.77, 1318.51, 0.14, 0.15, "sine", 0.0)
+			_push_tone(1567.98, 1975.53, 0.16, 0.10, "sine", 0.055)
+		"super_snezh":
+			_push_tone(587.33, 783.99, 0.085, 0.18, "tri", 0.0)
+			_push_tone(783.99, 1046.50, 0.12, 0.18, "sine", 0.08)
+		"sea_popuh":
+			_push_tone(480.0, 960.0, 0.08, 0.18, "sine", 0.0)
+			_push_tone(680.0, 1320.0, 0.095, 0.16, "sine", 0.065)
+			_push_tone(1174.66, 1567.98, 0.15, 0.11, "sine", 0.12)
+		"agent_puhpuher":
+			_push_tone(520.0, 440.0, 0.11, 0.18, "tri", 0.0)
+			_push_tone(440.0, 620.0, 0.13, 0.16, "sine", 0.10)
 		"trepuh_state", "wild_trepuh", "bramble_trepuh", "plum_trepuh", "labyrinth_trepuh_king":
 			_push_tone(230.0, 175.0, 0.16, 0.20, "rasp")
 		_:

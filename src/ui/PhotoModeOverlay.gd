@@ -85,6 +85,7 @@ const ZONE_TITLES: Dictionary = {
 	"glade_nest": "Уютное гнёздышко",
 	"nest_interior": "Внутри гнёздышка",
 	"crystal_shore": "Хрустальный берег",
+	"sea_grotto": "Ракушечный Грот у Моря",
 	"bramble_thicket": "Терновая чаща",
 	"magic_marshes": "Волшебные болота",
 	"snow_peaks": "Снежные пики",
@@ -108,6 +109,7 @@ const BLOCKING_SIBLINGS: Array[String] = [
 	"DragonCastleModal",
 	"WanderingTraderModal",
 	"EndlessHubModal",
+	"LoreActivitiesModal",
 ]
 
 
@@ -1256,6 +1258,8 @@ func _detect_current_zone() -> String:
 			return "underground_dungeon"
 		if root.get_node_or_null("Main/DragonCastleScene") != null:
 			return "dragon_castle"
+		if root.get_node_or_null("Main/SeaGrottoScene") != null:
+			return "sea_grotto"
 		if root.get_node_or_null("Main/CrystalShoreScene") != null:
 			return "crystal_shore"
 		if root.get_node_or_null("Main/BrambleThicketScene") != null:

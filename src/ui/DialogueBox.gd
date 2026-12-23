@@ -153,6 +153,13 @@ const POPUSHOK_PORTRAIT_MAP := {
 	"dungeon_gribunchik_greet": "gribunchik",
 	"dungeon_trepuh_king_shy": "labyrinth_trepuh_king",
 	"dungeon_trepuh_king_fluffy": "labyrinth_trepuh_king",
+	"suetun_greet": "suetun",
+	"vnimun_greet": "vnimun",
+	"veseluh_greet": "veseluh",
+	"agent_puhpuher_greet": "agent_puhpuher",
+	"star_snezhik_greet": "star_snezhik",
+	"super_snezh_greet": "super_snezh",
+	"sea_popuh_greet": "sea_popuh",
 }
 
 var _panel: PanelContainer
@@ -1372,6 +1379,29 @@ func _on_action_pressed() -> void:
 	elif act == "open_dragon_castle_trial":
 		_close()
 		EventBus.dragon_castle_requested.emit(3)
+		return
+	elif act == "open_puhpix_board":
+		_close()
+		EventBus.lore_hub_requested.emit(0)
+		return
+	elif act == "open_theater":
+		_close()
+		EventBus.lore_hub_requested.emit(1)
+		return
+	elif act == "open_larn_library":
+		_close()
+		EventBus.lore_hub_requested.emit(2)
+		return
+	elif act == "open_fashion_mag":
+		_close()
+		EventBus.lore_hub_requested.emit(3)
+		return
+	elif act == "befriend_sea_popuh":
+		_close()
+		if npc != null and is_instance_valid(npc) and npc.has_method("perform_action"):
+			npc.perform_action("befriend_sea_popuh")
+		else:
+			FluffSystem.befriend_sea_popushki()
 		return
 	elif act in ["mole_trade_root", "gribunchik_quiz_pass", "trepuh_coax_berry"]:
 		_close()

@@ -18,6 +18,7 @@ const SEASON_ICONS: Dictionary = {
 
 const TEX_RAINBOW_BUTTON: Texture2D = preload("res://assets/original/icons/icon_rainbow_button.png")
 const TEX_PUH_GAZETTE: Texture2D = preload("res://assets/original/icons/icon_puh_gazette.png")
+const TEX_LARN_STORYBOOK: Texture2D = preload("res://assets/original/icons/icon_larn_storybook.png")
 
 var _hero_wrap: Control
 var _medallion_wrap: Control
@@ -65,6 +66,7 @@ var _gazette_dot: Panel
 var _gazette_pulse_t: float = 0.0
 var _buttons_pill: Button
 var _calendar_btn: Button
+var _lore_btn: Button
 
 var _prompt_panel: PanelContainer
 var _prompt_label: Label
@@ -834,12 +836,12 @@ func _build_ui() -> void:
 	photo_btn.pressed.connect(_on_photo_btn_pressed)
 	dock_row.add_child(photo_btn)
 
-	# 2d. Calendar Pill + Rainbow Buttons Mini-Pill Row directly below dock_row
+	# 2d. Calendar Pill + Lore Chronicles Pill + Rainbow Buttons Mini-Pill Row directly below dock_row
 	var cal_row := HBoxContainer.new()
 	cal_row.position = Vector2(0, 152)
 	cal_row.size = Vector2(462, 30)
 	cal_row.custom_minimum_size = Vector2(462, 30)
-	cal_row.add_theme_constant_override("separation", 5)
+	cal_row.add_theme_constant_override("separation", 4)
 	cal_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_clock_card.add_child(cal_row)
 
@@ -847,9 +849,9 @@ func _build_ui() -> void:
 		"",
 		"",
 		12,
-		Vector2(368, 30),
+		Vector2(254, 30),
 		true,
-		10,
+		8,
 		false
 	)
 	_calendar_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -864,13 +866,34 @@ func _build_ui() -> void:
 	_calendar_btn.pressed.connect(_on_calendar_btn_pressed)
 	cal_row.add_child(_calendar_btn)
 
+	_lore_btn = PopuhovoTheme.make_hud_pill_button(
+		"Хроники [L]",
+		"res://assets/original/icons/icon_larn_storybook.png",
+		12,
+		Vector2(122, 30),
+		true,
+		7,
+		false
+	)
+	_set_dock_icon_size(_lore_btn, 16)
+	if _lore_btn.has_meta("pill_label"):
+		var lore_lbl_var: Variant = _lore_btn.get_meta("pill_label")
+		if lore_lbl_var is Label:
+			var lore_lbl: Label = lore_lbl_var as Label
+			lore_lbl.add_theme_color_override("font_color", PopuhovoTheme.CREAM_LIGHT)
+			lore_lbl.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.01, 0.94))
+			lore_lbl.add_theme_constant_override("outline_size", 1)
+	_lore_btn.tooltip_text = "Хроники Попухово: Пух-Пикс, Театр, Библиотека Ларна и Журнал мод [L]"
+	_lore_btn.pressed.connect(_on_lore_btn_pressed)
+	cal_row.add_child(_lore_btn)
+
 	_buttons_pill = PopuhovoTheme.make_hud_pill_button(
 		"0",
 		"res://assets/original/icons/icon_rainbow_button.png",
 		13,
-		Vector2(76, 30),
+		Vector2(72, 30),
 		true,
-		8,
+		7,
 		false
 	)
 	_set_dock_icon_size(_buttons_pill, 18)
@@ -1264,6 +1287,9 @@ func _get_active_player() -> Node:
 		var shore := main.get_node_or_null("CrystalShoreScene")
 		if shore != null and shore.visible and shore.get("player") != null:
 			return shore.get("player") as Node
+		var grotto: Node = main.get_node_or_null("SeaGrottoScene")
+		if grotto != null and grotto.visible and grotto.get("player") != null:
+			return grotto.get("player") as Node
 		var bramble := main.get_node_or_null("BrambleThicketScene")
 		if bramble != null and bramble.visible and bramble.get("player") != null:
 			return bramble.get("player") as Node
@@ -2167,6 +2193,10 @@ func _on_calendar_btn_pressed() -> void:
 
 func _on_gazette_btn_pressed() -> void:
 	EventBus.endless_hub_requested.emit(0)
+
+
+func _on_lore_btn_pressed() -> void:
+	EventBus.lore_hub_requested.emit(0)
 
 
 func _has_gazette_attention() -> bool:

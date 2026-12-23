@@ -224,6 +224,46 @@
       "desc": "Вознеси Золотую Корону на новый звёздный ранг престижа II.",
       "icon": "res://assets/original/icons/icon_star_trophy.png",
       "target": 1
+    },
+    {
+      "id": "puhpix_detective",
+      "category": "story",
+      "title": "Агент Пух-Пикса",
+      "desc": "Собери улики в Попухово и раскрой своё первое дело на доске Пух-Пикса.",
+      "icon": "res://assets/original/icons/icon_puhpix_badge.png",
+      "target": 1
+    },
+    {
+      "id": "theater_prima",
+      "category": "play",
+      "title": "Звезда Театральной улицы",
+      "desc": "Поставь свой первый спектакль на сцене Театральной полянки и получи памятную афишу.",
+      "icon": "res://assets/original/icons/icon_theater_poster.png",
+      "target": 1
+    },
+    {
+      "id": "sea_grotto_friend",
+      "category": "social",
+      "title": "Друг Ракушечных попушков",
+      "desc": "Побывай в Подводном гроте и обменяйся камешком с Морским ракушечным попушком.",
+      "icon": "res://assets/original/icons/icon_sea_shell_pearl.png",
+      "target": 1
+    },
+    {
+      "id": "puhtestat_grad",
+      "category": "story",
+      "title": "Выпускник Попушколы · Мух!",
+      "desc": "Успешно сдай школьные уроки в Попушколе и получи почётный Пухтестат.",
+      "icon": "res://assets/original/icons/icon_puhtestat.png",
+      "target": 1
+    },
+    {
+      "id": "puhovik_master",
+      "category": "play",
+      "title": "Мастер Попуховика",
+      "desc": "Сложи пушистую башню Попуховика высотой не меньше 4 попушков.",
+      "icon": "res://assets/original/icons/icon_ice_skates.png",
+      "target": 4
     }
   ]
 }

@@ -14,6 +14,7 @@ const MAP_TEXTURES := {
 	"village": "res://assets/original/ui/map_popuhovo_illustrated.png",
 	"underground_dungeon": "res://assets/original/ui/map_underground_dungeon_illustrated.png",
 	"crystal_shore": "res://assets/original/ui/map_crystal_shore_illustrated.png",
+	"sea_grotto": "res://assets/original/ui/map_sea_grotto_illustrated.png",
 	"bramble_thicket": "res://assets/original/ui/map_bramble_thicket_illustrated.png",
 	"magic_marshes": "res://assets/original/ui/map_magic_marshes_illustrated.png",
 	"snow_peaks": "res://assets/original/ui/map_snow_peaks_illustrated.png",
@@ -23,6 +24,7 @@ const MAP_ZONE_SPECS := [
 	{"id": "village", "title": "Попухово", "arc": 1},
 	{"id": "underground_dungeon", "title": "Подземелье", "arc": 1},
 	{"id": "crystal_shore", "title": "Хр. берег", "arc": 2},
+	{"id": "sea_grotto", "title": "Море", "arc": 2},
 	{"id": "bramble_thicket", "title": "Терновая чаща", "arc": 3},
 	{"id": "magic_marshes", "title": "Болота", "arc": 4},
 	{"id": "snow_peaks", "title": "Снежные пики", "arc": 5},
@@ -599,11 +601,17 @@ func _build_ui() -> void:
 
 	_map_zone_row = HBoxContainer.new()
 	_map_zone_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_map_zone_row.add_theme_constant_override("separation", 5)
+	_map_zone_row.add_theme_constant_override("separation", 4)
 	map_page.add_child(_map_zone_row)
 	for zspec: Dictionary in MAP_ZONE_SPECS:
-		var zid := str(zspec["id"])
-		var zbtn := _make_compact_tab_btn(str(zspec["title"]), "", 13, Vector2(88, 38), 12)
+		var zid: String = str(zspec["id"])
+		var zbtn: Button = _make_compact_tab_btn(str(zspec["title"]), "", 12, Vector2(78, 38), 9)
+		for st_name: String in ["normal", "hover", "pressed", "disabled"]:
+			var sb: StyleBox = zbtn.get_theme_stylebox(st_name)
+			if sb is StyleBoxTexture:
+				var sbt: StyleBoxTexture = sb as StyleBoxTexture
+				sbt.content_margin_left = 9.0
+				sbt.content_margin_right = 9.0
 		zbtn.pressed.connect(func() -> void: _select_map_zone(zid))
 		_map_zone_row.add_child(zbtn)
 		_map_zone_btns[zid] = zbtn
@@ -1009,6 +1017,8 @@ func _detect_current_zone() -> String:
 		return "magic_marshes"
 	if root.find_child("BrambleThicketScene", true, false) != null:
 		return "bramble_thicket"
+	if root.find_child("SeaGrottoScene", true, false) != null:
+		return "sea_grotto"
 	if root.find_child("CrystalShoreScene", true, false) != null:
 		return "crystal_shore"
 	return "village"
@@ -1023,6 +1033,7 @@ func _find_zone_player(zone_id: String) -> Node2D:
 		"endless_burrows": "EndlessBurrowsScene",
 		"underground_dungeon": "UndergroundDungeonScene",
 		"crystal_shore": "CrystalShoreScene",
+		"sea_grotto": "SeaGrottoScene",
 		"bramble_thicket": "BrambleThicketScene",
 		"magic_marshes": "MagicMarshesScene",
 		"snow_peaks": "SnowPeaksScene",
@@ -1136,6 +1147,8 @@ func _on_map_portal_clicked(pin_id: String) -> void:
 		"travel_arch": "village",
 	}
 	var dest := str(dest_map.get(pin_id, ""))
+	if pin_id == "travel_arch" and _active_map_zone == "sea_grotto":
+		dest = "crystal_shore"
 	if dest.is_empty() or dest == _detect_current_zone() or not _is_map_zone_unlocked(dest):
 		return
 	_close_journal()
@@ -1152,6 +1165,12 @@ func _populate_remote_zone_pins(zone_id: String) -> void:
 			{"id": "pier", "pos": Vector2(422, 229), "label": "Причал Мятного попуха", "kind": "nest", "offset": Vector2(0, -14)},
 			{"id": "campfire", "pos": Vector2(326, 330), "label": "Костерок у ягод", "kind": "landmark", "offset": Vector2(0, 14)},
 			{"id": "islet", "pos": Vector2(538, 79), "label": "Хрустальные островки", "kind": "landmark", "offset": Vector2(-24, 14)},
+		]
+	elif zone_id == "sea_grotto":
+		raw_pins = [
+			{"id": "travel_arch", "pos": Vector2(76, 224), "label": "Всплыть на берег", "kind": "portal", "offset": Vector2(28, 16)},
+			{"id": "pearl_shrine", "pos": Vector2(320, 126), "label": "Перламутровая Раковина", "kind": "landmark", "offset": Vector2(0, -16)},
+			{"id": "east_cove", "pos": Vector2(536, 232), "label": "Бухта Ракушечных попушков", "kind": "nest", "offset": Vector2(-34, 16)},
 		]
 	elif zone_id == "bramble_thicket":
 		raw_pins = [
@@ -1299,8 +1318,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			var trader := parent.get_node_or_null("WanderingTraderModal") as Control
 			var cal := parent.get_node_or_null("CalendarModal") as Control
 			var endless_hub := parent.get_node_or_null("EndlessHubModal") as Control
+			var lore_modal: Control = parent.get_node_or_null("LoreActivitiesModal") as Control
 			var sc_open := sc != null and sc.has_method("is_modal_open") and bool(sc.is_modal_open())
-			if (pause != null and pause.visible) or (dlg != null and dlg.visible) or (pfx != null and pfx.visible) or (salon != null and salon.visible) or (mini != null and mini.visible) or (gar != null and gar.visible) or (post != null and post.visible) or (album != null and album.visible) or (photo != null and photo.visible) or (trader != null and trader.visible) or (cal != null and cal.visible) or (endless_hub != null and endless_hub.visible) or sc_open:
+			if (pause != null and pause.visible) or (dlg != null and dlg.visible) or (pfx != null and pfx.visible) or (salon != null and salon.visible) or (mini != null and mini.visible) or (gar != null and gar.visible) or (post != null and post.visible) or (album != null and album.visible) or (photo != null and photo.visible) or (trader != null and trader.visible) or (cal != null and cal.visible) or (endless_hub != null and endless_hub.visible) or (lore_modal != null and lore_modal.visible) or sc_open:
 				return
 		get_viewport().set_input_as_handled()
 		_toggle_journal()
