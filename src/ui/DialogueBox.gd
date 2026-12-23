@@ -67,6 +67,7 @@ const NEST_ICON_MAP := {
 
 const CUSTOM_PORTRAIT_MAP: Dictionary = {
 	"dungeon_elder_mole_greet": "res://assets/original/portraits/elder_mole_portrait.png",
+	"agent_puhpuher_greet": "res://assets/original/ui/portrait_agent_puhpuher.png",
 }
 
 const POPUSHOK_PORTRAIT_MAP := {
@@ -488,6 +489,8 @@ func _resolve_custom_portrait_path(dialogue_id: String) -> String:
 		return str(CUSTOM_PORTRAIT_MAP[dialogue_id])
 	if dialogue_id.begins_with("dungeon_elder_mole"):
 		return "res://assets/original/portraits/elder_mole_portrait.png"
+	if dialogue_id.begins_with("agent_puhpuher"):
+		return "res://assets/original/ui/portrait_agent_puhpuher.png"
 	return ""
 
 
@@ -511,7 +514,10 @@ func _show_custom_bust_portrait(tex_path: String) -> void:
 	PopuhovoTheme.apply_bust_frame_theme(_portrait_bust_frame, "swamp_master")
 	var bg_rect: TextureRect = _portrait_bust_frame.get_node_or_null("ClipPanel/BgRect") as TextureRect
 	if bg_rect != null:
-		bg_rect.modulate = Color(0.54, 0.48, 0.42, 1.0)
+		if tex_path.ends_with("portrait_agent_puhpuher.png"):
+			bg_rect.modulate = Color(0.92, 0.84, 0.70, 1.0)
+		else:
+			bg_rect.modulate = Color(0.54, 0.48, 0.42, 1.0)
 	if _portrait_bust != null:
 		_portrait_bust.visible = false
 	if _portrait_custom_bust != null:
@@ -532,6 +538,9 @@ func _show_custom_bust_portrait(tex_path: String) -> void:
 func _set_speaker_portrait(sp_id: String, acc_id: String = "") -> void:
 	if sp_id == "elder_mole":
 		_show_custom_bust_portrait("res://assets/original/portraits/elder_mole_portrait.png")
+		return
+	if sp_id == "agent_puhpuher":
+		_show_custom_bust_portrait("res://assets/original/ui/portrait_agent_puhpuher.png")
 		return
 	if _portrait_prop_frame != null:
 		_portrait_prop_frame.visible = false

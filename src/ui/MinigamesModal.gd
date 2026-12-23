@@ -261,97 +261,104 @@ const EXAM_WRONG_REACTIONS: Array[String] = [
 	"Ох, промах! Собери пушинки в кулачок — вытянем следующий билет! ",
 ]
 
-const PUHOVIK_STACK_STEP_Y := 40.0
+const PUHOVIK_STACK_STEP_Y := 41.0
 const PUHOVIK_HIT_HALF_W := 40.0
 const PUHOVIK_PERFECT_HALF_W := 11.0
 const PUHOVIK_MOSS_HALF_W := 118.0
 const PUHOVIK_SCALE_FREQS: Array[float] = [
 	523.25, 587.33, 659.25, 783.99, 880.0, 1046.50, 1174.66, 1318.51, 1567.98,
 ]
+const TEX_PUHOVIK_BG: Texture2D = preload("res://assets/original/ui/minigame_puhovik_bg.png")
+const TEX_PUHOVIK_CLOUD: Texture2D = preload("res://assets/original/ui/puhovik_delivery_cloud.png")
+
 const PUHOVIK_PALETTES: Array[Dictionary] = [
 	{
 		"id": "strawberry",
-		"name": "Клубничный",
+		"name": "Клубничный попушок",
 		"species": "strawberry_popuh",
-		"outline": Color("#642840"),
-		"fur_hi": Color("#ffd2e4"),
-		"fur_mid": Color("#ff98be"),
-		"fur_sh": Color("#d86692"),
-		"ear_in": Color("#fff0f5"),
-		"blush": Color("#ff5c8a"),
-		"eye": Color("#381624"),
-		"wing": Color("#ffbad4"),
-		"badge": "none",
+		"idle": preload("res://assets/original/ui/portrait_strawberry_popuh.png"),
+		"blink": preload("res://assets/original/ui/portrait_strawberry_popuh_blink.png"),
+		"talk": preload("res://assets/original/ui/portrait_strawberry_popuh_talk.png"),
+		"draw_h": 58.0,
+		"bottom_pad": 1.0,
+		"aura": Color("#ff98be"),
 	},
 	{
 		"id": "snezhik",
 		"name": "Снежик",
 		"species": "snezhik",
-		"outline": Color("#4c5d7a"),
-		"fur_hi": Color("#ffffff"),
-		"fur_mid": Color("#eef4fc"),
-		"fur_sh": Color("#c4d8ee"),
-		"ear_in": Color("#f8c8d0"),
-		"blush": Color("#fcb8c8"),
-		"eye": Color("#2a6eb8"),
-		"wing": Color("#d8f2ff"),
-		"badge": "star",
+		"idle": preload("res://assets/original/ui/portrait_snezhik.png"),
+		"blink": preload("res://assets/original/ui/portrait_snezhik_blink.png"),
+		"talk": preload("res://assets/original/ui/portrait_snezhik_talk.png"),
+		"draw_h": 56.0,
+		"bottom_pad": 0.0,
+		"aura": Color("#bfe6ff"),
 	},
 	{
 		"id": "mint",
-		"name": "Мятный",
+		"name": "Мятный попушок",
 		"species": "mint_popuh",
-		"outline": Color("#3b5e52"),
-		"fur_hi": Color("#e8fff2"),
-		"fur_mid": Color("#b4ecd0"),
-		"fur_sh": Color("#7bc2a0"),
-		"ear_in": Color("#f6c6ca"),
-		"blush": Color("#f4a6b8"),
-		"eye": Color("#245242"),
-		"wing": Color("#d4fae4"),
-		"badge": "none",
+		"idle": preload("res://assets/original/ui/portrait_mint_popuh.png"),
+		"blink": preload("res://assets/original/ui/portrait_mint_popuh_blink.png"),
+		"talk": preload("res://assets/original/ui/portrait_mint_popuh_talk.png"),
+		"draw_h": 58.0,
+		"bottom_pad": 1.0,
+		"aura": Color("#9ce8c4"),
 	},
 	{
 		"id": "solar",
-		"name": "Солнечный",
+		"name": "Солнечный попушок",
 		"species": "solar_popuh",
-		"outline": Color("#634624"),
-		"fur_hi": Color("#fff7ce"),
-		"fur_mid": Color("#fae082"),
-		"fur_sh": Color("#d8a842"),
-		"ear_in": Color("#f8bfa2"),
-		"blush": Color("#f4926c"),
-		"eye": Color("#4a2c12"),
-		"wing": Color("#ffeca8"),
-		"badge": "none",
+		"idle": preload("res://assets/original/ui/portrait_solar_popuh.png"),
+		"blink": preload("res://assets/original/ui/portrait_solar_popuh_blink.png"),
+		"talk": preload("res://assets/original/ui/portrait_solar_popuh_talk.png"),
+		"draw_h": 58.0,
+		"bottom_pad": 1.0,
+		"aura": Color("#ffe07a"),
 	},
 	{
 		"id": "blueberry",
-		"name": "Черничный",
+		"name": "Черничный попушок",
 		"species": "blueberry_popuh",
-		"outline": Color("#382e66"),
-		"fur_hi": Color("#dcd6ff"),
-		"fur_mid": Color("#a89af2"),
-		"fur_sh": Color("#7466c4"),
-		"ear_in": Color("#f0bce0"),
-		"blush": Color("#e08ec4"),
-		"eye": Color("#261c52"),
-		"wing": Color("#c8bfff"),
-		"badge": "none",
+		"idle": preload("res://assets/original/ui/portrait_blueberry_popuh.png"),
+		"blink": preload("res://assets/original/ui/portrait_blueberry_popuh_blink.png"),
+		"talk": preload("res://assets/original/ui/portrait_blueberry_popuh_talk.png"),
+		"draw_h": 68.0,
+		"bottom_pad": 8.0,
+		"aura": Color("#a89af2"),
+	},
+	{
+		"id": "lingon",
+		"name": "Брусничный попушок",
+		"species": "lingon_popuh",
+		"idle": preload("res://assets/original/ui/portrait_lingon_popuh.png"),
+		"blink": preload("res://assets/original/ui/portrait_lingon_popuh_blink.png"),
+		"talk": preload("res://assets/original/ui/portrait_lingon_popuh_talk.png"),
+		"draw_h": 58.0,
+		"bottom_pad": 1.0,
+		"aura": Color("#f07c86"),
+	},
+	{
+		"id": "fire",
+		"name": "Огненный попушок",
+		"species": "fire_popuh",
+		"idle": preload("res://assets/original/ui/portrait_fire_popuh.png"),
+		"blink": preload("res://assets/original/ui/portrait_fire_popuh_blink.png"),
+		"talk": preload("res://assets/original/ui/portrait_fire_popuh_talk.png"),
+		"draw_h": 58.0,
+		"bottom_pad": 1.0,
+		"aura": Color("#ff9a52"),
 	},
 	{
 		"id": "royal",
-		"name": "Королевский",
+		"name": "Королевский попушок",
 		"species": "royal_popuh",
-		"outline": Color("#14121e"),
-		"fur_hi": Color("#605a78"),
-		"fur_mid": Color("#3e3a52"),
-		"fur_sh": Color("#262436"),
-		"ear_in": Color("#d68a9a"),
-		"blush": Color("#cc768c"),
-		"eye": Color("#f6bc32"),
-		"wing": Color("#56506e"),
-		"badge": "crown",
+		"idle": preload("res://assets/original/ui/portrait_royal_popuh.png"),
+		"blink": preload("res://assets/original/ui/portrait_royal_popuh_blink.png"),
+		"talk": preload("res://assets/original/ui/portrait_royal_popuh_talk.png"),
+		"draw_h": 56.0,
+		"bottom_pad": 0.0,
+		"aura": Color("#ffd859"),
 	},
 ]
 
@@ -408,6 +415,65 @@ const AUDIENCE_SPRITES: Array[String] = [
 ]
 
 
+static func draw_storybook_plaque(
+	ci: CanvasItem,
+	rect: Rect2,
+	fill_col: Color = Color(0.129, 0.078, 0.118, 0.88),
+	gold_col: Color = Color(0.784, 0.592, 0.227, 0.96),
+	alpha_mul: float = 1.0
+) -> void:
+	if ci == null or rect.size.x < 8.0 or rect.size.y < 8.0:
+		return
+	var a: float = clampf(alpha_mul, 0.0, 1.0)
+	if a <= 0.01:
+		return
+	var x: float = floorf(rect.position.x)
+	var y: float = floorf(rect.position.y)
+	var rw: float = floorf(rect.size.x)
+	var rh: float = floorf(rect.size.y)
+	var r := Rect2(x, y, rw, rh)
+	# 1. Soft outer drop shadow
+	ci.draw_rect(Rect2(x, y + 2.0, rw, rh), Color(0.04, 0.02, 0.04, 0.42 * a))
+	# 2. Cozy twilight-mahogany inner panel fill
+	ci.draw_rect(r, Color(fill_col.r, fill_col.g, fill_col.b, fill_col.a * a))
+	# 3. Warm top inner bevel highlight & subtle bottom inner shade
+	ci.draw_rect(Rect2(x + 3.0, y + 3.0, maxf(1.0, rw - 6.0), 2.0), Color(1.0, 0.92, 0.72, 0.14 * a))
+	ci.draw_rect(Rect2(x + 3.0, y + rh - 5.0, maxf(1.0, rw - 6.0), 2.0), Color(0.04, 0.02, 0.03, 0.28 * a))
+	# 4. Carved outer walnut bezel (#3b2010, 2px)
+	ci.draw_rect(r, Color(0.231, 0.125, 0.063, 0.98 * a), false, 2.0)
+	# 5. Antique gold inner trim (#c8973a or accent, 1.5px)
+	var trim_r := Rect2(x + 2.0, y + 2.0, maxf(2.0, rw - 4.0), maxf(2.0, rh - 4.0))
+	ci.draw_rect(trim_r, Color(gold_col.r, gold_col.g, gold_col.b, gold_col.a * a), false, 1.5)
+	# 6. Four tiny antique-gold corner stud rivets (2x2 px)
+	var stud_col := Color(minf(1.0, gold_col.r + 0.16), minf(1.0, gold_col.g + 0.16), minf(1.0, gold_col.b + 0.14), 0.98 * a)
+	var stud_sh := Color(0.16, 0.08, 0.03, 0.75 * a)
+	var corners: Array[Vector2] = [
+		Vector2(x + 4.0, y + 4.0),
+		Vector2(x + rw - 6.0, y + 4.0),
+		Vector2(x + 4.0, y + rh - 6.0),
+		Vector2(x + rw - 6.0, y + rh - 6.0),
+	]
+	for cp: Vector2 in corners:
+		ci.draw_rect(Rect2(cp.x + 1.0, cp.y + 1.0, 2.0, 2.0), stud_sh)
+		ci.draw_rect(Rect2(cp.x, cp.y, 2.0, 2.0), stud_col)
+
+
+static func draw_stage_inner_bezel(ci: CanvasItem, w: float, h: float) -> void:
+	if ci == null or w < 12.0 or h < 12.0:
+		return
+	# Carved walnut inner lip + antique-gold filigree inset + 4 corner studs
+	ci.draw_rect(Rect2(1.5, 1.5, w - 3.0, h - 3.0), Color("#3b2010", 0.94), false, 3.0)
+	ci.draw_rect(Rect2(4.0, 4.0, w - 8.0, h - 8.0), Color("#c8973a", 0.56), false, 1.0)
+	var stud_col := Color("#e2b75a", 0.85)
+	for cp: Vector2 in [
+		Vector2(4.0, 4.0),
+		Vector2(w - 7.0, 4.0),
+		Vector2(4.0, h - 7.0),
+		Vector2(w - 7.0, h - 7.0),
+	]:
+		ci.draw_rect(Rect2(cp.x, cp.y, 3.0, 3.0), stud_col)
+
+
 class CrispStageTextLayer extends Control:
 	var owner_stage: Control
 	var mode: String = "puhraoke"
@@ -441,44 +507,57 @@ class CrispStageTextLayer extends Control:
 				var lane := int(fb.get("lane", 0))
 				var fx := stage_left + stage_w * (float(lane) + 0.5) / 4.0
 				var fy := hit_y - 34.0 - t * 34.0
-				var fcol: Color = fb.get("color", Color.WHITE)
+				var fcol: Color = fb.get("color", Color.WHITE) as Color
 				var draw_col := Color(fcol.r, fcol.g, fcol.b, 1.0 - t)
 				var txt := str(fb.get("text", ""))
+				draw_string(bold_font, Vector2(fx - 69.0, fy + 1.0), txt, HORIZONTAL_ALIGNMENT_CENTER, 140.0, 17, Color(0.06, 0.02, 0.04, 0.80 * (1.0 - t)))
 				draw_string(bold_font, Vector2(fx - 70.0, fy), txt, HORIZONTAL_ALIGNMENT_CENTER, 140.0, 17, draw_col)
 			if not st.is_playing:
 				var banner_y := h * 0.40
-				var box_r := Rect2(w * 0.16, banner_y - 36.0, w * 0.68, 80.0)
-				draw_rect(box_r, Color(0.11, 0.05, 0.12, 0.88))
-				draw_rect(box_r, Color(0.95, 0.78, 0.34, 0.92), false, 2.5)
-				draw_rect(box_r.grow(-4.0), Color(0.72, 0.52, 0.22, 0.48), false, 1.0)
+				var box_r := Rect2(w * 0.15, banner_y - 38.0, w * 0.70, 82.0)
+				MinigamesModal.draw_storybook_plaque(
+					self,
+					box_r,
+					Color(0.129, 0.078, 0.118, 0.90),
+					Color("#d8a43e"),
+					1.0
+				)
 				if st.is_finished:
 					var res_title := "Браво! Итоговый счёт: %d" % st.score
 					var res_sub := "★ Звезда сцены! Набери 8+ для короны и ауры." if st.score < 8 else "★ Бис! Звёздная аура и награда Короны сияют!"
-					draw_string(bold_font, Vector2(w * 0.18, banner_y - 4.0), res_title, HORIZONTAL_ALIGNMENT_CENTER, w * 0.64, 21, Color(1.0, 0.92, 0.58, 1.0))
+					draw_string(bold_font, Vector2(w * 0.17 + 1.0, banner_y - 3.0), res_title, HORIZONTAL_ALIGNMENT_CENTER, w * 0.66, 21, Color(0.06, 0.03, 0.04, 0.85))
+					draw_string(bold_font, Vector2(w * 0.17, banner_y - 4.0), res_title, HORIZONTAL_ALIGNMENT_CENTER, w * 0.66, 21, Color(1.0, 0.93, 0.62, 1.0))
 					if body_font != null:
-						draw_string(body_font, Vector2(w * 0.18, banner_y + 24.0), res_sub, HORIZONTAL_ALIGNMENT_CENTER, w * 0.64, 15, Color(0.98, 0.94, 0.86, 0.95))
+						draw_string(body_font, Vector2(w * 0.17, banner_y + 24.0), res_sub, HORIZONTAL_ALIGNMENT_CENTER, w * 0.66, 15, Color(0.98, 0.94, 0.86, 0.96))
 				else:
-					draw_string(bold_font, Vector2(w * 0.18, banner_y - 4.0), "Театральная сцена «Пухраоке»", HORIZONTAL_ALIGNMENT_CENTER, w * 0.64, 20, Color(1.0, 0.92, 0.58, 1.0))
+					draw_string(bold_font, Vector2(w * 0.17 + 1.0, banner_y - 3.0), "Театральная сцена «Пухраоке»", HORIZONTAL_ALIGNMENT_CENTER, w * 0.66, 20, Color(0.06, 0.03, 0.04, 0.85))
+					draw_string(bold_font, Vector2(w * 0.17, banner_y - 4.0), "Театральная сцена «Пухраоке»", HORIZONTAL_ALIGNMENT_CENTER, w * 0.66, 20, Color(1.0, 0.93, 0.62, 1.0))
 					if body_font != null:
-						draw_string(body_font, Vector2(w * 0.18, banner_y + 24.0), "Нажмите «▶ Старт», ловите нотки клавишами 1–4 / A–F или кликом!", HORIZONTAL_ALIGNMENT_CENTER, w * 0.64, 15, Color(0.98, 0.94, 0.86, 0.95))
+						draw_string(body_font, Vector2(w * 0.17, banner_y + 24.0), "Нажмите «▶ Старт», ловите нотки клавишами 1–4 / A–F или кликом!", HORIZONTAL_ALIGNMENT_CENTER, w * 0.66, 15, Color(0.98, 0.94, 0.86, 0.96))
 		elif mode == "pond":
 			var pd := owner_stage as MothPondCanvas
 			for pp in pd.popups:
 				var age := float(pp["age"])
 				var max_age := maxf(0.01, float(pp["max_age"]))
 				var t := clampf(age / max_age, 0.0, 1.0)
-				var pcol: Color = pp["color"]
-				var ppos: Vector2 = pp["pos"] + Vector2(0.0, -t * 24.0)
+				var pcol: Color = pp["color"] as Color
+				var ppos: Vector2 = (pp["pos"] as Vector2) + Vector2(0.0, -t * 24.0)
+				draw_string(bold_font, ppos + Vector2(-99.0, 1.0), str(pp["text"]), HORIZONTAL_ALIGNMENT_CENTER, 200.0, 16, Color(0.04, 0.06, 0.08, 0.82 * (1.0 - t)))
 				draw_string(bold_font, ppos + Vector2(-100.0, 0.0), str(pp["text"]), HORIZONTAL_ALIGNMENT_CENTER, 200.0, 16, Color(pcol.r, pcol.g, pcol.b, 1.0 - t))
 			if pd.is_finished:
 				var by := h * 0.42
-				var box_r := Rect2(w * 0.16, by - 36.0, w * 0.68, 78.0)
-				draw_rect(box_r, Color(0.04, 0.14, 0.18, 0.90))
-				draw_rect(box_r, Color(0.64, 0.94, 0.96, 0.90), false, 2.5)
-				draw_rect(box_r.grow(-4.0), Color(0.40, 0.72, 0.78, 0.45), false, 1.0)
-				draw_string(bold_font, Vector2(w * 0.18, by - 2.0), "Ловля завершена! Очки: %d" % pd.score, HORIZONTAL_ALIGNMENT_CENTER, w * 0.64, 21, Color(0.96, 0.99, 0.86, 1.0))
+				var box_r := Rect2(w * 0.15, by - 38.0, w * 0.70, 80.0)
+				MinigamesModal.draw_storybook_plaque(
+					self,
+					box_r,
+					Color(0.11, 0.09, 0.14, 0.90),
+					Color("#c8973a"),
+					1.0
+				)
+				draw_string(bold_font, Vector2(w * 0.17 + 1.0, by - 1.0), "Ловля завершена! Очки: %d" % pd.score, HORIZONTAL_ALIGNMENT_CENTER, w * 0.66, 21, Color(0.06, 0.03, 0.04, 0.85))
+				draw_string(bold_font, Vector2(w * 0.17, by - 2.0), "Ловля завершена! Очки: %d" % pd.score, HORIZONTAL_ALIGNMENT_CENTER, w * 0.66, 21, Color(0.98, 0.95, 0.76, 1.0))
 				if body_font != null:
-					draw_string(body_font, Vector2(w * 0.18, by + 24.0), "Нажмите «↻ Сыграть ещё», чтобы поймать редких мотыльков!", HORIZONTAL_ALIGNMENT_CENTER, w * 0.64, 15, Color(0.76, 0.96, 0.98, 0.95))
+					draw_string(body_font, Vector2(w * 0.17, by + 24.0), "Нажмите «↻ Сыграть ещё», чтобы поймать редких мотыльков!", HORIZONTAL_ALIGNMENT_CENTER, w * 0.66, 15, Color(0.84, 0.96, 0.94, 0.96))
 
 
 class PuhraokeStageCanvas extends Control:
@@ -642,6 +721,9 @@ class PuhraokeStageCanvas extends Control:
 			var by := h * 0.145 + sin(float(b) * 1.1) * 4.0
 			var p_a := 0.25 + 0.40 * (0.5 + 0.5 * sin(clock * 4.4 + float(b) * 1.2))
 			draw_circle(Vector2(bx, by), 7.0, Color(1.0, 0.88, 0.46, p_a * 0.45))
+
+		# 6. Carved walnut & antique-gold inner stage bezel
+		MinigamesModal.draw_stage_inner_bezel(self, w, h)
 
 		if _text_layer != null:
 			_text_layer.queue_redraw()
@@ -850,9 +932,12 @@ class MothPondCanvas extends Control:
 			var age := float(sp["age"])
 			var max_age := maxf(0.01, float(sp["max_age"]))
 			var t := clampf(age / max_age, 0.0, 1.0)
-			var scol: Color = sp["color"]
-			var p: Vector2 = sp["pos"]
+			var scol: Color = sp["color"] as Color
+			var p: Vector2 = sp["pos"] as Vector2
 			draw_rect(Rect2(floorf(p.x - 2.0), floorf(p.y - 2.0), 4.0, 4.0), Color(scol.r, scol.g, scol.b, 1.0 - t))
+
+		# 7. Carved walnut & antique-gold inner stage bezel
+		MinigamesModal.draw_stage_inner_bezel(self, w, h)
 
 		if _text_layer != null:
 			_text_layer.queue_redraw()
@@ -866,12 +951,11 @@ class FishingTextOverlay extends Control:
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		set_anchors_preset(Control.PRESET_FULL_RECT)
 
-	func _draw_pill(rect: Rect2, bg_col: Color, border_col: Color, text: String, font: Font, font_size: int, text_col: Color) -> void:
-		draw_rect(rect, bg_col)
-		draw_rect(rect, border_col, false, 2.0)
-		draw_rect(rect.grow(-3.0), Color(border_col.r, border_col.g, border_col.b, border_col.a * 0.42), false, 1.0)
+	func _draw_pill(rect: Rect2, bg_col: Color, border_col: Color, text: String, font: Font, font_size: int, text_col: Color, alpha_mul: float = 1.0) -> void:
+		MinigamesModal.draw_storybook_plaque(self, rect, bg_col, border_col, alpha_mul)
 		var baseline_y: float = rect.position.y + rect.size.y * 0.5 + float(font_size) * 0.34
-		draw_string(font, Vector2(rect.position.x + 10.0, baseline_y), text, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - 20.0, font_size, text_col)
+		draw_string(font, Vector2(rect.position.x + 11.0, baseline_y + 1.0), text, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - 20.0, font_size, Color(0.05, 0.02, 0.03, 0.80 * alpha_mul))
+		draw_string(font, Vector2(rect.position.x + 10.0, baseline_y), text, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - 20.0, font_size, Color(text_col.r, text_col.g, text_col.b, text_col.a * alpha_mul))
 
 	func _draw() -> void:
 		if owner_canvas == null:
@@ -896,12 +980,13 @@ class FishingTextOverlay extends Control:
 			var nr := Rect2((w - nw) * 0.5, 16.0, nw, 38.0)
 			_draw_pill(
 				nr,
-				Color(0.20, 0.11, 0.08, 0.88 * na),
-				Color(0.98, 0.78, 0.46, 0.92 * na),
+				Color(0.20, 0.10, 0.11, 0.90),
+				Color("#d89a42"),
 				fc.notice_text,
 				bold_font,
 				15,
-				Color(1.0, 0.94, 0.82, na)
+				Color(1.0, 0.94, 0.82, 1.0),
+				na
 			)
 
 		match fc.state:
@@ -911,8 +996,8 @@ class FishingTextOverlay extends Control:
 				var pulse: float = 0.5 + 0.5 * sin(fc.clock * 3.2)
 				_draw_pill(
 					pr,
-					Color(0.06, 0.14, 0.18, 0.84),
-					Color(0.96, 0.84, 0.46, 0.72 + 0.24 * pulse),
+					Color(0.129, 0.078, 0.118, 0.88),
+					Color("#c8973a").lerp(Color("#f0c65e"), 0.35 * pulse),
 					"Нажми «Забросить» или кликни по воде!",
 					bold_font,
 					16,
@@ -920,18 +1005,18 @@ class FishingTextOverlay extends Control:
 				)
 			"waiting":
 				var ww: float = minf(w * 0.60, 420.0)
-				var wr := Rect2((w - ww) * 0.5, 14.0, ww, 34.0)
+				var wr := Rect2((w - ww) * 0.5, 14.0, ww, 36.0)
 				var dots_idx: int = int(floor(fc.clock * 2.4)) % 4
 				var dots: String = "...".substr(0, dots_idx)
 				var fnt: Font = body_font if body_font != null else bold_font
 				_draw_pill(
 					wr,
-					Color(0.05, 0.13, 0.17, 0.74),
-					Color(0.62, 0.88, 0.94, 0.78),
+					Color(0.129, 0.078, 0.118, 0.86),
+					Color("#c8973a"),
 					"Поплавок на воде — ждём поклёвку%s" % dots,
 					fnt,
 					15,
-					Color(0.88, 0.98, 1.0, 0.96)
+					Color(0.96, 0.94, 0.86, 0.98)
 				)
 			"bite":
 				var pulse_b: float = 0.5 + 0.5 * sin(fc.clock * 14.0)
@@ -940,12 +1025,12 @@ class FishingTextOverlay extends Control:
 				var br := Rect2((w - bw) * 0.5, by, bw, 46.0)
 				_draw_pill(
 					br,
-					Color(0.24, 0.12, 0.03, 0.92),
-					Color(1.0, 0.88, 0.32, 0.85 + 0.15 * pulse_b),
+					Color(0.24, 0.11, 0.06, 0.93),
+					Color("#e6b23a").lerp(Color("#ffe26a"), 0.5 * pulse_b),
 					"★ КЛЮЁТ! Подсекай! [Space / Клик] ★",
 					bold_font,
 					18,
-					Color(1.0, 0.95, 0.62, 1.0)
+					Color(1.0, 0.95, 0.64, 1.0)
 				)
 
 
@@ -1251,8 +1336,8 @@ class FishingCanvas extends Control:
 			var sz: float = float(sp.get("sz", 3.0))
 			draw_rect(Rect2(floorf(p.x - sz * 0.5), floorf(p.y - sz * 0.5), sz, sz), Color(scol.r, scol.g, scol.b, 1.0 - t))
 
-		# 8. Crisp dark-oak inner border frame
-		draw_rect(Rect2(1.5, 1.5, w - 3.0, h - 3.0), Color(0.22, 0.13, 0.06, 0.82), false, 3.0)
+		# 8. Carved walnut & antique-gold inner stage bezel
+		MinigamesModal.draw_stage_inner_bezel(self, w, h)
 
 		if _text_layer != null:
 			_text_layer.queue_redraw()
@@ -1267,13 +1352,11 @@ class PuhovikTextOverlay extends Control:
 		set_anchors_preset(Control.PRESET_FULL_RECT)
 
 	func _draw_hud_pill(rect: Rect2, bg_col: Color, border_col: Color, text: String, font: Font, font_size: int, text_col: Color) -> void:
-		if rect.size.x < 4.0 or rect.size.y < 4.0:
+		if rect.size.x < 8.0 or rect.size.y < 8.0:
 			return
-		draw_rect(rect, bg_col)
-		draw_rect(rect, border_col, false, 2.0)
-		var inner_r: Rect2 = Rect2(rect.position + Vector2(3.0, 3.0), Vector2(maxf(1.0, rect.size.x - 6.0), maxf(1.0, rect.size.y - 6.0)))
-		draw_rect(inner_r, Color(border_col.r, border_col.g, border_col.b, border_col.a * 0.38), false, 1.0)
+		MinigamesModal.draw_storybook_plaque(self, rect, bg_col, border_col, 1.0)
 		var baseline_y: float = rect.position.y + rect.size.y * 0.5 + float(font_size) * 0.34
+		draw_string(font, Vector2(rect.position.x + 9.0, baseline_y + 1.0), text, HORIZONTAL_ALIGNMENT_CENTER, maxf(10.0, rect.size.x - 16.0), font_size, Color(0.05, 0.02, 0.03, 0.82))
 		draw_string(font, Vector2(rect.position.x + 8.0, baseline_y), text, HORIZONTAL_ALIGNMENT_CENTER, maxf(10.0, rect.size.x - 16.0), font_size, text_col)
 
 	func _draw() -> void:
@@ -1291,16 +1374,18 @@ class PuhovikTextOverlay extends Control:
 			return
 		var w: float = s.x
 
-		# Top HUD inside the stage: Высота: N | [Space / Клик] Поставить попушка! | Рекорд: M
-		var pill_h: float = 30.0
-		var side_w: float = clampf(w * 0.18, 128.0, 158.0)
+		# Top carved walnut & antique-gold storybook HUD plaques inside the stage
+		var pill_h: float = 32.0
+		var side_w: float = clampf(w * 0.19, 134.0, 168.0)
+		var plaque_bg := Color(0.129, 0.078, 0.118, 0.88)
+		var gold_trim := Color("#c8973a")
 		var left_txt: String = "Высота: %d" % pc.stack.size()
 		if pc.perfect_streak >= 2:
 			left_txt = "Высота: %d · ×%d" % [pc.stack.size(), pc.perfect_streak]
 		_draw_hud_pill(
 			Rect2(12.0, 10.0, side_w, pill_h),
-			Color(0.11, 0.08, 0.16, 0.84),
-			Color(0.98, 0.84, 0.44, 0.90),
+			plaque_bg,
+			Color("#e2b44b") if pc.perfect_streak >= 2 else gold_trim,
 			left_txt,
 			bold_font,
 			14,
@@ -1310,23 +1395,23 @@ class PuhovikTextOverlay extends Control:
 		var right_txt: String = "Рекорд: %d" % maxi(pc.best_height, pc.stack.size())
 		_draw_hud_pill(
 			Rect2(w - side_w - 12.0, 10.0, side_w, pill_h),
-			Color(0.11, 0.08, 0.16, 0.84),
-			Color(0.74, 0.92, 0.98, 0.88),
+			plaque_bg,
+			gold_trim,
 			right_txt,
 			bold_font,
 			14,
-			Color(0.88, 0.98, 1.0, 1.0)
+			Color(0.95, 0.96, 0.86, 1.0)
 		)
 
-		var center_w: float = clampf(w - side_w * 2.0 - 44.0, 220.0, 344.0)
+		var center_w: float = clampf(w - side_w * 2.0 - 44.0, 220.0, 356.0)
 		var center_x: float = (w - center_w) * 0.5
 		var center_txt: String = "[Space / Клик] Поставить попушка!" if pc.phase != "finished" else "Пуфф! Мягкая посадка!"
-		var center_col: Color = Color(1.0, 0.96, 0.84, 0.98) if pc.phase != "finished" else Color(1.0, 0.90, 0.52, 1.0)
+		var center_col: Color = Color(1.0, 0.96, 0.84, 0.98) if pc.phase != "finished" else Color(1.0, 0.92, 0.56, 1.0)
 		var center_font: Font = body_font if (body_font != null and pc.phase != "finished") else bold_font
 		_draw_hud_pill(
 			Rect2(center_x, 10.0, center_w, pill_h),
-			Color(0.10, 0.13, 0.22, 0.80),
-			Color(0.95, 0.82, 0.56, 0.78),
+			plaque_bg,
+			Color("#e2b44b") if pc.phase == "finished" else gold_trim,
 			center_txt,
 			center_font,
 			14,
@@ -1345,7 +1430,7 @@ class PuhovikTextOverlay extends Control:
 			var col: Color = pp.get("color", Color.WHITE) as Color
 			var alpha: float = 1.0 - pow(t, 1.8)
 			var fsz: int = int(pp.get("size", 17))
-			draw_string(bold_font, scr + Vector2(-139.0, 1.0), txt, HORIZONTAL_ALIGNMENT_CENTER, 280.0, fsz, Color(0.08, 0.04, 0.10, 0.85 * alpha))
+			draw_string(bold_font, scr + Vector2(-139.0, 1.0), txt, HORIZONTAL_ALIGNMENT_CENTER, 280.0, fsz, Color(0.08, 0.04, 0.10, 0.88 * alpha))
 			draw_string(bold_font, scr + Vector2(-140.0, 0.0), txt, HORIZONTAL_ALIGNMENT_CENTER, 280.0, fsz, Color(col.r, col.g, col.b, alpha))
 
 
@@ -1406,17 +1491,17 @@ class PuhovikStageCanvas extends Control:
 	func world_to_screen(wx: float, wy: float) -> Vector2:
 		var w: float = maxf(size.x, 760.0)
 		var h: float = maxf(size.y, 340.0)
-		var ground_y: float = h - 48.0
+		var ground_y: float = h * 0.868
 		return Vector2(w * 0.5 + wx, ground_y - (wy - cam_y))
 
 	func _get_swing_world_y() -> float:
 		var n: int = stack.size()
 		if n == 0:
-			return 162.0
+			return 156.0
 		if n == 1:
-			return 174.0
+			return 164.0
 		var top_y: float = float(stack[n - 1].get("world_y", 22.0))
-		return maxf(192.0, top_y + 112.0)
+		return maxf(176.0, top_y + 92.0)
 
 	func reset_round(saved_best: int) -> void:
 		best_height = saved_best
@@ -1639,141 +1724,111 @@ class PuhovikStageCanvas extends Control:
 		draw_rect(Rect2(cx - 2.0, cy + 1.0, 4.0, 1.0), col)
 		draw_rect(Rect2(cx - 1.0, cy + 2.0, 2.0, 1.0), col)
 
-	func _draw_popushok(pos: Vector2, pal: Dictionary, rot: float, squish: float, happy_eyes: bool, wing_flap: float) -> void:
-		var ol: Color = pal.get("outline", Color("#221822")) as Color
-		var hi: Color = pal.get("fur_hi", Color.WHITE) as Color
-		var mid: Color = pal.get("fur_mid", Color("#ff98be")) as Color
-		var sh: Color = pal.get("fur_sh", Color("#d86692")) as Color
-		var ear_in: Color = pal.get("ear_in", Color("#ffd8e0")) as Color
-		var blush: Color = pal.get("blush", Color("#ff7096")) as Color
-		var eye_col: Color = pal.get("eye", Color("#221822")) as Color
-		var wing_col: Color = pal.get("wing", Color("#ffd8e8")) as Color
-		var badge: String = str(pal.get("badge", "none"))
-
+	func _draw_popushok(pos: Vector2, pal: Dictionary, rot: float, squish: float, happy_eyes: bool, excited: bool = false, draw_shadow: bool = false) -> void:
 		var bounce: float = sin(squish * PI) * squish if squish > 0.0 else 0.0
-		var sx: float = 1.0 + bounce * 0.24
-		var sy: float = 1.0 - bounce * 0.20
+		var sx: float = 1.0 + bounce * 0.22
+		var sy: float = 1.0 - bounce * 0.18
 		var y_drop: float = bounce * 4.5
 
+		if draw_shadow:
+			draw_set_transform(Vector2(floorf(pos.x), floorf(pos.y + 23.0)), 0.0, Vector2(1.0 + bounce * 0.12, 0.34))
+			draw_circle(Vector2.ZERO, 22.0, Color(0.10, 0.06, 0.14, 0.34))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+		var tex: Texture2D = null
+		if excited:
+			tex = pal.get("talk", null) as Texture2D
+		elif happy_eyes:
+			tex = pal.get("blink", null) as Texture2D
+		if tex == null:
+			tex = pal.get("idle", null) as Texture2D
+		if tex == null:
+			return
+
+		var tex_sz: Vector2 = tex.get_size()
+		var draw_h: float = float(pal.get("draw_h", 58.0))
+		var scale_f: float = draw_h / maxf(1.0, tex_sz.y)
+		var draw_w: float = tex_sz.x * scale_f
+		var pad_b: float = float(pal.get("bottom_pad", 1.0)) * scale_f
+		var top_y: float = 24.0 + pad_b - draw_h
+
 		draw_set_transform(Vector2(floorf(pos.x), floorf(pos.y + y_drop)), rot, Vector2(sx, sy))
-
-		# Tiny fluttery side wings
-		var wy_off: float = sin(wing_flap) * 3.0
-		draw_circle(Vector2(-29.0, 0.0 + wy_off), 8.5, ol)
-		draw_circle(Vector2(-29.0, 0.0 + wy_off), 6.5, wing_col)
-		draw_circle(Vector2(29.0, 0.0 + wy_off), 8.5, ol)
-		draw_circle(Vector2(29.0, 0.0 + wy_off), 6.5, wing_col)
-
-		# Fluffy rounded ears
-		var left_ear := PackedVector2Array([Vector2(-20.0, -14.0), Vector2(-14.0, -30.0), Vector2(-4.0, -19.0)])
-		var right_ear := PackedVector2Array([Vector2(20.0, -14.0), Vector2(14.0, -30.0), Vector2(4.0, -19.0)])
-		draw_colored_polygon(left_ear, ol)
-		draw_colored_polygon(right_ear, ol)
-		var left_ear_m := PackedVector2Array([Vector2(-18.0, -15.0), Vector2(-14.0, -27.0), Vector2(-6.0, -19.0)])
-		var right_ear_m := PackedVector2Array([Vector2(18.0, -15.0), Vector2(14.0, -27.0), Vector2(6.0, -19.0)])
-		draw_colored_polygon(left_ear_m, mid)
-		draw_colored_polygon(right_ear_m, mid)
-		var left_ear_i := PackedVector2Array([Vector2(-15.5, -16.5), Vector2(-13.5, -23.5), Vector2(-9.0, -19.0)])
-		var right_ear_i := PackedVector2Array([Vector2(15.5, -16.5), Vector2(13.5, -23.5), Vector2(9.0, -19.0)])
-		draw_colored_polygon(left_ear_i, ear_in)
-		draw_colored_polygon(right_ear_i, ear_in)
-
-		# Plump fluffy cloud-shaped body (outer outline + shaded fluff + top highlight)
-		draw_circle(Vector2(-12.0, 3.0), 19.0, ol)
-		draw_circle(Vector2(12.0, 3.0), 19.0, ol)
-		draw_circle(Vector2(0.0, -4.0), 22.0, ol)
-		draw_circle(Vector2(0.0, 6.0), 21.0, ol)
-
-		draw_circle(Vector2(-12.0, 3.0), 16.5, sh)
-		draw_circle(Vector2(12.0, 3.0), 16.5, sh)
-		draw_circle(Vector2(0.0, 6.0), 18.5, sh)
-
-		draw_circle(Vector2(-11.0, 1.0), 15.5, mid)
-		draw_circle(Vector2(11.0, 1.0), 15.5, mid)
-		draw_circle(Vector2(0.0, -4.0), 19.5, mid)
-		draw_circle(Vector2(0.0, 3.0), 17.0, mid)
-
-		# Soft top fluff highlight tufts
-		draw_circle(Vector2(-6.0, -12.0), 9.0, hi)
-		draw_circle(Vector2(5.0, -13.0), 8.0, hi)
-		draw_circle(Vector2(0.0, -16.0), 7.5, hi)
-
-		# Cute tucked bottom paws
-		draw_circle(Vector2(-11.0, 19.0), 5.5, ol)
-		draw_circle(Vector2(11.0, 19.0), 5.5, ol)
-		draw_circle(Vector2(-11.0, 19.0), 3.8, hi)
-		draw_circle(Vector2(11.0, 19.0), 3.8, hi)
-
-		# Rosy cheeks
-		draw_circle(Vector2(-14.0, 4.0), 4.2, Color(blush.r, blush.g, blush.b, 0.72))
-		draw_circle(Vector2(14.0, 4.0), 4.2, Color(blush.r, blush.g, blush.b, 0.72))
-
-		# Expressive 16-bit eyes
-		if happy_eyes:
-			draw_arc(Vector2(-9.0, -1.0), 4.0, PI * 1.1, PI * 1.9, 8, eye_col, 2.2)
-			draw_arc(Vector2(9.0, -1.0), 4.0, PI * 1.1, PI * 1.9, 8, eye_col, 2.2)
-		else:
-			draw_circle(Vector2(-9.0, -2.0), 4.4, eye_col)
-			draw_circle(Vector2(9.0, -2.0), 4.4, eye_col)
-			draw_rect(Rect2(-11.0, -4.5, 2.0, 2.0), Color.WHITE)
-			draw_rect(Rect2(7.0, -4.5, 2.0, 2.0), Color.WHITE)
-			draw_rect(Rect2(-8.0, 0.0, 1.5, 1.5), Color(1.0, 1.0, 1.0, 0.75))
-			draw_rect(Rect2(10.0, 0.0, 1.5, 1.5), Color(1.0, 1.0, 1.0, 0.75))
-
-		# Tiny nose & happy smile
-		draw_rect(Rect2(-1.5, 2.0, 3.0, 2.0), blush)
-		draw_arc(Vector2(-2.2, 5.2), 2.4, 0.15, PI - 0.15, 6, ol, 1.4)
-		draw_arc(Vector2(2.2, 5.2), 2.4, 0.15, PI - 0.15, 6, ol, 1.4)
-
-		# Special canon head details: Snezhik icy forehead star / Royal mini golden crown!
-		if badge == "star":
-			_draw_pixel_star(Vector2(0.0, -13.0), 4.0, Color("#76d6ff"))
-		elif badge == "crown":
-			var cr_ol := PackedVector2Array([
-				Vector2(-10.0, -20.0), Vector2(-11.0, -30.0), Vector2(-4.0, -25.0),
-				Vector2(0.0, -33.0), Vector2(4.0, -25.0), Vector2(11.0, -30.0), Vector2(10.0, -20.0),
-			])
-			draw_colored_polygon(cr_ol, Color("#5e3608"))
-			var cr_in := PackedVector2Array([
-				Vector2(-8.0, -21.5), Vector2(-9.0, -28.0), Vector2(-3.5, -24.0),
-				Vector2(0.0, -30.5), Vector2(3.5, -24.0), Vector2(9.0, -28.0), Vector2(8.0, -21.5),
-			])
-			draw_colored_polygon(cr_in, Color("#ffd84c"))
-			draw_rect(Rect2(-1.0, -26.0, 2.0, 2.0), Color("#ff6896"))
-
+		draw_texture_rect(tex, Rect2(-draw_w * 0.5, top_y, draw_w, draw_h), false)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-	func _draw_ribbon_cloud(center: Vector2) -> void:
+	func _draw_ribbon_cloud(center: Vector2, alpha_mul: float = 1.0) -> void:
 		var cx: float = floorf(center.x)
 		var cy: float = floorf(center.y)
-		# Crisp 16-bit cloud silhouette
-		var ol := Color("#546888")
-		var sh := Color("#c4daf4")
-		var hi := Color("#ffffff")
-		draw_circle(Vector2(cx - 18.0, cy + 2.0), 13.0, ol)
-		draw_circle(Vector2(cx + 18.0, cy + 2.0), 13.0, ol)
-		draw_circle(Vector2(cx - 7.0, cy - 5.0), 15.0, ol)
-		draw_circle(Vector2(cx + 8.0, cy - 4.0), 14.0, ol)
-		draw_circle(Vector2(cx, cy + 4.0), 13.0, ol)
+		var a: float = clampf(alpha_mul, 0.0, 1.0)
+		if a <= 0.01:
+			return
+		# Subtle feathered golden-white magic puff glow behind the delivery cloud
+		draw_set_transform(Vector2(cx, cy - 3.0), 0.0, Vector2(1.22, 0.78))
+		draw_circle(Vector2.ZERO, 36.0, Color(1.0, 0.96, 0.86, 0.05 * a))
+		draw_circle(Vector2.ZERO, 28.0, Color(1.0, 0.97, 0.88, 0.07 * a))
+		draw_circle(Vector2.ZERO, 20.0, Color(1.0, 0.99, 0.92, 0.08 * a))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		# Crisp 16-bit delivery cloud with crimson-gold silk bow (96x68 aspect ratio -> 78x55 px)
+		var cw: float = 78.0
+		var ch: float = 55.0
+		draw_texture_rect(
+			TEX_PUHOVIK_CLOUD,
+			Rect2(floorf(cx - cw * 0.5), floorf(cy - ch * 0.5), cw, ch),
+			false,
+			Color(1.0, 1.0, 1.0, a)
+		)
 
-		draw_circle(Vector2(cx - 18.0, cy + 2.0), 10.5, sh)
-		draw_circle(Vector2(cx + 18.0, cy + 2.0), 10.5, sh)
-		draw_circle(Vector2(cx, cy + 4.0), 11.0, sh)
+	func _draw_extended_aurora_sky(w: float, sky_h: float) -> void:
+		if sky_h <= 0.5:
+			return
+		# Smooth deep twilight-indigo gradient matching top edge (#25315d) of minigame_puhovik_bg.png
+		var steps: int = 16
+		var band_h: float = ceilf(sky_h / float(steps)) + 1.0
+		var zenith_col := Color("#162042")
+		var horizon_col := Color("#2a3863")
+		for bi in range(steps):
+			var t: float = float(bi) / float(maxi(1, steps - 1))
+			var by: float = float(bi) * (sky_h / float(steps))
+			var bh: float = maxf(1.0, minf(band_h, sky_h - by + 1.0))
+			draw_rect(Rect2(0.0, by, w, bh), zenith_col.lerp(horizon_col, t))
 
-		draw_circle(Vector2(cx - 17.0, cy), 9.5, hi)
-		draw_circle(Vector2(cx + 17.0, cy), 9.5, hi)
-		draw_circle(Vector2(cx - 7.0, cy - 5.0), 12.5, hi)
-		draw_circle(Vector2(cx + 8.0, cy - 4.0), 11.5, hi)
-		draw_circle(Vector2(cx, cy + 1.0), 10.5, hi)
+		# Flowing organic emerald-violet aurora ribbons (smooth polygon curtains, zero boxy seams!)
+		var segs: int = 28
+		var fade_in: float = clampf(sky_h / 64.0, 0.25, 1.0)
+		for layer in range(2):
+			var top_pts := PackedVector2Array()
+			var bot_pts := PackedVector2Array()
+			var freq: float = 1.35 if layer == 0 else 1.85
+			var spd: float = 0.50 if layer == 0 else -0.38
+			var y_anchor: float = sky_h * (0.62 if layer == 0 else 0.44)
+			var thick: float = minf(sky_h * 0.48, 44.0 if layer == 0 else 32.0)
+			for i in range(segs + 1):
+				var u: float = float(i) / float(segs)
+				var sx: float = u * w
+				var wave: float = sin(u * TAU * freq + clock * spd + float(layer) * 1.4) * minf(18.0, sky_h * 0.18)
+				var ripple: float = cos(u * TAU * 2.4 - clock * 0.35) * 6.0
+				var by_pt: float = clampf(y_anchor + wave + ripple, 4.0, sky_h)
+				var ty_pt: float = clampf(by_pt - thick * (0.65 + 0.35 * sin(u * PI * 3.0 + clock * 0.6)), 0.0, by_pt)
+				top_pts.append(Vector2(sx, ty_pt))
+				bot_pts.append(Vector2(sx, by_pt))
+			var poly := PackedVector2Array()
+			for pt: Vector2 in top_pts:
+				poly.append(pt)
+			for i in range(bot_pts.size() - 1, -1, -1):
+				poly.append(bot_pts[i])
+			var rib_col := Color(0.26, 0.88, 0.68, 0.13 * fade_in) if layer == 0 else Color(0.56, 0.42, 0.92, 0.11 * fade_in)
+			draw_colored_polygon(poly, rib_col)
 
-		# Cute pink-gold bow beneath the cloud
-		var bow_col := Color("#ff8cb6")
-		var bow_ol := Color("#742848")
-		draw_circle(Vector2(cx - 6.0, cy + 14.0), 5.0, bow_ol)
-		draw_circle(Vector2(cx + 6.0, cy + 14.0), 5.0, bow_ol)
-		draw_circle(Vector2(cx - 6.0, cy + 14.0), 3.4, bow_col)
-		draw_circle(Vector2(cx + 6.0, cy + 14.0), 3.4, bow_col)
-		draw_circle(Vector2(cx, cy + 14.0), 3.6, Color("#ffd859"))
+		# Twinkling pixel stars scrolling smoothly with tower climb
+		for si in range(32):
+			var stx: float = fmod(float(si * 83 + 29), w - 24.0) + 12.0
+			var sty: float = fmod(float(si * 47 + 19) + cam_y * 0.35, maxf(16.0, sky_h))
+			var tw: float = 0.32 + 0.68 * (0.5 + 0.5 * sin(clock * 2.9 + float(si) * 1.35))
+			var scol := Color(1.0, 0.96, 0.82, tw) if (si % 3 != 0) else Color(0.74, 0.95, 1.0, tw)
+			if si % 5 == 0 and sty > 8.0 and sty < sky_h - 6.0:
+				_draw_pixel_star(Vector2(stx, sty), 3.0, scol)
+			else:
+				draw_rect(Rect2(floorf(stx), floorf(sty), 2.0, 2.0), scol)
 
 	func _draw() -> void:
 		var s: Vector2 = size
@@ -1782,124 +1837,41 @@ class PuhovikStageCanvas extends Control:
 		var w: float = s.x
 		var h: float = s.y
 
-		# 1. Cozy festive twilight snowy-meadow sky (16-bit color bands)
-		var sky_bands: Array[Color] = [
-			Color("#16203d"),
-			Color("#1d2b52"),
-			Color("#263969"),
-			Color("#334c80"),
-			Color("#476294"),
-			Color("#647ca8"),
-			Color("#8a9bc0"),
-			Color("#b7bdd4"),
-		]
-		var band_h: float = ceilf(h / float(sky_bands.size()))
-		for bi in range(sky_bands.size()):
-			var by: float = float(bi) * band_h
-			var bh: float = maxf(1.0, minf(band_h + 1.0, h - by))
-			draw_rect(Rect2(0.0, by, w, bh), sky_bands[bi])
+		# 1. Extended starry aurora night sky seamlessly revealed when tower climbs above height 3
+		if cam_y > 0.5:
+			_draw_extended_aurora_sky(w, minf(h, cam_y + 2.0))
 
-		# 2. Twinkling twilight pixel stars (gentle parallax as tower climbs!)
-		for si in range(28):
-			var sx: float = fmod(float(si * 79 + 31), w - 20.0) + 10.0
-			var sy: float = fmod(float(si * 43 + 18) + cam_y * 0.14, h * 0.68) + 12.0
-			var twinkle: float = 0.35 + 0.65 * (0.5 + 0.5 * sin(clock * 2.8 + float(si) * 1.4))
-			var scol := Color(1.0, 0.96, 0.80, twinkle) if (si % 3 != 0) else Color(0.76, 0.94, 1.0, twinkle)
-			if si % 5 == 0:
-				_draw_pixel_star(Vector2(sx, sy), 3.0, scol)
+		# 2. Pure painted 16-bit Popuhovo twilight winter meadow backdrop (locked to ground_y!)
+		if cam_y < h + 4.0:
+			draw_texture_rect(TEX_PUHOVIK_BG, Rect2(0.0, cam_y, w, h), false)
+			# Soft bidirectional twilight mist seamlessly fusing top edge of scrolled bg into upper aurora sky
+			if cam_y > 1.0:
+				var seam_alpha: float = clampf(cam_y / 24.0, 0.0, 1.0)
+				for fi in range(14):
+					var u: float = float(fi) / 13.0
+					var fy: float = cam_y - 12.0 + u * 36.0
+					var bell: float = sin(u * PI)
+					var fa: float = bell * bell * 0.82 * seam_alpha
+					draw_rect(Rect2(0.0, fy, w, 3.5), Color(0.165, 0.220, 0.388, fa))
+			# Ultra-gentle warm lantern breath over the twin painted meadow lanterns
+			var lantern_pulse: float = 0.5 + 0.5 * sin(clock * 3.1)
+			for lx_frac: float in [0.178, 0.818]:
+				var lp := Vector2(w * lx_frac, cam_y + h * 0.842)
+				if lp.y < h + 24.0:
+					draw_circle(lp, 18.0 + lantern_pulse * 3.0, Color(1.0, 0.86, 0.44, 0.08 + 0.05 * lantern_pulse))
+
+		# 3. Delicate animated twinkling star glints layered over the upper twilight sky
+		for gi in range(14):
+			var gx: float = fmod(float(gi * 97 + 53), w - 40.0) + 20.0
+			var gy: float = fmod(float(gi * 37 + 22) + cam_y * 0.22, h * 0.42) + 14.0
+			var tw: float = 0.20 + 0.62 * (0.5 + 0.5 * sin(clock * 3.4 + float(gi) * 1.7))
+			var gcol := Color(1.0, 0.97, 0.84, tw) if (gi % 2 == 0) else Color(0.76, 0.96, 1.0, tw)
+			if gi % 4 == 0:
+				_draw_pixel_star(Vector2(gx, gy), 2.5, gcol)
 			else:
-				draw_rect(Rect2(floorf(sx), floorf(sy), 2.0, 2.0), scol)
+				draw_rect(Rect2(floorf(gx), floorf(gy), 2.0, 2.0), gcol)
 
-		# 3. Distant snowy meadow hills, pine trees & glowing cozy puff-domes (parallax 0.35)
-		var hill_y: float = h - 72.0 + cam_y * 0.35
-		if hill_y < h + 60.0:
-			# Back snow ridge
-			for hi_i in range(7):
-				var hx: float = w * (float(hi_i) / 6.0)
-				var hr: float = 96.0 + float((hi_i * 29) % 38)
-				draw_circle(Vector2(hx, hill_y + 38.0), hr, Color("#cad8ee"))
-			# Mid meadow hill
-			for hi_j in range(6):
-				var mx: float = w * (0.08 + float(hi_j) * 0.17)
-				var mr: float = 82.0 + float((hi_j * 23) % 30)
-				draw_circle(Vector2(mx, hill_y + 52.0), mr, Color("#dce8f6"))
-			# Snowy pine silhouettes on sides
-			for pi in [0.07, 0.14, 0.21, 0.79, 0.86, 0.93]:
-				var px: float = w * float(pi)
-				var py: float = hill_y + 6.0
-				var p_col := Color("#2a4d54")
-				var snow_cap := Color("#eef6ff")
-				draw_colored_polygon(PackedVector2Array([Vector2(px, py - 40.0), Vector2(px - 16.0, py - 12.0), Vector2(px + 16.0, py - 12.0)]), p_col)
-				draw_colored_polygon(PackedVector2Array([Vector2(px, py - 24.0), Vector2(px - 22.0, py + 8.0), Vector2(px + 22.0, py + 8.0)]), p_col)
-				draw_colored_polygon(PackedVector2Array([Vector2(px, py - 40.0), Vector2(px - 8.0, py - 26.0), Vector2(px + 8.0, py - 26.0)]), snow_cap)
-			# Tiny glowing village puff-domes on the far hills
-			for dome_x in [w * 0.28, w * 0.72]:
-				var dy: float = hill_y + 2.0
-				draw_circle(Vector2(dome_x, dy), 16.0, Color("#ffe8aa", 0.22))
-				draw_circle(Vector2(dome_x, dy), 11.0, Color("#c99666"))
-				draw_circle(Vector2(dome_x, dy - 2.0), 10.0, Color("#eef5fc"))
-				draw_rect(Rect2(floorf(dome_x - 3.0), floorf(dy - 2.0), 6.0, 6.0), Color("#ffdc72"))
-
-		# 4. Warm festive garland string lights across top-left and top-right
-		var garland_cols: Array[Color] = [
-			Color("#ffd859"),
-			Color("#ff84b6"),
-			Color("#78f2c8"),
-			Color("#8cd6ff"),
-			Color("#ffb65c"),
-		]
-		for side in [-1, 1]:
-			var pts := PackedVector2Array()
-			var segs: int = 12
-			var x_start: float = 0.0 if side < 0 else w
-			var x_end: float = w * 0.34 if side < 0 else w * 0.66
-			for k in range(segs + 1):
-				var t: float = float(k) / float(segs)
-				var gx: float = lerpf(x_start, x_end, t)
-				var sag: float = sin(t * PI) * 26.0
-				var gy: float = 42.0 + sag + sin(clock * 1.6 + t * 3.0) * 1.2
-				pts.append(Vector2(gx, gy))
-			draw_polyline(pts, Color("#3a281c"), 2.0)
-			for k in range(1, segs, 2):
-				var bpos: Vector2 = pts[k] + Vector2(0.0, 4.0)
-				var gcol: Color = garland_cols[(k + (0 if side < 0 else 2)) % garland_cols.size()]
-				var glow: float = 0.45 + 0.55 * (0.5 + 0.5 * sin(clock * 3.6 + float(k) * 1.1 + float(side)))
-				draw_circle(bpos, 9.0, Color(gcol.r, gcol.g, gcol.b, 0.20 * glow))
-				draw_circle(bpos, 4.0, gcol)
-				draw_rect(Rect2(floorf(bpos.x - 1.0), floorf(bpos.y - 1.0), 2.0, 2.0), Color(1.0, 1.0, 0.94, 0.90))
-
-		# 5. Soft fluffy moss cushion at the bottom (scrolls down smoothly with cam_y)
-		var ground_y: float = h - 48.0 + cam_y
-		if ground_y < h + 80.0:
-			var moss_top_y: float = ground_y - 2.0
-			var moss_h: float = maxf(4.0, h - moss_top_y + 12.0)
-			draw_rect(Rect2(0.0, moss_top_y + 12.0, w, moss_h), Color("#2c6848"))
-			draw_rect(Rect2(0.0, moss_top_y + 4.0, w, 16.0), Color("#469664"))
-			# Fluffy moss scallops along the cushion rim
-			var puff_count: int = int(ceilf(w / 28.0)) + 2
-			for mp in range(puff_count):
-				var mpx: float = float(mp) * 28.0 - 10.0
-				var mpy: float = moss_top_y + 8.0 + float((mp * 7) % 4)
-				draw_circle(Vector2(mpx, mpy), 18.0, Color("#5ab478"))
-				draw_circle(Vector2(mpx - 2.0, mpy - 4.0), 12.0, Color("#7cd092"))
-			# Cozy central woven target cushion where Popushok #1 sits
-			var mat_cx: float = w * 0.5
-			var mat_y: float = ground_y + 4.0
-			draw_set_transform(Vector2(mat_cx, mat_y), 0.0, Vector2(1.0, 0.34))
-			draw_circle(Vector2.ZERO, 92.0, Color("#3a6648", 0.55))
-			draw_circle(Vector2.ZERO, 76.0, Color("#d49a4c"))
-			draw_circle(Vector2.ZERO, 68.0, Color("#f4ddb0"))
-			draw_circle(Vector2.ZERO, 44.0, Color("#ffecc4"))
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-			# Subtle pixel clover blades
-			for ci in range(10):
-				var clx: float = w * (0.06 + float(ci) * 0.095)
-				if absf(clx - mat_cx) < 82.0:
-					continue
-				draw_rect(Rect2(floorf(clx), floorf(ground_y + 6.0), 2.0, 6.0), Color("#a2ecb2"))
-				draw_rect(Rect2(floorf(clx - 3.0), floorf(ground_y + 8.0), 2.0, 4.0), Color("#7cd092"))
-
-		# 6. Stacked Popushki tower (drawn bottom-to-top with soft contact shadow & cozy breathing sway)
+		# 4. Stacked Popushki tower (real 16-bit sprites drawn bottom-to-top with cozy sway!)
 		for idx in range(stack.size()):
 			var entry: Dictionary = stack[idx]
 			var ex: float = float(entry.get("x", 0.0))
@@ -1909,50 +1881,51 @@ class PuhovikStageCanvas extends Control:
 			var ph: float = float(entry.get("phase", 0.0))
 			var sway: float = sin(clock * 2.1 + float(idx) * 0.45) * minf(float(idx) * 0.65, 5.5)
 			var scr: Vector2 = world_to_screen(ex + sway, ewy)
-			if scr.y > h + 46.0 or scr.y < -52.0:
+			if scr.y > h + 56.0 or scr.y < -64.0:
 				continue
-			# Cozy fluff shadow underneath each Popushok
-			draw_set_transform(Vector2(scr.x, scr.y + 19.0), 0.0, Vector2(1.0, 0.34))
-			draw_circle(Vector2.ZERO, 24.0, Color(0.10, 0.08, 0.14, 0.34))
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			var pal: Dictionary = PUHOVIK_PALETTES[cidx]
-			var happy: bool = (sq > 0.15) or bool(entry.get("perfect", false)) and sin(clock * 2.5 + ph) > 0.65
-			_draw_popushok(scr, pal, sway * 0.015, sq, happy, clock * 5.0 + ph)
+			var happy: bool = (sq > 0.14) or (bool(entry.get("perfect", false)) and sin(clock * 2.4 + ph) > 0.62)
+			_draw_popushok(scr, pal, sway * 0.014, sq, happy, false, true)
 
-		# 7. Swinging ribbon cloud + active Popushok (swinging, dropping, tumbling, or resting on moss)
+		# 5. Swinging 16-bit delivery cloud + active Popushok
 		var cur_pal: Dictionary = get_current_palette()
 		var cur_scr: Vector2 = world_to_screen(cur_x, cur_world_y)
 		if phase == "swinging":
-			var cloud_pos := Vector2(cur_scr.x, cur_scr.y - 44.0)
-			# Subtle faint golden alignment sparkle on top target
-			if not stack.is_empty():
+			var cloud_pos := Vector2(cur_scr.x, cur_scr.y - 54.0)
+			# Subtle golden alignment sparkle when centered for «Идеально! Мух!»
+			if stack.is_empty():
+				if absf(cur_x) <= 14.0:
+					var base_scr: Vector2 = world_to_screen(0.0, 6.0)
+					draw_circle(base_scr, 12.0, Color(1.0, 0.92, 0.48, 0.28))
+					_draw_pixel_star(base_scr, 4.0, Color(1.0, 0.96, 0.68, 0.85))
+			else:
 				var top_e: Dictionary = stack[stack.size() - 1]
-				var top_scr: Vector2 = world_to_screen(float(top_e.get("x", 0.0)), float(top_e.get("world_y", 22.0)) + 22.0)
+				var top_scr: Vector2 = world_to_screen(float(top_e.get("x", 0.0)), float(top_e.get("world_y", 22.0)) + 20.0)
 				if absf(cur_x - float(top_e.get("x", 0.0))) <= PUHOVIK_PERFECT_HALF_W:
-					draw_circle(top_scr, 10.0, Color(1.0, 0.92, 0.48, 0.32))
-			# Silky ribbon line connecting cloud bow to Popushok
-			draw_line(cloud_pos + Vector2(0.0, 14.0), cur_scr + Vector2(0.0, -18.0), Color("#ffd882"), 2.5)
-			_draw_ribbon_cloud(cloud_pos)
-			_draw_popushok(cur_scr, cur_pal, cur_rot, 0.0, false, clock * 9.5)
+					draw_circle(top_scr, 12.0, Color(1.0, 0.92, 0.48, 0.30))
+					_draw_pixel_star(top_scr, 4.0, Color(1.0, 0.96, 0.68, 0.88))
+			# Golden-crimson silk ribbon connecting bow to swinging Popushok
+			draw_line(cloud_pos + Vector2(0.0, 20.0), cur_scr + Vector2(0.0, -24.0), Color("#a82c34"), 3.0)
+			draw_line(cloud_pos + Vector2(0.0, 20.0), cur_scr + Vector2(0.0, -24.0), Color("#ffd874"), 1.5)
+			_draw_ribbon_cloud(cloud_pos, 1.0)
+			var swing_blink: bool = fmod(clock + 0.7, 3.6) < 0.16
+			_draw_popushok(cur_scr, cur_pal, cur_rot, 0.0, swing_blink, false, false)
 		elif phase == "dropping":
-			var ghost_cloud := Vector2(cur_scr.x, world_to_screen(cur_x, _get_swing_world_y()).y - 44.0 - cloud_release_boost * 14.0)
-			_draw_ribbon_cloud(ghost_cloud)
-			_draw_popushok(cur_scr, cur_pal, 0.0, 0.0, true, clock * 18.0)
+			var cloud_rise: float = (1.0 - cloud_release_boost) * 18.0
+			var ghost_cloud := Vector2(cur_scr.x, world_to_screen(cur_x, _get_swing_world_y()).y - 54.0 - cloud_rise)
+			_draw_ribbon_cloud(ghost_cloud, clampf(0.45 + cloud_release_boost * 0.55, 0.0, 1.0))
+			_draw_popushok(cur_scr, cur_pal, 0.0, 0.0, false, true, false)
 		elif phase == "tumbling" or phase == "finished":
-			if phase == "finished":
-				draw_set_transform(Vector2(cur_scr.x, cur_scr.y + 18.0), 0.0, Vector2(1.0, 0.35))
-				draw_circle(Vector2.ZERO, 24.0, Color(0.10, 0.18, 0.14, 0.38))
-				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-			_draw_popushok(cur_scr, cur_pal, cur_rot, 0.35 if phase == "finished" else 0.0, phase == "finished", clock * 12.0)
+			_draw_popushok(cur_scr, cur_pal, cur_rot, 0.35 if phase == "finished" else 0.0, phase == "finished", phase == "tumbling", phase == "finished")
 
-		# 8. Gentle drifting pixel snowflakes
+		# 6. Gentle falling pixel snowflakes
 		for sn: Dictionary in snowflakes:
 			var snx: float = float(sn.get("x_norm", 0.0)) * w + sin(clock * 1.4 + float(sn.get("ph", 0.0))) * float(sn.get("drift", 10.0))
 			var sny: float = float(sn.get("y_norm", 0.0)) * h
 			var snsz: float = maxf(2.0, float(sn.get("sz", 2.0)))
-			draw_rect(Rect2(floorf(snx), floorf(sny), snsz, snsz), Color(0.95, 0.98, 1.0, 0.68))
+			draw_rect(Rect2(floorf(snx), floorf(sny), snsz, snsz), Color(0.95, 0.98, 1.0, 0.64))
 
-		# 9. Celebratory stars, hearts & soft moss fluff particles
+		# 7. Celebratory stars, hearts & soft moss fluff particles
 		for pt: Dictionary in particles:
 			var age: float = float(pt.get("age", 0.0))
 			var max_age: float = maxf(0.01, float(pt.get("max_age", 0.7)))
@@ -1970,8 +1943,8 @@ class PuhovikStageCanvas extends Control:
 			else:
 				_draw_pixel_star(pscr, psz, dcol)
 
-		# 10. Crisp dark-oak inner border frame
-		draw_rect(Rect2(1.5, 1.5, w - 3.0, h - 3.0), Color(0.22, 0.13, 0.06, 0.85), false, 3.0)
+		# 8. Carved walnut & antique-gold inner stage bezel
+		MinigamesModal.draw_stage_inner_bezel(self, w, h)
 
 		if _text_layer != null:
 			_text_layer.queue_redraw()
@@ -2081,6 +2054,8 @@ var _puhovik_res_reward_lbl: Label
 var _puhovik_height: int = 0
 var _puhovik_finished: bool = false
 var _puhovik_finish_grace: float = 0.0
+var _puhovik_last_label_idx: int = -1
+var _puhovik_last_finished: bool = false
 
 
 func _ready() -> void:
@@ -2628,19 +2603,21 @@ func _build_quiz_panel() -> VBoxContainer:
 	_quiz_puhtestat_pill = PanelContainer.new()
 	_quiz_puhtestat_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var pt_sb := StyleBoxFlat.new()
-	pt_sb.bg_color = Color("#fff1b8")
-	pt_sb.border_color = Color("#d8941c")
+	pt_sb.bg_color = Color("#fff2be")
+	pt_sb.border_color = Color("#c88a1e")
 	pt_sb.set_border_width_all(2)
 	pt_sb.set_corner_radius_all(8)
-	pt_sb.content_margin_left = 8
-	pt_sb.content_margin_right = 10
-	pt_sb.content_margin_top = 3
-	pt_sb.content_margin_bottom = 3
+	pt_sb.shadow_color = Color(0.18, 0.10, 0.02, 0.22)
+	pt_sb.shadow_size = 3
+	pt_sb.content_margin_left = 10
+	pt_sb.content_margin_right = 12
+	pt_sb.content_margin_top = 4
+	pt_sb.content_margin_bottom = 4
 	_quiz_puhtestat_pill.add_theme_stylebox_override("panel", pt_sb)
 	top_bar.add_child(_quiz_puhtestat_pill)
 
 	var pt_row := HBoxContainer.new()
-	pt_row.add_theme_constant_override("separation", 5)
+	pt_row.add_theme_constant_override("separation", 6)
 	_quiz_puhtestat_pill.add_child(pt_row)
 
 	var pt_ico := TextureRect.new()
@@ -2665,7 +2642,7 @@ func _build_quiz_panel() -> VBoxContainer:
 	# 4 Canon Special Course Selector Pills neatly arranged right above the chalkboard
 	var course_row := HBoxContainer.new()
 	course_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	course_row.add_theme_constant_override("separation", 6)
+	course_row.add_theme_constant_override("separation", 7)
 	box.add_child(course_row)
 
 	_quiz_course_btns.clear()
@@ -2674,20 +2651,38 @@ func _build_quiz_panel() -> VBoxContainer:
 		var ctitle: String = str(cmeta.get("short_title", cid))
 		var cteacher: String = str(cmeta.get("teacher", ""))
 		var cicon: Texture2D = TEX_PUHTESTAT if cid == "course_exam" else null
-		var cbtn := _make_compact_btn(ctitle, cicon, 13, Vector2(140, 34), 10)
+		var cbtn := _make_compact_btn(ctitle, cicon, 13, Vector2(124, 36), 10)
 		cbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cbtn.size_flags_stretch_ratio = 1.28 if cid == "course_exam" else 1.0
 		cbtn.tooltip_text = "%s (%s)" % [str(cmeta.get("title", ctitle)), cteacher]
 		cbtn.pressed.connect(func() -> void: _select_quiz_course(cid))
 		course_row.add_child(cbtn)
 		_quiz_course_btns[cid] = cbtn
 
-	# 16-bit Pixel-Art Woodland School Chalkboard with dynamic course teacher
+	# 16-bit Pixel-Art Woodland School Chalkboard inside a carved walnut-and-gold outer bezel
+	var board_frame := PanelContainer.new()
+	board_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	board_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	board_frame.custom_minimum_size = Vector2(0, 206)
+	var bf_sb := StyleBoxFlat.new()
+	bf_sb.bg_color = Color("#2e180c")
+	bf_sb.border_color = Color("#3b2010")
+	bf_sb.set_border_width_all(4)
+	bf_sb.set_corner_radius_all(5)
+	bf_sb.shadow_color = Color(0.10, 0.05, 0.02, 0.34)
+	bf_sb.shadow_size = 5
+	bf_sb.content_margin_left = 3
+	bf_sb.content_margin_right = 3
+	bf_sb.content_margin_top = 3
+	bf_sb.content_margin_bottom = 3
+	board_frame.add_theme_stylebox_override("panel", bf_sb)
+	box.add_child(board_frame)
+
 	var board := Control.new()
 	board.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	board.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	board.custom_minimum_size = Vector2(0, 198)
 	board.clip_contents = true
-	box.add_child(board)
+	board_frame.add_child(board)
 
 	if ResourceLoader.exists(BG_SCHOOL_BOARD_PATH):
 		var board_bg := TextureRect.new()
@@ -2701,10 +2696,10 @@ func _build_quiz_panel() -> VBoxContainer:
 
 	var board_margin := MarginContainer.new()
 	board_margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	board_margin.add_theme_constant_override("margin_left", 46)
-	board_margin.add_theme_constant_override("margin_right", 44)
-	board_margin.add_theme_constant_override("margin_top", 24)
-	board_margin.add_theme_constant_override("margin_bottom", 34)
+	board_margin.add_theme_constant_override("margin_left", 52)
+	board_margin.add_theme_constant_override("margin_right", 50)
+	board_margin.add_theme_constant_override("margin_top", 40)
+	board_margin.add_theme_constant_override("margin_bottom", 46)
 	board.add_child(board_margin)
 
 	var board_hbox := HBoxContainer.new()
@@ -4191,7 +4186,11 @@ func _on_puhovik_primary_action() -> void:
 
 func _on_puhovik_landed(height: int, is_perfect: bool) -> void:
 	_puhovik_height = height
-	var landed_pal: Dictionary = PUHOVIK_PALETTES[posmod(height - 1, PUHOVIK_PALETTES.size())]
+	var landed_cidx: int = height - 1
+	if _puhovik_stage != null and not _puhovik_stage.stack.is_empty():
+		var top_e: Dictionary = _puhovik_stage.stack[_puhovik_stage.stack.size() - 1]
+		landed_cidx = int(top_e.get("color_idx", height - 1))
+	var landed_pal: Dictionary = PUHOVIK_PALETTES[posmod(landed_cidx, PUHOVIK_PALETTES.size())]
 	var sp_id: String = str(landed_pal.get("species", "player_baby"))
 	AudioSystem.play_chirp(sp_id)
 	var note_idx: int = mini(height - 1, PUHOVIK_SCALE_FREQS.size() - 1)
@@ -4265,6 +4264,8 @@ func _step_puhovik(delta: float) -> void:
 	if _puhovik_finish_grace > 0.0:
 		_puhovik_finish_grace = maxf(0.0, _puhovik_finish_grace - delta)
 	_puhovik_stage.step(delta)
+	if _puhovik_stage.cur_color_idx != _puhovik_last_label_idx or _puhovik_finished != _puhovik_last_finished:
+		_refresh_puhovik_hud()
 
 
 func _refresh_puhovik_hud() -> void:
@@ -4273,12 +4274,14 @@ func _refresh_puhovik_hud() -> void:
 	if _puhovik_buttons_lbl != null:
 		_puhovik_buttons_lbl.text = "Пуговок: %d" % btns_cnt
 	if _puhovik_next_lbl != null and _puhovik_stage != null:
+		_puhovik_last_label_idx = _puhovik_stage.cur_color_idx
+		_puhovik_last_finished = _puhovik_finished
 		if _puhovik_finished:
 			_puhovik_next_lbl.text = "Каждый попушок занял 1-е место! Нажмите «Сыграть ещё» или Space."
 		else:
 			var pal: Dictionary = _puhovik_stage.get_current_palette()
-			var cname: String = str(pal.get("name", "Пушистый"))
-			_puhovik_next_lbl.text = "На облачке: %s попушок · Ловите центр для «Идеально! Мух!»" % cname
+			var cname: String = str(pal.get("name", "Пушистый попушок"))
+			_puhovik_next_lbl.text = "На облачке: %s · Ловите центр для «Идеально! Мух!»" % cname
 	if _puhovik_action_btn != null:
 		_puhovik_action_btn.text = "↻ Сыграть ещё [Space]" if _puhovik_finished else "Поставить попушка! [Space]"
 

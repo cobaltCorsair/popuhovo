@@ -202,172 +202,296 @@ class BabyPopushokPreview extends Control:
 		else:
 			_draw_cradle_baby()
 
+	func _draw_pixel_spark(pos: Vector2, r: float, col: Color) -> void:
+		var px: float = floorf(pos.x)
+		var py: float = floorf(pos.y)
+		var arm: float = maxf(1.5, floorf(r))
+		draw_rect(Rect2(px - 1.0, py - arm, 2.0, maxf(2.0, arm * 2.0)), col)
+		draw_rect(Rect2(px - arm, py - 1.0, maxf(2.0, arm * 2.0), 2.0), col)
+		draw_rect(Rect2(px - 1.0, py - 1.0, 2.0, 2.0), Color(1.0, 0.99, 0.92, col.a))
+
 	func _draw_mini() -> void:
-		var c := size * 0.5
-		var bob := sin(_clock * 2.4) * 1.1
-		var bc := Vector2(c.x, c.y + 1.5 + bob)
-		var outline := tint_color.darkened(0.56)
-		var belly := accent_color.lerp(Color(1.0, 0.98, 0.92, 1.0), 0.45)
+		var c: Vector2 = size * 0.5
+		var bob: float = sin(_clock * 2.4) * 1.0
+		var bc := Vector2(floorf(c.x), floorf(c.y + 1.0 + bob))
+		var outline: Color = tint_color.darkened(0.56)
+		var shade: Color = tint_color.darkened(0.16)
+		var highlight: Color = tint_color.lightened(0.24)
+		var belly: Color = accent_color.lerp(Color(1.0, 0.98, 0.92, 1.0), 0.50)
+		var wing_col: Color = accent_color.lerp(Color.WHITE, 0.36)
 
-		# Tiny wings
-		var flap := sin(_clock * 4.5) * 1.6
-		draw_circle(bc + Vector2(-14.5, -1.0 - flap), 4.6, outline)
-		draw_circle(bc + Vector2(-14.0, -1.0 - flap), 3.6, accent_color.lerp(Color.WHITE, 0.35))
-		draw_circle(bc + Vector2(14.5, -1.0 - flap), 4.6, outline)
-		draw_circle(bc + Vector2(14.0, -1.0 - flap), 3.6, accent_color.lerp(Color.WHITE, 0.35))
+		# Cozy warm medallion hearth glow & tiny woven nest contact shadow
+		draw_circle(c, 18.5, Color(1.0, 0.94, 0.74, 0.28))
+		draw_circle(c, 13.5, Color(accent_color.r, accent_color.g, accent_color.b, 0.18))
+		draw_set_transform(Vector2(c.x, c.y + 14.5), 0.0, Vector2(1.0, 0.36))
+		draw_circle(Vector2.ZERO, 14.0, Color(0.32, 0.18, 0.06, 0.24))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-		# Ears
-		for side in [-1.0, 1.0]:
-			var ep := bc + Vector2(side * 8.0, -11.0)
-			draw_circle(ep, 5.4, outline)
-			draw_circle(ep, 4.2, tint_color)
-			draw_circle(ep + Vector2(0.0, 0.6), 2.3, accent_color)
+		# Feathered mini angel wings
+		var flap: float = sin(_clock * 4.5) * 1.4
+		for side: float in [-1.0, 1.0]:
+			var wp := bc + Vector2(side * 13.5, -0.5 - flap)
+			draw_circle(wp, 4.6, outline)
+			draw_circle(wp + Vector2(side * 2.0, -2.5), 3.2, outline)
+			draw_circle(wp, 3.5, wing_col)
+			draw_circle(wp + Vector2(side * 2.0, -2.5), 2.2, wing_col.lightened(0.18))
 
-		# Round fluffy body
-		draw_circle(bc, 14.0, outline)
-		draw_circle(bc, 12.6, tint_color)
-		draw_circle(bc + Vector2(-7.0, 4.5), 5.4, tint_color)
-		draw_circle(bc + Vector2(7.0, 4.5), 5.4, tint_color)
-		draw_circle(bc + Vector2(0.0, 4.2), 7.2, belly)
+		# Cozy rounded-tuft ears
+		for side: float in [-1.0, 1.0]:
+			var ep := bc + Vector2(side * 7.8, -10.8)
+			draw_circle(ep, 5.2, outline)
+			draw_circle(ep, 4.0, tint_color)
+			draw_circle(ep + Vector2(0.0, 0.8), 2.2, accent_color.lerp(Color("#ffd8de"), 0.35))
 
-		# Little tuft curl
-		draw_circle(bc + Vector2(0.0, -13.0), 3.4, accent_color)
+		# Plump shaded fluffy body
+		draw_circle(bc, 13.6, outline)
+		draw_circle(bc + Vector2(-7.2, 4.2), 5.8, outline)
+		draw_circle(bc + Vector2(7.2, 4.2), 5.8, outline)
+		draw_circle(bc, 12.2, tint_color)
+		draw_circle(bc + Vector2(-7.0, 4.2), 4.8, tint_color)
+		draw_circle(bc + Vector2(7.0, 4.2), 4.8, tint_color)
+		draw_circle(bc + Vector2(0.0, 3.4), 10.0, shade)
+		draw_circle(bc + Vector2(-2.0, -3.5), 8.6, tint_color)
+		draw_circle(bc + Vector2(-2.5, -5.8), 5.2, highlight)
+		draw_circle(bc + Vector2(0.0, 4.4), 6.8, belly)
 
-		# Eyes & cheeks
+		# Little top curl tuft
+		draw_circle(bc + Vector2(0.0, -12.6), 3.8, outline)
+		draw_circle(bc + Vector2(0.0, -12.6), 2.8, accent_color)
+
+		# Expressive eyes & rosy cheeks
 		var eye_col := Color(0.14, 0.08, 0.08, 1.0)
 		if _blink_timer > 0.0:
-			draw_line(bc + Vector2(-6.5, -1.0), bc + Vector2(-3.0, -1.0), eye_col, 1.8)
-			draw_line(bc + Vector2(3.0, -1.0), bc + Vector2(6.5, -1.0), eye_col, 1.8)
+			draw_arc(bc + Vector2(-4.8, -0.5), 2.2, PI + 0.3, TAU - 0.3, 6, eye_col, 1.6)
+			draw_arc(bc + Vector2(4.8, -0.5), 2.2, PI + 0.3, TAU - 0.3, 6, eye_col, 1.6)
 		else:
 			draw_circle(bc + Vector2(-4.8, -1.2), 2.4, eye_col)
 			draw_circle(bc + Vector2(4.8, -1.2), 2.4, eye_col)
-			draw_circle(bc + Vector2(-5.5, -2.0), 0.9, Color.WHITE)
-			draw_circle(bc + Vector2(4.1, -2.0), 0.9, Color.WHITE)
+			draw_rect(Rect2(floorf(bc.x - 5.8), floorf(bc.y - 2.6), 1.5, 1.5), Color.WHITE)
+			draw_rect(Rect2(floorf(bc.x + 3.8), floorf(bc.y - 2.6), 1.5, 1.5), Color.WHITE)
 
-		draw_circle(bc + Vector2(-8.2, 2.0), 2.2, Color(0.98, 0.56, 0.64, 0.65))
-		draw_circle(bc + Vector2(8.2, 2.0), 2.2, Color(0.98, 0.56, 0.64, 0.65))
-		draw_arc(bc + Vector2(0.0, 1.5), 2.3, 0.25, PI - 0.25, 8, eye_col, 1.3)
+		draw_circle(bc + Vector2(-8.2, 2.0), 2.1, Color(0.98, 0.56, 0.64, 0.65))
+		draw_circle(bc + Vector2(8.2, 2.0), 2.1, Color(0.98, 0.56, 0.64, 0.65))
+		draw_arc(bc + Vector2(0.0, 1.6), 2.1, 0.25, PI - 0.25, 8, eye_col, 1.3)
 
 	func _draw_cradle_baby() -> void:
-		var c := size * 0.5
-		var stage_scale := 0.88 + float(stage - 1) * 0.065
-		var breathe := sin(_clock * 2.6) * 2.2
-		var hop := 0.0
+		var c: Vector2 = size * 0.5
+		var stage_scale: float = 0.88 + float(stage - 1) * 0.065
+		var breathe: float = sin(_clock * 2.6) * 2.0
+		var hop: float = 0.0
 		if _hop_timer > 0.0:
-			var hp := 1.0 - (_hop_timer / 0.65)
+			var hp: float = 1.0 - (_hop_timer / 0.65)
 			hop = -sin(hp * PI) * 12.0
-		var bc := Vector2(c.x, c.y + 4.0 + breathe + hop)
+		var bc := Vector2(floorf(c.x), floorf(c.y + 2.0 + breathe + hop))
 
-		# Warm magical nursery halo
-		draw_circle(Vector2(c.x, c.y - 2.0), 58.0, Color(accent_color.r, accent_color.g, accent_color.b, 0.16))
-		draw_circle(Vector2(c.x, c.y - 2.0), 42.0, Color(1.0, 0.95, 0.78, 0.28))
+		# 1. Full-stage warm storybook nursery alcove & golden hearth glow
+		var stage_w: float = size.x
+		var stage_h: float = size.y
+		var glow_pulse: float = 0.5 + 0.5 * sin(_clock * 2.2)
+		# Soft warm parchment-to-hearth nursery backdrop & cozy wooden floor shelf
+		draw_rect(Rect2(0.0, 0.0, stage_w, stage_h), Color("#fbf2dc"))
+		var floor_y: float = floorf(c.y + 26.0)
+		draw_rect(Rect2(0.0, floor_y, stage_w, maxf(2.0, stage_h - floor_y)), Color("#ebd7b2"))
+		draw_rect(Rect2(0.0, floor_y, stage_w, 2.0), Color("#cfa76a", 0.65))
+		draw_rect(Rect2(0.0, floor_y + 2.0, stage_w, 3.0), Color("#b48344", 0.16))
 
-		# Cozy willow-and-moss cradle beneath baby
-		var cradle_y := c.y + 34.0
-		draw_set_transform(Vector2(c.x, cradle_y), 0.0, Vector2(1.0, 0.42))
-		draw_circle(Vector2.ZERO, 60.0, Color(0.24, 0.14, 0.06, 0.22))
-		draw_circle(Vector2(0.0, -4.0), 56.0, Color("#5a371b"))
-		draw_circle(Vector2(0.0, -7.0), 51.0, Color("#8b5a2b"))
-		draw_circle(Vector2(0.0, -10.0), 45.0, Color("#c89d5c"))
-		draw_circle(Vector2(0.0, -11.0), 39.0, Color("#dce7b8"))
+		var hearth_center := Vector2(c.x, c.y + 4.0)
+		draw_set_transform(hearth_center, 0.0, Vector2(1.55, 0.96))
+		draw_circle(Vector2.ZERO, 86.0, Color(0.98, 0.80, 0.42, 0.13 + 0.04 * glow_pulse))
+		draw_circle(Vector2.ZERO, 62.0, Color(1.0, 0.89, 0.58, 0.22 + 0.05 * glow_pulse))
+		draw_circle(Vector2.ZERO, 40.0, Color(1.0, 0.96, 0.80, 0.34))
+		draw_circle(Vector2.ZERO, 24.0, Color(accent_color.r, accent_color.g, accent_color.b, 0.14))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-		var outline := tint_color.darkened(0.55)
-		var shade := tint_color.darkened(0.14)
-		var highlight := tint_color.lightened(0.22)
-		var belly := accent_color.lerp(Color(1.0, 0.98, 0.92, 1.0), 0.48)
+		# Subtle floating golden hearth dust motes & corner nursery twinkle stars
+		for mi in range(9):
+			var mx: float = c.x + sin(_clock * 0.80 + float(mi) * 1.45) * minf(stage_w * 0.42, 54.0 + float(mi % 3) * 28.0)
+			var my: float = c.y + 24.0 - fmod(_clock * 10.5 + float(mi) * 17.0, maxf(54.0, stage_h * 0.64))
+			var ma: float = 0.24 + 0.42 * (0.5 + 0.5 * sin(_clock * 3.0 + float(mi) * 1.9))
+			if mi % 3 == 0:
+				_draw_pixel_spark(Vector2(mx, my), 2.2, Color(0.95, 0.78, 0.32, ma))
+			else:
+				draw_rect(Rect2(floorf(mx), floorf(my), 2.0, 2.0), Color(0.96, 0.82, 0.44, ma))
 
-		# Tiny fluttering wings
-		var wing_flap := sin(_clock * 5.2) * 4.5 + (6.0 if _hop_timer > 0.0 else 0.0)
-		var wx := 31.0 * stage_scale
-		for side in [-1.0, 1.0]:
-			var wp := bc + Vector2(side * wx, -4.0 - wing_flap * 0.5)
-			var wing_col := accent_color.lerp(Color.WHITE, 0.32)
-			draw_circle(wp, 10.5 * stage_scale, outline)
-			draw_circle(wp, 8.8 * stage_scale, wing_col)
-			draw_circle(wp + Vector2(side * 4.0, -4.5), 6.8 * stage_scale, outline)
-			draw_circle(wp + Vector2(side * 4.0, -4.5), 5.4 * stage_scale, wing_col.lightened(0.16))
+		# 2. Handcrafted Woven Willow & Quilted Moss Nest Cradle
+		var cradle_y: float = floorf(c.y + 34.0)
+		# Soft grounded basket shadow
+		draw_set_transform(Vector2(c.x, cradle_y + 7.0), 0.0, Vector2(1.0, 0.34))
+		draw_circle(Vector2.ZERO, 66.0, Color(0.24, 0.13, 0.05, 0.26))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-		# Tufted ears with subtle playful wiggle
-		var ear_wiggle := sin(_clock * 3.1) * 1.4
-		for side in [-1.0, 1.0]:
-			var ep := bc + Vector2(side * 18.0 * stage_scale, -25.0 * stage_scale + side * ear_wiggle)
-			draw_circle(ep, 11.8 * stage_scale, outline)
-			draw_circle(ep, 9.8 * stage_scale, tint_color)
-			draw_circle(ep + Vector2(0.0, 1.2), 5.6 * stage_scale, accent_color)
-			draw_circle(ep + Vector2(side * 2.0, -7.5 * stage_scale), 3.2 * stage_scale, highlight)
+		# Outer dark-walnut woven basket body (base + warm oak mid-layer)
+		draw_set_transform(Vector2(c.x, cradle_y), 0.0, Vector2(1.0, 0.42))
+		draw_circle(Vector2.ZERO, 62.0, Color("#3e210e"))
+		draw_circle(Vector2(0.0, -3.0), 58.0, Color("#6b401e"))
+		draw_circle(Vector2(0.0, -7.0), 54.0, Color("#965f2e"))
+		draw_circle(Vector2(0.0, -10.0), 49.0, Color("#c48f48"))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-		# Fluffy scalloped body silhouette
-		var br := 29.0 * stage_scale
+		# Braided 16-bit wicker weave pattern wrapping around the front rim of the cradle
+		for wi in range(13):
+			var ang: float = lerpf(0.14, PI - 0.14, float(wi) / 12.0)
+			var rx_w: float = cos(ang) * 53.0
+			var ry_w: float = sin(ang) * 18.0
+			var wx_px: float = floorf(c.x + rx_w)
+			var wy_px: float = floorf(cradle_y - 2.0 + ry_w)
+			var weave_col := Color("#d8a85e") if (wi % 2 == 0) else Color("#7d4d24")
+			draw_rect(Rect2(wx_px - 3.0, wy_px - 2.0, 6.0, 4.0), weave_col)
+			draw_rect(Rect2(wx_px - 3.0, wy_px + 2.0, 6.0, 2.0), Color("#4c2a12", 0.72))
+
+		# Plush moss & cream quilted cushion tucked snugly inside the basket
+		draw_set_transform(Vector2(c.x, cradle_y - 4.0), 0.0, Vector2(1.0, 0.38))
+		draw_circle(Vector2.ZERO, 45.0, Color("#567e46"))
+		draw_circle(Vector2(0.0, -2.0), 41.0, Color("#88b468"))
+		draw_circle(Vector2(0.0, -4.0), 35.0, Color("#cfe0a2"))
+		draw_circle(Vector2(0.0, -5.0), 26.0, Color("#f7eed0"))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+		# Little cozy scalloped moss tufts & embroidered accent blanket edge on the cradle rim
+		for ti in range(7):
+			var ta: float = lerpf(0.24, PI - 0.24, float(ti) / 6.0)
+			var tx: float = floorf(c.x + cos(ta) * 44.0)
+			var ty: float = floorf(cradle_y - 5.0 + sin(ta) * 14.0)
+			draw_circle(Vector2(tx, ty), 4.6, Color("#5e884a"))
+			draw_circle(Vector2(tx - 0.5, ty - 1.0), 3.4, Color("#9ac674"))
+			if ti % 2 == 1:
+				draw_rect(Rect2(tx - 1.0, ty - 1.0, 2.0, 2.0), accent_color.lightened(0.22))
+
+		# Cozy silk ribbon bow pinned at front-center of the willow cradle
+		var bow_c := Vector2(floorf(c.x), floorf(cradle_y + 16.0))
+		var bow_ol: Color = accent_color.darkened(0.45)
+		draw_circle(bow_c + Vector2(-5.5, 0.0), 4.6, bow_ol)
+		draw_circle(bow_c + Vector2(5.5, 0.0), 4.6, bow_ol)
+		draw_circle(bow_c + Vector2(-5.5, 0.0), 3.2, accent_color)
+		draw_circle(bow_c + Vector2(5.5, 0.0), 3.2, accent_color)
+		draw_circle(bow_c, 3.2, Color("#ffd859"))
+		draw_rect(Rect2(bow_c.x - 1.0, bow_c.y - 1.0, 2.0, 2.0), Color("#fff7cf"))
+
+		# Soft contact shadow beneath baby Popushok (shrinks smoothly during happy hop!)
+		var hop_shrink: float = clampf(1.0 + hop * 0.025, 0.65, 1.0)
+		draw_set_transform(Vector2(c.x, cradle_y - 6.0), 0.0, Vector2(hop_shrink, 0.34 * hop_shrink))
+		draw_circle(Vector2.ZERO, 24.0 * stage_scale, Color(0.26, 0.16, 0.08, 0.30))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+		# 3. Pixel-shaded Cozy Baby Popushok (warm rim light, layered feathers & plush fluff)
+		var outline: Color = tint_color.darkened(0.56)
+		var deep_sh: Color = tint_color.darkened(0.24)
+		var shade: Color = tint_color.darkened(0.11)
+		var highlight: Color = tint_color.lightened(0.26)
+		var rim_gold: Color = tint_color.lerp(Color("#fff6d6"), 0.52)
+		var belly: Color = accent_color.lerp(Color(1.0, 0.98, 0.92, 1.0), 0.52)
+
+		# Feathered fluttering wings (3 layered feather tips per side)
+		var wing_flap: float = sin(_clock * 5.2) * 4.2 + (5.5 if _hop_timer > 0.0 else 0.0)
+		var wx: float = 30.5 * stage_scale
+		for side: float in [-1.0, 1.0]:
+			var wp := bc + Vector2(side * wx, -3.0 - wing_flap * 0.45)
+			var wing_col: Color = accent_color.lerp(Color.WHITE, 0.34)
+			var wing_hi: Color = wing_col.lightened(0.22)
+			draw_circle(wp, 10.2 * stage_scale, outline)
+			draw_circle(wp + Vector2(side * 4.5, -5.0) * stage_scale, 7.0 * stage_scale, outline)
+			draw_circle(wp + Vector2(side * 3.5, 4.0) * stage_scale, 5.8 * stage_scale, outline)
+			draw_circle(wp, 8.4 * stage_scale, wing_col)
+			draw_circle(wp + Vector2(side * 4.5, -5.0) * stage_scale, 5.4 * stage_scale, wing_hi)
+			draw_circle(wp + Vector2(side * 3.5, 4.0) * stage_scale, 4.2 * stage_scale, wing_col.darkened(0.08))
+
+		# Plush tufted ears with playful gentle wiggle
+		var ear_wiggle: float = sin(_clock * 3.1) * 1.4
+		for side: float in [-1.0, 1.0]:
+			var ep := bc + Vector2(side * 17.5 * stage_scale, -24.5 * stage_scale + side * ear_wiggle)
+			draw_circle(ep, 11.4 * stage_scale, outline)
+			draw_circle(ep + Vector2(side * 2.0, -5.0 * stage_scale), 5.6 * stage_scale, outline)
+			draw_circle(ep, 9.5 * stage_scale, tint_color)
+			draw_circle(ep + Vector2(side * 2.0, -5.0 * stage_scale), 4.0 * stage_scale, highlight)
+			draw_circle(ep + Vector2(0.0, 1.4), 5.4 * stage_scale, accent_color.lerp(Color("#ffd6dc"), 0.32))
+			draw_circle(ep + Vector2(0.0, 3.0), 3.0 * stage_scale, accent_color.darkened(0.12))
+
+		# Fluffy scalloped body silhouette with rich 3-tone shading + golden top rim light
+		var br: float = 28.5 * stage_scale
 		var puffs: Array[Vector2] = [
-			Vector2(-21.0, 6.0),
-			Vector2(21.0, 6.0),
-			Vector2(-15.0, 17.0),
-			Vector2(15.0, 17.0),
-			Vector2(0.0, 20.0),
-			Vector2(-19.0, -9.0),
-			Vector2(19.0, -9.0),
+			Vector2(-20.5, 6.0),
+			Vector2(20.5, 6.0),
+			Vector2(-15.0, 16.5),
+			Vector2(15.0, 16.5),
+			Vector2(0.0, 19.5),
+			Vector2(-18.5, -8.5),
+			Vector2(18.5, -8.5),
 		]
 		for pf: Vector2 in puffs:
-			draw_circle(bc + pf * stage_scale, 13.5 * stage_scale, outline)
+			draw_circle(bc + pf * stage_scale, 13.2 * stage_scale, outline)
 		draw_circle(bc, br + 2.2, outline)
 
+		# Lower deep cozy shade pass
 		for pf: Vector2 in puffs:
-			draw_circle(bc + pf * stage_scale, 11.6 * stage_scale, tint_color)
-		draw_circle(bc, br, tint_color)
-		draw_circle(bc + Vector2(0.0, 6.0 * stage_scale), br * 0.84, shade)
-		draw_circle(bc + Vector2(-4.0, -7.0 * stage_scale), br * 0.65, highlight)
+			draw_circle(bc + pf * stage_scale, 11.4 * stage_scale, shade)
+		draw_circle(bc + Vector2(0.0, 8.0 * stage_scale), br * 0.88, deep_sh)
+		# Main warm fur pass
+		draw_circle(bc + Vector2(0.0, -1.0 * stage_scale), br * 0.96, tint_color)
+		draw_circle(bc + Vector2(-17.0 * stage_scale, 4.0 * stage_scale), 10.5 * stage_scale, tint_color)
+		draw_circle(bc + Vector2(17.0 * stage_scale, 4.0 * stage_scale), 10.5 * stage_scale, tint_color)
+		# Soft top sunlit/hearth rim highlight
+		draw_circle(bc + Vector2(-5.0 * stage_scale, -11.0 * stage_scale), br * 0.56, highlight)
+		draw_circle(bc + Vector2(4.0 * stage_scale, -13.0 * stage_scale), br * 0.42, rim_gold)
 
-		# Soft belly cream-accent patch
+		# Soft belly cream-accent patch + tiny chest fluff scallops
 		draw_circle(bc + Vector2(0.0, 10.5 * stage_scale), 14.5 * stage_scale, belly)
+		draw_circle(bc + Vector2(-6.5 * stage_scale, 8.5 * stage_scale), 5.5 * stage_scale, belly.lightened(0.08))
+		draw_circle(bc + Vector2(6.5 * stage_scale, 8.5 * stage_scale), 5.5 * stage_scale, belly.lightened(0.08))
 
-		# Head tuft curl (+ stage 3-4 tiny golden star charm!)
+		# Head tuft curl (+ stage 3-4 glowing golden star charm!)
 		draw_circle(bc + Vector2(-3.0, -br - 1.0), 6.2 * stage_scale, outline)
 		draw_circle(bc + Vector2(3.5, -br - 2.0), 5.0 * stage_scale, outline)
 		draw_circle(bc + Vector2(-3.0, -br - 1.0), 4.6 * stage_scale, accent_color)
-		draw_circle(bc + Vector2(3.5, -br - 2.0), 3.6 * stage_scale, tint_color.lightened(0.18))
+		draw_circle(bc + Vector2(3.5, -br - 2.0), 3.6 * stage_scale, highlight)
 		if stage >= 3:
 			var star_c := bc + Vector2(12.0 * stage_scale, -23.0 * stage_scale)
-			var star_r := 5.2 if stage >= 4 else 4.0
+			var star_r: float = 5.4 if stage >= 4 else 4.2
+			draw_circle(star_c, star_r + 3.0, Color(1.0, 0.90, 0.44, 0.28 + 0.14 * glow_pulse))
 			_draw_four_point_star(star_c, star_r, Color("#ffd84d"), Color("#9a5b08"))
 
-		# Expressive twinkling eyes (happy curved arcs when blinking or hopping)
+		# Expressive twinkling 16-bit eyes with subtle iris tint (happy arcs when blinking/petted)
 		var eye_col := Color(0.13, 0.07, 0.08, 1.0)
-		var eye_y := bc.y - 2.0 * stage_scale
-		var eye_dx := 10.8 * stage_scale
+		var iris_col: Color = accent_color.darkened(0.28)
+		var eye_y: float = bc.y - 2.0 * stage_scale
+		var eye_dx: float = 10.8 * stage_scale
 		if _blink_timer > 0.0 or _hop_timer > 0.0:
 			draw_arc(Vector2(bc.x - eye_dx, eye_y + 1.0), 4.8 * stage_scale, PI + 0.35, TAU - 0.35, 10, eye_col, 2.4)
 			draw_arc(Vector2(bc.x + eye_dx, eye_y + 1.0), 4.8 * stage_scale, PI + 0.35, TAU - 0.35, 10, eye_col, 2.4)
 		else:
-			var er := 5.0 * stage_scale
+			var er: float = 5.1 * stage_scale
 			draw_circle(Vector2(bc.x - eye_dx, eye_y), er, eye_col)
 			draw_circle(Vector2(bc.x + eye_dx, eye_y), er, eye_col)
-			var twinkle := 0.85 + 0.25 * sin(_clock * 6.0)
-			draw_circle(Vector2(bc.x - eye_dx - 1.6, eye_y - 1.8), 1.8 * twinkle, Color.WHITE)
-			draw_circle(Vector2(bc.x + eye_dx - 1.6, eye_y - 1.8), 1.8 * twinkle, Color.WHITE)
-			draw_circle(Vector2(bc.x - eye_dx + 1.5, eye_y + 1.6), 0.9, Color(1.0, 0.96, 0.85, 0.85))
-			draw_circle(Vector2(bc.x + eye_dx + 1.5, eye_y + 1.6), 0.9, Color(1.0, 0.96, 0.85, 0.85))
+			draw_circle(Vector2(bc.x - eye_dx, eye_y + 1.1), er * 0.62, iris_col)
+			draw_circle(Vector2(bc.x + eye_dx, eye_y + 1.1), er * 0.62, iris_col)
+			draw_circle(Vector2(bc.x - eye_dx, eye_y - 0.2), er * 0.48, eye_col)
+			draw_circle(Vector2(bc.x + eye_dx, eye_y - 0.2), er * 0.48, eye_col)
+			# Crisp pixel-art catchlights
+			draw_rect(Rect2(floorf(bc.x - eye_dx - 2.6), floorf(eye_y - 3.0), 2.5, 2.5), Color.WHITE)
+			draw_rect(Rect2(floorf(bc.x + eye_dx - 2.6), floorf(eye_y - 3.0), 2.5, 2.5), Color.WHITE)
+			draw_rect(Rect2(floorf(bc.x - eye_dx + 1.2), floorf(eye_y + 1.2), 1.5, 1.5), Color(1.0, 0.96, 0.85, 0.88))
+			draw_rect(Rect2(floorf(bc.x + eye_dx + 1.2), floorf(eye_y + 1.2), 1.5, 1.5), Color(1.0, 0.96, 0.85, 0.88))
 
-		# Warm blushing cheeks & cozy smile
-		draw_circle(bc + Vector2(-17.5 * stage_scale, 4.5 * stage_scale), 4.6 * stage_scale, Color(0.98, 0.54, 0.62, 0.62))
-		draw_circle(bc + Vector2(17.5 * stage_scale, 4.5 * stage_scale), 4.6 * stage_scale, Color(0.98, 0.54, 0.62, 0.62))
-		draw_circle(bc + Vector2(0.0, 2.5 * stage_scale), 1.8 * stage_scale, Color("#d46a7e"))
+		# Warm blushing cheeks & cozy cat-smile
+		draw_circle(bc + Vector2(-17.5 * stage_scale, 4.5 * stage_scale), 4.6 * stage_scale, Color(0.98, 0.54, 0.62, 0.64))
+		draw_circle(bc + Vector2(17.5 * stage_scale, 4.5 * stage_scale), 4.6 * stage_scale, Color(0.98, 0.54, 0.62, 0.64))
+		draw_rect(Rect2(floorf(bc.x - 1.5), floorf(bc.y + 1.5 * stage_scale), 3.0, 2.0), Color("#d46a7e"))
 		draw_arc(bc + Vector2(-2.4 * stage_scale, 4.2 * stage_scale), 2.8 * stage_scale, 0.15, PI - 0.15, 8, eye_col, 1.8)
 		draw_arc(bc + Vector2(2.4 * stage_scale, 4.2 * stage_scale), 2.8 * stage_scale, 0.15, PI - 0.15, 8, eye_col, 1.8)
 
-		# Little cozy paws
-		for side in [-1.0, 1.0]:
-			var pp := bc + Vector2(side * 12.5 * stage_scale, 23.0 * stage_scale)
+		# Little cozy tucked paws with warm highlight toe-beans
+		for side: float in [-1.0, 1.0]:
+			var pp := bc + Vector2(side * 12.2 * stage_scale, 22.8 * stage_scale)
 			draw_circle(pp, 5.4 * stage_scale, outline)
-			draw_circle(pp, 4.0 * stage_scale, accent_color.lerp(tint_color, 0.45))
+			draw_circle(pp, 4.0 * stage_scale, accent_color.lerp(tint_color, 0.42))
+			draw_circle(pp + Vector2(-0.8, -1.0), 1.8 * stage_scale, highlight)
 
 		# Floating hearts & golden sparkles
 		for h: Dictionary in _hearts:
-			var prog := clampf(float(h["life"]) / maxf(0.01, float(h["max_life"])), 0.0, 1.0)
-			var alpha := 1.0 - pow(prog, 1.7)
-			var col: Color = h["col"]
+			var prog: float = clampf(float(h["life"]) / maxf(0.01, float(h["max_life"])), 0.0, 1.0)
+			var alpha: float = 1.0 - pow(prog, 1.7)
+			var col: Color = h["col"] as Color
 			col.a = alpha
-			var hp: Vector2 = h["pos"]
+			var hp: Vector2 = h["pos"] as Vector2
 			var sz: float = float(h["sz"]) * (0.85 + 0.3 * sin(prog * PI))
 			if bool(h["is_star"]):
 				_draw_four_point_star(hp, sz, col, Color(0.45, 0.24, 0.04, alpha * 0.8))
@@ -1096,15 +1220,13 @@ func _build_nursery_tab(parent: Control) -> void:
 	)
 	left_col.add_child(stage_panel)
 
-	var stage_center := CenterContainer.new()
-	stage_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stage_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	stage_panel.add_child(stage_center)
-
 	_baby_preview = BabyPopushokPreview.new()
 	_baby_preview.custom_minimum_size = Vector2(190, 132)
+	_baby_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_baby_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_baby_preview.clip_contents = true
 	_baby_preview.tooltip_text = "Погладить малыша-попушочка"
-	stage_center.add_child(_baby_preview)
+	stage_panel.add_child(_baby_preview)
 
 	# Baby Name + Rare Color Badge + Trait
 	var id_row := HBoxContainer.new()

@@ -40,6 +40,22 @@ const TEX_CLUE_FLUFF: Texture2D = preload("res://assets/original/ui/icon_hud_flu
 const TEX_CLUE_NOTE: Texture2D = preload("res://assets/original/icons/clue_poem.png")
 const TEX_CLUE_SNOWFLAKE: Texture2D = preload("res://assets/original/icons/clue_snowflake.png")
 
+# Handcrafted 16-bit Inset Backdrops & Sprites
+const TEX_DALE_PORTRAIT: Texture2D = preload("res://assets/original/ui/portrait_agent_puhpuher.png")
+const TEX_CORKBOARD_BG: Texture2D = preload("res://assets/original/ui/puhpix_corkboard_bg.png")
+const TEX_PUHPIX_SEAL: Texture2D = preload("res://assets/original/ui/puhpix_center_seal.png")
+const TEX_THEATER_BG: Texture2D = preload("res://assets/original/ui/lore_theater_stage_bg.png")
+const TEX_THEATER_MASKS: Texture2D = preload("res://assets/original/ui/theater_masks_emblem.png")
+const TEX_THEATER_FLOWERS: Array[Texture2D] = [
+	preload("res://assets/original/ui/theater_flower_0.png"),
+	preload("res://assets/original/ui/theater_flower_1.png"),
+	preload("res://assets/original/ui/theater_flower_2.png"),
+	preload("res://assets/original/ui/theater_flower_3.png"),
+	preload("res://assets/original/ui/theater_flower_4.png"),
+]
+const TEX_GEM_PLAQUE_BG: Texture2D = preload("res://assets/original/ui/gem_mosaic_plaque_bg.png")
+const TEX_FASHION_COVER_BG: Texture2D = preload("res://assets/original/ui/lore_fashion_cover_bg.png")
+
 # Stage Actor 16-bit Sprites / Portraits
 const TEX_ACTOR_LARN: Texture2D = preload("res://assets/original/sprites/species/larn_48x64.png")
 const TEX_ACTOR_OTSI: Texture2D = preload("res://assets/original/sprites/species/otsi_48x64.png")
@@ -443,17 +459,15 @@ const WARDROBE_SLOT_LABELS: Dictionary = {
 # CUSTOM ANIMATED 16-BIT CANVASES
 # ==============================================================================
 
-## Animated 16-bit Detective Portrait of Агент Дейл Пухпухер (clicking makes him sip coffee & chirp!).
+## Animated 16-bit Detective Portrait of Агент Дейл Пухпухер (clicking makes him hop & chirp!).
 class AgentDalePortrait extends Control:
 	var _clock: float = 0.0
-	var _blink_timer: float = 0.0
-	var _blink_cd: float = 2.6
 	var _hop_timer: float = 0.0
 	var is_excited: bool = false
 
 	func _init() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		custom_minimum_size = Vector2(72, 72)
+		custom_minimum_size = Vector2(76, 76)
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		_clock = randf() * 3.0
@@ -466,7 +480,7 @@ class AgentDalePortrait extends Control:
 		if event is InputEventMouseButton:
 			var mb := event as InputEventMouseButton
 			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-				AudioSystem.play_chirp("royal_popuh")
+				AudioSystem.play_chirp("agent_puhpuher")
 				trigger_react()
 				accept_event()
 
@@ -474,13 +488,6 @@ class AgentDalePortrait extends Control:
 		if not is_visible_in_tree():
 			return
 		_clock += delta
-		if _blink_timer > 0.0:
-			_blink_timer = maxf(0.0, _blink_timer - delta)
-		else:
-			_blink_cd -= delta
-			if _blink_cd <= 0.0:
-				_blink_timer = 0.15
-				_blink_cd = randf_range(2.2, 4.3)
 		if _hop_timer > 0.0:
 			_hop_timer = maxf(0.0, _hop_timer - delta)
 		queue_redraw()
@@ -492,86 +499,45 @@ class AgentDalePortrait extends Control:
 		var hop := 0.0
 		if _hop_timer > 0.0:
 			hop = -sin((1.0 - _hop_timer / 0.55) * PI) * 5.0
-		var bob := sin(_clock * (4.6 if is_excited else 2.2)) * 1.3
-		var bc := Vector2(c.x, c.y + 4.0 + bob + hop)
+		var bob := sin(_clock * (4.4 if is_excited else 2.2)) * 1.15
+		var rad := minf(c.x, c.y) - 2.0
 
-		# Cozy warm spotlight circle behind Agent Dale
-		draw_circle(c, 32.0, Color("#3e2a1e"))
-		draw_circle(c, 29.0, Color("#5a3e2c"))
-		draw_circle(c, 25.0, Color("#f2e2c2"))
+		# Rich dark-walnut & antique-gold circular medallion frame
+		draw_circle(c + Vector2(1.0, 2.0), rad, Color(0.12, 0.05, 0.02, 0.36))
+		draw_circle(c, rad, Color("#341d10"))
+		draw_circle(c, rad - 1.5, Color("#c99438") if not is_excited else Color("#e4b34a"))
+		draw_circle(c, rad - 4.0, Color("#56321b"))
+		draw_circle(c, rad - 5.5, Color("#efe0bf"))
+		# Subtle warm interior spotlight glow behind Agent Dale
+		draw_circle(c + Vector2(0.0, -2.0), rad - 10.0, Color(1.0, 0.94, 0.78, 0.65 if is_excited else 0.42))
+		draw_arc(c, rad - 2.5, 0.0, TAU, 36, Color("#f7d882"), 1.2)
+		if is_excited:
+			var pulse_a := 0.35 + 0.35 * sin(_clock * 4.5)
+			draw_arc(c, rad + 0.5, 0.0, TAU, 36, Color(1.0, 0.88, 0.42, pulse_a), 1.6)
 
-		# Trenchcoat collar & dark-blue detective tie
-		var coat := Color("#9e7850")
-		var coat_ol := Color("#3d2614")
-		draw_colored_polygon(PackedVector2Array([
-			bc + Vector2(-18.0, 12.0),
-			bc + Vector2(18.0, 12.0),
-			bc + Vector2(15.0, 22.0),
-			bc + Vector2(-15.0, 22.0),
-		]), coat_ol)
-		draw_colored_polygon(PackedVector2Array([
-			bc + Vector2(-16.0, 13.0),
-			bc + Vector2(16.0, 13.0),
-			bc + Vector2(13.0, 21.0),
-			bc + Vector2(-13.0, 21.0),
-		]), coat)
-		draw_rect(Rect2(bc.x - 2.0, bc.y + 13.0, 4.0, 8.0), Color("#7d1c28"))
+		# Hand-crafted 16-bit Agent Dale Puhpuher portrait sprite
+		var draw_dim := (rad - 4.0) * 1.94
+		var spr_rect := Rect2(
+			roundf(c.x - draw_dim * 0.5),
+			roundf(c.y - draw_dim * 0.5 + bob + hop),
+			roundf(draw_dim),
+			roundf(draw_dim)
+		)
+		draw_texture_rect(TEX_DALE_PORTRAIT, spr_rect, false)
 
-		# Fluffy indigo-slate Popushok head & ears
-		var fur_ol := Color("#191728")
-		var fur_mid := Color("#3d3e5e")
-		var fur_hi := Color("#5b5e86")
-		for side: float in [-1.0, 1.0]:
-			draw_circle(bc + Vector2(side * 12.0, -10.0), 6.2, fur_ol)
-			draw_circle(bc + Vector2(side * 12.0, -10.0), 4.8, fur_mid)
-			draw_circle(bc + Vector2(side * 12.0, -9.5), 2.5, Color("#d48b9c"))
-		draw_circle(bc, 16.2, fur_ol)
-		draw_circle(bc, 14.5, fur_mid)
-		draw_circle(bc + Vector2(-2.0, -3.5), 10.0, fur_hi)
-
-		# Classic detective fedora hat with crimson band!
-		draw_rect(Rect2(bc.x - 19.0, bc.y - 16.0, 38.0, 4.0), Color("#261a12"))
-		draw_rect(Rect2(bc.x - 17.0, bc.y - 15.0, 34.0, 2.5), Color("#6e4d32"))
-		draw_rect(Rect2(bc.x - 12.0, bc.y - 25.0, 24.0, 10.0), Color("#261a12"))
-		draw_rect(Rect2(bc.x - 10.5, bc.y - 23.5, 21.0, 8.0), Color("#7e5a3b"))
-		draw_rect(Rect2(bc.x - 10.5, bc.y - 18.0, 21.0, 2.5), Color("#b22634"))
-
-		# Keen detective golden eyes
-		var eye_col := Color("#170f0a")
-		if _blink_timer > 0.0:
-			draw_line(bc + Vector2(-8.0, -2.0), bc + Vector2(-3.5, -2.0), eye_col, 2.0)
-			draw_line(bc + Vector2(3.5, -2.0), bc + Vector2(8.0, -2.0), eye_col, 2.0)
-		else:
-			draw_circle(bc + Vector2(-5.8, -2.0), 3.0, Color("#f2b638"))
-			draw_circle(bc + Vector2(5.8, -2.0), 3.0, Color("#f2b638"))
-			draw_circle(bc + Vector2(-5.8, -2.0), 1.8, eye_col)
-			draw_circle(bc + Vector2(5.8, -2.0), 1.8, eye_col)
-			draw_circle(bc + Vector2(-6.6, -2.8), 0.9, Color.WHITE)
-			draw_circle(bc + Vector2(5.0, -2.8), 0.9, Color.WHITE)
-		# Blush & confident smile
-		draw_circle(bc + Vector2(-10.0, 2.5), 2.4, Color(0.95, 0.56, 0.64, 0.55))
-		draw_circle(bc + Vector2(10.0, 2.5), 2.4, Color(0.95, 0.56, 0.64, 0.55))
-		draw_arc(bc + Vector2(0.0, 2.5), 3.0, 0.25, PI - 0.25, 8, Color("#e8d4c4"), 1.4)
-
-		# Little steaming coffee mug on right side (classic Dale Puhpuher signature!)
-		var mug := bc + Vector2(17.5, 9.0)
-		draw_rect(Rect2(mug.x - 4.0, mug.y - 4.0, 8.0, 9.0), Color("#2c1910"))
-		draw_rect(Rect2(mug.x - 3.0, mug.y - 3.0, 6.0, 7.0), Color("#f6eedb"))
-		draw_rect(Rect2(mug.x - 2.0, mug.y - 2.0, 4.0, 2.0), Color("#4a2614"))
-		var steam_y := sin(_clock * 3.8) * 1.6
-		draw_circle(mug + Vector2(-1.0, -7.0 + steam_y), 1.4, Color(1.0, 0.98, 0.92, 0.72))
-		draw_circle(mug + Vector2(1.5, -10.0 - steam_y), 1.2, Color(1.0, 0.98, 0.92, 0.55))
-
-		# Tiny magnifying glass glint on left!
-		var lens := bc + Vector2(-17.0, 7.5)
-		draw_line(lens + Vector2(-3.0, 3.0), lens + Vector2(-6.5, 7.0), Color("#4a2d14"), 2.4)
-		draw_circle(lens, 5.2, Color("#d49e38"))
-		draw_circle(lens, 3.6, Color(0.76, 0.94, 1.0, 0.85))
-		draw_circle(lens + Vector2(-1.2, -1.2), 1.2, Color.WHITE)
+		# Delicate rising pixel coffee-steam puffs near the mug (left side of sprite)
+		var mug_top := Vector2(spr_rect.position.x + draw_dim * 0.13, spr_rect.position.y + draw_dim * 0.56)
+		for si in range(3):
+			var sp := fmod(_clock * 0.72 + float(si) * 0.33, 1.0)
+			var sx := floorf(mug_top.x + sin(sp * TAU + float(si) * 1.4) * 2.4)
+			var sy := floorf(mug_top.y - sp * 15.0)
+			var sa := sin(sp * PI) * 0.78
+			var puff_w := 2.0 if sp > 0.55 else 3.0
+			draw_rect(Rect2(sx, sy, puff_w, 2.0), Color(1.0, 0.97, 0.90, sa))
 
 
-## Corkboard background canvas with textured cork grain, red detective yarn threads,
-## central mystery medallion aura, and celebration star particles!
+## Corkboard background canvas with hand-crafted 16-bit oak & cork backdrop,
+## layered shaded crimson detective yarn, pulsing wax seal, and celebration sparkles!
 class PuhPixCorkboardCanvas extends Control:
 	var clue_found_flags: Array[bool] = [false, false, false, false]
 	var can_solve: bool = false
@@ -624,98 +590,81 @@ class PuhPixCorkboardCanvas extends Control:
 				p["vel"] = vel
 		queue_redraw()
 
+	static func get_clue_pin_points(board_size: Vector2) -> Array[Vector2]:
+		var w := board_size.x
+		var h := board_size.y
+		var card_w := 328.0
+		var card_h := 122.0
+		var pad_x := 22.0
+		var pad_y := 18.0
+		return [
+			Vector2(pad_x + card_w * 0.5, pad_y + 2.0),
+			Vector2(w - pad_x - card_w * 0.5, pad_y + 2.0),
+			Vector2(pad_x + card_w * 0.5, h - pad_y - card_h + 2.0),
+			Vector2(w - pad_x - card_w * 0.5, h - pad_y - card_h + 2.0),
+		]
+
 	func _draw() -> void:
 		var w := size.x
 		var h := size.y
 		if w < 20.0 or h < 20.0:
 			return
 
-		# Carved dark-oak wooden outer frame
-		draw_rect(Rect2(0.0, 0.0, w, h), Color("#4c2b16"))
-		draw_rect(Rect2(2.0, 2.0, w - 4.0, h - 4.0), Color("#734524"))
-		draw_rect(Rect2(6.0, 6.0, w - 12.0, h - 12.0), Color("#3b2010"))
+		# Hand-crafted 16-bit carved dark-oak & warm honey corkboard backdrop
+		draw_texture_rect(TEX_CORKBOARD_BG, Rect2(Vector2.ZERO, size), false)
 
-		# Warm tactile corkboard surface
-		var cork_r := Rect2(9.0, 9.0, w - 18.0, h - 18.0)
-		draw_rect(cork_r, Color("#b98651"))
-		# Subtle inner vignette shadow
-		draw_rect(Rect2(cork_r.position.x, cork_r.position.y, cork_r.size.x, 7.0), Color(0.28, 0.14, 0.05, 0.25))
-		draw_rect(Rect2(cork_r.position.x, cork_r.position.y, 7.0, cork_r.size.y), Color(0.28, 0.14, 0.05, 0.22))
-
-		# Deterministic 16-bit cork grain speckles
-		var gx := 20.0
-		var seed_i := 17
-		while gx < w - 20.0:
-			var gy := 20.0
-			while gy < h - 20.0:
-				seed_i = (seed_i * 1103515245 + 12345) & 0x7FFFFFFF
-				var m := seed_i % 7
-				if m == 0:
-					draw_rect(Rect2(gx, gy, 3.0, 2.0), Color(0.56, 0.36, 0.18, 0.28))
-				elif m == 1:
-					draw_rect(Rect2(gx + 2.0, gy + 1.0, 2.0, 2.0), Color(0.84, 0.66, 0.42, 0.26))
-				gy += 16.0
-			gx += 22.0
-
-		# Brass corner rivets on frame
-		for corner: Vector2 in [
-			Vector2(5.0, 5.0),
-			Vector2(w - 5.0, 5.0),
-			Vector2(5.0, h - 5.0),
-			Vector2(w - 5.0, h - 5.0),
-		]:
-			draw_circle(corner, 3.0, Color("#2c180a"))
-			draw_circle(corner, 2.0, Color("#d8a642"))
-
-		# Center Mystery Medallion Anchor & 4 Clue Pin Anchors
 		var center := Vector2(w * 0.5, h * 0.5)
-		var card_w := clampf(w * 0.365, 290.0, 336.0)
-		var card_h := clampf(h * 0.34, 102.0, 118.0)
-		var pad_x := 20.0
-		var pad_y := 16.0
-		var pin_points: Array[Vector2] = [
-			Vector2(pad_x + card_w * 0.5, pad_y + 4.0),
-			Vector2(w - pad_x - card_w * 0.5, pad_y + 4.0),
-			Vector2(pad_x + card_w * 0.5, h - pad_y - card_h + 4.0),
-			Vector2(w - pad_x - card_w * 0.5, h - pad_y - card_h + 4.0),
-		]
+		var pin_points: Array[Vector2] = get_clue_pin_points(size)
 
-		# Subtle dotted investigation rings behind center badge
-		draw_arc(center, 62.0, 0.0, TAU, 36, Color(0.45, 0.20, 0.12, 0.24), 1.5)
-		if can_solve:
-			var glow_r := 54.0 + sin(_clock * 3.8) * 5.0
-			draw_circle(center, glow_r, Color(1.0, 0.85, 0.34, 0.26))
-			draw_arc(center, glow_r + 6.0, 0.0, TAU, 36, Color(1.0, 0.86, 0.38, 0.72), 2.0)
-
-		# Crisp Red Detective Yarn Threads connecting every pinned card to the center medallion!
+		# Realistic shaded crimson detective yarn curving from all 4 clue pushpins to center socket
 		for i in range(4):
 			var p0: Vector2 = pin_points[i]
 			var found: bool = clue_found_flags[i] if i < clue_found_flags.size() else false
-			var mid: Vector2 = (p0 + center) * 0.5 + Vector2(0.0, 14.0 if i < 2 else 8.0)
-			var yarn_col := Color("#c9222e") if found else Color(0.68, 0.24, 0.22, 0.52)
-			var shadow_col := Color(0.22, 0.08, 0.04, 0.30)
-			var steps := 12
-			var prev := p0
-			for s in range(1, steps + 1):
+			var mid: Vector2 = (
+				Vector2(lerpf(p0.x, center.x, 0.72), p0.y - 4.0)
+				if i < 2
+				else Vector2(lerpf(p0.x, center.x, 0.54), p0.y + 10.0)
+			)
+			var shadow_col := Color(0.14, 0.05, 0.02, 0.38 if found else 0.24)
+			var outer_col := Color("#78121c") if found else Color(0.42, 0.15, 0.16, 0.72)
+			var core_col := Color("#e83d4a") if found else Color(0.68, 0.28, 0.30, 0.66)
+			var steps := 18
+			var pts: PackedVector2Array = PackedVector2Array()
+			pts.resize(steps + 1)
+			for s in range(steps + 1):
 				var t := float(s) / float(steps)
 				var inv := 1.0 - t
-				var pt: Vector2 = (inv * inv) * p0 + (2.0 * inv * t) * mid + (t * t) * center
-				draw_line(prev + Vector2(1.0, 2.0), pt + Vector2(1.0, 2.0), shadow_col, 2.5 if found else 1.8)
-				draw_line(prev, pt, yarn_col, 2.6 if found else 1.7)
-				prev = pt
+				pts[s] = (inv * inv) * p0 + (2.0 * inv * t) * mid + (t * t) * center
+			for s in range(steps):
+				draw_line(pts[s] + Vector2(1.5, 2.5), pts[s + 1] + Vector2(1.5, 2.5), shadow_col, 3.4)
+			for s in range(steps):
+				draw_line(pts[s], pts[s + 1], outer_col, 3.4)
+			for s in range(steps):
+				draw_line(pts[s], pts[s + 1], core_col, 1.4)
 
-		# Center circular crimson wax-and-brass medallion disc
-		draw_circle(center + Vector2(2.0, 3.0), 46.0, Color(0.18, 0.08, 0.04, 0.34))
-		draw_circle(center, 46.0, Color("#562814"))
-		draw_circle(center, 42.0, Color("#d49b38") if can_solve else Color("#a67634"))
-		draw_circle(center, 37.0, Color("#7d1c28"))
-		draw_circle(center, 33.0, Color("#9a2634"))
-		draw_arc(center, 35.0, 0.0, TAU, 28, Color("#f2cd6b"), 1.5)
+		# Pulsing golden ring & stardust glints inside/around center crimson socket when ready to solve!
+		if can_solve:
+			var pulse := 0.5 + 0.5 * sin(_clock * 3.8)
+			var ring_r := 53.0 + sin(_clock * 3.8) * 3.5
+			draw_circle(center, ring_r, Color(1.0, 0.86, 0.36, 0.16 + 0.10 * pulse))
+			draw_arc(center, ring_r + 3.0, 0.0, TAU, 40, Color(1.0, 0.88, 0.42, 0.62 + 0.30 * pulse), 2.2)
+			draw_arc(center, ring_r + 8.0, 0.0, TAU, 40, Color(1.0, 0.94, 0.68, 0.28 + 0.22 * pulse), 1.2)
+			for gi in range(6):
+				var ang := _clock * 0.85 + float(gi) * TAU / 6.0
+				var gp := center + Vector2(cos(ang) * (ring_r + 11.0), sin(ang) * (ring_r + 11.0))
+				var ga := 0.45 + 0.55 * (0.5 + 0.5 * sin(_clock * 5.2 + float(gi) * 1.4))
+				var gcol := Color(1.0, 0.95, 0.65, ga)
+				draw_rect(Rect2(floorf(gp.x) - 1.0, floorf(gp.y) - 4.0, 2.0, 8.0), gcol)
+				draw_rect(Rect2(floorf(gp.x) - 4.0, floorf(gp.y) - 1.0, 8.0, 2.0), gcol)
 
-		# Brass center pin right above medallion
-		draw_circle(center + Vector2(0.0, -39.0), 5.0, Color("#3a1b08"))
-		draw_circle(center + Vector2(0.0, -39.0), 3.6, Color("#ffd458"))
-		draw_circle(center + Vector2(-1.0, -40.2), 1.3, Color("#fff7d0"))
+		# Center ornate ruby-and-gold detective wax seal centered cleanly in the painted socket
+		var seal_sc := (1.0 + sin(_clock * 3.2) * 0.045) if can_solve else (1.0 + sin(_clock * 1.6) * 0.015)
+		var seal_rot := (sin(_clock * 2.1) * 0.055) if can_solve else 0.0
+		var seal_sz := 78.0
+		draw_circle(center + Vector2(2.0, 3.0), seal_sz * 0.44 * seal_sc, Color(0.14, 0.04, 0.03, 0.36))
+		draw_set_transform(center, seal_rot, Vector2(seal_sc, seal_sc))
+		draw_texture_rect(TEX_PUHPIX_SEAL, Rect2(-seal_sz * 0.5, -seal_sz * 0.5, seal_sz, seal_sz), false)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 		# Celebration sparkles
 		for p: Dictionary in _particles:
@@ -727,6 +676,44 @@ class PuhPixCorkboardCanvas extends Control:
 			var r: float = float(p["r"])
 			draw_rect(Rect2(pp.x - r * 0.4, pp.y - r, r * 0.8, r * 2.0), col)
 			draw_rect(Rect2(pp.x - r, pp.y - r * 0.4, r * 2.0, r * 0.8), col)
+
+
+## Foreground overlay drawing crisp 3D-shaded crimson/gold pushpins & yarn loops on each clue card rim.
+class PuhPixPinsOverlay extends Control:
+	var clue_found_flags: Array[bool] = [false, false, false, false]
+
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		if size.x < 20.0 or size.y < 20.0:
+			return
+		var center := size * 0.5
+		var pin_points: Array[Vector2] = PuhPixCorkboardCanvas.get_clue_pin_points(size)
+		for i in range(4):
+			var p: Vector2 = pin_points[i]
+			var found: bool = clue_found_flags[i] if i < clue_found_flags.size() else false
+			var dir := (center - p).normalized()
+			var loop_end := p + dir * 10.0
+			var outer_col := Color("#78121c") if found else Color(0.42, 0.15, 0.16, 0.76)
+			var core_col := Color("#e83d4a") if found else Color(0.68, 0.28, 0.30, 0.68)
+
+			# Small yarn loop visibly wrapping around the pushpin neck
+			draw_arc(p + Vector2(0.0, 1.5), 5.8, 0.0, TAU, 16, outer_col, 2.6)
+			draw_line(p + Vector2(0.0, 1.5), loop_end, outer_col, 3.0)
+			draw_line(p + Vector2(0.0, 1.5), loop_end, core_col, 1.2)
+
+			# 3D-shaded crimson & antique-gold pushpin with cast shadow onto parchment
+			draw_circle(p + Vector2(2.4, 4.0), 6.2, Color(0.14, 0.06, 0.02, 0.34))
+			draw_line(p + Vector2(0.0, 2.5), p + Vector2(0.6, 7.2), Color("#59422f"), 2.0)
+			draw_circle(p + Vector2(0.0, 1.6), 6.3, Color("#46240c"))
+			draw_circle(p + Vector2(0.0, 1.3), 5.1, Color("#d49c36"))
+			draw_circle(p + Vector2(-0.8, 0.4), 3.6, Color("#f5d272"))
+			draw_circle(p + Vector2(0.0, -1.7), 6.1, Color("#420910"))
+			draw_circle(p + Vector2(0.0, -1.9), 5.0, Color("#c21f2e") if found else Color("#942830"))
+			draw_circle(p + Vector2(-1.2, -3.1), 3.0, Color("#ef525e") if found else Color("#bd4a52"))
+			draw_rect(Rect2(floorf(p.x - 3.0), floorf(p.y - 5.0), 2.0, 2.0), Color("#fff6ec"))
 
 
 ## Live Animated 16-bit Theater Stage with velvet curtains, toggleable spotlights,
@@ -792,112 +779,81 @@ class LiveTheaterStageCanvas extends Control:
 			return
 
 		var theme: Dictionary = SPOTLIGHT_THEMES[clampi(spotlight_index, 0, SPOTLIGHT_THEMES.size() - 1)]
-		var sky_top: Color = theme["sky_top"]
-		var sky_bot: Color = theme["sky_bot"]
 		var beam_a: Color = theme["beam_a"]
 		var beam_b: Color = theme["beam_b"]
-		var bulb_col: Color = theme["bulb"]
 		var star_col: Color = theme["star"]
 
-		# Painted fairytale theatrical backdrop (vertical 16-bit bands)
-		var bands := 10
-		var stage_top := h - 88.0
-		for b in range(bands):
-			var t := float(b) / float(bands)
-			var col := sky_top.lerp(sky_bot, t)
-			draw_rect(Rect2(0.0, t * stage_top, w, stage_top / float(bands) + 1.0), col)
+		# Hand-crafted 16-bit Grand Theater Stage (curtains, fairy bulbs, Popuhovo Oak, Dragon Castle, planks & footlights)
+		draw_texture_rect(TEX_THEATER_BG, Rect2(Vector2.ZERO, size), false)
 
-		# Twinkling painted backdrop stars & crescent moon
-		var moon_c := Vector2(w * 0.76, 54.0)
-		draw_circle(moon_c, 16.0, Color(star_col.r, star_col.g, star_col.b, 0.20))
-		draw_circle(moon_c, 11.0, star_col)
-		draw_circle(moon_c + Vector2(4.0, -2.5), 9.5, sky_top.lerp(sky_bot, 0.25))
-		for s in range(18):
-			var fs := float(s)
-			var sx := fmod(73.0 + fs * 89.0, maxf(100.0, w - 140.0)) + 70.0
-			var sy := 28.0 + fmod(fs * 41.0, maxf(24.0, stage_top - 56.0))
-			var tw := 0.35 + 0.65 * (0.5 + 0.5 * sin(_clock * 3.1 + fs * 1.7))
-			draw_rect(Rect2(floorf(sx), floorf(sy), 2.0, 2.0), Color(star_col.r, star_col.g, star_col.b, tw))
+		# Subtle spotlight-themed atmospheric glaze across the open proscenium sky & planks
+		var sky_tint := Color(beam_a.r, beam_a.g, beam_a.b, 0.09)
+		draw_rect(Rect2(w * 0.14, h * 0.16, w * 0.72, h * 0.68), sky_tint)
 
-		# Distant rolling painted fairy hills silhouette
-		for hi in range(6):
-			var hx := 90.0 + float(hi) * ((w - 180.0) / 5.0)
-			draw_circle(Vector2(hx, stage_top + 18.0), 74.0 + float(hi % 2) * 18.0, sky_bot.darkened(0.28))
+		# Layered soft translucent volumetric spotlight cones from upper stage lamps down onto wooden planks
+		var sweep_l := sin(_clock * (1.85 if is_playing else 0.72)) * 56.0
+		var sweep_r := cos(_clock * (1.55 if is_playing else 0.62)) * 56.0
+		var cone_top_y := h * 0.15
+		var cone_bot_y := h * 0.84
+		var src_l := Vector2(w * 0.30, cone_top_y)
+		var src_r := Vector2(w * 0.70, cone_top_y)
+		var dst_l := w * 0.39 + sweep_l
+		var dst_r := w * 0.61 + sweep_r
 
-		# Sweeping theatrical spotlight cones
-		var sweep_l := sin(_clock * (1.8 if is_playing else 0.75)) * 70.0
-		var sweep_r := cos(_clock * (1.5 if is_playing else 0.65)) * 70.0
+		# Outer soft volumetric cones
 		draw_colored_polygon(PackedVector2Array([
-			Vector2(w * 0.26, 20.0),
-			Vector2(w * 0.26 + 18.0, 20.0),
-			Vector2(w * 0.36 + sweep_l + 96.0, stage_top + 36.0),
-			Vector2(w * 0.36 + sweep_l - 76.0, stage_top + 36.0),
-		]), beam_a)
+			src_l + Vector2(-10.0, 0.0),
+			src_l + Vector2(10.0, 0.0),
+			Vector2(dst_l + 92.0, cone_bot_y),
+			Vector2(dst_l - 80.0, cone_bot_y),
+		]), Color(beam_a.r, beam_a.g, beam_a.b, beam_a.a * 0.65))
 		draw_colored_polygon(PackedVector2Array([
-			Vector2(w * 0.74 - 18.0, 20.0),
-			Vector2(w * 0.74, 20.0),
-			Vector2(w * 0.64 + sweep_r + 76.0, stage_top + 36.0),
-			Vector2(w * 0.64 + sweep_r - 96.0, stage_top + 36.0),
-		]), beam_b)
+			src_r + Vector2(-10.0, 0.0),
+			src_r + Vector2(10.0, 0.0),
+			Vector2(dst_r + 80.0, cone_bot_y),
+			Vector2(dst_r - 92.0, cone_bot_y),
+		]), Color(beam_b.r, beam_b.g, beam_b.b, beam_b.a * 0.65))
 
-		# Wooden Stage Planks
-		var deck_y := stage_top
-		var deck_h := h - deck_y
-		draw_rect(Rect2(0.0, deck_y, w, deck_h), Color("#6b4222"))
-		draw_rect(Rect2(0.0, deck_y, w, 4.0), Color("#a8703b"))
-		var plank_y := deck_y + 12.0
-		while plank_y < h - 38.0:
-			draw_line(Vector2(40.0, plank_y), Vector2(w - 40.0, plank_y), Color("#4e2d14"), 1.5)
-			plank_y += 12.0
-		# Warm spotlight oval reflection on stage floor
-		draw_set_transform(Vector2(w * 0.5, deck_y + 24.0), 0.0, Vector2(1.0, 0.26))
-		draw_circle(Vector2.ZERO, 178.0, Color(beam_a.r, beam_a.g, beam_a.b, 0.26))
+		# Brighter inner core beams
+		draw_colored_polygon(PackedVector2Array([
+			src_l + Vector2(-5.0, 0.0),
+			src_l + Vector2(5.0, 0.0),
+			Vector2(dst_l + 46.0, cone_bot_y),
+			Vector2(dst_l - 42.0, cone_bot_y),
+		]), Color(beam_a.r, beam_a.g, beam_a.b, beam_a.a * 0.55))
+		draw_colored_polygon(PackedVector2Array([
+			src_r + Vector2(-5.0, 0.0),
+			src_r + Vector2(5.0, 0.0),
+			Vector2(dst_r + 42.0, cone_bot_y),
+			Vector2(dst_r - 46.0, cone_bot_y),
+		]), Color(beam_b.r, beam_b.g, beam_b.b, beam_b.a * 0.55))
+
+		# Soft glowing spotlight floor pools on honey-oak floorboards
+		draw_set_transform(Vector2(dst_l, h * 0.77), 0.0, Vector2(1.0, 0.24))
+		draw_circle(Vector2.ZERO, 96.0, Color(beam_a.r, beam_a.g, beam_a.b, 0.22))
+		draw_set_transform(Vector2(dst_r, h * 0.77), 0.0, Vector2(1.0, 0.24))
+		draw_circle(Vector2.ZERO, 96.0, Color(beam_b.r, beam_b.g, beam_b.b, 0.20))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-		# Animated 16-bit Actors on Stage (play-specific choreography across all 4 acts!)
-		_draw_stage_actors(w, deck_y)
+		# Drifting golden dust motes shimmering inside the spotlight beams
+		for mi in range(18):
+			var fm := float(mi)
+			var mp := fmod(_clock * (0.24 if is_playing else 0.14) + fm * 0.19, 1.0)
+			var beam_cx := lerpf(src_l.x, dst_l, mp) if (mi % 2 == 0) else lerpf(src_r.x, dst_r, mp)
+			var mx := floorf(beam_cx + sin(_clock * 1.4 + fm * 2.3) * (16.0 + mp * 44.0))
+			var my := floorf(lerpf(cone_top_y + 12.0, cone_bot_y - 10.0, 1.0 - mp))
+			var ma := sin(mp * PI) * (0.72 if is_playing else 0.48)
+			draw_rect(Rect2(mx, my, 2.0, 2.0), Color(star_col.r, star_col.g, star_col.b, ma))
 
-		# 5 Swaying Singing Talking Flowers along front footlights!
-		var foot_y := h - 46.0
+		# Animated 16-bit Actors standing cleanly on the painted wooden floorboards!
+		var base_y := h * 0.77
+		_draw_stage_actors(w, base_y)
+
+		# 5 Potted 16-bit Singing Talking Flowers swaying neatly near the lower stage edge!
+		var foot_y := h - 35.0
 		for fi in range(5):
-			var fx := lerpf(134.0, w - 134.0, float(fi) / 4.0)
+			var fx := lerpf(w * 0.17, w * 0.83, float(fi) / 4.0)
 			_draw_singing_flower(Vector2(fx, foot_y), fi)
-
-		# Warm glowing footlight shells along stage edge
-		for bi in range(9):
-			var bx := lerpf(92.0, w - 92.0, float(bi) / 8.0)
-			var pulse := 0.78 + 0.22 * sin(_clock * 4.2 + float(bi) * 0.9)
-			draw_circle(Vector2(bx, foot_y + 4.0), 9.0, Color(bulb_col.r, bulb_col.g, bulb_col.b, 0.22 * pulse))
-			draw_circle(Vector2(bx, foot_y + 4.0), 3.6, bulb_col)
-			draw_rect(Rect2(bx - 5.0, foot_y + 5.0, 10.0, 4.0), Color("#3c2010"))
-
-		# Rich Crimson Velvet Side Curtains & Golden Braided Tassels
-		var open_shift := 12.0 if is_playing else 0.0
-		var curt_w := 64.0 - open_shift
-		for side: float in [-1.0, 1.0]:
-			var is_left: bool = side < 0.0
-			var x0 := 0.0 if is_left else (w - curt_w)
-			draw_rect(Rect2(x0, 0.0, curt_w, h), Color("#6e1120"))
-			# Velvet vertical drapery folds
-			for fold in range(4):
-				var fx0 := x0 + float(fold) * (curt_w * 0.25)
-				var f_col := Color("#8f1b2d") if (fold % 2 == 0) else Color("#530b16")
-				draw_rect(Rect2(fx0, 0.0, curt_w * 0.25, h), f_col)
-			# Golden curtain tie-back sash & tassel
-			var tie_y := stage_top - 22.0
-			var edge_x := (curt_w - 4.0) if is_left else (w - curt_w + 4.0)
-			draw_line(Vector2(x0 if is_left else w, tie_y - 6.0), Vector2(edge_x, tie_y + 2.0), Color("#f2c852"), 3.5)
-			draw_circle(Vector2(edge_x, tie_y + 4.0), 4.0, Color("#ffd864"))
-			draw_rect(Rect2(edge_x - 2.0, tie_y + 6.0, 4.0, 8.0), Color("#e6ad32"))
-
-		# Ornate Crimson Velvet Scalloped Top Valance
-		draw_rect(Rect2(0.0, 0.0, w, 18.0), Color("#5c0d1a"))
-		var swag_cnt := 10
-		var swag_w := w / float(swag_cnt)
-		for si in range(swag_cnt):
-			var scx := (float(si) + 0.5) * swag_w
-			draw_circle(Vector2(scx, 16.0), swag_w * 0.52, Color("#851728"))
-			draw_arc(Vector2(scx, 16.0), swag_w * 0.52, 0.15, PI - 0.15, 12, Color("#f2ca58"), 2.2)
 
 		# Finale Confetti Shower
 		for cf: Dictionary in _confetti:
@@ -907,24 +863,23 @@ class LiveTheaterStageCanvas extends Control:
 			var p: Vector2 = cf["pos"]
 			draw_rect(Rect2(p.x, p.y, float(cf["w"]), float(cf["h"])), col)
 
-	func _draw_stage_actors(w: float, deck_y: float) -> void:
+	func _draw_stage_actors(w: float, base_y: float) -> void:
 		var cx := w * 0.5
-		var base_y := deck_y + 18.0
 		var t := _clock
 
 		match selected_play_id:
 			"play_gnezdyuh_dome":
 				var dome_glow := is_playing and current_act >= 2
 				if dome_glow:
-					var r := 122.0 + sin(t * 4.0) * 6.0
-					draw_arc(Vector2(cx, base_y + 4.0), r, PI, TAU, 36, Color("#ffd864"), 3.5)
-					draw_circle(Vector2(cx, base_y - 30.0), 96.0, Color(1.0, 0.88, 0.48, 0.14))
+					var r := 118.0 + sin(t * 4.0) * 6.0
+					draw_arc(Vector2(cx, base_y + 4.0), r, PI, TAU, 36, Color("#ffd864"), 3.2)
+					draw_circle(Vector2(cx, base_y - 30.0), 92.0, Color(1.0, 0.88, 0.48, 0.14))
 				var g_hop := absf(sin(t * 4.5)) * (10.0 if is_playing else 3.0)
-				_draw_actor_sprite(TEX_ACTOR_GNEZDYUH, Vector2(cx - 86.0, base_y - 34.0 - g_hop), Vector2(68.0, 62.0))
-				var s_bob := sin(t * 3.0) * 4.0
-				_draw_actor_sprite(TEX_ACTOR_SWAMP, Vector2(cx + 88.0, base_y - 42.0 + s_bob), Vector2(60.0, 80.0))
+				_draw_actor_sprite(TEX_ACTOR_GNEZDYUH, Vector2(cx - 88.0, base_y - 30.0 - g_hop), Vector2(68.0, 62.0))
+				var s_bob := sin(t * 3.0) * 3.5
+				_draw_actor_sprite(TEX_ACTOR_SWAMP, Vector2(cx + 88.0, base_y - 38.0 + s_bob), Vector2(60.0, 80.0))
 				var p_hop := absf(sin(t * 5.8 + 0.7)) * (12.0 if is_playing else 4.0)
-				_draw_actor_sprite(TEX_ACTOR_PLAYER, Vector2(cx, base_y - 28.0 - p_hop), Vector2(54.0, 50.0))
+				_draw_actor_sprite(TEX_ACTOR_PLAYER, Vector2(cx, base_y - 24.0 - p_hop), Vector2(54.0, 50.0))
 				if is_playing and current_act == 1:
 					# Steaming magical coffee cup prop between them
 					draw_rect(Rect2(cx + 22.0, base_y - 16.0, 12.0, 12.0), Color("#f6ecda"))
@@ -932,7 +887,7 @@ class LiveTheaterStageCanvas extends Control:
 			"play_super_snezh":
 				var spin_act := is_playing and current_act == 1
 				var sn_x := cx + (sin(t * 9.0) * 26.0 if spin_act else sin(t * 2.2) * 34.0)
-				var sn_y := base_y - 36.0 - (absf(sin(t * 7.5)) * 18.0 if is_playing else absf(sin(t * 3.0)) * 5.0)
+				var sn_y := base_y - 30.0 - (absf(sin(t * 7.5)) * 16.0 if is_playing else absf(sin(t * 3.0)) * 5.0)
 				# Fluttering heroic crimson superhero capelet behind Snezhinka!
 				var cape_wave := sin(t * 10.0) * 8.0
 				draw_colored_polygon(PackedVector2Array([
@@ -946,25 +901,25 @@ class LiveTheaterStageCanvas extends Control:
 					draw_line(Vector2(sn_x - 38.0, sn_y + 12.0), Vector2(sn_x - 56.0, sn_y + 26.0), Color("#59371b"), 3.0)
 					draw_circle(Vector2(sn_x - 52.0, sn_y + 20.0), 4.0, Color("#499249"))
 				_draw_actor_sprite(TEX_ACTOR_SNEZHIK, Vector2(sn_x, sn_y), Vector2(64.0, 58.0))
-				_draw_actor_sprite(TEX_ACTOR_STRAWBERRY, Vector2(cx - 122.0, base_y - 28.0 - absf(sin(t * 4.2)) * 6.0), Vector2(54.0, 50.0))
-				_draw_actor_sprite(TEX_ACTOR_PLAYER, Vector2(cx + 122.0, base_y - 28.0 - absf(sin(t * 4.8 + 1.0)) * 6.0), Vector2(54.0, 50.0))
+				_draw_actor_sprite(TEX_ACTOR_STRAWBERRY, Vector2(cx - 124.0, base_y - 24.0 - absf(sin(t * 4.2)) * 6.0), Vector2(54.0, 50.0))
+				_draw_actor_sprite(TEX_ACTOR_PLAYER, Vector2(cx + 124.0, base_y - 24.0 - absf(sin(t * 4.8 + 1.0)) * 6.0), Vector2(54.0, 50.0))
 				# Golden meringue medal / pie in Act 4
 				if is_playing and current_act == 3:
-					draw_circle(Vector2(cx, base_y - 72.0 + sin(t * 5.0) * 4.0), 11.0, Color("#ffd852"))
-					draw_circle(Vector2(cx, base_y - 72.0 + sin(t * 5.0) * 4.0), 7.0, Color("#fff5c2"))
+					draw_circle(Vector2(cx, base_y - 68.0 + sin(t * 5.0) * 4.0), 11.0, Color("#ffd852"))
+					draw_circle(Vector2(cx, base_y - 68.0 + sin(t * 5.0) * 4.0), 7.0, Color("#fff5c2"))
 			_:
 				# Default / Canon Feature: «Опера об Оци и Ларне (4 акта)»!
 				var otsi_x := cx - 84.0
 				var larn_x := cx + 84.0
-				var otsi_y := base_y - 44.0
-				var larn_y := base_y - 46.0
+				var otsi_y := base_y - 40.0
+				var larn_y := base_y - 41.0
 				if is_playing:
 					match current_act:
 						0:
 							# Act 1: Otsi circles around her braid, Larn flaps happily!
 							otsi_x = cx - 72.0 + cos(t * 5.5) * 34.0
-							otsi_y = base_y - 44.0 - absf(sin(t * 6.5)) * 10.0
-							larn_y = base_y - 52.0 - absf(sin(t * 8.0)) * 14.0
+							otsi_y = base_y - 40.0 - absf(sin(t * 6.5)) * 10.0
+							larn_y = base_y - 46.0 - absf(sin(t * 8.0)) * 14.0
 						1:
 							# Act 2: «Пипипипипи! Я люблю тебя больше, чем клубнику!» — floating hearts!
 							otsi_x = cx - 44.0
@@ -972,7 +927,7 @@ class LiveTheaterStageCanvas extends Control:
 							for hi in range(5):
 								var hp := fmod(t * 0.9 + float(hi) * 0.21, 1.0)
 								var hx := cx + sin(hp * TAU + float(hi)) * 34.0
-								var hy := base_y - 30.0 - hp * 84.0
+								var hy := base_y - 28.0 - hp * 76.0
 								var hc := Color(0.98, 0.36, 0.52, 1.0 - hp)
 								draw_circle(Vector2(hx - 3.0, hy), 3.2, hc)
 								draw_circle(Vector2(hx + 3.0, hy), 3.2, hc)
@@ -985,18 +940,18 @@ class LiveTheaterStageCanvas extends Control:
 							# Act 3: Dramatic intrigue — Larn swears innocence with exclamation glints!
 							otsi_x = cx - 96.0
 							larn_x = cx + 56.0 + sin(t * 14.0) * 3.0
-							larn_y = base_y - 48.0 - absf(sin(t * 6.0)) * 9.0
-							draw_rect(Rect2(larn_x + 34.0, larn_y - 36.0, 4.0, 14.0), Color("#ffd852"))
-							draw_rect(Rect2(larn_x + 34.0, larn_y - 18.0, 4.0, 4.0), Color("#ffd852"))
+							larn_y = base_y - 42.0 - absf(sin(t * 6.0)) * 9.0
+							draw_rect(Rect2(larn_x + 34.0, larn_y - 34.0, 4.0, 14.0), Color("#ffd852"))
+							draw_rect(Rect2(larn_x + 34.0, larn_y - 16.0, 4.0, 4.0), Color("#ffd852"))
 						3:
 							# Act 4: Grand shadow dance & gifts!
 							otsi_x = cx - 48.0 + sin(t * 4.2) * 28.0
 							larn_x = cx + 48.0 - sin(t * 4.2) * 28.0
-							otsi_y = base_y - 46.0 - absf(sin(t * 6.0)) * 12.0
-							larn_y = base_y - 48.0 - absf(cos(t * 6.0)) * 12.0
+							otsi_y = base_y - 42.0 - absf(sin(t * 6.0)) * 12.0
+							larn_y = base_y - 43.0 - absf(cos(t * 6.0)) * 12.0
 							# Dancing silhouettes behind them
-							draw_circle(Vector2(cx - 110.0, base_y - 32.0), 18.0, Color(0.14, 0.08, 0.24, 0.45))
-							draw_circle(Vector2(cx + 110.0, base_y - 32.0), 18.0, Color(0.14, 0.08, 0.24, 0.45))
+							draw_circle(Vector2(cx - 110.0, base_y - 30.0), 18.0, Color(0.14, 0.08, 0.24, 0.45))
+							draw_circle(Vector2(cx + 110.0, base_y - 30.0), 18.0, Color(0.14, 0.08, 0.24, 0.45))
 				else:
 					otsi_y -= absf(sin(t * 2.4)) * 4.0
 					larn_y -= absf(sin(t * 2.4 + 1.2)) * 4.0
@@ -1023,48 +978,36 @@ class LiveTheaterStageCanvas extends Control:
 			draw_texture_rect(tex, r, false)
 
 	func _draw_singing_flower(base_pos: Vector2, idx: int) -> void:
-		const PETAL_COLS: Array[Color] = [
-			Color("#ffd54f"),
-			Color("#ff7fa3"),
-			Color("#c89bff"),
-			Color("#7ad8ff"),
-			Color("#ff9d66"),
-		]
-		var sway_spd := 4.4 if is_playing else 2.1
-		var sway := sin(_clock * sway_spd + float(idx) * 1.15) * (6.0 if is_playing else 3.2)
-		var head := base_pos + Vector2(sway, -22.0)
+		if TEX_THEATER_FLOWERS.is_empty():
+			return
+		var tex: Texture2D = TEX_THEATER_FLOWERS[idx % TEX_THEATER_FLOWERS.size()]
+		var sway_spd := 4.8 if is_playing else 2.2
+		var phase := _clock * sway_spd + float(idx) * 1.18
+		var sway_rot := sin(phase) * (0.14 if is_playing else 0.055)
+		var beat := absf(sin(phase * (1.25 if is_playing else 0.65)))
+		var sy := 1.0 + beat * (0.085 if is_playing else 0.03)
+		var sx := 1.0 - beat * (0.045 if is_playing else 0.015)
+		var flower_sz := 44.0
 
-		# Stem & leaves
-		draw_line(base_pos, head, Color("#2f6e34"), 2.8)
-		draw_circle(base_pos + Vector2(-5.0 + sway * 0.3, -9.0), 3.4, Color("#499e4c"))
-		draw_circle(base_pos + Vector2(5.0 + sway * 0.3, -11.0), 3.4, Color("#499e4c"))
+		# Soft contact shadow under terracotta stage pot
+		draw_set_transform(base_pos + Vector2(0.0, -1.0), 0.0, Vector2(1.0, 0.32))
+		draw_circle(Vector2.ZERO, 13.0, Color(0.10, 0.04, 0.02, 0.42))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-		# Petals
-		var pcol: Color = PETAL_COLS[idx % PETAL_COLS.size()]
-		for pi in range(6):
-			var ang := float(pi) * TAU / 6.0 + sway * 0.04
-			draw_circle(head + Vector2(cos(ang) * 7.0, sin(ang) * 7.0), 4.6, pcol.darkened(0.28))
-			draw_circle(head + Vector2(cos(ang) * 7.0, sin(ang) * 7.0), 3.6, pcol)
+		# Potted 16-bit singing flower sprite swaying & squish-bouncing to the rhythm
+		draw_set_transform(base_pos, sway_rot, Vector2(sx, sy))
+		draw_texture_rect(tex, Rect2(-flower_sz * 0.5, -flower_sz, flower_sz, flower_sz), false)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-		# Singing smiley flower face
-		draw_circle(head, 5.8, Color("#fff2b8"))
-		draw_circle(head + Vector2(-2.0, -1.2), 1.1, Color("#2b170c"))
-		draw_circle(head + Vector2(2.0, -1.2), 1.1, Color("#2b170c"))
-		var sing_open := is_playing and (sin(_clock * 9.0 + float(idx) * 1.4) > -0.15)
-		if sing_open:
-			draw_circle(head + Vector2(0.0, 2.2), 1.8, Color("#b83044"))
-		else:
-			draw_arc(head + Vector2(0.0, 1.5), 2.0, 0.2, PI - 0.2, 6, Color("#2b170c"), 1.1)
-
-		# Tiny floating musical note pixel dots above singing flowers!
+		# Cute tiny golden musical pixel notes rising above singing flowers while playing!
 		if is_playing:
-			var np := fmod(_clock * 0.75 + float(idx) * 0.23, 1.0)
-			var ny := head.y - 12.0 - np * 24.0
-			var nx := head.x + sin(np * TAU) * 5.0
-			var nc := Color(1.0, 0.94, 0.56, 1.0 - np)
-			draw_circle(Vector2(nx, ny), 2.0, nc)
-			draw_line(Vector2(nx + 1.8, ny), Vector2(nx + 1.8, ny - 6.0), nc, 1.5)
-			draw_line(Vector2(nx + 1.8, ny - 6.0), Vector2(nx + 5.0, ny - 4.5), nc, 1.5)
+			var np := fmod(_clock * 0.78 + float(idx) * 0.23, 1.0)
+			var nx := floorf(base_pos.x + sin(phase) * 5.0 + sin(np * TAU) * 5.0)
+			var ny := floorf(base_pos.y - flower_sz - 2.0 - np * 24.0)
+			var nc := Color(1.0, 0.93, 0.52, sin(np * PI))
+			draw_rect(Rect2(nx - 2.0, ny - 1.0, 4.0, 3.0), nc)
+			draw_rect(Rect2(nx + 1.0, ny - 7.0, 2.0, 7.0), nc)
+			draw_rect(Rect2(nx + 2.0, ny - 7.0, 4.0, 2.0), nc)
 
 
 ## Live Crisp Typography Overlay for Gem Mosaic Letters (TEXTURE_FILTER_LINEAR!)
@@ -1089,7 +1032,7 @@ class GemMosaicTextLayer extends Control:
 		var chars := txt.length()
 		var font := PopuhovoTheme.get_display_font()
 		var font_sz := 42 if chars <= 9 else (34 if chars <= 12 else 28)
-		var cell_w := minf(52.0, (w - 110.0) / maxf(1.0, float(chars)))
+		var cell_w := minf(48.0, (w - 224.0) / maxf(1.0, float(chars)))
 		var start_x := (w - cell_w * float(chars)) * 0.5
 		var cy := h * 0.5 + 14.0
 
@@ -1098,13 +1041,14 @@ class GemMosaicTextLayer extends Control:
 			if ch == " ":
 				continue
 			var col := plaque.get_letter_gem_color(i)
-			var hi := col.lightened(0.45)
+			var hi := col.lightened(0.55)
 			var lx := start_x + float(i) * cell_w
-			var bob := sin(plaque.clock * 2.4 + float(i) * 0.65) * 1.6
-			# Deep gold-bezel shadow + crisp gemstone-tinted letter + specular glint
-			draw_string(font, Vector2(lx + 2.0, cy + 2.0 + bob), ch, HORIZONTAL_ALIGNMENT_CENTER, cell_w, font_sz, Color(0.08, 0.03, 0.10, 0.92))
+			var bob := sin(plaque.clock * 2.4 + float(i) * 0.65) * 1.5
+			# Multi-layer embossed gem-foil depth: dark-velvet drop shadow + dark plum outline + bright jeweled fill + upper specular glint
+			draw_string(font, Vector2(lx + 2.5, cy + 3.0 + bob), ch, HORIZONTAL_ALIGNMENT_CENTER, cell_w, font_sz, Color(0.05, 0.01, 0.08, 0.90))
+			draw_string_outline(font, Vector2(lx, cy + bob), ch, HORIZONTAL_ALIGNMENT_CENTER, cell_w, font_sz, 5, Color(0.16, 0.05, 0.24, 0.96))
 			draw_string(font, Vector2(lx, cy + bob), ch, HORIZONTAL_ALIGNMENT_CENTER, cell_w, font_sz, col)
-			draw_string(font, Vector2(lx - 0.6, cy - 1.0 + bob), ch, HORIZONTAL_ALIGNMENT_CENTER, cell_w, font_sz, Color(hi.r, hi.g, hi.b, 0.42))
+			draw_string(font, Vector2(lx - 0.5, cy - 1.3 + bob), ch, HORIZONTAL_ALIGNMENT_CENTER, cell_w, font_sz, Color(hi.r, hi.g, hi.b, 0.52))
 
 
 ## Sparkling 16-bit Velvet-and-Gem Mosaic Plaque («Имя из самоцветов»)
@@ -1131,7 +1075,7 @@ class GemMosaicPlaqueCanvas extends Control:
 		for i in range(26):
 			var col := get_letter_gem_color(i)
 			_burst.append({
-				"pos": Vector2(randf_range(70.0, w - 70.0), randf_range(40.0, h - 40.0)),
+				"pos": Vector2(randf_range(110.0, w - 110.0), randf_range(44.0, h - 44.0)),
 				"vel": Vector2(randf_range(-34.0, 34.0), randf_range(-56.0, -18.0)),
 				"life": 0.0,
 				"max_life": randf_range(0.75, 1.35),
@@ -1152,6 +1096,14 @@ class GemMosaicPlaqueCanvas extends Control:
 					return Color.from_hsv(hue, 0.58, 1.0, 1.0)
 				return spec["color"] as Color
 		return Color("#c486ff")
+
+	func get_letter_gem_texture(idx: int) -> Texture2D:
+		var pool: Array[String] = active_gems if not active_gems.is_empty() else ["amethyst"]
+		var gid: String = pool[idx % pool.size()]
+		for spec: Dictionary in GEM_SPECS:
+			if str(spec["id"]) == gid:
+				return spec["icon"] as Texture2D
+		return TEX_AMETHYST
 
 	func _process(delta: float) -> void:
 		if not is_visible_in_tree():
@@ -1174,74 +1126,85 @@ class GemMosaicPlaqueCanvas extends Control:
 		if w < 20.0 or h < 20.0:
 			return
 
-		# Ornate Carved Mahogany & Gilded Filigree Frame
-		draw_rect(Rect2(0.0, 0.0, w, h), Color("#402112"))
-		draw_rect(Rect2(4.0, 4.0, w - 8.0, h - 8.0), Color("#cf9b38"))
-		draw_rect(Rect2(8.0, 8.0, w - 16.0, h - 16.0), Color("#261233"))
-		# Plush deep royal plum velvet interior
-		draw_rect(Rect2(12.0, 12.0, w - 24.0, h - 24.0), Color("#361a48"))
-		draw_rect(Rect2(16.0, 16.0, w - 32.0, h - 32.0), Color("#46235c"))
-		draw_rect(Rect2(20.0, 20.0, w - 40.0, h - 40.0), Color("#d6a542"), false, 1.8)
+		# Hand-crafted 16-bit carved mahogany, antique gold filigree & tufted plum-velvet plaque
+		draw_texture_rect(TEX_GEM_PLAQUE_BG, Rect2(Vector2.ZERO, size), false)
 
-		# Corner faceted stud gems matching active palette
+		# Socket the 4 corner circular gold bezels with real 16-bit gem sprites & warm jewel glow
 		var corners: Array[Vector2] = [
-			Vector2(28.0, 28.0),
-			Vector2(w - 28.0, 28.0),
-			Vector2(28.0, h - 28.0),
-			Vector2(w - 28.0, h - 28.0),
+			Vector2(w * 0.0849, h * 0.3093),
+			Vector2(w * 0.9135, h * 0.3093),
+			Vector2(w * 0.0849, h * 0.6945),
+			Vector2(w * 0.9135, h * 0.6945),
 		]
+		var corner_gem_sz := 22.0
 		for ci in range(corners.size()):
 			var cc: Vector2 = corners[ci]
 			var gc := get_letter_gem_color(ci)
-			draw_circle(cc, 7.5, Color("#e0ae42"))
-			draw_circle(cc, 5.2, gc)
-			draw_circle(cc + Vector2(-1.6, -1.6), 1.8, Color.WHITE)
+			var gtex: Texture2D = get_letter_gem_texture(ci)
+			var pulse := 0.78 + 0.22 * sin(clock * 2.8 + float(ci) * 1.3)
+			draw_circle(cc, 13.5, Color(gc.r, gc.g, gc.b, 0.24 * pulse))
+			draw_circle(cc, 8.5, Color(gc.r, gc.g, gc.b, 0.34 * pulse))
+			if gtex != null:
+				draw_texture_rect(
+					gtex,
+					Rect2(roundf(cc.x - corner_gem_sz * 0.5), roundf(cc.y - corner_gem_sz * 0.5), corner_gem_sz, corner_gem_sz),
+					false
+				)
+			var tw_c := pow(maxf(0.0, sin(clock * 2.6 + float(ci) * 1.7)), 8.0)
+			if tw_c > 0.2:
+				var sp := cc + Vector2(-4.0, -4.0)
+				draw_rect(Rect2(floorf(sp.x) - 1.0, floorf(sp.y) - 3.0, 2.0, 6.0), Color(1.0, 0.99, 0.92, tw_c))
+				draw_rect(Rect2(floorf(sp.x) - 3.0, floorf(sp.y) - 1.0, 6.0, 2.0), Color(1.0, 0.99, 0.92, tw_c))
 
-		# Behind each letter, draw jeweled gemstone cluster halo & faceted inlays!
+		# Behind each inlaid letter: soft jewel radiance, miniature 16-bit gem studs above/below & white-gold glints
 		var txt := display_text.strip_edges()
 		if txt.is_empty():
 			txt = "ПОПУШОК"
 		var chars := txt.length()
-		var cell_w := minf(52.0, (w - 110.0) / maxf(1.0, float(chars)))
+		var cell_w := minf(48.0, (w - 224.0) / maxf(1.0, float(chars)))
 		var start_x := (w - cell_w * float(chars)) * 0.5
 		var cy := h * 0.5
+		var stud_sz := 12.0
 
 		for i in range(chars):
 			var ch := txt.substr(i, 1)
 			if ch == " ":
 				continue
 			var cx_i := start_x + (float(i) + 0.5) * cell_w
-			var bob := sin(clock * 2.4 + float(i) * 0.65) * 1.6
+			var bob := sin(clock * 2.4 + float(i) * 0.65) * 1.5
 			var gc := get_letter_gem_color(i)
-			# Soft colored gem radiance
-			draw_circle(Vector2(cx_i, cy + bob), 24.0, Color(gc.r, gc.g, gc.b, 0.14))
-			# Faceted top & bottom accent gem beads framing each character
-			for sy_off: float in [-28.0, 28.0]:
-				var gp := Vector2(cx_i, cy + sy_off + bob * 0.5)
-				var pts := PackedVector2Array([
-					gp + Vector2(0.0, -5.0),
-					gp + Vector2(4.5, 0.0),
-					gp + Vector2(0.0, 5.0),
-					gp + Vector2(-4.5, 0.0),
-				])
-				draw_colored_polygon(pts, gc)
-				draw_circle(gp + Vector2(-1.0, -1.2), 1.3, Color.WHITE)
+			var gtex: Texture2D = get_letter_gem_texture(i)
 
-			# Animated diamond glint star on letters
+			# Soft colored gem radiance behind letter
+			draw_circle(Vector2(cx_i, cy + bob), 24.0, Color(gc.r, gc.g, gc.b, 0.16))
+			draw_circle(Vector2(cx_i, cy + bob), 14.0, Color(gc.r, gc.g, gc.b, 0.14))
+
+			# Miniature real 16-bit gem stud textures framing each letter above & below
+			for sy_off: float in [-30.0, 30.0]:
+				var gp := Vector2(cx_i, cy + sy_off + bob * 0.5)
+				draw_circle(gp, 7.0, Color(gc.r, gc.g, gc.b, 0.22))
+				if gtex != null:
+					draw_texture_rect(
+						gtex,
+						Rect2(roundf(gp.x - stud_sz * 0.5), roundf(gp.y - stud_sz * 0.5), stud_sz, stud_sz),
+						false
+					)
+
+			# Sparkling 4-point white-gold pixel glint
 			var tw := pow(maxf(0.0, sin(clock * 3.4 + float(i) * 1.35)), 6.0)
 			if tw > 0.15:
 				var sp := Vector2(cx_i + cell_w * 0.24, cy - 16.0 + bob)
-				var sc := Color(1.0, 0.99, 0.92, tw)
-				draw_rect(Rect2(sp.x - 1.0, sp.y - 5.0, 2.0, 10.0), sc)
-				draw_rect(Rect2(sp.x - 5.0, sp.y - 1.0, 10.0, 2.0), sc)
+				var sc := Color(1.0, 0.99, 0.90, tw)
+				draw_rect(Rect2(floorf(sp.x) - 1.0, floorf(sp.y) - 5.0, 2.0, 10.0), sc)
+				draw_rect(Rect2(floorf(sp.x) - 5.0, floorf(sp.y) - 1.0, 10.0, 2.0), sc)
 
-		# Ambient twinkling velvet dust
+		# Ambient twinkling stardust inside the plum velvet interior
 		for si in range(14):
 			var fsi := float(si)
-			var sx := 44.0 + fmod(fsi * 79.0, maxf(60.0, w - 88.0))
-			var sy := 36.0 + fmod(fsi * 43.0, maxf(40.0, h - 72.0))
-			var ta := 0.2 + 0.6 * (0.5 + 0.5 * sin(clock * 2.8 + fsi * 1.9))
-			draw_rect(Rect2(floorf(sx), floorf(sy), 2.0, 2.0), Color(1.0, 0.94, 0.72, ta))
+			var sx := w * 0.13 + fmod(fsi * 79.0, maxf(60.0, w * 0.74))
+			var sy := h * 0.24 + fmod(fsi * 43.0, maxf(40.0, h * 0.52))
+			var ta := 0.18 + 0.58 * (0.5 + 0.5 * sin(clock * 2.8 + fsi * 1.9))
+			draw_rect(Rect2(floorf(sx), floorf(sy), 2.0, 2.0), Color(1.0, 0.95, 0.76, ta))
 
 		# Save burst stars
 		for b: Dictionary in _burst:
@@ -1254,7 +1217,7 @@ class GemMosaicPlaqueCanvas extends Control:
 			draw_rect(Rect2(bp.x - r, bp.y - 1.0, r * 2.0, 2.0), col)
 
 
-## Glossy Fairytale Magazine Cover Backdrop (pastel rays, glossy diagonal sheen, shutter flash!)
+## Glossy Fairytale Magazine Cover Backdrop (16-bit sunlit filigree studio art, bokeh sparkles & shutter flash!)
 class MagazineCoverBackdropCanvas extends Control:
 	var _clock: float = 0.0
 	var _flash_timer: float = 0.0
@@ -1282,64 +1245,42 @@ class MagazineCoverBackdropCanvas extends Control:
 		if w < 16.0 or h < 16.0:
 			return
 
+		# Very subtle seasonal color glaze preserving vivid gold filigree, strawberries & rosebuds
 		var s_id: String = TimeSystem.season_id
-		var bg_top := Color("#fff5e6")
-		var bg_bot := Color("#f8d9cf")
-		var ray_col := Color(1.0, 0.88, 0.62, 0.24)
+		var glaze := Color(1.0, 0.99, 0.96, 1.0)
 		match s_id:
 			"spring":
-				bg_top = Color("#f6fbea")
-				bg_bot = Color("#d8ecd0")
-				ray_col = Color(0.86, 0.98, 0.72, 0.28)
+				glaze = Color(0.96, 1.0, 0.94, 1.0)
 			"autumn":
-				bg_top = Color("#fff3df")
-				bg_bot = Color("#f2cba6")
-				ray_col = Color(1.0, 0.84, 0.52, 0.28)
+				glaze = Color(1.0, 0.95, 0.89, 1.0)
 			"winter":
-				bg_top = Color("#eef7ff")
-				bg_bot = Color("#cfe2f8")
-				ray_col = Color(0.76, 0.92, 1.0, 0.30)
+				glaze = Color(0.93, 0.97, 1.0, 1.0)
 
-		# Soft vertical magazine paper gradient
-		for bi in range(8):
-			var t := float(bi) / 8.0
-			draw_rect(Rect2(0.0, t * h, w, h / 8.0 + 1.0), bg_top.lerp(bg_bot, t))
+		draw_texture_rect(TEX_FASHION_COVER_BG, Rect2(Vector2.ZERO, size), false, glaze)
 
-		# Rotating fashion sunburst behind cover star
-		var star_c := Vector2(w * 0.5, h * 0.43)
-		for ri in range(12):
-			var a0 := _clock * 0.14 + float(ri) * TAU / 12.0
-			var a1 := a0 + TAU / 24.0
-			draw_colored_polygon(PackedVector2Array([
-				star_c,
-				star_c + Vector2(cos(a0) * 260.0, sin(a0) * 260.0),
-				star_c + Vector2(cos(a1) * 260.0, sin(a1) * 260.0),
-			]), ray_col)
+		# Subtle animated golden pixel bokeh sparkles drifting gently near the cover star
+		var star_c := Vector2(w * 0.5, h * 0.48)
+		for si in range(10):
+			var fi := float(si)
+			var ang := _clock * 0.34 + fi * TAU / 10.0
+			var rx := 86.0 + float(si % 3) * 18.0
+			var ry := 64.0 + float(si % 2) * 18.0
+			var bx := floorf(star_c.x + cos(ang) * rx)
+			var by := floorf(star_c.y + sin(ang) * ry + sin(_clock * 1.3 + fi) * 4.0)
+			var tw := 0.25 + 0.65 * (0.5 + 0.5 * sin(_clock * 3.1 + fi * 1.5))
+			if si % 2 == 0:
+				# Soft golden bokeh disc
+				draw_circle(Vector2(bx, by), 5.0, Color(1.0, 0.90, 0.52, tw * 0.24))
+				draw_rect(Rect2(bx - 1.0, by - 1.0, 2.0, 2.0), Color(1.0, 0.98, 0.86, tw * 0.85))
+			else:
+				# Crisp 4-point pixel sparkle star
+				var sc := Color(1.0, 0.88, 0.40, tw)
+				draw_rect(Rect2(bx - 1.0, by - 4.0, 2.0, 8.0), sc)
+				draw_rect(Rect2(bx - 4.0, by - 1.0, 8.0, 2.0), sc)
 
-		# Magazine glossy diagonal cover highlight
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(w * 0.12, 0.0),
-			Vector2(w * 0.26, 0.0),
-			Vector2(w * 0.04, h),
-			Vector2(-w * 0.08, h),
-		]), Color(1.0, 1.0, 1.0, 0.18))
-
-		# Twinkling editorial stars around model
-		for si in range(8):
-			var ang := _clock * 0.45 + float(si) * TAU / 8.0
-			var sx := floorf(star_c.x + cos(ang) * (108.0 + float(si % 2) * 22.0))
-			var sy := floorf(star_c.y + sin(ang) * (74.0 + float(si % 3) * 12.0))
-			var tw := 0.35 + 0.65 * (0.5 + 0.5 * sin(_clock * 3.5 + float(si) * 1.4))
-			var sc := Color(1.0, 0.85, 0.34, tw)
-			draw_rect(Rect2(sx - 1.0, sy - 4.0, 2.0, 8.0), sc)
-			draw_rect(Rect2(sx - 4.0, sy - 1.0, 8.0, 2.0), sc)
-
-		# Golden inner magazine trim
-		draw_rect(Rect2(5.0, 5.0, w - 10.0, h - 10.0), Color("#c99438"), false, 2.0)
-
-		# Camera shutter flash overlay
+		# Camera shutter flash overlay on publish
 		if _flash_timer > 0.0:
-			var fa := (_flash_timer / 0.45) * 0.78
+			var fa := (_flash_timer / 0.45) * 0.82
 			draw_rect(Rect2(0.0, 0.0, w, h), Color(1.0, 0.99, 0.94, fa))
 
 
@@ -1364,32 +1305,47 @@ class FashionCaricatureCanvas extends Control:
 		if w < 16.0 or h < 16.0:
 			return
 
-		# Vintage comic strip cream newsprint with subtle halftone dots
+		# Warm aged parchment newsprint base with soft vintage edge vignette
 		draw_rect(Rect2(0.0, 0.0, w, h), Color("#f6ebd2"))
+		draw_rect(Rect2(0.0, 0.0, w, h), Color(0.68, 0.50, 0.30, 0.11), false, 14.0)
+		draw_rect(Rect2(4.0, 4.0, w - 8.0, h - 8.0), Color(0.76, 0.58, 0.36, 0.09), false, 8.0)
+		draw_circle(Vector2(w * 0.5, h * 0.5), minf(w, h) * 0.62, Color(1.0, 0.97, 0.88, 0.24))
+
+		# Subtle comic halftone dot texture
 		var gx := 12.0
-		while gx < w - 8.0:
+		while gx < w - 10.0:
 			var gy := 12.0
-			while gy < h - 8.0:
-				draw_rect(Rect2(gx, gy, 1.5, 1.5), Color(0.54, 0.42, 0.28, 0.12))
-				gy += 14.0
-			gx += 14.0
+			while gy < h - 10.0:
+				draw_rect(Rect2(gx, gy, 1.5, 1.5), Color(0.50, 0.36, 0.22, 0.13))
+				gy += 13.0
+			gx += 13.0
 
 		# Comic radial action burst lines around grumpy Healer Trepuh on left!
 		var hc := Vector2(76.0, h * 0.54)
 		for ri in range(10):
 			var ang := float(ri) * TAU / 10.0 + sin(_clock * 1.4) * 0.05
-			var p0 := hc + Vector2(cos(ang) * 44.0, sin(ang) * 38.0)
-			var p1 := hc + Vector2(cos(ang) * 62.0, sin(ang) * 52.0)
-			draw_line(p0, p1, Color(0.56, 0.24, 0.14, 0.48), 2.0)
+			var p0 := hc + Vector2(cos(ang) * 43.0, sin(ang) * 37.0)
+			var p1 := hc + Vector2(cos(ang) * 60.0, sin(ang) * 50.0)
+			draw_line(p0, p1, Color(0.54, 0.26, 0.15, 0.44), 1.8)
 
-		# Flying burrs, tiny twigs & comic grumble puffs bouncing around Healer Trepuh!
+		# Playful bouncing burrs & tiny leafy twigs around Healer Trepuh!
 		var wob := sin(_clock * 4.5) * 3.0
 		for bi in range(4):
-			var ang := _clock * 0.8 + float(bi) * 1.65
-			var bp := hc + Vector2(cos(ang) * 48.0, sin(ang) * 34.0 + wob * 0.4)
-			draw_circle(bp, 3.6, Color("#5e482c"))
-			draw_line(bp + Vector2(-5.0, 0.0), bp + Vector2(5.0, 0.0), Color("#3b2a16"), 1.2)
-			draw_line(bp + Vector2(0.0, -5.0), bp + Vector2(0.0, 5.0), Color("#3b2a16"), 1.2)
+			var ang := _clock * 0.85 + float(bi) * 1.62
+			var bounce := absf(sin(_clock * 3.8 + float(bi) * 1.1)) * 4.0
+			var bp := hc + Vector2(cos(ang) * 48.0, sin(ang) * 34.0 - bounce + wob * 0.35)
+			if bi % 2 == 0:
+				# Prickly forest burr
+				draw_circle(bp, 3.8, Color("#5a4224"))
+				draw_circle(bp + Vector2(-0.8, -0.8), 1.8, Color("#7c6038"))
+				draw_line(bp + Vector2(-5.5, 0.0), bp + Vector2(5.5, 0.0), Color("#3b2814"), 1.2)
+				draw_line(bp + Vector2(0.0, -5.5), bp + Vector2(0.0, 5.5), Color("#3b2814"), 1.2)
+				draw_line(bp + Vector2(-3.8, -3.8), bp + Vector2(3.8, 3.8), Color("#3b2814"), 1.1)
+			else:
+				# Tiny bouncing forest twig with pixel leaf
+				draw_line(bp + Vector2(-5.5, 3.5), bp + Vector2(5.5, -3.5), Color("#5a391c"), 2.0)
+				draw_line(bp + Vector2(0.5, -0.5), bp + Vector2(3.5, 3.0), Color("#5a391c"), 1.4)
+				draw_circle(bp + Vector2(4.5, -4.0), 2.5, Color("#568f42"))
 
 		# Comic anger squiggle symbol near top-right of Healer
 		var sq := hc + Vector2(38.0, -34.0 + wob * 0.6)
@@ -1398,8 +1354,17 @@ class FashionCaricatureCanvas extends Control:
 		draw_arc(sq + Vector2(4.0, 4.0), 4.0, PI, PI * 1.5, 6, Color("#b82c2c"), 2.0)
 		draw_arc(sq + Vector2(-4.0, 4.0), 4.0, PI * 1.5, TAU, 6, Color("#b82c2c"), 2.0)
 
-		# Crisp black-ink comic border
-		draw_rect(Rect2(1.0, 1.0, w - 2.0, h - 2.0), Color("#362012"), false, 2.0)
+		# Vintage hand-inked double-ruled comic strip border + inked corner ticks
+		draw_rect(Rect2(1.5, 1.5, w - 3.0, h - 3.0), Color("#5a3b20"), false, 2.0)
+		draw_rect(Rect2(5.5, 5.5, w - 11.0, h - 11.0), Color("#b38a56"), false, 1.2)
+		for corner_pair in [
+			[Vector2(2.0, 9.0), Vector2(9.0, 2.0)],
+			[Vector2(w - 2.0, 9.0), Vector2(w - 9.0, 2.0)],
+			[Vector2(2.0, h - 9.0), Vector2(9.0, h - 2.0)],
+			[Vector2(w - 2.0, h - 9.0), Vector2(w - 9.0, h - 2.0)],
+		]:
+			var cp: Array = corner_pair as Array
+			draw_line(cp[0] as Vector2, cp[1] as Vector2, Color("#5a3b20"), 1.2)
 
 
 # ==============================================================================
@@ -1418,6 +1383,7 @@ var _dale_speech_lbl: Label
 var _puhpix_clues_pill_lbl: Label
 var _puhpix_solved_pill_lbl: Label
 var _corkboard_canvas: PuhPixCorkboardCanvas
+var _corkboard_pins_overlay: PuhPixPinsOverlay
 var _clue_card_panels: Array[PanelContainer] = []
 var _clue_status_badges: Array[PanelContainer] = []
 var _clue_status_lbls: Array[Label] = []
@@ -1906,11 +1872,11 @@ func _build_puhpix_tab(parent: Control) -> void:
 	parent.add_child(page)
 	_tab_pages.append(page)
 
-	# ── Top Agent Dale Puhpuher Detective Briefing Strip (~96px) ──
+	# ── Top Agent Dale Puhpuher Detective Briefing Strip (~98px) ──
 	var briefing := PanelContainer.new()
 	briefing.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	briefing.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	briefing.custom_minimum_size = Vector2(0, 96)
+	briefing.custom_minimum_size = Vector2(0, 98)
 	briefing.add_theme_stylebox_override("panel", _make_cell_frame_style("festival", 14, 10, true))
 	page.add_child(briefing)
 
@@ -1984,21 +1950,6 @@ func _build_puhpix_tab(parent: Control) -> void:
 	_corkboard_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	board_wrap.add_child(_corkboard_canvas)
 
-	# Center Mystery Medallion Icon (icon_puhpix_badge.png)
-	var badge_center := CenterContainer.new()
-	badge_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	badge_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	board_wrap.add_child(badge_center)
-
-	var center_ico := TextureRect.new()
-	center_ico.texture = TEX_PUHPIX_BADGE
-	center_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	center_ico.custom_minimum_size = Vector2(54, 54)
-	center_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	center_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	center_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	badge_center.add_child(center_ico)
-
 	# 4 Quadrant Pinned Clue Cards anchored to the 4 corners of the corkboard
 	_clue_card_panels.clear()
 	_clue_status_badges.clear()
@@ -2009,53 +1960,53 @@ func _build_puhpix_tab(parent: Control) -> void:
 		var clue: Dictionary = PUHPIX_CLUES[i]
 		var card := PanelContainer.new()
 		card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		card.custom_minimum_size = Vector2(332, 114)
-		card.size = Vector2(332, 114)
+		card.custom_minimum_size = Vector2(328, 122)
+		card.size = Vector2(328, 122)
 		card.mouse_filter = Control.MOUSE_FILTER_STOP
 		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		card.add_theme_stylebox_override("panel", _make_clue_pin_card_style(false))
 		card.gui_input.connect(_on_clue_card_gui_input.bind(i))
 
-		# Anchor into the 4 corkboard corners with exact non-overlapping offsets
+		# Anchor into the 4 corkboard corners with exact non-overlapping offsets (clears center brass socket)
 		var is_left := (i == 0 or i == 2)
 		var is_top := (i == 0 or i == 1)
 		if is_left and is_top:
 			card.anchor_left = 0.0
 			card.anchor_top = 0.0
-			card.offset_left = 20.0
-			card.offset_top = 16.0
-			card.offset_right = 352.0
-			card.offset_bottom = 130.0
+			card.offset_left = 22.0
+			card.offset_top = 18.0
+			card.offset_right = 350.0
+			card.offset_bottom = 140.0
 		elif (not is_left) and is_top:
 			card.anchor_left = 1.0
 			card.anchor_right = 1.0
 			card.anchor_top = 0.0
-			card.offset_left = -352.0
-			card.offset_top = 16.0
-			card.offset_right = -20.0
-			card.offset_bottom = 130.0
+			card.offset_left = -350.0
+			card.offset_top = 18.0
+			card.offset_right = -22.0
+			card.offset_bottom = 140.0
 		elif is_left and (not is_top):
 			card.anchor_left = 0.0
 			card.anchor_top = 1.0
 			card.anchor_bottom = 1.0
-			card.offset_left = 20.0
-			card.offset_top = -130.0
-			card.offset_right = 352.0
-			card.offset_bottom = -16.0
+			card.offset_left = 22.0
+			card.offset_top = -140.0
+			card.offset_right = 350.0
+			card.offset_bottom = -18.0
 		else:
 			card.anchor_left = 1.0
 			card.anchor_right = 1.0
 			card.anchor_top = 1.0
 			card.anchor_bottom = 1.0
-			card.offset_left = -352.0
-			card.offset_top = -130.0
-			card.offset_right = -20.0
-			card.offset_bottom = -16.0
+			card.offset_left = -350.0
+			card.offset_top = -140.0
+			card.offset_right = -22.0
+			card.offset_bottom = -18.0
 		board_wrap.add_child(card)
 		_clue_card_panels.append(card)
 
 		var c_vbox := VBoxContainer.new()
-		c_vbox.add_theme_constant_override("separation", 5)
+		c_vbox.add_theme_constant_override("separation", 4)
 		c_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(c_vbox)
 
@@ -2089,7 +2040,7 @@ func _build_puhpix_tab(parent: Control) -> void:
 		body_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		c_vbox.add_child(body_r)
 
-		var slot := _make_wooden_slot_icon(clue["icon"] as Texture2D, 42, 28, false)
+		var slot := _make_wooden_slot_icon(clue["icon"] as Texture2D, 40, 26, false)
 		slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		body_r.add_child(slot)
 		var ico_r := slot.get_child(0) as TextureRect
@@ -2113,6 +2064,11 @@ func _build_puhpix_tab(parent: Control) -> void:
 		cl_hint.max_lines_visible = 2
 		cl_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		txt_col.add_child(cl_hint)
+
+	# Foreground overlay rendering crisp 3D-shaded crimson/gold pushpins right on each card's top-center rim
+	_corkboard_pins_overlay = PuhPixPinsOverlay.new()
+	_corkboard_pins_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	board_wrap.add_child(_corkboard_pins_overlay)
 
 	# ── Bottom Detective Action Row (~44px) ──
 	var foot_row := HBoxContainer.new()
@@ -2212,27 +2168,60 @@ func _build_theater_tab(parent: Control) -> void:
 	_stage_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	stage_stack.add_child(_stage_canvas)
 
-	# Crisp TEXTURE_FILTER_LINEAR Live Subtitle Caption Bar docked at stage bottom
+	# Rich Gilded Crimson-Velvet Theater Subtitle Ribbon docked at stage bottom
 	var sub_bar := PanelContainer.new()
 	sub_bar.anchor_left = 0.0
 	sub_bar.anchor_right = 1.0
 	sub_bar.anchor_top = 1.0
 	sub_bar.anchor_bottom = 1.0
-	sub_bar.offset_left = 8.0
-	sub_bar.offset_right = -8.0
-	sub_bar.offset_top = -38.0
-	sub_bar.offset_bottom = -4.0
+	sub_bar.offset_left = 14.0
+	sub_bar.offset_right = -14.0
+	sub_bar.offset_top = -35.0
+	sub_bar.offset_bottom = -3.0
 	var sub_sb := StyleBoxFlat.new()
-	sub_sb.bg_color = Color(0.11, 0.04, 0.07, 0.90)
-	sub_sb.border_color = Color("#e0b24c")
-	sub_sb.set_border_width_all(1)
+	sub_sb.bg_color = Color("#2a1118")
+	sub_sb.border_color = Color("#d8a84a")
+	sub_sb.set_border_width_all(2)
 	sub_sb.set_corner_radius_all(6)
-	sub_sb.content_margin_left = 12
-	sub_sb.content_margin_right = 12
-	sub_sb.content_margin_top = 4
-	sub_sb.content_margin_bottom = 4
+	sub_sb.shadow_color = Color(0.05, 0.01, 0.02, 0.52)
+	sub_sb.shadow_size = 3
+	sub_sb.shadow_offset = Vector2(0, 2)
+	sub_sb.content_margin_left = 2
+	sub_sb.content_margin_right = 2
+	sub_sb.content_margin_top = 2
+	sub_sb.content_margin_bottom = 2
 	sub_bar.add_theme_stylebox_override("panel", sub_sb)
 	stage_stack.add_child(sub_bar)
+
+	var sub_inner := PanelContainer.new()
+	sub_inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sub_inner.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var sub_in_sb := StyleBoxFlat.new()
+	sub_in_sb.bg_color = Color(0.20, 0.07, 0.11, 0.94)
+	sub_in_sb.border_color = Color(0.92, 0.76, 0.38, 0.58)
+	sub_in_sb.set_border_width_all(1)
+	sub_in_sb.set_corner_radius_all(4)
+	sub_in_sb.content_margin_left = 10
+	sub_in_sb.content_margin_right = 10
+	sub_in_sb.content_margin_top = 1
+	sub_in_sb.content_margin_bottom = 1
+	sub_inner.add_theme_stylebox_override("panel", sub_in_sb)
+	sub_bar.add_child(sub_inner)
+
+	var sub_row := HBoxContainer.new()
+	sub_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sub_row.add_theme_constant_override("separation", 8)
+	sub_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	sub_inner.add_child(sub_row)
+
+	var masks_ico := TextureRect.new()
+	masks_ico.texture = TEX_THEATER_MASKS
+	masks_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	masks_ico.custom_minimum_size = Vector2(22, 22)
+	masks_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	masks_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	masks_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sub_row.add_child(masks_ico)
 
 	_stage_subtitle_lbl = PopuhovoTheme.make_label(
 		"Занавес готов! Выбери пьесу ниже и нажми «Поставить спектакль!»",
@@ -2242,13 +2231,20 @@ func _build_theater_tab(parent: Control) -> void:
 		false,
 		true
 	)
+	_stage_subtitle_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_stage_subtitle_lbl.clip_text = true
 	_stage_subtitle_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	sub_bar.add_child(_stage_subtitle_lbl)
+	_stage_subtitle_lbl.add_theme_color_override("font_outline_color", Color(0.10, 0.02, 0.04, 0.90))
+	_stage_subtitle_lbl.add_theme_constant_override("outline_size", 1)
+	sub_row.add_child(_stage_subtitle_lbl)
+
+	var masks_bal := Control.new()
+	masks_bal.custom_minimum_size = Vector2(22, 1)
+	sub_row.add_child(masks_bal)
 
 	# ── Director Toolbar: Spotlight Theme Toggles + Playbills Counter ──
 	var dir_row := HBoxContainer.new()
-	dir_row.add_theme_constant_override("separation", 7)
+	dir_row.add_theme_constant_override("separation", 8)
 	dir_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	page.add_child(dir_row)
 
@@ -2258,7 +2254,7 @@ func _build_theater_tab(parent: Control) -> void:
 	_spotlight_btns.clear()
 	for si in range(SPOTLIGHT_THEMES.size()):
 		var st: Dictionary = SPOTLIGHT_THEMES[si]
-		var sbtn := _make_compact_button(str(st["label"]), 12, Vector2(138, 32), 10)
+		var sbtn := _make_compact_button(str(st["label"]), 12, Vector2(158, 34), 16)
 		sbtn.pressed.connect(_on_spotlight_selected.bind(si))
 		dir_row.add_child(sbtn)
 		_spotlight_btns.append(sbtn)
@@ -2864,9 +2860,27 @@ func _build_lib_gems_subpage(parent: Control) -> void:
 	_gem_name_input.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
 	_gem_name_input.add_theme_color_override("font_placeholder_color", PopuhovoTheme.INK_MUTED)
 	_gem_name_input.add_theme_color_override("caret_color", Color("#7b3e0d"))
-	var le_sb := _make_parchment_inset_style(Color("#fff9eb"), Color("#9a6a32"), 12, 6, 6)
-	var le_focus := _make_parchment_inset_style(Color("#fffdf5"), Color("#d69b2c"), 12, 6, 6)
+	var le_sb := StyleBoxFlat.new()
+	le_sb.bg_color = Color("#fdf7e7")
+	le_sb.border_color = Color("#6b4522")
+	le_sb.set_border_width_all(2)
+	le_sb.set_corner_radius_all(7)
+	le_sb.content_margin_left = 12
+	le_sb.content_margin_right = 12
+	le_sb.content_margin_top = 6
+	le_sb.content_margin_bottom = 6
+	le_sb.shadow_color = Color(0.24, 0.13, 0.04, 0.18)
+	le_sb.shadow_size = 2
+	le_sb.shadow_offset = Vector2(0, 1)
+	var le_focus := StyleBoxFlat.new()
+	le_focus.bg_color = Color("#fffdf5")
+	le_focus.border_color = Color("#d89c2e")
 	le_focus.set_border_width_all(2)
+	le_focus.set_corner_radius_all(7)
+	le_focus.content_margin_left = 12
+	le_focus.content_margin_right = 12
+	le_focus.content_margin_top = 6
+	le_focus.content_margin_bottom = 6
 	_gem_name_input.add_theme_stylebox_override("normal", le_sb)
 	_gem_name_input.add_theme_stylebox_override("focus", le_focus)
 	_gem_name_input.text_changed.connect(_on_gem_name_changed)
@@ -2996,10 +3010,10 @@ func _build_fashion_tab(parent: Control) -> void:
 
 	var cov_pad := MarginContainer.new()
 	cov_pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	cov_pad.add_theme_constant_override("margin_left", 14)
-	cov_pad.add_theme_constant_override("margin_right", 14)
-	cov_pad.add_theme_constant_override("margin_top", 12)
-	cov_pad.add_theme_constant_override("margin_bottom", 12)
+	cov_pad.add_theme_constant_override("margin_left", 26)
+	cov_pad.add_theme_constant_override("margin_right", 26)
+	cov_pad.add_theme_constant_override("margin_top", 22)
+	cov_pad.add_theme_constant_override("margin_bottom", 24)
 	cov_stack.add_child(cov_pad)
 
 	var cov_vbox := VBoxContainer.new()
@@ -3008,30 +3022,46 @@ func _build_fashion_tab(parent: Control) -> void:
 	cov_vbox.add_theme_constant_override("separation", 6)
 	cov_pad.add_child(cov_vbox)
 
-	# Magazine Glossy Masthead Banner
+	# Regal Gilded Crimson-Velvet Storybook Masthead Ribbon (double antique-gold trim!)
 	var mast := PanelContainer.new()
 	var mast_sb := StyleBoxFlat.new()
-	mast_sb.bg_color = Color("#5e172a")
-	mast_sb.border_color = Color("#f0c654")
+	mast_sb.bg_color = Color("#6d1e2b")
+	mast_sb.border_color = Color("#dfb14f")
 	mast_sb.set_border_width_all(2)
 	mast_sb.set_corner_radius_all(6)
-	mast_sb.content_margin_left = 10
-	mast_sb.content_margin_right = 10
-	mast_sb.content_margin_top = 5
-	mast_sb.content_margin_bottom = 5
+	mast_sb.shadow_color = Color(0.18, 0.05, 0.06, 0.36)
+	mast_sb.shadow_size = 3
+	mast_sb.shadow_offset = Vector2(0, 2)
+	mast_sb.content_margin_left = 3
+	mast_sb.content_margin_right = 3
+	mast_sb.content_margin_top = 3
+	mast_sb.content_margin_bottom = 3
 	mast.add_theme_stylebox_override("panel", mast_sb)
 	cov_vbox.add_child(mast)
 
+	var mast_inner := PanelContainer.new()
+	var mast_in_sb := StyleBoxFlat.new()
+	mast_in_sb.bg_color = Color("#5a1622")
+	mast_in_sb.border_color = Color(0.95, 0.80, 0.42, 0.68)
+	mast_in_sb.set_border_width_all(1)
+	mast_in_sb.set_corner_radius_all(4)
+	mast_in_sb.content_margin_left = 10
+	mast_in_sb.content_margin_right = 10
+	mast_in_sb.content_margin_top = 4
+	mast_in_sb.content_margin_bottom = 4
+	mast_inner.add_theme_stylebox_override("panel", mast_in_sb)
+	mast.add_child(mast_inner)
+
 	var mast_v := VBoxContainer.new()
 	mast_v.add_theme_constant_override("separation", 1)
-	mast.add_child(mast_v)
+	mast_inner.add_child(mast_v)
 
-	var mast_title := PopuhovoTheme.make_label("ЖУРНАЛ ПОПУШКОВЫХ МОД", 16, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_CENTER, true)
-	mast_title.add_theme_color_override("font_outline_color", Color(0.14, 0.02, 0.05, 0.92))
+	var mast_title := PopuhovoTheme.make_label("ЖУРНАЛ ПОПУШКОВЫХ МОД", 15, Color("#fff6de"), HORIZONTAL_ALIGNMENT_CENTER, true)
+	mast_title.add_theme_color_override("font_outline_color", Color(0.16, 0.02, 0.05, 0.94))
 	mast_title.add_theme_constant_override("outline_size", 1)
 	mast_v.add_child(mast_title)
 
-	_mag_issue_lbl = PopuhovoTheme.make_label("Выпуск 1 · Лето, день 1", 11, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	_mag_issue_lbl = PopuhovoTheme.make_label("Выпуск 1 · Лето, день 1", 11, Color("#f5d78c"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
 	mast_v.add_child(_mag_issue_lbl)
 
 	# Seasonal Headline Ribbon
@@ -3082,9 +3112,15 @@ func _build_fashion_tab(parent: Control) -> void:
 	cov_foot.alignment = BoxContainer.ALIGNMENT_CENTER
 	cov_vbox.add_child(cov_foot)
 
-	var excl_lbl := PopuhovoTheme.make_label("★ Эксклюзив салона «Пухмух»", 11, Color("#6b2824"), HORIZONTAL_ALIGNMENT_LEFT, false, true)
-	excl_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cov_foot.add_child(excl_lbl)
+	var excl_pill := PanelContainer.new()
+	excl_pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	excl_pill.add_theme_stylebox_override("panel", _make_parchment_inset_style(Color(0.99, 0.96, 0.89, 0.92), Color("#c68e32"), 8, 3, 6))
+	cov_foot.add_child(excl_pill)
+
+	var excl_lbl := PopuhovoTheme.make_label("★ Эксклюзив «Пухмух»", 11, Color("#6b2824"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	excl_lbl.clip_text = true
+	excl_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	excl_pill.add_child(excl_lbl)
 
 	var cov_cnt_pill := PanelContainer.new()
 	cov_cnt_pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -3324,6 +3360,9 @@ func _refresh_puhpix_tab() -> void:
 		_corkboard_canvas.clue_found_flags = flags
 		_corkboard_canvas.can_solve = can_solve
 		_corkboard_canvas.queue_redraw()
+	if _corkboard_pins_overlay != null:
+		_corkboard_pins_overlay.clue_found_flags = flags
+		_corkboard_pins_overlay.queue_redraw()
 	if _dale_portrait != null:
 		_dale_portrait.is_excited = can_solve
 	if _puhpix_clues_pill_lbl != null:
@@ -3394,15 +3433,15 @@ func _refresh_spotlight_buttons() -> void:
 		var btn := _spotlight_btns[i]
 		var active := (i == cur)
 		if active:
-			btn.add_theme_stylebox_override("normal", _make_darkpill_style("normal", 10, 4))
-			btn.add_theme_stylebox_override("hover", _make_darkpill_style("hover", 10, 4))
-			btn.add_theme_stylebox_override("pressed", _make_darkpill_style("pressed", 10, 4))
+			btn.add_theme_stylebox_override("normal", _make_darkpill_style("normal", 16, 5))
+			btn.add_theme_stylebox_override("hover", _make_darkpill_style("hover", 16, 5))
+			btn.add_theme_stylebox_override("pressed", _make_darkpill_style("pressed", 16, 5))
 			btn.add_theme_color_override("font_color", PopuhovoTheme.GOLD_ACCENT)
 			btn.add_theme_color_override("font_hover_color", PopuhovoTheme.GOLD_ACCENT)
 		else:
-			btn.add_theme_stylebox_override("normal", _make_scroll_button_style("normal", true, 10, 5))
-			btn.add_theme_stylebox_override("hover", _make_scroll_button_style("hover", true, 10, 5))
-			btn.add_theme_stylebox_override("pressed", _make_scroll_button_style("pressed", true, 10, 5))
+			btn.add_theme_stylebox_override("normal", _make_scroll_button_style("normal", true, 16, 5))
+			btn.add_theme_stylebox_override("hover", _make_scroll_button_style("hover", true, 16, 5))
+			btn.add_theme_stylebox_override("pressed", _make_scroll_button_style("pressed", true, 16, 5))
 			btn.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
 			btn.add_theme_color_override("font_hover_color", Color(0.08, 0.03, 0.01, 1.0))
 
@@ -3525,13 +3564,55 @@ func _refresh_gems_subpage() -> void:
 		var gid: String = str(spec["id"])
 		var btn := _gem_toggle_btns.get(gid) as Button
 		if btn != null:
-			_style_mode_tab_button(btn, _active_gem_ids.has(gid))
+			_style_gem_toggle_button(btn, spec, _active_gem_ids.has(gid))
 	if _gem_plaque_canvas != null:
 		var fallback_txt := FluffSystem.gem_mosaic_name if not FluffSystem.gem_mosaic_name.is_empty() else "ПОПУШОК"
 		var txt := _gem_name_input.text.strip_edges() if _gem_name_input != null else fallback_txt
 		_gem_plaque_canvas.display_text = txt if not txt.is_empty() else "ПОПУШОК"
 		_gem_plaque_canvas.active_gems = _active_gem_ids.duplicate()
 		_gem_plaque_canvas.queue_redraw()
+
+
+func _style_gem_toggle_button(btn: Button, spec: Dictionary, active: bool) -> void:
+	if btn == null:
+		return
+	var base_label: String = str(spec.get("label", ""))
+	if active:
+		var n_sb := PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_normal.png", 12, 8)
+		n_sb.modulate_color = Color(1.18, 1.02, 0.78, 1.0)
+		var h_sb := PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_hover.png", 12, 8)
+		h_sb.modulate_color = Color(1.24, 1.08, 0.82, 1.0)
+		var p_sb := PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_pressed.png", 12, 8)
+		p_sb.modulate_color = Color(1.12, 0.96, 0.72, 1.0)
+		btn.add_theme_stylebox_override("normal", n_sb)
+		btn.add_theme_stylebox_override("hover", h_sb)
+		btn.add_theme_stylebox_override("pressed", p_sb)
+		btn.add_theme_stylebox_override("disabled", n_sb)
+	else:
+		var n_sb := PopuhovoTheme.make_button_style("ui_btn_compact_normal.png", 12, 8, true)
+		n_sb.modulate_color = Color(1.03, 0.98, 0.89, 1.0)
+		var h_sb := PopuhovoTheme.make_button_style("ui_btn_compact_hover.png", 12, 8, true)
+		h_sb.modulate_color = Color(1.07, 1.01, 0.90, 1.0)
+		var p_sb := PopuhovoTheme.make_button_style("ui_btn_compact_pressed.png", 12, 8, true)
+		btn.add_theme_stylebox_override("normal", n_sb)
+		btn.add_theme_stylebox_override("hover", h_sb)
+		btn.add_theme_stylebox_override("pressed", p_sb)
+		btn.add_theme_stylebox_override("disabled", n_sb)
+
+	if btn.has_meta("it_label"):
+		var lbl := btn.get_meta("it_label") as Label
+		if lbl != null:
+			lbl.text = ("★ %s" % base_label) if active else base_label
+			lbl.add_theme_color_override("font_color", Color("#fff2c2") if active else PopuhovoTheme.INK_DARK)
+			lbl.add_theme_color_override(
+				"font_outline_color",
+				Color(0.14, 0.05, 0.01, 0.92) if active else Color(1.0, 0.96, 0.86, 0.50)
+			)
+			lbl.add_theme_constant_override("outline_size", 1)
+	if btn.has_meta("it_icon"):
+		var ico := btn.get_meta("it_icon") as TextureRect
+		if ico != null:
+			ico.modulate = Color(1.08, 1.06, 1.02, 1.0) if active else Color(0.92, 0.89, 0.85, 0.88)
 
 
 func _sync_gem_controls_from_state() -> void:
@@ -3715,17 +3796,17 @@ func _call_submit_fashion_entry() -> bool:
 
 func _make_clue_pin_card_style(found: bool) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("#fbf6e3") if found else Color("#efe2c6")
-	sb.border_color = Color("#34763e") if found else Color("#8a5d34")
+	sb.bg_color = Color("#fbf1db") if found else Color("#efe3c8")
+	sb.border_color = Color("#6e4724") if found else Color("#87613a")
 	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(7)
-	sb.shadow_color = Color(0.16, 0.08, 0.03, 0.34)
-	sb.shadow_size = 3
+	sb.set_corner_radius_all(6)
+	sb.shadow_color = Color(0.15, 0.07, 0.02, 0.38)
+	sb.shadow_size = 4
 	sb.shadow_offset = Vector2(2, 3)
-	sb.content_margin_left = 10
-	sb.content_margin_right = 10
-	sb.content_margin_top = 8
-	sb.content_margin_bottom = 8
+	sb.content_margin_left = 16
+	sb.content_margin_right = 16
+	sb.content_margin_top = 12
+	sb.content_margin_bottom = 12
 	return sb
 
 
