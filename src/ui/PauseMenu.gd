@@ -199,7 +199,7 @@ func _blocking_sibling_open() -> bool:
 	var parent := get_parent()
 	if parent == null:
 		return false
-	for sibling_name in ["TitleMenu", "JournalModal", "DialogueBox", "PuhflixOverlay", "SalonWardrobeModal", "MinigamesModal", "GreenhouseGardenModal", "PostboxModal", "AlbumModal", "CalendarModal", "PhotoModeOverlay", "SwampMasterModal"]:
+	for sibling_name in ["TitleMenu", "JournalModal", "DialogueBox", "PuhflixOverlay", "SalonWardrobeModal", "MinigamesModal", "GreenhouseGardenModal", "PostboxModal", "AlbumModal", "CalendarModal", "EndlessHubModal", "LoreActivitiesModal", "PhotoModeOverlay", "SwampMasterModal", "DragonCastleModal", "WanderingTraderModal", "CouncilModal", "PuhVestnikModal", "SchoolLessonModal", "BelyashMinigameOverlay", "OrchestraModal"]:
 		var n := parent.get_node_or_null(sibling_name) as Control
 		if n != null and n.visible:
 			return true

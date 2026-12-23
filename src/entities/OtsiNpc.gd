@@ -7,6 +7,8 @@ extends StaticBody2D
 const SPRITE_PATH := "res://assets/original/sprites/species/otsi_anim_sheet.png"
 const TEX_ANIM: Texture2D = preload("res://assets/original/sprites/species/otsi_anim_sheet.png")
 const SPEECH_ANCHOR := Vector2(0.0, -70.0)
+const SPEECH_ANCHOR_EPILOGUE := Vector2(0.0, -82.0)
+const HEAD_PERCH_SCALE := 0.52
 const STROLL_SPEED := 32.0
 const PROXIMITY_PAUSE_DIST := 52.0
 const STROLL_OFFSETS: Array[Vector2] = [
@@ -30,6 +32,11 @@ const AMBIENT_LINES_CORONATED: Array[String] = [
 	"Ларн делает вид, что строг, а сам втайне гордится твоим титулом!",
 	"После Золотой Коронации даже сахарная глазурь на пирогах слаще!",
 ]
+const AMBIENT_LINES_EPILOGUE: Array[String] = [
+	"Теперь моя голова — самый уютный королевский трон во всей долине!",
+	"Тс-с, не шумите — Его Золотое Пушистейшество и Снежинка отдыхают у меня на макушке!",
+	"Ларн смеётся, а я горд: лучшей короны, чем два пушистых гостя, не сыскать!",
+]
 const VN_AMBIENT_LINES: Array[Dictionary] = [
 	{"flag": "vn_castle_banquet_grand", "line": "Твой голос за грандиозный бал победил! Готовлю фейерверк и гору пирогов!"},
 	{"flag": "vn_castle_banquet_cozy", "line": "Признаюсь, тихий ужин у камина оказался даже уютнее шумного бала!"},
@@ -37,8 +44,16 @@ const VN_AMBIENT_LINES: Array[Dictionary] = [
 	{"flag": "vn_aurora_fest", "line": "Говорят, твоё желание Северному сиянию подарит нам самые весёлые зимние праздники!"},
 ]
 
+static var head_perch_display_enabled: bool = true
+
 var species_id: String = "otsi"
 var _sprite: Sprite2D
+var _head_perch_root: Node2D = null
+var _perch_royal_holder: Node2D = null
+var _perch_snezhik_holder: Node2D = null
+var _perch_royal_vis: PopushokVisual = null
+var _perch_snezhik_vis: PopushokVisual = null
+var _perch_flutter_clock: float = 0.0
 var _interact_area: Area2D
 var _sparkles: CPUParticles2D
 var _heart_burst: CPUParticles2D
@@ -48,6 +63,7 @@ var _speech_bubble: SpeechBubbleOverlay
 var _ambient_cd: float = 8.2
 var _ambient_idx: int = 0
 var _vn_ambient_idx: int = 0
+var _epilogue_ambient_idx: int = 0
 var _anim_clock: float = 0.0
 var _is_perching: bool = false
 var _perched_player: PlayerPopushok = null
@@ -73,6 +89,7 @@ var _shadow_pulse: float = 0.0
 func _ready() -> void:
 	if name.is_empty():
 		name = "OtsiNpc"
+	add_to_group("otsi_npc")
 	collision_layer = 1
 	collision_mask = 0
 	y_sort_enabled = false
@@ -104,6 +121,8 @@ func _ready() -> void:
 	_sprite.scale = Vector2(0.56, 0.56)
 	_sprite.offset = Vector2(0.0, -58.0)
 	add_child(_sprite)
+
+	_build_epilogue_head_perch()
 
 	_sparkles = CPUParticles2D.new()
 	_sparkles.position = Vector2(-2.0, -32.0)
@@ -199,10 +218,160 @@ func _ready() -> void:
 	EventBus.otsi_braid_perch_requested.connect(_on_braid_perch_requested)
 	EventBus.coronation_state_changed.connect(_on_coronation_state_changed)
 	EventBus.vn_choice_made.connect(_on_vn_choice_made)
+	EventBus.otsi_epilogue_unlocked.connect(_on_otsi_epilogue_unlocked)
+	EventBus.game_loaded.connect(_on_game_loaded)
+	EventBus.new_game_started.connect(_on_new_game_started)
+	refresh_epilogue_head_perch()
 
 
 func _exit_tree() -> void:
 	_restore_perched_player()
+
+
+static func set_head_perch_display_enabled(enabled: bool, tree: SceneTree = null) -> void:
+	head_perch_display_enabled = enabled
+	if tree != null:
+		for n: Node in tree.get_nodes_in_group("otsi_npc"):
+			if n is OtsiNpc:
+				(n as OtsiNpc).refresh_epilogue_head_perch()
+
+
+func is_epilogue_head_perch_visible() -> bool:
+	return FluffSystem.otsi_head_epilogue_done and head_perch_display_enabled and not _is_perching
+
+
+func _build_epilogue_head_perch() -> void:
+	_head_perch_root = Node2D.new()
+	_head_perch_root.name = "EpilogueHeadPerch"
+	_head_perch_root.z_index = 4
+	_head_perch_root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_head_perch_root.position = Vector2(-0.8, -56.2)
+	_head_perch_root.visible = false
+	_head_perch_root.process_mode = Node.PROCESS_MODE_DISABLED
+	add_child(_head_perch_root)
+
+	_perch_royal_holder = Node2D.new()
+	_perch_royal_holder.name = "RoyalHeadGuest"
+	_perch_royal_holder.position = Vector2(-5.4, 0.5)
+	_perch_royal_holder.scale = Vector2(HEAD_PERCH_SCALE, HEAD_PERCH_SCALE)
+	_head_perch_root.add_child(_perch_royal_holder)
+
+	_perch_royal_vis = PopushokVisual.new()
+	_perch_royal_vis.species_id = "player_gold"
+	_perch_royal_holder.add_child(_perch_royal_vis)
+
+	_perch_snezhik_holder = Node2D.new()
+	_perch_snezhik_holder.name = "SnezhikHeadGuest"
+	_perch_snezhik_holder.position = Vector2(5.4, 1.0)
+	_perch_snezhik_holder.scale = Vector2(HEAD_PERCH_SCALE, HEAD_PERCH_SCALE)
+	_head_perch_root.add_child(_perch_snezhik_holder)
+
+	_perch_snezhik_vis = PopushokVisual.new()
+	_perch_snezhik_vis.species_id = "snezhik"
+	_perch_snezhik_holder.add_child(_perch_snezhik_vis)
+
+
+func refresh_epilogue_head_perch() -> void:
+	if _head_perch_root == null:
+		return
+	var show_perch: bool = is_epilogue_head_perch_visible()
+	_head_perch_root.visible = show_perch
+	_head_perch_root.process_mode = Node.PROCESS_MODE_INHERIT if show_perch else Node.PROCESS_MODE_DISABLED
+	if show_perch:
+		_sync_head_perch_pose(0.0)
+
+
+func _sync_head_perch_pose(delta: float) -> void:
+	if _head_perch_root == null:
+		return
+	if not is_epilogue_head_perch_visible():
+		_head_perch_root.visible = false
+		_head_perch_root.process_mode = Node.PROCESS_MODE_DISABLED
+		return
+	_perch_flutter_clock += delta
+	var fc: Vector2i = _sprite.frame_coords if _sprite != null else Vector2i.ZERO
+	var flipped: bool = _sprite != null and _sprite.flip_h
+	var hx: float = -0.8
+	var hy: float = -56.2
+	match fc.y:
+		1:
+			if fc.x == 0 or fc.x == 2:
+				hx = 1.8
+				hy = -54.7
+			else:
+				hx = 1.1
+				hy = -56.0
+		2:
+			if fc.x == 1:
+				hx = -3.0
+				hy = -56.2
+		3:
+			match fc.x:
+				1:
+					hx = -0.3
+					hy = -56.2
+				2:
+					hx = -2.0
+					hy = -56.2
+				3:
+					hx = -5.4
+					hy = -54.6
+	if flipped:
+		hx = -hx
+	_head_perch_root.position = Vector2(hx, hy)
+
+	var walk_bob: float = sin(_state_time * 12.8) * 0.65 if _state == "stroll" else 0.0
+	var r_breath: float = sin(_anim_clock * 3.1)
+	var s_breath: float = sin(_anim_clock * 3.1 + 1.35)
+	var face_x: float = -1.0 if flipped else 1.0
+	var r_flutter: bool = (_state == "greet") or (fmod(_perch_flutter_clock, 4.8) < 0.62)
+	var s_flutter: bool = (_state == "greet") or (fmod(_perch_flutter_clock + 2.35, 5.1) < 0.58)
+
+	if _perch_royal_holder != null:
+		_perch_royal_holder.position = Vector2(-5.4, 0.5 + r_breath * 0.55 + walk_bob)
+		_perch_royal_holder.scale = Vector2(
+			HEAD_PERCH_SCALE * (1.0 + r_breath * 0.03),
+			HEAD_PERCH_SCALE * (1.0 - r_breath * 0.03)
+		)
+		_perch_royal_holder.rotation = r_breath * 0.04
+	if _perch_snezhik_holder != null:
+		_perch_snezhik_holder.position = Vector2(5.4, 1.0 + s_breath * 0.55 - walk_bob * 0.7)
+		_perch_snezhik_holder.scale = Vector2(
+			HEAD_PERCH_SCALE * (1.0 + s_breath * 0.03),
+			HEAD_PERCH_SCALE * (1.0 - s_breath * 0.03)
+		)
+		_perch_snezhik_holder.rotation = -s_breath * 0.04
+	if _perch_royal_vis != null:
+		_perch_royal_vis.is_moving = r_flutter
+		_perch_royal_vis.set_facing(face_x)
+	if _perch_snezhik_vis != null:
+		_perch_snezhik_vis.is_moving = s_flutter
+		_perch_snezhik_vis.set_facing(face_x)
+
+
+func _current_speech_anchor() -> Vector2:
+	return SPEECH_ANCHOR_EPILOGUE if is_epilogue_head_perch_visible() else SPEECH_ANCHOR
+
+
+func _on_otsi_epilogue_unlocked() -> void:
+	refresh_epilogue_head_perch()
+	if is_inside_tree() and is_visible_in_tree() and not _is_perching:
+		_enter_state("greet")
+		if _heart_burst != null:
+			_heart_burst.position = Vector2(0.0, -58.0)
+			_heart_burst.restart()
+		if not _dialogue_open and not _ui_modal_open and not AMBIENT_LINES_EPILOGUE.is_empty():
+			show_speech(AMBIENT_LINES_EPILOGUE[0], 4.8)
+			_ambient_cd = maxf(_ambient_cd, 6.5)
+
+
+func _on_game_loaded() -> void:
+	refresh_epilogue_head_perch()
+
+
+func _on_new_game_started() -> void:
+	head_perch_display_enabled = true
+	refresh_epilogue_head_perch()
 
 
 func _on_coronation_state_changed(is_coronated: bool) -> void:
@@ -238,7 +407,14 @@ func _process(delta: float) -> void:
 		_close_wave_cd = maxf(0.0, _close_wave_cd - delta)
 
 	if _speech_bubble != null:
-		_speech_bubble.update_bubble(delta, SPEECH_ANCHOR, scale)
+		_speech_bubble.update_bubble(delta, _current_speech_anchor(), scale)
+
+	if _head_perch_root != null:
+		var want_perch: bool = is_epilogue_head_perch_visible()
+		if _head_perch_root.visible != want_perch:
+			refresh_epilogue_head_perch()
+		elif want_perch:
+			_sync_head_perch_pose(delta)
 
 	if _is_perching:
 		if _pie_aroma != null and _pie_aroma.emitting:
@@ -301,6 +477,12 @@ func get_vn_ambient_lines() -> Array[String]:
 
 
 func _pick_ambient_line() -> String:
+	if FluffSystem.otsi_head_epilogue_done and not AMBIENT_LINES_EPILOGUE.is_empty():
+		if _epilogue_ambient_idx == 0 or _ambient_idx % 2 == 0:
+			var ep_msg: String = AMBIENT_LINES_EPILOGUE[_epilogue_ambient_idx % AMBIENT_LINES_EPILOGUE.size()]
+			_epilogue_ambient_idx += 1
+			_ambient_idx += 1
+			return ep_msg
 	var vn_lines: Array[String] = get_vn_ambient_lines()
 	if not vn_lines.is_empty() and (_ambient_idx % 2 == 0 or randf() < 0.62):
 		var vn_msg: String = vn_lines[_vn_ambient_idx % vn_lines.size()]
@@ -513,7 +695,7 @@ func show_speech(msg: String, duration: float = 4.2) -> void:
 	if _speech_bubble == null or msg.is_empty():
 		return
 	_speech_bubble.show_bubble(msg, duration, "fire")
-	_speech_bubble.update_bubble(0.0, SPEECH_ANCHOR, scale)
+	_speech_bubble.update_bubble(0.0, _current_speech_anchor(), scale)
 
 
 func get_prompt() -> String:
@@ -567,6 +749,7 @@ func _on_braid_perch_requested() -> void:
 		return
 
 	_is_perching = true
+	refresh_epilogue_head_perch()
 	_enter_state("idle")
 	_perched_player = p_node
 	_perch_saved_pos = p_node.global_position
@@ -628,3 +811,4 @@ func _restore_perched_player() -> void:
 			_perched_player.visual.is_moving = false
 	_perched_player = null
 	_is_perching = false
+	refresh_epilogue_head_perch()

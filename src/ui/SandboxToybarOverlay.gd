@@ -86,6 +86,13 @@ const BLOCKING_SIBLINGS: Array[String] = [
 	"PhotoModeOverlay",
 	"CauldronModal",
 	"BuildModeOverlay",
+	"EndlessHubModal",
+	"LoreActivitiesModal",
+	"CouncilModal",
+	"PuhVestnikModal",
+	"SchoolLessonModal",
+	"BelyashMinigameOverlay",
+	"OrchestraModal",
 ]
 
 var _dock_vbox: VBoxContainer
@@ -578,7 +585,24 @@ func _build_ui() -> void:
 	title_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	title_lbl.add_theme_color_override("font_outline_color", Color(0.14, 0.06, 0.02, 0.92))
 	title_lbl.add_theme_constant_override("outline_size", 2)
+	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head_row.add_child(title_lbl)
+
+	var orch_jump_btn := PopuhovoTheme.make_hud_pill_button(
+		"♪ Оркестр Попухово",
+		"",
+		12,
+		Vector2(154, 28),
+		false,
+		8
+	)
+	orch_jump_btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	orch_jump_btn.tooltip_text = "Открыть музыкальную полянку и хор из 5 попушков"
+	orch_jump_btn.pressed.connect(func() -> void:
+		close_bar()
+		EventBus.orchestra_requested.emit()
+	)
+	head_row.add_child(orch_jump_btn)
 
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL

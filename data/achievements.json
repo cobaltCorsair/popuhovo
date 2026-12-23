@@ -288,6 +288,62 @@
       "desc": "Открой свой финал судьбы в главе «Слово Золотого Короля».",
       "icon": "res://assets/original/ui/icon_crown_gold.png",
       "target": 1
+    },
+    {
+      "id": "council_ruler",
+      "category": "social",
+      "title": "Мудрый Совет Попухово",
+      "desc": "Прими 3 указа на Королевском Совете Попухово, рассудив дела жителей.",
+      "icon": "res://assets/original/ui/icon_crown_gold.png",
+      "target": 3
+    },
+    {
+      "id": "school_honor_roll",
+      "category": "story",
+      "title": "Золотой Пухтестат — все 6 учителей",
+      "desc": "Собери печати всех 6 учителей в классе Школы Попухово и получи Школьный берет Отличника.",
+      "icon": "res://assets/original/icons/icon_puhtestat.png",
+      "target": 6
+    },
+    {
+      "id": "human_edge_scout",
+      "category": "story",
+      "title": "Следопыт за Барьером",
+      "desc": "Исследуй Окраину за Барьером: обезвредь ловушку, обменяйся с Сорокой или оставь гостинец у забора.",
+      "icon": "res://assets/original/icons/icon_human_bell.png",
+      "target": 1
+    },
+    {
+      "id": "belyash_master",
+      "category": "play",
+      "title": "Стойкий Беляшеносец",
+      "desc": "Доставь горячий беляш без единого укуса в испытании Пекарни!",
+      "icon": "res://assets/original/icons/item_belyash_hot.png",
+      "target": 1
+    },
+    {
+      "id": "pea_peacekeeper",
+      "category": "play",
+      "title": "Укротитель Горохового переполоха",
+      "desc": "Успокой Гороховый переполох у Барьера и помоги хохочущим малышам.",
+      "icon": "res://assets/original/icons/item_sweet_pea_pod.png",
+      "target": 1
+    },
+    {
+      "id": "orchestra_maestro",
+      "category": "play",
+      "title": "Маэстро Оркестра Попухово",
+      "desc": "Исполни мелодию в Оркестре Попухово или запиши собственный гимн долины.",
+      "icon": "res://assets/original/icons/icon_deep_relic_musicbox.png",
+      "target": 1
+    },
+    {
+      "id": "otsi_crowned_epilogue",
+      "category": "story",
+      "title": "На голове у Оци!",
+      "desc": "Открой особенный эпилог «Королевские гости на голове Оци» после Золотой Коронации и финала новеллы.",
+      "icon": "res://assets/original/ui/portrait_otsi_crowned.png",
+      "target": 1
     }
   ]
 }

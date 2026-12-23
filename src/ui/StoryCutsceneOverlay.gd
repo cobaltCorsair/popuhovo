@@ -11,10 +11,15 @@ extends Control
 const CUTSCENE_MARSH := "magic_marshes_legend"
 const CUTSCENE_ORIGIN := "popuhovo_origin"
 const CUTSCENE_CORONATION := "royal_coronation"
+const CUTSCENE_OTSI_EPILOGUE := "otsi_head_epilogue"
 
 const SLIDE_DURATION_MARSH := 7.5
 const SLIDE_DURATION_ORIGIN := 9.5
 const SLIDE_DURATION_CORONATION := 10.0
+const SLIDE_DURATION_OTSI_EPILOGUE := 9.5
+
+const OTSI_EPILOGUE_IMAGE := "res://assets/original/cutscenes/otsi_head_epilogue.png"
+const OTSI_EPILOGUE_FALLBACK_IMAGE := "res://assets/original/cutscenes/coronation_1.png"
 
 const MARSH_SLIDES := [
 	{"title_key": "CUTSCENE_MARSH_S0_TITLE", "body_key": "CUTSCENE_MARSH_S0_BODY"},
@@ -109,6 +114,42 @@ const CORONATION_SLIDES: Array[Dictionary] = [
 	},
 ]
 
+const OTSI_EPILOGUE_SLIDES: Array[Dictionary] = [
+	{
+		"title": "Королевские гости без приглашения",
+		"body": "После коронации и свершения судьбы Попухово Королевский попушок и Снежинка сами прилетели в Замок Драконов — без единого уговора.",
+		"image": OTSI_EPILOGUE_IMAGE,
+		"fallback_image": OTSI_EPILOGUE_FALLBACK_IMAGE,
+		"mood": "coronation_gold",
+		"zoom_from": 1.03,
+		"zoom_to": 1.11,
+		"pan_from": Vector2(-10.0, 6.0),
+		"pan_to": Vector2(8.0, -4.0),
+	},
+	{
+		"title": "Самый тёплый королевский трон",
+		"body": "Два тёплых пушистых комочка мягко опустились прямо на макушку Оци. Дракон замер, боясь даже чихнуть, а Ларн тихо улыбнулся над раскрытой летописью.",
+		"image": OTSI_EPILOGUE_IMAGE,
+		"fallback_image": OTSI_EPILOGUE_FALLBACK_IMAGE,
+		"mood": "coronation_snow",
+		"zoom_from": 1.06,
+		"zoom_to": 1.14,
+		"pan_from": Vector2(8.0, -6.0),
+		"pan_to": Vector2(-6.0, 4.0),
+	},
+	{
+		"title": "Двойной королевский уют",
+		"body": "«Значит, я всё-таки заслужил самое главное сокровище!» — прошептал Оци. Отныне в Замке Драконов навсегда царит двойной королевский уют.",
+		"image": OTSI_EPILOGUE_IMAGE,
+		"fallback_image": OTSI_EPILOGUE_FALLBACK_IMAGE,
+		"mood": "coronation_aurora",
+		"zoom_from": 1.12,
+		"zoom_to": 1.03,
+		"pan_from": Vector2(0.0, -5.0),
+		"pan_to": Vector2(0.0, 5.0),
+	},
+]
+
 
 class OriginStoryCanvas extends Control:
 	var slide_idx: int = 0
@@ -132,13 +173,18 @@ class OriginStoryCanvas extends Control:
 		_textures.clear()
 		for s: Dictionary in _slides:
 			var path: String = str(s.get("image", ""))
+			var fallback_path: String = str(s.get("fallback_image", ""))
+			var resolved_path: String = path
+			if resolved_path.is_empty() or not ResourceLoader.exists(resolved_path):
+				if not fallback_path.is_empty() and ResourceLoader.exists(fallback_path):
+					resolved_path = fallback_path
 			var tex: Texture2D = null
-			if not path.is_empty():
-				if _texture_cache.has(path):
-					tex = _texture_cache[path] as Texture2D
-				elif ResourceLoader.exists(path):
-					tex = load(path) as Texture2D
-					_texture_cache[path] = tex
+			if not resolved_path.is_empty():
+				if _texture_cache.has(resolved_path):
+					tex = _texture_cache[resolved_path] as Texture2D
+				elif ResourceLoader.exists(resolved_path):
+					tex = load(resolved_path) as Texture2D
+					_texture_cache[resolved_path] = tex
 			_textures.append(tex)
 		slide_idx = 0
 		prev_slide_idx = -1
@@ -486,6 +532,7 @@ func _ready() -> void:
 	EventBus.story_arc_changed.connect(_on_story_arc_changed)
 	EventBus.crown_changed.connect(_on_crown_changed)
 	EventBus.story_cutscene_requested.connect(play_cutscene)
+	EventBus.vn_choice_made.connect(_on_vn_choice_made)
 	EventBus.dialogue_requested.connect(func(_id: String, _n: Node) -> void: _dialogue_open = true)
 	EventBus.dialogue_closed.connect(_on_dialogue_closed)
 	EventBus.ui_modal_changed.connect(_on_ui_modal_changed)
@@ -628,7 +675,11 @@ func _sync_modal_scale() -> void:
 
 
 func _is_illustrated_cutscene() -> bool:
-	return _active_cutscene_id == CUTSCENE_ORIGIN or _active_cutscene_id == CUTSCENE_CORONATION
+	return (
+		_active_cutscene_id == CUTSCENE_ORIGIN
+		or _active_cutscene_id == CUTSCENE_CORONATION
+		or _active_cutscene_id == CUTSCENE_OTSI_EPILOGUE
+	)
 
 
 func _active_slides() -> Array:
@@ -637,6 +688,8 @@ func _active_slides() -> Array:
 			return ORIGIN_SLIDES
 		CUTSCENE_CORONATION:
 			return CORONATION_SLIDES
+		CUTSCENE_OTSI_EPILOGUE:
+			return OTSI_EPILOGUE_SLIDES
 		_:
 			return MARSH_SLIDES
 
@@ -647,6 +700,8 @@ func _active_duration() -> float:
 			return SLIDE_DURATION_ORIGIN
 		CUTSCENE_CORONATION:
 			return SLIDE_DURATION_CORONATION
+		CUTSCENE_OTSI_EPILOGUE:
+			return SLIDE_DURATION_OTSI_EPILOGUE
 		_:
 			return SLIDE_DURATION_MARSH
 
@@ -702,6 +757,11 @@ func _on_crown_changed(progress_pct: int, _is_gold: bool) -> void:
 		_queue_or_play_cutscene(CUTSCENE_CORONATION)
 
 
+func _on_vn_choice_made(episode_id: String, _choice_id: String, _trait_id: String) -> void:
+	if episode_id == "ep11_otsi_head_epilogue" and not FluffSystem.seen_cutscenes.has(CUTSCENE_OTSI_EPILOGUE):
+		_queue_or_play_cutscene(CUTSCENE_OTSI_EPILOGUE)
+
+
 func _on_story_arc_changed(current_arc: int, completed_arc: int) -> void:
 	if completed_arc <= 0:
 		return
@@ -746,6 +806,8 @@ func play_cutscene(cutscene_id: String = CUTSCENE_MARSH) -> void:
 			_active_cutscene_id = CUTSCENE_ORIGIN
 		CUTSCENE_CORONATION:
 			_active_cutscene_id = CUTSCENE_CORONATION
+		CUTSCENE_OTSI_EPILOGUE:
+			_active_cutscene_id = CUTSCENE_OTSI_EPILOGUE
 		_:
 			_active_cutscene_id = CUTSCENE_MARSH
 	FluffSystem.mark_cutscene_seen(_active_cutscene_id)
@@ -757,7 +819,11 @@ func play_cutscene(cutscene_id: String = CUTSCENE_MARSH) -> void:
 	if _origin_canvas != null:
 		_origin_canvas.visible = is_illustrated
 		if is_illustrated:
-			var slide_deck: Array[Dictionary] = CORONATION_SLIDES if _active_cutscene_id == CUTSCENE_CORONATION else ORIGIN_SLIDES
+			var slide_deck: Array[Dictionary] = ORIGIN_SLIDES
+			if _active_cutscene_id == CUTSCENE_CORONATION:
+				slide_deck = CORONATION_SLIDES
+			elif _active_cutscene_id == CUTSCENE_OTSI_EPILOGUE:
+				slide_deck = OTSI_EPILOGUE_SLIDES
 			_origin_canvas.set_slides(slide_deck, _active_duration())
 	_modal_root.visible = true
 	_sync_slide()
@@ -767,6 +833,8 @@ func play_cutscene(cutscene_id: String = CUTSCENE_MARSH) -> void:
 			AudioSystem.play_celebrate_chord()
 		CUTSCENE_CORONATION:
 			AudioSystem.play_coronation_fanfare()
+		CUTSCENE_OTSI_EPILOGUE:
+			AudioSystem.play_celebrate_chord()
 		_:
 			AudioSystem.play_chirp("mint_popuh")
 	PopuhovoTheme.sync_modal_lock(get_parent())
@@ -775,14 +843,16 @@ func play_cutscene(cutscene_id: String = CUTSCENE_MARSH) -> void:
 func _sync_slide() -> void:
 	var slides := _active_slides()
 	var spec: Dictionary = slides[_slide_idx]
-	var header_key := "CUTSCENE_MARSH_HEADER"
+	var header_text: String = DataRegistry.loc("CUTSCENE_MARSH_HEADER")
 	match _active_cutscene_id:
 		CUTSCENE_ORIGIN:
-			header_key = "CUTSCENE_ORIGIN_HEADER"
+			header_text = DataRegistry.loc("CUTSCENE_ORIGIN_HEADER")
 		CUTSCENE_CORONATION:
-			header_key = "CUTSCENE_CORONATION_BADGE"
+			header_text = DataRegistry.loc("CUTSCENE_CORONATION_BADGE")
+		CUTSCENE_OTSI_EPILOGUE:
+			header_text = "★ Эпилог Замка Драконов"
 		_:
-			header_key = "CUTSCENE_MARSH_HEADER"
+			header_text = DataRegistry.loc("CUTSCENE_MARSH_HEADER")
 
 	if _is_illustrated_cutscene():
 		if _origin_canvas != null:
@@ -796,10 +866,17 @@ func _sync_slide() -> void:
 			_canvas.trans_fx = 1.0
 			_canvas.queue_redraw()
 
+	var slide_title: String = str(spec.get("title", ""))
+	if slide_title.is_empty():
+		slide_title = DataRegistry.loc(str(spec.get("title_key", "")))
+	var slide_body: String = str(spec.get("body", ""))
+	if slide_body.is_empty():
+		slide_body = DataRegistry.loc(str(spec.get("body_key", "")))
+
 	if _header_lbl != null:
-		_header_lbl.text = "%s — %s" % [DataRegistry.loc(header_key), DataRegistry.loc(str(spec.get("title_key", "")))]
+		_header_lbl.text = "%s — %s" % [header_text, slide_title]
 	if _caption_lbl != null:
-		_caption_lbl.text = DataRegistry.loc(str(spec.get("body_key", "")))
+		_caption_lbl.text = slide_body
 	if _dots_lbl != null:
 		var dots := ""
 		for i in range(slides.size()):
@@ -840,6 +917,8 @@ func _close_cutscene() -> void:
 	var finished_id := _active_cutscene_id
 	_modal_root.visible = false
 	PopuhovoTheme.sync_modal_lock(get_parent())
+	if finished_id == CUTSCENE_OTSI_EPILOGUE and not FluffSystem.otsi_head_epilogue_done:
+		FluffSystem.complete_otsi_head_epilogue()
 	EventBus.story_cutscene_finished.emit(finished_id)
 
 
@@ -854,7 +933,7 @@ func _process(delta: float) -> void:
 	if is_modal_open():
 		var dur := _active_duration()
 		match _active_cutscene_id:
-			CUTSCENE_ORIGIN, CUTSCENE_CORONATION:
+			CUTSCENE_ORIGIN, CUTSCENE_CORONATION, CUTSCENE_OTSI_EPILOGUE:
 				if _origin_canvas != null:
 					_origin_canvas.t += delta
 					_origin_canvas.slide_t += delta

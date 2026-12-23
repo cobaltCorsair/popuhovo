@@ -110,6 +110,11 @@ const BLOCKING_SIBLINGS: Array[String] = [
 	"WanderingTraderModal",
 	"CauldronModal",
 	"BuildModeOverlay",
+	"CouncilModal",
+	"PuhVestnikModal",
+	"SchoolLessonModal",
+	"BelyashMinigameOverlay",
+	"OrchestraModal",
 ]
 
 # ── Feature 1: 4 Canon Puh-Pix Clues ──

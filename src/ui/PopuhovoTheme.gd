@@ -950,6 +950,13 @@ static func sync_modal_lock(ui_layer: Node) -> void:
 	var swamp := ui_layer.get_node_or_null("SwampMasterModal") as Control
 	var castle := ui_layer.get_node_or_null("DragonCastleModal") as Control
 	var trader := ui_layer.get_node_or_null("WanderingTraderModal") as Control
+	var endless_hub := ui_layer.get_node_or_null("EndlessHubModal") as Control
+	var lore_hub := ui_layer.get_node_or_null("LoreActivitiesModal") as Control
+	var council := ui_layer.get_node_or_null("CouncilModal") as Control
+	var vestnik := ui_layer.get_node_or_null("PuhVestnikModal") as Control
+	var school_lesson := ui_layer.get_node_or_null("SchoolLessonModal") as Control
+	var belyash := ui_layer.get_node_or_null("BelyashMinigameOverlay") as Control
+	var orchestra := ui_layer.get_node_or_null("OrchestraModal") as Control
 	var hud := ui_layer.get_node_or_null("Hud") as Control
 
 	var title_open := title != null and title.visible
@@ -967,7 +974,14 @@ static func sync_modal_lock(ui_layer: Node) -> void:
 	var swamp_open := swamp != null and swamp.visible
 	var castle_open := castle != null and castle.visible
 	var trader_open := trader != null and trader.visible
-	var blocking := title_open or pause_open or journal_open or puhflix_open or cutscene_open or salon_open or mini_open or garden_open or post_open or album_open or calendar_open or photo_open or swamp_open or castle_open or trader_open
+	var endless_open := endless_hub != null and endless_hub.visible
+	var lore_open := lore_hub != null and lore_hub.visible
+	var council_open := council != null and council.visible
+	var vestnik_open := vestnik != null and vestnik.visible
+	var school_open := school_lesson != null and school_lesson.visible
+	var belyash_open := belyash != null and belyash.visible
+	var orchestra_open := orchestra != null and orchestra.visible
+	var blocking := title_open or pause_open or journal_open or puhflix_open or cutscene_open or salon_open or mini_open or garden_open or post_open or album_open or calendar_open or photo_open or swamp_open or castle_open or trader_open or endless_open or lore_open or council_open or vestnik_open or school_open or belyash_open or orchestra_open
 
 	if hud != null:
 		hud.visible = (not title_open) and (not photo_open)

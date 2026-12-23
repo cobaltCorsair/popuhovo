@@ -487,7 +487,7 @@ var _tab_btns: Array[Button] = []
 var _tab_pages: Array[Control] = []
 var _active_tab: int = 0
 
-# Tab 0: Braid & Pies
+# Tab 0: Braid, Pies & Crowned Otsi Epilogue
 var _braid_status_lbl: Label
 var _braid_btn: Button
 var _pie_status_lbl: Label
@@ -496,6 +496,14 @@ var _pie_tastings: int = 0
 var _compact_text_lbl: Label
 var _compact_btn: Button
 var _compact_idx: int = 0
+var _epilogue_card: PanelContainer
+var _epilogue_title_lbl: Label
+var _epilogue_desc_lbl: Label
+var _epilogue_req_lbl: Label
+var _epilogue_play_vn_btn: Button
+var _epilogue_watch_btn: Button
+var _epilogue_toggle_btn: Button
+var _epilogue_replay_vn_btn: Button
 
 # Tab 1: Trepuhokos & Mirror
 var _trep_stage_lbl: Label
@@ -540,6 +548,10 @@ func _ready() -> void:
 	_refresh_coronation_state()
 	EventBus.dragon_castle_requested.connect(open_modal)
 	EventBus.coronation_state_changed.connect(_on_coronation_state_changed)
+	EventBus.otsi_epilogue_unlocked.connect(_refresh_epilogue_state)
+	EventBus.vn_ending_unlocked.connect(_on_vn_ending_unlocked)
+	EventBus.game_loaded.connect(_refresh_epilogue_state)
+	EventBus.new_game_started.connect(_refresh_epilogue_state)
 	get_viewport().size_changed.connect(_sync_modal_scale)
 
 
@@ -747,22 +759,27 @@ func _build_ui() -> void:
 
 
 func _build_tab_braid_and_pies(parent: Control) -> void:
-	var page := HBoxContainer.new()
-	page.add_theme_constant_override("separation", 12)
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", 8)
 	page.set_anchors_preset(Control.PRESET_FULL_RECT)
 	parent.add_child(page)
 	_tab_pages.append(page)
+
+	var cards_row := HBoxContainer.new()
+	cards_row.add_theme_constant_override("separation", 12)
+	cards_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page.add_child(cards_row)
 
 	# Card 1: Braid Ride
 	var c1 := _make_card_box(Color(0.98, 0.93, 0.88, 0.96), Color(0.66, 0.42, 0.24, 0.62))
 	c1.custom_minimum_size = Vector2(288.0, 0.0)
 	c1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	page.add_child(c1)
+	cards_row.add_child(c1)
 
 	var v1 := VBoxContainer.new()
-	v1.add_theme_constant_override("separation", 7)
+	v1.add_theme_constant_override("separation", 5)
 	c1.add_child(v1)
-	var c1_title := _mk_lbl("🎀 Прокатиться на косичке Оци", 16, PopuhovoTheme.INK_DARK, true, HORIZONTAL_ALIGNMENT_CENTER)
+	var c1_title := _mk_lbl("🎀 Прокатиться на косичке Оци", 15, PopuhovoTheme.INK_DARK, true, HORIZONTAL_ALIGNMENT_CENTER)
 	c1_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v1.add_child(c1_title)
 
@@ -772,17 +789,17 @@ func _build_tab_braid_and_pies(parent: Control) -> void:
 	b_sb.border_color = Color(0.72, 0.46, 0.26, 0.72)
 	b_sb.set_border_width_all(2)
 	b_sb.set_corner_radius_all(8)
-	b_sb.set_content_margin_all(8)
+	b_sb.set_content_margin_all(6)
 	b_badge.add_theme_stylebox_override("panel", b_sb)
 	v1.add_child(b_badge)
-	var b_lbl := _mk_lbl("Мягкая коса + тепло зала = +25 пуш., +25 уход, +20 энергии", 13, Color(0.42, 0.20, 0.10), true, HORIZONTAL_ALIGNMENT_CENTER)
+	var b_lbl := _mk_lbl("Мягкая коса + тепло зала = +25 пуш., +25 уход, +20 энергии", 12, Color(0.42, 0.20, 0.10), true, HORIZONTAL_ALIGNMENT_CENTER)
 	b_lbl.custom_minimum_size = Vector2(236.0, 0.0)
 	b_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b_badge.add_child(b_lbl)
 
 	var d1 := _mk_lbl(
 		"Прыгай прямо на длинную тёмную косу принца Оци! Он пронесёт тебя по залу мимо свечей и арок, а Ларн тихо усмехнётся из-за свитка.",
-		14,
+		13,
 		PopuhovoTheme.INK_MUTED
 	)
 	d1.custom_minimum_size = Vector2(246.0, 0.0)
@@ -793,10 +810,10 @@ func _build_tab_braid_and_pies(parent: Control) -> void:
 	sp1.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v1.add_child(sp1)
 
-	_braid_status_lbl = _mk_lbl("Катаний на косе: 0", 14, Color(0.46, 0.20, 0.14), true, HORIZONTAL_ALIGNMENT_CENTER)
+	_braid_status_lbl = _mk_lbl("Катаний на косе: 0", 13, Color(0.46, 0.20, 0.14), true, HORIZONTAL_ALIGNMENT_CENTER)
 	v1.add_child(_braid_status_lbl)
 
-	_braid_btn = _mk_btn("🎀 На косичку Оци!", 14, 220.0, 40.0)
+	_braid_btn = _mk_btn("🎀 На косичку Оци!", 14, 220.0, 36.0)
 	_braid_btn.pressed.connect(_on_braid_ride_pressed)
 	v1.add_child(_braid_btn)
 
@@ -804,22 +821,22 @@ func _build_tab_braid_and_pies(parent: Control) -> void:
 	var c2 := _make_card_box(Color(1.0, 0.96, 0.88, 0.96), Color(0.68, 0.34, 0.24, 0.62))
 	c2.custom_minimum_size = Vector2(288.0, 0.0)
 	c2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	page.add_child(c2)
+	cards_row.add_child(c2)
 
 	var v2 := VBoxContainer.new()
-	v2.add_theme_constant_override("separation", 7)
+	v2.add_theme_constant_override("separation", 5)
 	c2.add_child(v2)
-	var c2_title := _mk_lbl("🥧 Ягодный пирог из корзинки", 16, PopuhovoTheme.INK_DARK, true, HORIZONTAL_ALIGNMENT_CENTER)
+	var c2_title := _mk_lbl("🥧 Ягодный пирог из корзинки", 15, PopuhovoTheme.INK_DARK, true, HORIZONTAL_ALIGNMENT_CENTER)
 	c2_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v2.add_child(c2_title)
 
 	var pie_center := CenterContainer.new()
 	v2.add_child(pie_center)
-	pie_center.add_child(_mk_icon_rect(ICON_PIE, 52.0))
+	pie_center.add_child(_mk_icon_rect(ICON_PIE, 44.0))
 
 	var d2 := _mk_lbl(
 		"Королевский пирог с румяной корочкой и тёплой ягодной начинкой — Оци всегда держит корзинку наготове (+18 пуш., +25 сытости).",
-		14,
+		13,
 		PopuhovoTheme.INK_MUTED
 	)
 	d2.custom_minimum_size = Vector2(246.0, 0.0)
@@ -830,11 +847,11 @@ func _build_tab_braid_and_pies(parent: Control) -> void:
 	sp2.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v2.add_child(sp2)
 
-	_pie_status_lbl = _mk_lbl("Пушистость: 100% · Сытость: 100%", 13, Color(0.56, 0.22, 0.14), true, HORIZONTAL_ALIGNMENT_CENTER)
+	_pie_status_lbl = _mk_lbl("Пушистость: 100% · Сытость: 100%", 12, Color(0.56, 0.22, 0.14), true, HORIZONTAL_ALIGNMENT_CENTER)
 	_pie_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v2.add_child(_pie_status_lbl)
 
-	_pie_btn = _mk_btn("🥧 Попробовать пирог", 14, 220.0, 40.0)
+	_pie_btn = _mk_btn("🥧 Попробовать пирог", 14, 220.0, 36.0)
 	_pie_btn.pressed.connect(_on_taste_pie_pressed)
 	v2.add_child(_pie_btn)
 
@@ -842,18 +859,18 @@ func _build_tab_braid_and_pies(parent: Control) -> void:
 	var c3 := _make_card_box(Color(0.95, 0.91, 0.96, 0.96), Color(0.46, 0.30, 0.50, 0.60))
 	c3.custom_minimum_size = Vector2(288.0, 0.0)
 	c3.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	page.add_child(c3)
+	cards_row.add_child(c3)
 
 	var v3 := VBoxContainer.new()
-	v3.add_theme_constant_override("separation", 7)
+	v3.add_theme_constant_override("separation", 5)
 	c3.add_child(v3)
-	var c3_title := _mk_lbl("✨ Пуховка и банка варенья", 16, PopuhovoTheme.INK_DARK, true, HORIZONTAL_ALIGNMENT_CENTER)
+	var c3_title := _mk_lbl("✨ Пуховка и банка варенья", 15, PopuhovoTheme.INK_DARK, true, HORIZONTAL_ALIGNMENT_CENTER)
 	c3_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v3.add_child(c3_title)
 
 	var d3 := _mk_lbl(
 		"Знаменитая пудреница Оци и пустая банка малинового варенья, в которой упрямый попушок прожил три дня!",
-		14,
+		13,
 		PopuhovoTheme.INK_MUTED
 	)
 	d3.custom_minimum_size = Vector2(246.0, 0.0)
@@ -866,11 +883,11 @@ func _build_tab_braid_and_pies(parent: Control) -> void:
 	q_sb.border_color = Color(0.56, 0.38, 0.58, 0.55)
 	q_sb.set_border_width_all(1)
 	q_sb.set_corner_radius_all(6)
-	q_sb.set_content_margin_all(8)
+	q_sb.set_content_margin_all(6)
 	quip_box.add_theme_stylebox_override("panel", q_sb)
 	v3.add_child(quip_box)
 
-	_compact_text_lbl = _mk_lbl(COMPACT_QUIPS[0], 13, Color(0.30, 0.16, 0.34))
+	_compact_text_lbl = _mk_lbl(COMPACT_QUIPS[0], 12, Color(0.30, 0.16, 0.34))
 	_compact_text_lbl.custom_minimum_size = Vector2(230.0, 0.0)
 	_compact_text_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	quip_box.add_child(_compact_text_lbl)
@@ -879,9 +896,66 @@ func _build_tab_braid_and_pies(parent: Control) -> void:
 	sp3.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v3.add_child(sp3)
 
-	_compact_btn = _mk_btn("🪞 Заглянуть в пуховку", 14, 220.0, 40.0)
+	_compact_btn = _mk_btn("🪞 Заглянуть в пуховку", 14, 220.0, 36.0)
 	_compact_btn.pressed.connect(_on_compact_peek_pressed)
 	v3.add_child(_compact_btn)
+
+	# Bottom Hall Banner: Earned Crowned Otsi Head-Perch Epilogue Card
+	_epilogue_card = _make_card_box(Color(0.98, 0.95, 0.87, 0.97), Color(0.76, 0.56, 0.24, 0.78))
+	_epilogue_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page.add_child(_epilogue_card)
+
+	var ep_row := HBoxContainer.new()
+	ep_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	ep_row.add_theme_constant_override("separation", 10)
+	_epilogue_card.add_child(ep_row)
+
+	var ep_text_col := VBoxContainer.new()
+	ep_text_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ep_text_col.add_theme_constant_override("separation", 2)
+	ep_row.add_child(ep_text_col)
+
+	_epilogue_title_lbl = _mk_lbl(
+		"★ Эпилог: Королевские гости на голове Оци",
+		14,
+		Color(0.46, 0.24, 0.04),
+		true
+	)
+	_epilogue_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ep_text_col.add_child(_epilogue_title_lbl)
+
+	_epilogue_desc_lbl = _mk_lbl(
+		"Тайный эпилог откроется после Золотой короны и любого финала визуальной новеллы",
+		12,
+		PopuhovoTheme.INK_MUTED
+	)
+	_epilogue_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ep_text_col.add_child(_epilogue_desc_lbl)
+
+	var ep_actions := HBoxContainer.new()
+	ep_actions.alignment = BoxContainer.ALIGNMENT_END
+	ep_actions.add_theme_constant_override("separation", 6)
+	ep_row.add_child(ep_actions)
+
+	_epilogue_req_lbl = _mk_lbl("", 12, Color(0.46, 0.30, 0.16), true, HORIZONTAL_ALIGNMENT_RIGHT)
+	ep_actions.add_child(_epilogue_req_lbl)
+
+	_epilogue_play_vn_btn = PopuhovoTheme.make_button("★ Сыграть эпилог с Оци!", "", 13, Vector2(198.0, 36.0), 14, false)
+	_epilogue_play_vn_btn.modulate = Color(1.08, 0.96, 0.62, 1.0)
+	_epilogue_play_vn_btn.pressed.connect(_on_play_otsi_epilogue_vn_pressed)
+	ep_actions.add_child(_epilogue_play_vn_btn)
+
+	_epilogue_toggle_btn = PopuhovoTheme.make_button("★ Гости на голове: ВКЛ", "", 12, Vector2(174.0, 36.0), 12, false)
+	_epilogue_toggle_btn.pressed.connect(_on_toggle_otsi_head_perch_pressed)
+	ep_actions.add_child(_epilogue_toggle_btn)
+
+	_epilogue_watch_btn = PopuhovoTheme.make_button("✦ Смотреть сцену эпилога", "", 12, Vector2(188.0, 36.0), 12, false)
+	_epilogue_watch_btn.pressed.connect(_on_watch_otsi_epilogue_cutscene_pressed)
+	ep_actions.add_child(_epilogue_watch_btn)
+
+	_epilogue_replay_vn_btn = PopuhovoTheme.make_button("↺ Эпилог (эп. 11)", "", 12, Vector2(138.0, 36.0), 12, false)
+	_epilogue_replay_vn_btn.pressed.connect(_on_play_otsi_epilogue_vn_pressed)
+	ep_actions.add_child(_epilogue_replay_vn_btn)
 
 
 func _build_tab_trepuhokos_and_mirror(parent: Control) -> void:
@@ -1234,6 +1308,42 @@ func _on_coronation_state_changed(_is_coronated: bool) -> void:
 	_refresh_coronation_state()
 
 
+func _on_vn_ending_unlocked(_ending_id: String) -> void:
+	_refresh_epilogue_state()
+
+
+func _refresh_epilogue_state() -> void:
+	_apply_otsi_epilogue_portrait_override(_current_otsi_key)
+	if visible:
+		_refresh_all()
+		_sync_modal_scale()
+
+
+func _apply_otsi_epilogue_portrait_override(otsi_key: String) -> void:
+	if _portrait_otsi == null:
+		return
+	_portrait_otsi.set_species(otsi_key)
+	if not (FluffSystem.otsi_head_epilogue_done and OtsiNpc.head_perch_display_enabled):
+		return
+	var base_key: String = otsi_key if otsi_key.begins_with("otsi") else "otsi"
+	var idle_p: String = "res://assets/original/ui/portrait_%s_crowned.png" % base_key
+	if not ResourceLoader.exists(idle_p):
+		idle_p = "res://assets/original/ui/portrait_otsi_crowned.png"
+	if not ResourceLoader.exists(idle_p):
+		return
+	var prefix: String = idle_p.trim_suffix(".png")
+	var blink_p: String = "%s_blink.png" % prefix
+	var talk_p: String = "%s_talk.png" % prefix
+	var idle_tex: Texture2D = load(idle_p) as Texture2D
+	if idle_tex == null:
+		return
+	_portrait_otsi._tex_idle = idle_tex
+	_portrait_otsi._tex_blink = (load(blink_p) as Texture2D) if ResourceLoader.exists(blink_p) else idle_tex
+	_portrait_otsi._tex_talk = (load(talk_p) as Texture2D) if ResourceLoader.exists(talk_p) else idle_tex
+	if _portrait_otsi._tex != null:
+		_portrait_otsi._tex.texture = idle_tex
+
+
 func _refresh_coronation_state() -> void:
 	var crowned := FluffSystem.is_coronated()
 	if _coronation_banner != null:
@@ -1241,7 +1351,7 @@ func _refresh_coronation_state() -> void:
 	if _coronation_banner_lbl != null:
 		_coronation_banner_lbl.text = DataRegistry.loc("CASTLE_CORONATION_BANNER")
 	if _portrait_otsi != null:
-		_portrait_otsi.set_species(_current_otsi_key)
+		_apply_otsi_epilogue_portrait_override(_current_otsi_key)
 	if _portrait_larn != null:
 		_portrait_larn.set_species(_current_larn_key)
 	if visible:
@@ -1258,7 +1368,7 @@ func _set_expressions(larn_key: String, otsi_key: String, mood_txt: String, reac
 		if react:
 			_portrait_larn.trigger_react(0.75)
 	if _portrait_otsi != null:
-		_portrait_otsi.set_species(otsi_key)
+		_apply_otsi_epilogue_portrait_override(otsi_key)
 		if react:
 			_portrait_otsi.trigger_react(0.75)
 	if _mood_label != null and not mood_txt.is_empty():
@@ -1345,6 +1455,7 @@ func _refresh_all() -> void:
 		int(round(FluffSystem.hunger)),
 		(" · Съедено: %d" % _pie_tastings) if _pie_tastings > 0 else "",
 	]
+	_refresh_epilogue_card()
 
 	# Tab 1
 	var t_stage := FluffSystem.castle_trepuhokos_stage
@@ -1542,3 +1653,96 @@ func _on_watch_play_pressed() -> void:
 	close_modal()
 	FluffSystem.mark_castle_play_watched()
 	EventBus.dialogue_requested.emit("castle_play_4acts", null)
+
+
+func _refresh_epilogue_card() -> void:
+	if _epilogue_card == null:
+		return
+	var can_unlock: bool = FluffSystem.can_unlock_otsi_head_epilogue()
+	var ep_done: bool = FluffSystem.otsi_head_epilogue_done
+	var has_crown: bool = FluffSystem.is_gold_crown() or FluffSystem.is_coronated()
+	var has_ending: bool = not FluffSystem.vn_unlocked_endings.is_empty()
+
+	var sb := StyleBoxFlat.new()
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 12
+	sb.content_margin_right = 12
+	sb.content_margin_top = 7
+	sb.content_margin_bottom = 7
+
+	if ep_done:
+		sb.bg_color = Color(0.94, 0.98, 0.88, 0.98)
+		sb.border_color = Color(0.40, 0.66, 0.28, 0.92)
+		_epilogue_title_lbl.text = "✓ Эпилог пройден · Королевский и Снежик гостят на голове у Оци!"
+		_epilogue_title_lbl.add_theme_color_override("font_color", Color(0.16, 0.40, 0.14))
+		_epilogue_desc_lbl.text = "Теперь можно включать и выключать королевских гостей на голове Оци, а также пересматривать сцену и беседу эпилога."
+		_epilogue_req_lbl.visible = false
+		_epilogue_play_vn_btn.visible = false
+		_epilogue_toggle_btn.visible = true
+		_epilogue_toggle_btn.text = "★ Гости на голове: ВКЛ" if OtsiNpc.head_perch_display_enabled else "★ Гости на голове: ВЫКЛ"
+		_epilogue_toggle_btn.modulate = Color(0.94, 1.06, 0.92, 1.0) if OtsiNpc.head_perch_display_enabled else Color(0.92, 0.88, 0.84, 1.0)
+		_epilogue_watch_btn.visible = true
+		_epilogue_watch_btn.text = "✦ Сцена эпилога"
+		_epilogue_watch_btn.custom_minimum_size = Vector2(142.0, 36.0)
+		_epilogue_replay_vn_btn.visible = true
+	elif can_unlock:
+		sb.bg_color = Color(1.0, 0.96, 0.80, 0.98)
+		sb.border_color = Color(0.88, 0.62, 0.14, 0.98)
+		_epilogue_title_lbl.text = "★ Эпилог: Королевские гости на голове Оци"
+		_epilogue_title_lbl.add_theme_color_override("font_color", Color(0.48, 0.24, 0.02))
+		_epilogue_desc_lbl.text = "Сбылась заветная мечта Оци! Сыграй особый эпилог или посмотри иллюстрированную сцену."
+		_epilogue_req_lbl.visible = false
+		_epilogue_play_vn_btn.visible = true
+		_epilogue_toggle_btn.visible = false
+		_epilogue_watch_btn.visible = true
+		_epilogue_watch_btn.text = "✦ Смотреть сцену эпилога"
+		_epilogue_watch_btn.custom_minimum_size = Vector2(188.0, 36.0)
+		_epilogue_replay_vn_btn.visible = false
+	else:
+		sb.bg_color = Color(0.96, 0.93, 0.87, 0.95)
+		sb.border_color = Color(0.64, 0.52, 0.38, 0.72)
+		_epilogue_title_lbl.text = "★ Эпилог: Королевские гости на голове Оци"
+		_epilogue_title_lbl.add_theme_color_override("font_color", Color(0.40, 0.28, 0.18))
+		_epilogue_desc_lbl.text = "Тайный эпилог откроется после Золотой короны и любого финала визуальной новеллы"
+		_epilogue_req_lbl.visible = true
+		_epilogue_req_lbl.text = "Корона: %s · Финал новеллы: %s" % ["✓" if has_crown else "○", "✓" if has_ending else "○"]
+		_epilogue_play_vn_btn.visible = false
+		_epilogue_toggle_btn.visible = false
+		_epilogue_watch_btn.visible = false
+		_epilogue_replay_vn_btn.visible = false
+
+	_epilogue_card.add_theme_stylebox_override("panel", sb)
+
+
+func _on_play_otsi_epilogue_vn_pressed() -> void:
+	if not FluffSystem.can_unlock_otsi_head_epilogue() and not FluffSystem.otsi_head_epilogue_done:
+		return
+	AudioSystem.play_celebrate_chord()
+	close_modal()
+	EventBus.vn_episode_requested.emit("ep11_otsi_head_epilogue", null)
+
+
+func _on_watch_otsi_epilogue_cutscene_pressed() -> void:
+	if not FluffSystem.can_unlock_otsi_head_epilogue() and not FluffSystem.otsi_head_epilogue_done:
+		return
+	AudioSystem.play_celebrate_chord()
+	close_modal()
+	EventBus.story_cutscene_requested.emit("otsi_head_epilogue")
+
+
+func _on_toggle_otsi_head_perch_pressed() -> void:
+	if not FluffSystem.otsi_head_epilogue_done:
+		return
+	var next_enabled: bool = not OtsiNpc.head_perch_display_enabled
+	OtsiNpc.set_head_perch_display_enabled(next_enabled, get_tree())
+	AudioSystem.play_chirp("otsi" if next_enabled else "snezhik")
+	_apply_otsi_epilogue_portrait_override(_current_otsi_key)
+	if _portrait_otsi != null:
+		_portrait_otsi.trigger_react(0.75)
+	_refresh_epilogue_card()
+	EventBus.toast_message.emit(
+		"★ Королевский попушок и Снежинка снова устроились на голове у Оци!"
+		if next_enabled
+		else "★ Королевские гости ненадолго слетели с головы Оци — можно вернуть их в любой момент!"
+	)

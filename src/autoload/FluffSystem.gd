@@ -666,6 +666,28 @@ var vn_history: Array[Dictionary] = []
 var vn_unlocked_endings: Array[String] = []
 var vn_active_ending: String = ""
 
+# ── Grand Canon Expansion State ──
+var council_decrees: Dictionary = {}  # case_id -> choice_id
+var active_world_decrees: Array[String] = []  # world_effect_id list
+var school_stamps: Dictionary = {}  # teacher_id -> true
+var human_edge_state: Dictionary = {
+	"trap_disarmed": false,
+	"puhpuh_sneaks": 0,
+	"puhpuh_hissed": false,
+	"magpie_trades_done": [],
+	"fence_gifts": 0,
+}
+var pea_chaos_completions: int = 0
+var belyash_best_score: int = 0
+var belyash_clean_deliveries: int = 0
+var otsi_head_epilogue_done: bool = false
+var newspaper_issues: Array[Dictionary] = []
+var newspaper_last_day: int = -1
+var newspaper_unread: bool = false
+var daily_news_events: Array[String] = []
+var orchestra_custom_anthem: Array = []
+var orchestra_performances: int = 0
+
 var _was_trepuh: bool = false
 var _sandbox_buff_broadcast_accum: float = 0.0
 var _suppress_ach_check: bool = false
@@ -717,6 +739,7 @@ func _ready() -> void:
 	call_deferred("ensure_daily_orders_and_gazette")
 	call_deferred("ensure_active_baby")
 	call_deferred("get_today_nest_guest")
+	call_deferred("ensure_today_newspaper")
 	_broadcast()
 
 
@@ -3052,20 +3075,32 @@ func unlock_wardrobe_item(item_id: String) -> bool:
 	return false
 
 
+func _normalize_wardrobe_slot(slot: String) -> String:
+	match slot:
+		"hat":
+			return "head"
+		"accessory":
+			return "neck"
+	return slot
+
+
 func get_equipped_wardrobe(slot: String) -> String:
-	return str(equipped_wardrobe.get(slot, ""))
+	var norm_slot: String = _normalize_wardrobe_slot(slot)
+	return str(equipped_wardrobe.get(norm_slot, ""))
 
 
 func set_equipped_wardrobe(slot: String, item_id: String) -> bool:
-	if not slot in ["head", "neck", "face", "aura"]:
+	var norm_slot: String = _normalize_wardrobe_slot(slot)
+	if not norm_slot in ["head", "neck", "face", "aura"]:
 		return false
 	if not item_id.is_empty():
-		var wd := DataRegistry.get_wardrobe_item(item_id)
-		if wd.is_empty() or str(wd.get("slot", "")) != slot:
+		var wd: Dictionary = DataRegistry.get_wardrobe_item(item_id)
+		var item_slot: String = _normalize_wardrobe_slot(str(wd.get("slot", "")))
+		if wd.is_empty() or item_slot != norm_slot:
 			return false
 		if not is_wardrobe_unlocked(item_id):
 			return false
-	equipped_wardrobe[slot] = item_id
+	equipped_wardrobe[norm_slot] = item_id
 	if not item_id.is_empty():
 		if award_crown_milestone("salon_style", 3):
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_WARDROBE_STYLE_MILESTONE"))
@@ -3266,6 +3301,20 @@ func get_achievement_progress(ach_id: String) -> Dictionary:
 			current = mini(target, vn_choices.size())
 		"vn_destiny_ending":
 			current = 1 if not vn_unlocked_endings.is_empty() else 0
+		"council_ruler":
+			current = mini(target, council_decrees.size())
+		"school_honor_roll":
+			current = mini(target, get_school_stamp_count())
+		"human_edge_scout":
+			current = 1 if _has_human_edge_progress() else 0
+		"belyash_master":
+			current = mini(target, belyash_clean_deliveries)
+		"pea_peacekeeper":
+			current = mini(target, pea_chaos_completions)
+		"orchestra_maestro":
+			current = 1 if (orchestra_performances > 0 or not orchestra_custom_anthem.is_empty()) else 0
+		"otsi_crowned_epilogue":
+			current = 1 if otsi_head_epilogue_done else 0
 		_:
 			current = 1 if unlocked_achievements.has(ach_id) else 0
 	var done := unlocked_achievements.has(ach_id) or current >= target
@@ -3713,6 +3762,12 @@ func _on_endless_day_changed(_day_of_season: int, _season_id: String, _total_day
 	ensure_active_baby()
 	get_today_nest_guest()
 	get_today_fashion_theme()
+	var prev_news_day: int = newspaper_last_day
+	var issue: Dictionary = ensure_today_newspaper()
+	if prev_news_day != TimeSystem.total_days and not issue.is_empty():
+		var inum: int = int(issue.get("issue_num", 1))
+		EventBus.newspaper_published.emit(inum)
+		EventBus.toast_message.emit("✦ Вышел «Попух-Вестник» №%d: %s" % [inum, str(issue.get("headline", "Свежие вести Попухово!"))])
 	EventBus.lore_progress_changed.emit()
 
 
@@ -4381,6 +4436,9 @@ func get_vn_choice(episode_id: String) -> String:
 func is_vn_episode_unlocked(ep: Dictionary) -> bool:
 	if ep.is_empty():
 		return false
+	var eid: String = str(ep.get("id", ""))
+	if eid == "ep11_otsi_head_epilogue" or bool(ep.get("requires_coronation_and_ending", false)):
+		return can_unlock_otsi_head_epilogue()
 	var min_arc: int = int(ep.get("min_arc", 1))
 	if story_arc < min_arc:
 		return false
@@ -4585,6 +4643,12 @@ func apply_vn_choice(episode_id: String, choice_id: String) -> Dictionary:
 			vn_unlocked_endings.append(ending_id)
 		EventBus.vn_ending_unlocked.emit(ending_id)
 
+	var deed_summary: String = str(ch.get("consequence_summary", ch.get("memory_note", "")))
+	if not deed_summary.is_empty():
+		log_news_deed(deed_summary)
+	if episode_id == "ep11_otsi_head_epilogue":
+		complete_otsi_head_epilogue()
+
 	check_achievements()
 	EventBus.vn_choice_made.emit(episode_id, choice_id, trait_id)
 	EventBus.letters_updated.emit()
@@ -4605,6 +4669,602 @@ func apply_vn_choice(episode_id: String, choice_id: String) -> Dictionary:
 		"ending_id": ending_id,
 		"reply_lines": reply_lines,
 	}
+
+
+# ── Grand Canon Expansion API (Council, School Classroom, Human Edge, Minigames, Orchestra, Newspaper, Otsi Epilogue) ──
+
+func _default_human_edge_state() -> Dictionary:
+	return {
+		"trap_disarmed": false,
+		"puhpuh_sneaks": 0,
+		"puhpuh_hissed": false,
+		"magpie_trades_done": [],
+		"fence_gifts": 0,
+	}
+
+
+func _ensure_human_edge_state() -> void:
+	if human_edge_state.is_empty():
+		human_edge_state = _default_human_edge_state()
+		return
+	if not human_edge_state.has("trap_disarmed"):
+		human_edge_state["trap_disarmed"] = false
+	if not human_edge_state.has("puhpuh_sneaks"):
+		human_edge_state["puhpuh_sneaks"] = 0
+	if not human_edge_state.has("puhpuh_hissed"):
+		human_edge_state["puhpuh_hissed"] = false
+	var trades_raw: Variant = human_edge_state.get("magpie_trades_done", [])
+	if typeof(trades_raw) != TYPE_ARRAY:
+		human_edge_state["magpie_trades_done"] = []
+	if not human_edge_state.has("fence_gifts"):
+		human_edge_state["fence_gifts"] = 0
+
+
+func _has_human_edge_progress() -> bool:
+	_ensure_human_edge_state()
+	var trades_raw: Variant = human_edge_state.get("magpie_trades_done", [])
+	var trades_arr: Array = trades_raw as Array if typeof(trades_raw) == TYPE_ARRAY else []
+	return bool(human_edge_state.get("trap_disarmed", false)) \
+		or int(human_edge_state.get("puhpuh_sneaks", 0)) > 0 \
+		or int(human_edge_state.get("fence_gifts", 0)) > 0 \
+		or not trades_arr.is_empty()
+
+
+func pass_council_decree(case_id: String, choice_id: String) -> Dictionary:
+	var case_data: Dictionary = DataRegistry.get_council_case(case_id)
+	if case_data.is_empty():
+		return {"ok": false, "msg": "Дело Совета не найдено."}
+	var choices_raw: Variant = case_data.get("choices", [])
+	if typeof(choices_raw) != TYPE_ARRAY:
+		return {"ok": false, "msg": "Варианты решения отсутствуют."}
+	var chosen: Dictionary = {}
+	for c_v in (choices_raw as Array):
+		if typeof(c_v) == TYPE_DICTIONARY and str((c_v as Dictionary).get("id", "")) == choice_id:
+			chosen = c_v as Dictionary
+			break
+	if chosen.is_empty():
+		return {"ok": false, "msg": "Выбранный указ не найден."}
+
+	var is_update: bool = council_decrees.has(case_id)
+	if is_update:
+		var old_choice_id: String = str(council_decrees.get(case_id, ""))
+		for c_v in (choices_raw as Array):
+			if typeof(c_v) == TYPE_DICTIONARY and str((c_v as Dictionary).get("id", "")) == old_choice_id:
+				var old_ch: Dictionary = c_v as Dictionary
+				var old_eff: String = str(old_ch.get("world_effect_id", ""))
+				if not old_eff.is_empty():
+					active_world_decrees.erase(old_eff)
+				var old_trait: String = str(old_ch.get("trait", ""))
+				if vn_traits.has(old_trait):
+					vn_traits[old_trait] = maxi(0, int(vn_traits.get(old_trait, 0)) - 1)
+				break
+
+	council_decrees[case_id] = choice_id
+	var effect_id: String = str(chosen.get("world_effect_id", ""))
+	if not effect_id.is_empty() and not active_world_decrees.has(effect_id):
+		active_world_decrees.append(effect_id)
+
+	var trait_id: String = str(chosen.get("trait", "care"))
+	if not vn_traits.has(trait_id):
+		vn_traits[trait_id] = 0
+	vn_traits[trait_id] = int(vn_traits.get(trait_id, 0)) + 1
+
+	var decree_title: String = str(chosen.get("decree_title", str(chosen.get("label", choice_id))))
+	var news_headline: String = str(chosen.get("news_headline", "Совет Попухово принял «%s»!" % decree_title))
+	var granted_buttons: int = 0
+	if not is_update:
+		granted_buttons = maxi(1, int(chosen.get("reward_buttons", 2)))
+		add_rainbow_buttons(granted_buttons)
+		add_crown_progress(2)
+		var petitioner: String = str(case_data.get("petitioner_species", ""))
+		if not petitioner.is_empty():
+			add_villager_hearts(petitioner, 1)
+
+	log_news_deed(news_headline)
+	check_achievements()
+	EventBus.council_decree_passed.emit(case_id, choice_id, trait_id)
+	if is_update:
+		EventBus.toast_message.emit("★ Указ Совета обновлён: «%s»!" % decree_title)
+	else:
+		EventBus.toast_message.emit("★ Принят указ Совета: «%s» (+%d пуг.)!" % [decree_title, granted_buttons])
+
+	return {
+		"ok": true,
+		"case_id": case_id,
+		"choice_id": choice_id,
+		"trait": trait_id,
+		"decree_title": decree_title,
+		"world_effect_id": effect_id,
+		"effect_desc": str(chosen.get("effect_desc", "")),
+		"news_headline": news_headline,
+		"reward_buttons": granted_buttons,
+		"is_update": is_update,
+		"total_decrees": council_decrees.size(),
+	}
+
+
+func has_world_decree(effect_id: String) -> bool:
+	return not effect_id.is_empty() and active_world_decrees.has(effect_id)
+
+
+func complete_school_lesson(teacher_id: String) -> Dictionary:
+	var teacher: Dictionary = DataRegistry.get_school_teacher(teacher_id)
+	if teacher.is_empty():
+		return {"ok": false, "msg": "Учитель Школы Попухово не найден."}
+	var tname: String = str(teacher.get("name", teacher_id))
+	var stamp_name: String = str(teacher.get("stamp_name", "Школьная печать"))
+	var is_new: bool = not bool(school_stamps.get(teacher_id, false))
+	school_stamps[teacher_id] = true
+
+	var reward_buttons: int = 2 if is_new else 1
+	add_rainbow_buttons(reward_buttons)
+	if is_new:
+		add_crown_progress(2)
+		change_fluffiness(10)
+		log_news_deed("В классе Школы Попухово получена %s (%s)!" % [stamp_name, tname])
+	else:
+		change_fluffiness(6)
+
+	var total_teachers: int = maxi(6, DataRegistry.school_teachers.size())
+	var stamp_count: int = get_school_stamp_count()
+	var honor_roll: bool = stamp_count >= total_teachers
+	var beret_unlocked: bool = false
+	if honor_roll:
+		award_crown_milestone("school_honor_roll", 5)
+		beret_unlocked = unlock_wardrobe_item("school_beret")
+		if beret_unlocked:
+			log_news_deed("★ Золотой Пухтестат! Собраны печати всех %d учителей — вручён Школьный берет Отличника!" % total_teachers)
+
+	check_achievements()
+	EventBus.school_stamp_earned.emit(teacher_id)
+	if beret_unlocked:
+		EventBus.toast_message.emit("★ Все %d печатей Школы собраны! Открыт Школьный берет Отличника!" % total_teachers)
+	else:
+		EventBus.toast_message.emit("✓ Получена %s (+%d пуг.)!" % [stamp_name, reward_buttons])
+
+	return {
+		"ok": true,
+		"teacher_id": teacher_id,
+		"teacher_name": tname,
+		"stamp_name": stamp_name,
+		"is_new": is_new,
+		"stamp_count": stamp_count,
+		"total_teachers": total_teachers,
+		"reward_buttons": reward_buttons,
+		"honor_roll_unlocked": honor_roll,
+		"beret_unlocked": beret_unlocked,
+	}
+
+
+func get_school_stamp_count() -> int:
+	var count: int = 0
+	for k in school_stamps.keys():
+		if bool(school_stamps.get(k, false)):
+			count += 1
+	return count
+
+
+func do_magpie_trade(trade_id: String) -> Dictionary:
+	_ensure_human_edge_state()
+	var trade: Dictionary = DataRegistry.get_magpie_trade(trade_id)
+	if trade.is_empty():
+		return {"ok": false, "msg": "Обмен у гнезда Сороки не найден."}
+	var done_raw: Variant = human_edge_state.get("magpie_trades_done", [])
+	var done_arr: Array = done_raw as Array if typeof(done_raw) == TYPE_ARRAY else []
+	var is_one_time: bool = bool(trade.get("one_time", false))
+	if is_one_time and done_arr.has(trade_id):
+		return {"ok": false, "already_done": true, "msg": "Сорока-модница уже отдала эту драгоценность!"}
+
+	var cost_raw: Variant = trade.get("cost", {})
+	var cost_dict: Dictionary = cost_raw as Dictionary if typeof(cost_raw) == TYPE_DICTIONARY else {}
+	var alt_item: String = str(trade.get("alt_cost_item", ""))
+	var payment: Dictionary = {}
+	var can_pay: bool = true
+	for ck in cost_dict.keys():
+		var item_key: String = str(ck)
+		var qty: int = maxi(1, int(cost_dict[ck]))
+		if has_item(item_key, qty):
+			payment[item_key] = qty
+		elif not alt_item.is_empty() and cost_dict.size() == 1 and has_item(alt_item, qty):
+			payment[alt_item] = qty
+		else:
+			can_pay = false
+			break
+	if not can_pay:
+		return {"ok": false, "missing_cost": true, "msg": "Не хватает предметов в корзинке для обмена с Сорокой!"}
+
+	for pk in payment.keys():
+		remove_item(str(pk), int(payment[pk]))
+
+	var rew_wardrobe: String = str(trade.get("reward_wardrobe", ""))
+	var rew_item: String = str(trade.get("reward_item", ""))
+	var rew_item_qty: int = maxi(0, int(trade.get("reward_item_qty", 0)))
+	var rew_buttons: int = maxi(0, int(trade.get("reward_buttons", 0)))
+	var rew_crown: int = maxi(0, int(trade.get("reward_crown", 0)))
+
+	if not rew_wardrobe.is_empty():
+		award_crown_milestone(rew_wardrobe, 2)
+		unlock_wardrobe_item(rew_wardrobe)
+	if not rew_item.is_empty() and rew_item_qty > 0:
+		add_item(rew_item, rew_item_qty, true)
+	if rew_buttons > 0:
+		add_rainbow_buttons(rew_buttons)
+	if rew_crown > 0:
+		add_crown_progress(rew_crown)
+
+	if not done_arr.has(trade_id):
+		done_arr.append(trade_id)
+		human_edge_state["magpie_trades_done"] = done_arr
+
+	var title: String = str(trade.get("title", trade_id))
+	var reply: String = str(trade.get("magpie_reply", "Карр-блеск! Отличная сделка, пушистик!"))
+	log_news_deed("На Окраине за Барьером состоялся обмен с Сорокой-модницей: «%s»." % title)
+	check_achievements()
+	EventBus.human_edge_changed.emit()
+	EventBus.toast_message.emit("★ Обмен с Сорокой: %s!" % title)
+
+	return {
+		"ok": true,
+		"trade_id": trade_id,
+		"title": title,
+		"reply": reply,
+		"reward_wardrobe": rew_wardrobe,
+		"reward_item": rew_item,
+		"reward_item_qty": rew_item_qty,
+		"reward_buttons": rew_buttons,
+		"reward_crown": rew_crown,
+	}
+
+
+func record_human_edge_action(action_id: String) -> Dictionary:
+	_ensure_human_edge_state()
+	var msg: String = ""
+	var already_done: bool = false
+	var reward_buttons: int = 0
+	var reward_item: String = ""
+	match action_id:
+		"disarm_trap":
+			if bool(human_edge_state.get("trap_disarmed", false)):
+				already_done = true
+				msg = "✓ Сырная ловушка за Барьером уже надёжно обезврежена!"
+			else:
+				human_edge_state["trap_disarmed"] = true
+				reward_buttons = 3
+				reward_item = "cheese_wedge"
+				add_item("cheese_wedge", 2, true)
+				add_rainbow_buttons(reward_buttons)
+				add_crown_progress(3)
+				log_news_deed("За Барьером обезврежена хитрая сырная ловушка — ни одна пушистая лапка не пострадала!")
+				msg = "✓ Ловушка обезврежена! Сырный ломтик Сороки ×2 и +3 пуговки!"
+		"puhpuh_sneak":
+			var sneaks: int = int(human_edge_state.get("puhpuh_sneaks", 0)) + 1
+			human_edge_state["puhpuh_sneaks"] = sneaks
+			reward_buttons = 1
+			add_rainbow_buttons(reward_buttons)
+			if sneaks == 1:
+				reward_item = "sweet_pea_pod"
+				add_item("sweet_pea_pod", 1, true)
+				add_crown_progress(2)
+			log_news_deed("Тихая разведка мимо Древнего Пух-пуха на Окраине прошла незаметно, как ветерок!")
+			msg = "✦ Тихо проскользнул мимо Древнего Пух-пуха! (+1 пуговка)"
+		"puhpuh_tail_prank":
+			var sneaks_p: int = int(human_edge_state.get("puhpuh_sneaks", 0)) + 1
+			human_edge_state["puhpuh_sneaks"] = sneaks_p
+			reward_buttons = 2
+			add_rainbow_buttons(reward_buttons)
+			change_fluffiness(8)
+			if award_crown_milestone("puhpuh_tail_prank", 2):
+				vn_traits["mischief"] = int(vn_traits.get("mischief", 0)) + 1
+			log_news_deed("Озорная выходка за Барьером: кто-то легонько дёрнул Древнего Пух-пуха за колючий хвостик!")
+			msg = "★ Озорной трюк с хвостиком Древнего Пух-пуха! (+2 пуговки)"
+		"puhpuh_hiss":
+			human_edge_state["puhpuh_hissed"] = true
+			change_fluffiness(-12)
+			log_news_deed("Древний Пух-пух грозно зашипел у границы Барьера — шерсть встала дыбом!")
+			msg = "Древний Пух-пух грозно зашипел! Пушёность -12 — береги крылышки!"
+		"fence_gift":
+			var gifts: int = int(human_edge_state.get("fence_gifts", 0)) + 1
+			human_edge_state["fence_gifts"] = gifts
+			reward_buttons = 2
+			reward_item = "cheese_wedge"
+			add_item("cheese_wedge", 1, true)
+			add_rainbow_buttons(reward_buttons)
+			if gifts == 1:
+				add_crown_progress(2)
+			log_news_deed("У деревенского забора за Барьером состоялся тёплый обмен гостинцами с соседями-людьми.")
+			msg = "♥ Добрый гостинец у забора! Получен Сырный ломтик Сороки и +2 пуговки!"
+		_:
+			return {"ok": false, "msg": "Неизвестное действие на Окраине."}
+
+	check_achievements()
+	EventBus.human_edge_changed.emit()
+	if not msg.is_empty():
+		EventBus.toast_message.emit(msg)
+	return {
+		"ok": true,
+		"action_id": action_id,
+		"already_done": already_done,
+		"reward_buttons": reward_buttons,
+		"reward_item": reward_item,
+		"msg": msg,
+		"state": human_edge_state.duplicate(true),
+	}
+
+
+func record_pea_chaos_win(rescued: int) -> Dictionary:
+	var rescued_cnt: int = maxi(0, rescued)
+	pea_chaos_completions += 1
+	var first_win: bool = pea_chaos_completions == 1
+	var reward_buttons: int = clampi(2 + floori(float(rescued_cnt) / 3.0), 2, 5)
+	var pea_pods: int = maxi(1, mini(3, rescued_cnt))
+	add_rainbow_buttons(reward_buttons)
+	add_item("sweet_pea_pod", pea_pods, true)
+	add_crown_progress(3 if first_win else 1)
+	change_fluffiness(10)
+	log_news_deed("Гороховый переполох укрощён! Успокоено хохочущих малышей: %d." % rescued_cnt)
+	EventBus.pea_chaos_completed.emit(rescued_cnt)
+	check_achievements()
+	var msg: String = "★ Гороховый переполох утих! Успокоено малышей: %d (+%d пуг.)" % [rescued_cnt, reward_buttons]
+	EventBus.toast_message.emit(msg)
+	return {
+		"ok": true,
+		"rescued": rescued_cnt,
+		"completions": pea_chaos_completions,
+		"reward_buttons": reward_buttons,
+		"pea_pods": pea_pods,
+		"first_win": first_win,
+		"msg": msg,
+	}
+
+
+func record_belyash_run(score: int, bites: int, delivered: bool) -> Dictionary:
+	var safe_score: int = maxi(0, score)
+	var safe_bites: int = maxi(0, bites)
+	var is_new_best: bool = safe_score > belyash_best_score
+	belyash_best_score = maxi(belyash_best_score, safe_score)
+	var clean_delivery: bool = delivered and safe_bites == 0
+	var reward_buttons: int = 0
+	var msg: String = ""
+	if delivered:
+		if clean_delivery:
+			belyash_clean_deliveries += 1
+			reward_buttons = 4
+			add_crown_progress(3 if belyash_clean_deliveries == 1 else 1)
+			log_news_deed("Подвиг силы воли! Горячий беляш доставлен без единого укуса (счёт: %d)!" % safe_score)
+			msg = "★ Безупречная доставка горячего беляша без укусов! (+4 пуг. и Горячий беляш)"
+		else:
+			reward_buttons = 2
+			if safe_score >= 50:
+				add_crown_progress(1)
+			log_news_deed("Горячий беляш донесён до стола — пусть и с %d крохотными надкусами!" % safe_bites)
+			msg = "✓ Горячий беляш доставлен! (+2 пуг. и Горячий беляш)"
+		add_rainbow_buttons(reward_buttons)
+		add_item("belyash_hot", 1, true)
+	else:
+		change_fluffiness(12)
+		restore_hunger(35.0)
+		log_news_deed("Аромат горячего беляша победил силу воли — румяное лакомство съедено прямо в пути!")
+		msg = "Хрум! Горячий беляш оказался слишком вкусным — зато животик сыт и +12 пушёности!"
+
+	check_achievements()
+	if not msg.is_empty():
+		EventBus.toast_message.emit(msg)
+	return {
+		"ok": true,
+		"score": safe_score,
+		"bites": safe_bites,
+		"delivered": delivered,
+		"clean_delivery": clean_delivery,
+		"is_new_best": is_new_best,
+		"best_score": belyash_best_score,
+		"clean_deliveries": belyash_clean_deliveries,
+		"reward_buttons": reward_buttons,
+		"msg": msg,
+	}
+
+
+func can_unlock_otsi_head_epilogue() -> bool:
+	return (is_gold_crown() or is_coronated()) and not vn_unlocked_endings.is_empty()
+
+
+func complete_otsi_head_epilogue() -> void:
+	var first_time: bool = not otsi_head_epilogue_done
+	otsi_head_epilogue_done = true
+	if first_time:
+		award_crown_milestone("otsi_crowned_epilogue", 4)
+		log_news_deed("★ Сбылась заветная мечта Оци: Королевский попушок и Снежинка свили уютный привал прямо на его голове!")
+	check_achievements()
+	EventBus.otsi_epilogue_unlocked.emit()
+	if first_time:
+		EventBus.toast_message.emit("♥ Особый эпилог открыт: Королевские гости на голове у Оци!")
+
+
+func log_news_deed(text: String) -> void:
+	var clean: String = text.strip_edges()
+	if clean.is_empty():
+		return
+	if not daily_news_events.is_empty() and daily_news_events[daily_news_events.size() - 1] == clean:
+		return
+	daily_news_events.append(clean)
+	while daily_news_events.size() > 12:
+		daily_news_events.pop_front()
+
+
+func ensure_today_newspaper() -> Dictionary:
+	var today: int = TimeSystem.total_days
+	if newspaper_last_day == today and not newspaper_issues.is_empty():
+		return (newspaper_issues[newspaper_issues.size() - 1] as Dictionary).duplicate(true)
+
+	var issue_num: int = newspaper_issues.size() + 1
+	var season_names: Dictionary = {
+		"spring": "Весна",
+		"summer": "Лето",
+		"autumn": "Осень",
+		"winter": "Зима",
+	}
+	var season_ru: String = str(season_names.get(TimeSystem.season_id, "Лето"))
+	var weather_notes: Dictionary = {
+		"clear": "Над Попухово ясное небо — идеальная погода для полётов, пикников и просушки пуха!",
+		"mushroom_rain": "Тёплый грибной дождик поливает грядки Оранжереи и будит светящиеся дождевики!",
+		"mist": "У Барьера стелется мягкий туман Хозяина Болот — на опушке прячутся туманные сюрпризы.",
+		"starfall": "Ночной звездопад осыпает поляны звёздной пыльцой — успей загадать желание!",
+	}
+	var weather_note: String = str(weather_notes.get(TimeSystem.weather_id, "Погода в долине спокойная и тёплая."))
+
+	var deeds: Array[String] = []
+	var start_idx: int = maxi(0, daily_news_events.size() - 4)
+	for i in range(daily_news_events.size() - 1, start_idx - 1, -1):
+		deeds.append(daily_news_events[i])
+
+	var decree_note: String = ""
+	if not council_decrees.is_empty():
+		var decree_keys: Array = council_decrees.keys()
+		var last_case_id: String = str(decree_keys[decree_keys.size() - 1])
+		var last_choice_id: String = str(council_decrees.get(last_case_id, ""))
+		var cdef: Dictionary = DataRegistry.get_council_case(last_case_id)
+		var ch_list_raw: Variant = cdef.get("choices", [])
+		if typeof(ch_list_raw) == TYPE_ARRAY:
+			for c_v in (ch_list_raw as Array):
+				if typeof(c_v) == TYPE_DICTIONARY and str((c_v as Dictionary).get("id", "")) == last_choice_id:
+					var cd: Dictionary = c_v as Dictionary
+					decree_note = "Указ Совета · %s: %s" % [str(cd.get("decree_title", "")), str(cd.get("effect_desc", ""))]
+					break
+
+	var vn_note: String = ""
+	if not vn_history.is_empty():
+		var last_vn: Dictionary = vn_history[vn_history.size() - 1]
+		vn_note = str(last_vn.get("consequence_summary", ""))
+
+	var headline: String = ""
+	var lead_story: String = ""
+	if not deeds.is_empty():
+		headline = deeds[0]
+		lead_story = "Редакция «Попух-Вестника» следит за добрыми переменами в долине! %s" % deeds[0]
+	elif not active_calendar_festival_id.is_empty():
+		var fdef: Dictionary = DataRegistry.get_festival(active_calendar_festival_id)
+		var ftitle: String = str(fdef.get("title", "Праздник Попухово"))
+		headline = "Сегодня в долине большой праздник: %s!" % ftitle
+		lead_story = "На площади уже развешаны гирлянды, а из пекарни в дупле тянется аромат свежих пирогов к празднику «%s»!" % ftitle
+	elif not vn_note.is_empty():
+		headline = "Новая страница хроники Попухово!"
+		lead_story = vn_note
+	else:
+		var ev_def: Dictionary = get_daily_event_def()
+		headline = "%s — свежий выпуск «Попух-Вестника»!" % str(ev_def.get("title", "Доброе утро, Попухово"))
+		lead_story = str(ev_def.get("desc", "Вся деревня проснулась под пение ветерка и звон утренних чашек в садике Гнездюха."))
+
+	if deeds.is_empty():
+		deeds.append("Гнездюх проветрил мягкие подУхи и заварил свежий чай с клевером.")
+		if not vn_note.is_empty():
+			deeds.append(vn_note)
+		elif not decree_note.is_empty():
+			deeds.append(decree_note)
+
+	var record_parts: Array[String] = []
+	if puhovik_best_height > 0:
+		record_parts.append("Попуховик: %d пуш." % puhovik_best_height)
+	if belyash_best_score > 0:
+		record_parts.append("Беляш: %d очк. (чистых: %d)" % [belyash_best_score, belyash_clean_deliveries])
+	if get_groomed_wild_count() > 0:
+		record_parts.append("Причёсано трепухов: %d/7" % get_groomed_wild_count())
+	if get_school_stamp_count() > 0:
+		record_parts.append("Печатей Школы: %d/6" % get_school_stamp_count())
+	if pea_chaos_completions > 0:
+		record_parts.append("Гороховых переполохов укрощено: %d" % pea_chaos_completions)
+	if orchestra_performances > 0:
+		record_parts.append("Концертов Оркестра: %d" % orchestra_performances)
+	if otsi_head_epilogue_done:
+		record_parts.append("★ Особый репортаж: Король гостит на голове Оци!")
+	var records_note: String = " · ".join(record_parts) if not record_parts.is_empty() else "Доска рекордов Попухово ждёт твоих первых свершений!"
+
+	var suetun_quotes: Array[String] = [
+		"Суетун: «Срочно в номер! Самый модный пух сегодня — чистый, искристый и без единого репейника!»",
+		"Суетун: «Кисточки на ушках подсказывают: бусы и брошки Сороки-модницы — абсолютный хит сезона!»",
+		"Суетун: «Кто сказал, что Школьный берет не для парада? Отличники нынче на всех обложках!»",
+		"Суетун: «Шёлковый шампунь и капелька звёздной пыльцы — и весь Салон «Пухмух» аплодирует стоя!»",
+	]
+	var vnimun_quotes: Array[String] = [
+		"Внимун: «Тихий вдох, мягкий пух… Даже в самый шумный день найди минутку посидеть у тёплого чая.»",
+		"Внимун: «Не торопи облака — доброе слово и неторопливая забота согревают долину вернее спешки.»",
+		"Внимун: «Если лапки устали от полётов, прислушайся к шелесту мяты и дай крылышкам отдохнуть.»",
+		"Внимун: «Настоящее богатство Попухово — спокойный сон малышей и тёплый свет в соседних гнёздышках.»",
+	]
+	var veseluh_quotes: Array[String] = [
+		"Веселух: «Тра-ля-мух! Кто сегодня не спел в Оркестре и не подпрыгнул на грибе-батуте — срочно на сцену!»",
+		"Веселух: «Объявляю аншлаг на Театральной улице: аплодисменты принимаются в ягодных пирогах!»",
+		"Веселух: «Говорят, Древний Пух-пух тоже любит музыку — только шипит не в такт! Позовём его в хор!»",
+		"Веселух: «Если жизнь подбросила сладкий горошек — устраивай веселье, а не хмурь пушистые брови!»",
+	]
+	var q_idx: int = posmod(today + issue_num, suetun_quotes.size())
+
+	var issue: Dictionary = {
+		"issue_num": issue_num,
+		"day": today,
+		"day_of_season": TimeSystem.day_of_season,
+		"season_id": TimeSystem.season_id,
+		"season_name": season_ru,
+		"year": TimeSystem.year,
+		"weather_id": TimeSystem.weather_id,
+		"weather_note": weather_note,
+		"date_label": "Выпуск №%d · Год %d · %s, день %d" % [issue_num, TimeSystem.year, season_ru, TimeSystem.day_of_season],
+		"headline": headline,
+		"lead_story": lead_story,
+		"deeds": deeds,
+		"decree_note": decree_note,
+		"records_note": records_note,
+		"suetun_quote": suetun_quotes[q_idx],
+		"vnimun_quote": vnimun_quotes[q_idx],
+		"veseluh_quote": veseluh_quotes[q_idx],
+	}
+	newspaper_issues.append(issue)
+	while newspaper_issues.size() > 24:
+		newspaper_issues.pop_front()
+	newspaper_last_day = today
+	newspaper_unread = true
+	return issue.duplicate(true)
+
+
+func get_latest_newspaper() -> Dictionary:
+	if newspaper_issues.is_empty():
+		return ensure_today_newspaper()
+	return (newspaper_issues[newspaper_issues.size() - 1] as Dictionary).duplicate(true)
+
+
+func mark_newspaper_read() -> void:
+	newspaper_unread = false
+
+
+func save_custom_anthem(notes: Array) -> void:
+	orchestra_custom_anthem.clear()
+	for entry_v in notes:
+		if orchestra_custom_anthem.size() >= 64:
+			break
+		if typeof(entry_v) == TYPE_DICTIONARY:
+			var nd: Dictionary = entry_v as Dictionary
+			orchestra_custom_anthem.append({
+				"note": clampi(int(nd.get("note", 0)), 0, 7),
+				"voice": str(nd.get("voice", "flute")),
+				"delay": maxf(0.0, float(nd.get("delay", 0.25))),
+			})
+	if not orchestra_custom_anthem.is_empty():
+		award_crown_milestone("orchestra_custom_anthem", 2)
+		log_news_deed("♪ В Оркестре Попухово записан новый авторский гимн долины (%d нот)!" % orchestra_custom_anthem.size())
+		check_achievements()
+		EventBus.toast_message.emit("♪ Авторский гимн Попухово сохранён (%d нот)!" % orchestra_custom_anthem.size())
+
+
+func record_orchestra_performance(song_id: String) -> void:
+	orchestra_performances += 1
+	var song: Dictionary = DataRegistry.get_orchestra_song(song_id)
+	var song_title: String = str(song.get("title", "Авторский гимн Попухово")) if not song.is_empty() else "Авторский гимн Попухово"
+	var rew_buttons: int = 2 if orchestra_performances == 1 else 1
+	add_rainbow_buttons(rew_buttons)
+	change_fluffiness(12)
+	if orchestra_performances == 1:
+		award_crown_milestone("orchestra_first_concert", 3)
+	log_news_deed("♪ Аншлаг на полянке: Оркестр Попухово исполнил «%s»!" % song_title)
+	check_achievements()
+	EventBus.toast_message.emit("♪ Браво! Оркестр исполнил «%s» (+%d пуг., +12 пушёности)!" % [song_title, rew_buttons])
 
 
 func change_fluffiness(delta: int) -> void:
@@ -4765,6 +5425,20 @@ func reset_for_new_game() -> void:
 	vn_history.clear()
 	vn_unlocked_endings.clear()
 	vn_active_ending = ""
+	council_decrees.clear()
+	active_world_decrees.clear()
+	school_stamps.clear()
+	human_edge_state = _default_human_edge_state()
+	pea_chaos_completions = 0
+	belyash_best_score = 0
+	belyash_clean_deliveries = 0
+	otsi_head_epilogue_done = false
+	newspaper_issues.clear()
+	newspaper_last_day = -1
+	newspaper_unread = false
+	daily_news_events.clear()
+	orchestra_custom_anthem.clear()
+	orchestra_performances = 0
 	_active_dialogue_id = ""
 	_sandbox_buff_broadcast_accum = 0.0
 	ensure_active_orders()
@@ -4786,6 +5460,7 @@ func reset_for_new_game() -> void:
 	TimeSystem.reset_calendar()
 	TimeSystem._emit_update()
 	sync_calendar_today(false)
+	ensure_today_newspaper()
 	_broadcast()
 	EventBus.flight_mode_changed.emit(false)
 
@@ -4818,6 +5493,7 @@ func _broadcast() -> void:
 	EventBus.deep_burrow_progress_changed.emit(deep_burrow_max_depth)
 	EventBus.lore_progress_changed.emit()
 	EventBus.letters_updated.emit()
+	EventBus.human_edge_changed.emit()
 	_emit_needs()
 
 
@@ -4971,6 +5647,20 @@ func export_state() -> Dictionary:
 		"vn_history": vn_history.duplicate(true),
 		"vn_unlocked_endings": vn_unlocked_endings.duplicate(),
 		"vn_active_ending": vn_active_ending,
+		"council_decrees": council_decrees.duplicate(),
+		"active_world_decrees": active_world_decrees.duplicate(),
+		"school_stamps": school_stamps.duplicate(),
+		"human_edge_state": human_edge_state.duplicate(true),
+		"pea_chaos_completions": pea_chaos_completions,
+		"belyash_best_score": belyash_best_score,
+		"belyash_clean_deliveries": belyash_clean_deliveries,
+		"otsi_head_epilogue_done": otsi_head_epilogue_done,
+		"newspaper_issues": newspaper_issues.duplicate(true),
+		"newspaper_last_day": newspaper_last_day,
+		"newspaper_unread": newspaper_unread,
+		"daily_news_events": daily_news_events.duplicate(),
+		"orchestra_custom_anthem": orchestra_custom_anthem.duplicate(true),
+		"orchestra_performances": orchestra_performances,
 	}
 
 
@@ -5408,10 +6098,82 @@ func import_state(data: Dictionary) -> void:
 			if not es.is_empty() and not vn_unlocked_endings.has(es):
 				vn_unlocked_endings.append(es)
 	vn_active_ending = str(data.get("vn_active_ending", ""))
+	council_decrees.clear()
+	var saved_cd: Variant = data.get("council_decrees", {})
+	if typeof(saved_cd) == TYPE_DICTIONARY:
+		for cd_k in (saved_cd as Dictionary).keys():
+			var ck_s: String = str(cd_k)
+			var cv_s: String = str((saved_cd as Dictionary)[cd_k])
+			if not ck_s.is_empty() and not cv_s.is_empty():
+				council_decrees[ck_s] = cv_s
+	active_world_decrees.clear()
+	var saved_awd: Variant = data.get("active_world_decrees", [])
+	if typeof(saved_awd) == TYPE_ARRAY:
+		for awd_v in (saved_awd as Array):
+			var eff_s: String = str(awd_v)
+			if not eff_s.is_empty() and not active_world_decrees.has(eff_s):
+				active_world_decrees.append(eff_s)
+	school_stamps.clear()
+	var saved_ss: Variant = data.get("school_stamps", {})
+	if typeof(saved_ss) == TYPE_DICTIONARY:
+		for ss_k in (saved_ss as Dictionary).keys():
+			if bool((saved_ss as Dictionary)[ss_k]):
+				school_stamps[str(ss_k)] = true
+	human_edge_state = _default_human_edge_state()
+	var saved_hes: Variant = data.get("human_edge_state", {})
+	if typeof(saved_hes) == TYPE_DICTIONARY:
+		var he_d: Dictionary = saved_hes as Dictionary
+		human_edge_state["trap_disarmed"] = bool(he_d.get("trap_disarmed", false))
+		human_edge_state["puhpuh_sneaks"] = maxi(0, int(he_d.get("puhpuh_sneaks", 0)))
+		human_edge_state["puhpuh_hissed"] = bool(he_d.get("puhpuh_hissed", false))
+		human_edge_state["fence_gifts"] = maxi(0, int(he_d.get("fence_gifts", 0)))
+		var mt_list: Array = []
+		var saved_mt: Variant = he_d.get("magpie_trades_done", [])
+		if typeof(saved_mt) == TYPE_ARRAY:
+			for mt_v in (saved_mt as Array):
+				var mts: String = str(mt_v)
+				if not mts.is_empty() and not mt_list.has(mts):
+					mt_list.append(mts)
+		human_edge_state["magpie_trades_done"] = mt_list
+	pea_chaos_completions = maxi(0, int(data.get("pea_chaos_completions", 0)))
+	belyash_best_score = maxi(0, int(data.get("belyash_best_score", 0)))
+	belyash_clean_deliveries = maxi(0, int(data.get("belyash_clean_deliveries", 0)))
+	otsi_head_epilogue_done = bool(data.get("otsi_head_epilogue_done", false))
+	newspaper_issues.clear()
+	var saved_ni: Variant = data.get("newspaper_issues", [])
+	if typeof(saved_ni) == TYPE_ARRAY:
+		for ni_v in (saved_ni as Array):
+			if typeof(ni_v) == TYPE_DICTIONARY:
+				newspaper_issues.append((ni_v as Dictionary).duplicate(true))
+	newspaper_last_day = int(data.get("newspaper_last_day", -1))
+	newspaper_unread = bool(data.get("newspaper_unread", false))
+	daily_news_events.clear()
+	var saved_dne: Variant = data.get("daily_news_events", [])
+	if typeof(saved_dne) == TYPE_ARRAY:
+		for dne_v in (saved_dne as Array):
+			var dnes: String = str(dne_v).strip_edges()
+			if not dnes.is_empty():
+				daily_news_events.append(dnes)
+	while daily_news_events.size() > 12:
+		daily_news_events.pop_front()
+	orchestra_custom_anthem.clear()
+	var saved_oca: Variant = data.get("orchestra_custom_anthem", [])
+	if typeof(saved_oca) == TYPE_ARRAY:
+		for oca_v in (saved_oca as Array):
+			if typeof(oca_v) == TYPE_DICTIONARY:
+				var nd: Dictionary = oca_v as Dictionary
+				orchestra_custom_anthem.append({
+					"note": clampi(int(nd.get("note", 0)), 0, 7),
+					"voice": str(nd.get("voice", "flute")),
+					"delay": maxf(0.0, float(nd.get("delay", 0.25))),
+				})
+	orchestra_performances = maxi(0, int(data.get("orchestra_performances", 0)))
 	_active_dialogue_id = ""
 	ensure_daily_orders_and_gazette()
 	ensure_active_baby()
 	get_today_nest_guest()
+	if newspaper_issues.is_empty():
+		ensure_today_newspaper()
 	ensure_active_orders()
 	if data.has("story_arc"):
 		story_arc = int(data.get("story_arc", 1))

@@ -1044,6 +1044,52 @@
       "resets_streak": false,
       "crown_bonus": 0,
       "gift_value": 2
+    },
+    "cheese_wedge": {
+      "name_key": "ITEM_CHEESE_WEDGE",
+      "desc_key": "ITEM_CHEESE_WEDGE_DESC",
+      "icon": "res://assets/original/icons/item_cheese_wedge.png",
+      "category": "dish",
+      "usable": true,
+      "is_fruit": false,
+      "is_pea": false,
+      "hunger": 32,
+      "energy": 18,
+      "fluff_delta": 18,
+      "resets_streak": true,
+      "crown_bonus": 0,
+      "gift_value": 2
+    },
+    "belyash_hot": {
+      "name_key": "ITEM_BELYASH_HOT",
+      "desc_key": "ITEM_BELYASH_HOT_DESC",
+      "icon": "res://assets/original/icons/item_belyash_hot.png",
+      "category": "dish",
+      "usable": true,
+      "is_fruit": false,
+      "is_pea": false,
+      "hunger": 64,
+      "energy": 38,
+      "fluff_delta": 30,
+      "well_rested_sec": 100,
+      "resets_streak": true,
+      "crown_bonus": 0,
+      "gift_value": 2
+    },
+    "sweet_pea_pod": {
+      "name_key": "ITEM_SWEET_PEA_POD",
+      "desc_key": "ITEM_SWEET_PEA_POD_DESC",
+      "icon": "res://assets/original/icons/item_sweet_pea_pod.png",
+      "category": "berry",
+      "usable": true,
+      "is_fruit": false,
+      "is_pea": true,
+      "hunger": 20,
+      "energy": 12,
+      "fluff_delta": 12,
+      "resets_streak": true,
+      "crown_bonus": 0,
+      "gift_value": 1
     }
   }
 }

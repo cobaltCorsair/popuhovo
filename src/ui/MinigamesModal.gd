@@ -2243,6 +2243,39 @@ func _build_ui() -> void:
 	body_stack.add_child(puhovik_box)
 	_mode_containers["puhovik_stack"] = puhovik_box
 
+	# Bottom quick-launch strip for canonical adventure mini-events
+	var extra_row := HBoxContainer.new()
+	extra_row.add_theme_constant_override("separation", 8)
+	extra_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	root_vbox.add_child(extra_row)
+
+	var extra_lbl := PopuhovoTheme.make_label("Особые приключения Попухово:", 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	extra_row.add_child(extra_lbl)
+
+	var belyash_btn := _make_compact_btn("★ Испытание беляшами!", null, 12, Vector2(178, 32), 10)
+	belyash_btn.tooltip_text = "Донеси горячую корзинку беляшей до площади, не поддавшись соблазну!"
+	belyash_btn.pressed.connect(func() -> void:
+		_close_modal()
+		EventBus.belyash_minigame_requested.emit()
+	)
+	extra_row.add_child(belyash_btn)
+
+	var pea_btn := _make_compact_btn("★ Гороховый переполох", null, 12, Vector2(172, 32), 10)
+	pea_btn.tooltip_text = "Успокой 5 расшумевшихся малышей на площади до прихода Хозяина Болот!"
+	pea_btn.pressed.connect(func() -> void:
+		_close_modal()
+		EventBus.pea_chaos_requested.emit()
+	)
+	extra_row.add_child(pea_btn)
+
+	var orch_btn := _make_compact_btn("♪ Оркестр Попухово", null, 12, Vector2(158, 32), 10)
+	orch_btn.tooltip_text = "Музыкальная полянка и хор из 5 попушков"
+	orch_btn.pressed.connect(func() -> void:
+		_close_modal()
+		EventBus.orchestra_requested.emit()
+	)
+	extra_row.add_child(orch_btn)
+
 
 func _make_compact_btn(text: String, icon_tex: Texture2D = null, font_size: int = 14, min_size: Vector2 = Vector2(106, 40), pad_x: int = 14) -> Button:
 	var btn := Button.new()

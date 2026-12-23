@@ -33,6 +33,14 @@ var vn_traits: Dictionary = {}
 var vn_endings: Dictionary = {}
 var vn_episodes: Array[Dictionary] = []
 var vn_episodes_by_id: Dictionary = {}
+var council_cases: Array[Dictionary] = []
+var council_cases_by_id: Dictionary = {}
+var school_teachers: Array[Dictionary] = []
+var school_teachers_by_id: Dictionary = {}
+var magpie_trades: Array[Dictionary] = []
+var magpie_trades_by_id: Dictionary = {}
+var orchestra_songs: Array[Dictionary] = []
+var orchestra_songs_by_id: Dictionary = {}
 var strings: Dictionary = {}
 var _translations: Dictionary = {}
 var current_locale: String = "ru"
@@ -54,6 +62,7 @@ func _ready() -> void:
 	_load_calendar("res://data/calendar.json")
 	dialogues = _load_json("res://data/dialogues.json").get("dialogues", {})
 	_load_vn_stories("res://data/vn_stories.json")
+	_load_grand_canon_expansion("res://data/grand_canon_expansion.json")
 
 
 func _load_json(path: String) -> Dictionary:
@@ -215,9 +224,15 @@ func get_wardrobe_item(item_id: String) -> Dictionary:
 
 
 func get_wardrobe_for_slot(slot: String) -> Array[Dictionary]:
+	var norm_slot: String = slot
+	if norm_slot == "hat":
+		norm_slot = "head"
+	elif norm_slot == "accessory":
+		norm_slot = "neck"
 	var out: Array[Dictionary] = []
 	for item: Dictionary in wardrobe_items:
-		if slot == "all" or str(item.get("slot", "")) == slot:
+		var item_slot: String = str(item.get("slot", ""))
+		if norm_slot == "all" or item_slot == norm_slot or str(item.get("category", "")) == slot:
 			out.append(item)
 	return out
 
@@ -449,6 +464,86 @@ func get_vn_trait(trait_id: String) -> Dictionary:
 
 func get_vn_ending(ending_id: String) -> Dictionary:
 	return vn_endings.get(ending_id, {})
+
+
+func _load_grand_canon_expansion(path: String) -> void:
+	council_cases.clear()
+	council_cases_by_id.clear()
+	school_teachers.clear()
+	school_teachers_by_id.clear()
+	magpie_trades.clear()
+	magpie_trades_by_id.clear()
+	orchestra_songs.clear()
+	orchestra_songs_by_id.clear()
+	var root: Dictionary = _load_json(path)
+	var cases_raw: Variant = root.get("council_cases", [])
+	if typeof(cases_raw) == TYPE_ARRAY:
+		for entry in (cases_raw as Array):
+			if typeof(entry) == TYPE_DICTIONARY:
+				var cd: Dictionary = (entry as Dictionary).duplicate(true)
+				var cid: String = str(cd.get("id", ""))
+				if not cid.is_empty():
+					council_cases.append(cd)
+					council_cases_by_id[cid] = cd
+	var teachers_raw: Variant = root.get("school_teachers", [])
+	if typeof(teachers_raw) == TYPE_ARRAY:
+		for entry in (teachers_raw as Array):
+			if typeof(entry) == TYPE_DICTIONARY:
+				var td: Dictionary = (entry as Dictionary).duplicate(true)
+				var tid: String = str(td.get("id", ""))
+				if not tid.is_empty():
+					school_teachers.append(td)
+					school_teachers_by_id[tid] = td
+	var trades_raw: Variant = root.get("magpie_trades", [])
+	if typeof(trades_raw) == TYPE_ARRAY:
+		for entry in (trades_raw as Array):
+			if typeof(entry) == TYPE_DICTIONARY:
+				var md: Dictionary = (entry as Dictionary).duplicate(true)
+				var mid: String = str(md.get("id", ""))
+				if not mid.is_empty():
+					magpie_trades.append(md)
+					magpie_trades_by_id[mid] = md
+	var songs_raw: Variant = root.get("orchestra_songs", [])
+	if typeof(songs_raw) == TYPE_ARRAY:
+		for entry in (songs_raw as Array):
+			if typeof(entry) == TYPE_DICTIONARY:
+				var sd: Dictionary = (entry as Dictionary).duplicate(true)
+				var sid: String = str(sd.get("id", ""))
+				if not sid.is_empty():
+					orchestra_songs.append(sd)
+					orchestra_songs_by_id[sid] = sd
+
+
+func get_council_cases() -> Array[Dictionary]:
+	return council_cases
+
+
+func get_council_case(case_id: String) -> Dictionary:
+	return council_cases_by_id.get(case_id, {})
+
+
+func get_school_teachers() -> Array[Dictionary]:
+	return school_teachers
+
+
+func get_school_teacher(teacher_id: String) -> Dictionary:
+	return school_teachers_by_id.get(teacher_id, {})
+
+
+func get_magpie_trades() -> Array[Dictionary]:
+	return magpie_trades
+
+
+func get_magpie_trade(trade_id: String) -> Dictionary:
+	return magpie_trades_by_id.get(trade_id, {})
+
+
+func get_orchestra_songs() -> Array[Dictionary]:
+	return orchestra_songs
+
+
+func get_orchestra_song(song_id: String) -> Dictionary:
+	return orchestra_songs_by_id.get(song_id, {})
 
 
 func load_map(map_id: String) -> Dictionary:

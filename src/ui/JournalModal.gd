@@ -28,6 +28,7 @@ const VN_SPEAKER_INST := {
 	"Хозяин Болот": "Хозяином Болот",
 	"Морозный Старейшина": "Морозным Старейшиной",
 	"Дракон Ларн": "Драконом Ларном",
+	"Оци": "Оци",
 }
 const MAP_TEXTURES := {
 	"village": "res://assets/original/ui/map_popuhovo_illustrated.png",
@@ -36,6 +37,7 @@ const MAP_TEXTURES := {
 	"sea_grotto": "res://assets/original/ui/map_sea_grotto_illustrated.png",
 	"bramble_thicket": "res://assets/original/ui/map_bramble_thicket_illustrated.png",
 	"magic_marshes": "res://assets/original/ui/map_magic_marshes_illustrated.png",
+	"human_edge": "res://assets/original/ui/map_human_edge_illustrated.png",
 	"snow_peaks": "res://assets/original/ui/map_snow_peaks_illustrated.png",
 	"dragon_castle": "res://assets/original/ui/map_dragon_castle_illustrated.png",
 }
@@ -46,6 +48,7 @@ const MAP_ZONE_SPECS := [
 	{"id": "sea_grotto", "title": "Море", "arc": 2},
 	{"id": "bramble_thicket", "title": "Терновая чаща", "arc": 3},
 	{"id": "magic_marshes", "title": "Болота", "arc": 4},
+	{"id": "human_edge", "title": "Опушка", "full_title": "Опушка Деревни людей — за Барьером", "arc": 1},
 	{"id": "snow_peaks", "title": "Снежные пики", "arc": 5},
 	{"id": "dragon_castle", "title": "Замок Ларна", "arc": 6},
 ]
@@ -121,6 +124,7 @@ class VillageMapCanvas extends Control:
 	var paths_tex: Texture2D
 	var illustrated_map_tex: Texture2D
 	var player_icon_tex: Texture2D
+	var fallback_zone_id: String = ""
 	var map_pixel_size: Vector2 = Vector2(1664.0, 1152.0)
 	var equipped_wardrobe: Dictionary = {}
 	var nest_items: Array[Dictionary] = []
@@ -172,6 +176,8 @@ class VillageMapCanvas extends Control:
 		var sy := s.y / maxf(1.0, map_pixel_size.y)
 		if illustrated_map_tex != null:
 			draw_texture_rect(illustrated_map_tex, Rect2(Vector2.ZERO, s), false)
+		elif fallback_zone_id == "human_edge":
+			_draw_human_edge_fallback_map(s)
 		else:
 			if meadow_tex != null:
 				draw_texture_rect(meadow_tex, Rect2(Vector2.ZERO, s), true)
@@ -214,6 +220,38 @@ class VillageMapCanvas extends Control:
 			else:
 				draw_circle(mp, 5.2, Color(1.0, 0.96, 0.82, 1.0))
 			WardrobeArt.draw_medallion_overlay(self, mp, equipped_wardrobe, pulse)
+
+	func _draw_human_edge_fallback_map(s: Vector2) -> void:
+		var w: float = s.x
+		var h: float = s.y
+		# Warm twilight parchment clearing between the Barrier mist and Human Village fence
+		draw_rect(Rect2(0.0, 0.0, w, h), Color(0.56, 0.67, 0.48, 1.0))
+		draw_rect(Rect2(0.0, 0.0, w * 0.22, h), Color(0.38, 0.56, 0.54, 0.62))
+		draw_rect(Rect2(w * 0.78, 0.0, w * 0.22, h), Color(0.66, 0.60, 0.45, 0.58))
+		# Soft winding forest footpath across the borderland clearing
+		var path_pts := PackedVector2Array([
+			Vector2(w * 0.10, h * 0.51),
+			Vector2(w * 0.28, h * 0.44),
+			Vector2(w * 0.48, h * 0.54),
+			Vector2(w * 0.68, h * 0.60),
+			Vector2(w * 0.85, h * 0.48),
+		])
+		draw_polyline(path_pts, Color(0.76, 0.66, 0.47, 0.92), 18.0, true)
+		draw_polyline(path_pts, Color(0.84, 0.76, 0.58, 0.85), 11.0, true)
+		# Shimmering Barrier veil line on the west
+		for i in range(6):
+			var by: float = h * (0.12 + float(i) * 0.15)
+			draw_circle(Vector2(w * 0.12, by), 26.0, Color(0.62, 0.92, 0.86, 0.22))
+		# Cozy wooden village fence along the east edge
+		var fx: float = w * 0.85
+		draw_line(Vector2(fx, h * 0.14), Vector2(fx, h * 0.86), Color(0.42, 0.28, 0.16, 0.90), 4.0)
+		for p_i in range(7):
+			var py: float = h * (0.16 + float(p_i) * 0.11)
+			draw_rect(Rect2(fx - 4.0, py - 6.0, 8.0, 12.0), Color(0.52, 0.35, 0.20, 0.95))
+		# Stylized foliage tufts for oak & Puh-Puh bush
+		draw_circle(Vector2(w * 0.33, h * 0.30), 34.0, Color(0.28, 0.48, 0.26, 0.78))
+		draw_circle(Vector2(w * 0.52, h * 0.56), 24.0, Color(0.32, 0.50, 0.28, 0.76))
+		draw_circle(Vector2(w * 0.66, h * 0.74), 22.0, Color(0.74, 0.64, 0.42, 0.65))
 
 	func _draw_pin(pin: Dictionary, sx: float, sy: float, hovered: bool) -> void:
 		var wp := pin["pos"] as Vector2
@@ -383,6 +421,9 @@ func _ready() -> void:
 	EventBus.baby_nursery_changed.connect(_on_baby_nursery_changed)
 	EventBus.vn_choice_made.connect(_on_vn_choice_made)
 	EventBus.vn_ending_unlocked.connect(_on_vn_ending_unlocked)
+	EventBus.council_decree_passed.connect(_on_council_or_school_changed)
+	EventBus.school_stamp_earned.connect(_on_school_stamp_earned)
+	EventBus.otsi_epilogue_unlocked.connect(_on_otsi_epilogue_unlocked)
 
 
 func _build_ui() -> void:
@@ -640,13 +681,13 @@ func _build_ui() -> void:
 	map_page.add_child(_map_zone_row)
 	for zspec: Dictionary in MAP_ZONE_SPECS:
 		var zid: String = str(zspec["id"])
-		var zbtn: Button = _make_compact_tab_btn(str(zspec["title"]), "", 12, Vector2(78, 38), 9)
+		var zbtn: Button = _make_compact_tab_btn(str(zspec["title"]), "", 12, Vector2(66, 36), 7)
 		for st_name: String in ["normal", "hover", "pressed", "disabled"]:
 			var sb: StyleBox = zbtn.get_theme_stylebox(st_name)
 			if sb is StyleBoxTexture:
 				var sbt: StyleBoxTexture = sb as StyleBoxTexture
-				sbt.content_margin_left = 9.0
-				sbt.content_margin_right = 9.0
+				sbt.content_margin_left = 7.0
+				sbt.content_margin_right = 7.0
 		zbtn.pressed.connect(func() -> void: _select_map_zone(zid))
 		_map_zone_row.add_child(zbtn)
 		_map_zone_btns[zid] = zbtn
@@ -1091,6 +1132,10 @@ func _detect_current_zone() -> String:
 	var root := tree.root if tree != null else null
 	if root == null:
 		return "village"
+	if root.find_child("SchoolClassroomScene", true, false) != null:
+		return "village"
+	if root.find_child("HumanEdgeScene", true, false) != null:
+		return "human_edge"
 	if root.find_child("EndlessBurrowsScene", true, false) != null:
 		return "endless_burrows"
 	if root.find_child("UndergroundDungeonScene", true, false) != null:
@@ -1122,6 +1167,7 @@ func _find_zone_player(zone_id: String) -> Node2D:
 		"sea_grotto": "SeaGrottoScene",
 		"bramble_thicket": "BrambleThicketScene",
 		"magic_marshes": "MagicMarshesScene",
+		"human_edge": "HumanEdgeScene",
 		"snow_peaks": "SnowPeaksScene",
 		"dragon_castle": "DragonCastleScene",
 	}.get(zone_id, ""))
@@ -1143,7 +1189,8 @@ func _refresh_map_zone_tabs() -> void:
 		btn.disabled = not unlocked
 		if unlocked:
 			btn.text = str(zspec["title"])
-			btn.tooltip_text = ""
+			var full_t: String = str(zspec.get("full_title", ""))
+			btn.tooltip_text = full_t
 		else:
 			btn.text = "🔒 " + str(zspec["title"])
 			btn.tooltip_text = "Откроется в Главе %d" % int(zspec.get("arc", 1))
@@ -1161,6 +1208,7 @@ func _select_map_zone(zone_id: String) -> void:
 	if _map_canvas == null:
 		return
 	var tex_path := str(MAP_TEXTURES.get(target, ILLUSTRATED_MAP_PATH))
+	_map_canvas.fallback_zone_id = target
 	_map_canvas.illustrated_map_tex = load(tex_path) if ResourceLoader.exists(tex_path) else null
 	_map_canvas.meadow_tex = load(MEADOW_TILE_PATH) if target == "village" else null
 	_map_canvas.paths_tex = load(PATHS_OVERLAY_PATH) if target == "village" else null
@@ -1184,6 +1232,11 @@ func _select_map_zone(zone_id: String) -> void:
 	var cur_zone := _detect_current_zone()
 	var is_here := (target == cur_zone)
 	_map_canvas.show_player_marker = is_here
+	var target_full: String = ""
+	for zspec_t: Dictionary in MAP_ZONE_SPECS:
+		if str(zspec_t["id"]) == target:
+			target_full = str(zspec_t.get("full_title", ""))
+			break
 	if is_here:
 		var zp := _find_zone_player(target)
 		if zp != null:
@@ -1194,15 +1247,21 @@ func _select_map_zone(zone_id: String) -> void:
 		elif target != "village":
 			_map_canvas.player_norm = Vector2(0.18, 0.54)
 		if _map_hint_lbl != null:
-			_map_hint_lbl.text = "Медальон с попушком — где ты сейчас · Наведи на метку для подсветки"
+			if not target_full.is_empty():
+				_map_hint_lbl.text = "%s · Медальон с попушком показывает, где ты сейчас" % target_full
+			else:
+				_map_hint_lbl.text = "Медальон с попушком — где ты сейчас · Наведи на метку для подсветки"
 	else:
 		var cur_title: String = "Бесконечные Корневые Норы" if cur_zone == "endless_burrows" else "Попухово"
 		for zspec: Dictionary in MAP_ZONE_SPECS:
 			if str(zspec["id"]) == cur_zone:
-				cur_title = str(zspec["title"])
+				cur_title = str(zspec.get("full_title", zspec["title"]))
 				break
 		if _map_hint_lbl != null:
-			_map_hint_lbl.text = "Сейчас ты в локации «%s» · Наведи на метку для подсветки" % cur_title
+			if not target_full.is_empty():
+				_map_hint_lbl.text = "%s · Сейчас ты в локации «%s»" % [target_full, cur_title]
+			else:
+				_map_hint_lbl.text = "Сейчас ты в локации «%s» · Наведи на метку для подсветки" % cur_title
 	if _map_travel_btn != null:
 		var can_fly := (target != cur_zone) and _is_map_zone_unlocked(target)
 		_map_travel_btn.disabled = not can_fly
@@ -1228,6 +1287,7 @@ func _on_map_portal_clicked(pin_id: String) -> void:
 		"crystal_shore_gate": "crystal_shore",
 		"bramble_thicket_gate": "bramble_thicket",
 		"magic_marshes_gate": "magic_marshes",
+		"human_edge_gate": "human_edge",
 		"snow_peaks_gate": "snow_peaks",
 		"dragon_castle_gate": "dragon_castle",
 		"travel_arch": "village",
@@ -1295,6 +1355,14 @@ func _populate_remote_zone_pins(zone_id: String) -> void:
 			{"id": "table", "pos": Vector2(362, 312), "label": "Пироги и Трепухокос", "kind": "landmark", "offset": Vector2(0, 16)},
 			{"id": "mirror", "pos": Vector2(442, 228), "label": "Зеркальце связи Оци", "kind": "landmark", "offset": Vector2(-12, -16)},
 			{"id": "frost", "pos": Vector2(560, 212), "label": "Кристалл холода (балкон)", "kind": "landmark", "offset": Vector2(-34, 16)},
+		]
+	elif zone_id == "human_edge":
+		raw_pins = [
+			{"id": "travel_arch", "pos": Vector2(76, 224), "label": "Проход через Барьер в Попухово", "kind": "portal", "offset": Vector2(46, 16)},
+			{"id": "magpie_oak", "pos": Vector2(214, 134), "label": "Дуб Сороки-модницы", "kind": "nest", "offset": Vector2(0, -16)},
+			{"id": "puhpuh_bush", "pos": Vector2(332, 246), "label": "Куст Древнего Пух-пуха", "kind": "landmark", "offset": Vector2(0, 16)},
+			{"id": "cheese_trap", "pos": Vector2(424, 326), "label": "Полянка сырной ловушки", "kind": "landmark", "offset": Vector2(0, 14)},
+			{"id": "human_fence", "pos": Vector2(548, 210), "label": "Забор Деревни людей", "kind": "landmark", "offset": Vector2(-34, -16)},
 		]
 	elif zone_id == "underground_dungeon":
 		raw_pins = [
@@ -1952,6 +2020,34 @@ func _on_vn_ending_unlocked(_ending_id: String) -> void:
 			_refresh_pass_panel()
 
 
+func _on_council_or_school_changed(_case_id: String, _choice_id: String, _trait_id: String) -> void:
+	if visible and _active_tab == TAB_CHAPTERS and _chapters_subtab == CHAPTERS_SUBTAB_VN:
+		_refresh_vn_chronicle()
+
+
+func _on_school_stamp_earned(_teacher_id: String) -> void:
+	if visible and _active_tab == TAB_CHAPTERS and _chapters_subtab == CHAPTERS_SUBTAB_VN:
+		_refresh_vn_chronicle()
+
+
+func _on_otsi_epilogue_unlocked() -> void:
+	_update_chapters_subtab_badges()
+	if visible and _active_tab == TAB_CHAPTERS and _chapters_subtab == CHAPTERS_SUBTAB_VN:
+		_refresh_vn_chronicle()
+
+
+func _on_open_council_from_vn_pressed() -> void:
+	AudioSystem.play_ui_click()
+	_close_journal()
+	EventBus.council_requested.emit()
+
+
+func _on_open_newspaper_from_vn_pressed() -> void:
+	AudioSystem.play_ui_click()
+	_close_journal()
+	EventBus.newspaper_requested.emit()
+
+
 func _on_vn_episode_launch_pressed(episode_id: String) -> void:
 	if episode_id.is_empty():
 		return
@@ -1998,6 +2094,8 @@ func _roman_chapter(num: int) -> String:
 			return "V"
 		6:
 			return "VI"
+		7:
+			return "VII"
 		_:
 			return str(num)
 
@@ -3915,7 +4013,104 @@ func _refresh_vn_chronicle() -> void:
 					eb_all.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 					eb_col.add_child(eb_all)
 
-	# 2. Section Heading for 10 Episodes
+	# 1b. Compact Grand Canon Status Strip: Совет Попухово (X/6) + Пухтестат Школы (Y/6) + 1-click buttons
+	var decrees_done: int = FluffSystem.council_decrees.size()
+	var decrees_total: int = maxi(6, DataRegistry.council_cases.size())
+	var stamps_done: int = FluffSystem.get_school_stamp_count()
+	var stamps_total: int = maxi(6, DataRegistry.school_teachers.size())
+
+	var canon_strip := PanelContainer.new()
+	canon_strip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var cs_sb := StyleBoxFlat.new()
+	cs_sb.bg_color = Color("#fbf5e3")
+	cs_sb.border_color = Color("#c8a258")
+	cs_sb.set_border_width_all(1)
+	cs_sb.set_corner_radius_all(8)
+	cs_sb.content_margin_left = 12
+	cs_sb.content_margin_right = 12
+	cs_sb.content_margin_top = 8
+	cs_sb.content_margin_bottom = 8
+	canon_strip.add_theme_stylebox_override("panel", cs_sb)
+	_vn_vbox.add_child(canon_strip)
+
+	var cs_row := HBoxContainer.new()
+	cs_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	cs_row.add_theme_constant_override("separation", 10)
+	canon_strip.add_child(cs_row)
+
+	var council_pill := PanelContainer.new()
+	var cp_sb := StyleBoxFlat.new()
+	cp_sb.bg_color = Color("#e3f3dc") if decrees_done >= decrees_total else Color("#f6ebd0")
+	cp_sb.border_color = Color("#589652") if decrees_done >= decrees_total else Color("#c49a52")
+	cp_sb.set_border_width_all(1)
+	cp_sb.set_corner_radius_all(7)
+	cp_sb.content_margin_left = 10
+	cp_sb.content_margin_right = 10
+	cp_sb.content_margin_top = 4
+	cp_sb.content_margin_bottom = 4
+	council_pill.add_theme_stylebox_override("panel", cp_sb)
+	cs_row.add_child(council_pill)
+	var council_lbl := PopuhovoTheme.make_label(
+		"⚖ Совет Попухово: %d/%d указов" % [decrees_done, decrees_total],
+		13,
+		Color("#245e29") if decrees_done >= decrees_total else Color("#5c3a12"),
+		HORIZONTAL_ALIGNMENT_CENTER,
+		false,
+		true
+	)
+	council_pill.add_child(council_lbl)
+
+	var school_pill := PanelContainer.new()
+	var sch_sb := StyleBoxFlat.new()
+	sch_sb.bg_color = Color("#e3f3dc") if stamps_done >= stamps_total else Color("#eef3fb")
+	sch_sb.border_color = Color("#589652") if stamps_done >= stamps_total else Color("#8baad6")
+	sch_sb.set_border_width_all(1)
+	sch_sb.set_corner_radius_all(7)
+	sch_sb.content_margin_left = 10
+	sch_sb.content_margin_right = 10
+	sch_sb.content_margin_top = 4
+	sch_sb.content_margin_bottom = 4
+	school_pill.add_theme_stylebox_override("panel", sch_sb)
+	cs_row.add_child(school_pill)
+
+	var sch_inner := HBoxContainer.new()
+	sch_inner.alignment = BoxContainer.ALIGNMENT_CENTER
+	sch_inner.add_theme_constant_override("separation", 6)
+	school_pill.add_child(sch_inner)
+
+	var sch_ico := TextureRect.new()
+	sch_ico.texture = TEX_PUHTESTAT
+	sch_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sch_ico.custom_minimum_size = Vector2(18, 18)
+	sch_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sch_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	sch_inner.add_child(sch_ico)
+
+	var school_lbl := PopuhovoTheme.make_label(
+		"Пухтестат Школы: %d/%d печатей" % [stamps_done, stamps_total],
+		13,
+		Color("#245e29") if stamps_done >= stamps_total else Color("#284673"),
+		HORIZONTAL_ALIGNMENT_CENTER,
+		false,
+		true
+	)
+	sch_inner.add_child(school_lbl)
+
+	var cs_sp := Control.new()
+	cs_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cs_row.add_child(cs_sp)
+
+	var jump_council_btn := _make_vn_action_btn("⚖ Совет Попухово", "gold")
+	jump_council_btn.custom_minimum_size = Vector2(162, 34)
+	jump_council_btn.pressed.connect(_on_open_council_from_vn_pressed)
+	cs_row.add_child(jump_council_btn)
+
+	var jump_news_btn := _make_vn_action_btn("📰 Попух-Вестник", "parchment")
+	jump_news_btn.custom_minimum_size = Vector2(162, 34)
+	jump_news_btn.pressed.connect(_on_open_newspaper_from_vn_pressed)
+	cs_row.add_child(jump_news_btn)
+
+	# 2. Section Heading for all 11 Episodes (incl. ep11_otsi_head_epilogue)
 	var ep_hdr_row := HBoxContainer.new()
 	ep_hdr_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	ep_hdr_row.add_theme_constant_override("separation", 10)
@@ -3928,7 +4123,7 @@ func _refresh_vn_chronicle() -> void:
 	var ep_legend := PopuhovoTheme.make_label("★ Доступна · ✓ Решено · ↺ Можно переиграть", 12, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
 	ep_hdr_row.add_child(ep_legend)
 
-	# 3. 10 Interactive Branching Episode Cards
+	# 3. Interactive Branching Episode Cards (all 11 episodes including Otsi Epilogue)
 	for ep: Dictionary in episodes:
 		var ep_id: String = str(ep.get("id", ""))
 		var ep_order: int = int(ep.get("order", 1))
@@ -3939,6 +4134,7 @@ func _refresh_vn_chronicle() -> void:
 		var ep_prompt: String = str(ep.get("prompt", ""))
 		var ep_min_arc: int = int(ep.get("min_arc", 1))
 		var ep_min_choices: int = int(ep.get("min_vn_choices", 0))
+		var is_epilogue_ep: bool = (ep_id == "ep11_otsi_head_epilogue") or bool(ep.get("requires_coronation_and_ending", false))
 		var chosen_id: String = FluffSystem.get_vn_choice(ep_id)
 		var is_completed: bool = not chosen_id.is_empty()
 		var is_unlocked: bool = FluffSystem.is_vn_episode_unlocked(ep)
@@ -4028,15 +4224,20 @@ func _refresh_vn_chronicle() -> void:
 		var badge_bd: Color = Color("#bfa988")
 		var badge_col: Color = PopuhovoTheme.INK_MUTED
 		if is_available:
-			badge_txt = "★ Доступна!"
+			badge_txt = "★ Эпилог открыт!" if is_epilogue_ep else "★ Доступна!"
 			badge_bg = Color("#ffefc0")
 			badge_bd = Color("#d4921c")
 			badge_col = Color("#7c4604")
 		elif is_completed:
-			badge_txt = "✓ Решено"
+			badge_txt = "✓ Эпилог пройден" if is_epilogue_ep else "✓ Решено"
 			badge_bg = Color("#dff2d9")
 			badge_bd = Color("#4e9448")
 			badge_col = Color("#245e29")
+		elif is_epilogue_ep:
+			badge_txt = "★ Тайный эпилог"
+			badge_bg = Color("#f6ecd6")
+			badge_bd = Color("#c8a056")
+			badge_col = Color("#6e4c1a")
 		elif FluffSystem.story_arc < ep_min_arc:
 			badge_txt = "Откроется в Главе %s" % _roman_chapter(ep_min_arc)
 		else:
@@ -4111,7 +4312,9 @@ func _refresh_vn_chronicle() -> void:
 			mid.add_child(prompt_lbl)
 		else:
 			var lock_txt: String = ""
-			if FluffSystem.story_arc < ep_min_arc:
+			if is_epilogue_ep:
+				lock_txt = "Тайный эпилог откроется после Золотой Короны и любого финала визуальной новеллы!"
+			elif FluffSystem.story_arc < ep_min_arc:
 				lock_txt = "Откроется в Главе %s — продолжай сюжетные главы Попухово." % _roman_chapter(ep_min_arc)
 			else:
 				var need_more: int = maxi(1, ep_min_choices - FluffSystem.vn_choices.size())

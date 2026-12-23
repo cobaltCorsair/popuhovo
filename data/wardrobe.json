@@ -264,6 +264,32 @@
       "desc_key": "WARDROBE_LARN_DRAGON_SPARKS_DESC",
       "lock_key": "WARDROBE_LOCK_PIE_TRIAL",
       "unlock": "milestone:castle_pie_trial"
+    },
+    {
+      "id": "magpie_beads",
+      "slot": "neck",
+      "name_key": "WARDROBE_MAGPIE_BEADS",
+      "desc_key": "WARDROBE_MAGPIE_BEADS_DESC",
+      "lock_key": "WARDROBE_LOCK_MAGPIE_TRADE",
+      "unlock": "milestone:magpie_beads"
+    },
+    {
+      "id": "magpie_brooch",
+      "slot": "neck",
+      "category": "accessory",
+      "name_key": "WARDROBE_MAGPIE_BROOCH",
+      "desc_key": "WARDROBE_MAGPIE_BROOCH_DESC",
+      "lock_key": "WARDROBE_LOCK_MAGPIE_TRADE",
+      "unlock": "milestone:magpie_brooch"
+    },
+    {
+      "id": "school_beret",
+      "slot": "head",
+      "category": "hat",
+      "name_key": "WARDROBE_SCHOOL_BERET",
+      "desc_key": "WARDROBE_SCHOOL_BERET_DESC",
+      "lock_key": "WARDROBE_LOCK_SCHOOL_HONOR",
+      "unlock": "milestone:school_honor_roll"
     }
   ]
 }

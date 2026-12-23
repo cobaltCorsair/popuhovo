@@ -9,16 +9,19 @@ const ZONE_BGM_PATHS := {
 	"village_day": BGM_DAY_PATH,
 	"village_night": BGM_NIGHT_PATH,
 	"crystal_shore": "res://assets/original/audio/zone_crystal_shore.wav",
-	"sea_grotto": "res://assets/original/audio/zone_crystal_shore.wav",
+	"sea_grotto": "res://assets/original/audio/zone_sea_grotto.wav",
 	"bramble_thicket": "res://assets/original/audio/zone_bramble_thicket.wav",
 	"magic_marshes": "res://assets/original/audio/zone_magic_marshes.wav",
 	"snow_peaks": "res://assets/original/audio/zone_snow_peaks.wav",
 	"dragon_castle": "res://assets/original/audio/zone_dragon_castle.wav",
 	"underground_dungeon": "res://assets/original/audio/zone_underground_dungeon.wav",
 	"endless_burrows": "res://assets/original/audio/zone_endless_burrows.wav",
+	"human_edge": "res://assets/original/audio/zone_human_edge.wav",
+	"festival": "res://assets/original/audio/zone_festival.wav",
 }
-const VALID_ZONES := ["village", "crystal_shore", "sea_grotto", "bramble_thicket", "magic_marshes", "snow_peaks", "dragon_castle", "underground_dungeon", "endless_burrows"]
+const VALID_ZONES := ["village", "crystal_shore", "sea_grotto", "bramble_thicket", "magic_marshes", "snow_peaks", "dragon_castle", "underground_dungeon", "endless_burrows", "human_edge", "school_classroom"]
 const BURROW_CRYSTAL_NOTES: Array[float] = [587.33, 659.25, 783.99, 880.0, 1046.50, 1174.66, 1318.51]
+const ORCHESTRA_NOTES: Array[float] = [523.25, 587.33, 659.25, 698.46, 783.99, 880.00, 987.77, 1046.50]
 const BGM_BASE_DB := -16.0
 const BGM_INDOOR_DUCK_DB := 3.5
 const BGM_SILENT_DB := -60.0
@@ -69,10 +72,25 @@ var _bgm_players: Dictionary = {}
 var _current_zone: String = "village"
 var _target_night: bool = false
 var _indoor_bgm: bool = false
+var _festival_bgm_active: bool = false
 
 
 func _ready() -> void:
 	_is_headless = DisplayServer.get_name() == "headless"
+	_target_night = TimeSystem.is_night()
+	_festival_bgm_active = FluffSystem.is_any_festival_active()
+
+	EventBus.time_updated.connect(_on_time_updated)
+	EventBus.zone_changed.connect(set_zone)
+	EventBus.festival_changed.connect(_on_festival_changed)
+	EventBus.nest_enter_requested.connect(func(_id: String, _v: String, _r: Vector2) -> void: _indoor_bgm = true)
+	EventBus.nest_exit_requested.connect(func() -> void: _indoor_bgm = false)
+	EventBus.return_to_title_requested.connect(func() -> void:
+		_indoor_bgm = false
+		_festival_bgm_active = false
+		set_zone("village")
+	)
+
 	if _is_headless:
 		return
 
@@ -98,24 +116,14 @@ func _ready() -> void:
 	_amb_player.play()
 	_amb_playback = _amb_player.get_stream_playback() as AudioStreamGeneratorPlayback
 
-	# Cozy BGM players (village day/night + 5 adventure zones)
-	_target_night = TimeSystem.is_night()
-	var initial_key := "village_night" if _target_night else "village_day"
+	# Cozy BGM players (village day/night + adventure zones + festival)
+	var initial_key := "festival" if _festival_bgm_active else ("village_night" if _target_night else "village_day")
 	var initial_active_db := BGM_BASE_DB + linear_to_db(clampf(music_volume, 0.001, 1.0))
 	for key in ZONE_BGM_PATHS.keys():
 		var start_db := initial_active_db if str(key) == initial_key else BGM_SILENT_DB
 		var p := _make_bgm_player(str(ZONE_BGM_PATHS[key]), start_db)
 		if p != null:
 			_bgm_players[str(key)] = p
-
-	EventBus.time_updated.connect(_on_time_updated)
-	EventBus.zone_changed.connect(set_zone)
-	EventBus.nest_enter_requested.connect(func(_id: String, _v: String, _r: Vector2) -> void: _indoor_bgm = true)
-	EventBus.nest_exit_requested.connect(func() -> void: _indoor_bgm = false)
-	EventBus.return_to_title_requested.connect(func() -> void:
-		_indoor_bgm = false
-		set_zone("village")
-	)
 
 
 func _make_bgm_player(path: String, initial_db: float) -> AudioStreamPlayer:
@@ -155,6 +163,10 @@ func _make_bgm_player(path: String, initial_db: float) -> AudioStreamPlayer:
 
 func _on_time_updated(_h: float, _phase: String, is_night: bool) -> void:
 	_target_night = is_night
+
+
+func _on_festival_changed(active: bool) -> void:
+	_festival_bgm_active = active or FluffSystem.is_any_festival_active()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -232,6 +244,8 @@ func _sync_sfx_volume() -> void:
 
 
 func _get_active_bgm_key() -> String:
+	if _current_zone == "village" and _festival_bgm_active and not _indoor_bgm and _bgm_players.has("festival"):
+		return "festival"
 	if _current_zone != "village" and _bgm_players.has(_current_zone):
 		return _current_zone
 	if _current_zone == "sea_grotto" and _bgm_players.has("crystal_shore"):
@@ -251,7 +265,7 @@ func _process(delta: float) -> void:
 		var active_db := BGM_SILENT_DB
 		if not muted and music_volume > 0.001:
 			active_db = BGM_BASE_DB + linear_to_db(clampf(music_volume, 0.001, 1.0))
-			if _indoor_bgm:
+			if _indoor_bgm or _current_zone == "school_classroom":
 				active_db -= BGM_INDOOR_DUCK_DB
 		for key in _bgm_players.keys():
 			var p := _bgm_players[key] as AudioStreamPlayer
@@ -323,7 +337,7 @@ func _process_ambience(delta: float) -> void:
 	var target_gain := 0.0 if (muted or ambience_volume <= 0.001) else ambience_volume
 	if _indoor_bgm:
 		target_gain *= 0.42
-	var is_rain: bool = TimeSystem.weather_id == "mushroom_rain" and _current_zone != "underground_dungeon" and _current_zone != "endless_burrows" and _current_zone != "sea_grotto"
+	var is_rain: bool = TimeSystem.weather_id == "mushroom_rain" and _current_zone != "underground_dungeon" and _current_zone != "endless_burrows" and _current_zone != "sea_grotto" and _current_zone != "school_classroom"
 	_amb_rain_blend = move_toward(_amb_rain_blend, 1.0 if is_rain else 0.0, delta * 0.9)
 
 	var dt := 1.0 / MIX_RATE
@@ -522,6 +536,37 @@ func _process_ambience(delta: float) -> void:
 					_amb_event_dur = 1.65
 					_amb_event_f0 = BURROW_CRYSTAL_NOTES[int(_next_amb_rand() * float(BURROW_CRYSTAL_NOTES.size())) % BURROW_CRYSTAL_NOTES.size()]
 					_amb_event_phase = 0.0
+			"human_edge":
+				# Pastoral twilight breeze + distant evening cricket / chatty magpie chirp
+				var edge_breeze: float = 0.50 + 0.50 * sin(_amb_t * 0.36) * cos(_amb_t * 0.17)
+				out += _amb_lp2 * (0.048 * edge_breeze) + (_amb_lp1 - _amb_lp2) * (0.022 * edge_breeze)
+				_amb_event_timer -= dt
+				if _amb_event_timer <= 0.0:
+					_amb_event_t = 0.0
+					_amb_event_phase = 0.0
+					if is_night or _next_amb_rand() < 0.52:
+						_amb_event_timer = 1.9 + _next_amb_rand() * 2.2
+						_amb_event_kind = "cricket"
+						_amb_event_dur = 0.42
+						_amb_event_f0 = 3650.0 + _next_amb_rand() * 260.0
+					else:
+						_amb_event_timer = 3.2 + _next_amb_rand() * 3.6
+						_amb_event_kind = "magpie"
+						_amb_event_dur = 0.46
+						_amb_event_f0 = 1680.0 + _next_amb_rand() * 260.0
+			"school_classroom":
+				# Soft quiet indoor warmth: faint room air, cozy wooden resonance & distant gentle tick
+				var room_sway: float = 0.78 + 0.22 * sin(_amb_t * 0.27)
+				_amb_cave_hum_phase = fmod(_amb_cave_hum_phase + 110.0 * dt, 1.0)
+				out += _amb_lp2 * (0.018 * room_sway) + sin(_amb_cave_hum_phase * TAU) * 0.0028 * room_sway
+				_amb_event_timer -= dt
+				if _amb_event_timer <= 0.0:
+					_amb_event_timer = 3.6 + _next_amb_rand() * 3.4
+					_amb_event_kind = "classroom_warmth"
+					_amb_event_t = 0.0
+					_amb_event_dur = 0.16
+					_amb_event_f0 = 520.0 + _next_amb_rand() * 140.0
+					_amb_event_phase = 0.0
 			_:
 				# Village: soft meadow breeze + gentle bird chirp (day) or cricket pulse (night)
 				var breeze := 0.55 + 0.45 * sin(_amb_t * 0.44)
@@ -608,6 +653,18 @@ func _process_ambience(delta: float) -> void:
 					if echo_env > 0.0001:
 						_amb_event_phase = fmod(_amb_event_phase + echo_freq * dt, 1.0)
 						out += (sin(_amb_event_phase * TAU) * 0.62 + sin(_amb_event_phase * TAU * 1.5) * 0.24 + sin(_amb_event_phase * TAU * 2.0) * 0.14) * echo_env
+				"magpie":
+					# Distant cheerful three-syllable magpie chatter chirp
+					var sub_m: float = fmod(p * 3.0, 1.0)
+					var env_m: float = sin(sub_m * PI) * (1.0 - p * 0.28)
+					var freq_m: float = _amb_event_f0 * (1.08 - 0.24 * sub_m)
+					_amb_event_phase = fmod(_amb_event_phase + freq_m * dt, 1.0)
+					out += (sin(_amb_event_phase * TAU) * 0.72 + sin(_amb_event_phase * TAU * 2.0) * 0.28) * env_m * 0.022
+				"classroom_warmth":
+					# Ultra-soft cozy wooden wall-clock tick / quiet indoor study warmth
+					var env_c: float = sin(minf(p * 14.0, 1.0) * PI * 0.5) * pow(1.0 - p, 3.2)
+					_amb_event_phase = fmod(_amb_event_phase + _amb_event_f0 * dt, 1.0)
+					out += sin(_amb_event_phase * TAU) * env_c * 0.010
 
 		# Mushroom rain gentle soft patter texture
 		if _amb_rain_blend > 0.005:
@@ -778,3 +835,76 @@ func play_coronation_fanfare() -> void:
 	_push_tone(1318.51, 1320.0, 0.85, 0.085, "sine", 0.69)
 	_push_tone(1567.98, 1570.0, 0.90, 0.080, "sine", 0.72)
 	_push_tone(1975.53, 1978.0, 0.95, 0.065, "sine", 0.76)
+
+
+func play_orchestra_note(note_idx: int, voice_id: String = "royal_flute", duration: float = 0.42) -> void:
+	# Interactive "Оркестр Попухово" choir/instrument note across C5..C6 with 5 cozy 16-bit voices
+	var safe_idx: int = clampi(note_idx, 0, ORCHESTRA_NOTES.size() - 1)
+	var freq: float = ORCHESTRA_NOTES[safe_idx]
+	var dur: float = maxf(0.08, duration)
+	match voice_id:
+		"snezhik_bells":
+			# Crystalline celesta chime + sparkling bell overtones & soft frost echo
+			_push_tone(freq, freq * 1.002, dur * 1.25, 0.16, "sine", 0.0)
+			_push_tone(freq * 2.0, freq * 2.004, dur * 0.85, 0.075, "sine", 0.005)
+			_push_tone(freq * 3.0, freq * 3.005, dur * 0.42, 0.036, "sine", 0.0)
+			_push_tone(freq * 2.0, freq * 2.003, dur * 0.65, 0.032, "sine", 0.065)
+		"mint_ocarina":
+			# Breezy wooden whistle with playful upward scoop and airy third partial
+			_push_tone(freq * 0.978, freq * 1.002, dur * 0.95, 0.17, "tri", 0.0)
+			_push_tone(freq * 0.996, freq * 1.003, dur, 0.11, "sine", 0.008)
+			_push_tone(freq * 3.0, freq * 2.992, dur * 0.35, 0.024, "sine", 0.006)
+		"strawberry_harp":
+			# Plucked warm harp string with gentle octave resonance
+			_push_tone(freq * 1.006, freq, dur * 1.15, 0.17, "tri", 0.0)
+			_push_tone(freq, freq * 0.998, dur * 1.30, 0.12, "sine", 0.004)
+			_push_tone(freq * 2.0, freq * 1.996, dur * 0.55, 0.055, "sine", 0.0)
+			_push_tone(freq * 0.5, freq * 0.501, dur * 0.80, 0.045, "sine", 0.015)
+		"gnezdyuh_purr":
+			# Warm cozy low bass purr-chord an octave lower
+			_push_tone(freq * 0.5, freq * 0.504, dur * 1.15, 0.19, "tri", 0.0)
+			_push_tone(freq * 0.75, freq * 0.753, dur * 1.05, 0.10, "sine", 0.018)
+			_push_tone(freq * 0.25, freq * 0.252, dur * 1.10, 0.12, "sine", 0.0)
+			_push_tone(freq * 0.503, freq * 0.497, dur * 0.90, 0.075, "tri", 0.045)
+		_:
+			# "royal_flute" (default): warm sweet ocarina/flute with airy octave shimmer
+			_push_tone(freq * 0.994, freq * 1.003, dur, 0.18, "sine", 0.0)
+			_push_tone(freq * 2.0, freq * 2.006, dur * 0.72, 0.045, "tri", 0.012)
+			_push_tone(freq * 0.5, freq * 0.501, dur * 0.55, 0.025, "sine", 0.02)
+
+
+func play_popushok_chirp_pitch(freq: float) -> void:
+	# Adorable tiny musical "пии-мух!" chirp harmonizing cleanly with the played note
+	var base: float = clampf(freq, 220.0, 2200.0)
+	_push_tone(base * 0.96, base * 1.50, 0.075, 0.14, "sine", 0.0)
+	_push_tone(base * 1.50, base * 1.00, 0.095, 0.11, "tri", 0.068)
+	_push_tone(base * 2.00, base * 2.01, 0.080, 0.050, "sine", 0.075)
+
+
+func play_belyash_bite() -> void:
+	# Funny chubby crunch/munch SFX for hearty pastry bites
+	_push_tone(420.0, 160.0, 0.045, 0.20, "rasp", 0.0)
+	_push_tone(960.0, 310.0, 0.032, 0.12, "tri", 0.0)
+	_push_tone(340.0, 140.0, 0.055, 0.21, "rasp", 0.075)
+	_push_tone(740.0, 260.0, 0.040, 0.11, "tri", 0.078)
+	_push_tone(230.0, 310.0, 0.115, 0.13, "sine", 0.140)
+
+
+func play_decree_gavel() -> void:
+	# Warm royal wooden seal stamp + regal golden chime SFX
+	_push_tone(195.0, 78.0, 0.085, 0.24, "tri", 0.0)
+	_push_tone(620.0, 210.0, 0.032, 0.16, "rasp", 0.0)
+	_push_tone(165.0, 92.0, 0.055, 0.14, "tri", 0.095)
+	_push_tone(523.25, 524.5, 0.28, 0.11, "sine", 0.100)
+	_push_tone(783.99, 785.5, 0.34, 0.10, "sine", 0.145)
+	_push_tone(1046.50, 1048.5, 0.42, 0.085, "sine", 0.190)
+
+
+func play_newspaper_rustle() -> void:
+	# Soft crisp paper-flip rustle + cheerful gazette bell chime SFX
+	_push_tone(820.0, 1480.0, 0.055, 0.075, "rasp", 0.0)
+	_push_tone(1120.0, 640.0, 0.065, 0.065, "rasp", 0.050)
+	_push_tone(440.0, 680.0, 0.075, 0.060, "sine", 0.090)
+	_push_tone(1046.50, 1048.0, 0.18, 0.10, "sine", 0.115)
+	_push_tone(1318.51, 1320.0, 0.26, 0.11, "sine", 0.175)
+	_push_tone(1567.98, 1570.0, 0.30, 0.085, "sine", 0.230)

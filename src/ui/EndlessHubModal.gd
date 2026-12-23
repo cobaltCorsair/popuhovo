@@ -75,6 +75,12 @@ const BLOCKING_SIBLINGS: Array[String] = [
 	"WanderingTraderModal",
 	"CauldronModal",
 	"BuildModeOverlay",
+	"LoreActivitiesModal",
+	"CouncilModal",
+	"PuhVestnikModal",
+	"SchoolLessonModal",
+	"BelyashMinigameOverlay",
+	"OrchestraModal",
 ]
 
 const BABY_STAGE_NAMES: Array[String] = [
@@ -1122,13 +1128,21 @@ func _build_gazette_tab(parent: Control) -> void:
 	ord_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ord_hdr.add_child(ord_sp)
 
-	var ord_hint := PopuhovoTheme.make_label(
-		"Выполняй заказы жителей за Радужные пуговки, дружбу и славу Короны",
-		12,
-		PopuhovoTheme.INK_MUTED,
-		HORIZONTAL_ALIGNMENT_RIGHT
+	var vestnik_jump_btn := _make_compact_button("★ Газета «Попух-Вестник»", 12, Vector2(184, 30), 10)
+	vestnik_jump_btn.tooltip_text = "Открыть свежий иллюстрированный выпуск от Суетуна и Внимуна"
+	vestnik_jump_btn.pressed.connect(func() -> void:
+		close_modal()
+		EventBus.newspaper_requested.emit()
 	)
-	ord_hdr.add_child(ord_hint)
+	ord_hdr.add_child(vestnik_jump_btn)
+
+	var council_jump_btn := _make_compact_button("★ Совет Попухово", 12, Vector2(146, 30), 10)
+	council_jump_btn.tooltip_text = "Открыть Совет Попухово и Королевские указы"
+	council_jump_btn.pressed.connect(func() -> void:
+		close_modal()
+		EventBus.council_requested.emit()
+	)
+	ord_hdr.add_child(council_jump_btn)
 
 	# ── Orders List (Flush Wooden Scroll Well) ──
 	var ord_well := PanelContainer.new()

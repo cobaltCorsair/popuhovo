@@ -160,6 +160,8 @@ var _yard_decor: YardDecorLayer
 var _world_garden: WorldGardenPlots
 var _weather_events: WeatherWorldEvents
 var _sandbox_toys: SandboxWorldToys
+var _village_decrees: VillageDecreesLayer
+var _pea_chaos_event: PeaChaosEvent
 var _dynamic_companion_node: NpcPopushok
 var _puhpix_clue_nodes: Array[PuhPixClueInteractable] = []
 var _human_altar_gift_node: HumanAltarGiftInteractable
@@ -253,7 +255,7 @@ class TravelGateInteractable extends Node2D:
 
 class NestTransitionController extends Node:
 	var village: PopuhovoVillageScene
-	var _interior: NestInteriorScene
+	var _interior: Node2D
 	var _travel: ParallaxTravelScene
 	var _remote_zone: Node2D
 	var _remote_zone_id: String = ""
@@ -276,6 +278,7 @@ class NestTransitionController extends Node:
 		layer.add_child(_fade_rect)
 
 		EventBus.nest_enter_requested.connect(_on_enter_requested)
+		EventBus.school_classroom_enter_requested.connect(_on_school_classroom_enter_requested)
 		EventBus.nest_exit_requested.connect(_on_exit_requested)
 		EventBus.travel_requested.connect(_on_travel_requested)
 		EventBus.fast_travel_requested.connect(_on_fast_travel_requested)
@@ -299,12 +302,13 @@ class NestTransitionController extends Node:
 		_fade_rect.color.a = 0.85
 
 		village.set_village_active(false)
-		_interior = NestInteriorScene.new()
-		_interior.name = "NestInteriorScene"
-		_interior.nest_id = "kindergarten"
-		_interior.nest_variant = "kindergarten_twin"
-		_interior.initial_spawn_pos = Vector2(174.0, 140.0)
-		_interior.initial_facing_x = -1.0
+		var ni_start := NestInteriorScene.new()
+		ni_start.name = "NestInteriorScene"
+		ni_start.nest_id = "kindergarten"
+		ni_start.nest_variant = "kindergarten_twin"
+		ni_start.initial_spawn_pos = Vector2(174.0, 140.0)
+		ni_start.initial_facing_x = -1.0
+		_interior = ni_start
 		village.get_parent().add_child(_interior)
 		if village.get_parent() != null:
 			village.get_parent().move_child(_interior, 1)
@@ -323,12 +327,13 @@ class NestTransitionController extends Node:
 			if not is_instance_valid(self) or _interior == null:
 				return
 
-		if is_instance_valid(_interior):
-			if _interior.player != null and _interior.player.has_method("play_interaction_emote"):
-				_interior.player.play_interaction_emote("play", 1.1)
-			var g_npc := _interior.get_node_or_null("Npc_gnezdyuh")
-			if g_npc == null and _interior._ysort != null:
-				g_npc = _interior._ysort.get_node_or_null("Npc_gnezdyuh")
+		if is_instance_valid(_interior) and _interior is NestInteriorScene:
+			var ni_ref := _interior as NestInteriorScene
+			if ni_ref.player != null and ni_ref.player.has_method("play_interaction_emote"):
+				ni_ref.player.play_interaction_emote("play", 1.1)
+			var g_npc := ni_ref.get_node_or_null("Npc_gnezdyuh")
+			if g_npc == null and ni_ref._ysort != null:
+				g_npc = ni_ref._ysort.get_node_or_null("Npc_gnezdyuh")
 			if g_npc != null and "visual" in g_npc and g_npc.visual != null:
 				g_npc.visual.play_action("greet", 1.0, 1.0)
 		EventBus.dialogue_requested.emit("intro_wings_ready", null)
@@ -346,13 +351,45 @@ class NestTransitionController extends Node:
 		await tw.finished
 
 		village.set_village_active(false)
-		_interior = NestInteriorScene.new()
-		_interior.name = "NestInteriorScene"
-		_interior.nest_id = nest_id
-		_interior.nest_variant = variant
+		var ni_enter := NestInteriorScene.new()
+		ni_enter.name = "NestInteriorScene"
+		ni_enter.nest_id = nest_id
+		ni_enter.nest_variant = variant
+		_interior = ni_enter
 		village.get_parent().add_child(_interior)
 		if village.get_parent() != null:
 			village.get_parent().move_child(_interior, 1)
+
+		var tw_in := create_tween()
+		tw_in.tween_property(_fade_rect, "color:a", 0.0, 0.22)
+		await tw_in.finished
+		_busy = false
+
+	func _on_school_classroom_enter_requested(return_pos: Vector2) -> void:
+		if _busy or _interior != null or village == null:
+			return
+		_busy = true
+		_return_pos = return_pos if return_pos != Vector2.ZERO else Vector2(370.0, 232.0)
+		EventBus.interact_prompt_changed.emit("")
+		AudioSystem.play_ui_click()
+
+		var tw := create_tween()
+		tw.tween_property(_fade_rect, "color:a", 1.0, 0.22)
+		await tw.finished
+
+		village.set_village_active(false)
+		var cls_script: Script = load("res://src/world/SchoolClassroomScene.gd") as Script
+		if cls_script != null:
+			var cls_inst: Variant = cls_script.new()
+			if cls_inst is Node2D:
+				var cls_node: Node2D = cls_inst as Node2D
+				cls_node.name = "SchoolClassroomScene"
+				if cls_node.has_method("setup_classroom"):
+					cls_node.call("setup_classroom", _return_pos)
+				_interior = cls_node
+				village.get_parent().add_child(_interior)
+				if village.get_parent() != null:
+					village.get_parent().move_child(_interior, 1)
 
 		var tw_in := create_tween()
 		tw_in.tween_property(_fade_rect, "color:a", 0.0, 0.22)
@@ -396,6 +433,7 @@ class NestTransitionController extends Node:
 			"magic_marshes": Vector2(1490.0, 210.0),
 			"snow_peaks": Vector2(560.0, 196.0),
 			"dragon_castle": Vector2(302.0, 360.0),
+			"human_edge": Vector2(180.0, 456.0),
 			"underground_dungeon": Vector2(592.0, 332.0),
 			"endless_burrows": Vector2(592.0, 332.0),
 		}
@@ -408,7 +446,7 @@ class NestTransitionController extends Node:
 	func _decorate_remote_zone(zone: Node) -> void:
 		if zone == null:
 			return
-		if _remote_zone_id != "underground_dungeon" and _remote_zone_id != "endless_burrows" and _remote_zone_id != "sea_grotto":
+		if _remote_zone_id != "underground_dungeon" and _remote_zone_id != "endless_burrows" and _remote_zone_id != "sea_grotto" and _remote_zone_id != "human_edge":
 			var w_ov := WeatherOverlay.new()
 			w_ov.setup(Vector2(640.0, 440.0))
 			zone.add_child(w_ov)
@@ -474,6 +512,16 @@ class NestTransitionController extends Node:
 			var grotto_script: Script = load(grotto_path) as Script
 			if grotto_script != null:
 				var inst: Variant = grotto_script.new()
+				if inst is Node2D:
+					return inst as Node2D
+		return null
+
+	func _instantiate_human_edge() -> Node2D:
+		var edge_path: String = "res://src/world/HumanEdgeScene.gd"
+		if ResourceLoader.exists(edge_path):
+			var edge_script: Script = load(edge_path) as Script
+			if edge_script != null:
+				var inst: Variant = edge_script.new()
 				if inst is Node2D:
 					return inst as Node2D
 		return null
@@ -566,10 +614,24 @@ class NestTransitionController extends Node:
 			else:
 				_remote_zone_id = ""
 				village.set_village_active(true, Vector2(592.0, 332.0))
+		elif dest_id == "human_edge":
+			var edge_node: Node2D = _instantiate_human_edge()
+			if edge_node != null:
+				_remote_zone = edge_node
+				_remote_zone.name = "HumanEdgeScene"
+				_remote_zone_id = "human_edge"
+				village.get_parent().add_child(_remote_zone)
+				if village.get_parent() != null:
+					village.get_parent().move_child(_remote_zone, 1)
+				_decorate_remote_zone(_remote_zone)
+				EventBus.zone_changed.emit("human_edge")
+			else:
+				_remote_zone_id = ""
+				village.set_village_active(true, Vector2(180.0, 456.0))
 		else:
 			_remote_zone_id = ""
 			var was_subterranean: bool = prev_remote_id == "underground_dungeon" or prev_remote_id == "endless_burrows"
-			var fallback_pos: Vector2 = Vector2(592.0, 332.0) if was_subterranean else (Vector2(1506.0, 560.0) if prev_remote_id == "sea_grotto" else Vector2(1542.0, 560.0))
+			var fallback_pos: Vector2 = Vector2(592.0, 332.0) if was_subterranean else (Vector2(180.0, 456.0) if prev_remote_id == "human_edge" else (Vector2(1506.0, 560.0) if prev_remote_id == "sea_grotto" else Vector2(1542.0, 560.0)))
 			village.set_village_active(true, _travel_return_pos if _travel_return_pos != Vector2.ZERO else fallback_pos)
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_TRAVEL_ARRIVED_VILLAGE"))
 
@@ -578,9 +640,11 @@ class NestTransitionController extends Node:
 			dest_id == "underground_dungeon"
 			or dest_id == "endless_burrows"
 			or dest_id == "sea_grotto"
+			or dest_id == "human_edge"
 			or (_remote_zone_id == "underground_dungeon" and dest_id == "village")
 			or _remote_zone_id == "endless_burrows"
 			or (_remote_zone_id == "sea_grotto" and (dest_id == "crystal_shore" or dest_id == "village"))
+			or (_remote_zone_id == "human_edge" and dest_id == "village")
 		)
 		if _busy or _travel != null or village == null:
 			return
@@ -712,6 +776,10 @@ class DialogueInteractable extends Node2D:
 			return "[E] Живой Театр на Театральной улице"
 		elif dialogue_id == "altar_puhaltar":
 			return "[E] Пухалтарь · Библиотека Ларна, Словарь и Самоцветное имя"
+		elif dialogue_id == "landmark_school":
+			return "[E] Войти в Школу попушков (6 учителей и Пухтестат)"
+		elif dialogue_id == "barrier_edge":
+			return "[E] За Барьер — Опушка Деревни людей (Сорока и Пух-пух)"
 		return DataRegistry.loc(prompt_key)
 
 	func interact(player: Node) -> void:
@@ -766,6 +834,17 @@ class DialogueInteractable extends Node2D:
 			if owner_village != null:
 				owner_village._spawn_landmark_burst(focus_pos + Vector2(0.0, -24.0), Color(1.0, 0.86, 0.42, 0.96))
 			EventBus.lore_hub_requested.emit(2)
+			return
+		elif dialogue_id == "landmark_school":
+			AudioSystem.play_ui_click()
+			var ret_p: Vector2 = (player as Node2D).global_position if player is Node2D else Vector2(370.0, 232.0)
+			EventBus.school_classroom_enter_requested.emit(ret_p)
+			return
+		elif dialogue_id == "barrier_edge":
+			AudioSystem.play_ui_click()
+			if owner_village != null:
+				owner_village._spawn_landmark_burst(focus_pos + Vector2(0.0, -20.0), Color(0.56, 0.96, 0.88, 0.96))
+			EventBus.travel_requested.emit("human_edge", Vector2(180.0, 456.0))
 			return
 		EventBus.dialogue_requested.emit(dialogue_id, self)
 
@@ -3647,6 +3726,82 @@ func _setup_ambiance(map_data: Dictionary) -> void:
 	add_child(_weather_overlay)
 
 
+class GrandCanonStandInteractable extends Node2D:
+	var owner_village: PopuhovoVillageScene
+	var stand_kind: String = "council"
+	var prompt_text: String = ""
+	var tex_path: String = ""
+	var draw_size: Vector2 = Vector2(44.0, 44.0)
+	var _tex: Texture2D
+	var _pulse: float = 0.0
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		if not tex_path.is_empty():
+			if ResourceLoader.exists(tex_path):
+				_tex = load(tex_path) as Texture2D
+			else:
+				var abs_p: String = ProjectSettings.globalize_path(tex_path)
+				if FileAccess.file_exists(abs_p):
+					var img := Image.new()
+					if img.load(abs_p) == OK:
+						_tex = ImageTexture.create_from_image(img)
+		var area := Area2D.new()
+		area.collision_layer = 4
+		area.collision_mask = 0
+		var col := CollisionShape2D.new()
+		var shape := CircleShape2D.new()
+		shape.radius = 28.0
+		col.shape = shape
+		area.add_child(col)
+		add_child(area)
+
+	func _process(delta: float) -> void:
+		_pulse += delta * 2.6
+		queue_redraw()
+
+	func _draw() -> void:
+		# Soft ground shadow
+		draw_circle(Vector2(0.0, 2.0), draw_size.x * 0.36, Color(0.08, 0.05, 0.02, 0.30))
+		if stand_kind == "council":
+			# Carved wooden council lectern beneath gavel crest
+			draw_rect(Rect2(-14.0, -18.0, 28.0, 20.0), Color("#5c3518"))
+			draw_rect(Rect2(-16.0, -22.0, 32.0, 6.0), Color("#7e4c24"))
+			draw_rect(Rect2(-13.0, -20.0, 26.0, 2.0), Color("#e2b44c"))
+		if _tex != null:
+			var bob: float = sin(_pulse) * (1.5 if stand_kind == "council" else 0.0)
+			var y_off: float = -draw_size.y - (10.0 if stand_kind == "council" else 0.0) + bob
+			draw_texture_rect(_tex, Rect2(-draw_size.x * 0.5, y_off, draw_size.x, draw_size.y), false)
+		var show_glow: bool = (
+			(stand_kind == "newspaper" and FluffSystem.newspaper_unread)
+			or (stand_kind == "council" and FluffSystem.council_decrees.size() < 6)
+		)
+		if show_glow:
+			var a: float = 0.55 + 0.35 * sin(_pulse * 1.4)
+			draw_circle(Vector2(0.0, -draw_size.y - 6.0), 5.0, Color(1.0, 0.88, 0.36, a))
+			draw_circle(Vector2(0.0, -draw_size.y - 6.0), 2.5, Color(1.0, 0.98, 0.82, 0.95))
+
+	func get_prompt() -> String:
+		if stand_kind == "newspaper" and FluffSystem.newspaper_unread:
+			return "[E] Свежий выпуск «Попух-Вестника»! ★"
+		return prompt_text
+
+	func interact(p: Node) -> void:
+		if p != null and p.has_method("play_interaction_emote"):
+			p.play_interaction_emote("greet", 0.75, global_position)
+		if owner_village != null:
+			owner_village._spawn_landmark_burst(global_position + Vector2(0.0, -22.0), Color(1.0, 0.88, 0.44, 0.96))
+		match stand_kind:
+			"council":
+				EventBus.council_requested.emit()
+			"newspaper":
+				EventBus.newspaper_requested.emit()
+			"orchestra":
+				EventBus.orchestra_requested.emit()
+			"belyash":
+				EventBus.belyash_minigame_requested.emit()
+
+
 func _setup_sandbox_layers() -> void:
 	if _ysort == null:
 		return
@@ -3665,6 +3820,59 @@ func _setup_sandbox_layers() -> void:
 	_sandbox_toys = SandboxWorldToys.new()
 	_sandbox_toys.name = "SandboxWorldToys"
 	_ysort.add_child(_sandbox_toys)
+
+	_village_decrees = VillageDecreesLayer.new()
+	_village_decrees.name = "VillageDecreesLayer"
+	_ysort.add_child(_village_decrees)
+
+	_pea_chaos_event = PeaChaosEvent.new()
+	_pea_chaos_event.name = "PeaChaosEvent"
+	_ysort.add_child(_pea_chaos_event)
+
+	var stand_specs: Array[Dictionary] = [
+		{
+			"name": "CouncilPodiumStand",
+			"kind": "council",
+			"pos": Vector2(842.0, 214.0),
+			"tex": "res://assets/original/icons/icon_council_gavel.png",
+			"size": Vector2(28.0, 28.0),
+			"prompt": "[E] Совет Попухово · Королевские указы",
+		},
+		{
+			"name": "NewspaperVestnikStand",
+			"kind": "newspaper",
+			"pos": Vector2(506.0, 650.0),
+			"tex": "res://assets/original/ui/prop_newspaper_stand.png",
+			"size": Vector2(46.0, 54.0),
+			"prompt": "[E] Газета «Попух-Вестник» (Суетун и Внимун)",
+		},
+		{
+			"name": "OrchestraGladeStand",
+			"kind": "orchestra",
+			"pos": Vector2(304.0, 642.0),
+			"tex": "res://assets/original/ui/prop_orchestra_stand.png",
+			"size": Vector2(52.0, 44.0),
+			"prompt": "[E] Оркестр Попухово · Хор и Гимн",
+		},
+		{
+			"name": "BelyashBakeryStand",
+			"kind": "belyash",
+			"pos": Vector2(916.0, 464.0),
+			"tex": "res://assets/original/ui/prop_belyash_basket.png",
+			"size": Vector2(38.0, 38.0),
+			"prompt": "[E] Испытание беляшами! (горячая корзинка)",
+		},
+	]
+	for spec: Dictionary in stand_specs:
+		var st := GrandCanonStandInteractable.new()
+		st.name = str(spec["name"])
+		st.owner_village = self
+		st.stand_kind = str(spec["kind"])
+		st.position = spec["pos"] as Vector2
+		st.tex_path = str(spec["tex"])
+		st.draw_size = spec["size"] as Vector2
+		st.prompt_text = str(spec["prompt"])
+		_ysort.add_child(st)
 
 
 func _snap_active_companion_to_player() -> void:
@@ -4099,6 +4307,10 @@ func _update_lighting_shader() -> void:
 		_append_dynamic_lights(candidates, focus, _world_garden.get_dynamic_lights())
 	if _festival_decor != null and is_instance_valid(_festival_decor):
 		_append_dynamic_lights(candidates, focus, _festival_decor.get_dynamic_lights())
+	if _village_decrees != null and is_instance_valid(_village_decrees):
+		_append_dynamic_lights(candidates, focus, _village_decrees.get_dynamic_lights())
+	if _pea_chaos_event != null and is_instance_valid(_pea_chaos_event):
+		_append_dynamic_lights(candidates, focus, _pea_chaos_event.get_dynamic_lights())
 	if _festival_centerpiece_node != null and is_instance_valid(_festival_centerpiece_node):
 		var clight: Dictionary = _festival_centerpiece_node.get_dynamic_light()
 		if not clight.is_empty():
