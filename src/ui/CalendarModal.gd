@@ -1,15 +1,18 @@
 class_name CalendarModal
 extends Control
 
-## 4-Season Lore Calendar & Gift-Wrapping Workshop ([K]).
-## Warm birch-bark storybook modal with:
-## - Tab 0: 4-Season 12-day Calendar Grid (festivals, villager & player birthdays, sandbox day jump)
-## - Tab 1: Gift-Wrapping Workshop (4 canon wrap styles, scrollable basket picker, ready gifts shelf)
+## 4-Season Fairytale Storybook Almanac & Gift-Wrapping Workshop ([K]).
+## Handcrafted 16-bit carved wood, birch-scroll, and watercolor/pixel-art modal with:
+## - Tab 0: 4-Season 12-day Calendar Grid (panoramic seasonal banner, ornate 9-slice day cards,
+##          festivals, villager & player birthdays, sandbox day jump)
+## - Tab 1: Gift-Wrapping Workshop (4 carved wrap style cards, 2-column readable basket picker
+##          with flush wooden scrollbar, ready gifts shelf)
 
 const TAB_CALENDAR := 0
 const TAB_GIFT_WRAP := 1
 const PANEL_SIZE := Vector2(980.0, 612.0)
 
+# Season & Gift Icons
 const TEX_SEASON_SPRING: Texture2D = preload("res://assets/original/ui/icon_season_spring.png")
 const TEX_SEASON_SUMMER: Texture2D = preload("res://assets/original/ui/icon_season_summer.png")
 const TEX_SEASON_AUTUMN: Texture2D = preload("res://assets/original/ui/icon_season_autumn.png")
@@ -20,6 +23,39 @@ const TEX_GIFT_MOSS: Texture2D = preload("res://assets/original/icons/gift_box_m
 const TEX_GIFT_FROST: Texture2D = preload("res://assets/original/icons/gift_box_frost.png")
 const TEX_GIFT_GOLD: Texture2D = preload("res://assets/original/icons/gift_box_gold.png")
 const TEX_BIRTHDAY_CAKE: Texture2D = preload("res://assets/original/icons/birthday_cake.png")
+
+# 4 Seasonal Panoramic Illustrated Banners (480x136 RGB)
+const TEX_BANNER_SPRING: Texture2D = preload("res://assets/original/ui/cal_banner_spring.png")
+const TEX_BANNER_SUMMER: Texture2D = preload("res://assets/original/ui/cal_banner_summer.png")
+const TEX_BANNER_AUTUMN: Texture2D = preload("res://assets/original/ui/cal_banner_autumn.png")
+const TEX_BANNER_WINTER: Texture2D = preload("res://assets/original/ui/cal_banner_winter.png")
+
+# 4 Ornate 9-Slice Calendar Day Card Frames (96x96 RGBA)
+const TEX_CELL_NORMAL: Texture2D = preload("res://assets/original/ui/cal_cell_normal.png")
+const TEX_CELL_FESTIVAL: Texture2D = preload("res://assets/original/ui/cal_cell_festival.png")
+const TEX_CELL_BIRTHDAY: Texture2D = preload("res://assets/original/ui/cal_cell_birthday.png")
+const TEX_CELL_TODAY: Texture2D = preload("res://assets/original/ui/cal_cell_today.png")
+
+# Native Popuhovo Carved Wood & Birch-Scroll UI Textures
+const TEX_DARKPILL_NORMAL: Texture2D = preload("res://assets/original/ui/ui_hud_darkpill_normal.png")
+const TEX_DARKPILL_HOVER: Texture2D = preload("res://assets/original/ui/ui_hud_darkpill_hover.png")
+const TEX_DARKPILL_PRESSED: Texture2D = preload("res://assets/original/ui/ui_hud_darkpill_pressed.png")
+
+const TEX_PILL_NORMAL: Texture2D = preload("res://assets/original/ui/ui_hud_pill_normal.png")
+const TEX_PILL_HOVER: Texture2D = preload("res://assets/original/ui/ui_hud_pill_hover.png")
+const TEX_PILL_PRESSED: Texture2D = preload("res://assets/original/ui/ui_hud_pill_pressed.png")
+
+const TEX_BTN_NORMAL: Texture2D = preload("res://assets/original/ui/ui_btn_normal.png")
+const TEX_BTN_HOVER: Texture2D = preload("res://assets/original/ui/ui_btn_hover.png")
+const TEX_BTN_PRESSED: Texture2D = preload("res://assets/original/ui/ui_btn_pressed.png")
+const TEX_BTN_DISABLED: Texture2D = preload("res://assets/original/ui/ui_btn_disabled.png")
+
+const TEX_BTN_COMPACT_NORMAL: Texture2D = preload("res://assets/original/ui/ui_btn_compact_normal.png")
+const TEX_BTN_COMPACT_HOVER: Texture2D = preload("res://assets/original/ui/ui_btn_compact_hover.png")
+const TEX_BTN_COMPACT_PRESSED: Texture2D = preload("res://assets/original/ui/ui_btn_compact_pressed.png")
+const TEX_BTN_COMPACT_DISABLED: Texture2D = preload("res://assets/original/ui/ui_btn_compact_disabled.png")
+
+const TEX_PORTRAIT_WREATH: Texture2D = preload("res://assets/original/ui/ui_portrait_wreath.png")
 
 const BLOCKING_SIBLINGS: Array[String] = [
 	"TitleMenu",
@@ -43,34 +79,18 @@ const BLOCKING_SIBLINGS: Array[String] = [
 const SEASON_META: Dictionary = {
 	"spring": {
 		"accent": Color("#4d9954"),
-		"soft_bg": Color(0.935, 0.975, 0.915, 1.0),
-		"fest_bg": Color(0.995, 0.925, 0.935, 1.0),
-		"fest_banner": Color(0.94, 0.77, 0.81, 0.95),
-		"fest_border": Color("#cf7288"),
 		"cozy_note": "Весной под Тёплым куполом распускаются первоцветы, тает звонкий ручеёк, а попушочки готовят веночки и румяные блинчики к праздникам.",
 	},
 	"summer": {
 		"accent": Color("#c98820"),
-		"soft_bg": Color(0.995, 0.968, 0.885, 1.0),
-		"fest_bg": Color(1.0, 0.948, 0.810, 1.0),
-		"fest_banner": Color(0.97, 0.83, 0.46, 0.95),
-		"fest_border": Color("#d6972a"),
 		"cozy_note": "Тёплый летний день в Попухово! В ягодниках зреет сладкая клубника и черника, а вечером над площадью танцуют золотые светлячки.",
 	},
 	"autumn": {
 		"accent": Color("#b85d22"),
-		"soft_bg": Color(0.988, 0.938, 0.865, 1.0),
-		"fest_bg": Color(0.995, 0.902, 0.795, 1.0),
-		"fest_banner": Color(0.94, 0.72, 0.49, 0.95),
-		"fest_border": Color("#c96b2c"),
 		"cozy_note": "Золотая осень укрывает тропинки тёплым листом. Из пекарни тянет ароматом ягодных пирогов, пряного мёда и сладкой тыквы!",
 	},
 	"winter": {
 		"accent": Color("#427eb5"),
-		"soft_bg": Color(0.920, 0.960, 0.995, 1.0),
-		"fest_bg": Color(0.895, 0.945, 0.995, 1.0),
-		"fest_banner": Color(0.73, 0.86, 0.97, 0.95),
-		"fest_border": Color("#5490c7"),
 		"cozy_note": "Мягкий зимний снежок искрится на крышах гнёздышек, а дома так приятно пить горячий чай, греть лапки и упаковывать подарки друзьям.",
 	},
 }
@@ -118,8 +138,10 @@ var _active_tab: int = TAB_CALENDAR
 var _selected_season: String = "summer"
 var _selected_day: int = 1
 var _season_btns: Dictionary = {}  # season_id -> Button
+var _season_banner_tex: TextureRect
 var _season_summary_lbl: Label
 var _calendar_grid: GridContainer
+var _detail_card: PanelContainer
 var _detail_season_ico: TextureRect
 var _detail_date_lbl: Label
 var _detail_today_pill: PanelContainer
@@ -160,42 +182,14 @@ func _ready() -> void:
 
 	EventBus.calendar_requested.connect(open_modal)
 	EventBus.day_changed.connect(_on_calendar_state_changed)
-	EventBus.calendar_event_changed.connect(func(_eid: String) -> void:
-		if visible:
-			_refresh_all()
-	)
-	EventBus.gift_wrapped.connect(func(_entry: Dictionary) -> void:
-		if visible:
-			_refresh_header()
-			_refresh_gift_workshop()
-	)
-	EventBus.birthday_celebrated.connect(func(_sid: String, _is_pl: bool) -> void:
-		if visible:
-			_refresh_calendar_tab()
-	)
-	EventBus.item_collected.connect(func(_iid: String, _amt: int) -> void:
-		if visible and _active_tab == TAB_GIFT_WRAP:
-			_refresh_inventory_grid()
-			_refresh_wrap_button()
-	)
-	EventBus.item_crafted.connect(func(_r: String, _i: String, _a: int, _f: bool) -> void:
-		if visible and _active_tab == TAB_GIFT_WRAP:
-			_refresh_inventory_grid()
-			_refresh_wrap_button()
-	)
+	EventBus.calendar_event_changed.connect(_on_calendar_event_changed)
+	EventBus.gift_wrapped.connect(_on_gift_wrapped_changed)
+	EventBus.birthday_celebrated.connect(_on_birthday_celebrated_changed)
+	EventBus.item_collected.connect(_on_item_collected_changed)
+	EventBus.item_crafted.connect(_on_item_crafted_changed)
 	EventBus.return_to_title_requested.connect(close_modal)
-	EventBus.game_loaded.connect(func() -> void:
-		_selected_season = TimeSystem.season_id
-		_selected_day = TimeSystem.day_of_season
-		if visible:
-			_refresh_all()
-	)
-	EventBus.new_game_started.connect(func() -> void:
-		_selected_season = TimeSystem.season_id
-		_selected_day = TimeSystem.day_of_season
-		if visible:
-			_refresh_all()
-	)
+	EventBus.game_loaded.connect(_on_game_state_reset)
+	EventBus.new_game_started.connect(_on_game_state_reset)
 
 	get_viewport().size_changed.connect(_sync_layout)
 	resized.connect(_sync_layout)
@@ -206,6 +200,61 @@ func _on_calendar_state_changed(_day: int, _season: String, _total: int, _year: 
 	if visible:
 		_refresh_header()
 		_refresh_calendar_tab()
+
+
+func _on_calendar_event_changed(_eid: String) -> void:
+	if visible:
+		_refresh_all()
+
+
+func _on_gift_wrapped_changed(_entry: Dictionary) -> void:
+	if visible:
+		_refresh_header()
+		_refresh_gift_workshop()
+
+
+func _on_birthday_celebrated_changed(_sid: String, _is_pl: bool) -> void:
+	if visible:
+		_refresh_calendar_tab()
+
+
+func _on_item_collected_changed(_iid: String, _amt: int) -> void:
+	if visible and _active_tab == TAB_GIFT_WRAP:
+		_refresh_inventory_grid()
+		_refresh_wrap_button()
+
+
+func _on_item_crafted_changed(_r: String, _i: String, _a: int, _f: bool) -> void:
+	if visible and _active_tab == TAB_GIFT_WRAP:
+		_refresh_inventory_grid()
+		_refresh_wrap_button()
+
+
+func _on_game_state_reset() -> void:
+	_selected_season = TimeSystem.season_id
+	_selected_day = TimeSystem.day_of_season
+	if visible:
+		_refresh_all()
+
+
+func _on_inv_scroll_val_changed(_v: float) -> void:
+	if is_instance_valid(_inv_scroll):
+		_sync_scroll_nav(_inv_scroll, _inv_up_btn, _inv_down_btn, _inv_page_lbl)
+
+
+func _on_inv_scroll_changed() -> void:
+	if is_instance_valid(_inv_scroll):
+		_sync_scroll_nav(_inv_scroll, _inv_up_btn, _inv_down_btn, _inv_page_lbl)
+
+
+func _on_shelf_scroll_val_changed(_v: float) -> void:
+	if is_instance_valid(_shelf_scroll):
+		_sync_scroll_nav(_shelf_scroll, _shelf_up_btn, _shelf_down_btn, _shelf_page_lbl)
+
+
+func _on_shelf_scroll_changed() -> void:
+	if is_instance_valid(_shelf_scroll):
+		_sync_scroll_nav(_shelf_scroll, _shelf_up_btn, _shelf_down_btn, _shelf_page_lbl)
 
 
 func open_modal(tab_idx: int = TAB_CALENDAR) -> void:
@@ -323,7 +372,7 @@ func _is_event_over_control(ctrl: Control, event: InputEvent) -> bool:
 func _build_ui() -> void:
 	var scrim := ColorRect.new()
 	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	scrim.color = Color(0.06, 0.04, 0.06, 0.58)
+	scrim.color = Color(0.06, 0.04, 0.05, 0.60)
 	scrim.mouse_filter = Control.MOUSE_FILTER_STOP
 	scrim.mouse_force_pass_scroll_events = false
 	add_child(scrim)
@@ -344,38 +393,32 @@ func _build_ui() -> void:
 	var root_vbox := VBoxContainer.new()
 	root_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root_vbox.add_theme_constant_override("separation", 10)
+	root_vbox.add_theme_constant_override("separation", 8)
 	_book.add_child(root_vbox)
 
-	# ── Header Row ──
+	# ── Header Row (Carved Oak Date Badge + Birch-Scroll Mode Tabs) ──
 	var hdr := HBoxContainer.new()
-	hdr.add_theme_constant_override("separation", 8)
+	hdr.add_theme_constant_override("separation", 7)
 	hdr.alignment = BoxContainer.ALIGNMENT_CENTER
 	root_vbox.add_child(hdr)
 
 	_title_lbl = PopuhovoTheme.make_label(
 		"Календарь Попухово · Год 1",
-		20,
+		19,
 		PopuhovoTheme.INK_DARK,
 		HORIZONTAL_ALIGNMENT_LEFT,
 		true
 	)
+	_title_lbl.add_theme_color_override("font_outline_color", Color(1.0, 0.96, 0.85, 0.60))
+	_title_lbl.add_theme_constant_override("outline_size", 1)
 	_title_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hdr.add_child(_title_lbl)
 
-	# Live Date Pill
+	# Live Date Dark-Oak Badge
 	var date_pill := PanelContainer.new()
+	date_pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	date_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var dp_sb := StyleBoxFlat.new()
-	dp_sb.bg_color = Color(0.99, 0.945, 0.825, 1.0)
-	dp_sb.border_color = Color("#cfa048")
-	dp_sb.set_border_width_all(2)
-	dp_sb.set_corner_radius_all(8)
-	dp_sb.content_margin_left = 8
-	dp_sb.content_margin_right = 10
-	dp_sb.content_margin_top = 4
-	dp_sb.content_margin_bottom = 4
-	date_pill.add_theme_stylebox_override("panel", dp_sb)
+	date_pill.add_theme_stylebox_override("panel", _make_darkpill_style("normal", 10, 5))
 	hdr.add_child(date_pill)
 
 	var dp_row := HBoxContainer.new()
@@ -394,11 +437,13 @@ func _build_ui() -> void:
 	_today_date_lbl = PopuhovoTheme.make_label(
 		"Лето, день 1",
 		13,
-		PopuhovoTheme.INK_DARK,
+		PopuhovoTheme.GOLD_ACCENT,
 		HORIZONTAL_ALIGNMENT_LEFT,
 		false,
 		true
 	)
+	_today_date_lbl.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.01, 0.90))
+	_today_date_lbl.add_theme_constant_override("outline_size", 1)
 	_today_date_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	dp_row.add_child(_today_date_lbl)
 
@@ -406,24 +451,24 @@ func _build_ui() -> void:
 	hdr_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hdr.add_child(hdr_sp)
 
-	var tab_cal_btn := _make_icon_text_button("Календарь праздников", TEX_SEASON_SPRING, 13, Vector2(194, 36), false)
+	var tab_cal_btn := _make_carved_icon_button("Календарь праздников", TEX_SEASON_SPRING, 13, Vector2(190, 38), true, false)
 	tab_cal_btn.pressed.connect(func() -> void: switch_tab(TAB_CALENDAR))
 	hdr.add_child(tab_cal_btn)
 	_tab_buttons.append(tab_cal_btn)
 
-	var tab_wrap_btn := _make_icon_text_button("Упаковка подарков", TEX_GIFT_BERRY, 13, Vector2(174, 36), false)
+	var tab_wrap_btn := _make_carved_icon_button("Упаковка подарков", TEX_GIFT_BERRY, 13, Vector2(172, 38), true, false)
 	tab_wrap_btn.pressed.connect(func() -> void: switch_tab(TAB_GIFT_WRAP))
 	hdr.add_child(tab_wrap_btn)
 	_tab_buttons.append(tab_wrap_btn)
 
-	var close_btn := _make_compact_button("✕ [Esc / K]", 13, Vector2(106, 36), 12)
+	var close_btn := _make_compact_button("✕ [Esc / K]", 13, Vector2(104, 38), 12)
 	close_btn.pressed.connect(close_modal)
 	hdr.add_child(close_btn)
 
-	# Warm divider line
+	# Carved Wood & Gold Divider
 	var hdr_div := ColorRect.new()
 	hdr_div.custom_minimum_size = Vector2(0, 2)
-	hdr_div.color = Color(0.76, 0.63, 0.44, 0.55)
+	hdr_div.color = Color(0.58, 0.40, 0.20, 0.52)
 	root_vbox.add_child(hdr_div)
 
 	# Pages Holder
@@ -444,12 +489,12 @@ func _build_calendar_tab(parent: Control) -> void:
 	parent.add_child(page)
 	_tab_pages.append(page)
 
-	# ── Left Side (~58%): Season Switcher + 4x3 Grid ──
+	# ── Left Side (~59%, ~530px): Season Switcher + Panoramic Banner + 4x3 Ornate Grid ──
 	var left_col := VBoxContainer.new()
 	left_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left_col.size_flags_stretch_ratio = 58.0
-	left_col.add_theme_constant_override("separation", 8)
+	left_col.size_flags_stretch_ratio = 59.0
+	left_col.add_theme_constant_override("separation", 6)
 	page.add_child(left_col)
 
 	var season_row := HBoxContainer.new()
@@ -467,55 +512,126 @@ func _build_calendar_tab(parent: Control) -> void:
 		season_row.add_child(sbtn)
 		_season_btns[s_id] = sbtn
 
-	# Compact season info + legend strip
-	var info_row := HBoxContainer.new()
-	info_row.add_theme_constant_override("separation", 8)
-	left_col.add_child(info_row)
+	# Lush Seasonal Panoramic Banner framed in dark oak + gold trim
+	var banner_outer := PanelContainer.new()
+	banner_outer.custom_minimum_size = Vector2(0, 86)
+	banner_outer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var bo_sb := StyleBoxFlat.new()
+	bo_sb.bg_color = Color("#4a2c16")
+	bo_sb.border_color = Color("#2e180a")
+	bo_sb.set_border_width_all(2)
+	bo_sb.set_corner_radius_all(6)
+	bo_sb.content_margin_left = 3
+	bo_sb.content_margin_right = 3
+	bo_sb.content_margin_top = 3
+	bo_sb.content_margin_bottom = 3
+	banner_outer.add_theme_stylebox_override("panel", bo_sb)
+	left_col.add_child(banner_outer)
 
-	_season_summary_lbl = PopuhovoTheme.make_label("", 12, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	var banner_gold := PanelContainer.new()
+	banner_gold.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	banner_gold.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var bg_sb := StyleBoxFlat.new()
+	bg_sb.bg_color = Color("#2a160a")
+	bg_sb.border_color = Color("#d8ac5a")
+	bg_sb.set_border_width_all(1)
+	bg_sb.set_corner_radius_all(4)
+	bg_sb.content_margin_left = 1
+	bg_sb.content_margin_right = 1
+	bg_sb.content_margin_top = 1
+	bg_sb.content_margin_bottom = 1
+	banner_gold.add_theme_stylebox_override("panel", bg_sb)
+	banner_outer.add_child(banner_gold)
+
+	var banner_clip := Control.new()
+	banner_clip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	banner_clip.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	banner_clip.clip_contents = true
+	banner_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner_gold.add_child(banner_clip)
+
+	_season_banner_tex = TextureRect.new()
+	_season_banner_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_season_banner_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_season_banner_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_season_banner_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_season_banner_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner_clip.add_child(_season_banner_tex)
+
+	# Bottom semi-opaque dark-oak ribbon strip inside the banner
+	var ribbon := PanelContainer.new()
+	ribbon.anchor_left = 0.0
+	ribbon.anchor_right = 1.0
+	ribbon.anchor_top = 1.0
+	ribbon.anchor_bottom = 1.0
+	ribbon.offset_top = -22.0
+	ribbon.offset_bottom = 0.0
+	ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var rb_sb := StyleBoxFlat.new()
+	rb_sb.bg_color = Color(36.0 / 255.0, 20.0 / 255.0, 10.0 / 255.0, 0.80)
+	rb_sb.border_color = Color(0.847, 0.675, 0.353, 0.58)
+	rb_sb.border_width_top = 1
+	rb_sb.content_margin_left = 10
+	rb_sb.content_margin_right = 10
+	rb_sb.content_margin_top = 2
+	rb_sb.content_margin_bottom = 2
+	ribbon.add_theme_stylebox_override("panel", rb_sb)
+	banner_clip.add_child(ribbon)
+
+	var ribbon_row := HBoxContainer.new()
+	ribbon_row.add_theme_constant_override("separation", 8)
+	ribbon_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	ribbon_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ribbon.add_child(ribbon_row)
+
+	_season_summary_lbl = PopuhovoTheme.make_label("", 11, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	_season_summary_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info_row.add_child(_season_summary_lbl)
+	_season_summary_lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.01, 0.90))
+	_season_summary_lbl.add_theme_constant_override("outline_size", 1)
+	_season_summary_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ribbon_row.add_child(_season_summary_lbl)
 
-	var legend_lbl := PopuhovoTheme.make_label("★ Сегодня · ✓ Пройдено", 12, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_RIGHT, false, false)
-	info_row.add_child(legend_lbl)
+	var legend_lbl := PopuhovoTheme.make_label("★ Сегодня · ✓ Пройдено", 11, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	legend_lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.01, 0.90))
+	legend_lbl.add_theme_constant_override("outline_size", 1)
+	legend_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ribbon_row.add_child(legend_lbl)
 
-	# 4 columns x 3 rows Calendar Grid (Days 1..12)
+	# 4 columns x 3 rows Ornate 9-Slice Calendar Grid (Days 1..12)
 	_calendar_grid = GridContainer.new()
 	_calendar_grid.columns = 4
 	_calendar_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_calendar_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_calendar_grid.add_theme_constant_override("h_separation", 8)
-	_calendar_grid.add_theme_constant_override("v_separation", 8)
+	_calendar_grid.add_theme_constant_override("h_separation", 6)
+	_calendar_grid.add_theme_constant_override("v_separation", 6)
 	left_col.add_child(_calendar_grid)
 
-	# ── Right Side (~42%): Selected Day Details Card ──
-	var detail_card := PanelContainer.new()
-	detail_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	detail_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	detail_card.size_flags_stretch_ratio = 42.0
-	var dc_sb := StyleBoxFlat.new()
-	dc_sb.bg_color = Color(0.992, 0.968, 0.912, 0.98)
-	dc_sb.border_color = Color("#c89e5a")
-	dc_sb.set_border_width_all(2)
-	dc_sb.set_corner_radius_all(10)
-	dc_sb.content_margin_left = 14
-	dc_sb.content_margin_right = 14
-	dc_sb.content_margin_top = 12
-	dc_sb.content_margin_bottom = 12
-	detail_card.add_theme_stylebox_override("panel", dc_sb)
-	page.add_child(detail_card)
+	# ── Right Side (~41%, ~368px): Carved Wood-and-Parchment Selected Day Folio ──
+	_detail_card = PanelContainer.new()
+	_detail_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_detail_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_detail_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_detail_card.size_flags_stretch_ratio = 41.0
+	_detail_card.add_theme_stylebox_override("panel", _make_cell_frame_style("normal", 18, 17, false))
+	page.add_child(_detail_card)
 
 	var detail_root := VBoxContainer.new()
 	detail_root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	detail_root.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	detail_root.add_theme_constant_override("separation", 8)
-	detail_card.add_child(detail_root)
+	detail_root.add_theme_constant_override("separation", 6)
+	_detail_card.add_child(detail_root)
 
-	# Detail Header Row
+	# Ornate Dark-Oak Detail Header Ribbon
+	var d_ribbon := PanelContainer.new()
+	d_ribbon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	d_ribbon.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	d_ribbon.add_theme_stylebox_override("panel", _make_darkpill_style("normal", 10, 6))
+	detail_root.add_child(d_ribbon)
+
 	var d_hdr := HBoxContainer.new()
-	d_hdr.add_theme_constant_override("separation", 8)
+	d_hdr.add_theme_constant_override("separation", 7)
 	d_hdr.alignment = BoxContainer.ALIGNMENT_CENTER
-	detail_root.add_child(d_hdr)
+	d_ribbon.add_child(d_hdr)
 
 	_detail_season_ico = TextureRect.new()
 	_detail_season_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -525,21 +641,18 @@ func _build_calendar_tab(parent: Control) -> void:
 	_detail_season_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	d_hdr.add_child(_detail_season_ico)
 
-	_detail_date_lbl = PopuhovoTheme.make_label("Лето · День 1", 18, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_detail_date_lbl = PopuhovoTheme.make_label("Лето · День 1", 16, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_detail_date_lbl.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.01, 0.92))
+	_detail_date_lbl.add_theme_constant_override("outline_size", 1)
 	_detail_date_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detail_date_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	d_hdr.add_child(_detail_date_lbl)
 
-	_detail_today_pill = _make_badge_pill("★ Сегодня", Color("#f6cd58"), Color("#b87c14"), PopuhovoTheme.INK_DARK, 11)
+	_detail_today_pill = _make_badge_pill("★ Сегодня", Color("#f6cd58"), Color("#8e5610"), PopuhovoTheme.INK_DARK, 11)
 	_detail_today_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	d_hdr.add_child(_detail_today_pill)
 
-	var d_div1 := ColorRect.new()
-	d_div1.custom_minimum_size = Vector2(0, 1)
-	d_div1.color = Color(0.76, 0.64, 0.46, 0.50)
-	detail_root.add_child(d_div1)
-
-	# Scrollable Detail Content Area
+	# Scrollable Detail Content Area (flush wooden scrollbar)
 	_detail_scroll = ScrollContainer.new()
 	_detail_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detail_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -548,25 +661,25 @@ func _build_calendar_tab(parent: Control) -> void:
 
 	_detail_vbox = VBoxContainer.new()
 	_detail_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_detail_vbox.add_theme_constant_override("separation", 9)
-	PopuhovoTheme.add_scroll_child(_detail_scroll, _detail_vbox, 8)
+	_detail_vbox.add_theme_constant_override("separation", 6)
+	_attach_flush_scroll_child(_detail_scroll, _detail_vbox, 6)
 
-	var d_div2 := ColorRect.new()
-	d_div2.custom_minimum_size = Vector2(0, 1)
-	d_div2.color = Color(0.76, 0.64, 0.46, 0.50)
-	detail_root.add_child(d_div2)
+	var d_div := ColorRect.new()
+	d_div.custom_minimum_size = Vector2(0, 1)
+	d_div.color = Color(0.64, 0.48, 0.28, 0.50)
+	detail_root.add_child(d_div)
 
-	# Bottom Sandbox Action Buttons
+	# Bottom Carved Birch-Scroll Action Buttons
 	var btn_box := VBoxContainer.new()
 	btn_box.add_theme_constant_override("separation", 6)
 	detail_root.add_child(btn_box)
 
-	_jump_day_btn = _make_icon_text_button("Перейти к этому дню", TEX_SEASON_SUMMER, 14, Vector2(0, 38), true)
+	_jump_day_btn = _make_carved_icon_button("Перейти к этому дню", TEX_SEASON_SUMMER, 14, Vector2(0, 40), false, true)
 	_jump_day_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_jump_day_btn.pressed.connect(_on_jump_to_selected_day)
 	btn_box.add_child(_jump_day_btn)
 
-	_goto_wrap_btn = _make_icon_text_button("Упаковать подарок", TEX_GIFT_GOLD, 14, Vector2(0, 38), false)
+	_goto_wrap_btn = _make_carved_icon_button("Упаковать подарок", TEX_GIFT_GOLD, 14, Vector2(0, 40), false, false)
 	_goto_wrap_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_goto_wrap_btn.pressed.connect(func() -> void: switch_tab(TAB_GIFT_WRAP))
 	btn_box.add_child(_goto_wrap_btn)
@@ -580,12 +693,12 @@ func _build_gift_wrap_tab(parent: Control) -> void:
 	parent.add_child(page)
 	_tab_pages.append(page)
 
-	# ── Left Column (~56%): Wrap Style Picker + Scrollable Basket Grid + Wrap Button ──
+	# ── Left Column (~57%): Carved Wrap Style Picker + 2-Col Readable Basket + Birch-Scroll Wrap Button ──
 	var left_col := VBoxContainer.new()
 	left_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left_col.size_flags_stretch_ratio = 56.0
-	left_col.add_theme_constant_override("separation", 8)
+	left_col.size_flags_stretch_ratio = 57.0
+	left_col.add_theme_constant_override("separation", 7)
 	page.add_child(left_col)
 
 	var style_hdr := PopuhovoTheme.make_label("1. Выбери праздничную упаковку", 15, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
@@ -598,7 +711,7 @@ func _build_gift_wrap_tab(parent: Control) -> void:
 	_wrap_styles_grid.add_theme_constant_override("v_separation", 6)
 	left_col.add_child(_wrap_styles_grid)
 
-	# Basket Header + Scroll Arrows
+	# Basket Header + Dark-Oak Scroll Arrows
 	var inv_hdr := HBoxContainer.new()
 	inv_hdr.add_theme_constant_override("separation", 6)
 	inv_hdr.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -623,20 +736,11 @@ func _build_gift_wrap_tab(parent: Control) -> void:
 	_inv_down_btn.pressed.connect(func() -> void: _scroll_by(_inv_scroll, 140, _inv_up_btn, _inv_down_btn, _inv_page_lbl))
 	inv_hdr.add_child(_inv_down_btn)
 
-	# Scrollable Basket Box
+	# Single Warm Inset Basket Scroll Well (Flush Scrollbar, Zero Floating Gap!)
 	var inv_panel := PanelContainer.new()
 	inv_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	inv_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var ip_sb := StyleBoxFlat.new()
-	ip_sb.bg_color = Color(0.968, 0.935, 0.870, 0.95)
-	ip_sb.border_color = Color("#c4a272")
-	ip_sb.set_border_width_all(2)
-	ip_sb.set_corner_radius_all(9)
-	ip_sb.content_margin_left = 8
-	ip_sb.content_margin_right = 6
-	ip_sb.content_margin_top = 6
-	ip_sb.content_margin_bottom = 6
-	inv_panel.add_theme_stylebox_override("panel", ip_sb)
+	inv_panel.add_theme_stylebox_override("panel", _make_scroll_well_style())
 	left_col.add_child(inv_panel)
 
 	var inv_stack := Control.new()
@@ -646,19 +750,21 @@ func _build_gift_wrap_tab(parent: Control) -> void:
 
 	_inv_scroll = ScrollContainer.new()
 	_inv_scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_inv_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_inv_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_inv_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	inv_stack.add_child(_inv_scroll)
 
 	_inv_grid = GridContainer.new()
-	_inv_grid.columns = 3
+	_inv_grid.columns = 2
 	_inv_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_inv_grid.add_theme_constant_override("h_separation", 6)
+	_inv_grid.add_theme_constant_override("h_separation", 8)
 	_inv_grid.add_theme_constant_override("v_separation", 6)
-	PopuhovoTheme.add_scroll_child(_inv_scroll, _inv_grid, 8)
+	_attach_flush_scroll_child(_inv_scroll, _inv_grid, 6)
 	var inv_vbar := _inv_scroll.get_v_scroll_bar()
 	if inv_vbar != null:
-		inv_vbar.value_changed.connect(func(_v: float) -> void: _sync_scroll_nav(_inv_scroll, _inv_up_btn, _inv_down_btn, _inv_page_lbl))
-		inv_vbar.changed.connect(func() -> void: _sync_scroll_nav(_inv_scroll, _inv_up_btn, _inv_down_btn, _inv_page_lbl))
+		inv_vbar.value_changed.connect(_on_inv_scroll_val_changed)
+		inv_vbar.changed.connect(_on_inv_scroll_changed)
 
 	_inv_empty_lbl = PopuhovoTheme.make_label(
 		"В корзинке пока нет предметов для упаковки.\nСобери ягодки или приготовь угощение в деревне!",
@@ -671,18 +777,18 @@ func _build_gift_wrap_tab(parent: Control) -> void:
 	_inv_empty_lbl.visible = false
 	inv_stack.add_child(_inv_empty_lbl)
 
-	# Prominent Golden Wrap Button
-	_wrap_btn = _make_icon_text_button("Упаковать выбранное (+1 ♥)", TEX_GIFT_GOLD, 15, Vector2(0, 44), true)
+	# Prominent Carved Birch-Scroll Golden Wrap Button
+	_wrap_btn = _make_carved_icon_button("Упаковать выбранное (+1 ♥)", TEX_GIFT_GOLD, 14, Vector2(0, 44), false, true)
 	_wrap_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_wrap_btn.pressed.connect(_on_wrap_selected_pressed)
 	left_col.add_child(_wrap_btn)
 
-	# ── Right Column (~44%): Ready Wrapped Gifts Shelf + Helpful Tip ──
+	# ── Right Column (~43%): Ready Wrapped Gifts Shelf (Flush Scrollbar) + Dark-Oak Tip Plaque ──
 	var right_col := VBoxContainer.new()
 	right_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right_col.size_flags_stretch_ratio = 44.0
-	right_col.add_theme_constant_override("separation", 8)
+	right_col.size_flags_stretch_ratio = 43.0
+	right_col.add_theme_constant_override("separation", 7)
 	page.add_child(right_col)
 
 	var shelf_hdr := HBoxContainer.new()
@@ -706,19 +812,11 @@ func _build_gift_wrap_tab(parent: Control) -> void:
 	_shelf_down_btn.pressed.connect(func() -> void: _scroll_by(_shelf_scroll, 140, _shelf_up_btn, _shelf_down_btn, _shelf_page_lbl))
 	shelf_hdr.add_child(_shelf_down_btn)
 
+	# Flush Warm Inset Shelf Well
 	var shelf_panel := PanelContainer.new()
 	shelf_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	shelf_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var sp_sb := StyleBoxFlat.new()
-	sp_sb.bg_color = Color(0.992, 0.968, 0.912, 0.98)
-	sp_sb.border_color = Color("#c89e5a")
-	sp_sb.set_border_width_all(2)
-	sp_sb.set_corner_radius_all(9)
-	sp_sb.content_margin_left = 10
-	sp_sb.content_margin_right = 6
-	sp_sb.content_margin_top = 8
-	sp_sb.content_margin_bottom = 8
-	shelf_panel.add_theme_stylebox_override("panel", sp_sb)
+	shelf_panel.add_theme_stylebox_override("panel", _make_scroll_well_style())
 	right_col.add_child(shelf_panel)
 
 	_shelf_scroll = ScrollContainer.new()
@@ -730,49 +828,38 @@ func _build_gift_wrap_tab(parent: Control) -> void:
 	_shelf_vbox = VBoxContainer.new()
 	_shelf_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_shelf_vbox.add_theme_constant_override("separation", 6)
-	PopuhovoTheme.add_scroll_child(_shelf_scroll, _shelf_vbox, 8)
+	_attach_flush_scroll_child(_shelf_scroll, _shelf_vbox, 6)
 	var shelf_vbar := _shelf_scroll.get_v_scroll_bar()
 	if shelf_vbar != null:
-		shelf_vbar.value_changed.connect(func(_v: float) -> void: _sync_scroll_nav(_shelf_scroll, _shelf_up_btn, _shelf_down_btn, _shelf_page_lbl))
-		shelf_vbar.changed.connect(func() -> void: _sync_scroll_nav(_shelf_scroll, _shelf_up_btn, _shelf_down_btn, _shelf_page_lbl))
+		shelf_vbar.value_changed.connect(_on_shelf_scroll_val_changed)
+		shelf_vbar.changed.connect(_on_shelf_scroll_changed)
 
-	# Helpful Tip Card
+	# Dark-Oak Storybook Tip Plaque
 	var tip_card := PanelContainer.new()
+	tip_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	tip_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var tip_sb := StyleBoxFlat.new()
-	tip_sb.bg_color = Color(1.0, 0.958, 0.855, 1.0)
-	tip_sb.border_color = Color("#d89c36")
-	tip_sb.set_border_width_all(2)
-	tip_sb.set_corner_radius_all(8)
-	tip_sb.content_margin_left = 10
-	tip_sb.content_margin_right = 10
-	tip_sb.content_margin_top = 8
-	tip_sb.content_margin_bottom = 8
-	tip_card.add_theme_stylebox_override("panel", tip_sb)
+	tip_card.add_theme_stylebox_override("panel", _make_darkpill_style("normal", 10, 8))
 	right_col.add_child(tip_card)
 
 	var tip_row := HBoxContainer.new()
-	tip_row.add_theme_constant_override("separation", 8)
+	tip_row.add_theme_constant_override("separation", 9)
 	tip_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	tip_card.add_child(tip_row)
 
-	var tip_ico := TextureRect.new()
-	tip_ico.texture = TEX_GIFT_BERRY
-	tip_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	tip_ico.custom_minimum_size = Vector2(26, 26)
-	tip_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tip_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	tip_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	tip_row.add_child(tip_ico)
+	var tip_slot := _make_wooden_slot_icon(TEX_GIFT_BERRY, 34, 24, true)
+	tip_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tip_row.add_child(tip_slot)
 
 	var tip_lbl := PopuhovoTheme.make_label(
 		"Вручай упакованные подарки в диалоге с жителями (кнопка «Угостить»): +1 ♥ бонус, а в День Рождения — ×2 ♥ и ответный подарок!",
 		12,
-		PopuhovoTheme.INK_DARK,
+		PopuhovoTheme.CREAM_LIGHT,
 		HORIZONTAL_ALIGNMENT_LEFT,
 		false,
 		false
 	)
+	tip_lbl.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.01, 0.85))
+	tip_lbl.add_theme_constant_override("outline_size", 1)
 	tip_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tip_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tip_row.add_child(tip_lbl)
@@ -799,6 +886,8 @@ func _refresh_header() -> void:
 
 func _refresh_calendar_tab() -> void:
 	_refresh_season_buttons()
+	if _season_banner_tex != null:
+		_season_banner_tex.texture = _get_season_banner(_selected_season)
 	_refresh_calendar_grid()
 	_refresh_detail_card()
 
@@ -811,32 +900,33 @@ func _refresh_season_buttons() -> void:
 			continue
 		var is_active: bool = (sid == _selected_season)
 		var is_now: bool = (sid == TimeSystem.season_id)
-		var meta: Dictionary = SEASON_META.get(sid, {}) as Dictionary
-		var accent: Color = meta.get("accent", Color("#c98820")) as Color if meta.get("accent", null) is Color else Color("#c98820")
-		var soft_bg: Color = meta.get("soft_bg", Color(0.97, 0.94, 0.87, 1.0)) as Color if meta.get("soft_bg", null) is Color else Color(0.97, 0.94, 0.87, 1.0)
 
-		var n_sb := StyleBoxFlat.new()
-		n_sb.bg_color = Color(1.0, 0.965, 0.845, 1.0) if is_active else soft_bg
-		n_sb.border_color = Color("#d99418") if is_active else accent.lerp(Color("#b59b76"), 0.45)
-		n_sb.set_border_width_all(3 if is_active else 2)
-		n_sb.set_corner_radius_all(8)
-		n_sb.content_margin_left = 8
-		n_sb.content_margin_right = 8
-		n_sb.content_margin_top = 4
-		n_sb.content_margin_bottom = 4
+		if is_active:
+			btn.add_theme_stylebox_override("normal", _make_darkpill_style("normal", 0, 0))
+			btn.add_theme_stylebox_override("hover", _make_darkpill_style("hover", 0, 0))
+			btn.add_theme_stylebox_override("pressed", _make_darkpill_style("pressed", 0, 0))
+			btn.add_theme_stylebox_override("disabled", _make_darkpill_style("normal", 0, 0))
+		else:
+			btn.add_theme_stylebox_override("normal", _make_scroll_button_style("normal", true, 6, 4))
+			btn.add_theme_stylebox_override("hover", _make_scroll_button_style("hover", true, 6, 4))
+			btn.add_theme_stylebox_override("pressed", _make_scroll_button_style("pressed", true, 6, 4))
+			btn.add_theme_stylebox_override("disabled", _make_scroll_button_style("disabled", true, 6, 4))
 
-		var h_sb := n_sb.duplicate() as StyleBoxFlat
-		h_sb.bg_color = n_sb.bg_color.lightened(0.05)
-		h_sb.border_color = Color("#e0a224")
-
-		btn.add_theme_stylebox_override("normal", n_sb)
-		btn.add_theme_stylebox_override("hover", h_sb)
-		btn.add_theme_stylebox_override("pressed", n_sb)
+		if btn.has_meta("season_label"):
+			var slbl := btn.get_meta("season_label") as Label
+			if slbl != null:
+				slbl.add_theme_color_override("font_color", PopuhovoTheme.GOLD_ACCENT if is_active else PopuhovoTheme.INK_DARK)
+				slbl.add_theme_color_override(
+					"font_outline_color",
+					Color(0.10, 0.04, 0.01, 0.90) if is_active else Color(1.0, 0.96, 0.85, 0.45)
+				)
+				slbl.add_theme_constant_override("outline_size", 1)
 
 		if btn.has_meta("now_star"):
 			var star_lbl := btn.get_meta("now_star") as Label
 			if star_lbl != null:
 				star_lbl.visible = is_now
+				star_lbl.add_theme_color_override("font_color", PopuhovoTheme.GOLD_ACCENT if is_active else Color("#b87410"))
 
 
 func _refresh_calendar_grid() -> void:
@@ -847,10 +937,6 @@ func _refresh_calendar_grid() -> void:
 
 	var fest_count: int = 0
 	var bday_count: int = 0
-	var smeta: Dictionary = SEASON_META.get(_selected_season, {}) as Dictionary
-	var fest_bg: Color = smeta.get("fest_bg", Color(1.0, 0.95, 0.85, 1.0)) as Color if smeta.get("fest_bg", null) is Color else Color(1.0, 0.95, 0.85, 1.0)
-	var fest_banner_col: Color = smeta.get("fest_banner", Color(0.95, 0.82, 0.55, 0.95)) as Color if smeta.get("fest_banner", null) is Color else Color(0.95, 0.82, 0.55, 0.95)
-	var fest_border_col: Color = smeta.get("fest_border", Color("#d49638")) as Color if smeta.get("fest_border", null) is Color else Color("#d49638")
 
 	for day_num in range(1, TimeSystem.DAYS_PER_SEASON + 1):
 		var d_idx: int = day_num
@@ -886,43 +972,31 @@ func _refresh_calendar_grid() -> void:
 						break
 
 		var cell := PanelContainer.new()
-		cell.custom_minimum_size = Vector2(124, 112)
+		cell.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		cell.custom_minimum_size = Vector2(118, 98)
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cell.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		cell.mouse_filter = Control.MOUSE_FILTER_STOP
 		cell.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
-		var bg_col := Color(0.978, 0.950, 0.892, 0.98)
-		var bd_col := Color("#c6ab82")
-		if has_fest:
-			bg_col = fest_bg
-			bd_col = fest_border_col
-		elif is_player_bday:
-			bg_col = Color(1.0, 0.955, 0.815, 1.0)
-			bd_col = Color("#d89a22")
+		# Ornate 9-slice frame selection
+		var frame_kind: String = "normal"
+		if is_selected or is_today:
+			frame_kind = "today"
+		elif has_fest:
+			frame_kind = "festival"
 		elif has_bday:
-			bg_col = Color(0.985, 0.940, 0.960, 0.98)
-			bd_col = Color("#c488a2")
+			frame_kind = "birthday"
 
-		if is_selected:
-			bg_col = bg_col.lerp(Color(1.0, 0.968, 0.835, 1.0), 0.48)
-			bd_col = Color("#e09914")
-		elif is_today:
-			bd_col = Color("#d18e1c")
-
-		var base_sb := StyleBoxFlat.new()
-		base_sb.bg_color = bg_col
-		base_sb.border_color = bd_col
-		base_sb.set_border_width_all(3 if is_selected else 2)
-		base_sb.set_corner_radius_all(8)
-		base_sb.content_margin_left = 7
-		base_sb.content_margin_right = 7
-		base_sb.content_margin_top = 5
-		base_sb.content_margin_bottom = 6
-
-		var hover_sb := base_sb.duplicate() as StyleBoxFlat
-		hover_sb.bg_color = bg_col.lightened(0.04)
-		hover_sb.border_color = Color("#e5a422") if is_selected else bd_col.darkened(0.14)
+		var base_tint := Color(1.04, 1.01, 0.94, 1.0) if is_selected else Color.WHITE
+		var base_sb: StyleBoxTexture = _make_cell_frame_style(frame_kind, 12, 10, false, base_tint)
+		var hover_sb: StyleBoxTexture = _make_cell_frame_style(
+			frame_kind,
+			12,
+			10,
+			false,
+			Color(1.08, 1.05, 0.99, 1.0) if is_selected else Color(1.06, 1.04, 1.00, 1.0)
+		)
 
 		cell.add_theme_stylebox_override("panel", base_sb)
 		cell.mouse_entered.connect(func() -> void: cell.add_theme_stylebox_override("panel", hover_sb))
@@ -942,37 +1016,34 @@ func _refresh_calendar_grid() -> void:
 		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		col.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		col.add_theme_constant_override("separation", 3)
+		col.add_theme_constant_override("separation", 2)
 		cell.add_child(col)
 
-		# Top Row: Day number + Today / Done badge
+		# Top Row: Crisp Wooden Day-Number Badge (top-left) + ★ / ✓ Mini-Badge (top-right)
 		var top_row := HBoxContainer.new()
 		top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		top_row.add_theme_constant_override("separation", 4)
+		top_row.add_theme_constant_override("separation", 3)
 		col.add_child(top_row)
 
-		var num_lbl := PopuhovoTheme.make_label(
-			str(d_idx),
-			15,
-			PopuhovoTheme.INK_DARK,
-			HORIZONTAL_ALIGNMENT_LEFT,
-			false,
-			true
-		)
-		num_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		top_row.add_child(num_lbl)
+		var num_badge := _make_day_number_badge(d_idx, is_selected, is_today)
+		top_row.add_child(num_badge)
 
 		var top_sp := Control.new()
 		top_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		top_sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		top_row.add_child(top_sp)
 
-		if is_today:
-			var t_badge := _make_badge_pill("★ Сегодня", Color("#f6cd58"), Color("#b87c14"), PopuhovoTheme.INK_DARK, 10)
+		var is_done: bool = fest_done or bday_done
+		if is_today and is_done:
+			var td_badge := _make_badge_pill("★ ✓", Color("#4a2c16"), Color("#e0b248"), PopuhovoTheme.GOLD_ACCENT, 10)
+			td_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			top_row.add_child(td_badge)
+		elif is_today:
+			var t_badge := _make_badge_pill("★", Color("#4a2c16"), Color("#e0b248"), PopuhovoTheme.GOLD_ACCENT, 10)
 			t_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			top_row.add_child(t_badge)
-		elif fest_done or bday_done:
-			var ok_badge := _make_badge_pill("✓", Color("#d8f3cf"), Color("#4b9448"), Color("#1f6426"), 10)
+		elif is_done:
+			var ok_badge := _make_badge_pill("✓", Color("#2d5a32"), Color("#82c878"), PopuhovoTheme.CREAM_LIGHT, 10)
 			ok_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			top_row.add_child(ok_badge)
 
@@ -982,7 +1053,7 @@ func _refresh_calendar_grid() -> void:
 		mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		mid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		mid.alignment = BoxContainer.ALIGNMENT_CENTER
-		mid.add_theme_constant_override("separation", 4)
+		mid.add_theme_constant_override("separation", 3)
 		col.add_child(mid)
 
 		if has_fest:
@@ -992,7 +1063,7 @@ func _refresh_calendar_grid() -> void:
 
 			var f_ico := TextureRect.new()
 			f_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			f_ico.custom_minimum_size = Vector2(32, 32)
+			f_ico.custom_minimum_size = Vector2(34, 34)
 			f_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			f_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			f_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1002,37 +1073,17 @@ func _refresh_calendar_grid() -> void:
 			ico_center.add_child(f_ico)
 
 			var short_t: String = str(fest.get("short_title", fest.get("title", "Праздник")))
-			if fest_done:
-				short_t = "%s ✓" % short_t
-			var f_pill := PanelContainer.new()
-			f_pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			f_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var fp_sb := StyleBoxFlat.new()
-			fp_sb.bg_color = fest_banner_col
-			fp_sb.border_color = fest_border_col
-			fp_sb.set_border_width_all(1)
-			fp_sb.set_corner_radius_all(5)
-			fp_sb.content_margin_left = 4
-			fp_sb.content_margin_right = 4
-			fp_sb.content_margin_top = 2
-			fp_sb.content_margin_bottom = 2
-			f_pill.add_theme_stylebox_override("panel", fp_sb)
+			var f_pill := _make_cell_nameplate(short_t, Color.WHITE, PopuhovoTheme.CREAM_LIGHT)
 			mid.add_child(f_pill)
-
-			var f_lbl := PopuhovoTheme.make_label(short_t, 11, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, false, true)
-			f_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			f_lbl.clip_text = true
-			f_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			f_pill.add_child(f_lbl)
 
 		elif has_bday:
 			var p_row := HBoxContainer.new()
 			p_row.alignment = BoxContainer.ALIGNMENT_CENTER
-			p_row.add_theme_constant_override("separation", 4)
+			p_row.add_theme_constant_override("separation", 3)
 			p_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			mid.add_child(p_row)
 
-			var p_dim: float = 36.0 if bdays.size() == 1 else 30.0
+			var p_dim: float = 38.0 if bdays.size() == 1 else 30.0
 			for bd_idx in range(mini(2, bdays.size())):
 				var bd: Dictionary = bdays[bd_idx]
 				var sid: String = str(bd.get("species_id", "player_baby"))
@@ -1053,38 +1104,32 @@ func _refresh_calendar_grid() -> void:
 				pill_text = "★ Твой ДР!"
 			elif bdays.size() == 1:
 				var sid0: String = str(bdays[0].get("species_id", ""))
-				pill_text = "ДР: %s" % _get_short_villager_name(sid0)
+				pill_text = _get_short_villager_name(sid0)
 			else:
-				pill_text = "ДР: %d друга" % bdays.size()
+				pill_text = "%d друга" % bdays.size()
 
-			var b_pill := PanelContainer.new()
-			b_pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			b_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var bp_sb := StyleBoxFlat.new()
-			bp_sb.bg_color = Color("#fae096") if is_player_bday else Color(0.96, 0.85, 0.90, 0.95)
-			bp_sb.border_color = Color("#d4961e") if is_player_bday else Color("#bd7b98")
-			bp_sb.set_border_width_all(1)
-			bp_sb.set_corner_radius_all(5)
-			bp_sb.content_margin_left = 4
-			bp_sb.content_margin_right = 4
-			bp_sb.content_margin_top = 2
-			bp_sb.content_margin_bottom = 2
-			b_pill.add_theme_stylebox_override("panel", bp_sb)
+			var plate_tint := Color(1.22, 1.02, 0.72, 1.0) if is_player_bday else Color(1.28, 0.80, 0.92, 1.0)
+			var text_col := PopuhovoTheme.GOLD_ACCENT if is_player_bday else PopuhovoTheme.CREAM_LIGHT
+			var b_pill := _make_cell_nameplate(pill_text, plate_tint, text_col)
 			mid.add_child(b_pill)
 
-			var b_lbl := PopuhovoTheme.make_label(pill_text, 11, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, false, true)
-			b_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			b_lbl.clip_text = true
-			b_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			b_pill.add_child(b_lbl)
-
 		else:
-			var calm_lbl := PopuhovoTheme.make_label("✦", 14, Color(0.75, 0.66, 0.52, 0.42), HORIZONTAL_ALIGNMENT_CENTER)
-			calm_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			mid.add_child(calm_lbl)
+			var calm_wrap := CenterContainer.new()
+			calm_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			mid.add_child(calm_wrap)
+
+			var calm_ico := TextureRect.new()
+			calm_ico.texture = _get_season_texture(_selected_season)
+			calm_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			calm_ico.custom_minimum_size = Vector2(20, 20)
+			calm_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			calm_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			calm_ico.modulate = Color(1.0, 1.0, 1.0, 0.28)
+			calm_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			calm_wrap.add_child(calm_ico)
 
 	if _season_summary_lbl != null:
-		_season_summary_lbl.text = "%s · Праздники: %d · Дни рождения: %d" % [
+		_season_summary_lbl.text = "%s · Праздников: %d · Дней рождения: %d" % [
 			TimeSystem.get_season_title(_selected_season), fest_count, bday_count
 		]
 
@@ -1093,6 +1138,22 @@ func _refresh_detail_card() -> void:
 	if _detail_vbox == null:
 		return
 	var is_today: bool = (_selected_season == TimeSystem.season_id and _selected_day == TimeSystem.day_of_season)
+	var fest: Dictionary = DataRegistry.get_festival_for_date(_selected_season, _selected_day)
+	var bdays: Array[Dictionary] = DataRegistry.get_birthdays_for_date(_selected_season, _selected_day)
+
+	# Harmonize folio frame with the selected day's category
+	if _detail_card != null:
+		var folio_kind: String = "normal"
+		var tile_edges: bool = false
+		if is_today:
+			folio_kind = "today"
+		elif not fest.is_empty():
+			folio_kind = "festival"
+			tile_edges = true
+		elif not bdays.is_empty():
+			folio_kind = "birthday"
+		_detail_card.add_theme_stylebox_override("panel", _make_cell_frame_style(folio_kind, 18, 17, tile_edges))
+
 	if _detail_season_ico != null:
 		_detail_season_ico.texture = _get_season_texture(_selected_season)
 	if _detail_date_lbl != null:
@@ -1102,7 +1163,7 @@ func _refresh_detail_card() -> void:
 
 	if _jump_day_btn != null:
 		_jump_day_btn.disabled = is_today
-		_set_icon_text_button(
+		_set_carved_icon_button(
 			_jump_day_btn,
 			"✓ Вы уже в этом дне" if is_today else "Перейти к этому дню",
 			_get_season_texture(_selected_season)
@@ -1110,9 +1171,6 @@ func _refresh_detail_card() -> void:
 
 	for ch in _detail_vbox.get_children():
 		ch.queue_free()
-
-	var fest: Dictionary = DataRegistry.get_festival_for_date(_selected_season, _selected_day)
-	var bdays: Array[Dictionary] = DataRegistry.get_birthdays_for_date(_selected_season, _selected_day)
 
 	if not fest.is_empty():
 		_populate_festival_detail(fest)
@@ -1136,33 +1194,21 @@ func _populate_festival_detail(fest: Dictionary) -> void:
 	var crown_bonus: int = int(fest.get("crown_bonus", 0))
 	var done_this_year: bool = FluffSystem.has_done_festival_activity_this_year(fid)
 
-	# Icon + Title + Status Row
+	# Carved Wreath Medallion + Title + Status Row
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
 	_detail_vbox.add_child(top)
-
-	var icon_box := PanelContainer.new()
-	icon_box.custom_minimum_size = Vector2(58, 58)
-	icon_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var ib_sb := StyleBoxFlat.new()
-	ib_sb.bg_color = Color(1.0, 0.945, 0.805, 1.0)
-	ib_sb.border_color = Color("#d89a2c")
-	ib_sb.set_border_width_all(2)
-	ib_sb.set_corner_radius_all(10)
-	ib_sb.content_margin_left = 7
-	ib_sb.content_margin_right = 7
-	ib_sb.content_margin_top = 7
-	ib_sb.content_margin_bottom = 7
-	icon_box.add_theme_stylebox_override("panel", ib_sb)
-	top.add_child(icon_box)
 
 	var ico := TextureRect.new()
 	ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if not f_icon_path.is_empty() and ResourceLoader.exists(f_icon_path):
 		ico.texture = load(f_icon_path) as Texture2D
-	icon_box.add_child(ico)
+	var medallion := _make_wreath_medallion(ico, 56, 12)
+	medallion.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(medallion)
 
 	var t_col := VBoxContainer.new()
 	t_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1170,7 +1216,7 @@ func _populate_festival_detail(fest: Dictionary) -> void:
 	t_col.add_theme_constant_override("separation", 4)
 	top.add_child(t_col)
 
-	var title_lbl := PopuhovoTheme.make_label(f_title, 16, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	var title_lbl := PopuhovoTheme.make_label(f_title, 15, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
 	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t_col.add_child(title_lbl)
 
@@ -1178,9 +1224,9 @@ func _populate_festival_detail(fest: Dictionary) -> void:
 	t_col.add_child(st_wrap)
 	var st_pill := _make_badge_pill(
 		"Пройдено в этом году ✓" if done_this_year else "✦ Ждёт тебя на площади!",
-		Color("#d8f3cf") if done_this_year else Color("#fce8b4"),
-		Color("#4b9448") if done_this_year else Color("#d29024"),
-		Color("#1e6224") if done_this_year else PopuhovoTheme.INK_DARK,
+		Color("#2e5d34") if done_this_year else Color("#5c3618"),
+		Color("#82c878") if done_this_year else Color("#e2b046"),
+		PopuhovoTheme.CREAM_LIGHT if done_this_year else PopuhovoTheme.GOLD_ACCENT,
 		11
 	)
 	st_wrap.add_child(st_pill)
@@ -1188,34 +1234,30 @@ func _populate_festival_detail(fest: Dictionary) -> void:
 	# Lore summary
 	var lore_lbl := PopuhovoTheme.make_label(f_summary, 13, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT)
 	lore_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lore_lbl.add_theme_constant_override("line_spacing", 3)
+	lore_lbl.add_theme_constant_override("line_spacing", 1)
 	_detail_vbox.add_child(lore_lbl)
 
 	if not f_act_title.is_empty():
-		var act_lbl := PopuhovoTheme.make_label("★ Событие на площади: %s" % f_act_title, 12, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
-		act_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_detail_vbox.add_child(act_lbl)
+		var act_card := PanelContainer.new()
+		act_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		act_card.add_theme_stylebox_override("panel", _make_parchment_inset_style(Color(0.955, 0.905, 0.790, 0.90), Color("#b28240"), 9, 4, 6))
+		_detail_vbox.add_child(act_card)
 
-	# Rewards Preview Box
+		var act_lbl := PopuhovoTheme.make_label("★ Событие на площади: %s" % f_act_title, 12, Color("#6b3c10"), HORIZONTAL_ALIGNMENT_LEFT, false, true)
+		act_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		act_card.add_child(act_lbl)
+
+	# Rewards Preview Box with Carved Wooden Mini-Slots
 	var r_raw: Variant = fest.get("reward_items", [])
 	var r_list: Array = r_raw as Array if typeof(r_raw) == TYPE_ARRAY else []
 	if not r_list.is_empty() or crown_bonus > 0:
 		var rew_card := PanelContainer.new()
 		rew_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var rc_sb := StyleBoxFlat.new()
-		rc_sb.bg_color = Color(0.965, 0.928, 0.848, 0.95)
-		rc_sb.border_color = Color("#cfa768")
-		rc_sb.set_border_width_all(1)
-		rc_sb.set_corner_radius_all(8)
-		rc_sb.content_margin_left = 10
-		rc_sb.content_margin_right = 10
-		rc_sb.content_margin_top = 8
-		rc_sb.content_margin_bottom = 8
-		rew_card.add_theme_stylebox_override("panel", rc_sb)
+		rew_card.add_theme_stylebox_override("panel", _make_parchment_inset_style(Color(0.945, 0.892, 0.785, 0.92), Color("#9c6e38"), 10, 6, 7))
 		_detail_vbox.add_child(rew_card)
 
 		var rc_col := VBoxContainer.new()
-		rc_col.add_theme_constant_override("separation", 5)
+		rc_col.add_theme_constant_override("separation", 4)
 		rew_card.add_child(rc_col)
 
 		var rc_hdr := PopuhovoTheme.make_label("Награды праздника:", 13, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
@@ -1230,26 +1272,21 @@ func _populate_festival_detail(fest: Dictionary) -> void:
 			if rid.is_empty():
 				continue
 			var r_row := HBoxContainer.new()
-			r_row.add_theme_constant_override("separation", 6)
-			r_row.alignment = BoxContainer.ALIGNMENT_BEGIN
+			r_row.add_theme_constant_override("separation", 7)
+			r_row.alignment = BoxContainer.ALIGNMENT_CENTER
 			rc_col.add_child(r_row)
 
-			var r_ico := TextureRect.new()
-			r_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			r_ico.custom_minimum_size = Vector2(20, 20)
-			r_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			r_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			r_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			r_ico.texture = _get_item_icon(rid)
-			r_row.add_child(r_ico)
+			var r_slot := _make_wooden_slot_icon(_get_item_icon(rid), 26, 18, false)
+			r_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			r_row.add_child(r_slot)
 
-			var r_lbl := PopuhovoTheme.make_label("%s ×%d" % [_get_item_name(rid), amt], 13, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, false)
+			var r_lbl := PopuhovoTheme.make_label("%s ×%d" % [_get_item_name(rid), amt], 13, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 			r_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			r_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			r_row.add_child(r_lbl)
 
 		if crown_bonus > 0:
-			var cr_lbl := PopuhovoTheme.make_label("★ +%d%% прогресса Золотой короны" % crown_bonus, 12, Color("#9a6210"), HORIZONTAL_ALIGNMENT_LEFT, false, true)
+			var cr_lbl := PopuhovoTheme.make_label("★ +%d%% прогресса Золотой короны" % crown_bonus, 12, Color("#8b520e"), HORIZONTAL_ALIGNMENT_LEFT, false, true)
 			rc_col.add_child(cr_lbl)
 
 
@@ -1264,23 +1301,16 @@ func _populate_birthday_detail(bd: Dictionary) -> void:
 
 	var card := PanelContainer.new()
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var c_sb := StyleBoxFlat.new()
-	c_sb.bg_color = Color(1.0, 0.962, 0.875, 0.96) if is_pl else Color(0.992, 0.954, 0.962, 0.95)
-	c_sb.border_color = Color("#d89a22") if is_pl else Color("#cc92aa")
-	c_sb.set_border_width_all(1)
-	c_sb.set_corner_radius_all(9)
-	c_sb.content_margin_left = 10
-	c_sb.content_margin_right = 10
-	c_sb.content_margin_top = 10
-	c_sb.content_margin_bottom = 10
-	card.add_theme_stylebox_override("panel", c_sb)
+	var card_bg := Color(0.975, 0.935, 0.835, 0.90) if is_pl else Color(0.975, 0.922, 0.928, 0.88)
+	var card_bd := Color("#c48628") if is_pl else Color("#b6748c")
+	card.add_theme_stylebox_override("panel", _make_parchment_inset_style(card_bg, card_bd, 10, 9, 8))
 	_detail_vbox.add_child(card)
 
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 7)
 	card.add_child(col)
 
-	# Portrait + Title Row
+	# Carved Medallion / Bust Portrait + Title Row
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
 	col.add_child(top)
@@ -1299,28 +1329,10 @@ func _populate_birthday_detail(bd: Dictionary) -> void:
 			b_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			top.add_child(b_frame)
 	else:
-		var p_box := PanelContainer.new()
-		p_box.custom_minimum_size = Vector2(76, 76)
-		p_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var pb_sb := StyleBoxFlat.new()
-		pb_sb.bg_color = Color(0.995, 0.968, 0.895, 1.0)
-		pb_sb.border_color = Color("#d89a2c") if is_pl else Color("#c99878")
-		pb_sb.set_border_width_all(2)
-		pb_sb.set_corner_radius_all(10)
-		pb_sb.content_margin_left = 2
-		pb_sb.content_margin_right = 2
-		pb_sb.content_margin_top = 2
-		pb_sb.content_margin_bottom = 2
-		p_box.add_theme_stylebox_override("panel", pb_sb)
-		top.add_child(p_box)
-
-		var p_center := CenterContainer.new()
-		p_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		p_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		p_box.add_child(p_center)
-
 		var anim_p := PopuhovoTheme.make_popushok_portrait(sid, "crown_gold" if is_pl else "", 1, true)
-		p_center.add_child(anim_p)
+		var medallion := _make_wreath_medallion(anim_p, 76, 8, true)
+		medallion.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		top.add_child(medallion)
 
 	var hdr_col := VBoxContainer.new()
 	hdr_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1343,15 +1355,15 @@ func _populate_birthday_detail(bd: Dictionary) -> void:
 		st_text = "Поздравлен в этом году ✓" if already_done else "✦ Именинник дня"
 	var st_pill := _make_badge_pill(
 		st_text,
-		Color("#d8f3cf") if already_done else Color("#fce8b4"),
-		Color("#4b9448") if already_done else Color("#d29024"),
-		Color("#1e6224") if already_done else PopuhovoTheme.INK_DARK,
+		Color("#2e5d34") if already_done else Color("#5c3618"),
+		Color("#82c878") if already_done else Color("#e2b046"),
+		PopuhovoTheme.CREAM_LIGHT if already_done else PopuhovoTheme.GOLD_ACCENT,
 		11
 	)
 	badges_row.add_child(st_pill)
 
 	if is_shy:
-		var shy_pill := _make_badge_pill("Тсс · Стесняется шума", Color("#e8eef9"), Color("#7896c8"), Color("#2c466e"), 10)
+		var shy_pill := _make_badge_pill("Тсс · Стесняется шума", Color("#3b4c6e"), Color("#8eb0e0"), PopuhovoTheme.CREAM_LIGHT, 10)
 		col.add_child(shy_pill)
 
 	# Lore Note
@@ -1365,57 +1377,34 @@ func _populate_birthday_detail(bd: Dictionary) -> void:
 	if not fav_hint.is_empty():
 		var fav_box := PanelContainer.new()
 		fav_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var fb_sb := StyleBoxFlat.new()
-		fb_sb.bg_color = Color(0.975, 0.945, 0.875, 0.95)
-		fb_sb.border_color = Color("#cfa768")
-		fb_sb.set_border_width_all(1)
-		fb_sb.set_corner_radius_all(7)
-		fb_sb.content_margin_left = 8
-		fb_sb.content_margin_right = 8
-		fb_sb.content_margin_top = 5
-		fb_sb.content_margin_bottom = 5
-		fav_box.add_theme_stylebox_override("panel", fb_sb)
+		fav_box.add_theme_stylebox_override("panel", _make_parchment_inset_style(Color(0.948, 0.900, 0.805, 0.94), Color("#a87b42"), 8, 5, 6))
 		col.add_child(fav_box)
 
 		var fav_lbl := PopuhovoTheme.make_label("★ %s" % fav_hint, 12, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 		fav_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		fav_box.add_child(fav_lbl)
 
-	# Birthday Bonus Callout
+	# Birthday Bonus Callout with Carved Wooden Mini-Slot
 	var bonus_box := PanelContainer.new()
 	bonus_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var bb_sb := StyleBoxFlat.new()
-	bb_sb.bg_color = Color(1.0, 0.935, 0.835, 1.0)
-	bb_sb.border_color = Color("#d98b2b")
-	bb_sb.set_border_width_all(1)
-	bb_sb.set_corner_radius_all(7)
-	bb_sb.content_margin_left = 8
-	bb_sb.content_margin_right = 8
-	bb_sb.content_margin_top = 6
-	bb_sb.content_margin_bottom = 6
-	bonus_box.add_theme_stylebox_override("panel", bb_sb)
+	bonus_box.add_theme_stylebox_override("panel", _make_parchment_inset_style(Color(0.980, 0.918, 0.790, 0.96), Color("#c27b22"), 8, 6, 6))
 	col.add_child(bonus_box)
 
 	var bonus_row := HBoxContainer.new()
-	bonus_row.add_theme_constant_override("separation", 6)
+	bonus_row.add_theme_constant_override("separation", 7)
 	bonus_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	bonus_box.add_child(bonus_row)
 
-	var b_ico := TextureRect.new()
-	b_ico.texture = TEX_BIRTHDAY_CAKE if is_pl else TEX_GIFT_BERRY
-	b_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	b_ico.custom_minimum_size = Vector2(20, 20)
-	b_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	b_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	b_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bonus_row.add_child(b_ico)
+	var b_slot := _make_wooden_slot_icon(TEX_BIRTHDAY_CAKE if is_pl else TEX_GIFT_BERRY, 30, 20, true)
+	b_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bonus_row.add_child(b_slot)
 
 	var callout_text: String = (
 		"На площади ждёт именинный торт, поздравления и открытки!"
 		if is_pl
 		else "×2 ♥ за подарок в этот день + ответный сувенир!"
 	)
-	var bonus_lbl := PopuhovoTheme.make_label(callout_text, 12, Color("#8c3e16"), HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	var bonus_lbl := PopuhovoTheme.make_label(callout_text, 12, Color("#6e2e0e"), HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	bonus_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bonus_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bonus_row.add_child(bonus_lbl)
@@ -1429,27 +1418,15 @@ func _populate_ordinary_day_detail() -> void:
 	top.add_theme_constant_override("separation", 10)
 	_detail_vbox.add_child(top)
 
-	var ico_wrap := PanelContainer.new()
-	ico_wrap.custom_minimum_size = Vector2(52, 52)
-	ico_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var iw_sb := StyleBoxFlat.new()
-	iw_sb.bg_color = smeta.get("soft_bg", Color(0.96, 0.94, 0.88, 1.0)) as Color if smeta.get("soft_bg", null) is Color else Color(0.96, 0.94, 0.88, 1.0)
-	iw_sb.border_color = Color("#c8a268")
-	iw_sb.set_border_width_all(2)
-	iw_sb.set_corner_radius_all(10)
-	iw_sb.content_margin_left = 10
-	iw_sb.content_margin_right = 10
-	iw_sb.content_margin_top = 10
-	iw_sb.content_margin_bottom = 10
-	ico_wrap.add_theme_stylebox_override("panel", iw_sb)
-	top.add_child(ico_wrap)
-
 	var s_ico := TextureRect.new()
 	s_ico.texture = _get_season_texture(_selected_season)
 	s_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	s_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	s_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ico_wrap.add_child(s_ico)
+	s_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var medallion := _make_wreath_medallion(s_ico, 58, 13)
+	medallion.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(medallion)
 
 	var t_col := VBoxContainer.new()
 	t_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1457,17 +1434,18 @@ func _populate_ordinary_day_detail() -> void:
 	t_col.add_theme_constant_override("separation", 2)
 	top.add_child(t_col)
 
-	var c_title := PopuhovoTheme.make_label("Уютный день в Попухово", 16, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	var c_title := PopuhovoTheme.make_label("Уютный день в Попухово", 15, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
 	t_col.add_child(c_title)
 	var c_sub := PopuhovoTheme.make_label("Время для прогулок, чаепитий и подарков", 12, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	c_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t_col.add_child(c_sub)
 
 	var note_lbl := PopuhovoTheme.make_label(cozy_note, 13, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT)
 	note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note_lbl.add_theme_constant_override("line_spacing", 3)
+	note_lbl.add_theme_constant_override("line_spacing", 2)
 	_detail_vbox.add_child(note_lbl)
 
-	# Upcoming Highlight Hint
+	# Upcoming Highlight Hint Card
 	var nxt: Dictionary = DataRegistry.get_next_calendar_highlight(_selected_season, _selected_day)
 	if not nxt.is_empty():
 		var kind: String = str(nxt.get("kind", ""))
@@ -1481,16 +1459,7 @@ func _populate_ordinary_day_detail() -> void:
 
 			var hi_card := PanelContainer.new()
 			hi_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			var hc_sb := StyleBoxFlat.new()
-			hc_sb.bg_color = Color(0.975, 0.940, 0.858, 0.96)
-			hc_sb.border_color = Color("#cfa258")
-			hc_sb.set_border_width_all(1)
-			hc_sb.set_corner_radius_all(8)
-			hc_sb.content_margin_left = 10
-			hc_sb.content_margin_right = 10
-			hc_sb.content_margin_top = 8
-			hc_sb.content_margin_bottom = 8
-			hi_card.add_theme_stylebox_override("panel", hc_sb)
+			hi_card.add_theme_stylebox_override("panel", _make_parchment_inset_style(Color(0.950, 0.898, 0.790, 0.94), Color("#a87b3c"), 10, 8, 7))
 			_detail_vbox.add_child(hi_card)
 
 			var hc_col := VBoxContainer.new()
@@ -1500,7 +1469,7 @@ func _populate_ordinary_day_detail() -> void:
 			var k_lbl := PopuhovoTheme.make_label(
 				"★ Ближайшее событие · через %d дн." % days_away,
 				12,
-				Color("#8e5814"),
+				Color("#7c480e"),
 				HORIZONTAL_ALIGNMENT_LEFT,
 				false,
 				true
@@ -1512,23 +1481,21 @@ func _populate_ordinary_day_detail() -> void:
 			h_row.alignment = BoxContainer.ALIGNMENT_CENTER
 			hc_col.add_child(h_row)
 
-			var h_ico := TextureRect.new()
-			h_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			h_ico.custom_minimum_size = Vector2(32, 32)
-			h_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			h_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			h_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var h_tex: Texture2D = null
 			if kind == "festival":
 				var ip: String = str(ndata.get("icon", ""))
 				if not ip.is_empty() and ResourceLoader.exists(ip):
-					h_ico.texture = load(ip) as Texture2D
+					h_tex = load(ip) as Texture2D
 			else:
 				var bsid: String = str(ndata.get("species_id", "player_baby"))
 				var is_pl: bool = bool(ndata.get("is_player_birthday", false))
 				var pp: String = PopuhovoTheme.get_portrait_path(bsid, "crown_gold" if is_pl else "")
 				if ResourceLoader.exists(pp):
-					h_ico.texture = load(pp) as Texture2D
-			h_row.add_child(h_ico)
+					h_tex = load(pp) as Texture2D
+
+			var h_slot := _make_wooden_slot_icon(h_tex, 42, 30, true)
+			h_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			h_row.add_child(h_slot)
 
 			var h_info := VBoxContainer.new()
 			h_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1547,7 +1514,7 @@ func _populate_ordinary_day_detail() -> void:
 			)
 			h_info.add_child(h_date)
 
-			var preview_btn := _make_compact_button("Показать →", 12, Vector2(96, 30), 10)
+			var preview_btn := _make_compact_button("Показать →", 12, Vector2(104, 32), 10)
 			preview_btn.pressed.connect(func() -> void:
 				_selected_season = n_season
 				_selected_day = n_day
@@ -1598,24 +1565,27 @@ func _refresh_wrap_styles() -> void:
 		var wname: String = str(ws.get("name", wid))
 		var wdesc: String = str(ws.get("desc", ""))
 		var is_active: bool = (wid == _selected_wrap_style)
-		var accent_col := Color(str(ws.get("color", "#e8b644")))
 
 		var card := PanelContainer.new()
+		card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.custom_minimum_size = Vector2(0, 68)
+		card.custom_minimum_size = Vector2(0, 80)
 		card.mouse_filter = Control.MOUSE_FILTER_STOP
 		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(1.0, 0.958, 0.835, 1.0) if is_active else Color(0.985, 0.958, 0.902, 0.96)
-		sb.border_color = Color("#e09914") if is_active else accent_col.lerp(Color("#b59872"), 0.40)
-		sb.set_border_width_all(3 if is_active else 2)
-		sb.set_corner_radius_all(8)
-		sb.content_margin_left = 8
-		sb.content_margin_right = 8
-		sb.content_margin_top = 6
-		sb.content_margin_bottom = 6
-		card.add_theme_stylebox_override("panel", sb)
+		var frame_kind: String = _get_wrap_frame_kind(wid, is_active)
+		var frame_tint: Color = _get_wrap_frame_tint(wid, is_active)
+		var base_sb: StyleBoxTexture = _make_cell_frame_style(frame_kind, 11, 8, false, frame_tint)
+		var hover_sb: StyleBoxTexture = _make_cell_frame_style(
+			frame_kind,
+			11,
+			8,
+			false,
+			Color(minf(1.12, frame_tint.r + 0.06), minf(1.12, frame_tint.g + 0.05), minf(1.12, frame_tint.b + 0.04), 1.0)
+		)
+		card.add_theme_stylebox_override("panel", base_sb)
+		card.mouse_entered.connect(func() -> void: card.add_theme_stylebox_override("panel", hover_sb))
+		card.mouse_exited.connect(func() -> void: card.add_theme_stylebox_override("panel", base_sb))
 
 		card.gui_input.connect(func(ev: InputEvent) -> void:
 			if ev is InputEventMouseButton:
@@ -1631,51 +1601,34 @@ func _refresh_wrap_styles() -> void:
 
 		var row := HBoxContainer.new()
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_theme_constant_override("separation", 8)
+		row.add_theme_constant_override("separation", 7)
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		card.add_child(row)
 
-		var ico_box := PanelContainer.new()
-		ico_box.custom_minimum_size = Vector2(40, 40)
-		ico_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		ico_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var ib_sb := StyleBoxFlat.new()
-		ib_sb.bg_color = accent_col.lerp(Color(1.0, 0.98, 0.93, 1.0), 0.72)
-		ib_sb.border_color = accent_col
-		ib_sb.set_border_width_all(1)
-		ib_sb.set_corner_radius_all(7)
-		ib_sb.content_margin_left = 4
-		ib_sb.content_margin_right = 4
-		ib_sb.content_margin_top = 4
-		ib_sb.content_margin_bottom = 4
-		ico_box.add_theme_stylebox_override("panel", ib_sb)
-		row.add_child(ico_box)
-
-		var ico := TextureRect.new()
-		ico.texture = _get_wrap_texture(wid)
-		ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		ico.custom_minimum_size = Vector2(32, 32)
-		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ico_box.add_child(ico)
+		var ico_slot := _make_wooden_slot_icon(_get_wrap_texture(wid), 38, 28, is_active)
+		ico_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(ico_slot)
 
 		var t_col := VBoxContainer.new()
 		t_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		t_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		t_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		t_col.add_theme_constant_override("separation", 2)
+		t_col.add_theme_constant_override("separation", 1)
 		row.add_child(t_col)
 
 		var title_txt: String = ("★ %s" % wname) if is_active else wname
-		var n_lbl := PopuhovoTheme.make_label(title_txt, 13, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+		var n_lbl := PopuhovoTheme.make_label(title_txt, 12, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 		n_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		n_lbl.clip_text = true
 		n_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		t_col.add_child(n_lbl)
 
-		var d_lbl := PopuhovoTheme.make_label(wdesc, 11, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+		var d_lbl := PopuhovoTheme.make_label(wdesc, 10, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
 		d_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		d_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		d_lbl.custom_minimum_size = Vector2(140, 0)
 		d_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		d_lbl.add_theme_constant_override("line_spacing", -1)
 		t_col.add_child(d_lbl)
 
 
@@ -1722,22 +1675,18 @@ func _refresh_inventory_grid() -> void:
 		var is_sel: bool = (iid == _selected_item_id)
 
 		var tile := PanelContainer.new()
+		tile.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tile.custom_minimum_size = Vector2(0, 52)
+		tile.custom_minimum_size = Vector2(0, 56)
 		tile.mouse_filter = Control.MOUSE_FILTER_PASS
 		tile.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		tile.tooltip_text = "%s (×%d)" % [iname, cnt]
 
-		var t_sb := StyleBoxFlat.new()
-		t_sb.bg_color = Color(1.0, 0.952, 0.815, 1.0) if is_sel else Color(0.992, 0.970, 0.920, 0.98)
-		t_sb.border_color = Color("#e09914") if is_sel else Color("#c9ae84")
-		t_sb.set_border_width_all(3 if is_sel else 1)
-		t_sb.set_corner_radius_all(7)
-		t_sb.content_margin_left = 6
-		t_sb.content_margin_right = 6
-		t_sb.content_margin_top = 5
-		t_sb.content_margin_bottom = 5
-		tile.add_theme_stylebox_override("panel", t_sb)
+		var base_sb: StyleBoxTexture = _make_pill_style("hover" if is_sel else "normal", 8, 7, Color(1.03, 0.99, 0.88, 1.0) if is_sel else Color.WHITE)
+		var hover_sb: StyleBoxTexture = _make_pill_style("hover", 8, 7, Color(1.04, 1.01, 0.94, 1.0))
+		tile.add_theme_stylebox_override("panel", base_sb)
+		tile.mouse_entered.connect(func() -> void: tile.add_theme_stylebox_override("panel", hover_sb))
+		tile.mouse_exited.connect(func() -> void: tile.add_theme_stylebox_override("panel", base_sb))
 
 		tile.gui_input.connect(func(ev: InputEvent) -> void:
 			if ev is InputEventMouseButton:
@@ -1753,35 +1702,33 @@ func _refresh_inventory_grid() -> void:
 
 		var row := HBoxContainer.new()
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_theme_constant_override("separation", 6)
+		row.add_theme_constant_override("separation", 7)
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		tile.add_child(row)
 
-		var ico := TextureRect.new()
-		ico.texture = _get_item_icon(iid)
-		ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		ico.custom_minimum_size = Vector2(28, 28)
-		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(ico)
-
-		var info := VBoxContainer.new()
-		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		info.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		info.add_theme_constant_override("separation", 1)
-		row.add_child(info)
+		var ico_slot := _make_wooden_slot_icon(_get_item_icon(iid), 36, 26, is_sel)
+		ico_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(ico_slot)
 
 		var n_lbl := PopuhovoTheme.make_label(iname, 12, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+		n_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		n_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		n_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		n_lbl.max_lines_visible = 2
+		n_lbl.add_theme_constant_override("line_spacing", -1)
 		n_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		n_lbl.clip_text = true
-		n_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		info.add_child(n_lbl)
+		row.add_child(n_lbl)
 
-		var c_lbl := PopuhovoTheme.make_label("×%d" % cnt, 11, Color("#9a5e14") if is_sel else PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
-		c_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		info.add_child(c_lbl)
+		var qty_pill := _make_badge_pill(
+			"×%d" % cnt,
+			Color("#4a2c16") if is_sel else Color("#6e4928"),
+			Color("#e0b248") if is_sel else Color("#a67a44"),
+			PopuhovoTheme.GOLD_ACCENT if is_sel else PopuhovoTheme.CREAM_LIGHT,
+			11
+		)
+		qty_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		qty_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(qty_pill)
 
 	PopuhovoTheme.set_scroll_children_pass(_inv_grid)
 	call_deferred("_sync_all_scroll_navs")
@@ -1798,7 +1745,7 @@ func _refresh_wrap_button() -> void:
 		btn_text = "Полка заполнена (30 / 30)"
 	elif has_item:
 		btn_text = "Упаковать: %s (+1 ♥)" % _get_item_name(_selected_item_id)
-	_set_icon_text_button(_wrap_btn, btn_text, _get_wrap_texture(_selected_wrap_style))
+	_set_carved_icon_button(_wrap_btn, btn_text, _get_wrap_texture(_selected_wrap_style))
 
 
 func _on_wrap_selected_pressed() -> void:
@@ -1836,11 +1783,11 @@ func _refresh_wrapped_shelf() -> void:
 		var emp_ico := TextureRect.new()
 		emp_ico.texture = TEX_GIFT_GOLD
 		emp_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		emp_ico.custom_minimum_size = Vector2(44, 44)
 		emp_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		emp_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		emp_ico.modulate = Color(1.0, 1.0, 1.0, 0.55)
-		ico_c.add_child(emp_ico)
+		emp_ico.modulate = Color(1.0, 1.0, 1.0, 0.72)
+		var emp_med := _make_wreath_medallion(emp_ico, 64, 14)
+		ico_c.add_child(emp_med)
 
 		var emp_lbl := PopuhovoTheme.make_label(
 			"Полка подарков пока пуста.\nВыбери стиль и предмет слева, чтобы создать праздничный свёрток!",
@@ -1848,7 +1795,7 @@ func _refresh_wrapped_shelf() -> void:
 			PopuhovoTheme.INK_MUTED,
 			HORIZONTAL_ALIGNMENT_CENTER
 		)
-		emp_lbl.custom_minimum_size = Vector2(280, 0)
+		emp_lbl.custom_minimum_size = Vector2(268, 0)
 		emp_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		emp_col.add_child(emp_lbl)
 		call_deferred("_sync_all_scroll_navs")
@@ -1863,17 +1810,10 @@ func _refresh_wrapped_shelf() -> void:
 		var accent_col := Color(str(ws_def.get("color", "#e8b644")))
 
 		var card := PanelContainer.new()
+		card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var c_sb := StyleBoxFlat.new()
-		c_sb.bg_color = accent_col.lerp(Color(1.0, 0.982, 0.942, 1.0), 0.86)
-		c_sb.border_color = accent_col.lerp(Color("#b59062"), 0.35)
-		c_sb.set_border_width_all(2)
-		c_sb.set_corner_radius_all(8)
-		c_sb.content_margin_left = 8
-		c_sb.content_margin_right = 8
-		c_sb.content_margin_top = 6
-		c_sb.content_margin_bottom = 6
-		card.add_theme_stylebox_override("panel", c_sb)
+		var tint := accent_col.lerp(Color.WHITE, 0.86)
+		card.add_theme_stylebox_override("panel", _make_pill_style("normal", 8, 7, tint))
 		_shelf_vbox.add_child(card)
 
 		var row := HBoxContainer.new()
@@ -1881,31 +1821,27 @@ func _refresh_wrapped_shelf() -> void:
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		card.add_child(row)
 
-		# Composite Icon: Wrapped Gift Box + Tiny Inner Item Badge
+		# Composite Carved Wooden Slot: Wrapped Gift Box + Inner Item Mini-Badge
 		var comp := Control.new()
-		comp.custom_minimum_size = Vector2(44, 42)
+		comp.custom_minimum_size = Vector2(48, 44)
 		comp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		comp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(comp)
 
-		var box_ico := TextureRect.new()
-		box_ico.texture = _get_wrap_texture(wstyle)
-		box_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		box_ico.position = Vector2(0, 3)
-		box_ico.size = Vector2(36, 36)
-		box_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		box_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		box_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		comp.add_child(box_ico)
+		var box_slot := _make_wooden_slot_icon(_get_wrap_texture(wstyle), 40, 28, true)
+		box_slot.position = Vector2(0, 2)
+		box_slot.size = Vector2(40, 40)
+		comp.add_child(box_slot)
 
 		var inner_badge := PanelContainer.new()
-		inner_badge.position = Vector2(22, 20)
-		inner_badge.size = Vector2(22, 22)
+		inner_badge.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		inner_badge.position = Vector2(24, 21)
+		inner_badge.size = Vector2(23, 23)
 		inner_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var ib_sb := StyleBoxFlat.new()
-		ib_sb.bg_color = Color(1.0, 0.98, 0.92, 0.98)
-		ib_sb.border_color = Color("#b88a48")
-		ib_sb.set_border_width_all(1)
+		ib_sb.bg_color = Color(0.99, 0.95, 0.84, 1.0)
+		ib_sb.border_color = Color("#7d4f20")
+		ib_sb.set_border_width_all(2)
 		ib_sb.set_corner_radius_all(5)
 		ib_sb.content_margin_left = 2
 		ib_sb.content_margin_right = 2
@@ -1925,12 +1861,13 @@ func _refresh_wrapped_shelf() -> void:
 		var info := VBoxContainer.new()
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		info.add_theme_constant_override("separation", 2)
+		info.add_theme_constant_override("separation", 1)
 		row.add_child(info)
 
-		var item_lbl := PopuhovoTheme.make_label(_get_item_name(iid), 13, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
-		item_lbl.clip_text = true
-		item_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		var item_lbl := PopuhovoTheme.make_label(_get_item_name(iid), 12, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+		item_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		item_lbl.max_lines_visible = 2
+		item_lbl.add_theme_constant_override("line_spacing", -1)
 		info.add_child(item_lbl)
 
 		var style_lbl := PopuhovoTheme.make_label("%s · +1 ♥" % ws_name, 11, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
@@ -1938,7 +1875,7 @@ func _refresh_wrapped_shelf() -> void:
 		style_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		info.add_child(style_lbl)
 
-		var unwrap_btn := _make_compact_button("Развернуть", 12, Vector2(92, 32), 8)
+		var unwrap_btn := _make_compact_button("Развернуть", 12, Vector2(92, 34), 10)
 		unwrap_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		unwrap_btn.pressed.connect(func() -> void:
 			if FluffSystem.unwrap_gift(uid):
@@ -1951,8 +1888,312 @@ func _refresh_wrapped_shelf() -> void:
 
 
 # ==============================================================================
-# HELPERS & WIDGET FACTORIES
+# STORYBOOK STYLE & WIDGET FACTORIES
 # ==============================================================================
+
+func _make_cell_frame_style(
+	kind: String,
+	pad_x: int = 13,
+	pad_y: int = 10,
+	tile_edges: bool = false,
+	tint: Color = Color.WHITE
+) -> StyleBoxTexture:
+	var s := StyleBoxTexture.new()
+	match kind:
+		"today":
+			s.texture = TEX_CELL_TODAY
+			s.texture_margin_left = 26
+			s.texture_margin_right = 26
+			s.texture_margin_top = 26
+			s.texture_margin_bottom = 26
+		"festival":
+			s.texture = TEX_CELL_FESTIVAL
+			s.texture_margin_left = 26
+			s.texture_margin_right = 26
+			s.texture_margin_top = 26
+			s.texture_margin_bottom = 26
+		"birthday":
+			s.texture = TEX_CELL_BIRTHDAY
+			s.texture_margin_left = 30
+			s.texture_margin_right = 30
+			s.texture_margin_top = 30
+			s.texture_margin_bottom = 30
+		_:
+			s.texture = TEX_CELL_NORMAL
+			s.texture_margin_left = 36
+			s.texture_margin_right = 36
+			s.texture_margin_top = 24
+			s.texture_margin_bottom = 24
+	var mode := StyleBoxTexture.AXIS_STRETCH_MODE_TILE if tile_edges else StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	s.axis_stretch_horizontal = mode
+	s.axis_stretch_vertical = mode
+	s.content_margin_left = pad_x
+	s.content_margin_right = pad_x
+	s.content_margin_top = pad_y
+	s.content_margin_bottom = pad_y
+	s.modulate_color = tint
+	return s
+
+
+func _make_darkpill_style(
+	state: String = "normal",
+	pad_x: int = 8,
+	pad_y: int = 4,
+	tint: Color = Color.WHITE
+) -> StyleBoxTexture:
+	var s := StyleBoxTexture.new()
+	match state:
+		"hover":
+			s.texture = TEX_DARKPILL_HOVER
+		"pressed":
+			s.texture = TEX_DARKPILL_PRESSED
+		_:
+			s.texture = TEX_DARKPILL_NORMAL
+	s.texture_margin_left = 10
+	s.texture_margin_right = 10
+	s.texture_margin_top = 9
+	s.texture_margin_bottom = 9
+	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	s.content_margin_left = pad_x
+	s.content_margin_right = pad_x
+	s.content_margin_top = pad_y
+	s.content_margin_bottom = pad_y
+	s.modulate_color = tint
+	return s
+
+
+func _make_pill_style(
+	state: String = "normal",
+	pad_x: int = 8,
+	pad_y: int = 6,
+	tint: Color = Color.WHITE
+) -> StyleBoxTexture:
+	var s := StyleBoxTexture.new()
+	match state:
+		"hover":
+			s.texture = TEX_PILL_HOVER
+		"pressed":
+			s.texture = TEX_PILL_PRESSED
+		_:
+			s.texture = TEX_PILL_NORMAL
+	s.texture_margin_left = 10
+	s.texture_margin_right = 10
+	s.texture_margin_top = 9
+	s.texture_margin_bottom = 9
+	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	s.content_margin_left = pad_x
+	s.content_margin_right = pad_x
+	s.content_margin_top = pad_y
+	s.content_margin_bottom = pad_y
+	s.modulate_color = tint
+	return s
+
+
+func _make_scroll_button_style(
+	state: String,
+	compact: bool,
+	pad_x: int,
+	pad_y: int,
+	tint: Color = Color.WHITE
+) -> StyleBoxTexture:
+	var s := StyleBoxTexture.new()
+	if compact:
+		match state:
+			"hover":
+				s.texture = TEX_BTN_COMPACT_HOVER
+			"pressed":
+				s.texture = TEX_BTN_COMPACT_PRESSED
+			"disabled":
+				s.texture = TEX_BTN_COMPACT_DISABLED
+			_:
+				s.texture = TEX_BTN_COMPACT_NORMAL
+		s.texture_margin_left = 12
+		s.texture_margin_right = 12
+		s.texture_margin_top = 10
+		s.texture_margin_bottom = 12
+	else:
+		match state:
+			"hover":
+				s.texture = TEX_BTN_HOVER
+			"pressed":
+				s.texture = TEX_BTN_PRESSED
+			"disabled":
+				s.texture = TEX_BTN_DISABLED
+			_:
+				s.texture = TEX_BTN_NORMAL
+		s.texture_margin_left = 26
+		s.texture_margin_right = 26
+		s.texture_margin_top = 10
+		s.texture_margin_bottom = 12
+	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	s.content_margin_left = pad_x
+	s.content_margin_right = pad_x
+	s.content_margin_top = pad_y
+	s.content_margin_bottom = pad_y
+	s.modulate_color = tint
+	return s
+
+
+func _make_scroll_well_style() -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.938, 0.888, 0.790, 0.90)
+	sb.border_color = Color("#8f6236")
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 8
+	sb.content_margin_right = 4
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 8
+	return sb
+
+
+func _make_parchment_inset_style(
+	bg: Color,
+	border: Color,
+	pad_x: int = 10,
+	pad_y: int = 8,
+	radius: int = 7
+) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(radius)
+	sb.content_margin_left = pad_x
+	sb.content_margin_right = pad_x
+	sb.content_margin_top = pad_y
+	sb.content_margin_bottom = pad_y
+	return sb
+
+
+func _attach_flush_scroll_child(sc: ScrollContainer, child: Control, right_pad: int = 6) -> MarginContainer:
+	var m := PopuhovoTheme.add_scroll_child(sc, child, right_pad)
+	m.add_theme_constant_override("margin_right", right_pad)
+	m.add_theme_constant_override("margin_top", 2)
+	m.add_theme_constant_override("margin_bottom", 4)
+	var vbar := sc.get_v_scroll_bar()
+	if vbar != null:
+		vbar.custom_minimum_size.x = 20.0
+	return m
+
+
+func _make_wooden_slot_icon(
+	tex: Texture2D,
+	slot_px: int = 36,
+	icon_px: int = 24,
+	active: bool = false
+) -> PanelContainer:
+	var slot := PanelContainer.new()
+	slot.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	slot.custom_minimum_size = Vector2(slot_px, slot_px)
+	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var s_sb := PopuhovoTheme.make_slot_style(active)
+	var pad := maxi(3, int(round(float(slot_px - icon_px) * 0.5)))
+	s_sb.content_margin_left = pad
+	s_sb.content_margin_right = pad
+	s_sb.content_margin_top = pad
+	s_sb.content_margin_bottom = pad
+	slot.add_theme_stylebox_override("panel", s_sb)
+
+	var ico := TextureRect.new()
+	ico.texture = tex
+	ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	slot.add_child(ico)
+	return slot
+
+
+func _make_wreath_medallion(
+	inner_ctrl: Control,
+	size_px: int = 64,
+	inset_px: int = 14,
+	center_child: bool = false
+) -> Control:
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2(size_px, size_px)
+	holder.size = Vector2(size_px, size_px)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var bg := TextureRect.new()
+	bg.texture = TEX_PORTRAIT_WREATH
+	bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(bg)
+
+	if center_child:
+		var cc := CenterContainer.new()
+		cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		cc.offset_left = inset_px
+		cc.offset_top = inset_px
+		cc.offset_right = -inset_px
+		cc.offset_bottom = -inset_px
+		cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cc.add_child(inner_ctrl)
+		holder.add_child(cc)
+	else:
+		inner_ctrl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		inner_ctrl.offset_left = inset_px
+		inner_ctrl.offset_top = inset_px
+		inner_ctrl.offset_right = -inset_px
+		inner_ctrl.offset_bottom = -inset_px
+		holder.add_child(inner_ctrl)
+
+	return holder
+
+
+func _make_day_number_badge(day_num: int, is_selected: bool, is_today: bool) -> PanelContainer:
+	var badge := PanelContainer.new()
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	if is_selected:
+		sb.bg_color = Color("#4a2c16")
+		sb.border_color = Color("#e2b44c")
+	elif is_today:
+		sb.bg_color = Color("#f6cd58")
+		sb.border_color = Color("#8f5810")
+	else:
+		sb.bg_color = Color(0.915, 0.835, 0.680, 0.92)
+		sb.border_color = Color("#8c5e30")
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(5)
+	sb.content_margin_left = 5
+	sb.content_margin_right = 5
+	sb.content_margin_top = 1
+	sb.content_margin_bottom = 1
+	badge.add_theme_stylebox_override("panel", sb)
+
+	var text_col := PopuhovoTheme.GOLD_ACCENT if is_selected else PopuhovoTheme.INK_DARK
+	var lbl := PopuhovoTheme.make_label(str(day_num), 12, text_col, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.add_child(lbl)
+	return badge
+
+
+func _make_cell_nameplate(text: String, tint: Color, text_col: Color) -> PanelContainer:
+	var pill := PanelContainer.new()
+	pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.add_theme_stylebox_override("panel", _make_darkpill_style("normal", 3, 2, tint))
+
+	var font_sz: int = 9 if text.length() > 16 else 10
+	var lbl := PopuhovoTheme.make_label(text, font_sz, text_col, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	lbl.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.01, 0.90))
+	lbl.add_theme_constant_override("outline_size", 1)
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.clip_text = true
+	lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	pill.add_child(lbl)
+	return pill
+
 
 func _sync_layout() -> void:
 	if _book == null:
@@ -2004,22 +2245,26 @@ func _make_season_button(sid: String) -> Button:
 	var btn := Button.new()
 	btn.text = ""
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn.custom_minimum_size = Vector2(0, 40)
-	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	btn.custom_minimum_size = Vector2(0, 38)
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.pressed.connect(func() -> void: AudioSystem.play_ui_click())
 
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	btn.add_child(center)
+	var mc := MarginContainer.new()
+	mc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mc.add_theme_constant_override("margin_left", 8)
+	mc.add_theme_constant_override("margin_right", 8)
+	mc.add_theme_constant_override("margin_top", 3)
+	mc.add_theme_constant_override("margin_bottom", 3)
+	btn.add_child(mc)
 
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+	row.add_theme_constant_override("separation", 5)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	center.add_child(row)
+	mc.add_child(row)
 
 	var ico := TextureRect.new()
 	ico.texture = _get_season_texture(sid)
@@ -2047,6 +2292,15 @@ func _make_season_button(sid: String) -> Button:
 	star.visible = (sid == TimeSystem.season_id)
 	row.add_child(star)
 
+	btn.button_down.connect(func() -> void:
+		mc.add_theme_constant_override("margin_top", 4)
+		mc.add_theme_constant_override("margin_bottom", 2)
+	)
+	btn.button_up.connect(func() -> void:
+		mc.add_theme_constant_override("margin_top", 3)
+		mc.add_theme_constant_override("margin_bottom", 3)
+	)
+	btn.set_meta("season_label", lbl)
 	btn.set_meta("now_star", star)
 	return btn
 
@@ -2064,66 +2318,50 @@ func _make_compact_button(label_text: String, font_size: int = 13, min_size: Vec
 	btn.add_theme_color_override("font_hover_color", Color(0.08, 0.03, 0.01, 1.0))
 	btn.add_theme_color_override("font_pressed_color", PopuhovoTheme.INK_DARK)
 	btn.add_theme_color_override("font_disabled_color", Color(0.42, 0.32, 0.24, 0.78))
-	btn.add_theme_stylebox_override("normal", PopuhovoTheme.make_button_style("ui_btn_compact_normal.png", pad_x, 6, true))
-	btn.add_theme_stylebox_override("hover", PopuhovoTheme.make_button_style("ui_btn_compact_hover.png", pad_x, 6, true))
-	var p_sb := PopuhovoTheme.make_button_style("ui_btn_compact_pressed.png", pad_x, 6, true)
+	btn.add_theme_color_override("font_outline_color", Color(1.0, 0.96, 0.86, 0.45))
+	btn.add_theme_constant_override("outline_size", 1)
+	btn.add_theme_stylebox_override("normal", _make_scroll_button_style("normal", true, pad_x, 6))
+	btn.add_theme_stylebox_override("hover", _make_scroll_button_style("hover", true, pad_x, 6))
+	var p_sb := _make_scroll_button_style("pressed", true, pad_x, 6)
 	p_sb.content_margin_top += 1
 	p_sb.content_margin_bottom = maxf(5.0, p_sb.content_margin_bottom - 1.0)
 	btn.add_theme_stylebox_override("pressed", p_sb)
-	btn.add_theme_stylebox_override("disabled", PopuhovoTheme.make_button_style("ui_btn_compact_disabled.png", pad_x, 6, true))
+	btn.add_theme_stylebox_override("disabled", _make_scroll_button_style("disabled", true, pad_x, 6))
 	btn.pressed.connect(func() -> void: AudioSystem.play_ui_click())
 	return btn
 
 
-func _make_icon_text_button(
+func _make_carved_icon_button(
 	label_text: String,
 	icon_tex: Texture2D,
 	font_size: int = 14,
-	min_size: Vector2 = Vector2(140, 38),
-	golden: bool = false
+	min_size: Vector2 = Vector2(140, 40),
+	compact: bool = false,
+	golden_glaze: bool = false
 ) -> Button:
 	var btn := Button.new()
 	btn.text = ""
 	btn.custom_minimum_size = min_size
-	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.pressed.connect(func() -> void: AudioSystem.play_ui_click())
 
-	if golden:
-		var g_n := StyleBoxFlat.new()
-		g_n.bg_color = Color("#f6cd62")
-		g_n.border_color = Color("#b37414")
-		g_n.set_border_width_all(2)
-		g_n.border_width_bottom = 3
-		g_n.set_corner_radius_all(8)
-		var g_h := g_n.duplicate() as StyleBoxFlat
-		g_h.bg_color = Color("#fce084")
-		g_h.border_color = Color("#c88416")
-		var g_p := g_n.duplicate() as StyleBoxFlat
-		g_p.bg_color = Color("#e8ba4c")
-		g_p.border_width_bottom = 2
-		var g_d := g_n.duplicate() as StyleBoxFlat
-		g_d.bg_color = Color(0.89, 0.85, 0.78, 0.90)
-		g_d.border_color = Color("#b4a38a")
-		g_d.border_width_bottom = 2
-		btn.add_theme_stylebox_override("normal", g_n)
-		btn.add_theme_stylebox_override("hover", g_h)
-		btn.add_theme_stylebox_override("pressed", g_p)
-		btn.add_theme_stylebox_override("disabled", g_d)
-	else:
-		btn.add_theme_stylebox_override("normal", PopuhovoTheme.make_button_style("ui_btn_compact_normal.png", 10, 6, true))
-		btn.add_theme_stylebox_override("hover", PopuhovoTheme.make_button_style("ui_btn_compact_hover.png", 10, 6, true))
-		btn.add_theme_stylebox_override("pressed", PopuhovoTheme.make_button_style("ui_btn_compact_pressed.png", 10, 6, true))
-		btn.add_theme_stylebox_override("disabled", PopuhovoTheme.make_button_style("ui_btn_compact_disabled.png", 10, 6, true))
+	var tint := Color(1.06, 0.97, 0.76, 1.0) if golden_glaze else Color.WHITE
+	var hover_tint := Color(1.09, 1.01, 0.82, 1.0) if golden_glaze else Color.WHITE
+	var pad_x := 10 if compact else 24
+	btn.add_theme_stylebox_override("normal", _make_scroll_button_style("normal", compact, pad_x, 6, tint))
+	btn.add_theme_stylebox_override("hover", _make_scroll_button_style("hover", compact, pad_x, 6, hover_tint))
+	btn.add_theme_stylebox_override("pressed", _make_scroll_button_style("pressed", compact, pad_x, 6, tint))
+	btn.add_theme_stylebox_override("disabled", _make_scroll_button_style("normal", compact, pad_x, 6, Color(0.92, 0.87, 0.78, 0.90)))
 
 	var mc := MarginContainer.new()
 	mc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mc.add_theme_constant_override("margin_left", 10)
-	mc.add_theme_constant_override("margin_right", 10)
-	mc.add_theme_constant_override("margin_top", 3)
-	mc.add_theme_constant_override("margin_bottom", 3)
+	mc.add_theme_constant_override("margin_left", 10 if compact else 24)
+	mc.add_theme_constant_override("margin_right", 10 if compact else 24)
+	mc.add_theme_constant_override("margin_top", 4)
+	mc.add_theme_constant_override("margin_bottom", 4)
 	btn.add_child(mc)
 
 	var hbox := HBoxContainer.new()
@@ -2144,45 +2382,68 @@ func _make_icon_text_button(
 	hbox.add_child(ico)
 
 	var lbl := PopuhovoTheme.make_label(label_text, font_size, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	lbl.add_theme_color_override("font_outline_color", Color(1.0, 0.96, 0.86, 0.50))
+	lbl.add_theme_constant_override("outline_size", 1)
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hbox.add_child(lbl)
 
+	btn.button_down.connect(func() -> void:
+		mc.add_theme_constant_override("margin_top", 5)
+		mc.add_theme_constant_override("margin_bottom", 3)
+	)
+	btn.button_up.connect(func() -> void:
+		mc.add_theme_constant_override("margin_top", 4)
+		mc.add_theme_constant_override("margin_bottom", 4)
+	)
+
 	btn.set_meta("it_icon", ico)
 	btn.set_meta("it_label", lbl)
+	btn.set_meta("it_base_font_size", font_size)
 	return btn
 
 
-func _set_icon_text_button(btn: Button, label_text: String, icon_tex: Texture2D) -> void:
+func _set_carved_icon_button(btn: Button, label_text: String, icon_tex: Texture2D) -> void:
 	if btn == null:
 		return
 	if btn.has_meta("it_label"):
 		var lbl := btn.get_meta("it_label") as Label
 		if lbl != null:
 			lbl.text = label_text
-			lbl.add_theme_color_override("font_color", Color(0.42, 0.34, 0.26, 0.85) if btn.disabled else PopuhovoTheme.INK_DARK)
+			var base_sz: int = int(btn.get_meta("it_base_font_size", 14))
+			lbl.add_theme_font_size_override("font_size", base_sz - 1 if label_text.length() > 36 else base_sz)
+			lbl.add_theme_color_override("font_color", Color(0.32, 0.22, 0.14, 0.90) if btn.disabled else PopuhovoTheme.INK_DARK)
 	if btn.has_meta("it_icon"):
 		var ico := btn.get_meta("it_icon") as TextureRect
 		if ico != null:
 			ico.texture = icon_tex
 			ico.visible = (icon_tex != null)
+			ico.modulate = Color(1.0, 1.0, 1.0, 0.85) if btn.disabled else Color.WHITE
 
 
 func _style_mode_tab_button(btn: Button, active: bool) -> void:
 	if btn == null:
 		return
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("#f7d46c") if active else Color(0.955, 0.915, 0.835, 0.94)
-	sb.border_color = Color("#c88414") if active else Color("#b89a70")
-	sb.set_border_width_all(2)
-	sb.border_width_bottom = 3 if active else 2
-	sb.set_corner_radius_all(8)
-	var h_sb := sb.duplicate() as StyleBoxFlat
-	h_sb.bg_color = sb.bg_color.lightened(0.05)
-	btn.add_theme_stylebox_override("normal", sb)
-	btn.add_theme_stylebox_override("hover", h_sb)
-	btn.add_theme_stylebox_override("pressed", sb)
-	btn.modulate = Color.WHITE if active else Color(0.94, 0.91, 0.86, 0.96)
+	if active:
+		btn.add_theme_stylebox_override("normal", _make_darkpill_style("normal", 0, 0))
+		btn.add_theme_stylebox_override("hover", _make_darkpill_style("hover", 0, 0))
+		btn.add_theme_stylebox_override("pressed", _make_darkpill_style("pressed", 0, 0))
+		btn.add_theme_stylebox_override("disabled", _make_darkpill_style("normal", 0, 0))
+	else:
+		btn.add_theme_stylebox_override("normal", _make_scroll_button_style("normal", true, 8, 5))
+		btn.add_theme_stylebox_override("hover", _make_scroll_button_style("hover", true, 8, 5))
+		btn.add_theme_stylebox_override("pressed", _make_scroll_button_style("pressed", true, 8, 5))
+		btn.add_theme_stylebox_override("disabled", _make_scroll_button_style("disabled", true, 8, 5))
+
+	if btn.has_meta("it_label"):
+		var lbl := btn.get_meta("it_label") as Label
+		if lbl != null:
+			lbl.add_theme_color_override("font_color", PopuhovoTheme.GOLD_ACCENT if active else PopuhovoTheme.INK_DARK)
+			lbl.add_theme_color_override(
+				"font_outline_color",
+				Color(0.10, 0.04, 0.01, 0.90) if active else Color(1.0, 0.96, 0.86, 0.45)
+			)
+			lbl.add_theme_constant_override("outline_size", 1)
 
 
 func _make_badge_pill(text: String, bg: Color, border: Color, text_col: Color, font_size: int = 11) -> PanelContainer:
@@ -2217,6 +2478,19 @@ func _get_season_texture(sid: String) -> Texture2D:
 	return TEX_SEASON_SUMMER
 
 
+func _get_season_banner(sid: String) -> Texture2D:
+	match sid:
+		"spring":
+			return TEX_BANNER_SPRING
+		"summer":
+			return TEX_BANNER_SUMMER
+		"autumn":
+			return TEX_BANNER_AUTUMN
+		"winter":
+			return TEX_BANNER_WINTER
+	return TEX_BANNER_SUMMER
+
+
 func _get_wrap_texture(wrap_style: String) -> Texture2D:
 	match wrap_style:
 		"wrap_berry_bow":
@@ -2228,6 +2502,29 @@ func _get_wrap_texture(wrap_style: String) -> Texture2D:
 		"wrap_royal_gold":
 			return TEX_GIFT_GOLD
 	return TEX_GIFT_BERRY
+
+
+func _get_wrap_frame_kind(wrap_style: String, is_active: bool) -> String:
+	if is_active:
+		return "today"
+	match wrap_style:
+		"wrap_berry_bow":
+			return "birthday"
+		"wrap_moss_ribbon":
+			return "normal"
+		"wrap_frost_silk":
+			return "normal"
+		"wrap_royal_gold":
+			return "festival"
+	return "normal"
+
+
+func _get_wrap_frame_tint(wrap_style: String, is_active: bool) -> Color:
+	if is_active:
+		return Color(1.04, 1.01, 0.94, 1.0)
+	if wrap_style == "wrap_frost_silk":
+		return Color(0.92, 0.97, 1.05, 1.0)
+	return Color.WHITE
 
 
 func _get_short_villager_name(species_id: String) -> String:
