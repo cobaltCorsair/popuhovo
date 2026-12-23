@@ -150,6 +150,7 @@ func cycle_season() -> String:
 func advance_day(days: int = 1) -> void:
 	var steps := maxi(1, days)
 	var season_changed_flag := false
+	var completed_year: int = 0
 	for _i in range(steps):
 		total_days += 1
 		day_of_season += 1
@@ -159,11 +160,14 @@ func advance_day(days: int = 1) -> void:
 			var next_idx := (idx + 1) % SEASONS.size()
 			if season_id == "winter" and SEASONS[next_idx] == "spring":
 				year += 1
+				completed_year = year - 1
 			season_id = SEASONS[next_idx]
 			season_changed_flag = true
 	if season_changed_flag:
 		EventBus.season_changed.emit(season_id)
 	EventBus.day_changed.emit(day_of_season, season_id, total_days, year)
+	if completed_year > 0:
+		EventBus.year_ended.emit(completed_year)
 
 
 func set_calendar_date(next_season: String, next_day: int) -> void:

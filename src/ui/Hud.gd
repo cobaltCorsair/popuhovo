@@ -16,6 +16,9 @@ const SEASON_ICONS: Dictionary = {
 	"winter": preload("res://assets/original/ui/icon_season_winter.png"),
 }
 
+const TEX_RAINBOW_BUTTON: Texture2D = preload("res://assets/original/icons/icon_rainbow_button.png")
+const TEX_PUH_GAZETTE: Texture2D = preload("res://assets/original/icons/icon_puh_gazette.png")
+
 var _hero_wrap: Control
 var _medallion_wrap: Control
 var _portrait: AnimatedPopushokPortrait
@@ -24,6 +27,7 @@ var _fluff_title: Label
 var _fluff_label: Label
 var _fluff_bar: ProgressBar
 var _crown_icon: TextureRect
+var _crown_title: Label
 var _crown_label: Label
 var _crown_bar: ProgressBar
 var _satiety_label: Label
@@ -56,6 +60,10 @@ var _season_btn: Button
 var _mail_btn: Button
 var _mail_badge_wrap: Control
 var _mail_badge_label: Label
+var _gazette_btn: Button
+var _gazette_dot: Panel
+var _gazette_pulse_t: float = 0.0
+var _buttons_pill: Button
 var _calendar_btn: Button
 
 var _prompt_panel: PanelContainer
@@ -97,100 +105,48 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_ui()
 
-	EventBus.fluffiness_changed.connect(func(_v: int, _t: bool) -> void: _refresh())
-	EventBus.crown_changed.connect(func(_p: int, _g: bool) -> void: _refresh())
-	EventBus.item_collected.connect(func(_i: String, _a: int) -> void:
-		_refresh()
-		if _portrait != null:
-			_portrait.trigger_react(0.55)
-	)
-	EventBus.item_eaten.connect(func(_i: String) -> void:
-		_refresh()
-		if _portrait != null:
-			_portrait.trigger_react(0.65)
-	)
-	EventBus.item_crafted.connect(func(_r: String, _i: String, _a: int, _f: bool) -> void:
-		_refresh()
-	)
+	EventBus.fluffiness_changed.connect(_on_hud_fluffiness_changed)
+	EventBus.crown_changed.connect(_on_hud_crown_changed)
+	EventBus.item_collected.connect(_on_hud_item_collected)
+	EventBus.item_eaten.connect(_on_hud_item_eaten)
+	EventBus.item_crafted.connect(_on_hud_item_crafted)
 	EventBus.hotbar_changed.connect(_refresh)
-	EventBus.popushok_puffed.connect(func(_o: Vector2, _s: String) -> void:
-		if _portrait != null:
-			_portrait.trigger_react(0.65)
-	)
-	EventBus.trepuh_washed.connect(func(_id: String) -> void:
-		if _portrait != null:
-			_portrait.trigger_react(0.85)
-	)
+	EventBus.popushok_puffed.connect(_on_hud_popushok_puffed)
+	EventBus.trepuh_washed.connect(_on_hud_trepuh_washed)
 	EventBus.time_updated.connect(_on_time_updated)
-	EventBus.weather_changed.connect(func(_w: String) -> void: _sync_weather_btn())
-	EventBus.season_changed.connect(func(_s: String) -> void:
-		_sync_season_btn()
-		_sync_calendar_btn()
-		_sync_mail_btn()
-	)
-	EventBus.day_changed.connect(func(_d: int, _s: String, _t: int, _y: int) -> void:
-		_sync_season_btn()
-		_sync_calendar_btn()
-		_sync_mail_btn()
-	)
-	EventBus.calendar_event_changed.connect(func(_e: String) -> void:
-		_sync_calendar_btn()
-		_sync_mail_btn()
-	)
-	EventBus.birthday_celebrated.connect(func(_sp: String, _is_player: bool) -> void:
-		_sync_calendar_btn()
-		_sync_mail_btn()
-	)
-	EventBus.mailbox_requested.connect(func() -> void: _sync_mail_btn())
-	EventBus.ui_modal_changed.connect(func(is_blocking: bool) -> void:
-		_ui_locked = is_blocking
-		if is_blocking:
-			for i in range(_slot_hovered.size()):
-				_slot_hovered[i] = false
-				_apply_slot_hover_visual(i)
-		_sync_mail_btn()
-	)
-	EventBus.game_loaded.connect(func() -> void:
-		_hotbar_page = 0
-		_refresh()
-		_sync_weather_btn()
-		_sync_season_btn()
-		_sync_calendar_btn()
-		_sync_mail_btn()
-	)
-	EventBus.new_game_started.connect(func() -> void:
-		_hotbar_page = 0
-		_refresh()
-		_sync_weather_btn()
-		_sync_season_btn()
-		_sync_calendar_btn()
-		_sync_mail_btn()
-	)
-	EventBus.festival_changed.connect(func(_a: bool) -> void:
-		_sync_calendar_btn()
-		_sync_mail_btn()
-	)
-	EventBus.crown_changed.connect(func(_p: int, _g: bool) -> void: _sync_mail_btn())
+	EventBus.weather_changed.connect(_on_hud_weather_changed)
+	EventBus.season_changed.connect(_on_hud_season_changed)
+	EventBus.day_changed.connect(_on_hud_day_changed)
+	EventBus.calendar_event_changed.connect(_on_hud_calendar_event_changed)
+	EventBus.birthday_celebrated.connect(_on_hud_birthday_celebrated)
+	EventBus.mailbox_requested.connect(_on_hud_mailbox_requested)
+	EventBus.ui_modal_changed.connect(_on_hud_ui_modal_changed)
+	EventBus.game_loaded.connect(_on_hud_game_reset)
+	EventBus.new_game_started.connect(_on_hud_game_reset)
+	EventBus.festival_changed.connect(_on_hud_festival_changed)
 	EventBus.well_rested_changed.connect(_on_well_rested_changed)
 	EventBus.sandbox_buff_changed.connect(_on_sandbox_buff_changed)
 	EventBus.interact_prompt_changed.connect(_on_prompt_changed)
 	EventBus.toast_message.connect(_on_toast)
 	EventBus.dialogue_requested.connect(_on_dialogue_requested)
 	EventBus.dialogue_closed.connect(_on_dialogue_closed)
-	EventBus.flight_unlocked.connect(func() -> void: _sync_flight_button(true))
-	EventBus.flight_mode_changed.connect(func(is_flying: bool) -> void: _sync_flight_button(is_flying))
-	EventBus.story_stage_changed.connect(func(_s: int, _b: int) -> void: _refresh_story_objective())
-	EventBus.story_arc_changed.connect(func(_a: int, _c: int) -> void: _refresh_story_objective())
+	EventBus.flight_unlocked.connect(_on_hud_flight_unlocked)
+	EventBus.flight_mode_changed.connect(_on_hud_flight_mode_changed)
+	EventBus.story_stage_changed.connect(_on_hud_story_stage_changed)
+	EventBus.story_arc_changed.connect(_on_hud_story_arc_changed)
 	EventBus.needs_changed.connect(_on_needs_changed)
-	EventBus.trepuh_collapse_triggered.connect(func() -> void:
-		if _portrait != null:
-			_portrait.trigger_react(1.0)
-	)
+	EventBus.trepuh_collapse_triggered.connect(_on_hud_trepuh_collapse)
+	EventBus.rainbow_buttons_changed.connect(_on_hud_rainbow_buttons_changed)
+	EventBus.daily_orders_changed.connect(_on_endless_hud_changed)
+	EventBus.baby_nursery_changed.connect(_on_endless_hud_changed)
+	EventBus.crown_prestige_up.connect(_on_crown_prestige_up)
+	EventBus.nest_guest_hosted.connect(_on_hud_nest_guest_hosted)
 	get_viewport().size_changed.connect(_on_top_hud_resized)
 	_hero_card.resized.connect(_on_top_hud_resized)
 	_clock_card.resized.connect(_on_top_hud_resized)
 	_quest_panel.resized.connect(_sync_toast_pos)
 	_refresh()
+	_sync_gazette_and_buttons()
 
 
 func _build_ui() -> void:
@@ -307,10 +263,10 @@ func _build_ui() -> void:
 	_crown_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	crown_head.add_child(_crown_icon)
 
-	var crown_title := PopuhovoTheme.make_label(DataRegistry.loc("HUD_CROWN"), 14, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
-	crown_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	crown_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	crown_head.add_child(crown_title)
+	_crown_title = PopuhovoTheme.make_label(DataRegistry.loc("HUD_CROWN"), 14, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_crown_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_crown_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	crown_head.add_child(_crown_title)
 
 	_crown_label = PopuhovoTheme.make_label("10%", 14, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
 	_crown_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -738,30 +694,71 @@ func _build_ui() -> void:
 	)
 	_sky_medallion_wrap.add_child(_day_btn)
 
-	# 2c. Bottom Storybook Quick-Action Dock: Journal [J] · Postbox (+ Seal Badge) · Album · Photo [P]
+	# 2c. Bottom Storybook Quick-Action Dock: Journal [J] · Gazette [N] · Postbox · Album · Photo [P]
 	var dock_row := HBoxContainer.new()
 	dock_row.position = Vector2(0, 114)
 	dock_row.size = Vector2(462, 34)
 	dock_row.custom_minimum_size = Vector2(462, 34)
-	dock_row.add_theme_constant_override("separation", 5)
+	dock_row.add_theme_constant_override("separation", 4)
 	dock_row.alignment = BoxContainer.ALIGNMENT_END
 	_clock_card.add_child(dock_row)
 
 	var journal_btn := PopuhovoTheme.make_hud_pill_button(
 		_clean_hud_text(DataRegistry.loc("HUD_BTN_JOURNAL")),
 		"%sicon_hud_journal.png" % PopuhovoTheme.UI_DIR,
-		13,
-		Vector2(98, 34),
+		12,
+		Vector2(86, 34),
 		false,
-		7
+		6
 	)
+	_set_dock_icon_size(journal_btn, 18)
 	journal_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	journal_btn.tooltip_text = "Дневник Попухово [J / Tab]"
-	journal_btn.pressed.connect(func() -> void: EventBus.journal_toggle_requested.emit())
+	journal_btn.pressed.connect(_on_journal_btn_pressed)
 	dock_row.add_child(journal_btn)
 
+	var gazette_wrap := Control.new()
+	gazette_wrap.custom_minimum_size = Vector2(88, 34)
+	gazette_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gazette_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dock_row.add_child(gazette_wrap)
+
+	_gazette_btn = PopuhovoTheme.make_hud_pill_button(
+		"Вестник",
+		"res://assets/original/icons/icon_puh_gazette.png",
+		12,
+		Vector2(88, 34),
+		false,
+		6
+	)
+	_set_dock_icon_size(_gazette_btn, 18)
+	_gazette_btn.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_gazette_btn.tooltip_text = "Вестник Попухово, поручения дня, Детский сад и Летопись [N]"
+	_gazette_btn.pressed.connect(_on_gazette_btn_pressed)
+	gazette_wrap.add_child(_gazette_btn)
+
+	_gazette_dot = Panel.new()
+	_gazette_dot.anchor_left = 1.0
+	_gazette_dot.anchor_right = 1.0
+	_gazette_dot.anchor_top = 0.0
+	_gazette_dot.anchor_bottom = 0.0
+	_gazette_dot.offset_left = -9.0
+	_gazette_dot.offset_right = 3.0
+	_gazette_dot.offset_top = -3.0
+	_gazette_dot.offset_bottom = 9.0
+	_gazette_dot.pivot_offset = Vector2(6.0, 6.0)
+	_gazette_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_gazette_dot.visible = false
+	var dot_sb := StyleBoxFlat.new()
+	dot_sb.bg_color = Color("#f06434")
+	dot_sb.border_color = Color("#fff1a8")
+	dot_sb.set_border_width_all(2)
+	dot_sb.set_corner_radius_all(6)
+	_gazette_dot.add_theme_stylebox_override("panel", dot_sb)
+	gazette_wrap.add_child(_gazette_dot)
+
 	var mail_wrap := Control.new()
-	mail_wrap.custom_minimum_size = Vector2(84, 34)
+	mail_wrap.custom_minimum_size = Vector2(74, 34)
 	mail_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mail_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dock_row.add_child(mail_wrap)
@@ -769,14 +766,15 @@ func _build_ui() -> void:
 	_mail_btn = PopuhovoTheme.make_hud_pill_button(
 		_clean_hud_text(DataRegistry.loc("JOURNAL_BTN_POSTBOX")),
 		"%sicon_hud_mail.png" % PopuhovoTheme.UI_DIR,
-		13,
-		Vector2(84, 34),
+		12,
+		Vector2(74, 34),
 		false,
-		8
+		6
 	)
+	_set_dock_icon_size(_mail_btn, 18)
 	_mail_btn.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_mail_btn.tooltip_text = "Открытки Гнездо-почты"
-	_mail_btn.pressed.connect(func() -> void: EventBus.mailbox_requested.emit())
+	_mail_btn.pressed.connect(_on_mail_btn_pressed)
 	mail_wrap.add_child(_mail_btn)
 
 	_mail_badge_wrap = Control.new()
@@ -811,41 +809,50 @@ func _build_ui() -> void:
 	var album_btn := PopuhovoTheme.make_hud_pill_button(
 		_clean_hud_text(DataRegistry.loc("HUD_BTN_ALBUM")),
 		"%sicon_hud_album.png" % PopuhovoTheme.UI_DIR,
-		13,
-		Vector2(88, 34),
+		12,
+		Vector2(80, 34),
 		false,
-		8
+		6
 	)
+	_set_dock_icon_size(album_btn, 18)
 	album_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	album_btn.tooltip_text = "Альбом достижений и коллекций"
-	album_btn.pressed.connect(func() -> void: EventBus.album_requested.emit())
+	album_btn.pressed.connect(_on_album_btn_pressed)
 	dock_row.add_child(album_btn)
 
 	var photo_btn := PopuhovoTheme.make_hud_pill_button(
 		_clean_hud_text(DataRegistry.loc("HUD_BTN_PHOTO")),
 		"%sicon_hud_camera.png" % PopuhovoTheme.UI_DIR,
-		13,
-		Vector2(80, 34),
+		12,
+		Vector2(66, 34),
 		false,
-		8
+		6
 	)
+	_set_dock_icon_size(photo_btn, 18)
 	photo_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	photo_btn.tooltip_text = "Сказочный фоторежим [P]"
-	photo_btn.pressed.connect(func() -> void: EventBus.photo_mode_requested.emit())
+	photo_btn.pressed.connect(_on_photo_btn_pressed)
 	dock_row.add_child(photo_btn)
 
-	# 2d. Clickable Calendar & Events Pill directly below dock_row
+	# 2d. Calendar Pill + Rainbow Buttons Mini-Pill Row directly below dock_row
+	var cal_row := HBoxContainer.new()
+	cal_row.position = Vector2(0, 152)
+	cal_row.size = Vector2(462, 30)
+	cal_row.custom_minimum_size = Vector2(462, 30)
+	cal_row.add_theme_constant_override("separation", 5)
+	cal_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_clock_card.add_child(cal_row)
+
 	_calendar_btn = PopuhovoTheme.make_hud_pill_button(
 		"",
 		"",
 		12,
-		Vector2(462, 30),
+		Vector2(368, 30),
 		true,
 		10,
 		false
 	)
-	_calendar_btn.position = Vector2(0, 152)
-	_calendar_btn.size = Vector2(462, 30)
+	_calendar_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if _calendar_btn.has_meta("pill_label"):
 		var cal_lbl_var: Variant = _calendar_btn.get_meta("pill_label")
 		if cal_lbl_var is Label:
@@ -854,13 +861,35 @@ func _build_ui() -> void:
 			cal_lbl.clip_text = true
 			cal_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			cal_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	_calendar_btn.pressed.connect(func() -> void: EventBus.calendar_requested.emit(0))
-	_clock_card.add_child(_calendar_btn)
+	_calendar_btn.pressed.connect(_on_calendar_btn_pressed)
+	cal_row.add_child(_calendar_btn)
+
+	_buttons_pill = PopuhovoTheme.make_hud_pill_button(
+		"0",
+		"res://assets/original/icons/icon_rainbow_button.png",
+		13,
+		Vector2(76, 30),
+		true,
+		8,
+		false
+	)
+	_set_dock_icon_size(_buttons_pill, 18)
+	if _buttons_pill.has_meta("pill_label"):
+		var rb_lbl_var: Variant = _buttons_pill.get_meta("pill_label")
+		if rb_lbl_var is Label:
+			var rb_lbl := rb_lbl_var as Label
+			rb_lbl.add_theme_color_override("font_color", PopuhovoTheme.GOLD_ACCENT)
+			rb_lbl.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.01, 0.94))
+			rb_lbl.add_theme_constant_override("outline_size", 1)
+	_buttons_pill.tooltip_text = "Радужные пуговки · Нажми, чтобы открыть Вестник Попухово [N]"
+	_buttons_pill.pressed.connect(_on_gazette_btn_pressed)
+	cal_row.add_child(_buttons_pill)
 
 	_sync_weather_btn()
 	_sync_season_btn()
 	_sync_calendar_btn()
 	_sync_mail_btn()
+	_sync_gazette_and_buttons()
 
 	# 3. Bottom-Center Compact Interaction Pill + 6-Slot Berry Basket
 	var bottom_center := VBoxContainer.new()
@@ -1250,6 +1279,9 @@ func _get_active_player() -> Node:
 		var dungeon := main.get_node_or_null("UndergroundDungeonScene")
 		if dungeon != null and dungeon.visible and dungeon.get("player") != null:
 			return dungeon.get("player") as Node
+		var burrows := main.get_node_or_null("EndlessBurrowsScene")
+		if burrows != null and burrows.visible and burrows.get("player") != null:
+			return burrows.get("player") as Node
 		var village := main.get_node_or_null("PopuhovoVillage")
 		if village != null and village.get("player") != null:
 			return village.get("player") as Node
@@ -1351,10 +1383,22 @@ func _refresh() -> void:
 	var f_fill := PopuhovoTheme.make_hud_bar_styles("ui_hud_bar_warn.png" if is_trepuh else "ui_hud_bar_fluff.png")
 	_fluff_bar.add_theme_stylebox_override("fill", f_fill["fill"])
 
-	# Update crown
-	_crown_icon.texture = load("%s%s" % [PopuhovoTheme.UI_DIR, "icon_hud_crown_gold.png" if is_gold else "icon_hud_crown_grey.png"])
-	_crown_label.text = "%d%% ★" % FluffSystem.crown_progress if is_gold else "%d%%" % FluffSystem.crown_progress
-	_crown_label.add_theme_color_override("font_color", Color(0.64, 0.38, 0.04, 1.0) if is_gold else PopuhovoTheme.INK_DARK)
+	# Update crown + Prestige Stars (Pillar 5)
+	var prestige_lvl: int = FluffSystem.crown_prestige_level
+	var crown_gold_visual: bool = is_gold or prestige_lvl >= 1
+	_crown_icon.texture = load("%s%s" % [PopuhovoTheme.UI_DIR, "icon_hud_crown_gold.png" if crown_gold_visual else "icon_hud_crown_grey.png"])
+	if _crown_title != null:
+		if prestige_lvl >= 1:
+			_crown_title.text = "Корона %s ★" % FluffSystem.get_crown_roman_numeral()
+			_crown_title.add_theme_color_override("font_color", Color(0.76, 0.48, 0.04, 1.0))
+			_crown_title.add_theme_color_override("font_outline_color", Color(1.0, 0.94, 0.62, 0.78))
+			_crown_title.add_theme_constant_override("outline_size", 1)
+		else:
+			_crown_title.text = DataRegistry.loc("HUD_CROWN")
+			_crown_title.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
+			_crown_title.add_theme_constant_override("outline_size", 0)
+	_crown_label.text = "%d%% ★" % FluffSystem.crown_progress if crown_gold_visual else "%d%%" % FluffSystem.crown_progress
+	_crown_label.add_theme_color_override("font_color", Color(0.64, 0.38, 0.04, 1.0) if crown_gold_visual else PopuhovoTheme.INK_DARK)
 	_crown_bar.value = FluffSystem.crown_progress
 
 	# Update 3-fruit streak pips, warning tint & hover tooltip
@@ -1958,6 +2002,199 @@ func _process(delta: float) -> void:
 		_toast_timer -= delta
 		if _toast_timer <= 0.0:
 			_toast_panel.visible = false
+	if _gazette_dot != null and _gazette_dot.visible:
+		_gazette_pulse_t += delta
+		var p_s: float = 0.88 + 0.20 * (0.5 + 0.5 * sin(_gazette_pulse_t * 3.6))
+		_gazette_dot.scale = Vector2(p_s, p_s)
+		_gazette_dot.modulate.a = 0.78 + 0.22 * (0.5 + 0.5 * sin(_gazette_pulse_t * 3.6))
+
+
+func _set_dock_icon_size(btn: Button, px: int) -> void:
+	if btn != null and btn.has_meta("pill_icon"):
+		var ico := btn.get_meta("pill_icon") as TextureRect
+		if ico != null:
+			ico.custom_minimum_size = Vector2(px, px)
+
+
+func _on_hud_fluffiness_changed(_v: int, _t: bool) -> void:
+	_refresh()
+
+
+func _on_hud_item_collected(_i: String, _a: int) -> void:
+	_refresh()
+	if _portrait != null:
+		_portrait.trigger_react(0.55)
+
+
+func _on_hud_item_eaten(_i: String) -> void:
+	_refresh()
+	if _portrait != null:
+		_portrait.trigger_react(0.65)
+
+
+func _on_hud_item_crafted(_r: String, _i: String, _a: int, _f: bool) -> void:
+	_refresh()
+
+
+func _on_hud_popushok_puffed(_o: Vector2, _s: String) -> void:
+	if _portrait != null:
+		_portrait.trigger_react(0.65)
+
+
+func _on_hud_trepuh_washed(_id: String) -> void:
+	if _portrait != null:
+		_portrait.trigger_react(0.85)
+
+
+func _on_hud_weather_changed(_w: String) -> void:
+	_sync_weather_btn()
+
+
+func _on_hud_season_changed(_s: String) -> void:
+	_sync_season_btn()
+	_sync_calendar_btn()
+	_sync_mail_btn()
+
+
+func _on_hud_day_changed(_d: int, _s: String, _t: int, _y: int) -> void:
+	_sync_season_btn()
+	_sync_calendar_btn()
+	_sync_mail_btn()
+	_sync_gazette_and_buttons()
+
+
+func _on_hud_calendar_event_changed(_e: String) -> void:
+	_sync_calendar_btn()
+	_sync_mail_btn()
+	_sync_gazette_and_buttons()
+
+
+func _on_hud_birthday_celebrated(_sp: String, _is_player: bool) -> void:
+	_sync_calendar_btn()
+	_sync_mail_btn()
+
+
+func _on_hud_mailbox_requested() -> void:
+	_sync_mail_btn()
+
+
+func _on_hud_ui_modal_changed(is_blocking: bool) -> void:
+	_ui_locked = is_blocking
+	if is_blocking:
+		for i in range(_slot_hovered.size()):
+			_slot_hovered[i] = false
+			_apply_slot_hover_visual(i)
+	_sync_mail_btn()
+	_sync_gazette_and_buttons()
+
+
+func _on_hud_game_reset() -> void:
+	_hotbar_page = 0
+	_refresh()
+	_sync_weather_btn()
+	_sync_season_btn()
+	_sync_calendar_btn()
+	_sync_mail_btn()
+	_sync_gazette_and_buttons()
+
+
+func _on_hud_festival_changed(_a: bool) -> void:
+	_sync_calendar_btn()
+	_sync_mail_btn()
+
+
+func _on_hud_crown_changed(_p: int, _g: bool) -> void:
+	_refresh()
+	_sync_mail_btn()
+
+
+func _on_hud_flight_unlocked() -> void:
+	_sync_flight_button(true)
+
+
+func _on_hud_flight_mode_changed(is_flying: bool) -> void:
+	_sync_flight_button(is_flying)
+
+
+func _on_hud_story_stage_changed(_s: int, _b: int) -> void:
+	_refresh_story_objective()
+
+
+func _on_hud_story_arc_changed(_a: int, _c: int) -> void:
+	_refresh_story_objective()
+
+
+func _on_hud_trepuh_collapse() -> void:
+	if _portrait != null:
+		_portrait.trigger_react(1.0)
+
+
+func _on_hud_rainbow_buttons_changed(_amount: int) -> void:
+	_sync_gazette_and_buttons()
+
+
+func _on_hud_nest_guest_hosted(_species_id: String) -> void:
+	_sync_gazette_and_buttons()
+
+
+func _on_endless_hud_changed() -> void:
+	_sync_gazette_and_buttons()
+
+
+func _on_crown_prestige_up(_prestige_level: int) -> void:
+	_refresh()
+
+
+func _on_journal_btn_pressed() -> void:
+	EventBus.journal_toggle_requested.emit()
+
+
+func _on_mail_btn_pressed() -> void:
+	EventBus.mailbox_requested.emit()
+
+
+func _on_album_btn_pressed() -> void:
+	EventBus.album_requested.emit()
+
+
+func _on_photo_btn_pressed() -> void:
+	EventBus.photo_mode_requested.emit()
+
+
+func _on_calendar_btn_pressed() -> void:
+	EventBus.calendar_requested.emit(0)
+
+
+func _on_gazette_btn_pressed() -> void:
+	EventBus.endless_hub_requested.emit(0)
+
+
+func _has_gazette_attention() -> bool:
+	for ord: Dictionary in FluffSystem.daily_orders:
+		if not bool(ord.get("completed", false)):
+			return true
+	var baby: Dictionary = FluffSystem.active_baby
+	if not baby.is_empty():
+		var today: int = TimeSystem.total_days
+		if int(baby.get("fed_day", -1)) != today or int(baby.get("fluffed_day", -1)) != today or int(baby.get("played_day", -1)) != today:
+			return true
+	return false
+
+
+func _sync_gazette_and_buttons() -> void:
+	var rb_count: int = FluffSystem.rainbow_buttons
+	if _buttons_pill != null:
+		PopuhovoTheme.set_hud_pill_content(_buttons_pill, str(rb_count))
+		_buttons_pill.tooltip_text = "Радужные пуговки: %d · Открыть Вестник Попухово [N]" % rb_count
+	if _gazette_dot != null:
+		var needs_att: bool = _has_gazette_attention()
+		_gazette_dot.visible = needs_att
+		if not needs_att:
+			_gazette_dot.scale = Vector2.ONE
+			_gazette_dot.modulate = Color.WHITE
+	if _gazette_btn != null:
+		var att_note: String = "\n★ Есть невыполненные поручения или малыш ждёт заботы!" if (_gazette_dot != null and _gazette_dot.visible) else ""
+		_gazette_btn.tooltip_text = "Вестник Попухово, поручения дня, Детский сад и Летопись [N]%s" % att_note
 
 
 class SkyClockDialOverlay:

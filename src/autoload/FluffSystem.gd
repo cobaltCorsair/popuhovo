@@ -6,8 +6,9 @@ extends Node
 const TREPUH_THRESHOLD := 35
 const CRITICAL_TREPUH_THRESHOLD := 10
 const NEED_LOW_THRESHOLD := 25
-const GOLD_CROWN_THRESHOLD := 85
+const GOLD_CROWN_THRESHOLD := 70
 const FLIGHT_CROWN_THRESHOLD := 40
+const YARD_DECOR_LIMIT: int = 48
 const STORY_BERRY_GOAL := 3
 const WILD_TREPUH_SPECIES: Array[String] = [
 	"bramble_trepuh", "plum_trepuh", "pine_trepuh", "grove_trepuh", "sleepy_trepuh",
@@ -84,6 +85,61 @@ const YARD_DECOR_CATALOG: Array[Dictionary] = [
 		"starter": false,
 		"light": false,
 		"size": Vector2(34, 34),
+	},
+	{
+		"id": "village_swing",
+		"name": "Садовые качели с цветами",
+		"sprite": "res://assets/original/yard/decor_village_swing.png",
+		"prompt_key": "PROMPT_YARD_SWING",
+		"interact_kind": "swing",
+		"action": "swing",
+		"starter": false,
+		"light": false,
+		"size": Vector2(72, 72),
+	},
+	{
+		"id": "village_bench",
+		"name": "Резная скамейка Попухово",
+		"sprite": "res://assets/original/yard/decor_village_bench.png",
+		"prompt_key": "PROMPT_YARD_BENCH",
+		"interact_kind": "bench",
+		"action": "bench",
+		"starter": false,
+		"light": false,
+		"size": Vector2(68, 56),
+	},
+	{
+		"id": "village_fountain",
+		"name": "Ягодный фонтанчик",
+		"sprite": "res://assets/original/yard/decor_village_fountain.png",
+		"prompt_key": "PROMPT_YARD_FOUNTAIN",
+		"interact_kind": "fountain",
+		"action": "fountain",
+		"starter": false,
+		"light": false,
+		"size": Vector2(68, 68),
+	},
+	{
+		"id": "village_arch",
+		"name": "Цветочная садовая арка",
+		"sprite": "res://assets/original/yard/decor_village_arch.png",
+		"prompt_key": "PROMPT_YARD_ARCH",
+		"interact_kind": "arch",
+		"action": "arch",
+		"starter": false,
+		"light": true,
+		"size": Vector2(80, 76),
+	},
+	{
+		"id": "village_statue",
+		"name": "Статуэтка Золотого Попуха",
+		"sprite": "res://assets/original/yard/decor_village_statue.png",
+		"prompt_key": "PROMPT_YARD_STATUE",
+		"interact_kind": "statue",
+		"action": "statue",
+		"starter": false,
+		"light": true,
+		"size": Vector2(56, 68),
 	},
 ]
 const HYBRID_RULES: Array[Dictionary] = [
@@ -299,6 +355,115 @@ const WATER_TREASURES: Array[Dictionary] = [
 		"weight": 10,
 	},
 ]
+const DAILY_EVENTS: Dictionary = {
+	"berry_boom": {
+		"id": "berry_boom",
+		"title": "Ягодный бум!",
+		"desc": "Урожай на грядках в Оранжерее даёт ×2 плодов весь день!",
+		"short_tag": "×2 урожай",
+	},
+	"pie_day": {
+		"id": "pie_day",
+		"title": "День румяных пирогов",
+		"desc": "Готовка и выпечка дарят дополнительную порцию и +1 пуговку!",
+		"short_tag": "+1 порция и пуговка",
+	},
+	"star_shimmer": {
+		"id": "star_shimmer",
+		"title": "Звёздный блеск",
+		"desc": "Повышенный шанс получить Отборные (★★) и Сияющие (★★★) находки!",
+		"short_tag": "Шанс ★★/★★★",
+	},
+	"deep_spores": {
+		"id": "deep_spores",
+		"title": "Споры Глубин",
+		"desc": "В Бесконечных Корневых Норах сундуки дарят больше пуговок и самоцветов!",
+		"short_tag": "+лут в Норах",
+	},
+	"shustrik_sale": {
+		"id": "shustrik_sale",
+		"title": "Ярмарка у Шустрика",
+		"desc": "У Шустрика-Менялы свежие сезонные диковинки и бонус пуговки!",
+		"short_tag": "+1 пуговка за обмен",
+	},
+	"cozy_tea": {
+		"id": "cozy_tea",
+		"title": "День тёплого чаепития",
+		"desc": "Дружеские подарки и визиты в гнездо приносят +1 бонусное ♥!",
+		"short_tag": "+1 ♥ к подаркам",
+	},
+}
+const DAILY_ORDER_VILLAGERS: Array[String] = [
+	"gnezdyuh", "strawberry_popuh", "fire_popuh", "snezhik", "blueberry_popuh",
+	"mint_popuh", "larn", "otsi", "earth_popuh", "midnight_popuh", "gribunchik", "swamp_master",
+]
+const DAILY_ORDER_SPEAKER_FALLBACKS: Dictionary = {
+	"gnezdyuh": "Гнездюх",
+	"strawberry_popuh": "Клубничная попушечка",
+	"fire_popuh": "Огонёчек",
+	"snezhik": "Снежинка",
+	"blueberry_popuh": "Черничный попух",
+	"mint_popuh": "Мятный попушок",
+	"larn": "Дракон Ларн",
+	"otsi": "Оци",
+	"earth_popuh": "Земляной попух",
+	"midnight_popuh": "Полуночный попух",
+	"gribunchik": "Грибунчик",
+	"swamp_master": "Хозяин Болот",
+}
+const DAILY_ORDER_TEMPLATES: Array[Dictionary] = [
+	{"tier": 0, "item_id": "strawberry", "required": 3, "reward_buttons": 2, "reward_crown": 1, "title": "Спелая клубничка к полднику"},
+	{"tier": 0, "item_id": "blueberry", "required": 3, "reward_buttons": 2, "reward_crown": 1, "title": "Горсть черники для чернил и чая"},
+	{"tier": 0, "item_id": "cloudberry", "required": 2, "reward_buttons": 2, "reward_crown": 1, "title": "Янтарная морошка для варенья"},
+	{"tier": 0, "item_id": "hazelnut", "required": 2, "reward_buttons": 2, "reward_crown": 1, "title": "Лесные орешки на перекус"},
+	{"tier": 0, "item_id": "mint", "required": 2, "reward_buttons": 2, "reward_crown": 1, "title": "Душистая мята для тёплого чая"},
+	{"tier": 0, "item_id": "pea", "required": 3, "reward_buttons": 2, "reward_crown": 1, "title": "Хрустящий горошек для животиков"},
+	{"tier": 1, "item_id": "bog_mushroom", "required": 2, "reward_buttons": 3, "reward_crown": 2, "title": "Болотные грибочки для бульона"},
+	{"tier": 1, "item_id": "glow_rain_shroom", "required": 1, "reward_buttons": 3, "reward_crown": 2, "title": "Светящийся дождевик на удачу"},
+	{"tier": 1, "item_id": "chanterelle_shroom", "required": 2, "reward_buttons": 3, "reward_crown": 2, "title": "Золотые лисички к ужину"},
+	{"tier": 1, "item_id": "deep_medicinal_root", "required": 1, "reward_buttons": 3, "reward_crown": 2, "title": "Целебный корешок из глубин"},
+	{"tier": 1, "item_id": "amethyst_gem", "required": 1, "reward_buttons": 3, "reward_crown": 2, "title": "Лиловый аметист в шкатулку"},
+	{"tier": 1, "item_id": "rock_crystal", "required": 1, "reward_buttons": 3, "reward_crown": 2, "title": "Горный хрусталь для фонарика"},
+	{"tier": 1, "item_id": "garnet_gem", "required": 1, "reward_buttons": 3, "reward_crown": 2, "title": "Тёплый гранат для согрева лапок"},
+	{"tier": 2, "item_id": "mushroom_pie", "required": 1, "reward_buttons": 4, "reward_crown": 2, "title": "Румяный грибной пирог к столу"},
+	{"tier": 2, "item_id": "strawberry_cake", "required": 1, "reward_buttons": 4, "reward_crown": 2, "title": "Клубничный торт на чаепитие"},
+	{"tier": 2, "item_id": "maslenitsa_blini", "required": 1, "reward_buttons": 4, "reward_crown": 2, "title": "Стопка румяных блинчиков"},
+	{"tier": 2, "item_id": "holiday_honey", "required": 1, "reward_buttons": 4, "reward_crown": 2, "title": "Баночка праздничного мёда"},
+	{"tier": 2, "item_id": "aurora_tea", "required": 1, "reward_buttons": 4, "reward_crown": 2, "title": "Чашка чая Северного сияния"},
+	{"tier": 2, "item_id": "river_pearl", "required": 1, "reward_buttons": 4, "reward_crown": 2, "title": "Переливчатая речная жемчужина"},
+]
+const BABY_NAMES: Array[String] = [
+	"Пушинка", "Звёздочка", "Клубничка", "Снежок", "Янтарик", "Мятлик",
+	"Искорка", "Росинка", "Зефирка", "Персик", "Облачко", "Лютик",
+	"Черничка", "Огонёк", "Карамелька", "Брусничка", "Светлячок", "Пушочек",
+]
+const BABY_PALETTES: Array[Dictionary] = [
+	{"id": "strawberry_cream", "label": "Клубничный крем", "tint_hex": "#ffb7c8", "accent_hex": "#e85d82"},
+	{"id": "mint_dew", "label": "Мятная роса", "tint_hex": "#b7f0d4", "accent_hex": "#4aa87c"},
+	{"id": "starlight_lilac", "label": "Звёздная сирень", "tint_hex": "#d4c2ff", "accent_hex": "#7f63cc"},
+	{"id": "honey_apricot", "label": "Медовый персик", "tint_hex": "#ffd39b", "accent_hex": "#e0863a"},
+	{"id": "snow_sky", "label": "Северный снежок", "tint_hex": "#d8f0ff", "accent_hex": "#58a4d8"},
+	{"id": "blueberry_velvet", "label": "Черничный бархат", "tint_hex": "#a8b8f8", "accent_hex": "#4c5ec2"},
+	{"id": "buttercup_gold", "label": "Лютиковое золото", "tint_hex": "#fff0a6", "accent_hex": "#d69c24"},
+	{"id": "cocoa_cloud", "label": "Тёплый какао", "tint_hex": "#dfc0a4", "accent_hex": "#8c5c3c"},
+]
+const BABY_TRAITS: Array[String] = [
+	"Любит ловить снежинки",
+	"Обожает ягодные пироги",
+	"Спит на горке камешков",
+	"Тихо пищит колыбельные",
+	"Мечтает о звёздном небе",
+	"Коллекционирует пуговки",
+	"Дружит с кротиками",
+	"Прыгает на грибах-батутах",
+]
+const NEST_GUEST_POOL: Array[String] = [
+	"gnezdyuh", "strawberry_popuh", "snezhik", "fire_popuh", "blueberry_popuh",
+	"mint_popuh", "earth_popuh", "midnight_popuh", "larn", "otsi",
+]
+const NEST_GUEST_TREATS: Array[String] = [
+	"strawberry_cake", "holiday_honey", "aurora_tea", "mushroom_pie", "river_pearl",
+]
 
 var fluffiness: int = 85
 var fruit_streak: int = 0
@@ -397,6 +562,41 @@ var dungeon_mole_gifted: bool = false
 var dungeon_gribunchik_quiz_done: bool = false
 var dungeon_pea_stash_day: int = -1
 
+# ── Endless Sandbox State (All 7 Pillars) ──
+var rainbow_buttons: int = 3
+var crown_prestige_level: int = 0
+var daily_orders: Array[Dictionary] = []
+var daily_order_day: int = -1
+var daily_order_streak: int = 0
+var daily_orders_total_done: int = 0
+var daily_order_last_done_day: int = -1
+var daily_event_id: String = "berry_boom"
+var gazette_seen_day: int = -1
+var active_baby: Dictionary = {}
+var graduated_babies: Array[Dictionary] = []
+var item_best_stars: Dictionary = {}
+var star_three_count: int = 0
+var deep_burrow_max_depth: int = 0
+var deep_burrow_total_floors: int = 0
+var deep_burrow_trepuhs_calmed: int = 0
+var deep_relics_found: Array[String] = []
+var nest_guest_day: int = -1
+var nest_guest_species: String = ""
+var nest_guest_served_day: int = -1
+var nest_guests_hosted: int = 0
+var yearly_chronicles: Array[Dictionary] = []
+var year_stats: Dictionary = {
+	"harvests": 0,
+	"dishes": 0,
+	"orders": 0,
+	"babies": 0,
+	"gifts": 0,
+	"trepuhs": 0,
+	"buttons": 0,
+	"max_depth": 0,
+	"star3": 0,
+}
+
 var _was_trepuh: bool = false
 var _sandbox_buff_broadcast_accum: float = 0.0
 var _suppress_ach_check: bool = false
@@ -421,10 +621,17 @@ func _ready() -> void:
 	EventBus.dialogue_requested.connect(func(_id: String, _npc: Node) -> void: _dialogue_open = true)
 	EventBus.dialogue_closed.connect(func() -> void: _dialogue_open = false)
 	EventBus.day_changed.connect(func(_d: int, _s: String, _t: int, _y: int) -> void: sync_calendar_today(true))
+	EventBus.day_changed.connect(_on_endless_day_changed)
+	EventBus.year_ended.connect(_on_endless_year_ended)
 	if garden_plots.is_empty():
 		garden_plots = _default_garden_plots()
+	if year_stats.is_empty():
+		year_stats = _default_year_stats()
 	call_deferred("ensure_active_orders")
 	call_deferred("sync_calendar_today", false)
+	call_deferred("ensure_daily_orders_and_gazette")
+	call_deferred("ensure_active_baby")
+	call_deferred("get_today_nest_guest")
 	_broadcast()
 
 
@@ -649,11 +856,11 @@ func is_critical_trepuh() -> bool:
 
 
 func is_gold_crown() -> bool:
-	return crown_progress >= GOLD_CROWN_THRESHOLD
+	return crown_prestige_level >= 1 or crown_progress >= 70
 
 
 func is_coronated() -> bool:
-	return seen_cutscenes.has("royal_coronation") or crown_progress >= 100
+	return seen_cutscenes.has("royal_coronation") or crown_prestige_level >= 1 or crown_progress >= 100
 
 
 func restore_hunger(delta: float) -> void:
@@ -723,11 +930,13 @@ func forage_item(item_id: String) -> int:
 	var chance := 0.40 if (is_well_rested() or is_gold_crown()) else 0.22
 	var amount := 2 if randf() < chance else 1
 	total_foraged += amount
+	_inc_year_stat("harvests", amount)
 	add_item(item_id, amount, amount > 1)
 	if amount > 1:
 		var item_def := DataRegistry.get_item(item_id)
 		var item_name := DataRegistry.loc(str(item_def.get("name_key", item_id)))
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_DOUBLE_HARVEST") % [amount, item_name])
+	roll_item_star_quality(item_id)
 	return amount
 
 
@@ -871,6 +1080,7 @@ func groom_wild_popushok(species_id: String, care_item_id: String) -> Dictionary
 
 	inventory[care_item_id] = int(inventory.get(care_item_id, 0)) - 1
 	groomed_wild_popushki.append(species_id)
+	_inc_year_stat("trepuhs", 1)
 
 	var h_bonus := 3 if care_item_id == "silk_shampoo" else 2
 	var new_hearts := add_villager_hearts(species_id, h_bonus)
@@ -1160,9 +1370,16 @@ func craft_recipe(recipe_id: String, at_station: bool = false) -> Dictionary:
 	if at_station and station != "camp" and randf() < 0.15:
 		amount += 1
 		got_bonus = true
+	var rdef := DataRegistry.get_item(result_item)
+	var pie_day_bonus: bool = daily_event_id == "pie_day" and (str(rdef.get("category", "")) == "dish" or station == "bakery")
+	if pie_day_bonus:
+		amount += 1
+		got_bonus = true
+		add_rainbow_buttons(1)
 	inventory[result_item] = int(inventory.get(result_item, 0)) + amount
 	if not result_item.is_empty() and not discovered_items.has(result_item):
 		discovered_items.append(result_item)
+	_inc_year_stat("dishes", 1)
 
 	var is_first := not crafted_recipes.has(recipe_id)
 	if is_first:
@@ -1171,11 +1388,13 @@ func craft_recipe(recipe_id: String, at_station: bool = false) -> Dictionary:
 		if crown_b > 0:
 			award_crown_milestone("craft_recipe_" + recipe_id, crown_b)
 
-	var rdef := DataRegistry.get_item(result_item)
 	var rname := DataRegistry.loc(str(rdef.get("name_key", result_item)))
 	EventBus.item_collected.emit(result_item, amount)
 	EventBus.item_crafted.emit(recipe_id, result_item, amount, is_first)
-	EventBus.toast_message.emit(DataRegistry.loc("TOAST_CRAFTED_BONUS" if got_bonus else "TOAST_CRAFTED") % rname)
+	if pie_day_bonus:
+		EventBus.toast_message.emit("★ День румяных пирогов: %s ×%d и +1 Радужная пуговка!" % [rname, amount])
+	else:
+		EventBus.toast_message.emit(DataRegistry.loc("TOAST_CRAFTED_BONUS" if got_bonus else "TOAST_CRAFTED") % rname)
 	check_achievements()
 	return {"ok": true, "result_item": result_item, "amount": amount, "bonus": got_bonus, "first_time": is_first}
 
@@ -1378,7 +1597,11 @@ func _deliver_gift_to_villager(species_id: String, item_id: String, wrap_style: 
 	var loves: Array = prefs.get("loves", []) as Array if typeof(prefs.get("loves", [])) == TYPE_ARRAY else []
 	var likes: Array = prefs.get("likes", []) as Array if typeof(prefs.get("likes", [])) == TYPE_ARRAY else []
 
-	var universal_treasures: Array[String] = ["birthday_cake", "river_pearl", "rainbow_pebble", "holiday_honey"]
+	var universal_treasures: Array[String] = [
+		"birthday_cake", "river_pearl", "rainbow_pebble", "holiday_honey",
+		"deep_relic_lantern", "deep_relic_crown", "deep_relic_musicbox", "star_golden_berry",
+	]
+	var item_gift_val: int = int(DataRegistry.get_item(item_id).get("gift_value", 0))
 	var is_bday := is_villager_birthday_today(vid)
 	var bday_def := DataRegistry.get_villager_birthday(vid)
 	var bday_key := "%s:%d" % [vid, TimeSystem.year]
@@ -1389,7 +1612,7 @@ func _deliver_gift_to_villager(species_id: String, item_id: String, wrap_style: 
 	var fluff_b := 5
 	var reply := str(prefs.get("normal_reply", "Спасибо за подарок, пушочек!"))
 
-	if loves.has(item_id) or (is_bday and universal_treasures.has(item_id)) or item_id in ["birthday_cake", "river_pearl"]:
+	if loves.has(item_id) or (is_bday and universal_treasures.has(item_id)) or item_id in ["birthday_cake", "river_pearl"] or item_gift_val >= 3:
 		tier = "love"
 		heart_delta = 2
 		fluff_b = 12
@@ -1411,6 +1634,10 @@ func _deliver_gift_to_villager(species_id: String, item_id: String, wrap_style: 
 		fluff_b += 8
 		if tier == "normal":
 			tier = "like"
+
+	if daily_event_id == "cozy_tea":
+		heart_delta += 1
+	_inc_year_stat("gifts", 1)
 
 	var return_gift_id := ""
 	if first_bday_gift:
@@ -1682,6 +1909,7 @@ func complete_order(order_id: String) -> Dictionary:
 
 	inventory[req_item] = int(inventory.get(req_item, 0)) - req_cnt
 	completed_orders_count += 1
+	_inc_year_stat("orders", 1)
 	active_order_ids.erase(order_id)
 	ensure_active_orders()
 
@@ -1711,6 +1939,8 @@ func is_nest_decor_unlocked(decor_id: String) -> bool:
 		return get_groomed_wild_count() >= WILD_TREPUH_SPECIES.size()
 	if st == "milestone" and str(d.get("milestone", "")) == "aurora_beacon":
 		return has_arc_flag("arc5_beacon_lit") or awarded_crown_milestones.has("aurora_beacon")
+	if st == "year_complete" or (st == "milestone" and str(d.get("milestone", "")) == "year_complete"):
+		return not yearly_chronicles.is_empty() or TimeSystem.year > 1
 	return false
 
 
@@ -1976,14 +2206,16 @@ func harvest_garden_plot(idx: int) -> Dictionary:
 	var hybrid_id := str(p.get("hybrid_id", ""))
 	var is_giant := bool(p.get("is_giant", false))
 	var watered := bool(p.get("watered", false))
-	var qty := 3 if watered else 2
+	var fertilized := bool(p.get("fertilized", false))
+	var yield_mult: int = 2 if daily_event_id == "berry_boom" else 1
+	var qty: int = (3 if watered else 2) * yield_mult
 	var main_item := crop
-	var main_qty := qty
+	var main_qty: int = qty
 	if not hybrid_id.is_empty():
 		main_item = hybrid_id
-		main_qty = 2 if watered else 1
+		main_qty = (2 if watered else 1) * yield_mult
 		add_item(hybrid_id, main_qty, true)
-		add_item(crop, 1, true)
+		add_item(crop, yield_mult, true)
 		award_crown_milestone("hybrid_crop_" + hybrid_id, 2)
 	else:
 		add_item(crop, qty, true)
@@ -2002,6 +2234,8 @@ func harvest_garden_plot(idx: int) -> Dictionary:
 		"fertilized": false,
 		"mut_checked": false,
 	}
+	_inc_year_stat("harvests", 1)
+	var stars: int = roll_item_star_quality(main_item, 0.12 if fertilized else 0.0)
 	if award_crown_milestone("greenhouse_gardener", 3):
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_MINIGAME_MILESTONE"))
 	var item_cfg := DataRegistry.get_item(main_item)
@@ -2009,7 +2243,7 @@ func harvest_garden_plot(idx: int) -> Dictionary:
 	EventBus.toast_message.emit(DataRegistry.loc("TOAST_GREENHOUSE_HARVEST") % [main_qty, cname])
 	EventBus.garden_changed.emit()
 	check_achievements()
-	return {"ok": true, "crop": main_item, "qty": main_qty, "hybrid_id": hybrid_id, "is_giant": is_giant}
+	return {"ok": true, "crop": main_item, "qty": main_qty, "hybrid_id": hybrid_id, "is_giant": is_giant, "stars": stars}
 
 
 func record_minigame_score(game_id: String, score: int) -> bool:
@@ -2070,6 +2304,7 @@ func record_caught_water_treasure(tid: String) -> bool:
 	if caught_water_treasures.size() >= WATER_TREASURES.size():
 		if award_crown_milestone("water_all_8", 4):
 			EventBus.toast_message.emit("Все 8 водных сокровищ собраны! (+4% Короны)")
+	roll_item_star_quality(tid, 0.08 if str(def.get("rarity", "")) == "легендарный" else 0.0)
 	EventBus.water_treasure_caught.emit(tid)
 	check_achievements()
 	return is_new
@@ -2219,7 +2454,7 @@ func unlock_yard_decor(decor_id: String) -> bool:
 
 
 func place_yard_decor(decor_id: String, pos: Vector2) -> int:
-	if not is_yard_decor_unlocked(decor_id) or yard_decor_placements.size() >= 18:
+	if not is_yard_decor_unlocked(decor_id) or yard_decor_placements.size() >= YARD_DECOR_LIMIT:
 		return -1
 	yard_decor_placements.append({"id": decor_id, "x": pos.x, "y": pos.y})
 	award_crown_milestone("yard_first_decor", 2)
@@ -2411,26 +2646,152 @@ func brew_cauldron(item_ids: Array[String]) -> Dictionary:
 	else:
 		result_item = "dreamy_cupcake" if counts.has("pea") else "fizzy_lemonade"
 
-	add_item(result_item, 1, true)
+	var brew_qty: int = 2 if daily_event_id == "pie_day" else 1
+	add_item(result_item, brew_qty, true)
+	if daily_event_id == "pie_day":
+		add_rainbow_buttons(1)
+	_inc_year_stat("dishes", 1)
 	var first_disc := not discovered_cauldron_combos.has(result_item)
 	if first_disc:
 		discovered_cauldron_combos.append(result_item)
 		award_crown_milestone("cauldron_exp_" + result_item, 1)
 	var rdef := DataRegistry.get_item(result_item)
 	var rname := DataRegistry.loc(str(rdef.get("name_key", result_item)))
-	EventBus.toast_message.emit(("✨ Новый опыт в котле: %s! (+1%% Короны)" if first_disc else "🍲 Сварено в котле: %s!") % rname)
+	if daily_event_id == "pie_day":
+		EventBus.toast_message.emit("★ День румяных пирогов: в котле сварено %s ×2 и +1 пуговка!" % rname)
+	else:
+		EventBus.toast_message.emit(("★ Новый опыт в котле: %s! (+1%% Короны)" if first_disc else "✦ Сварено в котле: %s!") % rname)
 	check_achievements()
 	return {
 		"ok": true,
 		"result_item": result_item,
-		"amount": 1,
+		"amount": brew_qty,
 		"is_recipe": false,
 		"first_discovery": first_disc,
 	}
 
 
 func get_trader_offers() -> Array[Dictionary]:
-	return [
+	var season: String = TimeSystem.season_id
+	var pick_gem: String = "amethyst_gem"
+	var gem_pool: Array[String] = ["amethyst_gem", "rock_crystal", "garnet_gem"]
+	var found_gem: bool = false
+	for gid: String in gem_pool:
+		if get_item_count(gid) > 0:
+			pick_gem = gid
+			found_gem = true
+			break
+	if not found_gem:
+		pick_gem = gem_pool[posmod(TimeSystem.total_days, gem_pool.size())]
+
+	var seasonal_decor: Array[Dictionary] = [
+		{
+			"id": "offer_village_swing",
+			"title": "Чертёж: Садовые качели с цветами",
+			"desc": "Праздничные цветочные качели для украшения Попухово!",
+			"reward_type": "yard_decor",
+			"reward_id": "village_swing",
+			"reward_qty": 1,
+			"icon": "res://assets/original/yard/decor_village_swing.png",
+			"cost": {},
+			"cost_buttons": 5,
+			"season": "summer",
+			"owned": is_yard_decor_unlocked("village_swing"),
+		},
+		{
+			"id": "offer_village_bench",
+			"title": "Чертёж: Резная скамейка Попухово",
+			"desc": "Уютная резная скамеечка, на которой приятно передохнуть!",
+			"reward_type": "yard_decor",
+			"reward_id": "village_bench",
+			"reward_qty": 1,
+			"icon": "res://assets/original/yard/decor_village_bench.png",
+			"cost": {},
+			"cost_buttons": 4,
+			"season": "autumn",
+			"owned": is_yard_decor_unlocked("village_bench"),
+		},
+		{
+			"id": "offer_village_fountain",
+			"title": "Чертёж: Ягодный фонтанчик",
+			"desc": "Искристый садовый фонтанчик — освежает пух и радует глаз!",
+			"reward_type": "yard_decor",
+			"reward_id": "village_fountain",
+			"reward_qty": 1,
+			"icon": "res://assets/original/yard/decor_village_fountain.png",
+			"cost": {},
+			"cost_buttons": 6,
+			"season": "summer",
+			"owned": is_yard_decor_unlocked("village_fountain"),
+		},
+		{
+			"id": "offer_village_arch",
+			"title": "Чертёж: Цветочная садовая арка",
+			"desc": "Сияющая цветочная арка для сказочных аллей деревни!",
+			"reward_type": "yard_decor",
+			"reward_id": "village_arch",
+			"reward_qty": 1,
+			"icon": "res://assets/original/yard/decor_village_arch.png",
+			"cost": {},
+			"cost_buttons": 6,
+			"season": "spring",
+			"owned": is_yard_decor_unlocked("village_arch"),
+		},
+		{
+			"id": "offer_village_statue",
+			"title": "Чертёж: Статуэтка Золотого Попуха",
+			"desc": "Почётная золотая статуэтка, хранящая уют всей деревни!",
+			"reward_type": "yard_decor",
+			"reward_id": "village_statue",
+			"reward_qty": 1,
+			"icon": "res://assets/original/yard/decor_village_statue.png",
+			"cost": {},
+			"cost_buttons": 8,
+			"season": "winter",
+			"owned": is_yard_decor_unlocked("village_statue"),
+		},
+	]
+	var highlighted: Array[Dictionary] = []
+	var others: Array[Dictionary] = []
+	for sd: Dictionary in seasonal_decor:
+		var is_hl: bool = str(sd.get("season", "")) == season
+		sd["seasonal_highlight"] = is_hl
+		if is_hl:
+			sd["title"] = "★ " + str(sd.get("title", ""))
+			sd["desc"] = "Сезонная новинка! " + str(sd.get("desc", ""))
+			highlighted.append(sd)
+		else:
+			others.append(sd)
+
+	var offers: Array[Dictionary] = [
+		{
+			"id": "seasonal_star_bundle",
+			"title": "Сезонный Звёздный набор",
+			"desc": "Золотая Звёздная ягода + случайный подземный самоцвет!",
+			"reward_type": "star_bundle",
+			"reward_id": "star_golden_berry",
+			"reward_qty": 1,
+			"icon": "res://assets/original/icons/icon_star_berry_gold.png",
+			"cost": {},
+			"cost_buttons": 2,
+			"owned": false,
+		},
+		{
+			"id": "gem_to_buttons",
+			"title": "+3 Радужных пуговки за самоцвет",
+			"desc": "Обменяй подземный самоцвет (аметист, хрусталь или гранат) на 3 пуговки!",
+			"reward_type": "buttons",
+			"reward_id": "rainbow_buttons",
+			"reward_qty": 3,
+			"icon": "res://assets/original/icons/icon_rainbow_button.png",
+			"cost": {pick_gem: 1},
+			"cost_buttons": 0,
+			"owned": false,
+		},
+	]
+	offers.append_array(highlighted)
+	offers.append_array(others)
+	offers.append_array([
 		{
 			"id": "offer_yard_swing",
 			"title": "Чертёж: Садовые качели",
@@ -2440,6 +2801,7 @@ func get_trader_offers() -> Array[Dictionary]:
 			"reward_qty": 1,
 			"icon": "res://assets/original/sandbox/yard_swing.png",
 			"cost": {"strawberry": 2, "hazelnut": 1},
+			"cost_buttons": 0,
 			"owned": is_yard_decor_unlocked("yard_swing"),
 		},
 		{
@@ -2451,6 +2813,7 @@ func get_trader_offers() -> Array[Dictionary]:
 			"reward_qty": 1,
 			"icon": "res://assets/original/sandbox/yard_feeder.png",
 			"cost": {"blueberry": 2, "pea": 1},
+			"cost_buttons": 0,
 			"owned": is_yard_decor_unlocked("yard_feeder"),
 		},
 		{
@@ -2462,6 +2825,7 @@ func get_trader_offers() -> Array[Dictionary]:
 			"reward_qty": 2,
 			"icon": "res://assets/original/icons/treasure_star_dust.png",
 			"cost": {"cloudberry": 2},
+			"cost_buttons": 0,
 			"owned": false,
 		},
 		{
@@ -2473,6 +2837,7 @@ func get_trader_offers() -> Array[Dictionary]:
 			"reward_qty": 1,
 			"icon": "res://assets/original/icons/item_mystery_bundle.png",
 			"cost": {"raspberry": 2, "mint": 1},
+			"cost_buttons": 0,
 			"owned": false,
 		},
 		{
@@ -2484,13 +2849,18 @@ func get_trader_offers() -> Array[Dictionary]:
 			"reward_qty": 2,
 			"icon": "res://assets/original/icons/dish_fire_cookie.png",
 			"cost": {"cranberry": 2},
+			"cost_buttons": 0,
 			"owned": false,
 		},
-	]
+	])
+	return offers
 
 
 func can_afford_trader_offer(offer: Dictionary) -> bool:
 	if bool(offer.get("owned", false)):
+		return false
+	var btn_cost: int = int(offer.get("cost_buttons", 0))
+	if btn_cost > 0 and rainbow_buttons < btn_cost:
 		return false
 	var cost: Dictionary = offer.get("cost", {})
 	for ck in cost.keys():
@@ -2507,6 +2877,9 @@ func execute_trader_offer(offer_id: String) -> Dictionary:
 			break
 	if target_offer.is_empty() or not can_afford_trader_offer(target_offer):
 		return {"ok": false}
+	var btn_cost: int = int(target_offer.get("cost_buttons", 0))
+	if btn_cost > 0 and not spend_rainbow_buttons(btn_cost):
+		return {"ok": false}
 	var cost: Dictionary = target_offer.get("cost", {})
 	for ck in cost.keys():
 		remove_item(str(ck), int(cost[ck]))
@@ -2515,10 +2888,24 @@ func execute_trader_offer(offer_id: String) -> Dictionary:
 	var rqty := maxi(1, int(target_offer.get("reward_qty", 1)))
 	if rtype == "yard_decor":
 		unlock_yard_decor(rid)
-		EventBus.toast_message.emit("🛠️ Открыт садовый предмет «%s»! Нажми [B] у дома." % str(target_offer.get("title", rid)))
+		EventBus.toast_message.emit("★ Открыт садовый предмет «%s»! Нажми [B] у дома." % str(target_offer.get("title", rid)))
+	elif rtype == "star_bundle":
+		add_item("star_golden_berry", 1, true)
+		var gem_choices: Array[String] = ["amethyst_gem", "rock_crystal", "garnet_gem"]
+		var bonus_gem: String = gem_choices[randi() % gem_choices.size()]
+		add_item(bonus_gem, 1, true)
+		var gdef: Dictionary = DataRegistry.get_item(bonus_gem)
+		var gname: String = DataRegistry.loc(str(gdef.get("name_key", bonus_gem)))
+		EventBus.toast_message.emit("★ Звёздный набор: Золотая Звёздная ягода + %s!" % gname)
+	elif rtype == "buttons":
+		add_rainbow_buttons(rqty)
+		EventBus.toast_message.emit("★ Обмен самоцвета удался: +%d Радужных пуговки!" % rqty)
 	else:
 		add_item(rid, rqty, true)
-		EventBus.toast_message.emit("🎒 Обмен у Шустрика удался: получено %s!" % str(target_offer.get("title", rid)))
+		EventBus.toast_message.emit("★ Обмен у Шустрика удался: получено %s!" % str(target_offer.get("title", rid)))
+	if daily_event_id == "shustrik_sale":
+		add_rainbow_buttons(1)
+		EventBus.toast_message.emit("✦ Ярмарка у Шустрика: +1 бонусная Радужная пуговка!")
 	trader_trades_done += 1
 	award_crown_milestone("shustrik_first_trade", 2)
 	check_achievements()
@@ -2646,6 +3033,7 @@ func wash_wild_trepuh(npc_id: String) -> void:
 	trepuh_leading_to_bath = false
 	if not washed_npcs.has(npc_id):
 		washed_npcs.append(npc_id)
+		_inc_year_stat("trepuhs", 1)
 		award_crown_milestone("wash_trepuh_" + npc_id, 8)
 	if story_stage < 3:
 		story_stage = 3
@@ -2657,12 +3045,26 @@ func wash_wild_trepuh(npc_id: String) -> void:
 
 
 func add_crown_progress(delta: int) -> void:
-	var was_coronated := is_coronated()
-	crown_progress = clampi(crown_progress + delta, 0, 100)
+	var was_coronated: bool = is_coronated()
+	var prestiged: bool = false
+	if delta > 0 and crown_progress + delta >= 100:
+		var overflow: int = crown_progress + delta
+		while overflow >= 100:
+			overflow -= 100
+			crown_prestige_level += 1
+			prestiged = true
+			add_rainbow_buttons(5)
+		crown_progress = clampi(overflow, 0, 99)
+	else:
+		crown_progress = clampi(crown_progress + delta, 0, 100)
 	EventBus.crown_changed.emit(crown_progress, is_gold_crown())
+	if prestiged:
+		EventBus.crown_prestige_up.emit(crown_prestige_level)
+		EventBus.toast_message.emit("★ Корона вознеслась до ранга %s! (+5 Радужных пуговок)" % get_crown_roman_numeral())
+		check_achievements()
 	if not was_coronated and is_coronated():
 		EventBus.coronation_state_changed.emit(true)
-	if not flight_unlocked and crown_progress >= FLIGHT_CROWN_THRESHOLD:
+	if not flight_unlocked and (crown_prestige_level >= 1 or crown_progress >= FLIGHT_CROWN_THRESHOLD):
 		unlock_flight(true)
 
 
@@ -2749,6 +3151,16 @@ func get_achievement_progress(ach_id: String) -> Dictionary:
 			current = mini(target, dungeon_tablets_read.size())
 		"dungeon_shrine_master":
 			current = 1 if dungeon_shrine_awakened else 0
+		"daily_orders_5":
+			current = mini(target, daily_orders_total_done)
+		"deep_burrow_5":
+			current = mini(target, deep_burrow_max_depth)
+		"baby_graduate_1":
+			current = mini(target, graduated_babies.size())
+		"nest_host_3":
+			current = mini(target, nest_guests_hosted)
+		"crown_prestige_1":
+			current = mini(target, crown_prestige_level)
 		_:
 			current = 1 if unlocked_achievements.has(ach_id) else 0
 	var done := unlocked_achievements.has(ach_id) or current >= target
@@ -2796,6 +3208,10 @@ func record_photo_memory(entry: Dictionary) -> void:
 
 func get_item_count(item_id: String) -> int:
 	return int(inventory.get(item_id, 0))
+
+
+func has_item(item_id: String, required: int = 1) -> bool:
+	return get_item_count(item_id) >= maxi(1, required)
 
 
 func remove_item(item_id: String, amount: int = 1) -> bool:
@@ -3112,6 +3528,7 @@ func rescue_dungeon_trepuh() -> bool:
 	if dungeon_trepuh_rescued:
 		return false
 	dungeon_trepuh_rescued = true
+	_inc_year_stat("trepuhs", 1)
 	mark_arc_flag("dungeon_trepuh_rescued")
 	add_crown_progress(4)
 	EventBus.dungeon_progress_changed.emit()
@@ -3161,6 +3578,471 @@ func get_dungeon_summary() -> Dictionary:
 		"gems_total": 4,
 		"shrine_awakened": dungeon_shrine_awakened,
 		"trepuh_rescued": dungeon_trepuh_rescued,
+	}
+
+
+# ── Endless Sandbox Core Systems (All 7 Pillars) ──
+
+func _default_year_stats() -> Dictionary:
+	return {
+		"harvests": 0,
+		"dishes": 0,
+		"orders": 0,
+		"babies": 0,
+		"gifts": 0,
+		"trepuhs": 0,
+		"buttons": 0,
+		"max_depth": 0,
+		"star3": 0,
+	}
+
+
+func _inc_year_stat(key: String, delta: int = 1) -> void:
+	if year_stats.is_empty():
+		year_stats = _default_year_stats()
+	year_stats[key] = int(year_stats.get(key, 0)) + delta
+
+
+func _on_endless_day_changed(_day_of_season: int, _season_id: String, _total_days: int, _year: int) -> void:
+	ensure_daily_orders_and_gazette()
+	ensure_active_baby()
+	get_today_nest_guest()
+
+
+func _on_endless_year_ended(completed_year: int) -> void:
+	if not unlocked_nest_decor.has("annual_year_trophy"):
+		unlocked_nest_decor.append("annual_year_trophy")
+		EventBus.nest_decor_changed.emit("annual_year_trophy", is_nest_decor_placed("annual_year_trophy"))
+	var has_entry: bool = false
+	for ch: Dictionary in yearly_chronicles:
+		if int(ch.get("year", -1)) == completed_year:
+			has_entry = true
+			break
+	if not has_entry:
+		var chronicle: Dictionary = get_year_almanac_snapshot(completed_year)
+		yearly_chronicles.append(chronicle)
+	year_stats = _default_year_stats()
+	add_rainbow_buttons(5)
+	EventBus.toast_message.emit("★ Завершён Год %d в Попухово! В гнезде открыт Кубок Года и +5 Радужных пуговок!" % completed_year)
+	check_achievements()
+
+
+# Pillar 1 — Daily Procedural Orders, Gazette Events & Rainbow Buttons
+
+func add_rainbow_buttons(delta: int) -> void:
+	if delta == 0:
+		return
+	rainbow_buttons = maxi(0, rainbow_buttons + delta)
+	if delta > 0:
+		_inc_year_stat("buttons", delta)
+	EventBus.rainbow_buttons_changed.emit(rainbow_buttons)
+
+
+func spend_rainbow_buttons(cost: int) -> bool:
+	if cost <= 0:
+		return true
+	if rainbow_buttons < cost:
+		return false
+	rainbow_buttons -= cost
+	EventBus.rainbow_buttons_changed.emit(rainbow_buttons)
+	return true
+
+
+func get_daily_event_def() -> Dictionary:
+	if DAILY_EVENTS.has(daily_event_id):
+		return (DAILY_EVENTS[daily_event_id] as Dictionary).duplicate()
+	return (DAILY_EVENTS["berry_boom"] as Dictionary).duplicate()
+
+
+func _resolve_villager_display_name(species_id: String) -> String:
+	var pdef: Dictionary = DataRegistry.get_popushok(species_id)
+	var nkey: String = str(pdef.get("name_key", ""))
+	if not nkey.is_empty():
+		var loc_name: String = DataRegistry.loc(nkey)
+		if loc_name != nkey and not loc_name.is_empty():
+			return loc_name
+	return str(DAILY_ORDER_SPEAKER_FALLBACKS.get(species_id, species_id))
+
+
+func ensure_daily_orders_and_gazette() -> void:
+	var today: int = TimeSystem.total_days
+	if daily_order_day == today and not daily_orders.is_empty() and DAILY_EVENTS.has(daily_event_id):
+		return
+	daily_order_day = today
+	var rng := RandomNumberGenerator.new()
+	var season_idx: int = maxi(0, TimeSystem.SEASONS.find(TimeSystem.season_id))
+	rng.seed = int(today * 7919 + TimeSystem.year * 104729 + season_idx * 997 + 42)
+
+	var event_keys: Array[String] = [
+		"berry_boom", "pie_day", "star_shimmer", "deep_spores", "shustrik_sale", "cozy_tea",
+	]
+	daily_event_id = event_keys[rng.randi() % event_keys.size()]
+
+	var avail_villagers: Array[String] = DAILY_ORDER_VILLAGERS.duplicate()
+	var used_items: Array[String] = []
+	daily_orders.clear()
+
+	for slot_idx: int in range(3):
+		var tier_pool: Array[Dictionary] = []
+		for tpl: Dictionary in DAILY_ORDER_TEMPLATES:
+			var iid: String = str(tpl.get("item_id", ""))
+			if int(tpl.get("tier", 0)) == slot_idx and not used_items.has(iid):
+				tier_pool.append(tpl)
+		if tier_pool.is_empty():
+			for tpl: Dictionary in DAILY_ORDER_TEMPLATES:
+				var iid: String = str(tpl.get("item_id", ""))
+				if not used_items.has(iid):
+					tier_pool.append(tpl)
+		var picked_tpl: Dictionary = tier_pool[rng.randi() % tier_pool.size()]
+		var item_id: String = str(picked_tpl.get("item_id", "strawberry"))
+		used_items.append(item_id)
+
+		var v_idx: int = rng.randi() % avail_villagers.size()
+		var sp_id: String = avail_villagers[v_idx]
+		avail_villagers.remove_at(v_idx)
+		var sp_name: String = _resolve_villager_display_name(sp_id)
+
+		daily_orders.append({
+			"id": "daily_%d_%d" % [today, slot_idx],
+			"species_id": sp_id,
+			"speaker_name": sp_name,
+			"title": str(picked_tpl.get("title", "Поручение жителя")),
+			"item_id": item_id,
+			"required": maxi(1, int(picked_tpl.get("required", 1))),
+			"reward_buttons": maxi(1, int(picked_tpl.get("reward_buttons", 2))),
+			"reward_crown": maxi(1, int(picked_tpl.get("reward_crown", 1))),
+			"completed": false,
+		})
+	EventBus.daily_orders_changed.emit()
+
+
+func complete_daily_order(index: int) -> Dictionary:
+	ensure_daily_orders_and_gazette()
+	if index < 0 or index >= daily_orders.size():
+		return {"ok": false, "reward_buttons": 0, "msg": "Поручение не найдено."}
+	var ord: Dictionary = daily_orders[index]
+	if bool(ord.get("completed", false)):
+		return {"ok": false, "reward_buttons": 0, "msg": "Это поручение уже выполнено!"}
+	var item_id: String = str(ord.get("item_id", ""))
+	var required: int = maxi(1, int(ord.get("required", 1)))
+	if not has_item(item_id, required):
+		return {"ok": false, "reward_buttons": 0, "msg": "Не хватает предметов в корзинке!"}
+	remove_item(item_id, required)
+	ord["completed"] = true
+	daily_orders[index] = ord
+
+	var rew_buttons: int = maxi(1, int(ord.get("reward_buttons", 2)))
+	var rew_crown: int = maxi(0, int(ord.get("reward_crown", 1)))
+	var sp_id: String = str(ord.get("species_id", ""))
+	var sp_name: String = str(ord.get("speaker_name", _resolve_villager_display_name(sp_id)))
+
+	daily_orders_total_done += 1
+	if daily_order_last_done_day < TimeSystem.total_days:
+		if daily_order_last_done_day == -1 or daily_order_last_done_day >= TimeSystem.total_days - 1:
+			daily_order_streak += 1
+		else:
+			daily_order_streak = 1
+		daily_order_last_done_day = TimeSystem.total_days
+
+	_inc_year_stat("orders", 1)
+	add_rainbow_buttons(rew_buttons)
+	if rew_crown > 0:
+		add_crown_progress(rew_crown)
+	if not sp_id.is_empty():
+		add_villager_hearts(sp_id, 2)
+
+	var msg: String = "✓ Поручение для %s выполнено! +%d пуговки, +2 ♥" % [sp_name, rew_buttons]
+	EventBus.daily_orders_changed.emit()
+	EventBus.toast_message.emit(msg)
+	check_achievements()
+	return {"ok": true, "reward_buttons": rew_buttons, "reward_crown": rew_crown, "msg": msg}
+
+
+# Pillar 2 — Deep Burrows Progress
+
+func record_deep_burrow_floor(depth: int) -> bool:
+	var d: int = maxi(1, depth)
+	deep_burrow_total_floors += 1
+	var is_new_record: bool = d > deep_burrow_max_depth
+	deep_burrow_max_depth = maxi(deep_burrow_max_depth, d)
+	if year_stats.is_empty():
+		year_stats = _default_year_stats()
+	year_stats["max_depth"] = maxi(int(year_stats.get("max_depth", 0)), d)
+	EventBus.deep_burrow_progress_changed.emit(d)
+	check_achievements()
+	return is_new_record
+
+
+func record_deep_relic(relic_id: String) -> bool:
+	if relic_id.is_empty():
+		return false
+	add_item(relic_id, 1, true)
+	var is_new: bool = not deep_relics_found.has(relic_id)
+	if is_new:
+		deep_relics_found.append(relic_id)
+		add_crown_progress(3)
+		add_rainbow_buttons(3)
+		var rdef: Dictionary = DataRegistry.get_item(relic_id)
+		var rname: String = DataRegistry.loc(str(rdef.get("name_key", relic_id)))
+		EventBus.toast_message.emit("★ Новая реликвия Глубин: %s! (+3 пуговки, +3%% Короны)" % rname)
+	EventBus.deep_burrow_progress_changed.emit(deep_burrow_max_depth)
+	check_achievements()
+	return is_new
+
+
+func record_deep_trepuh_calmed() -> void:
+	deep_burrow_trepuhs_calmed += 1
+	_inc_year_stat("trepuhs", 1)
+	add_rainbow_buttons(2)
+	add_crown_progress(1)
+	EventBus.deep_burrow_progress_changed.emit(deep_burrow_max_depth)
+	check_achievements()
+
+
+# Pillar 3 — Kindergarten Baby Popushok Nursery
+
+func ensure_active_baby() -> Dictionary:
+	if not active_baby.is_empty():
+		return active_baby
+	var used_names: Array[String] = []
+	for gb: Dictionary in graduated_babies:
+		used_names.append(str(gb.get("name", "")))
+	var avail_names: Array[String] = []
+	for bn: String in BABY_NAMES:
+		if not used_names.has(bn):
+			avail_names.append(bn)
+	if avail_names.is_empty():
+		avail_names = BABY_NAMES.duplicate()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(TimeSystem.total_days * 3571 + graduated_babies.size() * 131 + TimeSystem.year * 991 + 17)
+	var chosen_name: String = avail_names[rng.randi() % avail_names.size()]
+	var pal: Dictionary = BABY_PALETTES[rng.randi() % BABY_PALETTES.size()]
+	var chosen_trait: String = BABY_TRAITS[rng.randi() % BABY_TRAITS.size()]
+	active_baby = {
+		"id": "baby_%d_%d" % [TimeSystem.total_days, graduated_babies.size() + 1],
+		"name": chosen_name,
+		"palette_id": str(pal.get("id", "strawberry_cream")),
+		"palette_label": str(pal.get("label", "Клубничный крем")),
+		"tint_hex": str(pal.get("tint_hex", "#ffb7c8")),
+		"accent_hex": str(pal.get("accent_hex", "#e85d82")),
+		"trait": chosen_trait,
+		"care_xp": 0,
+		"stage": 1,
+		"fed_day": -1,
+		"fluffed_day": -1,
+		"played_day": -1,
+		"arrived_day": TimeSystem.total_days,
+	}
+	EventBus.baby_nursery_changed.emit()
+	return active_baby
+
+
+func care_for_baby(action: String) -> Dictionary:
+	ensure_active_baby()
+	var today: int = TimeSystem.total_days
+	var day_key: String = ""
+	var xp_gain: int = 20
+	var verb_text: String = ""
+	match action:
+		"feed":
+			day_key = "fed_day"
+			xp_gain = 25
+			verb_text = "угостился сладкой ягодкой"
+		"fluff":
+			day_key = "fluffed_day"
+			xp_gain = 22
+			verb_text = "бережно расчёсан и запушён"
+		"play":
+			day_key = "played_day"
+			xp_gain = 20
+			verb_text = "весело поиграл с погремушкой"
+		_:
+			return {"ok": false, "graduated": false, "msg": "Неизвестное действие заботы."}
+
+	var bname: String = str(active_baby.get("name", "Малыш"))
+	if int(active_baby.get(day_key, -1)) == today:
+		return {
+			"ok": false,
+			"already_done": true,
+			"graduated": false,
+			"baby": active_baby.duplicate(),
+			"msg": "%s уже получил эту заботу сегодня! Загляни завтра." % bname,
+		}
+
+	active_baby[day_key] = today
+	var care_xp: int = int(active_baby.get("care_xp", 0)) + xp_gain
+	active_baby["care_xp"] = care_xp
+	active_baby["stage"] = clampi(1 + int(care_xp / 25), 1, 4)
+	change_fluffiness(8)
+
+	if care_xp >= 100:
+		var grad: Dictionary = active_baby.duplicate(true)
+		grad["stage"] = 4
+		grad["graduated_day"] = today
+		grad["graduated_year"] = TimeSystem.year
+		grad["graduated_season"] = TimeSystem.season_id
+		graduated_babies.append(grad)
+		_inc_year_stat("babies", 1)
+		add_rainbow_buttons(4)
+		add_crown_progress(3)
+		active_baby = {}
+		ensure_active_baby()
+		check_achievements()
+		var grad_msg: String = "★ Малыш %s вырос и выпустился из садика! (+4 пуговки, +3%% Короны)" % bname
+		EventBus.toast_message.emit(grad_msg)
+		return {
+			"ok": true,
+			"graduated": true,
+			"graduated_baby": grad,
+			"baby": active_baby.duplicate(),
+			"xp_gain": xp_gain,
+			"msg": grad_msg,
+		}
+
+	EventBus.baby_nursery_changed.emit()
+	var care_msg: String = "♥ %s %s! (%d/100 опыта, +8 пушёности)" % [bname, verb_text, care_xp]
+	EventBus.toast_message.emit(care_msg)
+	return {
+		"ok": true,
+		"graduated": false,
+		"baby": active_baby.duplicate(),
+		"xp_gain": xp_gain,
+		"msg": care_msg,
+	}
+
+
+# Pillar 4 — Star Quality (★ / ★★ / ★★★)
+
+func roll_item_star_quality(item_id: String, bonus_luck: float = 0.0) -> int:
+	var luck: float = maxf(0.0, bonus_luck)
+	if daily_event_id == "star_shimmer":
+		luck += 0.18
+	luck += 0.05 * float(crown_prestige_level)
+	var p3: float = clampf(0.05 + luck * 0.45, 0.05, 0.55)
+	var p2: float = clampf(0.18 + luck * 0.85, 0.18, 0.75)
+	var r: float = randf()
+	var stars: int = 1
+	if r < p3:
+		stars = 3
+	elif r < p3 + p2:
+		stars = 2
+	if not item_id.is_empty():
+		var prev: int = int(item_best_stars.get(item_id, 0))
+		item_best_stars[item_id] = maxi(prev, stars)
+	if stars == 3:
+		star_three_count += 1
+		_inc_year_stat("star3", 1)
+		add_rainbow_buttons(1)
+		var idef: Dictionary = DataRegistry.get_item(item_id)
+		var iname: String = DataRegistry.loc(str(idef.get("name_key", item_id)))
+		if idef.is_empty():
+			var wdef: Dictionary = get_water_treasure_def(item_id)
+			if not wdef.is_empty():
+				iname = str(wdef.get("name", item_id))
+		EventBus.toast_message.emit("★★★ Сияющая находка: %s! (+1 Радужная пуговка)" % iname)
+	return stars
+
+
+func get_item_best_stars(item_id: String) -> int:
+	return clampi(int(item_best_stars.get(item_id, 0)), 0, 3)
+
+
+# Pillar 5 — Crown Prestige Stars & Live Nest Guests
+
+func get_crown_roman_numeral() -> String:
+	if crown_prestige_level <= 0:
+		return ""
+	const ROMANS: Array[String] = ["", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
+	if crown_prestige_level < ROMANS.size():
+		return ROMANS[crown_prestige_level]
+	return str(crown_prestige_level + 1)
+
+
+func get_today_nest_guest() -> String:
+	var today: int = TimeSystem.total_days
+	if nest_guest_day == today and not nest_guest_species.is_empty():
+		return nest_guest_species
+	nest_guest_day = today
+	var preferred: Array[String] = []
+	for sp: String in NEST_GUEST_POOL:
+		if get_villager_hearts(sp) >= 1:
+			preferred.append(sp)
+	var pool: Array[String] = preferred if not preferred.is_empty() else NEST_GUEST_POOL
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(today * 6271 + TimeSystem.year * 919 + 13)
+	nest_guest_species = pool[rng.randi() % pool.size()]
+	return nest_guest_species
+
+
+func is_today_nest_guest_served() -> bool:
+	return nest_guest_served_day == TimeSystem.total_days
+
+
+func host_nest_guest_tea(species_id: String = "") -> Dictionary:
+	if is_today_nest_guest_served():
+		return {"ok": false, "already_served": true, "msg": "Сегодняшний гость уже угощён тёплым чаем!"}
+	var sp: String = species_id if not species_id.is_empty() else get_today_nest_guest()
+	nest_guest_served_day = TimeSystem.total_days
+	nest_guests_hosted += 1
+	var hearts_gain: int = 3 if daily_event_id == "cozy_tea" else 2
+	add_villager_hearts(sp, hearts_gain)
+	add_rainbow_buttons(2)
+	add_crown_progress(2)
+	var treat_id: String = NEST_GUEST_TREATS[randi() % NEST_GUEST_TREATS.size()]
+	add_item(treat_id, 1, true)
+	change_fluffiness(12)
+	EventBus.nest_guest_hosted.emit(sp)
+	check_achievements()
+	var vname: String = _resolve_villager_display_name(sp)
+	var tdef: Dictionary = DataRegistry.get_item(treat_id)
+	var tname: String = DataRegistry.loc(str(tdef.get("name_key", treat_id)))
+	var msg: String = "♥ Чаепитие с гостем (%s)! +%d ♥, +2 пуговки, гостинец: %s!" % [vname, hearts_gain, tname]
+	EventBus.toast_message.emit(msg)
+	return {
+		"ok": true,
+		"species_id": sp,
+		"hearts_gain": hearts_gain,
+		"reward_buttons": 2,
+		"reward_crown": 2,
+		"treat_item": treat_id,
+		"msg": msg,
+	}
+
+
+# Pillar 7 — Annual Almanac Snapshot
+
+func get_year_almanac_snapshot(for_year: int = -1) -> Dictionary:
+	if for_year > 0:
+		for ch: Dictionary in yearly_chronicles:
+			if int(ch.get("year", -1)) == for_year:
+				return ch.duplicate(true)
+	var snap_year: int = for_year if for_year > 0 else TimeSystem.year
+	var best_id: String = ""
+	var best_hearts: int = -1
+	var keys_sorted: Array = villager_hearts.keys()
+	keys_sorted.sort()
+	for k in keys_sorted:
+		var kid: String = str(k)
+		var hv: int = int(villager_hearts.get(kid, 0))
+		if hv > best_hearts and hv > 0:
+			best_hearts = hv
+			best_id = kid
+	var best_name: String = _resolve_villager_display_name(best_id) if not best_id.is_empty() else "Ещё впереди"
+	return {
+		"year": snap_year,
+		"harvests": int(year_stats.get("harvests", 0)),
+		"dishes": int(year_stats.get("dishes", 0)),
+		"orders": int(year_stats.get("orders", 0)),
+		"babies": int(year_stats.get("babies", 0)),
+		"gifts": int(year_stats.get("gifts", 0)),
+		"trepuhs": int(year_stats.get("trepuhs", 0)),
+		"buttons": int(year_stats.get("buttons", 0)),
+		"max_depth": int(year_stats.get("max_depth", 0)),
+		"star3": int(year_stats.get("star3", 0)),
+		"prestige": crown_prestige_level,
+		"best_friend_id": best_id,
+		"best_friend_name": best_name,
+		"trophy_unlocked": is_nest_decor_unlocked("annual_year_trophy"),
 	}
 
 
@@ -3270,6 +4152,29 @@ func reset_for_new_game() -> void:
 	dungeon_mole_gifted = false
 	dungeon_gribunchik_quiz_done = false
 	dungeon_pea_stash_day = -1
+	rainbow_buttons = 3
+	crown_prestige_level = 0
+	daily_orders.clear()
+	daily_order_day = -1
+	daily_order_streak = 0
+	daily_orders_total_done = 0
+	daily_order_last_done_day = -1
+	daily_event_id = "berry_boom"
+	gazette_seen_day = -1
+	active_baby = {}
+	graduated_babies.clear()
+	item_best_stars.clear()
+	star_three_count = 0
+	deep_burrow_max_depth = 0
+	deep_burrow_total_floors = 0
+	deep_burrow_trepuhs_calmed = 0
+	deep_relics_found.clear()
+	nest_guest_day = -1
+	nest_guest_species = ""
+	nest_guest_served_day = -1
+	nest_guests_hosted = 0
+	yearly_chronicles.clear()
+	year_stats = _default_year_stats()
 	_sandbox_buff_broadcast_accum = 0.0
 	ensure_active_orders()
 	_was_trepuh = false
@@ -3316,6 +4221,10 @@ func _broadcast() -> void:
 	EventBus.garden_changed.emit()
 	EventBus.sandbox_buff_changed.emit(sandbox_buff_id, sandbox_buff_timer)
 	EventBus.dungeon_progress_changed.emit()
+	EventBus.rainbow_buttons_changed.emit(rainbow_buttons)
+	EventBus.daily_orders_changed.emit()
+	EventBus.baby_nursery_changed.emit()
+	EventBus.deep_burrow_progress_changed.emit(deep_burrow_max_depth)
 	_emit_needs()
 
 
@@ -3417,6 +4326,29 @@ func export_state() -> Dictionary:
 		"dungeon_mole_gifted": dungeon_mole_gifted,
 		"dungeon_gribunchik_quiz_done": dungeon_gribunchik_quiz_done,
 		"dungeon_pea_stash_day": dungeon_pea_stash_day,
+		"rainbow_buttons": rainbow_buttons,
+		"crown_prestige_level": crown_prestige_level,
+		"daily_orders": daily_orders.duplicate(true),
+		"daily_order_day": daily_order_day,
+		"daily_order_streak": daily_order_streak,
+		"daily_orders_total_done": daily_orders_total_done,
+		"daily_order_last_done_day": daily_order_last_done_day,
+		"daily_event_id": daily_event_id,
+		"gazette_seen_day": gazette_seen_day,
+		"active_baby": active_baby.duplicate(true),
+		"graduated_babies": graduated_babies.duplicate(true),
+		"item_best_stars": item_best_stars.duplicate(),
+		"star_three_count": star_three_count,
+		"deep_burrow_max_depth": deep_burrow_max_depth,
+		"deep_burrow_total_floors": deep_burrow_total_floors,
+		"deep_burrow_trepuhs_calmed": deep_burrow_trepuhs_calmed,
+		"deep_relics_found": deep_relics_found.duplicate(),
+		"nest_guest_day": nest_guest_day,
+		"nest_guest_species": nest_guest_species,
+		"nest_guest_served_day": nest_guest_served_day,
+		"nest_guests_hosted": nest_guests_hosted,
+		"yearly_chronicles": yearly_chronicles.duplicate(true),
+		"year_stats": year_stats.duplicate(),
 	}
 
 
@@ -3706,6 +4638,64 @@ func import_state(data: Dictionary) -> void:
 	dungeon_mole_gifted = bool(data.get("dungeon_mole_gifted", false))
 	dungeon_gribunchik_quiz_done = bool(data.get("dungeon_gribunchik_quiz_done", false))
 	dungeon_pea_stash_day = int(data.get("dungeon_pea_stash_day", -1))
+	rainbow_buttons = maxi(0, int(data.get("rainbow_buttons", 3)))
+	crown_prestige_level = maxi(0, int(data.get("crown_prestige_level", 0)))
+	daily_orders.clear()
+	var saved_do: Variant = data.get("daily_orders", [])
+	if typeof(saved_do) == TYPE_ARRAY:
+		for do_val in (saved_do as Array):
+			if typeof(do_val) == TYPE_DICTIONARY:
+				daily_orders.append((do_val as Dictionary).duplicate(true))
+	daily_order_day = int(data.get("daily_order_day", -1))
+	daily_order_streak = maxi(0, int(data.get("daily_order_streak", 0)))
+	daily_orders_total_done = maxi(0, int(data.get("daily_orders_total_done", 0)))
+	daily_order_last_done_day = int(data.get("daily_order_last_done_day", -1))
+	var saved_de: String = str(data.get("daily_event_id", "berry_boom"))
+	daily_event_id = saved_de if DAILY_EVENTS.has(saved_de) else "berry_boom"
+	gazette_seen_day = int(data.get("gazette_seen_day", -1))
+	var saved_ab: Variant = data.get("active_baby", {})
+	active_baby = (saved_ab as Dictionary).duplicate(true) if typeof(saved_ab) == TYPE_DICTIONARY else {}
+	graduated_babies.clear()
+	var saved_gb: Variant = data.get("graduated_babies", [])
+	if typeof(saved_gb) == TYPE_ARRAY:
+		for gb_val in (saved_gb as Array):
+			if typeof(gb_val) == TYPE_DICTIONARY:
+				graduated_babies.append((gb_val as Dictionary).duplicate(true))
+	item_best_stars.clear()
+	var saved_ibs: Variant = data.get("item_best_stars", {})
+	if typeof(saved_ibs) == TYPE_DICTIONARY:
+		for ibs_k in (saved_ibs as Dictionary).keys():
+			var sv: int = clampi(int((saved_ibs as Dictionary)[ibs_k]), 1, 3)
+			item_best_stars[str(ibs_k)] = sv
+	star_three_count = maxi(0, int(data.get("star_three_count", 0)))
+	deep_burrow_max_depth = maxi(0, int(data.get("deep_burrow_max_depth", 0)))
+	deep_burrow_total_floors = maxi(0, int(data.get("deep_burrow_total_floors", 0)))
+	deep_burrow_trepuhs_calmed = maxi(0, int(data.get("deep_burrow_trepuhs_calmed", 0)))
+	deep_relics_found.clear()
+	var saved_drf: Variant = data.get("deep_relics_found", [])
+	if typeof(saved_drf) == TYPE_ARRAY:
+		for dr_val in (saved_drf as Array):
+			var drs: String = str(dr_val)
+			if not drs.is_empty() and not deep_relics_found.has(drs):
+				deep_relics_found.append(drs)
+	nest_guest_day = int(data.get("nest_guest_day", -1))
+	nest_guest_species = str(data.get("nest_guest_species", ""))
+	nest_guest_served_day = int(data.get("nest_guest_served_day", -1))
+	nest_guests_hosted = maxi(0, int(data.get("nest_guests_hosted", 0)))
+	yearly_chronicles.clear()
+	var saved_yc: Variant = data.get("yearly_chronicles", [])
+	if typeof(saved_yc) == TYPE_ARRAY:
+		for yc_val in (saved_yc as Array):
+			if typeof(yc_val) == TYPE_DICTIONARY:
+				yearly_chronicles.append((yc_val as Dictionary).duplicate(true))
+	year_stats = _default_year_stats()
+	var saved_ys: Variant = data.get("year_stats", {})
+	if typeof(saved_ys) == TYPE_DICTIONARY:
+		for ys_k in year_stats.keys():
+			year_stats[ys_k] = int((saved_ys as Dictionary).get(ys_k, 0))
+	ensure_daily_orders_and_gazette()
+	ensure_active_baby()
+	get_today_nest_guest()
 	ensure_active_orders()
 	if data.has("story_arc"):
 		story_arc = int(data.get("story_arc", 1))

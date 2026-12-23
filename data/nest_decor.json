@@ -173,6 +173,24 @@
       "hearts": 5,
       "particle_color": "#cce8ff",
       "toast_key": "TOAST_ADMIRE_FROST_ELDER_BELL"
+    },
+    {
+      "id": "annual_year_trophy",
+      "name_key": "DECOR_ANNUAL_YEAR_TROPHY",
+      "desc_key": "DECOR_ANNUAL_YEAR_TROPHY_DESC",
+      "sprite": "../icons/icon_star_trophy.png",
+      "floor": 1,
+      "x": 160,
+      "y": 106,
+      "wall": false,
+      "cozy_points": 3,
+      "rest_bonus_sec": 40,
+      "source_type": "year_complete",
+      "milestone": "year_complete",
+      "light_color": [1.0, 0.90, 0.48, 1.0],
+      "light_radius": 64.0,
+      "particle_color": "#ffe87a",
+      "toast_key": "TOAST_ADMIRE_ANNUAL_YEAR_TROPHY"
     }
   ]
 }

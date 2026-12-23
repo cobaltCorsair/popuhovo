@@ -908,6 +908,67 @@
       "well_rested_sec": 120,
       "resets_streak": true,
       "crown_bonus": 0
+    },
+    "deep_relic_lantern": {
+      "name_key": "ITEM_DEEP_RELIC_LANTERN",
+      "desc_key": "ITEM_DEEP_RELIC_LANTERN_DESC",
+      "icon": "res://assets/original/icons/icon_deep_relic_lantern.png",
+      "category": "craft",
+      "usable": false,
+      "is_fruit": false,
+      "is_pea": false,
+      "hunger": 0,
+      "energy": 0,
+      "fluff_delta": 0,
+      "resets_streak": false,
+      "crown_bonus": 0,
+      "gift_value": 3
+    },
+    "deep_relic_crown": {
+      "name_key": "ITEM_DEEP_RELIC_CROWN",
+      "desc_key": "ITEM_DEEP_RELIC_CROWN_DESC",
+      "icon": "res://assets/original/icons/icon_deep_relic_crown.png",
+      "category": "craft",
+      "usable": false,
+      "is_fruit": false,
+      "is_pea": false,
+      "hunger": 0,
+      "energy": 0,
+      "fluff_delta": 0,
+      "resets_streak": false,
+      "crown_bonus": 0,
+      "gift_value": 3
+    },
+    "deep_relic_musicbox": {
+      "name_key": "ITEM_DEEP_RELIC_MUSICBOX",
+      "desc_key": "ITEM_DEEP_RELIC_MUSICBOX_DESC",
+      "icon": "res://assets/original/icons/icon_deep_relic_musicbox.png",
+      "category": "craft",
+      "usable": false,
+      "is_fruit": false,
+      "is_pea": false,
+      "hunger": 0,
+      "energy": 0,
+      "fluff_delta": 0,
+      "resets_streak": false,
+      "crown_bonus": 0,
+      "gift_value": 3
+    },
+    "star_golden_berry": {
+      "name_key": "ITEM_STAR_GOLDEN_BERRY",
+      "desc_key": "ITEM_STAR_GOLDEN_BERRY_DESC",
+      "icon": "res://assets/original/icons/icon_star_berry_gold.png",
+      "category": "berry",
+      "usable": true,
+      "is_fruit": false,
+      "is_pea": false,
+      "hunger": 45,
+      "energy": 35,
+      "fluff_delta": 35,
+      "well_rested_sec": 120,
+      "resets_streak": true,
+      "crown_bonus": 0,
+      "gift_value": 3
     }
   }
 }

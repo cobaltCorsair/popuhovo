@@ -25,6 +25,7 @@ const FRAME_ORDER: Array[String] = [
 	"castle",
 	"rainbow",
 	"starfall",
+	"prestige_gold",
 ]
 
 const FRAME_TITLES: Dictionary = {
@@ -33,6 +34,7 @@ const FRAME_TITLES: Dictionary = {
 	"castle": "Замок Дракона",
 	"rainbow": "Радужный купол",
 	"starfall": "Звёздная ночь",
+	"prestige_gold": "Золотая Корона Престижа",
 }
 
 const FRAME_TEXTURES: Dictionary = {
@@ -79,6 +81,7 @@ const POSE_SPECS: Array[Dictionary] = [
 const ZONE_TITLES: Dictionary = {
 	"village": "Деревня Попухово",
 	"underground_dungeon": "Подземное Попухово",
+	"endless_burrows": "Бесконечные Корневые Норы",
 	"glade_nest": "Уютное гнёздышко",
 	"nest_interior": "Внутри гнёздышка",
 	"crystal_shore": "Хрустальный берег",
@@ -104,6 +107,7 @@ const BLOCKING_SIBLINGS: Array[String] = [
 	"SwampMasterModal",
 	"DragonCastleModal",
 	"WanderingTraderModal",
+	"EndlessHubModal",
 ]
 
 
@@ -242,6 +246,7 @@ class PhotoFilterOverlay extends Control:
 class PhotoFrameCanvas extends Control:
 	var frame_id: String = "oak"
 	var zone_title: String = "Деревня Попухово"
+	var prestige_unlocked: bool = false
 	var clock: float = 0.0
 	var bar_visible: bool = true
 	var bar_top_y: float = 552.0
@@ -296,6 +301,10 @@ class PhotoFrameCanvas extends Control:
 				text_col = Color("#FFF6D6")
 				outline_col = Color(0.06, 0.08, 0.22, 0.90)
 				label_str = "★ %s ★" % zone_title
+			"prestige_gold":
+				text_col = Color("#FFF6CC")
+				outline_col = Color(0.22, 0.12, 0.02, 0.92)
+				label_str = ("★ %s ★" % zone_title) if prestige_unlocked else "Откроется на Короне II"
 		_ribbon_lbl.text = label_str
 		_ribbon_lbl.add_theme_color_override("font_color", text_col)
 		_ribbon_lbl.add_theme_color_override("font_outline_color", outline_col)
@@ -323,6 +332,8 @@ class PhotoFrameCanvas extends Control:
 		var tex: Texture2D = tex_raw as Texture2D if tex_raw is Texture2D else null
 		if tex != null:
 			draw_texture_rect(tex, Rect2(Vector2.ZERO, s), false)
+		elif frame_id == "prestige_gold":
+			_draw_prestige_gold_frame(s)
 
 		# Subtle animated corner & edge sparkle glints themed to the active carved frame
 		var w := s.x
@@ -339,6 +350,10 @@ class PhotoFrameCanvas extends Control:
 			"starfall":
 				glint_a = Color(1.0, 0.94, 0.58, 0.96)
 				glint_b = Color(0.46, 0.96, 0.86, 0.90)
+			"prestige_gold":
+				var pa: float = 0.98 if prestige_unlocked else 0.45
+				glint_a = Color(1.0, 0.94, 0.52, pa)
+				glint_b = Color(1.0, 0.99, 0.84, pa)
 
 		var glint_anchors: Array[Vector2] = [
 			Vector2(56.0, 44.0),
@@ -380,12 +395,78 @@ class PhotoFrameCanvas extends Control:
 				bg_col = Color(0.10, 0.12, 0.30, 0.92)
 				border_col = Color("#F5DA7A")
 				inner_col = Color("#52C8B8")
+			"prestige_gold":
+				bg_col = Color(0.20, 0.12, 0.04, 0.94) if prestige_unlocked else Color(0.24, 0.18, 0.12, 0.88)
+				border_col = Color("#F7D458") if prestige_unlocked else Color("#B89858")
+				inner_col = Color("#FFF4B8") if prestige_unlocked else Color("#D8C290")
 
 		# Subtle drop shadow
 		draw_rect(Rect2(rr.position + Vector2(2.0, 2.0), rr.size), Color(0.06, 0.03, 0.02, 0.36))
 		draw_rect(rr, bg_col)
 		draw_rect(rr, border_col, false, 2.0)
 		draw_rect(Rect2(rr.position + Vector2(3.0, 3.0), rr.size - Vector2(6.0, 6.0)), Color(inner_col.r, inner_col.g, inner_col.b, 0.65), false, 1.0)
+
+	func _draw_prestige_gold_frame(s: Vector2) -> void:
+		var w: float = s.x
+		var h: float = s.y
+		var alpha: float = 1.0 if prestige_unlocked else 0.36
+		var deep_gold := Color(0.38, 0.22, 0.04, 0.94 * alpha)
+		var rich_gold := Color(0.84, 0.60, 0.14, 0.95 * alpha)
+		var bright_gold := Color(0.99, 0.86, 0.38, 0.96 * alpha)
+		var sheen_gold := Color(1.0, 0.97, 0.78, 0.88 * alpha)
+
+		# Layered royal gold perimeter frame rails
+		draw_rect(Rect2(0.0, 0.0, w, h), deep_gold, false, 22.0)
+		draw_rect(Rect2(6.0, 6.0, w - 12.0, h - 12.0), rich_gold, false, 10.0)
+		draw_rect(Rect2(12.0, 12.0, w - 24.0, h - 24.0), bright_gold, false, 3.0)
+		draw_rect(Rect2(18.0, 18.0, w - 36.0, h - 36.0), deep_gold, false, 2.0)
+		draw_rect(Rect2(21.0, 21.0, w - 42.0, h - 42.0), sheen_gold, false, 1.5)
+
+		# Corner royal filigree diamonds & golden studs
+		var corners: Array[Vector2] = [
+			Vector2(26.0, 26.0),
+			Vector2(w - 26.0, 26.0),
+			Vector2(26.0, h - 26.0),
+			Vector2(w - 26.0, h - 26.0),
+		]
+		for cp: Vector2 in corners:
+			draw_circle(cp, 14.0, Color(1.0, 0.86, 0.32, 0.22 * alpha))
+			draw_rect(Rect2(cp.x - 8.0, cp.y - 8.0, 16.0, 16.0), deep_gold)
+			draw_rect(Rect2(cp.x - 6.0, cp.y - 6.0, 12.0, 12.0), rich_gold)
+			draw_rect(Rect2(cp.x - 3.0, cp.y - 3.0, 6.0, 6.0), sheen_gold)
+
+		# Top-center royal golden crown crest medallion
+		var crest_c := Vector2(floorf(w * 0.5), 26.0)
+		var crest_pulse: float = 0.82 + 0.18 * sin(clock * 3.4)
+		draw_circle(crest_c, 28.0, Color(1.0, 0.88, 0.36, 0.22 * alpha * crest_pulse))
+		draw_circle(crest_c, 20.0, deep_gold)
+		draw_circle(crest_c, 17.5, rich_gold)
+		draw_circle(crest_c, 15.0, Color(0.24, 0.14, 0.04, 0.94 * alpha))
+		if STICKER_TEX_CROWN != null:
+			draw_texture_rect(
+				STICKER_TEX_CROWN,
+				Rect2(crest_c.x - 14.0, crest_c.y - 14.0, 28.0, 28.0),
+				false,
+				Color(1.0, 1.0, 1.0, alpha)
+			)
+
+		# Extra sparkling golden star glints sweeping along all 4 gilded edges
+		for i in range(12):
+			var fi: float = float(i)
+			var p: float = 0.25 + 0.75 * (0.5 + 0.5 * sin(clock * 3.2 + fi * 1.15))
+			if p < 0.45:
+				continue
+			var pos := Vector2.ZERO
+			if i < 4:
+				pos = Vector2(lerpf(96.0, w - 96.0, float(i) / 3.0), 15.0)
+			elif i < 8:
+				pos = Vector2(lerpf(96.0, w - 96.0, float(i - 4) / 3.0), h - 15.0)
+			elif i < 10:
+				pos = Vector2(15.0, lerpf(110.0, h - 110.0, float(i - 8)))
+			else:
+				pos = Vector2(w - 15.0, lerpf(110.0, h - 110.0, float(i - 10)))
+			var r: float = 4.5 if p > 0.82 else 2.5
+			_draw_sparkle(pos, r, Color(1.0, 0.96, 0.68, p * alpha))
 
 
 class PhotoStickerLayer extends Control:
@@ -623,6 +704,7 @@ func _ready() -> void:
 	_build_ui()
 
 	EventBus.photo_mode_requested.connect(open_photo_mode)
+	EventBus.crown_prestige_up.connect(_on_crown_prestige_up)
 	EventBus.zone_changed.connect(func(zid: String) -> void:
 		if not zid.is_empty():
 			_current_zone_id = zid
@@ -973,9 +1055,22 @@ func _sync_controls_ui() -> void:
 	if _pose_btn != null:
 		_pose_btn.text = "Поза: %s" % pose_title
 
-	var frame_id := _get_active_frame_id()
+	var frame_id: String = _get_active_frame_id()
+	var prestige_ok: bool = _is_prestige_frame_unlocked()
 	if _frame_btn != null:
-		_frame_btn.text = "Рамка: %s" % str(FRAME_TITLES.get(frame_id, frame_id))
+		if frame_id == "prestige_gold":
+			if prestige_ok:
+				_frame_btn.text = "Рамка: Корона Престижа ★"
+				_frame_btn.tooltip_text = "Золотая Корона Престижа ★"
+				_frame_btn.modulate = Color(1.0, 0.96, 0.72, 1.0)
+			else:
+				_frame_btn.text = "Рамка: Корона II (закр.)"
+				_frame_btn.tooltip_text = "Золотая Корона Престижа · Откроется на Короне II"
+				_frame_btn.modulate = Color(0.90, 0.86, 0.80, 0.92)
+		else:
+			_frame_btn.text = "Рамка: %s" % str(FRAME_TITLES.get(frame_id, frame_id))
+			_frame_btn.tooltip_text = "Открыта бонусная рамка: Золотая Корона Престижа ★" if prestige_ok else "Сменить декоративную рамку"
+			_frame_btn.modulate = Color(1.0, 0.98, 0.86, 1.0) if prestige_ok else Color.WHITE
 
 	var filter_id := _get_active_filter_id()
 	if _filter_btn != null:
@@ -990,6 +1085,7 @@ func _sync_controls_ui() -> void:
 		_show_bar_pill.visible = _bar_hidden_manual
 	if _frame_canvas != null:
 		_frame_canvas.frame_id = frame_id
+		_frame_canvas.prestige_unlocked = prestige_ok
 		_frame_canvas.zone_title = _get_zone_title(_current_zone_id)
 		_frame_canvas.bar_visible = not _bar_hidden_manual
 		_frame_canvas.refresh_visuals()
@@ -1013,7 +1109,22 @@ func _cycle_pose() -> void:
 
 func _cycle_frame() -> void:
 	_active_frame_idx = (_active_frame_idx + 1) % FRAME_ORDER.size()
+	if _get_active_frame_id() == "prestige_gold" and not _is_prestige_frame_unlocked():
+		EventBus.toast_message.emit("Золотая Корона Престижа — Откроется на Короне II!")
 	_sync_controls_ui()
+
+
+func _on_crown_prestige_up(_lvl: int) -> void:
+	if visible:
+		_sync_controls_ui()
+
+
+func _get_crown_prestige_level() -> int:
+	return FluffSystem.crown_prestige_level
+
+
+func _is_prestige_frame_unlocked() -> bool:
+	return FluffSystem.crown_prestige_level >= 1
 
 
 func _cycle_filter() -> void:
@@ -1139,6 +1250,8 @@ func _restore_player_pose() -> void:
 func _detect_current_zone() -> String:
 	var root := get_tree().root
 	if root != null:
+		if root.get_node_or_null("Main/EndlessBurrowsScene") != null:
+			return "endless_burrows"
 		if root.get_node_or_null("Main/UndergroundDungeonScene") != null:
 			return "underground_dungeon"
 		if root.get_node_or_null("Main/DragonCastleScene") != null:
@@ -1173,11 +1286,15 @@ func capture_photo() -> void:
 
 	var prev_bar_vis := _bottom_bar.visible if _bottom_bar != null else false
 	var prev_pill_vis := _show_bar_pill.visible if _show_bar_pill != null else false
+	var prev_frame_id: String = _frame_canvas.frame_id if _frame_canvas != null else "none"
+	var hide_locked_prestige: bool = prev_frame_id == "prestige_gold" and not _is_prestige_frame_unlocked()
 	if _bottom_bar != null:
 		_bottom_bar.visible = false
 	if _show_bar_pill != null:
 		_show_bar_pill.visible = false
 	if _frame_canvas != null:
+		if hide_locked_prestige:
+			_frame_canvas.frame_id = "none"
 		_frame_canvas.bar_visible = false
 		_frame_canvas.refresh_visuals()
 	if _sticker_layer != null:
@@ -1225,7 +1342,7 @@ func capture_photo() -> void:
 		AudioSystem.play_ui_click()
 
 	var zone_id := _detect_current_zone()
-	var frame_id := _get_active_frame_id()
+	var frame_id: String = "none" if hide_locked_prestige else _get_active_frame_id()
 	var filter_id := _get_active_filter_id()
 	var sticker_count := _sticker_layer.get_sticker_count() if _sticker_layer != null else 0
 	var pose_title := _active_pose
@@ -1257,6 +1374,8 @@ func capture_photo() -> void:
 	if _show_bar_pill != null:
 		_show_bar_pill.visible = prev_pill_vis
 	if _frame_canvas != null:
+		if hide_locked_prestige:
+			_frame_canvas.frame_id = prev_frame_id
 		_frame_canvas.bar_visible = prev_bar_vis
 		_frame_canvas.refresh_visuals()
 

@@ -12,6 +12,7 @@ const MAX_LIGHTS := 32
 
 const TEX_BACKDROP: Texture2D = preload("res://assets/original/dungeon/dungeon_cavern_backdrop.png")
 const TEX_EXIT_STAIRS: Texture2D = preload("res://assets/original/dungeon/dungeon_exit_stairs.png")
+const TEX_DEEP_PORTAL: Texture2D = preload("res://assets/original/dungeon/dungeon_deep_portal.png")
 const TEX_ROOT_SHRINE: Texture2D = preload("res://assets/original/dungeon/dungeon_root_shrine.png")
 const TEX_THERMAL_TUB: Texture2D = preload("res://assets/original/dungeon/dungeon_thermal_tub.png")
 const TEX_CELLAR_BARREL: Texture2D = preload("res://assets/original/dungeon/dungeon_cellar_barrel.png")
@@ -63,6 +64,7 @@ var _gribunchik_npc: DungeonNpcPopushok
 var _trepuh_king_npc: DungeonNpcPopushok
 var _iron_grate: IronCatacombsGrateInteractable
 var _root_shrine: RootHeartShrineInteractable
+var _deep_burrows_portal: DeepBurrowsPortalInteractable
 
 var _stone_nodes: Array[EnchantedStoneInteractable] = []
 var _tablet_nodes: Array[LoreTabletInteractable] = []
@@ -1358,6 +1360,123 @@ class RootHeartShrineInteractable extends StaticBody2D:
 			owner_dungeon.interact_root_shrine(self, p)
 
 
+class DeepBurrowsPortalInteractable extends StaticBody2D:
+	var owner_dungeon: UndergroundDungeonScene
+	var _clock: float = 0.0
+	var _sprite: Sprite2D
+	var _sparkles: CPUParticles2D
+	var _burst: CPUParticles2D
+
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _ready() -> void:
+		collision_layer = 1
+		collision_mask = 0
+
+		var col := CollisionShape2D.new()
+		var sh := CircleShape2D.new()
+		sh.radius = 15.0
+		col.shape = sh
+		col.position = Vector2(0.0, -5.0)
+		add_child(col)
+
+		_sprite = Sprite2D.new()
+		_sprite.texture = TEX_DEEP_PORTAL
+		_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_sprite.scale = Vector2(0.78, 0.78)
+		_sprite.position = Vector2(0.0, -10.0)
+		add_child(_sprite)
+
+		_sparkles = CPUParticles2D.new()
+		_sparkles.position = Vector2(0.0, -10.0)
+		_sparkles.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+		_sparkles.emission_sphere_radius = 17.0
+		_sparkles.amount = 12
+		_sparkles.lifetime = 2.0
+		_sparkles.gravity = Vector2(0.0, -11.0)
+		_sparkles.initial_velocity_min = 2.0
+		_sparkles.initial_velocity_max = 7.0
+		_sparkles.scale_amount_min = 1.1
+		_sparkles.scale_amount_max = 2.1
+		var s_grad := Gradient.new()
+		s_grad.set_color(0, Color(0.42, 0.96, 1.0, 0.95))
+		s_grad.add_point(0.55, Color(0.76, 0.56, 1.0, 0.86))
+		s_grad.set_color(s_grad.get_point_count() - 1, Color(0.62, 0.94, 1.0, 0.0))
+		_sparkles.color_ramp = s_grad
+		_sparkles.emitting = true
+		add_child(_sparkles)
+
+		_burst = CPUParticles2D.new()
+		_burst.position = Vector2(0.0, -12.0)
+		_burst.one_shot = true
+		_burst.emitting = false
+		_burst.explosiveness = 0.90
+		_burst.amount = 28
+		_burst.lifetime = 0.95
+		_burst.gravity = Vector2(0.0, -14.0)
+		_burst.initial_velocity_min = 18.0
+		_burst.initial_velocity_max = 48.0
+		_burst.spread = 180.0
+		_burst.scale_amount_min = 1.4
+		_burst.scale_amount_max = 2.6
+		var b_grad := Gradient.new()
+		b_grad.set_color(0, Color(0.60, 0.98, 1.0, 1.0))
+		b_grad.add_point(0.5, Color(0.84, 0.62, 1.0, 0.92))
+		b_grad.set_color(b_grad.get_point_count() - 1, Color(1.0, 0.92, 0.62, 0.0))
+		_burst.color_ramp = b_grad
+		add_child(_burst)
+
+		var area := Area2D.new()
+		area.collision_layer = 4
+		area.collision_mask = 0
+		var acol := CollisionShape2D.new()
+		var ash := CircleShape2D.new()
+		ash.radius = 38.0
+		acol.shape = ash
+		acol.position = Vector2(0.0, -4.0)
+		area.add_child(acol)
+		add_child(area)
+
+	func _process(delta: float) -> void:
+		_clock += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		var awakened: bool = owner_dungeon != null and owner_dungeon.is_shrine_awakened()
+		var pulse: float = 0.5 + 0.5 * sin(_clock * (3.2 if awakened else 2.2))
+		var boost: float = 1.25 if awakened else 1.0
+		var c_pos := Vector2(0.0, -9.0)
+		var cyan_c := Color(0.38, 0.95, 1.0, clampf((0.18 + 0.12 * pulse) * boost, 0.0, 0.65))
+		var viol_c := Color(0.74, 0.50, 1.0, clampf((0.20 + 0.12 * (1.0 - pulse)) * boost, 0.0, 0.65))
+
+		draw_set_transform(c_pos, 0.0, Vector2(1.0, 0.82))
+		draw_circle(Vector2.ZERO, 34.0 + pulse * 3.5, Color(0.46, 0.82, 1.0, 0.12 * boost))
+		draw_arc(Vector2.ZERO, 31.0 + pulse * 2.0, 0.0, TAU, 32, cyan_c, 1.6)
+		draw_arc(Vector2.ZERO, 24.0 + (1.0 - pulse) * 2.0, _clock * 0.9, _clock * 0.9 + PI * 1.45, 24, viol_c, 1.4)
+		for i in range(4):
+			var ang: float = _clock * 1.2 + float(i) * PI * 0.5
+			var sp := Vector2(cos(ang), sin(ang)) * (29.0 + pulse * 2.0)
+			var col := Color(0.68, 0.98, 1.0, 0.80) if (i % 2 == 0) else Color(0.84, 0.66, 1.0, 0.80)
+			draw_circle(sp, 2.0, col)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	func get_prompt() -> String:
+		var max_d_var: Variant = FluffSystem.get("deep_burrow_max_depth")
+		var max_d: int = int(max_d_var) if max_d_var != null else 0
+		return "[E] Спуститься в Бесконечные Корневые Норы (Рекорд: гл. %d)" % max_d
+
+	func interact(p: Node) -> void:
+		if _burst != null:
+			_burst.restart()
+			_burst.emitting = true
+		if p != null and p.has_method("play_interaction_emote"):
+			p.play_interaction_emote("peek", 0.55, global_position)
+		AudioSystem.play_pickup()
+		AudioSystem.play_flute_note(783.99, 0.36, 0.16)
+		EventBus.travel_requested.emit("endless_burrows", Vector2.ZERO)
+
+
 func _ready() -> void:
 	_build_backdrop()
 	_build_bounds()
@@ -1614,7 +1733,14 @@ func _spawn_chambers() -> void:
 	)
 	_spawn_lore_tablet("tablet_5", 5, Vector2(724.0, 422.0))
 	_spawn_lore_tablet("tablet_6", 6, Vector2(852.0, 424.0))
-	_spawn_gem_pickup("gem_rainbow", "rainbow_pebble", TEX_GEM_RAINBOW, Vector2(860.0, 542.0), Color(1.0, 0.88, 0.96), true)
+	_spawn_gem_pickup("gem_rainbow", "rainbow_pebble", TEX_GEM_RAINBOW, Vector2(864.0, 488.0), Color(1.0, 0.88, 0.96), true)
+
+	_deep_burrows_portal = DeepBurrowsPortalInteractable.new()
+	_deep_burrows_portal.name = "DeepBurrowsPortalInteractable"
+	_deep_burrows_portal.owner_dungeon = self
+	_deep_burrows_portal.position = Vector2(842.0, 540.0)
+	_ysort.add_child(_deep_burrows_portal)
+	_shadow_entries.append(Vector3(842.0, 544.0, 30.0))
 
 
 func _spawn_decorative_barrel(pos: Vector2) -> void:
@@ -2433,6 +2559,14 @@ func _update_lighting_shader() -> void:
 	var shrine_int: float = 1.24 if awakened else (0.76 + float(lit_cnt) * 0.08)
 	var shrine_col: Vector4 = Vector4(1.0, 0.92, 0.54, 1.0) if awakened else Vector4(0.76, 0.96, 0.56, 1.0)
 	_append_light(candidates, SHRINE_POS + Vector2(0.0, -40.0), shrine_rad, shrine_int, shrine_col, cam_center, true, 9.7)
+
+	# 10b. Deep Burrows Spiral Descent Portal pulsing cyan-violet light
+	if _deep_burrows_portal != null and is_instance_valid(_deep_burrows_portal):
+		var portal_rad: float = 120.0 if awakened else 98.0
+		var portal_int: float = 1.12 if awakened else 0.94
+		var p_mix: float = 0.5 + 0.5 * sin(_clock * 2.4)
+		var p_col := Vector4(lerpf(0.38, 0.72, p_mix), lerpf(0.92, 0.62, p_mix), 1.0, 1.0)
+		_append_light(candidates, _deep_burrows_portal.global_position + Vector2(0.0, -10.0), portal_rad, portal_int, p_col, cam_center, true, 7.6)
 
 	# 11. Subtle cozy tunnel guide lights so arches read warmly
 	_append_light(candidates, Vector2(318.0, 196.0), 68.0, 0.52, Vector4(0.96, 0.84, 0.62, 1.0), cam_center, false, 0.0)

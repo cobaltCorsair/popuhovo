@@ -13,6 +13,14 @@ const TAB_PHOTOS := 2
 const PANEL_SIZE := Vector2(980.0, 620.0)
 
 const TEX_FISHING_SHELL_BADGE: Texture2D = preload("res://assets/original/ui/fishing_shell_badge.png")
+const TEX_STAR_TROPHY: Texture2D = preload("res://assets/original/icons/icon_star_trophy.png")
+const TEX_DEEP_RELIC_LANTERN: Texture2D = preload("res://assets/original/icons/icon_deep_relic_lantern.png")
+const TEX_DEEP_RELIC_CROWN: Texture2D = preload("res://assets/original/icons/icon_deep_relic_crown.png")
+const TEX_DEEP_RELIC_MUSICBOX: Texture2D = preload("res://assets/original/icons/icon_deep_relic_musicbox.png")
+const TEX_STAR_BERRY_GOLD: Texture2D = preload("res://assets/original/icons/icon_star_berry_gold.png")
+const TEX_PUH_GAZETTE: Texture2D = preload("res://assets/original/icons/icon_puh_gazette.png")
+const TEX_BABY_RATTLE: Texture2D = preload("res://assets/original/icons/icon_baby_rattle.png")
+const TEX_NEST_GUEST_TEA: Texture2D = preload("res://assets/original/icons/icon_nest_guest_tea.png")
 const TEX_WT_ICONS: Dictionary = {
 	"wt_dew_carp": preload("res://assets/original/icons/wt_dew_carp.png"),
 	"wt_lily_frog": preload("res://assets/original/icons/wt_lily_frog.png"),
@@ -35,6 +43,7 @@ const CATEGORY_SPECS := [
 const ZONE_NAMES := {
 	"village": "Деревня Попухово",
 	"underground_dungeon": "Подземное Попухово",
+	"endless_burrows": "Бесконечные Корневые Норы",
 	"glade_nest": "Уютное гнёздышко",
 	"nest_interior": "Внутри гнёздышка",
 	"crystal_shore": "Хрустальный берег",
@@ -43,6 +52,37 @@ const ZONE_NAMES := {
 	"snow_peaks": "Снежные пики",
 	"hozyaiskaya_yard": "Хозяйский двор",
 }
+
+const ENDLESS_TREASURY_ITEMS: Array[Dictionary] = [
+	{
+		"id": "deep_relic_lantern",
+		"name": "Фонарь Корневых Глубин",
+		"rarity": "реликвия",
+		"desc": "Древний кристальный фонарик первооткрывателей; мягко озаряет глубочайшие корни.",
+		"tex": TEX_DEEP_RELIC_LANTERN,
+	},
+	{
+		"id": "deep_relic_crown",
+		"name": "Древняя Корневая Корона",
+		"rarity": "реликвия",
+		"desc": "Венец хранителей подземных ярусов, сплетённый из золотых корней и кварца.",
+		"tex": TEX_DEEP_RELIC_CROWN,
+	},
+	{
+		"id": "deep_relic_musicbox",
+		"name": "Шкатулка Глубинного Эха",
+		"rarity": "реликвия",
+		"desc": "Поющая шкатулка самоцветных нор, хранящая тихую колыбельную подземелий.",
+		"tex": TEX_DEEP_RELIC_MUSICBOX,
+	},
+	{
+		"id": "star_golden_berry",
+		"name": "Сияющая звёздная ягода ★★★",
+		"rarity": "звёздная",
+		"desc": "Редчайшая золотая ягодка высшего сияния ★★★, дарующая звёздный блеск шёрстке.",
+		"tex": TEX_STAR_BERRY_GOLD,
+	},
+]
 
 const PHASE_NAMES := {
 	"morning": "Утро",
@@ -63,9 +103,14 @@ const POSE_NAMES := {
 
 const FRAME_NAMES := {
 	"oak_postcard": "Дубовая открытка",
+	"oak": "Дуб и плющ",
+	"castle": "Замок Дракона",
+	"rainbow": "Радужный купол",
 	"rainbow_dome": "Радужный купол",
+	"starfall": "Звёздная ночь",
 	"starfall_night": "Звездопад",
 	"puhsteval": "Пухстеваль",
+	"prestige_gold": "Золотая Корона Престижа",
 	"none": "Без рамки",
 }
 
@@ -166,6 +211,10 @@ class PostcardPreviewCanvas extends Control:
 			sky_col = Color(0.11, 0.13, 0.25, 1.0)
 			hill_back = Color(0.15, 0.32, 0.30, 1.0)
 			hill_front = Color(0.10, 0.22, 0.22, 1.0)
+		elif zone_id == "endless_burrows":
+			sky_col = Color(0.08, 0.08, 0.24, 1.0)
+			hill_back = Color(0.18, 0.16, 0.42, 1.0)
+			hill_front = Color(0.11, 0.22, 0.36, 1.0)
 
 		draw_rect(Rect2(Vector2.ZERO, s), sky_col)
 		if zone_id == "underground_dungeon":
@@ -175,6 +224,15 @@ class PostcardPreviewCanvas extends Control:
 				var sx: float = 18.0 + float(i) * 30.0
 				var sy: float = 14.0 + float((i * 19) % 30)
 				var scol: Color = Color(0.46, 0.96, 0.84, 0.84) if (i % 2 == 0) else Color(1.0, 0.88, 0.46, 0.82)
+				draw_rect(Rect2(sx, sy, 2.5, 2.5), scol)
+		elif zone_id == "endless_burrows":
+			draw_circle(Vector2(w * 0.76, h * 0.26), 22.0, Color(0.56, 0.42, 0.98, 0.24))
+			draw_circle(Vector2(w * 0.76, h * 0.26), 11.0, Color(0.46, 0.94, 0.98, 0.44))
+			draw_circle(Vector2(w * 0.76, h * 0.26), 5.5, Color(1.0, 0.92, 0.56, 0.92))
+			for i in range(9):
+				var sx: float = 14.0 + float(i) * 24.0
+				var sy: float = 10.0 + float((i * 23) % 34)
+				var scol: Color = Color(0.68, 0.54, 1.0, 0.88) if (i % 3 == 0) else (Color(0.48, 0.96, 0.96, 0.86) if (i % 3 == 1) else Color(1.0, 0.90, 0.48, 0.90))
 				draw_rect(Rect2(sx, sy, 2.5, 2.5), scol)
 		elif phase_id == "night":
 			draw_circle(Vector2(w * 0.80, h * 0.22), 10.0, Color(1.0, 0.96, 0.78, 0.9))
@@ -217,6 +275,10 @@ class PostcardPreviewCanvas extends Control:
 			"puhsteval":
 				draw_rect(Rect2(0.0, 0.0, w, h), Color("c4384e"), false, 5.0)
 				draw_rect(Rect2(4.0, 4.0, w - 8.0, h - 8.0), Color("f4c446"), false, 2.0)
+			"prestige_gold":
+				draw_rect(Rect2(0.0, 0.0, w, h), Color("#9c630c"), false, 6.0)
+				draw_rect(Rect2(3.0, 3.0, w - 6.0, h - 6.0), Color("#f8d85c"), false, 2.5)
+				draw_rect(Rect2(6.0, 6.0, w - 12.0, h - 12.0), Color("#fff4be"), false, 1.0)
 
 
 var _book: PanelContainer
@@ -290,6 +352,12 @@ func _ready() -> void:
 			if _active_tab == TAB_COLLECTIONS:
 				_refresh_collections()
 	)
+	EventBus.deep_burrow_progress_changed.connect(_on_deep_burrow_progress_changed)
+	EventBus.daily_orders_changed.connect(_on_daily_orders_changed)
+	EventBus.baby_nursery_changed.connect(_on_baby_nursery_changed)
+	EventBus.crown_prestige_up.connect(_on_crown_prestige_up)
+	EventBus.nest_guest_hosted.connect(_on_nest_guest_hosted)
+	EventBus.crown_changed.connect(_on_endless_crown_changed)
 	get_viewport().size_changed.connect(_sync_layout)
 	resized.connect(_sync_layout)
 	call_deferred("_sync_layout")
@@ -647,7 +715,61 @@ func _compute_collection_totals() -> Dictionary:
 	return {"found": found, "total": total, "pct": pct}
 
 
+func _refresh_endless_view() -> void:
+	if visible:
+		_refresh_summary()
+		if _active_tab == TAB_COLLECTIONS:
+			_refresh_collections()
+
+
+func _on_deep_burrow_progress_changed(_depth: int) -> void:
+	_refresh_endless_view()
+
+
+func _on_daily_orders_changed() -> void:
+	_refresh_endless_view()
+
+
+func _on_baby_nursery_changed() -> void:
+	_refresh_endless_view()
+
+
+func _on_crown_prestige_up(_lvl: int) -> void:
+	_refresh_endless_view()
+
+
+func _on_nest_guest_hosted(_species_id: String) -> void:
+	_refresh_endless_view()
+
+
+func _on_endless_crown_changed(_pct: int, _is_gold: bool) -> void:
+	if visible and _active_tab == TAB_COLLECTIONS:
+		_refresh_collections()
+
+
+func _is_endless_treasure_found(item_id: String) -> bool:
+	if FluffSystem.deep_relics_found.has(item_id):
+		return true
+	if FluffSystem.discovered_items.has(item_id) or int(FluffSystem.inventory.get(item_id, 0)) > 0:
+		return true
+	if item_id == "star_golden_berry" and FluffSystem.has_method("get_item_best_stars"):
+		if int(FluffSystem.call("get_item_best_stars", item_id)) >= 1:
+			return true
+	return false
+
+
+func _format_crown_prestige_rank(level: int) -> String:
+	if level <= 0:
+		return "Корона I"
+	var roman: String = FluffSystem.get_crown_roman_numeral()
+	if not roman.is_empty():
+		return "Корона %s" % roman
+	return "Корона %d" % (level + 1)
+
+
 func _is_item_discovered(item_id: String, cat: String) -> bool:
+	if FluffSystem.deep_relics_found.has(item_id):
+		return true
 	if FluffSystem.discovered_items.has(item_id) or int(FluffSystem.inventory.get(item_id, 0)) > 0:
 		return true
 	if cat in ["dish", "craft"] and FluffSystem.crafted_recipes.has(item_id):
@@ -831,6 +953,7 @@ func _refresh_collections() -> void:
 		elif cat in ["dish", "craft"]:
 			dishes_crafts.append({"id": iid, "def": def, "cat": cat})
 
+	_add_endless_treasury_section()
 	_add_item_collection_section("🍓 Ягоды и дары леса", berries_forage)
 	_add_item_collection_section("🥧 Блюда и снадобья", dishes_crafts)
 	_add_wild_popushki_section()
@@ -1194,6 +1317,249 @@ func _add_water_treasures_section() -> void:
 			hint_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			vbox.add_child(hint_lbl)
+
+
+func _add_endless_treasury_section() -> void:
+	var found: int = 0
+	for et: Dictionary in ENDLESS_TREASURY_ITEMS:
+		if _is_endless_treasure_found(str(et.get("id", ""))):
+			found += 1
+	var total: int = ENDLESS_TREASURY_ITEMS.size()
+
+	var sec := VBoxContainer.new()
+	sec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sec.add_theme_constant_override("separation", 8)
+	_collections_vbox.add_child(sec)
+
+	var hdr_panel := PanelContainer.new()
+	hdr_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var h_sb := StyleBoxFlat.new()
+	h_sb.bg_color = Color(0.935, 0.895, 0.835, 1.0)
+	h_sb.border_color = Color("7b62b8")
+	h_sb.set_border_width_all(2)
+	h_sb.set_corner_radius_all(8)
+	h_sb.content_margin_left = 12
+	h_sb.content_margin_right = 12
+	h_sb.content_margin_top = 7
+	h_sb.content_margin_bottom = 7
+	hdr_panel.add_theme_stylebox_override("panel", h_sb)
+	sec.add_child(hdr_panel)
+
+	var hrow := HBoxContainer.new()
+	hrow.add_theme_constant_override("separation", 8)
+	hdr_panel.add_child(hrow)
+
+	var trophy_ico := TextureRect.new()
+	trophy_ico.texture = TEX_STAR_TROPHY
+	trophy_ico.custom_minimum_size = Vector2(24, 24)
+	trophy_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	trophy_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	trophy_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	trophy_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	hrow.add_child(trophy_ico)
+
+	var tl := PopuhovoTheme.make_label("Сокровищница Глубин и Звёздные Рекорды (%d / %d)" % [found, total], 16, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hrow.add_child(tl)
+
+	var status_txt: String = "★ Все реликвии найдены!" if (found >= total and total > 0) else ("%d / %d" % [found, total])
+	var cnt := PopuhovoTheme.make_label(status_txt, 14, Color("256828") if (found >= total and total > 0) else PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	cnt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hrow.add_child(cnt)
+
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	sec.add_child(grid)
+
+	for et: Dictionary in ENDLESS_TREASURY_ITEMS:
+		var eid: String = str(et.get("id", ""))
+		var item_def: Dictionary = DataRegistry.get_item(eid)
+		var loc_name_key: String = str(item_def.get("name_key", ""))
+		var loc_name: String = DataRegistry.loc(loc_name_key) if not loc_name_key.is_empty() else ""
+		var ename: String = loc_name if (not loc_name.is_empty() and loc_name != loc_name_key) else str(et.get("name", eid))
+		var loc_desc_key: String = str(item_def.get("desc_key", ""))
+		var loc_desc: String = DataRegistry.loc(loc_desc_key) if not loc_desc_key.is_empty() else ""
+		var desc: String = loc_desc if (not loc_desc.is_empty() and loc_desc != loc_desc_key) else str(et.get("desc", ""))
+		var rarity: String = str(et.get("rarity", "реликвия"))
+		var unlocked: bool = _is_endless_treasure_found(eid)
+		var is_star: bool = (rarity == "звёздная")
+
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.custom_minimum_size = Vector2(0, 174)
+		var c_sb := StyleBoxFlat.new()
+		c_sb.bg_color = Color(0.992, 0.968, 0.912, 1.0) if unlocked else Color(0.90, 0.87, 0.83, 0.88)
+		c_sb.border_color = (Color("#d89a28") if is_star else Color("#6e58ba")) if unlocked else Color("a99d8f")
+		c_sb.set_border_width_all(3 if unlocked else 2)
+		c_sb.set_corner_radius_all(9)
+		c_sb.content_margin_left = 10
+		c_sb.content_margin_right = 10
+		c_sb.content_margin_top = 10
+		c_sb.content_margin_bottom = 10
+		card.add_theme_stylebox_override("panel", c_sb)
+		grid.add_child(card)
+
+		var vbox := VBoxContainer.new()
+		vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		vbox.add_theme_constant_override("separation", 4)
+		card.add_child(vbox)
+
+		var ico_center := CenterContainer.new()
+		ico_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vbox.add_child(ico_center)
+
+		var ico_frame := PanelContainer.new()
+		ico_frame.custom_minimum_size = Vector2(50, 50)
+		var if_sb := StyleBoxFlat.new()
+		if_sb.bg_color = (Color("#fff2c9") if is_star else Color("#ebe6fc")) if unlocked else Color(0.81, 0.78, 0.76, 0.90)
+		if_sb.border_color = (Color("#d4921c") if is_star else Color("#5e4ca8")) if unlocked else Color("a89d90")
+		if_sb.set_border_width_all(2 if unlocked else 1)
+		if_sb.set_corner_radius_all(9)
+		if_sb.content_margin_left = 4
+		if_sb.content_margin_right = 4
+		if_sb.content_margin_top = 4
+		if_sb.content_margin_bottom = 4
+		ico_frame.add_theme_stylebox_override("panel", if_sb)
+		ico_center.add_child(ico_frame)
+
+		var ico := TextureRect.new()
+		ico.custom_minimum_size = Vector2(40, 40)
+		ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var tex_raw: Variant = et.get("tex", null)
+		if tex_raw is Texture2D:
+			ico.texture = tex_raw as Texture2D
+		ico.modulate = Color.WHITE if unlocked else Color(0.14, 0.14, 0.22, 0.36)
+		ico_frame.add_child(ico)
+
+		var name_lbl := PopuhovoTheme.make_label(ename if unlocked else "???", 13, PopuhovoTheme.INK_DARK if unlocked else PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vbox.add_child(name_lbl)
+
+		var badge_center := CenterContainer.new()
+		badge_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vbox.add_child(badge_center)
+
+		var pill := PanelContainer.new()
+		var p_sb := StyleBoxFlat.new()
+		p_sb.bg_color = Color("#dff4d8") if unlocked else Color(0.86, 0.83, 0.80, 0.90)
+		p_sb.border_color = Color("#4c9646") if unlocked else Color("a89d90")
+		p_sb.set_border_width_all(1)
+		p_sb.set_corner_radius_all(6)
+		p_sb.content_margin_left = 7
+		p_sb.content_margin_right = 7
+		p_sb.content_margin_top = 1
+		p_sb.content_margin_bottom = 1
+		pill.add_theme_stylebox_override("panel", p_sb)
+		badge_center.add_child(pill)
+
+		var pill_lbl := PopuhovoTheme.make_label(
+			"Найдено ✓" if unlocked else "Не найдено",
+			11,
+			Color("#256828") if unlocked else PopuhovoTheme.INK_MUTED,
+			HORIZONTAL_ALIGNMENT_CENTER,
+			false,
+			unlocked
+		)
+		pill.add_child(pill_lbl)
+
+		var detail_txt: String = desc if unlocked else "В глубинах Корневых Нор"
+		var detail_lbl := PopuhovoTheme.make_label(detail_txt, 11, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+		detail_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		detail_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vbox.add_child(detail_lbl)
+
+	# Compact Records Summary Plaque
+	var max_depth: int = FluffSystem.deep_burrow_max_depth
+	var star_three: int = FluffSystem.star_three_count
+	var daily_done: int = FluffSystem.daily_orders_total_done
+	var grad_count: int = FluffSystem.graduated_babies.size()
+	var guests_hosted: int = FluffSystem.nest_guests_hosted
+	var prestige_lvl: int = FluffSystem.crown_prestige_level
+
+	var plaque := PanelContainer.new()
+	plaque.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var pl_sb := StyleBoxFlat.new()
+	pl_sb.bg_color = Color(0.985, 0.952, 0.875, 1.0)
+	pl_sb.border_color = Color("cfa968")
+	pl_sb.set_border_width_all(2)
+	pl_sb.set_corner_radius_all(9)
+	pl_sb.content_margin_left = 14
+	pl_sb.content_margin_right = 14
+	pl_sb.content_margin_top = 10
+	pl_sb.content_margin_bottom = 10
+	plaque.add_theme_stylebox_override("panel", pl_sb)
+	sec.add_child(plaque)
+
+	var pl_vbox := VBoxContainer.new()
+	pl_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pl_vbox.add_theme_constant_override("separation", 8)
+	plaque.add_child(pl_vbox)
+
+	var pl_title := PopuhovoTheme.make_label("Рекорды Бесконечного Попухово", 15, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	pl_vbox.add_child(pl_title)
+
+	var stat_grid := GridContainer.new()
+	stat_grid.columns = 3
+	stat_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stat_grid.add_theme_constant_override("h_separation", 10)
+	stat_grid.add_theme_constant_override("v_separation", 6)
+	pl_vbox.add_child(stat_grid)
+
+	var stat_specs: Array[Dictionary] = [
+		{"label": "Макс. глубина нор", "value": "%d ур." % max_depth, "tex": TEX_DEEP_RELIC_LANTERN},
+		{"label": "Сияющих находок ★★★", "value": "%d" % star_three, "tex": TEX_STAR_BERRY_GOLD},
+		{"label": "Выполнено поручений дня", "value": "%d" % daily_done, "tex": TEX_PUH_GAZETTE},
+		{"label": "Выпускников Детсада", "value": "%d" % grad_count, "tex": TEX_BABY_RATTLE},
+		{"label": "Чаепитий в гнезде", "value": "%d" % guests_hosted, "tex": TEX_NEST_GUEST_TEA},
+		{"label": "Ранг Короны", "value": _format_crown_prestige_rank(prestige_lvl), "tex": TEX_STAR_TROPHY},
+	]
+	for sp: Dictionary in stat_specs:
+		var chip := PanelContainer.new()
+		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var ch_sb := StyleBoxFlat.new()
+		ch_sb.bg_color = Color(0.955, 0.918, 0.835, 1.0)
+		ch_sb.border_color = Color("d2b57e")
+		ch_sb.set_border_width_all(1)
+		ch_sb.set_corner_radius_all(7)
+		ch_sb.content_margin_left = 8
+		ch_sb.content_margin_right = 8
+		ch_sb.content_margin_top = 5
+		ch_sb.content_margin_bottom = 5
+		chip.add_theme_stylebox_override("panel", ch_sb)
+		stat_grid.add_child(chip)
+
+		var ch_row := HBoxContainer.new()
+		ch_row.add_theme_constant_override("separation", 7)
+		chip.add_child(ch_row)
+
+		var s_ico := TextureRect.new()
+		var stex_raw: Variant = sp.get("tex", null)
+		if stex_raw is Texture2D:
+			s_ico.texture = stex_raw as Texture2D
+		s_ico.custom_minimum_size = Vector2(20, 20)
+		s_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		s_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		s_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		s_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ch_row.add_child(s_ico)
+
+		var s_lbl := PopuhovoTheme.make_label(str(sp.get("label", "")), 12, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+		s_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		s_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		s_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ch_row.add_child(s_lbl)
+
+		var s_val := PopuhovoTheme.make_label(str(sp.get("value", "0")), 13, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+		s_val.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ch_row.add_child(s_val)
 
 
 func _add_wardrobe_section() -> void:

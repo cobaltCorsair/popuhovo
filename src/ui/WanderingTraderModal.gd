@@ -6,10 +6,11 @@ extends Control
 ## starlight dust, mystery bundles, and sandbox treats.
 
 const FALLBACK_ICON := "res://assets/original/ui/icon_berry_pip_full.png"
+const TEX_RAINBOW_BUTTON: Texture2D = preload("res://assets/original/icons/icon_rainbow_button.png")
 const GREETING_LINES: Array[String] = [
-	"«Ягоды на чертежи, пыльцу и таинственные свёртки — меняемся без монет!»",
-	"«Свежий обмен дня! Приноси сладкие ягоды, а я поделюсь диковинками!»",
-	"«У Шустрика всё по-честному: горсть даров леса за настоящие чудеса!»",
+	"«Ягоды и радужные пуговки на чертежи, диковинки и сезонный завоз — меняемся без монет!»",
+	"«Свежий сезонный завоз! Приноси сладкие ягоды и пуговки, а я поделюсь чудесами!»",
+	"«У Шустрика всё по-честному: дары леса и радужные пуговки за редкие сокровища!»",
 ]
 const THANK_YOU_LINES: Array[String] = [
 	"«По рукам, пушочек! Забирай диковинку — носи и пользуйся на радость!»",
@@ -21,6 +22,9 @@ var _scrim: ColorRect
 var _panel: PanelContainer
 var _portrait_rect: TextureRect
 var _subtitle_lbl: Label
+var _buttons_lbl: Label
+var _season_badge: PanelContainer
+var _season_badge_lbl: Label
 var _trades_lbl: Label
 var _scroll: ScrollContainer
 var _offers_vbox: VBoxContainer
@@ -43,6 +47,27 @@ func _ready() -> void:
 		EventBus.item_collected.connect(_on_inventory_changed)
 	if not EventBus.yard_decor_changed.is_connected(_on_yard_decor_changed):
 		EventBus.yard_decor_changed.connect(_on_yard_decor_changed)
+	if not EventBus.season_changed.is_connected(_on_season_changed):
+		EventBus.season_changed.connect(_on_season_changed)
+	if not EventBus.day_changed.is_connected(_on_day_changed):
+		EventBus.day_changed.connect(_on_day_changed)
+	if not EventBus.rainbow_buttons_changed.is_connected(_on_rainbow_buttons_changed):
+		EventBus.rainbow_buttons_changed.connect(_on_rainbow_buttons_changed)
+
+
+func _exit_tree() -> void:
+	if EventBus.trader_requested.is_connected(open_modal):
+		EventBus.trader_requested.disconnect(open_modal)
+	if EventBus.item_collected.is_connected(_on_inventory_changed):
+		EventBus.item_collected.disconnect(_on_inventory_changed)
+	if EventBus.yard_decor_changed.is_connected(_on_yard_decor_changed):
+		EventBus.yard_decor_changed.disconnect(_on_yard_decor_changed)
+	if EventBus.season_changed.is_connected(_on_season_changed):
+		EventBus.season_changed.disconnect(_on_season_changed)
+	if EventBus.day_changed.is_connected(_on_day_changed):
+		EventBus.day_changed.disconnect(_on_day_changed)
+	if EventBus.rainbow_buttons_changed.is_connected(_on_rainbow_buttons_changed):
+		EventBus.rainbow_buttons_changed.disconnect(_on_rainbow_buttons_changed)
 
 
 func _build_ui() -> void:
@@ -62,7 +87,7 @@ func _build_ui() -> void:
 	_panel = PanelContainer.new()
 	_panel.name = "TraderPanel"
 	_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_panel.custom_minimum_size = Vector2(680.0, 520.0)
+	_panel.custom_minimum_size = Vector2(704.0, 540.0)
 	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	_panel.add_theme_stylebox_override("panel", PopuhovoTheme.make_journal_box(30, 24))
 	center.add_child(_panel)
@@ -137,6 +162,58 @@ func _build_ui() -> void:
 	_subtitle_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hdr_col.add_child(_subtitle_lbl)
 
+	var status_row := HFlowContainer.new()
+	status_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	status_row.add_theme_constant_override("h_separation", 8)
+	status_row.add_theme_constant_override("v_separation", 4)
+	hdr_col.add_child(status_row)
+
+	# Iridescent Rainbow Buttons balance pill
+	var buttons_pill := PanelContainer.new()
+	buttons_pill.add_theme_stylebox_override("panel", _make_buttons_pill_style())
+	status_row.add_child(buttons_pill)
+
+	var buttons_hb := HBoxContainer.new()
+	buttons_hb.add_theme_constant_override("separation", 5)
+	buttons_pill.add_child(buttons_hb)
+
+	var buttons_ico := TextureRect.new()
+	buttons_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	buttons_ico.texture = TEX_RAINBOW_BUTTON
+	buttons_ico.custom_minimum_size = Vector2(18.0, 18.0)
+	buttons_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	buttons_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	buttons_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	buttons_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	buttons_hb.add_child(buttons_ico)
+
+	_buttons_lbl = PopuhovoTheme.make_label(
+		"Радужные пуговки: 0",
+		12,
+		Color("#5b2c6f"),
+		HORIZONTAL_ALIGNMENT_LEFT,
+		false,
+		true
+	)
+	_buttons_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	buttons_hb.add_child(_buttons_lbl)
+
+	# Seasonal stock badge
+	_season_badge = PanelContainer.new()
+	_season_badge.add_theme_stylebox_override("panel", _make_season_badge_style(TimeSystem.season_id))
+	status_row.add_child(_season_badge)
+
+	_season_badge_lbl = PopuhovoTheme.make_label(
+		"Сезонный завоз · %s" % TimeSystem.get_season_title(),
+		12,
+		Color("#4a3418"),
+		HORIZONTAL_ALIGNMENT_LEFT,
+		false,
+		true
+	)
+	_season_badge_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_season_badge.add_child(_season_badge_lbl)
+
 	_trades_lbl = PopuhovoTheme.make_label(
 		"",
 		12,
@@ -146,7 +223,8 @@ func _build_ui() -> void:
 		true
 	)
 	_trades_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	hdr_col.add_child(_trades_lbl)
+	_trades_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	status_row.add_child(_trades_lbl)
 
 	var divider := ColorRect.new()
 	divider.custom_minimum_size = Vector2(0.0, 2.0)
@@ -217,6 +295,89 @@ func _on_yard_decor_changed() -> void:
 		_refresh_offers()
 
 
+func _on_season_changed(_season_id: String) -> void:
+	_refresh_header_pills()
+	if visible:
+		_refresh_offers()
+
+
+func _on_day_changed(_day: int, _season: String, _total: int, _year: int) -> void:
+	_refresh_header_pills()
+	if visible:
+		_refresh_offers()
+
+
+func _on_rainbow_buttons_changed(_amount: int) -> void:
+	_refresh_header_pills()
+	if visible:
+		_refresh_offers()
+
+
+func _get_rainbow_buttons() -> int:
+	return FluffSystem.rainbow_buttons
+
+
+func _make_buttons_pill_style() -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.97, 0.92, 1.0, 0.98)
+	sb.border_color = Color("#9f6cc8")
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(7)
+	sb.content_margin_left = 7
+	sb.content_margin_right = 8
+	sb.content_margin_top = 3
+	sb.content_margin_bottom = 3
+	return sb
+
+
+func _make_season_badge_style(season_id: String) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	match season_id:
+		"spring":
+			sb.bg_color = Color(0.96, 0.92, 0.95, 0.96)
+			sb.border_color = Color("#c87da0")
+		"autumn":
+			sb.bg_color = Color(0.99, 0.93, 0.84, 0.96)
+			sb.border_color = Color("#cc8438")
+		"winter":
+			sb.bg_color = Color(0.90, 0.96, 1.0, 0.96)
+			sb.border_color = Color("#6c9ec8")
+		_:
+			sb.bg_color = Color(0.99, 0.96, 0.84, 0.96)
+			sb.border_color = Color("#c29b38")
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(7)
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	sb.content_margin_top = 3
+	sb.content_margin_bottom = 3
+	return sb
+
+
+func _make_reward_chip_style() -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.99, 0.95, 0.82, 0.98)
+	sb.border_color = Color("#c8932c")
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(6)
+	sb.content_margin_left = 6
+	sb.content_margin_right = 7
+	sb.content_margin_top = 2
+	sb.content_margin_bottom = 2
+	return sb
+
+
+func _refresh_header_pills() -> void:
+	if _buttons_lbl != null:
+		_buttons_lbl.text = "Радужные пуговки: %d" % _get_rainbow_buttons()
+	if _season_badge != null:
+		_season_badge.add_theme_stylebox_override("panel", _make_season_badge_style(TimeSystem.season_id))
+	if _season_badge_lbl != null:
+		_season_badge_lbl.text = "Сезонный завоз · %s" % TimeSystem.get_season_title()
+	if _trades_lbl != null:
+		_trades_lbl.text = "Обменов: %d" % FluffSystem.trader_trades_done
+
+
 func _make_offer_card_style(owned: bool, affordable: bool) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	if owned:
@@ -270,14 +431,14 @@ func _make_owned_badge_style() -> StyleBoxFlat:
 
 
 func _refresh_offers() -> void:
-	if _trades_lbl != null:
-		_trades_lbl.text = "Обменов совершено: %d" % FluffSystem.trader_trades_done
+	_refresh_header_pills()
 
 	if _offers_vbox == null:
 		return
 	for ch: Node in _offers_vbox.get_children():
 		ch.queue_free()
 
+	var have_buttons: int = _get_rainbow_buttons()
 	var offers: Array[Dictionary] = FluffSystem.get_trader_offers()
 	for offer: Dictionary in offers:
 		var offer_id: String = str(offer.get("id", ""))
@@ -285,8 +446,14 @@ func _refresh_offers() -> void:
 		var desc: String = str(offer.get("desc", ""))
 		var icon_path: String = str(offer.get("icon", ""))
 		var owned: bool = bool(offer.get("owned", false))
-		var affordable: bool = FluffSystem.can_afford_trader_offer(offer)
 		var cost: Dictionary = offer.get("cost", {})
+		var cost_buttons: int = int(offer.get("cost_buttons", 0))
+		var reward_buttons: int = int(offer.get("reward_buttons", 0))
+		var rtype: String = str(offer.get("reward_type", ""))
+		var rid_str: String = str(offer.get("reward_id", ""))
+		if reward_buttons <= 0 and (rtype == "buttons" or rtype == "rainbow_buttons" or rid_str == "rainbow_buttons"):
+			reward_buttons = int(offer.get("reward_qty", 0))
+		var affordable: bool = FluffSystem.can_afford_trader_offer(offer) and (have_buttons >= cost_buttons)
 
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -312,17 +479,26 @@ func _refresh_offers() -> void:
 		thumb_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		thumb_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		thumb_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var resolved_icon: String = icon_path if (not icon_path.is_empty() and ResourceLoader.exists(icon_path)) else FALLBACK_ICON
-		if ResourceLoader.exists(resolved_icon):
-			thumb_ico.texture = load(resolved_icon) as Texture2D
+		if not icon_path.is_empty() and ResourceLoader.exists(icon_path):
+			thumb_ico.texture = load(icon_path) as Texture2D
+		elif reward_buttons > 0:
+			thumb_ico.texture = TEX_RAINBOW_BUTTON
+		elif ResourceLoader.exists(FALLBACK_ICON):
+			thumb_ico.texture = load(FALLBACK_ICON) as Texture2D
 		thumb_frame.add_child(thumb_ico)
 
-		# Center: Offer title, description, and required ingredient chips
+		# Center: Offer title, description, reward badge & required cost chips
 		var info_col := VBoxContainer.new()
 		info_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		info_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		info_col.add_theme_constant_override("separation", 3)
 		row.add_child(info_col)
+
+		var offer_title_row := HFlowContainer.new()
+		offer_title_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		offer_title_row.add_theme_constant_override("h_separation", 6)
+		offer_title_row.add_theme_constant_override("v_separation", 2)
+		info_col.add_child(offer_title_row)
 
 		var offer_title := PopuhovoTheme.make_label(
 			title,
@@ -333,8 +509,57 @@ func _refresh_offers() -> void:
 			true
 		)
 		offer_title.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		offer_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		info_col.add_child(offer_title)
+		offer_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		offer_title_row.add_child(offer_title)
+
+		if reward_buttons > 0:
+			var r_chip := PanelContainer.new()
+			r_chip.add_theme_stylebox_override("panel", _make_reward_chip_style())
+			offer_title_row.add_child(r_chip)
+
+			var r_hb := HBoxContainer.new()
+			r_hb.add_theme_constant_override("separation", 4)
+			r_chip.add_child(r_hb)
+
+			var r_ico := TextureRect.new()
+			r_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			r_ico.texture = TEX_RAINBOW_BUTTON
+			r_ico.custom_minimum_size = Vector2(15.0, 15.0)
+			r_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			r_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			r_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			r_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			r_hb.add_child(r_ico)
+
+			var r_lbl := PopuhovoTheme.make_label(
+				"+%d пуговок" % reward_buttons,
+				11,
+				Color("#6a3f08"),
+				HORIZONTAL_ALIGNMENT_LEFT,
+				false,
+				true
+			)
+			r_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			r_hb.add_child(r_lbl)
+
+		var is_season_hl: bool = bool(offer.get("seasonal_highlight", false))
+		if is_season_hl or bool(offer.get("seasonal", false)) or not str(offer.get("season", "")).is_empty():
+			var s_tag := PanelContainer.new()
+			var offer_season: String = str(offer.get("season", TimeSystem.season_id))
+			s_tag.add_theme_stylebox_override("panel", _make_season_badge_style(offer_season))
+			offer_title_row.add_child(s_tag)
+
+			var stag_text: String = ("Хит сезона · %s" % TimeSystem.get_season_title(offer_season)) if is_season_hl else TimeSystem.get_season_title(offer_season)
+			var s_lbl := PopuhovoTheme.make_label(
+				stag_text,
+				11,
+				Color("#5a3b18"),
+				HORIZONTAL_ALIGNMENT_LEFT,
+				false,
+				true
+			)
+			s_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			s_tag.add_child(s_lbl)
 
 		var offer_desc := PopuhovoTheme.make_label(
 			desc,
@@ -353,6 +578,40 @@ func _refresh_offers() -> void:
 		req_row.add_theme_constant_override("h_separation", 6)
 		req_row.add_theme_constant_override("v_separation", 4)
 		info_col.add_child(req_row)
+
+		# Iridescent Rainbow Button cost chip (alongside or instead of berry/gem costs)
+		if cost_buttons > 0:
+			var btn_ok: bool = have_buttons >= cost_buttons
+			var bchip := PanelContainer.new()
+			bchip.add_theme_stylebox_override("panel", _make_cost_chip_style(btn_ok))
+			bchip.tooltip_text = "Радужные пуговки: есть %d / нужно %d" % [have_buttons, cost_buttons]
+			req_row.add_child(bchip)
+
+			var bchip_hb := HBoxContainer.new()
+			bchip_hb.add_theme_constant_override("separation", 4)
+			bchip.add_child(bchip_hb)
+
+			var bico := TextureRect.new()
+			bico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			bico.texture = TEX_RAINBOW_BUTTON
+			bico.custom_minimum_size = Vector2(16.0, 16.0)
+			bico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			bico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			bico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			bico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			bchip_hb.add_child(bico)
+
+			var bcnt_col: Color = Color("#1e7a3c") if btn_ok else Color("#a6302a")
+			var bcnt_lbl := PopuhovoTheme.make_label(
+				"×%d пуговок" % cost_buttons,
+				12,
+				bcnt_col,
+				HORIZONTAL_ALIGNMENT_LEFT,
+				false,
+				true
+			)
+			bcnt_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			bchip_hb.add_child(bcnt_lbl)
 
 		for ing_k in cost.keys():
 			var ing_id: String = str(ing_k)

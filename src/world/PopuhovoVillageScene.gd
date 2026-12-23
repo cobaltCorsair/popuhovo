@@ -25,8 +25,10 @@ const TEX_FEST_ARCH_SPRING: Texture2D = preload("res://assets/original/festivals
 const TEX_FEST_ARCH_AUTUMN: Texture2D = preload("res://assets/original/festivals/fest_arch_autumn.png")
 const TEX_FEST_ARCH_WINTER: Texture2D = preload("res://assets/original/festivals/fest_arch_winter.png")
 const TEX_FEST_TREAT_STALL: Texture2D = preload("res://assets/original/festivals/fest_treat_stall.png")
+const TEX_ICON_BABY_RATTLE: Texture2D = preload("res://assets/original/icons/icon_baby_rattle.png")
 
 const GIFT_BOOTH_POS := Vector2(964.0, 604.0)
+const BABY_NURSERY_CRADLE_POS := Vector2(636.0, 464.0)
 const FESTIVAL_CENTERPIECE_POS := Vector2(848.0, 584.0)
 const BIRTHDAY_TABLE_DUAL_POS := Vector2(710.0, 596.0)
 const FESTIVAL_ARCH_POS := Vector2(846.0, 532.0)
@@ -376,26 +378,27 @@ class NestTransitionController extends Node:
 	func _on_fast_travel_requested(zone_id: String) -> void:
 		if _busy or _travel != null or village == null:
 			return
-		if _interior != null and zone_id != "underground_dungeon":
+		if _interior != null and zone_id != "underground_dungeon" and zone_id != "endless_burrows":
 			_exit_immediate()
-		var gate_returns := {
+		var gate_returns: Dictionary = {
 			"crystal_shore": Vector2(1506.0, 560.0),
 			"bramble_thicket": Vector2(1460.0, 932.0),
 			"magic_marshes": Vector2(1490.0, 210.0),
 			"snow_peaks": Vector2(560.0, 196.0),
 			"dragon_castle": Vector2(302.0, 360.0),
 			"underground_dungeon": Vector2(592.0, 332.0),
+			"endless_burrows": Vector2(592.0, 332.0),
 		}
-		var ret := _travel_return_pos
+		var ret: Vector2 = _travel_return_pos
 		if zone_id != "village":
-			ret = gate_returns.get(zone_id, Vector2(832.0, 576.0))
+			ret = gate_returns.get(zone_id, Vector2(832.0, 576.0)) as Vector2
 		_on_travel_requested(zone_id, ret)
 
 
 	func _decorate_remote_zone(zone: Node) -> void:
 		if zone == null:
 			return
-		if _remote_zone_id != "underground_dungeon":
+		if _remote_zone_id != "underground_dungeon" and _remote_zone_id != "endless_burrows":
 			var w_ov := WeatherOverlay.new()
 			w_ov.setup(Vector2(640.0, 440.0))
 			zone.add_child(w_ov)
@@ -441,6 +444,16 @@ class NestTransitionController extends Node:
 			var dungeon_script: Script = load(dungeon_path) as Script
 			if dungeon_script != null:
 				var inst: Variant = dungeon_script.new()
+				if inst is Node2D:
+					return inst as Node2D
+		return null
+
+	func _instantiate_endless_burrows() -> Node2D:
+		var burrows_path: String = "res://src/world/EndlessBurrowsScene.gd"
+		if ResourceLoader.exists(burrows_path):
+			var burrows_script: Script = load(burrows_path) as Script
+			if burrows_script != null:
+				var inst: Variant = burrows_script.new()
 				if inst is Node2D:
 					return inst as Node2D
 		return null
@@ -505,14 +518,34 @@ class NestTransitionController extends Node:
 			else:
 				_remote_zone_id = ""
 				village.set_village_active(true, Vector2(592.0, 332.0))
+		elif dest_id == "endless_burrows":
+			var burrows_node: Node2D = _instantiate_endless_burrows()
+			if burrows_node != null:
+				_remote_zone = burrows_node
+				_remote_zone.name = "EndlessBurrowsScene"
+				_remote_zone_id = "endless_burrows"
+				village.get_parent().add_child(_remote_zone)
+				if village.get_parent() != null:
+					village.get_parent().move_child(_remote_zone, 1)
+				_decorate_remote_zone(_remote_zone)
+				EventBus.zone_changed.emit("endless_burrows")
+			else:
+				_remote_zone_id = ""
+				village.set_village_active(true, Vector2(592.0, 332.0))
 		else:
 			_remote_zone_id = ""
-			var fallback_pos: Vector2 = Vector2(592.0, 332.0) if prev_remote_id == "underground_dungeon" else Vector2(1542.0, 560.0)
+			var was_subterranean: bool = prev_remote_id == "underground_dungeon" or prev_remote_id == "endless_burrows"
+			var fallback_pos: Vector2 = Vector2(592.0, 332.0) if was_subterranean else Vector2(1542.0, 560.0)
 			village.set_village_active(true, _travel_return_pos if _travel_return_pos != Vector2.ZERO else fallback_pos)
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_TRAVEL_ARRIVED_VILLAGE"))
 
 	func _on_travel_requested(dest_id: String, return_pos: Vector2) -> void:
-		var is_subterranean: bool = (dest_id == "underground_dungeon") or (_remote_zone_id == "underground_dungeon" and dest_id == "village")
+		var is_subterranean: bool = (
+			dest_id == "underground_dungeon"
+			or dest_id == "endless_burrows"
+			or (_remote_zone_id == "underground_dungeon" and dest_id == "village")
+			or _remote_zone_id == "endless_burrows"
+		)
 		if _busy or _travel != null or village == null:
 			return
 		if _interior != null and not is_subterranean:
@@ -730,6 +763,7 @@ class CampfireInteractable extends Node2D:
 
 class OrderBoardVisual extends Node2D:
 	var has_ready: bool = false
+	var has_daily_ready: bool = false
 	var pulse: float = 0.0
 
 	func _draw() -> void:
@@ -758,12 +792,20 @@ class OrderBoardVisual extends Node2D:
 			draw_rect(Rect2(sx + 1, -21, 4, 1), oak_d)
 			draw_rect(Rect2(sx + 1, -19, 3, 1), oak_d)
 		if has_ready:
-			var by := -39.0 + sin(pulse * 5.0) * 2.0
+			var by: float = -39.0 + sin(pulse * 5.0) * 2.0
 			draw_circle(Vector2(0.0, by), 4.0, Color(1.0, 0.86, 0.30, 0.40))
 			draw_rect(Rect2(-2.0, by - 2.0, 4.0, 4.0), Color("#FFD84D"))
+		if has_daily_ready:
+			var dx: float = 11.0 if has_ready else 0.0
+			var dy: float = -37.0 + sin(pulse * 4.4 + 0.9) * 1.6
+			var glow_a: float = 0.34 + 0.22 * (0.5 + 0.5 * sin(pulse * 5.6))
+			draw_circle(Vector2(dx, dy), 4.6, Color(0.38, 0.96, 0.78, glow_a))
+			draw_circle(Vector2(dx, dy), 2.5, Color("#68F5CC"))
+			draw_rect(Rect2(floorf(dx) - 1.0, floorf(dy) - 1.0, 2.0, 2.0), Color("#FFF9DC"))
 
 
 class OrderBoardInteractable extends StaticBody2D:
+	var owner_village: PopuhovoVillageScene
 	var _vis: OrderBoardVisual
 	var _clock: float = 0.0
 
@@ -783,40 +825,219 @@ class OrderBoardInteractable extends StaticBody2D:
 		var area := Area2D.new()
 		area.collision_layer = 4
 		area.collision_mask = 0
+		area.input_pickable = true
 		var acol := CollisionShape2D.new()
 		var ashape := CircleShape2D.new()
 		ashape.radius = 22.0
 		acol.shape = ashape
 		acol.position = Vector2(0.0, -6.0)
 		area.add_child(acol)
+		area.input_event.connect(_on_area_input_event)
 		add_child(area)
+
+		EventBus.orders_changed.connect(_on_orders_signal_changed)
+		EventBus.item_collected.connect(_on_item_collected_sync)
+		EventBus.game_loaded.connect(_on_orders_signal_changed)
+		EventBus.day_changed.connect(_on_day_changed_sync)
+		EventBus.daily_orders_changed.connect(_on_daily_orders_changed)
 		_sync_ready()
+
+	func _on_area_input_event(_vp: Node, event: InputEvent, _shape_idx: int) -> void:
+		if owner_village != null and owner_village._ui_locked:
+			return
+		if event is InputEventMouseButton:
+			var mb := event as InputEventMouseButton
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				get_viewport().set_input_as_handled()
+				interact(owner_village.player if owner_village != null else null)
+
+	func _on_orders_signal_changed() -> void:
+		_sync_ready()
+
+	func _on_item_collected_sync(_item_id: String, _amount: int) -> void:
+		_sync_ready()
+
+	func _on_day_changed_sync(_day: int, _season: String, _total: int, _year: int) -> void:
+		_sync_ready()
+
+	func _on_daily_orders_changed() -> void:
+		_sync_ready()
+
+	func _has_uncompleted_daily_orders() -> bool:
+		for entry: Dictionary in FluffSystem.daily_orders:
+			if not bool(entry.get("completed", false)):
+				return true
+		return false
 
 	func _sync_ready() -> void:
 		if _vis == null:
 			return
-		var ready_any := false
-		for oid in FluffSystem.active_order_ids:
+		var ready_any: bool = false
+		for oid: String in FluffSystem.active_order_ids:
 			if FluffSystem.can_complete_order(oid):
 				ready_any = true
 				break
 		_vis.has_ready = ready_any
+		_vis.has_daily_ready = _has_uncompleted_daily_orders()
 		_vis.queue_redraw()
 
 	func _process(delta: float) -> void:
 		_clock += delta
-		if _vis != null and _vis.has_ready:
+		if _vis != null and (_vis.has_ready or _vis.has_daily_ready):
 			_vis.pulse = _clock
 			_vis.queue_redraw()
 
 	func get_prompt() -> String:
-		return DataRegistry.loc("PROMPT_ORDER_BOARD")
+		return "[E] Вестник Попухово и поручения дня [N]"
 
 	func interact(player: Node) -> void:
 		if player != null and player.has_method("play_interaction_emote"):
 			player.play_interaction_emote("study", 0.9, global_position)
 		AudioSystem.play_page_turn()
-		EventBus.order_board_requested.emit()
+		EventBus.endless_hub_requested.emit(0)
+
+
+class BabyNurseryCradleVisual extends Node2D:
+	var has_active_baby: bool = false
+	var clock: float = 0.0
+
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _draw() -> void:
+		var ol := Color("#2B1810")
+		var wood_d := Color("#633A1E")
+		var wood_m := Color("#966134")
+		var wood_l := Color("#C99252")
+		var moss_d := Color("#3E6E34")
+		var moss_l := Color("#6DA852")
+		var down := Color("#FAF0D6")
+		var blanket := Color("#F4B2C2")
+		var sway: float = sin(clock * 2.2) * (1.2 if has_active_baby else 0.55)
+
+		# Ground shadow
+		draw_rect(Rect2(-12.0, -1.0, 24.0, 4.0), Color(0.10, 0.18, 0.09, 0.30))
+		# Curved wooden rockers
+		draw_rect(Rect2(-11.0, -3.0, 22.0, 3.0), ol)
+		draw_rect(Rect2(-10.0, -2.0, 20.0, 1.0), wood_d)
+		draw_rect(Rect2(-12.0, -5.0, 3.0, 3.0), ol)
+		draw_rect(Rect2(9.0, -5.0, 3.0, 3.0), ol)
+		# Cozy mossy cradle basket
+		var bx: float = floorf(sway)
+		draw_rect(Rect2(-10.0 + bx, -13.0, 20.0, 10.0), ol)
+		draw_rect(Rect2(-9.0 + bx, -12.0, 18.0, 8.0), wood_m)
+		draw_rect(Rect2(-8.0 + bx, -11.0, 16.0, 2.0), wood_l)
+		# Soft moss rim & cream pillow + pink baby quilt
+		draw_rect(Rect2(-10.0 + bx, -14.0, 20.0, 3.0), moss_d)
+		draw_rect(Rect2(-9.0 + bx, -15.0, 18.0, 2.0), moss_l)
+		draw_rect(Rect2(-7.0 + bx, -14.0, 14.0, 4.0), down)
+		draw_rect(Rect2(-5.0 + bx, -12.0, 10.0, 3.0), blanket)
+		# Little curved canopy mobile post
+		draw_rect(Rect2(8.0 + bx, -24.0, 2.0, 11.0), ol)
+		draw_rect(Rect2(8.0 + bx, -23.0, 1.0, 9.0), wood_l)
+		draw_rect(Rect2(0.0 + bx, -25.0, 9.0, 2.0), ol)
+		draw_rect(Rect2(1.0 + bx, -24.0, 7.0, 1.0), wood_l)
+		if has_active_baby:
+			var by: float = -30.0 + sin(clock * 4.2) * 1.5
+			var ga: float = 0.35 + 0.25 * (0.5 + 0.5 * sin(clock * 5.0))
+			draw_circle(Vector2(0.0 + bx, by), 4.5, Color(1.0, 0.88, 0.42, ga))
+			draw_rect(Rect2(floorf(bx) - 1.0, floorf(by) - 1.0, 2.0, 2.0), Color("#FFF6C4"))
+
+
+class BabyNurseryCradleInteractable extends StaticBody2D:
+	var owner_village: PopuhovoVillageScene
+	var _vis: BabyNurseryCradleVisual
+	var _rattle_spr: Sprite2D
+	var _clock: float = 0.0
+
+	func _ready() -> void:
+		collision_layer = 1
+		collision_mask = 0
+		var col := CollisionShape2D.new()
+		var sh := RectangleShape2D.new()
+		sh.size = Vector2(18.0, 8.0)
+		col.shape = sh
+		col.position = Vector2(0.0, -4.0)
+		add_child(col)
+
+		_vis = BabyNurseryCradleVisual.new()
+		add_child(_vis)
+
+		_rattle_spr = Sprite2D.new()
+		_rattle_spr.texture = TEX_ICON_BABY_RATTLE
+		_rattle_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_rattle_spr.scale = Vector2(0.52, 0.52)
+		_rattle_spr.position = Vector2(0.0, -21.0)
+		add_child(_rattle_spr)
+
+		var area := Area2D.new()
+		area.collision_layer = 4
+		area.collision_mask = 0
+		area.input_pickable = true
+		var acol := CollisionShape2D.new()
+		var ashape := CircleShape2D.new()
+		ashape.radius = 22.0
+		acol.shape = ashape
+		acol.position = Vector2(0.0, -6.0)
+		area.add_child(acol)
+		area.input_event.connect(_on_area_input_event)
+		add_child(area)
+
+		EventBus.game_loaded.connect(_on_nursery_state_changed)
+		EventBus.baby_nursery_changed.connect(_on_nursery_state_changed)
+		EventBus.day_changed.connect(_on_nursery_day_changed)
+		_sync_state()
+
+	func _on_area_input_event(_vp: Node, event: InputEvent, _shape_idx: int) -> void:
+		if owner_village != null and owner_village._ui_locked:
+			return
+		if event is InputEventMouseButton:
+			var mb := event as InputEventMouseButton
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				get_viewport().set_input_as_handled()
+				interact(owner_village.player if owner_village != null else null)
+
+	func _on_nursery_state_changed() -> void:
+		_sync_state()
+
+	func _on_nursery_day_changed(_day: int, _season: String, _total: int, _year: int) -> void:
+		_sync_state()
+
+	func _has_active_baby() -> bool:
+		var baby: Dictionary = FluffSystem.active_baby
+		if baby.is_empty():
+			return false
+		var today: int = TimeSystem.total_days
+		var needs_care: bool = (
+			int(baby.get("fed_day", -1)) != today
+			or int(baby.get("fluffed_day", -1)) != today
+			or int(baby.get("played_day", -1)) != today
+		)
+		return needs_care
+
+	func _sync_state() -> void:
+		if _vis != null:
+			_vis.has_active_baby = _has_active_baby()
+			_vis.queue_redraw()
+
+	func _process(delta: float) -> void:
+		_clock += delta
+		if _vis != null:
+			_vis.clock = _clock
+			_vis.queue_redraw()
+		if _rattle_spr != null:
+			var sway: float = sin(_clock * 2.2) * (1.2 if (_vis != null and _vis.has_active_baby) else 0.55)
+			_rattle_spr.position = Vector2(sway, -21.0 + sin(_clock * 3.1) * 0.8)
+			_rattle_spr.rotation = sin(_clock * 2.6) * 0.14
+
+	func get_prompt() -> String:
+		return "[E] Заглянуть к малышу в Детсад Гнездюха [N]"
+
+	func interact(p: Node) -> void:
+		if p != null and p.has_method("play_interaction_emote"):
+			p.play_interaction_emote("greet", 0.75, global_position)
+		AudioSystem.play_chirp("player_baby")
+		EventBus.endless_hub_requested.emit(1)
 
 
 class FishingRippleVisual extends Node2D:
@@ -1912,6 +2133,12 @@ func _spawn_nests(map_data: Dictionary) -> void:
 			_add_static_light(npos + Vector2(-24.0, -28.0), 44.0, 0.86, Vector4(1.0, 0.80, 0.36, 1.0))
 			_add_static_light(npos + Vector2(28.0, -24.0), 42.0, 0.84, Vector4(1.0, 0.80, 0.36, 1.0))
 			_add_static_light(npos + Vector2(0.0, -56.0), 36.0, 0.72, Vector4(1.0, 0.86, 0.48, 1.0))
+			var cradle := BabyNurseryCradleInteractable.new()
+			cradle.name = "BabyNurseryCradle"
+			cradle.owner_village = self
+			cradle.position = BABY_NURSERY_CRADLE_POS
+			_ysort.add_child(cradle)
+			_add_static_light(BABY_NURSERY_CRADLE_POS + Vector2(0.0, -14.0), 36.0, 0.72, Vector4(1.0, 0.88, 0.54, 1.0), true)
 		elif variant == "herbalist":
 			_add_static_light(npos + Vector2(-16.0, -26.0), 42.0, 0.84, Vector4(1.0, 0.80, 0.36, 1.0))
 			_add_static_light(npos + Vector2(16.0, -26.0), 42.0, 0.82, Vector4(0.76, 0.96, 0.64, 1.0))
@@ -1929,6 +2156,7 @@ func _spawn_nests(map_data: Dictionary) -> void:
 			_add_static_light(npos + Vector2(6.0, -24.0), 40.0, 0.86, Vector4(1.0, 0.80, 0.36, 1.0))
 			_add_static_light(npos + Vector2(2.0, -68.0), 48.0, 0.90, Vector4(1.0, 0.78, 0.34, 1.0), true)
 			var ob := OrderBoardInteractable.new()
+			ob.owner_village = self
 			ob.position = npos + Vector2(54.0, 14.0)
 			_ysort.add_child(ob)
 			_add_static_light(ob.position + Vector2(0.0, -24.0), 34.0, 0.78, Vector4(1.0, 0.86, 0.44, 1.0))

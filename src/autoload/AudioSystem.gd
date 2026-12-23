@@ -14,8 +14,10 @@ const ZONE_BGM_PATHS := {
 	"snow_peaks": "res://assets/original/audio/zone_snow_peaks.wav",
 	"dragon_castle": "res://assets/original/audio/zone_dragon_castle.wav",
 	"underground_dungeon": "res://assets/original/audio/zone_underground_dungeon.wav",
+	"endless_burrows": "res://assets/original/audio/zone_endless_burrows.wav",
 }
-const VALID_ZONES := ["village", "crystal_shore", "bramble_thicket", "magic_marshes", "snow_peaks", "dragon_castle", "underground_dungeon"]
+const VALID_ZONES := ["village", "crystal_shore", "bramble_thicket", "magic_marshes", "snow_peaks", "dragon_castle", "underground_dungeon", "endless_burrows"]
+const BURROW_CRYSTAL_NOTES: Array[float] = [587.33, 659.25, 783.99, 880.0, 1046.50, 1174.66, 1318.51]
 const BGM_BASE_DB := -16.0
 const BGM_INDOOR_DUCK_DB := 3.5
 const BGM_SILENT_DB := -60.0
@@ -231,7 +233,7 @@ func _sync_sfx_volume() -> void:
 func _get_active_bgm_key() -> String:
 	if _current_zone != "village" and _bgm_players.has(_current_zone):
 		return _current_zone
-	if _current_zone == "underground_dungeon" and _bgm_players.has("village_night"):
+	if _current_zone == "underground_dungeon" or _current_zone == "endless_burrows":
 		return "village_night"
 	return "village_night" if _target_night else "village_day"
 
@@ -318,7 +320,7 @@ func _process_ambience(delta: float) -> void:
 	var target_gain := 0.0 if (muted or ambience_volume <= 0.001) else ambience_volume
 	if _indoor_bgm:
 		target_gain *= 0.42
-	var is_rain := TimeSystem.weather_id == "mushroom_rain" and _current_zone != "underground_dungeon"
+	var is_rain: bool = TimeSystem.weather_id == "mushroom_rain" and _current_zone != "underground_dungeon" and _current_zone != "endless_burrows"
 	_amb_rain_blend = move_toward(_amb_rain_blend, 1.0 if is_rain else 0.0, delta * 0.9)
 
 	var dt := 1.0 / MIX_RATE
@@ -463,6 +465,21 @@ func _process_ambience(delta: float) -> void:
 					var cave_notes: Array[float] = [880.0, 1046.50, 1174.66, 1318.51, 1567.98]
 					_amb_event_f0 = cave_notes[int(_next_amb_rand() * float(cave_notes.size())) % cave_notes.size()]
 					_amb_event_phase = 0.0
+			"endless_burrows":
+				# Deep resonant subterranean wind + crystalline harmonic echoes
+				var abyss_swell: float = 0.50 + 0.50 * sin(_amb_t * 0.19) * cos(_amb_t * 0.11)
+				_amb_cave_hum_phase = fmod(_amb_cave_hum_phase + 62.0 * dt, 1.0)
+				var deep_wind: float = _amb_lp2 * (0.044 + 0.030 * abyss_swell) + (_amb_lp1 - _amb_lp2) * (0.016 * abyss_swell)
+				var sub_drone: float = (sin(_amb_cave_hum_phase * TAU) * 0.011 + sin(_amb_cave_hum_phase * TAU * 1.5) * 0.006 + sin(_amb_cave_hum_phase * TAU * 2.0) * 0.003) * (0.60 + 0.40 * abyss_swell)
+				out += deep_wind + sub_drone
+				_amb_event_timer -= dt
+				if _amb_event_timer <= 0.0:
+					_amb_event_timer = 2.9 + _next_amb_rand() * 3.2
+					_amb_event_kind = "burrow_crystal_echo"
+					_amb_event_t = 0.0
+					_amb_event_dur = 1.65
+					_amb_event_f0 = BURROW_CRYSTAL_NOTES[int(_next_amb_rand() * float(BURROW_CRYSTAL_NOTES.size())) % BURROW_CRYSTAL_NOTES.size()]
+					_amb_event_phase = 0.0
 			_:
 				# Village: soft meadow breeze + gentle bird chirp (day) or cricket pulse (night)
 				var breeze := 0.55 + 0.45 * sin(_amb_t * 0.44)
@@ -527,6 +544,23 @@ func _process_ambience(delta: float) -> void:
 					var env := sin(minf(p * 10.0, 1.0) * PI * 0.5) * pow(1.0 - p, 2.1)
 					_amb_event_phase = fmod(_amb_event_phase + _amb_event_f0 * dt, 1.0)
 					out += (sin(_amb_event_phase * TAU) * 0.65 + sin(_amb_event_phase * TAU * 1.5) * 0.20 + sin(_amb_event_phase * TAU * 2.0) * 0.15) * env * 0.024
+				"burrow_crystal_echo":
+					var echo_env: float = 0.0
+					var echo_freq: float = _amb_event_f0
+					if p < 0.34:
+						var sub1: float = p / 0.34
+						echo_env = sin(minf(sub1 * 9.0, 1.0) * PI * 0.5) * pow(1.0 - sub1, 1.9) * 0.024
+					elif p >= 0.36 and p < 0.68:
+						var sub2: float = (p - 0.36) / 0.32
+						echo_env = sin(minf(sub2 * 8.0, 1.0) * PI * 0.5) * pow(1.0 - sub2, 2.0) * 0.014
+						echo_freq = _amb_event_f0 * 1.003
+					elif p >= 0.68:
+						var sub3: float = (p - 0.68) / 0.32
+						echo_env = sin(minf(sub3 * 7.0, 1.0) * PI * 0.5) * pow(1.0 - sub3, 2.2) * 0.007
+						echo_freq = _amb_event_f0 * 1.5
+					if echo_env > 0.0001:
+						_amb_event_phase = fmod(_amb_event_phase + echo_freq * dt, 1.0)
+						out += (sin(_amb_event_phase * TAU) * 0.62 + sin(_amb_event_phase * TAU * 1.5) * 0.24 + sin(_amb_event_phase * TAU * 2.0) * 0.14) * echo_env
 
 		# Mushroom rain gentle soft patter texture
 		if _amb_rain_blend > 0.005:

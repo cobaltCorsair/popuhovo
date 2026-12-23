@@ -7,6 +7,14 @@ extends Node2D
 const INT_DIR := "res://assets/original/interior/"
 const INTERIORS_JSON := "res://data/interiors.json"
 const MAX_LIGHTS := 32
+const TEX_STAR_TROPHY: Texture2D = preload("res://assets/original/icons/icon_star_trophy.png")
+const TEX_NEST_GUEST_TEA: Texture2D = preload("res://assets/original/icons/icon_nest_guest_tea.png")
+const TEX_GUEST_LARN: Texture2D = preload("res://assets/original/sprites/species/larn_48x64.png")
+const TEX_GUEST_OTSI: Texture2D = preload("res://assets/original/sprites/species/otsi_48x64.png")
+const TEX_GUEST_OTSI_CROWNED: Texture2D = preload("res://assets/original/sprites/species/otsi_crowned_48x64.png")
+const TEX_GUEST_SWAMP_MASTER: Texture2D = preload("res://assets/original/sprites/species/swamp_master_48x64.png")
+const NEST_GUEST_POS := Vector2(174.0, 122.0)
+const ANNUAL_TROPHY_POS := Vector2(130.0, 94.0)
 const CELLAR_FRUITS := [
 	"cloudberry", "strawberry", "blueberry", "raspberry",
 	"lingonberry", "gooseberry", "cranberry", "currant",
@@ -43,6 +51,8 @@ var player: PlayerPopushok
 var _gnezdyuh_npc: NpcPopushok
 var _snezhinka_npc: NpcPopushok
 var _companion_npc: NpcPopushok
+var _nest_guest_npc: NestGuestNpc
+var _annual_trophy_node: AnnualTrophyPedestal
 var _cam: Camera2D
 var _zoom_level: float = 3.2
 var _ysort: Node2D
@@ -89,6 +99,7 @@ var _decor_nodes: Array[Node] = []
 var _furniture_nodes: Array[Node] = []
 var _trophy_lights: Array[Array] = []
 var _furniture_lights: Array[Array] = []
+var _annual_trophy_lights: Array[Array] = []
 var _decor_lights: Array[Array] = []
 var _furn_melody_idx: int = 0
 var _furn_book_idx: int = 0
@@ -280,6 +291,499 @@ class NestExitInteractable extends Node2D:
 			EventBus.nest_exit_requested.emit()
 
 
+class GuestTeaBurstFx extends Node2D:
+	var _t: float = 0.0
+	const DURATION := 2.1
+
+	func _process(delta: float) -> void:
+		_t += delta
+		if _t >= DURATION:
+			queue_free()
+			return
+		queue_redraw()
+
+	func _draw_pixel_heart(center: Vector2, col: Color) -> void:
+		var cx: float = floorf(center.x)
+		var cy: float = floorf(center.y)
+		draw_rect(Rect2(cx - 2.0, cy - 1.0, 2.0, 1.0), col)
+		draw_rect(Rect2(cx + 1.0, cy - 1.0, 2.0, 1.0), col)
+		draw_rect(Rect2(cx - 2.0, cy, 5.0, 1.0), col)
+		draw_rect(Rect2(cx - 1.0, cy + 1.0, 3.0, 1.0), col)
+		draw_rect(Rect2(cx, cy + 2.0, 1.0, 1.0), col)
+
+	func _draw() -> void:
+		var p: float = clampf(_t / DURATION, 0.0, 1.0)
+		# Warm pink floating hearts
+		for i in range(5):
+			var fi: float = float(i)
+			var lp: float = clampf((_t - fi * 0.14) / 1.35, 0.0, 1.0)
+			if lp <= 0.0 or lp >= 1.0:
+				continue
+			var ha: float = sin(lp * PI) * 0.96
+			var hx: float = -12.0 + fi * 6.0 + sin(_t * 3.4 + fi * 1.4) * 3.0
+			var hy: float = -14.0 - lp * 24.0
+			_draw_pixel_heart(Vector2(hx, hy), Color(1.0, 0.46, 0.68, ha))
+
+		# Golden rising tea steam sparkles
+		for j in range(7):
+			var fj: float = float(j)
+			var sp: float = clampf((_t - fj * 0.10) / 1.50, 0.0, 1.0)
+			if sp <= 0.0 or sp >= 1.0:
+				continue
+			var sa: float = sin(sp * PI) * 0.94 * (1.0 - p * 0.2)
+			var sx: float = floorf(-15.0 + fj * 5.0 + cos(_t * 4.2 + fj) * 2.5)
+			var sy: float = floorf(-10.0 - sp * 28.0)
+			var col := Color(1.0, 0.92, 0.50, sa) if (j % 2 == 0) else Color(1.0, 0.98, 0.84, sa)
+			draw_rect(Rect2(sx, sy - 1.0, 1.0, 3.0), col)
+			draw_rect(Rect2(sx - 1.0, sy, 3.0, 1.0), col)
+
+
+class NestGuestNpc extends StaticBody2D:
+	const DEFAULT_POPUSHOK_LINES: Array[String] = [
+		"Какое у тебя уютное гнёздышко — прямо пахнет тёплым чаем!",
+		"Как красиво обустроена комната, лапки сами радуются!",
+		"Пиии! Заглянул на огонёк — здесь так тепло и светло!",
+		"У тебя самый гостеприимный дом во всём Попухово!",
+	]
+	const LARN_LINES: Array[String] = [
+		"Тихое тепло очага в твоём гнёздышке достойно страницы в летописи.",
+		"Редко встретишь такой уютный приют — благодарю за приглашение.",
+		"Чай здесь пахнет летним лугом даже в морозный вечер.",
+	]
+	const OTSI_LINES: Array[String] = [
+		"Ого, какой изысканный уют! Почти как в замке, только ещё теплее!",
+		"Аромат чая чувствуется с порога — я принёс отличное настроение!",
+		"Твоё гнёздышко обставлено со вкусом, хвалю!",
+	]
+	const SWAMP_MASTER_LINES: Array[String] = [
+		"Хм, сухо, тепло и пахнет травами — славное местечко, одобряю.",
+		"Посидеть у твоего очага с чашкой чая — настоящее удовольствие.",
+	]
+	const POST_TEA_LINES: Array[String] = [
+		"Чудесное было чаепитие! Зайду в гости ещё как-нибудь!",
+		"Ммм, какой душистый чай — весь день теперь будет светлым!",
+		"Спасибо за тёплый приём в твоём прекрасном гнёздышке!",
+	]
+
+	var guest_id: String = ""
+	var guest_name: String = ""
+	var tea_served: bool = false
+	var guest_data: Dictionary = {}
+	var owner_scene: NestInteriorScene = null
+
+	var _popushok_npc: NpcPopushok = null
+	var _humanoid_sprite: Sprite2D = null
+	var _is_animated_sheet: bool = false
+	var _is_humanoid: bool = false
+	var _speech_bubble: SpeechBubbleOverlay = null
+	var _tea_badge: Sprite2D = null
+	var _tea_badge_base_y: float = -32.0
+	var _clock: float = 0.0
+	var _ambient_cd: float = 3.8
+	var _ambient_idx: int = 0
+	var _chat_idx: int = 0
+	var _interact_cd: float = 0.0
+
+	func setup(gdata: Dictionary, scene_ref: NestInteriorScene) -> void:
+		guest_data = gdata
+		owner_scene = scene_ref
+		guest_id = str(gdata.get("species_id", gdata.get("id", gdata.get("guest_id", ""))))
+		guest_name = _resolve_guest_name(gdata, guest_id)
+		tea_served = bool(gdata.get("tea_served", gdata.get("served", gdata.get("hosted", false))))
+		if not tea_served and FluffSystem.has_method("is_today_nest_guest_served"):
+			tea_served = bool(FluffSystem.call("is_today_nest_guest_served"))
+		elif not tea_served and FluffSystem.has_method("is_nest_guest_tea_served"):
+			tea_served = bool(FluffSystem.call("is_nest_guest_tea_served"))
+		name = "NestGuestNpc_%s" % guest_id
+
+	func _resolve_guest_name(gdata: Dictionary, gid: String) -> String:
+		var gname: String = str(gdata.get("name", gdata.get("display_name", "")))
+		if not gname.is_empty():
+			return gname
+		var nkey: String = str(gdata.get("name_key", ""))
+		if not nkey.is_empty():
+			var loc_n: String = DataRegistry.loc(nkey)
+			if loc_n != nkey:
+				return loc_n
+		var pdef: Dictionary = DataRegistry.get_popushok(gid)
+		var pkey: String = str(pdef.get("name_key", ""))
+		if not pkey.is_empty():
+			var loc_p: String = DataRegistry.loc(pkey)
+			if loc_p != pkey:
+				return loc_p
+		match gid:
+			"larn":
+				return "Ларн"
+			"otsi":
+				return "Оци"
+			"swamp_master":
+				return "Хозяин Болот"
+		return gid
+
+	func _ready() -> void:
+		collision_layer = 1
+		collision_mask = 0
+
+		var col := CollisionShape2D.new()
+		var cshape := CircleShape2D.new()
+		cshape.radius = 5.5
+		col.shape = cshape
+		col.position = Vector2(0.0, -2.0)
+		add_child(col)
+
+		var area := Area2D.new()
+		area.collision_layer = 4
+		area.collision_mask = 0
+		var acol := CollisionShape2D.new()
+		var ashape := CircleShape2D.new()
+		ashape.radius = 20.0
+		acol.shape = ashape
+		acol.position = Vector2(0.0, -2.0)
+		area.add_child(acol)
+		add_child(area)
+
+		_is_humanoid = guest_id in ["larn", "otsi", "swamp_master"]
+
+		var shadow := PropShadowOval.new()
+		shadow.position = Vector2(0.0, -1.0)
+		shadow.rx = 10.5 if _is_humanoid else 8.0
+		shadow.ry = 4.0 if _is_humanoid else 3.2
+		shadow.z_index = -1
+		add_child(shadow)
+
+		if _is_humanoid:
+			_humanoid_sprite = Sprite2D.new()
+			_humanoid_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			if guest_id == "larn":
+				_humanoid_sprite.texture = TEX_GUEST_LARN
+				_humanoid_sprite.hframes = 4
+				_humanoid_sprite.scale = Vector2(0.64, 0.64)
+				_humanoid_sprite.offset = Vector2(0.0, -30.0)
+				_is_animated_sheet = true
+			elif guest_id == "otsi":
+				_humanoid_sprite.texture = TEX_GUEST_OTSI_CROWNED if FluffSystem.is_coronated() else TEX_GUEST_OTSI
+				_humanoid_sprite.hframes = 4
+				_humanoid_sprite.scale = Vector2(0.64, 0.64)
+				_humanoid_sprite.offset = Vector2(0.0, -30.0)
+				_is_animated_sheet = true
+			elif guest_id == "swamp_master":
+				_humanoid_sprite.texture = TEX_GUEST_SWAMP_MASTER
+				_humanoid_sprite.hframes = 4
+				_humanoid_sprite.scale = Vector2(0.64, 0.64)
+				_humanoid_sprite.offset = Vector2(0.0, -30.0)
+				_is_animated_sheet = true
+			else:
+				var ppath: String = PopuhovoTheme.get_portrait_path(guest_id)
+				if ResourceLoader.exists(ppath):
+					_humanoid_sprite.texture = load(ppath) as Texture2D
+				_humanoid_sprite.scale = Vector2(0.46, 0.46)
+				_humanoid_sprite.offset = Vector2(0.0, -32.0)
+				_is_animated_sheet = false
+			_humanoid_sprite.flip_h = true
+			add_child(_humanoid_sprite)
+
+			_speech_bubble = SpeechBubbleOverlay.new()
+			_speech_bubble.z_index = 40
+			_speech_bubble.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			_speech_bubble.visible = false
+			add_child(_speech_bubble)
+			_tea_badge_base_y = -44.0
+		else:
+			_popushok_npc = NpcPopushok.new()
+			_popushok_npc.name = "GuestPopushokVisual"
+			_popushok_npc.species_id = guest_id if not DataRegistry.get_popushok(guest_id).is_empty() else "snezhik"
+			_popushok_npc.dialogue_id = ""
+			_popushok_npc.enable_schedule = false
+			_popushok_npc.is_washed = true
+			add_child(_popushok_npc)
+			# Disable inner NpcPopushok collider and interact area so NestGuestNpc owns interaction exclusively
+			var inner_col: Variant = _popushok_npc.get("_col_shape")
+			if inner_col is CollisionShape2D:
+				(inner_col as CollisionShape2D).set_deferred("disabled", true)
+			var inner_area: Variant = _popushok_npc.get("_interact_area")
+			if inner_area is Area2D:
+				var ia: Area2D = inner_area as Area2D
+				ia.collision_layer = 0
+				ia.set_deferred("monitorable", false)
+				ia.set_deferred("monitoring", false)
+			if _popushok_npc.visual != null:
+				_popushok_npc.visual.set_facing(-1.0)
+			_tea_badge_base_y = -32.0
+
+		# Floating miniature tea cup invite icon before tea is served today
+		_tea_badge = Sprite2D.new()
+		_tea_badge.texture = TEX_NEST_GUEST_TEA
+		_tea_badge.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_tea_badge.scale = Vector2(0.42, 0.42)
+		_tea_badge.position = Vector2(12.0, _tea_badge_base_y)
+		_tea_badge.z_index = 10
+		_tea_badge.visible = not tea_served
+		add_child(_tea_badge)
+
+	func _process(delta: float) -> void:
+		_clock += delta
+		if _interact_cd > 0.0:
+			_interact_cd = maxf(0.0, _interact_cd - delta)
+		if _humanoid_sprite != null and _is_animated_sheet:
+			_humanoid_sprite.frame = int(floor(_clock / 0.58)) % 4
+		if _tea_badge != null:
+			_tea_badge.visible = not tea_served
+			if _tea_badge.visible:
+				_tea_badge.position.y = _tea_badge_base_y + sin(_clock * 3.4) * 2.0
+		if _speech_bubble != null:
+			_speech_bubble.update_bubble(delta, Vector2(0.0, -48.0), scale)
+
+		if owner_scene != null and (owner_scene._ui_locked or owner_scene._busy):
+			return
+		_ambient_cd -= delta
+		if _ambient_cd <= 0.0:
+			_ambient_cd = randf_range(7.5, 11.5)
+			_say_line(_pick_ambient_line(), 3.6)
+
+	func _pick_ambient_line() -> String:
+		if tea_served and randf() < 0.55:
+			var post_line: String = POST_TEA_LINES[_ambient_idx % POST_TEA_LINES.size()]
+			_ambient_idx += 1
+			return post_line
+		var custom_lines_v: Variant = guest_data.get("ambient_lines", guest_data.get("lines", null))
+		if custom_lines_v is Array and not (custom_lines_v as Array).is_empty():
+			var clist: Array = custom_lines_v as Array
+			var picked: String = str(clist[_ambient_idx % clist.size()])
+			_ambient_idx += 1
+			if not picked.is_empty():
+				return picked
+		var greeting_str: String = str(guest_data.get("greeting", guest_data.get("compliment", "")))
+		if not greeting_str.is_empty() and _ambient_idx == 0:
+			_ambient_idx += 1
+			return greeting_str
+		var pool: Array[String] = DEFAULT_POPUSHOK_LINES
+		if guest_id == "larn":
+			pool = LARN_LINES
+		elif guest_id == "otsi":
+			pool = OTSI_LINES
+		elif guest_id == "swamp_master":
+			pool = SWAMP_MASTER_LINES
+		var line: String = pool[_ambient_idx % pool.size()]
+		_ambient_idx += 1
+		return line
+
+	func _pick_tea_compliment() -> String:
+		match guest_id:
+			"larn":
+				return "Этот чай согрел бы даже ледяной зал замка — благодарю за уют."
+			"otsi":
+				return "Восхитительный чай и безупречное гнёздышко! Прими мой скромный сувенир!"
+			"swamp_master":
+				return "Настоящий травяной уют — вот ради такого чая стоит заглядывать в гости!"
+		var custom_c: String = str(guest_data.get("compliment", ""))
+		if not custom_c.is_empty():
+			return custom_c
+		return "Какой чудесный чай и уютнейшее гнёздышко! Прими гостинец на память!"
+
+	func _say_line(msg: String, dur: float = 3.6) -> void:
+		if msg.is_empty():
+			return
+		if _is_humanoid:
+			if _speech_bubble != null:
+				var theme_k: String = "forest"
+				if guest_id == "larn":
+					theme_k = "snow"
+				elif guest_id == "otsi":
+					theme_k = "fire"
+				elif guest_id == "swamp_master":
+					theme_k = "swamp"
+				_speech_bubble.show_bubble(msg, dur, theme_k)
+				_speech_bubble.update_bubble(0.0, Vector2(0.0, -48.0), scale)
+		elif _popushok_npc != null and _popushok_npc.visual != null:
+			_popushok_npc.visual.show_speech(msg, dur)
+
+	func _face_toward(target_pos: Vector2) -> void:
+		var dx: float = target_pos.x - global_position.x
+		if _is_humanoid and _humanoid_sprite != null:
+			_humanoid_sprite.flip_h = dx < -2.0
+		elif _popushok_npc != null and _popushok_npc.visual != null:
+			_popushok_npc.visual.set_facing(dx)
+
+	func get_prompt() -> String:
+		if not tea_served:
+			return "[E] Устроить чаепитие с гостем (%s)" % guest_name
+		return "[E] Поболтать с гостем за чаем (%s)" % guest_name
+
+	func interact(p: Node) -> void:
+		if _interact_cd > 0.0:
+			return
+		_interact_cd = 0.85
+		if p is Node2D:
+			_face_toward((p as Node2D).global_position)
+
+		if not tea_served:
+			var res: Dictionary = {}
+			if FluffSystem.has_method("host_nest_guest_tea"):
+				var raw_res: Variant = FluffSystem.call("host_nest_guest_tea", guest_id)
+				if typeof(raw_res) == TYPE_DICTIONARY:
+					res = raw_res as Dictionary
+
+			tea_served = true
+			if _tea_badge != null:
+				_tea_badge.visible = false
+
+			AudioSystem.play_celebrate_chord()
+			if _popushok_npc != null and _popushok_npc.visual != null:
+				var dir_x: float = ((p as Node2D).global_position.x - global_position.x) if p is Node2D else -1.0
+				_popushok_npc.visual.play_action("greet", 1.15, dir_x)
+			if p != null and p.has_method("play_interaction_emote"):
+				p.play_interaction_emote("drink_tea", 1.2, global_position)
+
+			# Burst warm pink hearts & golden steam sparkles
+			var tea_fx := GuestTeaBurstFx.new()
+			tea_fx.position = Vector2(0.0, -8.0)
+			tea_fx.z_index = 22
+			add_child(tea_fx)
+
+			var compliment: String = str(res.get("compliment", res.get("quote", res.get("line", ""))))
+			if compliment.is_empty():
+				compliment = _pick_tea_compliment()
+			_say_line(compliment, 4.4)
+
+			var gift_parts: Array[String] = []
+			var gift_name: String = str(res.get("souvenir_name", res.get("gift_name", "")))
+			if gift_name.is_empty():
+				var gift_id: String = str(res.get("treat_item", res.get("souvenir_id", res.get("gift_item", res.get("item_id", "")))))
+				if not gift_id.is_empty():
+					var idef: Dictionary = DataRegistry.get_item(gift_id)
+					var ikey: String = str(idef.get("name_key", gift_id))
+					gift_name = DataRegistry.loc(ikey)
+			if not gift_name.is_empty():
+				gift_parts.append("гостинец: %s" % gift_name)
+			var hearts_gain: int = int(res.get("hearts_gain", 0))
+			if hearts_gain > 0:
+				gift_parts.append("+%d ♥" % hearts_gain)
+			var reward_btns: int = int(res.get("reward_buttons", res.get("buttons", 0)))
+			if reward_btns > 0:
+				gift_parts.append("+%d пуговки" % reward_btns)
+			if not gift_parts.is_empty():
+				EventBus.toast_message.emit("%s: «%s» (%s)" % [guest_name, compliment, ", ".join(gift_parts)])
+			else:
+				EventBus.toast_message.emit("Чаепитие с %s: «%s»" % [guest_name, compliment])
+
+			if p != null and p.has_method("_refresh_prompt"):
+				p.call("_refresh_prompt")
+		else:
+			if _is_humanoid:
+				AudioSystem.play_flute_note(880.0, 0.18, 0.11)
+			else:
+				AudioSystem.play_chirp(guest_id)
+			if _popushok_npc != null and _popushok_npc.visual != null:
+				var dir_x: float = ((p as Node2D).global_position.x - global_position.x) if p is Node2D else -1.0
+				_popushok_npc.visual.play_action("greet", 0.95, dir_x)
+			if p != null and p.has_method("play_interaction_emote"):
+				p.play_interaction_emote("greet", 0.9, global_position)
+			var chat_line: String = POST_TEA_LINES[_chat_idx % POST_TEA_LINES.size()]
+			_chat_idx += 1
+			_say_line(chat_line, 3.6)
+			if owner_scene != null:
+				owner_scene._spawn_burst(global_position + Vector2(0.0, -22.0), Color(1.0, 0.68, 0.80, 0.92))
+
+
+class AnnualTrophyPedestal extends Node2D:
+	var owner_scene: NestInteriorScene = null
+	var _t: float = 0.0
+	var _trophy_spr: Sprite2D = null
+
+	func _ready() -> void:
+		name = "AnnualYearTrophyPedestal"
+
+		var shadow := PropShadowOval.new()
+		shadow.position = Vector2(0.0, -1.0)
+		shadow.rx = 10.0
+		shadow.ry = 3.8
+		shadow.z_index = -1
+		add_child(shadow)
+
+		_trophy_spr = Sprite2D.new()
+		_trophy_spr.texture = TEX_STAR_TROPHY
+		_trophy_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_trophy_spr.scale = Vector2(0.58, 0.58)
+		_trophy_spr.position = Vector2(0.0, -18.0)
+		add_child(_trophy_spr)
+
+		var glint := CPUParticles2D.new()
+		glint.position = Vector2(0.0, -20.0)
+		glint.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+		glint.emission_sphere_radius = 8.0
+		glint.amount = 5
+		glint.lifetime = 1.45
+		glint.gravity = Vector2(0.0, -7.0)
+		glint.initial_velocity_min = 1.0
+		glint.initial_velocity_max = 3.0
+		glint.scale_amount_min = 0.9
+		glint.scale_amount_max = 1.5
+		glint.color = Color(1.0, 0.90, 0.42, 0.86)
+		add_child(glint)
+
+		var area := Area2D.new()
+		area.collision_layer = 4
+		area.collision_mask = 0
+		var col := CollisionShape2D.new()
+		var shape := CircleShape2D.new()
+		shape.radius = 16.0
+		col.shape = shape
+		col.position = Vector2(0.0, 8.0)
+		area.add_child(col)
+		add_child(area)
+
+	func _process(delta: float) -> void:
+		_t += delta
+		if _trophy_spr != null:
+			_trophy_spr.position.y = -18.0 + sin(_t * 2.4) * 0.65
+		queue_redraw()
+
+	func _draw() -> void:
+		# Ornate pixel-art carved oak pedestal with crimson-gold velvet trim
+		var ol := Color("#2B160C")
+		var oak_dk := Color("#6E4121")
+		var oak_md := Color("#9A6134")
+		var oak_lt := Color("#C98B4E")
+		var gold := Color("#F4C444")
+		var velvet := Color("#9B2335")
+		draw_rect(Rect2(-9.0, -3.0, 18.0, 3.0), ol)
+		draw_rect(Rect2(-8.0, -2.0, 16.0, 2.0), oak_dk)
+		draw_rect(Rect2(-7.0, -10.0, 14.0, 8.0), ol)
+		draw_rect(Rect2(-6.0, -9.0, 12.0, 7.0), oak_md)
+		draw_rect(Rect2(-5.0, -9.0, 3.0, 7.0), oak_lt)
+		draw_rect(Rect2(-8.0, -12.0, 16.0, 3.0), ol)
+		draw_rect(Rect2(-7.0, -11.0, 14.0, 2.0), gold)
+		draw_rect(Rect2(-6.0, -11.0, 12.0, 1.0), velvet)
+
+		# Sparkling 4-point star glint around the golden trophy cup
+		for i in range(2):
+			var fi: float = float(i)
+			var p: float = fmod(_t * 0.8 + fi * 0.48, 1.0)
+			var a: float = sin(p * PI)
+			if a <= 0.16:
+				continue
+			var cx: float = floorf(-7.0 + fi * 14.0)
+			var cy: float = floorf(-23.0 - fi * 3.0)
+			var scol := Color(1.0, 0.95, 0.56, a * 0.94)
+			draw_rect(Rect2(cx, cy - 2.0, 1.0, 5.0), scol)
+			draw_rect(Rect2(cx - 2.0, cy, 5.0, 1.0), scol)
+
+	func get_prompt() -> String:
+		if not FluffSystem.yearly_chronicles.is_empty():
+			var latest: Dictionary = FluffSystem.yearly_chronicles[FluffSystem.yearly_chronicles.size() - 1]
+			var yr_num: int = int(latest.get("year", FluffSystem.yearly_chronicles.size()))
+			return "[E] Открыть Летопись года · Золотой кубок (%d-й год)" % yr_num
+		return "[E] Открыть Летопись года · Золотой кубок"
+
+	func interact(p: Node) -> void:
+		if p != null and p.has_method("play_interaction_emote"):
+			p.play_interaction_emote("greet", 0.95, global_position)
+		AudioSystem.play_celebrate_chord()
+		if owner_scene != null:
+			owner_scene._spawn_burst(global_position + Vector2(0.0, -20.0), Color(1.0, 0.90, 0.44, 0.98))
+		EventBus.endless_hub_requested.emit(2)
+
+
 static func get_furniture_scale(furn_id: String) -> float:
 	return float(FURNITURE_SCALES.get(furn_id, 0.68))
 
@@ -321,8 +825,66 @@ func _ready() -> void:
 	EventBus.nest_decor_changed.connect(_on_nest_decor_changed)
 	EventBus.nest_furniture_changed.connect(_on_nest_furniture_changed)
 	EventBus.nest_theme_changed.connect(_on_nest_theme_changed)
-	EventBus.companion_changed.connect(func(_cid: String) -> void: _sync_interior_companion())
+	EventBus.companion_changed.connect(_on_companion_changed)
+	EventBus.day_changed.connect(_on_day_changed)
+	EventBus.year_ended.connect(_on_year_ended)
+	EventBus.nest_guest_hosted.connect(_on_nest_guest_hosted)
+	EventBus.game_loaded.connect(_on_game_loaded)
 	_update_lighting()
+
+
+func _exit_tree() -> void:
+	if EventBus.ui_modal_changed.is_connected(_on_modal_changed):
+		EventBus.ui_modal_changed.disconnect(_on_modal_changed)
+	if EventBus.zoom_delta_requested.is_connected(_on_zoom_delta):
+		EventBus.zoom_delta_requested.disconnect(_on_zoom_delta)
+	if EventBus.nest_decor_changed.is_connected(_on_nest_decor_changed):
+		EventBus.nest_decor_changed.disconnect(_on_nest_decor_changed)
+	if EventBus.nest_furniture_changed.is_connected(_on_nest_furniture_changed):
+		EventBus.nest_furniture_changed.disconnect(_on_nest_furniture_changed)
+	if EventBus.nest_theme_changed.is_connected(_on_nest_theme_changed):
+		EventBus.nest_theme_changed.disconnect(_on_nest_theme_changed)
+	if EventBus.companion_changed.is_connected(_on_companion_changed):
+		EventBus.companion_changed.disconnect(_on_companion_changed)
+	if EventBus.day_changed.is_connected(_on_day_changed):
+		EventBus.day_changed.disconnect(_on_day_changed)
+	if EventBus.year_ended.is_connected(_on_year_ended):
+		EventBus.year_ended.disconnect(_on_year_ended)
+	if EventBus.nest_guest_hosted.is_connected(_on_nest_guest_hosted):
+		EventBus.nest_guest_hosted.disconnect(_on_nest_guest_hosted)
+	if EventBus.game_loaded.is_connected(_on_game_loaded):
+		EventBus.game_loaded.disconnect(_on_game_loaded)
+
+
+func _on_companion_changed(_cid: String) -> void:
+	_sync_interior_companion()
+
+
+func _on_day_changed(_day: int, _season: String, _total: int, _year: int) -> void:
+	if nest_id == "royal" and _current_floor == 1:
+		_spawn_royal_guest_and_trophy()
+		_sync_interior_companion()
+		_update_lighting()
+
+
+func _on_year_ended(_completed_year: int) -> void:
+	if nest_id == "royal" and _current_floor == 1:
+		_spawn_royal_guest_and_trophy()
+		_update_lighting()
+
+
+func _on_nest_guest_hosted(_species_id: String) -> void:
+	if _nest_guest_npc != null and is_instance_valid(_nest_guest_npc):
+		_nest_guest_npc.tea_served = true
+		if _nest_guest_npc._tea_badge != null:
+			_nest_guest_npc._tea_badge.visible = false
+
+
+func _on_game_loaded() -> void:
+	if nest_id == "royal" and _current_floor == 1:
+		_spawn_royal_guest_and_trophy()
+		_sync_interior_companion()
+		_update_lighting()
 
 
 func _on_modal_changed(b: bool) -> void:
@@ -471,6 +1033,8 @@ func _rebuild_decor_lights() -> void:
 		_decor_lights.append(tl)
 	for fl: Array in _furniture_lights:
 		_decor_lights.append(fl)
+	for al: Array in _annual_trophy_lights:
+		_decor_lights.append(al)
 
 
 func _clear_decor_nodes() -> void:
@@ -509,6 +1073,10 @@ func _clear_floor_nodes() -> void:
 	_gnezdyuh_npc = null
 	_snezhinka_npc = null
 	_companion_npc = null
+	_nest_guest_npc = null
+	_annual_trophy_node = null
+	_annual_trophy_lights.clear()
+	_rebuild_decor_lights()
 	_hearth_pos = Vector2(160.0, 95.0)
 	_mirror_pos = Vector2.ZERO
 	_tunnel_pos = Vector2.ZERO
@@ -559,6 +1127,7 @@ func _build_floor(floor_idx: int, spawn_pos: Vector2, show_floor_only: bool = tr
 	_spawn_royal_decor(_current_floor)
 	_spawn_royal_furniture(_current_floor)
 	_spawn_interior_npcs()
+	_spawn_royal_guest_and_trophy()
 	if player != null:
 		player.position = spawn_pos
 	_sync_interior_companion()
@@ -609,6 +1178,74 @@ func _spawn_interior_npcs() -> void:
 		call_deferred("_play_snezhinka_arrival_cutscene")
 
 
+func _should_show_annual_trophy() -> bool:
+	if nest_id != "royal" or _current_floor != 1:
+		return false
+	if FluffSystem.is_nest_decor_placed("annual_year_trophy") or FluffSystem.is_nest_decor_unlocked("annual_year_trophy"):
+		return true
+	if FluffSystem.yearly_chronicles.size() > 0:
+		return true
+	return false
+
+
+func _spawn_royal_guest_and_trophy() -> void:
+	if _nest_guest_npc != null and is_instance_valid(_nest_guest_npc):
+		_floor_nodes.erase(_nest_guest_npc)
+		if _nest_guest_npc.get_parent() != null:
+			_nest_guest_npc.get_parent().remove_child(_nest_guest_npc)
+		_nest_guest_npc.queue_free()
+	_nest_guest_npc = null
+
+	if _annual_trophy_node != null and is_instance_valid(_annual_trophy_node):
+		_floor_nodes.erase(_annual_trophy_node)
+		if _annual_trophy_node.get_parent() != null:
+			_annual_trophy_node.get_parent().remove_child(_annual_trophy_node)
+		_annual_trophy_node.queue_free()
+	_annual_trophy_node = null
+	_annual_trophy_lights.clear()
+
+	if nest_id != "royal" or _current_floor != 1 or _ysort == null:
+		_rebuild_decor_lights()
+		return
+
+	# 1. Live Visiting Friend inside Royal Nest (Pillar 5)
+	if FluffSystem.has_method("get_today_nest_guest"):
+		var raw_guest: Variant = FluffSystem.call("get_today_nest_guest")
+		var gdict: Dictionary = {}
+		if raw_guest is String:
+			var sp_id: String = str(raw_guest)
+			if not sp_id.is_empty():
+				var served_now: bool = FluffSystem.is_today_nest_guest_served() if FluffSystem.has_method("is_today_nest_guest_served") else false
+				gdict = {"species_id": sp_id, "tea_served": served_now}
+		elif typeof(raw_guest) == TYPE_DICTIONARY:
+			gdict = raw_guest as Dictionary
+		var gid: String = str(gdict.get("species_id", gdict.get("id", gdict.get("guest_id", ""))))
+		if not gid.is_empty():
+			var guest_npc := NestGuestNpc.new()
+			guest_npc.setup(gdict, self)
+			guest_npc.position = NEST_GUEST_POS
+			_ysort.add_child(guest_npc)
+			_floor_nodes.append(guest_npc)
+			_nest_guest_npc = guest_npc
+
+	# 2. Annual Golden Trophy pedestal on floor 1 (Pillar 7)
+	if _should_show_annual_trophy():
+		var trophy := AnnualTrophyPedestal.new()
+		trophy.owner_scene = self
+		trophy.position = ANNUAL_TROPHY_POS
+		_ysort.add_child(trophy)
+		_floor_nodes.append(trophy)
+		_annual_trophy_node = trophy
+		_annual_trophy_lights.append([
+			ANNUAL_TROPHY_POS + Vector2(0.0, -16.0),
+			50.0,
+			0.82,
+			Vector4(1.0, 0.88, 0.44, 1.0),
+		])
+
+	_rebuild_decor_lights()
+
+
 func _sync_interior_companion() -> void:
 	if _companion_npc != null and is_instance_valid(_companion_npc):
 		_floor_nodes.erase(_companion_npc)
@@ -616,6 +1253,8 @@ func _sync_interior_companion() -> void:
 		_companion_npc = null
 	var cid := FluffSystem.active_companion_id
 	if cid.is_empty() or _ysort == null:
+		return
+	if _nest_guest_npc != null and is_instance_valid(_nest_guest_npc) and _nest_guest_npc.guest_id == cid:
 		return
 	if nest_id == "kindergarten" and _current_floor == 1:
 		if cid == "gnezdyuh" and _gnezdyuh_npc != null:
@@ -985,6 +1624,8 @@ func _spawn_royal_decor(floor_idx: int) -> void:
 			n.visible = not FluffSystem.is_nest_decor_placed("decor_wild_wreath")
 	for d: Dictionary in DataRegistry.nest_decor:
 		var did := str(d.get("id", ""))
+		if did == "annual_year_trophy" and floor_idx == 1:
+			continue
 		if not FluffSystem.is_nest_decor_placed(did):
 			continue
 		var def_floor := int(d.get("floor", 1))
@@ -992,7 +1633,9 @@ func _spawn_royal_decor(floor_idx: int) -> void:
 		var placed_info := FluffSystem.get_nest_decor_pos(did, def_floor, def_pos)
 		if int(placed_info.get("floor", def_floor)) != floor_idx:
 			continue
-		var tex: Texture2D = load("%s%s" % [INT_DIR, str(d.get("sprite", ""))])
+		var raw_spr: String = str(d.get("sprite", ""))
+		var spr_path: String = raw_spr if raw_spr.begins_with("res://") else ("%s%s" % [INT_DIR, raw_spr]).simplify_path()
+		var tex: Texture2D = load(spr_path) as Texture2D if ResourceLoader.exists(spr_path) else null
 		if tex == null:
 			continue
 		var pos: Vector2 = placed_info.get("pos", def_pos) as Vector2
@@ -1225,6 +1868,8 @@ func _on_nest_decor_changed(decor_id: String, placed: bool) -> void:
 	if nest_id != "royal":
 		return
 	_spawn_royal_decor(_current_floor)
+	if decor_id == "annual_year_trophy" and _current_floor == 1:
+		_spawn_royal_guest_and_trophy()
 	_update_lighting()
 	if placed:
 		var d := DataRegistry.get_nest_decor(decor_id)

@@ -10,7 +10,7 @@ const INTERIOR_RECT := Rect2(58.0, 56.0, 204.0, 106.0)
 const INTERIOR_DOOR_EXCLUSION := Rect2(142.0, 158.0, 36.0, 36.0)
 const ROYAL_YARD_REF_POS := Vector2(786.0, 520.0)
 const ROYAL_YARD_TELEPORT_POS := Vector2(788.0, 536.0)
-const YARD_LIMIT := 18
+const YARD_LIMIT := 48
 const NEST_FURNITURE_LIMIT := 18
 
 const YARD_SHORT_NAMES: Dictionary = {
@@ -21,6 +21,11 @@ const YARD_SHORT_NAMES: Dictionary = {
 	"yard_swing": "Качели",
 	"yard_feeder": "Кормушка",
 	"giant_prize_pumpkin": "Тыква",
+	"village_swing": "Качели с цветами",
+	"village_bench": "Парковая скамья",
+	"village_fountain": "Фонтанчик",
+	"village_arch": "Цветочная арка",
+	"village_statue": "Статуэтка Попуха",
 }
 
 const FURN_SHORT_NAMES: Dictionary = {
@@ -51,6 +56,7 @@ const BLOCKING_SIBLINGS: Array[String] = [
 	"PhotoModeOverlay",
 	"WanderingTraderModal",
 	"CauldronModal",
+	"EndlessHubModal",
 ]
 
 const REMOTE_ZONE_NAMES: Array[String] = [
@@ -60,6 +66,7 @@ const REMOTE_ZONE_NAMES: Array[String] = [
 	"SnowPeaksScene",
 	"DragonCastleScene",
 	"UndergroundDungeonScene",
+	"EndlessBurrowsScene",
 	"ParallaxTravelScene",
 ]
 
@@ -244,34 +251,42 @@ class BuildWorldPreview extends Node2D:
 		var glow_pulse: float = 0.78 + 0.22 * sin(_clock * 3.0)
 
 		if zone_kind == "yard":
-			var yr: Rect2 = YardDecorLayerScript.YARD_BOUNDS
-			draw_rect(yr, Color(0.46, 0.96, 0.64, 0.07))
-			# Soft glowing outer dashed border + crisp bright inner dashes
-			_draw_dashed_rect(yr, 7.0, 5.0, march, Color(0.46, 1.0, 0.66, 0.36 * glow_pulse), 3.6)
-			_draw_dashed_rect(yr, 7.0, 5.0, march, Color(0.86, 1.0, 0.78, 0.90 * glow_pulse), 1.4)
+			var vr: Rect2 = YardDecorLayerScript.VILLAGE_BUILD_BOUNDS
+			# Subtle full-village build border (no heavy fill wash over the meadows)
+			_draw_dashed_rect(vr, 12.0, 8.0, march, Color(0.46, 1.0, 0.66, 0.22 * glow_pulse), 3.0)
+			_draw_dashed_rect(vr, 12.0, 8.0, march, Color(0.86, 1.0, 0.78, 0.62 * glow_pulse), 1.4)
 
-			# Corner golden brackets
-			var c_col := Color(1.0, 0.90, 0.44, 0.94)
-			var blen: float = 8.0
-			draw_line(yr.position, yr.position + Vector2(blen, 0.0), c_col, 2.0)
-			draw_line(yr.position, yr.position + Vector2(0.0, blen), c_col, 2.0)
-			var tr := yr.position + Vector2(yr.size.x, 0.0)
+			# Subtle golden corner brackets at the village build perimeter
+			var c_col := Color(1.0, 0.90, 0.44, 0.78)
+			var blen: float = 16.0
+			draw_line(vr.position, vr.position + Vector2(blen, 0.0), c_col, 2.0)
+			draw_line(vr.position, vr.position + Vector2(0.0, blen), c_col, 2.0)
+			var tr := vr.position + Vector2(vr.size.x, 0.0)
 			draw_line(tr, tr + Vector2(-blen, 0.0), c_col, 2.0)
 			draw_line(tr, tr + Vector2(0.0, blen), c_col, 2.0)
-			var bl := yr.position + Vector2(0.0, yr.size.y)
+			var bl := vr.position + Vector2(0.0, vr.size.y)
 			draw_line(bl, bl + Vector2(blen, 0.0), c_col, 2.0)
 			draw_line(bl, bl + Vector2(0.0, -blen), c_col, 2.0)
-			var br := yr.position + yr.size
+			var br := vr.position + vr.size
 			draw_line(br, br + Vector2(-blen, 0.0), c_col, 2.0)
 			draw_line(br, br + Vector2(0.0, -blen), c_col, 2.0)
 
-			# Subtle exclusion markers (house footprint & front doorway walk lane)
-			var ex_fill := Color(1.0, 0.52, 0.42, 0.08)
-			var ex_line := Color(1.0, 0.56, 0.46, 0.38)
+			# Subtle exclusion markers (core buildings, doors, plaza centerpiece & ponds)
+			var ex_fill := Color(1.0, 0.52, 0.42, 0.07)
+			var ex_line := Color(1.0, 0.56, 0.46, 0.32)
 			draw_rect(YardDecorLayerScript.NEST_EXCLUSION, ex_fill)
 			_draw_dashed_rect(YardDecorLayerScript.NEST_EXCLUSION, 4.0, 4.0, -march * 0.5, ex_line, 1.0)
 			draw_rect(YardDecorLayerScript.DOOR_EXCLUSION, ex_fill)
 			_draw_dashed_rect(YardDecorLayerScript.DOOR_EXCLUSION, 4.0, 4.0, -march * 0.5, ex_line, 1.0)
+			draw_rect(YardDecorLayerScript.PLAZA_CENTERPIECE_EXCLUSION, ex_fill)
+			_draw_dashed_rect(YardDecorLayerScript.PLAZA_CENTERPIECE_EXCLUSION, 4.0, 4.0, -march * 0.5, ex_line, 1.0)
+			for door_r: Rect2 in YardDecorLayerScript.EXTRA_DOOR_EXCLUSIONS:
+				draw_rect(door_r, ex_fill)
+				_draw_dashed_rect(door_r, 4.0, 4.0, -march * 0.5, ex_line, 1.0)
+			_draw_oval_ring(YardDecorLayerScript.POND_WEST_CENTER, YardDecorLayerScript.POND_WEST_RADIUS, YardDecorLayerScript.POND_WEST_RADIUS, ex_line, 1.2)
+			_draw_oval_ring(YardDecorLayerScript.POND_EAST_CENTER, YardDecorLayerScript.POND_EAST_RADIUS, YardDecorLayerScript.POND_EAST_RADIUS, ex_line, 1.2)
+			_draw_oval_ring(YardDecorLayerScript.MAGIC_POND_MAIN_CENTER, YardDecorLayerScript.MAGIC_POND_MAIN_RADII.x, YardDecorLayerScript.MAGIC_POND_MAIN_RADII.y, ex_line, 1.2)
+			_draw_oval_ring(YardDecorLayerScript.MAGIC_POND_SOUTH_CENTER, YardDecorLayerScript.MAGIC_POND_SOUTH_RADII.x, YardDecorLayerScript.MAGIC_POND_SOUTH_RADII.y, ex_line, 1.2)
 		else:
 			# Interior rounded-oval valid zone matching is_valid_interior_pos
 			var pts := PackedVector2Array()
@@ -453,15 +468,8 @@ func open_build_mode(zone_kind: String = "") -> void:
 	# Attach world-space preview canvas to the active scene
 	_attach_world_preview()
 
-	# If player is in Village and away from the Royal Nest yard, gently pan camera to show the yard
-	if _zone_kind == "yard" and _active_world is PopuhovoVillageScene:
-		var village: PopuhovoVillageScene = _active_world as PopuhovoVillageScene
-		var p_dist: float = _get_player_yard_distance(village)
-		if p_dist > 180.0:
-			_pan_village_camera_to_yard(village)
-		if p_dist > 320.0:
-			EventBus.toast_message.emit("Показан дворик Королевского гнёздышка — нажми «К дворику», чтобы подойти!")
-	elif _zone_kind == "interior":
+	# Village-wide outdoor build stays right where the player stands (teleport only via "К гнезду")
+	if _zone_kind == "interior":
 		_last_interior_floor = _get_interior_floor()
 
 	# Pre-select the first unlocked item for immediate placement
@@ -589,7 +597,7 @@ func _select_nest_theme(theme_id: String) -> void:
 func _resolve_target_context(requested_kind: String) -> Dictionary:
 	var main_node: Node = get_tree().root.get_node_or_null("Main")
 	if main_node == null:
-		return {"ok": false, "toast": "Режим стройки работает в Королевском гнёздышке и его дворике!"}
+		return {"ok": false, "toast": "Режим стройки работает в Попухово и в Королевском гнёздышке!"}
 
 	# 1. Check if inside an interior scene
 	var int_node: Node = main_node.get_node_or_null("NestInteriorScene")
@@ -598,15 +606,15 @@ func _resolve_target_context(requested_kind: String) -> Dictionary:
 		if interior.visible:
 			if interior.nest_id == "royal":
 				if requested_kind == "yard":
-					return {"ok": false, "toast": "Чтобы обустроить дворик, выйди из Королевского гнёздышка!"}
+					return {"ok": false, "toast": "Чтобы обустроить Попухово, выйди из Королевского гнёздышка!"}
 				return {"ok": true, "zone_kind": "interior", "world": interior}
-			return {"ok": false, "toast": "Режим стройки работает в Королевском гнёздышке и его дворике!"}
+			return {"ok": false, "toast": "Режим стройки работает в Попухово и в Королевском гнёздышке!"}
 
 	# 2. Check if in a remote zone or travel scene
 	for rz_name: String in REMOTE_ZONE_NAMES:
 		var rz: Node = main_node.get_node_or_null(rz_name)
 		if rz != null and is_instance_valid(rz):
-			return {"ok": false, "toast": "Режим стройки работает в Королевском гнёздышке и его дворике!"}
+			return {"ok": false, "toast": "Режим стройки работает в Попухово и в Королевском гнёздышке!"}
 
 	# 3. Check if in Popuhovo Village
 	var vil_node: Node = main_node.get_node_or_null("PopuhovoVillage")
@@ -619,7 +627,7 @@ func _resolve_target_context(requested_kind: String) -> Dictionary:
 				return {"ok": false, "toast": "Чтобы обустроить комнату, зайди внутрь Королевского гнёздышка!"}
 			return {"ok": true, "zone_kind": "yard", "world": village}
 
-	return {"ok": false, "toast": "Режим стройки работает в Королевском гнёздышке и его дворике!"}
+	return {"ok": false, "toast": "Режим стройки работает в Попухово и в Королевском гнёздышке!"}
 
 
 func _is_blocked() -> bool:
@@ -781,7 +789,7 @@ func _get_item_texture(item_id: String) -> Texture2D:
 		var spath: String = str(ydef.get("sprite", ""))
 		if not spath.is_empty() and ResourceLoader.exists(spath):
 			return load(spath) as Texture2D
-		return null
+		return YardDecorLayerScript.get_fallback_texture(item_id)
 	var fdef: Dictionary = FluffSystem.get_nest_furniture_def(item_id)
 	if not fdef.is_empty():
 		var fpath: String = str(fdef.get("sprite", ""))
@@ -792,7 +800,7 @@ func _get_item_texture(item_id: String) -> Texture2D:
 	var sfile: String = str(d.get("sprite", ""))
 	if sfile.is_empty():
 		return null
-	var full: String = "%s%s" % [INT_DIR, sfile]
+	var full: String = sfile if sfile.begins_with("res://") else ("%s%s" % [INT_DIR, sfile]).simplify_path()
 	if ResourceLoader.exists(full):
 		return load(full) as Texture2D
 	return null
@@ -1161,11 +1169,11 @@ func _handle_canvas_left_click(world_pos: Vector2) -> void:
 				return
 			if not YardDecorLayerScript.is_valid_yard_pos(world_pos):
 				AudioSystem.play_ui_click()
-				_emit_throttled_toast("Ставь предмет внутри подсвеченного дворика (не на домик и не на порог)!")
+				_emit_throttled_toast("Ставь предмет на открытых полянках Попухово (не на воду, площадь или порог)!")
 				return
 			if FluffSystem.yard_decor_placements.size() >= YARD_LIMIT:
 				AudioSystem.play_ui_click()
-				_emit_throttled_toast("Во дворике уже максимум украшений (%d/%d)! Убери лишнее ПКМ." % [YARD_LIMIT, YARD_LIMIT])
+				_emit_throttled_toast("В Попухово уже максимум украшений (%d/%d)! Убери лишнее ПКМ." % [YARD_LIMIT, YARD_LIMIT])
 				return
 			var placed_idx: int = FluffSystem.place_yard_decor(_selected_item_id, world_pos)
 			if placed_idx >= 0:
@@ -1209,7 +1217,7 @@ func _handle_canvas_left_click(world_pos: Vector2) -> void:
 			else:
 				if not YardDecorLayerScript.is_valid_yard_pos(world_pos):
 					AudioSystem.play_ui_click()
-					_emit_throttled_toast("Сюда нельзя поставить — выбери место внутри зелёного дворика!")
+					_emit_throttled_toast("Сюда нельзя поставить — выбери открытую полянку в Попухово!")
 					return
 				var ok: bool = FluffSystem.move_yard_decor(_moving_yard_index, world_pos)
 				_moving_yard_index = -1
@@ -1346,17 +1354,17 @@ func _build_ui() -> void:
 	text_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top_hbox.add_child(text_col)
 
-	_title_lbl = PopuhovoTheme.make_label("🛠 Режим обустройства · Дворик гнёздышка", 16, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_title_lbl = PopuhovoTheme.make_label("Обустройство Попухово", 16, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	_title_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_title_lbl.add_theme_color_override("font_outline_color", Color(0.14, 0.06, 0.02, 0.95))
 	_title_lbl.add_theme_constant_override("outline_size", 2)
 	text_col.add_child(_title_lbl)
 
-	_hint_lbl = PopuhovoTheme.make_label("ЛКМ — поставить · ПКМ — убрать · [B]/[Esc] — готово", 12, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_LEFT, false, false)
+	_hint_lbl = PopuhovoTheme.make_label("Ставь украшения по всему Попухово · ЛКМ — поставить · ПКМ — убрать · [B]/[Esc] — готово", 12, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_LEFT, false, false)
 	_hint_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	text_col.add_child(_hint_lbl)
 
-	_goto_yard_btn = _make_compact_action_btn("🏠 К дворику", 13, Vector2(118, 36))
+	_goto_yard_btn = _make_compact_action_btn("К гнезду", 13, Vector2(106, 36))
 	_goto_yard_btn.visible = false
 	_goto_yard_btn.pressed.connect(_teleport_to_yard)
 	top_hbox.add_child(_goto_yard_btn)
@@ -1387,7 +1395,7 @@ func _build_ui() -> void:
 	_interior_top_bar.visible = false
 	dock_vbox.add_child(_interior_top_bar)
 
-	_tab_furniture_btn = _make_mini_pill_btn("🏠 Мебель (0/%d)" % NEST_FURNITURE_LIMIT)
+	_tab_furniture_btn = _make_mini_pill_btn("Мебель (0/%d)" % NEST_FURNITURE_LIMIT)
 	_tab_furniture_btn.tooltip_text = "Уютная мебель для всех этажей Королевского гнёздышка"
 	_tab_furniture_btn.pressed.connect(func() -> void: _select_interior_tab("furniture"))
 	_interior_top_bar.add_child(_tab_furniture_btn)
@@ -1438,12 +1446,12 @@ func _build_ui() -> void:
 	tools_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	dock_hbox.add_child(tools_col)
 
-	_move_tool_btn = _make_tool_pill("✋ Двигать")
+	_move_tool_btn = _make_tool_pill("Двигать")
 	_move_tool_btn.tooltip_text = "Переставить предмет: ЛКМ взять, ЛКМ поставить"
 	_move_tool_btn.pressed.connect(func() -> void: _set_tool_mode("move"))
 	tools_col.add_child(_move_tool_btn)
 
-	_remove_tool_btn = _make_tool_pill("🗑 Убрать")
+	_remove_tool_btn = _make_tool_pill("Убрать")
 	_remove_tool_btn.tooltip_text = "Убрать поставленный предмет (или ПКМ по предмету)"
 	_remove_tool_btn.pressed.connect(func() -> void: _set_tool_mode("remove"))
 	tools_col.add_child(_remove_tool_btn)
@@ -1624,7 +1632,7 @@ func _refresh_interior_bar() -> void:
 		return
 	if _tab_furniture_btn != null:
 		var fcnt: int = FluffSystem.nest_furniture_placements.size()
-		_tab_furniture_btn.text = "🏠 Мебель (%d/%d)" % [fcnt, NEST_FURNITURE_LIMIT]
+		_tab_furniture_btn.text = "Мебель (%d/%d)" % [fcnt, NEST_FURNITURE_LIMIT]
 		var f_on: bool = (_interior_tab == "furniture")
 		var f_bg := Color("#FFF2B8") if f_on else Color("#F5E6C8")
 		var f_br := Color("#E5A924") if f_on else Color("#8A5A2B")
@@ -1697,14 +1705,14 @@ func _refresh_banner() -> void:
 		return
 	if _zone_kind == "yard":
 		var cnt: int = FluffSystem.yard_decor_placements.size()
-		_title_lbl.text = "🛠 Режим обустройства · Дворик гнёздышка (%d/%d)" % [cnt, YARD_LIMIT]
+		_title_lbl.text = "Обустройство Попухово (%d/%d)" % [cnt, YARD_LIMIT]
 		if _goto_yard_btn != null and _active_world is PopuhovoVillageScene:
 			_goto_yard_btn.visible = _get_player_yard_distance(_active_world as PopuhovoVillageScene) > 160.0
 	else:
 		var fl: int = _get_interior_floor()
 		var fl_name: String = "Погребок" if fl == 0 else ("Этаж %d" % fl)
 		var fcnt: int = FluffSystem.nest_furniture_placements.size()
-		_title_lbl.text = "🛠 Обустройство гнёздышка · %s (%d/%d)" % [fl_name, fcnt, NEST_FURNITURE_LIMIT]
+		_title_lbl.text = "Обустройство гнёздышка · %s (%d/%d)" % [fl_name, fcnt, NEST_FURNITURE_LIMIT]
 		if _goto_yard_btn != null:
 			_goto_yard_btn.visible = false
 
@@ -1712,15 +1720,19 @@ func _refresh_banner() -> void:
 		if _moving_yard_index >= 0 or _moving_interior_furn_index >= 0 or not _moving_interior_id.is_empty():
 			_hint_lbl.text = "ЛКМ — поставить на новое место · ПКМ — отменить перенос · [B]/[Esc] — готово"
 		else:
-			_hint_lbl.text = "✋ Выбери предмет во дворе/комнате ЛКМ, чтобы передвинуть · [B]/[Esc] — готово"
+			_hint_lbl.text = "Выбери предмет на полянке или в комнате ЛКМ, чтобы передвинуть · [B]/[Esc] — готово"
 	elif _tool_mode == "remove":
-		_hint_lbl.text = "🗑 Нажми ЛКМ по предмету, чтобы убрать · [B]/[Esc] — готово"
+		_hint_lbl.text = "Нажми ЛКМ по предмету, чтобы убрать · [B]/[Esc] — готово"
+	elif _zone_kind == "yard":
+		_hint_lbl.text = "Ставь украшения по всему Попухово · ЛКМ — поставить · ПКМ — убрать · [B]/[Esc] — готово"
 	else:
 		_hint_lbl.text = "ЛКМ — поставить · ПКМ — убрать · [B]/[Esc] — готово"
 	call_deferred("_sync_layout")
 
 
 func _get_yard_locked_tooltip(decor_id: String) -> String:
+	if decor_id in ["village_swing", "village_bench", "village_fountain", "village_arch", "village_statue"]:
+		return "У Шустрика-Менялы (Радужные пуговки)"
 	if decor_id == "yard_swing" or decor_id == "yard_feeder":
 		return "У Шустрика-Менялы"
 	if decor_id == "giant_prize_pumpkin":
@@ -1740,12 +1752,16 @@ func _get_interior_locked_tooltip(d: Dictionary) -> String:
 		var pdef: Dictionary = DataRegistry.get_popushok(vid)
 		var vname: String = DataRegistry.loc(str(pdef.get("name_key", vid)))
 		return "Дружба %d ♥ (%s)" % [int(d.get("hearts", 5)), vname]
+	if st == "year_complete":
+		return "Проживи полный год в Попухово"
 	if st == "milestone":
 		var ms: String = str(d.get("milestone", ""))
 		if ms == "wild_groom_7":
 			return "Причеши всех 7 диких попушков"
 		if ms == "aurora_beacon":
 			return "Зажги Маяк Северного сияния"
+		if ms == "year_complete":
+			return "Проживи полный год в Попухово"
 	return "Особая награда Попухово"
 
 
@@ -1791,8 +1807,8 @@ func _rebuild_palette() -> void:
 			var short_name: String = str(YARD_SHORT_NAMES.get(yid, full_name))
 			var unlocked: bool = FluffSystem.is_yard_decor_unlocked(yid)
 			var cnt: int = _count_yard_placed(yid)
-			var tip: String = full_name if unlocked else "🔒 %s — %s" % [full_name, _get_yard_locked_tooltip(yid)]
-			var badge: String = ("×%d" % cnt) if (unlocked and cnt > 0) else ("" if unlocked else "🔒")
+			var tip: String = full_name if unlocked else "Закрыто: %s — %s" % [full_name, _get_yard_locked_tooltip(yid)]
+			var badge: String = ("×%d" % cnt) if (unlocked and cnt > 0) else ("" if unlocked else "Закр.")
 			cards_spec.append({
 				"id": yid,
 				"label": short_name,
@@ -1839,13 +1855,15 @@ func _rebuild_palette() -> void:
 			var placed: bool = FluffSystem.is_nest_decor_placed(did)
 			var lock_hint: String = _get_interior_locked_tooltip(d)
 			var desc: String = DataRegistry.loc(str(d.get("desc_key", "")))
-			var tip: String = ("%s — %s" % [full_name, desc]) if usable else ("🔒 %s — %s" % [full_name, lock_hint])
+			var tip: String = ("%s — %s" % [full_name, desc]) if usable else ("Закрыто: %s — %s" % [full_name, lock_hint])
+			var raw_spr: String = str(d.get("sprite", ""))
+			var spr_path: String = raw_spr if raw_spr.begins_with("res://") else ("%s%s" % [INT_DIR, raw_spr]).simplify_path()
 			var item_spec: Dictionary = {
 				"id": did,
 				"label": full_name,
-				"sprite": "%s%s" % [INT_DIR, str(d.get("sprite", ""))],
+				"sprite": spr_path,
 				"unlocked": usable,
-				"badge": "✓" if placed else ("" if usable else "🔒"),
+				"badge": "✓" if placed else ("" if usable else "Закр."),
 				"badge_is_check": placed,
 				"tooltip": tip,
 				"lock_hint": lock_hint,
@@ -2009,7 +2027,7 @@ func _create_palette_card(spec: Dictionary) -> Button:
 	btn.pressed.connect(func() -> void:
 		AudioSystem.play_ui_click()
 		if not unlocked:
-			EventBus.toast_message.emit("🔒 %s — %s" % [label_text, lock_hint])
+			EventBus.toast_message.emit("Закрыто: %s — %s" % [label_text, lock_hint])
 			return
 		select_item(item_id)
 	)

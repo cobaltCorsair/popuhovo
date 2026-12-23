@@ -9,6 +9,7 @@ extends Control
 const MEADOW_TILE_PATH := "res://assets/placeholder/glade_nest/glade_meadow_tiles.png"
 const PATHS_OVERLAY_PATH := "res://assets/placeholder/glade_nest/popuhovo_paths_overlay.png"
 const ILLUSTRATED_MAP_PATH := "res://assets/original/ui/map_popuhovo_illustrated.png"
+const TEX_PUH_GAZETTE: Texture2D = preload("res://assets/original/icons/icon_puh_gazette.png")
 const MAP_TEXTURES := {
 	"village": "res://assets/original/ui/map_popuhovo_illustrated.png",
 	"underground_dungeon": "res://assets/original/ui/map_underground_dungeon_illustrated.png",
@@ -342,6 +343,9 @@ func _ready() -> void:
 			if _active_tab == TAB_PASS:
 				_refresh_pass_panel()
 	)
+	EventBus.daily_orders_changed.connect(_on_daily_orders_changed)
+	EventBus.deep_burrow_progress_changed.connect(_on_deep_burrow_progress_changed)
+	EventBus.baby_nursery_changed.connect(_on_baby_nursery_changed)
 
 
 func _build_ui() -> void:
@@ -993,6 +997,8 @@ func _detect_current_zone() -> String:
 	var root := tree.root if tree != null else null
 	if root == null:
 		return "village"
+	if root.find_child("EndlessBurrowsScene", true, false) != null:
+		return "endless_burrows"
 	if root.find_child("UndergroundDungeonScene", true, false) != null:
 		return "underground_dungeon"
 	if root.find_child("SnowPeaksScene", true, false) != null:
@@ -1014,6 +1020,7 @@ func _find_zone_player(zone_id: String) -> Node2D:
 	if root == null:
 		return null
 	var scene_name := str({
+		"endless_burrows": "EndlessBurrowsScene",
 		"underground_dungeon": "UndergroundDungeonScene",
 		"crystal_shore": "CrystalShoreScene",
 		"bramble_thicket": "BrambleThicketScene",
@@ -1092,7 +1099,7 @@ func _select_map_zone(zone_id: String) -> void:
 		if _map_hint_lbl != null:
 			_map_hint_lbl.text = "Медальон с попушком — где ты сейчас · Наведи на метку для подсветки"
 	else:
-		var cur_title := "Попухово"
+		var cur_title: String = "Бесконечные Корневые Норы" if cur_zone == "endless_burrows" else "Попухово"
 		for zspec: Dictionary in MAP_ZONE_SPECS:
 			if str(zspec["id"]) == cur_zone:
 				cur_title = str(zspec["title"])
@@ -1291,8 +1298,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			var photo := parent.get_node_or_null("PhotoModeOverlay") as Control
 			var trader := parent.get_node_or_null("WanderingTraderModal") as Control
 			var cal := parent.get_node_or_null("CalendarModal") as Control
+			var endless_hub := parent.get_node_or_null("EndlessHubModal") as Control
 			var sc_open := sc != null and sc.has_method("is_modal_open") and bool(sc.is_modal_open())
-			if (pause != null and pause.visible) or (dlg != null and dlg.visible) or (pfx != null and pfx.visible) or (salon != null and salon.visible) or (mini != null and mini.visible) or (gar != null and gar.visible) or (post != null and post.visible) or (album != null and album.visible) or (photo != null and photo.visible) or (trader != null and trader.visible) or (cal != null and cal.visible) or sc_open:
+			if (pause != null and pause.visible) or (dlg != null and dlg.visible) or (pfx != null and pfx.visible) or (salon != null and salon.visible) or (mini != null and mini.visible) or (gar != null and gar.visible) or (post != null and post.visible) or (album != null and album.visible) or (photo != null and photo.visible) or (trader != null and trader.visible) or (cal != null and cal.visible) or (endless_hub != null and endless_hub.visible) or sc_open:
 				return
 		get_viewport().set_input_as_handled()
 		_toggle_journal()
@@ -1716,6 +1724,62 @@ func _make_compact_tab_btn(text: String, icon_path: String = "", font_size: int 
 	return btn
 
 
+func _refresh_endless_journal_views() -> void:
+	if not visible:
+		return
+	if _active_tab == TAB_CHAPTERS:
+		_refresh_chapters()
+	elif _active_tab == TAB_BASKET:
+		_refresh_basket()
+
+
+func _on_daily_orders_changed() -> void:
+	_refresh_endless_journal_views()
+
+
+func _on_deep_burrow_progress_changed(_depth: int) -> void:
+	_refresh_endless_journal_views()
+
+
+func _on_baby_nursery_changed() -> void:
+	_refresh_endless_journal_views()
+
+
+func _on_open_endless_hub_pressed() -> void:
+	_close_journal()
+	EventBus.endless_hub_requested.emit(0)
+
+
+func _make_star_quality_badge(stars: int) -> PanelContainer:
+	var clamped: int = clampi(stars, 1, 3)
+	var badge := PanelContainer.new()
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var sb := StyleBoxFlat.new()
+	if clamped >= 3:
+		sb.bg_color = Color("#fff0b5")
+		sb.border_color = Color("#d48c14")
+	elif clamped == 2:
+		sb.bg_color = Color("#fbf2d6")
+		sb.border_color = Color("#c4963c")
+	else:
+		sb.bg_color = Color("#f5ecd8")
+		sb.border_color = Color("#b89a66")
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(6)
+	sb.content_margin_left = 6
+	sb.content_margin_right = 6
+	sb.content_margin_top = 1
+	sb.content_margin_bottom = 1
+	badge.add_theme_stylebox_override("panel", sb)
+
+	var star_str: String = "★★★" if clamped >= 3 else ("★★" if clamped == 2 else "★")
+	var txt_col: Color = Color("#8f5200") if clamped >= 3 else Color("#7a5112")
+	var lbl := PopuhovoTheme.make_label(star_str, 12, txt_col, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	badge.add_child(lbl)
+	badge.tooltip_text = "Сияющее качество ★★★" if clamped >= 3 else ("Отборное качество ★★" if clamped == 2 else "Обычное качество ★")
+	return badge
+
+
 func _format_item_effects(def: Dictionary) -> String:
 	if not bool(def.get("usable", true)):
 		return "Ингредиент для рецептов"
@@ -1859,9 +1923,18 @@ func _refresh_basket(reset_scroll: bool = false) -> void:
 
 		var pin_prefix := "★ " if FluffSystem.is_hotbar_pinned(item_id) else ""
 		var title_col := PopuhovoTheme.INK_DARK if owned else Color(0.36, 0.25, 0.16, 0.85)
+		var best_stars: int = 0
+		if FluffSystem.has_method("get_item_best_stars"):
+			best_stars = int(FluffSystem.call("get_item_best_stars", item_id))
+		var title_row := HBoxContainer.new()
+		title_row.add_theme_constant_override("separation", 6)
+		info.add_child(title_row)
 		var item_title_lbl := PopuhovoTheme.make_label("%s%s (×%d)" % [pin_prefix, item_name, count], 15, title_col, HORIZONTAL_ALIGNMENT_LEFT, true)
+		item_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		item_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		info.add_child(item_title_lbl)
+		title_row.add_child(item_title_lbl)
+		if best_stars >= 2:
+			title_row.add_child(_make_star_quality_badge(best_stars))
 		var eff_lbl := PopuhovoTheme.make_label(_format_item_effects(def), 13, PopuhovoTheme.INK_MUTED)
 		eff_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		info.add_child(eff_lbl)
@@ -2548,6 +2621,76 @@ func _refresh_chapters() -> void:
 		ch.queue_free()
 
 	FluffSystem.ensure_active_orders()
+
+	# Quick Shortcut Card: Live Endless Gazette, Daily Orders & Deep Burrows Summary
+	var daily_streak: int = FluffSystem.daily_order_streak
+	var daily_done: int = FluffSystem.daily_orders_total_done
+	var max_depth: int = FluffSystem.deep_burrow_max_depth
+
+	var endless_card := PanelContainer.new()
+	endless_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	endless_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	endless_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box())
+	_chapters_vbox.add_child(endless_card)
+
+	var e_row := HBoxContainer.new()
+	e_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	e_row.add_theme_constant_override("separation", 14)
+	endless_card.add_child(e_row)
+
+	var e_slot := PanelContainer.new()
+	e_slot.custom_minimum_size = Vector2(48, 48)
+	e_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	e_slot.add_theme_stylebox_override("panel", PopuhovoTheme.make_slot_style(true))
+	e_row.add_child(e_slot)
+
+	var e_ico := TextureRect.new()
+	e_ico.texture = TEX_PUH_GAZETTE
+	e_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	e_ico.custom_minimum_size = Vector2(34, 34)
+	e_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	e_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	e_slot.add_child(e_ico)
+
+	var e_mid := VBoxContainer.new()
+	e_mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	e_mid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	e_mid.add_theme_constant_override("separation", 4)
+	e_row.add_child(e_mid)
+
+	var e_title := PopuhovoTheme.make_label("Вестник Попухово и Ежедневные поручения", 18, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	e_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	e_mid.add_child(e_title)
+
+	var e_badge := PanelContainer.new()
+	e_badge.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var e_sb := StyleBoxFlat.new()
+	e_sb.bg_color = Color(0.97, 0.92, 0.80, 0.96)
+	e_sb.border_color = Color("cfa968")
+	e_sb.set_border_width_all(1)
+	e_sb.set_corner_radius_all(6)
+	e_sb.content_margin_left = 8
+	e_sb.content_margin_right = 8
+	e_sb.content_margin_top = 3
+	e_sb.content_margin_bottom = 3
+	e_badge.add_theme_stylebox_override("panel", e_sb)
+	e_mid.add_child(e_badge)
+
+	var e_summary := PopuhovoTheme.make_label(
+		"Серия поручений: %d дн. · Выполнено: %d · Макс. глубина нор: %d ур." % [daily_streak, daily_done, max_depth],
+		13,
+		Color("5e3d16"),
+		HORIZONTAL_ALIGNMENT_LEFT,
+		false,
+		true
+	)
+	e_badge.add_child(e_summary)
+
+	var e_btn := PopuhovoTheme.make_button("Открыть Вестник и Поручения дня [N]", "", 14, Vector2(292, 44), 18, true)
+	e_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	e_btn.pressed.connect(_on_open_endless_hub_pressed)
+	e_row.add_child(e_btn)
+
 	var ord_hdr := PopuhovoTheme.make_label("📬 Доска поручений у Почты (выполнено: %d)" % FluffSystem.completed_orders_count, 21, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, true)
 	_chapters_vbox.add_child(ord_hdr)
 

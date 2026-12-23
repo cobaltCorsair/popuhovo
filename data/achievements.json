@@ -184,6 +184,46 @@
       "desc": "Зажги все 4 зачарованных камня и пробуди Корневое Святилище Древних.",
       "icon": "res://assets/original/icons/icon_rock_crystal.png",
       "target": 1
+    },
+    {
+      "id": "daily_orders_5",
+      "category": "social",
+      "title": "Помощник Попухово",
+      "desc": "Выполни 5 ежедневных поручений жителей из Пух-Вестника.",
+      "icon": "res://assets/original/icons/icon_puh_gazette.png",
+      "target": 5
+    },
+    {
+      "id": "deep_burrow_5",
+      "category": "story",
+      "title": "Исследователь Глубин",
+      "desc": "Спустись до 5-го яруса Бесконечных Корневых Нор под Попухово.",
+      "icon": "res://assets/original/icons/icon_deep_relic_lantern.png",
+      "target": 5
+    },
+    {
+      "id": "baby_graduate_1",
+      "category": "social",
+      "title": "Воспитатель Детсада",
+      "desc": "Вырасти и выпусти первого малыша-попушочка из садика Гнездюха.",
+      "icon": "res://assets/original/icons/icon_baby_rattle.png",
+      "target": 1
+    },
+    {
+      "id": "nest_host_3",
+      "category": "social",
+      "title": "Душа чаепитий",
+      "desc": "Угости тёплым чаем 3 гостей, заглянувших в Королевское гнёздышко.",
+      "icon": "res://assets/original/icons/icon_nest_guest_tea.png",
+      "target": 3
+    },
+    {
+      "id": "crown_prestige_1",
+      "category": "play",
+      "title": "Сияние Бесконечной Короны",
+      "desc": "Вознеси Золотую Корону на новый звёздный ранг престижа II.",
+      "icon": "res://assets/original/icons/icon_star_trophy.png",
+      "target": 1
     }
   ]
 }
