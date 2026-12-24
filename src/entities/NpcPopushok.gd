@@ -125,10 +125,12 @@ const VN_AMBIENT_LINES_BY_SPECIES: Dictionary = {
 
 const PASSING_GREET_DIST := 72.0
 const PASSING_GREET_GLOBAL_LOCK_MSEC := 9000
+const NpcEmoteBubbleScript := preload("res://src/entities/NpcEmoteBubble.gd")
 
 static var _global_greet_cooldown_until_msec: int = 0
 
 var visual: PopushokVisual
+var _emote_bubble: NpcEmoteBubbleScript
 var is_washed: bool = false
 var is_following_player: bool = false
 var _home_pos: Vector2
@@ -152,6 +154,11 @@ var _is_walking_to_schedule: bool = false
 var _last_schedule_hour: float = -1.0
 var _dialogue_open: bool = false
 var _ui_modal_open: bool = false
+var _social_active: bool = false
+var _social_target: Vector2 = Vector2.ZERO
+var _social_partner_id: String = ""
+var _social_activity: String = ""
+var _social_arrived: bool = false
 
 
 func _ready() -> void:
@@ -172,6 +179,10 @@ func _ready() -> void:
 	visual = PopushokVisual.new()
 	visual.species_id = species_id
 	add_child(visual)
+
+	_emote_bubble = NpcEmoteBubbleScript.new()
+	_emote_bubble.z_index = 28
+	add_child(_emote_bubble)
 
 	_interact_area = Area2D.new()
 	_interact_area.collision_layer = 4
@@ -222,16 +233,116 @@ func _on_flute_played(origin: Vector2, _note_idx: int, _freq: float, melody_name
 		if not melody_name.is_empty():
 			visual.play_action("sing", 2.0, origin.x - global_position.x)
 			visual.show_speech("♪ Ла-ла-ла! ♪", 2.2)
+			show_emote("music", 2.4)
 		elif dist <= 130.0:
 			visual.play_action("greet", 0.75, origin.x - global_position.x)
+			show_emote("music", 1.9)
+
+
+func show_emote(emote_id: String, duration: float = 2.6) -> void:
+	if _emote_bubble == null or not visible or not is_visible_in_tree():
+		return
+	if _is_washing_at_bath or _is_dialogue_or_modal_open():
+		return
+	_emote_bubble.show_emote(emote_id, duration)
+	_update_emote_bubble(0.0)
+
+
+func is_social_available() -> bool:
+	if not visible or not is_visible_in_tree():
+		return false
+	if is_following_player or _is_washing_at_bath:
+		return false
+	if species_id == "wild_trepuh" and not is_washed:
+		return false
+	if _is_dialogue_or_modal_open():
+		return false
+	return true
+
+
+func set_social_rendezvous(pos: Vector2, partner_id: String, activity: String) -> void:
+	if is_following_player or _is_washing_at_bath or not visible:
+		return
+	if species_id == "wild_trepuh" and not is_washed:
+		return
+	var same_goal: bool = _social_active and _social_activity == activity and _social_target.distance_to(pos) <= 2.0
+	_social_active = true
+	_social_target = pos
+	_social_partner_id = partner_id
+	_social_activity = activity
+	_is_walking_to_schedule = false
+	if same_goal:
+		return
+	var p_node := get_tree().get_first_node_in_group("player") as Node2D
+	var far_from_player: bool = (
+		p_node == null
+		or (global_position.distance_to(p_node.global_position) > 250.0 and pos.distance_to(p_node.global_position) > 220.0)
+	)
+	if position.distance_to(pos) <= 3.0 or (far_from_player and position.distance_to(pos) > 160.0):
+		position = pos
+		_home_pos = pos
+		_social_arrived = true
+		if visual != null:
+			visual.is_moving = false
+	else:
+		_social_arrived = false
+
+
+func clear_social_rendezvous() -> void:
+	if not _social_active:
+		return
+	_social_active = false
+	_social_partner_id = ""
+	_social_activity = ""
+	_social_arrived = false
+	if enable_schedule and _can_follow_schedule():
+		_apply_schedule_phase(TimeSystem.get_phase(), false)
+
+
+func is_at_social_rendezvous() -> bool:
+	return _social_active and _social_arrived
+
+
+func get_social_activity() -> String:
+	return _social_activity if _social_active else ""
+
+
+func _update_emote_bubble(delta: float) -> void:
+	if _emote_bubble == null:
+		return
+	if _is_washing_at_bath or _is_dialogue_or_modal_open() or not visible:
+		if _emote_bubble.is_emote_active():
+			_emote_bubble.hide_emote()
+		return
+	var anchor_y: float = -26.0
+	var sb_ref: Node = null
+	if visual != null:
+		var vis_scale_y: float = absf(visual.scale.y)
+		var body_y: float = -19.0 if visual.is_flying else (-11.0 if visual.is_sleeping else visual._body_y_off)
+		var clearance: float = 15.0
+		if not visual.is_sleeping:
+			if visual._custom_body_tex != null:
+				clearance = maxf(15.0, float(visual._custom_body_tex.get_height()) * 0.5 + 3.0)
+			elif visual._base_tex != null:
+				clearance = maxf(15.0, float(visual._base_tex.get_height()) * 0.5 + 3.0)
+		if visual.show_birthday_crown:
+			clearance += 10.0
+		anchor_y = (body_y - clearance) * vis_scale_y
+		sb_ref = visual._speech_bubble
+	_emote_bubble.update_bubble(delta, Vector2(0.0, anchor_y), scale, sb_ref)
 
 
 func _process(delta: float) -> void:
+	_update_emote_bubble(delta)
 	if _is_washing_at_bath:
+		if _social_active:
+			_social_active = false
 		return
 	if _col_shape != null and _col_shape.disabled != is_following_player:
 		_col_shape.disabled = is_following_player
 	if is_following_player:
+		if _social_active:
+			_social_active = false
 		if not is_in_group("companions"):
 			add_to_group("companions")
 	elif is_in_group("companions"):
@@ -280,6 +391,39 @@ func _process(delta: float) -> void:
 						if visual != null:
 							visual.show_speech(DataRegistry.loc("CHIRP_FOLLOW_FAST" if dist > 56.0 else "CHIRP_FOLLOW_CLOSE"), 1.8)
 		return
+
+	if _social_active:
+		if not visible or (species_id == "wild_trepuh" and not is_washed):
+			_social_active = false
+		else:
+			if not _social_arrived:
+				var p_soc := get_tree().get_first_node_in_group("player") as Node2D
+				var p_very_close: bool = p_soc != null and global_position.distance_to(p_soc.global_position) < 34.0
+				if _is_dialogue_or_modal_open() or p_very_close:
+					if visual != null:
+						visual.is_moving = false
+						if p_very_close:
+							visual.set_facing(p_soc.global_position.x - global_position.x)
+					return
+				var diff_soc: Vector2 = _social_target - position
+				var dist_soc: float = diff_soc.length()
+				if dist_soc <= 2.5:
+					position = _social_target
+					_home_pos = _social_target
+					_social_arrived = true
+					if visual != null:
+						visual.is_moving = false
+				else:
+					var step_soc: float = minf(dist_soc, 42.0 * delta)
+					position += diff_soc.normalized() * step_soc
+					if visual != null:
+						visual.is_moving = true
+						visual.set_facing(diff_soc.x)
+				return
+			# Arrived at social rendezvous: gentle breathing drift, let VillageSocialDirector run pair vignettes
+			_wander_clock += delta
+			position.x = _home_pos.x + sin(_wander_clock * 0.7 + _home_pos.x * 0.1) * 0.6
+			return
 
 	if _can_follow_schedule():
 		_tick_passing_greeting_banter(delta)
@@ -417,6 +561,10 @@ func _on_time_updated(hour_48: float, phase: String, _is_night: bool) -> void:
 func _apply_schedule_phase(phase: String, allow_instant_snap: bool) -> void:
 	if not _can_follow_schedule():
 		return
+	if _social_active:
+		_schedule_phase = phase
+		_schedule_initialized = true
+		return
 	var sched := DataRegistry.get_villager_schedule(species_id)
 	var wp_raw: Variant = sched.get(phase, {})
 	if typeof(wp_raw) != TYPE_DICTIONARY or (wp_raw as Dictionary).is_empty():
@@ -466,11 +614,13 @@ func _on_game_loaded() -> void:
 
 func _on_dialogue_requested(_id: String, _npc: Node) -> void:
 	_dialogue_open = true
+	if _emote_bubble != null:
+		_emote_bubble.hide_emote()
 
 
 func _on_dialogue_closed() -> void:
 	_dialogue_open = false
-	if enable_schedule and _can_follow_schedule():
+	if enable_schedule and _can_follow_schedule() and not _social_active:
 		var phase := TimeSystem.get_phase()
 		if phase != _schedule_phase:
 			_apply_schedule_phase(phase, false)
@@ -478,6 +628,8 @@ func _on_dialogue_closed() -> void:
 
 func _on_ui_modal_changed(is_blocking: bool) -> void:
 	_ui_modal_open = is_blocking
+	if is_blocking and _emote_bubble != null:
+		_emote_bubble.hide_emote()
 
 
 func _on_season_changed(_season_id: String) -> void:
@@ -632,6 +784,7 @@ func _tick_passing_greeting_banter(delta: float) -> void:
 	if not _is_walking_to_schedule:
 		visual.play_action("greet", 0.7, partner.global_position.x - global_position.x)
 	visual.show_speech(line_a, 2.2)
+	show_emote(_pick_greeting_emote(species_id, partner.species_id), 2.3)
 
 	var reply_timer := get_tree().create_timer(1.2)
 	reply_timer.timeout.connect(func() -> void:
@@ -642,7 +795,28 @@ func _tick_passing_greeting_banter(delta: float) -> void:
 		if is_instance_valid(self):
 			partner.visual.set_facing(global_position.x - partner.global_position.x)
 		partner.visual.show_speech(line_b, 2.2)
+		partner.show_emote(_pick_greeting_emote(partner.species_id, species_id), 2.3)
 	)
+
+
+func _pick_greeting_emote(sp_a: String, sp_b: String) -> String:
+	if (sp_a == "solar_popuh" and sp_b == "midnight_popuh") or (sp_a == "midnight_popuh" and sp_b == "solar_popuh"):
+		return "sun_moon"
+	if sp_a == "snezhik" or sp_a == "frost_elder" or sp_a == "aurora_snezhik":
+		return "lilac" if TimeSystem.season_id == "spring" else "snowflake"
+	if sp_a == "healer_trepuh" or sp_a == "healer_popuh" or sp_a == "fire_popuh":
+		return "tea" if randf() < 0.6 else "pie"
+	if sp_a == "strawberry_popuh" or sp_a == "blueberry_popuh":
+		return "lilac" if TimeSystem.season_id == "spring" else ("heart" if randf() < 0.5 else "music")
+	if sp_a == "veseluh" or sp_a == "mint_popuh":
+		return "music"
+	match TimeSystem.season_id:
+		"spring":
+			return "lilac" if randf() < 0.55 else "heart"
+		"winter":
+			return "snowflake" if randf() < 0.55 else "tea"
+		_:
+			return "heart" if randf() < 0.5 else "sparkle"
 
 
 func _tick_ambient_chatter(delta: float) -> void:
@@ -800,6 +974,7 @@ func _trigger_banter_with(partner: NpcPopushok) -> void:
 	if visual != null:
 		visual.set_facing(partner.global_position.x - global_position.x)
 		visual.show_speech(line_self, 2.4)
+	show_emote(_pick_greeting_emote(species_id, partner.species_id), 2.5)
 	partner._ambient_timer = maxf(partner._ambient_timer, 6.0)
 
 	var timer := get_tree().create_timer(2.2)
@@ -812,6 +987,7 @@ func _trigger_banter_with(partner: NpcPopushok) -> void:
 			if is_instance_valid(self):
 				partner.visual.set_facing(global_position.x - partner.global_position.x)
 			partner.visual.show_speech(line_partner, 2.4)
+		partner.show_emote(_pick_greeting_emote(partner.species_id, species_id), 2.5)
 	)
 
 
@@ -985,6 +1161,8 @@ func restore_leading_to_bath_silent() -> void:
 
 
 func start_following_player() -> void:
+	_social_active = false
+	_social_arrived = false
 	remove_from_group("following_trepuh")
 	is_following_player = true
 	_is_washing_at_bath = false
@@ -1024,6 +1202,11 @@ func apply_clean_state_silent() -> void:
 
 
 func set_hidden_away(hidden: bool) -> void:
+	if hidden:
+		_social_active = false
+		_social_arrived = false
+		if _emote_bubble != null:
+			_emote_bubble.hide_emote()
 	remove_from_group("following_trepuh")
 	visible = not hidden
 	is_following_player = false
@@ -1037,6 +1220,10 @@ func set_hidden_away(hidden: bool) -> void:
 
 
 func reset_to_wild_trepuh() -> void:
+	_social_active = false
+	_social_arrived = false
+	_social_partner_id = ""
+	_social_activity = ""
 	set_hidden_away(false)
 	remove_from_group("following_trepuh")
 	is_washed = false

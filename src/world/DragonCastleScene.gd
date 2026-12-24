@@ -12,6 +12,49 @@ const ARCH_TEX := "res://assets/original/buildings/dragon_castle_arch.png"
 const INTERIOR_DIR := "res://assets/original/interior/"
 const HALL_BG_TEX := INTERIOR_DIR + "dragon_castle_hall_bg.png"
 
+const LARN_OTSI_CASTLE_VIGNETTES: Array[Dictionary] = [
+	{
+		"emote_larn": "tea",
+		"emote_otsi": "pie",
+		"line_larn": "Оци, твой ягодный пирог снова заглушил запах старых свитков в зале.",
+		"line_otsi": "Это комплимент, Ларн! Бросай перо — чай уже заварился!",
+		"state_larn": "chronicle_read",
+		"state_otsi": "pie_bake",
+	},
+	{
+		"emote_larn": "snowflake",
+		"emote_otsi": "heart",
+		"line_larn": "Я вписал наш сегодняшний вечер в морозную летопись Замка.",
+		"line_otsi": "Надеюсь, ты упомянул там мой лучший пирог и шелковую косу!",
+		"state_larn": "magic_frost",
+		"state_otsi": "braid_flourish",
+	},
+	{
+		"emote_larn": "heart",
+		"emote_otsi": "tea",
+		"line_larn": "Не поджигай косой занавески, Оци… но спасибо за тепло в этих стенах.",
+		"line_otsi": "Ох, Ларн! Для тебя я готов печь пироги хоть до скончания веков!",
+		"state_larn": "greet",
+		"state_otsi": "greet",
+	},
+	{
+		"emote_larn": "pie",
+		"emote_otsi": "heart",
+		"line_larn": "Признаю… с ледяной земляникой этот пирог вышел поистине королевским.",
+		"line_otsi": "Слышали?! Сам хранитель вечности похвалил мою выпечку!",
+		"state_larn": "greet",
+		"state_otsi": "pie_bake",
+	},
+	{
+		"emote_larn": "snowflake",
+		"emote_otsi": "sparkle",
+		"line_larn": "У камина тихо, кристалл сияет… мне нравится, когда у нас гости.",
+		"line_otsi": "И мне! Приходи чаще, Уголёк — под люстрой всегда веселее вдвоём!",
+		"state_larn": "chronicle_read",
+		"state_otsi": "braid_flourish",
+	},
+]
+
 var player: PlayerPopushok
 var _cam: Camera2D
 var _zoom_level: float = 2.6
@@ -30,6 +73,10 @@ var _twinkle_layer: StarTwinkleLayer
 var _mirror_stand: OtsiMirrorStand
 var _trepuhokos_table: TrepuhokosTable
 var _frost_pedestal: FrostArtifactPedestal
+var _larn_npc: LarnNpc
+var _otsi_npc: OtsiNpc
+var _pair_vignette_cd: float = 9.5
+var _pair_vignette_idx: int = 0
 var _edge_hint_panel: PanelContainer
 var _edge_hint_label: Label
 
@@ -710,12 +757,14 @@ func _spawn_castle_entities() -> void:
 	larn.name = "LarnNpc"
 	larn.position = Vector2(224.0, 146.0)
 	_ysort.add_child(larn)
+	_larn_npc = larn
 	_add_static_light(larn.position + Vector2(0.0, -28.0), 76.0, 0.76, Vector4(1.0, 0.68, 0.38, 1.0), true)
 
 	var otsi := OtsiNpc.new()
 	otsi.name = "OtsiNpc"
 	otsi.position = Vector2(320.0, 290.0)
 	_ysort.add_child(otsi)
+	_otsi_npc = otsi
 	_add_static_light(otsi.position + Vector2(0.0, -28.0), 76.0, 0.78, Vector4(1.0, 0.84, 0.58, 1.0), true)
 
 	# Trepuhokos Table
@@ -951,8 +1000,48 @@ func _process(delta: float) -> void:
 	if _twinkle_layer != null:
 		_twinkle_layer.clock = _clock
 		_twinkle_layer.queue_redraw()
+	_tick_larn_otsi_pair_beat(delta)
 	_update_edge_hint()
 	_update_lighting_shader()
+
+
+func _tick_larn_otsi_pair_beat(delta: float) -> void:
+	if _ui_locked or (player != null and player.dialogue_open):
+		return
+	if _larn_npc == null or _otsi_npc == null or not is_instance_valid(_larn_npc) or not is_instance_valid(_otsi_npc):
+		return
+	_pair_vignette_cd -= delta
+	if _pair_vignette_cd > 0.0:
+		return
+	if _larn_npc.is_busy_for_pair() or _otsi_npc.is_busy_for_pair():
+		_pair_vignette_cd = 2.5
+		return
+
+	var vig: Dictionary = LARN_OTSI_CASTLE_VIGNETTES[_pair_vignette_idx % LARN_OTSI_CASTLE_VIGNETTES.size()]
+	_pair_vignette_idx += 1
+	_pair_vignette_cd = randf_range(11.5, 15.5)
+
+	_larn_npc.defer_ambient(8.0)
+	_otsi_npc.defer_ambient(8.0)
+	_larn_npc.face_world_point(_otsi_npc.global_position)
+	_otsi_npc.face_world_point(_larn_npc.global_position)
+	_larn_npc.play_pair_reaction(str(vig.get("state_larn", "greet")))
+	_larn_npc.show_emote(str(vig.get("emote_larn", "tea")), 3.2)
+	_larn_npc.show_speech(str(vig.get("line_larn", "")), 3.6)
+
+	var reply_timer := get_tree().create_timer(2.05)
+	reply_timer.timeout.connect(func() -> void:
+		if not is_instance_valid(self) or _ui_locked or (player != null and player.dialogue_open):
+			return
+		if _otsi_npc == null or not is_instance_valid(_otsi_npc) or _otsi_npc.is_busy_for_pair():
+			return
+		if _larn_npc != null and is_instance_valid(_larn_npc):
+			_otsi_npc.face_world_point(_larn_npc.global_position)
+		_otsi_npc.defer_ambient(7.5)
+		_otsi_npc.play_pair_reaction(str(vig.get("state_otsi", "greet")))
+		_otsi_npc.show_emote(str(vig.get("emote_otsi", "heart")), 3.2)
+		_otsi_npc.show_speech(str(vig.get("line_otsi", "")), 3.6)
+	)
 
 
 func _add_static_light(wpos: Vector2, rad: float, inten: float, col: Vector4, flickers: bool = false) -> void:

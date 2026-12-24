@@ -13,6 +13,8 @@ const MAX_ANTHEM_NOTES := 64
 # 16-Bit Pixel Art Textures (runtime-loaded safely for newly added PNGs without .import sidecars yet)
 const PATH_LYRE_ICON := "res://assets/original/icons/icon_orchestra_lyre.png"
 const PATH_MUSIC_STAND := "res://assets/original/ui/prop_orchestra_stand.png"
+const PATH_STAGE_BG := "res://assets/original/ui/orchestra_stage_bg.png"
+const PATH_LANTERN_ARCH := "res://assets/original/ui/orchestra_lantern_arch.png"
 const TEX_RAINBOW_BTN: Texture2D = preload("res://assets/original/icons/icon_rainbow_button.png")
 const TEX_MUSICBOX_FALLBACK: Texture2D = preload("res://assets/original/icons/icon_deep_relic_musicbox.png")
 const TEX_NOTE_SPRITES: Array[Texture2D] = [
@@ -110,6 +112,8 @@ const MUSICIANS: Array[Dictionary] = [
 class OrchestraArt extends RefCounted:
 	static var _cached_lyre_icon: Texture2D
 	static var _cached_music_stand: Texture2D
+	static var _cached_stage_bg: Texture2D
+	static var _cached_lantern_arch: Texture2D
 
 	static func load_texture_safe(path: String, fallback_tex: Texture2D = null) -> Texture2D:
 		if not path.is_empty():
@@ -119,8 +123,8 @@ class OrchestraArt extends RefCounted:
 					return loaded as Texture2D
 			var abs_path: String = ProjectSettings.globalize_path(path)
 			if FileAccess.file_exists(abs_path):
-				var img := Image.new()
-				if img.load(abs_path) == OK and not img.is_empty():
+				var img: Image = Image.load_from_file(abs_path)
+				if img != null and not img.is_empty():
 					return ImageTexture.create_from_image(img)
 		return fallback_tex
 
@@ -133,6 +137,16 @@ class OrchestraArt extends RefCounted:
 		if _cached_music_stand == null:
 			_cached_music_stand = load_texture_safe(PATH_MUSIC_STAND, null)
 		return _cached_music_stand
+
+	static func get_stage_bg_tex() -> Texture2D:
+		if _cached_stage_bg == null:
+			_cached_stage_bg = load_texture_safe(PATH_STAGE_BG, null)
+		return _cached_stage_bg
+
+	static func get_lantern_arch_tex() -> Texture2D:
+		if _cached_lantern_arch == null:
+			_cached_lantern_arch = load_texture_safe(PATH_LANTERN_ARCH, null)
+		return _cached_lantern_arch
 
 	static func draw_walnut_plaque(
 		ci: CanvasItem,
@@ -187,6 +201,14 @@ static func get_lyre_icon_tex() -> Texture2D:
 
 static func get_music_stand_tex() -> Texture2D:
 	return OrchestraArt.get_music_stand_tex()
+
+
+static func get_stage_bg_tex() -> Texture2D:
+	return OrchestraArt.get_stage_bg_tex()
+
+
+static func get_lantern_arch_tex() -> Texture2D:
+	return OrchestraArt.get_lantern_arch_tex()
 
 
 # ==============================================================================
@@ -398,6 +420,22 @@ class OrchestraStageTextLayer extends Control:
 class OrchestraGladeStageCanvas extends Control:
 	signal musician_clicked(musician_idx: int)
 
+	# Exact glass centers of the 7 painted fairy lanterns in orchestra_lantern_arch.png (2x -> 940x112)
+	const ARCH_LANTERN_CENTERS: Array[Vector2] = [
+		Vector2(96.0, 36.0),
+		Vector2(220.0, 46.0),
+		Vector2(346.0, 50.0),
+		Vector2(470.0, 55.0),
+		Vector2(594.0, 50.0),
+		Vector2(720.0, 46.0),
+		Vector2(844.0, 36.0),
+	]
+	# Cozy tree-hollow lanterns nestled in the left/right framing birches of orchestra_stage_bg.png
+	const TREE_HOLLOW_LANTERNS: Array[Vector2] = [
+		Vector2(54.0, 126.0),
+		Vector2(884.0, 122.0),
+	]
+
 	var clock: float = 0.0
 	var selected_musician_idx: int = 0
 	var choir_mode: bool = false
@@ -436,12 +474,16 @@ class OrchestraGladeStageCanvas extends Control:
 
 	func _init_atmosphere() -> void:
 		stars_bg.clear()
-		for i in range(44):
+		for i in range(34):
+			# Keep dynamic twinkling pixel stars strictly within the open twilight amphitheater sky
+			var sx: float = 156.0 + fmod(float(i * 67 + 29), STAGE_SIZE.x - 312.0)
+			var sy: float = 16.0 + fmod(float(i * 31 + 11), 86.0)
 			stars_bg.append({
-				"x": fmod(float(i * 67 + 23), STAGE_SIZE.x - 16.0) + 8.0,
-				"y": fmod(float(i * 31 + 11), 110.0) + 10.0,
-				"sz": 2.0 if (i % 4 != 0) else 3.0,
-				"ph": float(i) * 0.9,
+				"x": floorf(sx * 0.5) * 2.0,
+				"y": floorf(sy * 0.5) * 2.0,
+				"sz": 2.0 if (i % 5 != 0) else 3.0,
+				"ph": float(i) * 0.95,
+				"tint": i % 3,
 			})
 		fireflies.clear()
 		for i in range(16):
@@ -597,13 +639,8 @@ class OrchestraGladeStageCanvas extends Control:
 		if _text_layer != null:
 			_text_layer.queue_redraw()
 
-	func _draw() -> void:
-		var w: float = size.x
-		var h: float = size.y
-		if w <= 8.0 or h <= 8.0:
-			return
-
-		# 1. Twilight Popuhovo woodland sky bands
+	func _draw_fallback_stage_bg(w: float, h: float) -> void:
+		# Fallback procedural backdrop used ONLY if orchestra_stage_bg.png fails to load
 		var sky_cols: Array[Color] = [
 			Color("#15142d"),
 			Color("#1f1b3f"),
@@ -615,18 +652,11 @@ class OrchestraGladeStageCanvas extends Control:
 		for i in range(sky_cols.size()):
 			draw_rect(Rect2(0.0, float(i) * band_h, w, band_h + 1.0), sky_cols[i])
 
-		# 2. Twinkling pixel stars & warm crescent moon
-		for sb: Dictionary in stars_bg:
-			var tw: float = 0.45 + 0.55 * sin(clock * 2.4 + float(sb.get("ph", 0.0)))
-			var sz: float = float(sb.get("sz", 2.0))
-			draw_rect(Rect2(float(sb.get("x", 0.0)), float(sb.get("y", 0.0)), sz, sz), Color("#fff5c9", tw * 0.88))
-
 		var moon_c := Vector2(w - 92.0, 52.0)
 		draw_circle(moon_c, 26.0, Color("#ffe8a3", 0.14))
 		draw_circle(moon_c, 15.0, Color("#fff2bd", 0.94))
 		draw_circle(moon_c + Vector2(6.0, -3.0), 13.0, Color("#201c40", 1.0))
 
-		# 3. Silhouetted twilight pine & birch woodland trees framing the glade
 		var tree_xs: Array[float] = [24.0, 74.0, 158.0, 245.0, 365.0, 575.0, 695.0, 795.0, 868.0, 916.0]
 		for ti in range(tree_xs.size()):
 			var tx: float = tree_xs[ti]
@@ -640,39 +670,15 @@ class OrchestraGladeStageCanvas extends Control:
 			])
 			draw_colored_polygon(pts, Color("#1b2a36") if (ti % 2 == 0) else Color("#22363c"))
 
-		# 4. Lush mossy woodland glade floor (semi-circle amphitheater!)
 		draw_rect(Rect2(0.0, 148.0, w, h - 148.0), Color("#254534"))
 		draw_rect(Rect2(0.0, 148.0, w, 6.0), Color("#366146"))
-		# Cozy mossy center clearing oval
 		draw_set_transform(Vector2(w * 0.5, 198.0), 0.0, Vector2(1.0, 0.34))
 		draw_circle(Vector2.ZERO, 435.0, Color("#345d3f"))
 		draw_circle(Vector2.ZERO, 412.0, Color("#3f6e49"))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-		# 5. Soft golden & pastel spotlight cones illuminating selected / singing musicians
-		for i in range(MUSICIANS.size()):
-			var m: Dictionary = MUSICIANS[i]
-			var mx: float = float(m.get("x", 100.0))
-			var my: float = float(m.get("y", 140.0))
-			var col: Color = m.get("color", Color("#ffe082")) as Color
-			var is_sel: bool = choir_mode or (selected_musician_idx == i)
-			var g: float = musician_glow[i]
-			var cone_a: float = (0.12 if is_sel else 0.02) + g * 0.22
-			if cone_a > 0.025:
-				var cone_pts := PackedVector2Array([
-					Vector2(mx - 22.0, 26.0),
-					Vector2(mx + 22.0, 26.0),
-					Vector2(mx + 68.0, my + 62.0),
-					Vector2(mx - 68.0, my + 62.0),
-				])
-				draw_colored_polygon(cone_pts, Color(col.r, col.g, col.b, cone_a))
-			# Mossy seat cushion beneath each Popushok
-			draw_set_transform(Vector2(mx, my + 48.0), 0.0, Vector2(1.0, 0.42))
-			draw_circle(Vector2.ZERO, 46.0, Color("#1c3424", 0.72))
-			draw_circle(Vector2.ZERO, 40.0, Color("#4c804e") if not is_sel else col.lerp(Color("#4c804e"), 0.55))
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-		# 6. Warm Lantern Arch spanning across the top of the stage!
+	func _draw_fallback_lantern_arch(w: float) -> void:
+		# Fallback procedural arch used ONLY if orchestra_lantern_arch.png fails to load
 		var arch_pts := PackedVector2Array()
 		var steps: int = 24
 		for s in range(steps + 1):
@@ -683,7 +689,6 @@ class OrchestraGladeStageCanvas extends Control:
 			arch_pts.append(Vector2(ax, ay))
 		draw_polyline(arch_pts, Color("#4a2d18"), 5.0)
 		draw_polyline(arch_pts, Color("#734928"), 2.5)
-		# Cute vine leaves & 7 glowing amber lanterns along the arch
 		for li in range(7):
 			var u: float = lerpf(0.08, 0.92, float(li) / 6.0)
 			var lx: float = lerpf(24.0, w - 24.0, u)
@@ -697,12 +702,122 @@ class OrchestraGladeStageCanvas extends Control:
 			draw_rect(Rect2(lpos.x - 5.0, lpos.y - 6.0, 10.0, 12.0), Color("#4a2912"))
 			draw_rect(Rect2(lpos.x - 3.5, lpos.y - 4.0, 7.0, 8.0), Color("#fff1a8"))
 
-		# 7. Drifting twilight woodland fireflies
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		if w <= 8.0 or h <= 8.0:
+			return
+
+		var sx_scale: float = w / STAGE_SIZE.x
+		var sy_scale: float = h / STAGE_SIZE.y
+
+		# 1. Handcrafted 16-bit twilight woodland amphitheater stage background (exact 2x of 470x125)
+		var bg_tex: Texture2D = OrchestraArt.get_stage_bg_tex()
+		var has_painted_bg: bool = bg_tex != null
+		if has_painted_bg:
+			draw_texture_rect(bg_tex, Rect2(0.0, 0.0, w, h), false)
+		else:
+			_draw_fallback_stage_bg(w, h)
+
+		# 2. Softly twinkling pixel stars across the open twilight amphitheater sky
+		for sb: Dictionary in stars_bg:
+			var ph: float = float(sb.get("ph", 0.0))
+			var tw: float = 0.30 + 0.70 * (0.5 + 0.5 * sin(clock * 2.3 + ph))
+			var sz: float = float(sb.get("sz", 2.0))
+			var sx: float = float(sb.get("x", 0.0)) * sx_scale
+			var sy: float = float(sb.get("y", 0.0)) * sy_scale
+			var tint_i: int = int(sb.get("tint", 0))
+			var star_col: Color = Color("#fff5c9") if tint_i == 0 else (Color("#e2ecff") if tint_i == 1 else Color("#ffe2f2"))
+			draw_rect(Rect2(sx, sy, sz, sz), Color(star_col.r, star_col.g, star_col.b, tw * 0.82))
+			if tw > 0.86 and sz >= 3.0:
+				var gl_col := Color(star_col.r, star_col.g, star_col.b, (tw - 0.86) * 2.8)
+				draw_rect(Rect2(sx - 2.0, sy, 2.0, 2.0), gl_col)
+				draw_rect(Rect2(sx + sz, sy, 2.0, 2.0), gl_col)
+				draw_rect(Rect2(sx, sy - 2.0, 2.0, 2.0), gl_col)
+				draw_rect(Rect2(sx, sy + sz, 2.0, 2.0), gl_col)
+
+		# 3. Warm gentle candle-breath glow inside the left & right birch tree-hollow lanterns
+		if has_painted_bg:
+			for hi in range(TREE_HOLLOW_LANTERNS.size()):
+				var hpos := Vector2(TREE_HOLLOW_LANTERNS[hi].x * sx_scale, TREE_HOLLOW_LANTERNS[hi].y * sy_scale)
+				var hpulse: float = 0.88 + 0.12 * sin(clock * 2.9 + float(hi) * 2.1)
+				draw_circle(hpos, 24.0 * hpulse, Color("#ffbf52", 0.09 * hpulse))
+				draw_circle(hpos, 12.0 * hpulse, Color("#ffe388", 0.14 * hpulse))
+
+		# 4. Dynamic golden & pastel spotlight cones + subtle glowing cushion rim highlights
+		var choir_energy: float = 0.0
+		for i in range(MUSICIANS.size()):
+			var m: Dictionary = MUSICIANS[i]
+			var mx: float = float(m.get("x", 100.0))
+			var my: float = float(m.get("y", 140.0))
+			var col: Color = m.get("color", Color("#ffe082")) as Color
+			var is_sel: bool = choir_mode or (selected_musician_idx == i)
+			var g: float = musician_glow[i]
+			choir_energy = maxf(choir_energy, g)
+
+			# Soft layered stage spotlight beam from overhead arch down to the mossy pedestal
+			var cone_a: float = (0.10 if is_sel else 0.015) + g * 0.19
+			if cone_a > 0.02:
+				var outer_pts := PackedVector2Array([
+					Vector2(mx - 24.0, 26.0),
+					Vector2(mx + 24.0, 26.0),
+					Vector2(mx + 72.0, my + 60.0),
+					Vector2(mx - 72.0, my + 60.0),
+				])
+				draw_colored_polygon(outer_pts, Color(col.r, col.g, col.b, cone_a * 0.55))
+				var inner_pts := PackedVector2Array([
+					Vector2(mx - 14.0, 28.0),
+					Vector2(mx + 14.0, 28.0),
+					Vector2(mx + 48.0, my + 58.0),
+					Vector2(mx - 48.0, my + 58.0),
+				])
+				draw_colored_polygon(inner_pts, Color(col.r, col.g, col.b, cone_a * 0.65))
+
+			# Cushion highlight aligned cleanly over the handcrafted mossy pedestal at (mx, my + 48)
+			if has_painted_bg:
+				if is_sel or g > 0.02:
+					var rim_pulse: float = 0.85 + 0.15 * sin(clock * 3.6 + float(i) * 1.1)
+					var rim_a: float = clampf((0.36 if is_sel else 0.0) + g * 0.58, 0.0, 0.92) * rim_pulse
+					var fill_a: float = clampf((0.10 if is_sel else 0.0) + g * 0.22, 0.0, 0.34)
+					draw_set_transform(Vector2(mx, my + 45.0), 0.0, Vector2(1.0, 0.33))
+					draw_circle(Vector2.ZERO, 42.0, Color(col.r, col.g, col.b, fill_a))
+					draw_arc(Vector2.ZERO, 43.0, 0.0, TAU, 36, Color(col.r, col.g, col.b, rim_a), 2.5)
+					draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			else:
+				draw_set_transform(Vector2(mx, my + 48.0), 0.0, Vector2(1.0, 0.42))
+				draw_circle(Vector2.ZERO, 46.0, Color("#1c3424", 0.72))
+				draw_circle(Vector2.ZERO, 40.0, Color("#4c804e") if not is_sel else col.lerp(Color("#4c804e"), 0.55))
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+		# 5. Warm pulsing amber glow halos + foreground carved birch-vine & 7 fairy lantern arch
+		var arch_tex: Texture2D = OrchestraArt.get_lantern_arch_tex()
+		if arch_tex != null:
+			var arch_h: float = 112.0 * sy_scale
+			# Soft multi-ring amber lantern halos pulsing warmly BEHIND the crisp painted lanterns
+			for li in range(ARCH_LANTERN_CENTERS.size()):
+				var lc: Vector2 = ARCH_LANTERN_CENTERS[li]
+				var lpos := Vector2(lc.x * sx_scale, lc.y * sy_scale)
+				var pulse: float = 0.86 + 0.14 * sin(clock * 3.2 + float(li) * 1.15) + choir_energy * 0.08
+				draw_circle(lpos, 32.0 * pulse, Color("#ffc354", 0.075))
+				draw_circle(lpos, 21.0 * pulse, Color("#ffd36e", 0.14))
+				draw_circle(lpos, 13.0 * pulse, Color("#ffe894", 0.22))
+			# Crisp 2x pixel-perfect foreground birch-vine & fairy lantern arch (470x56 -> 940x112)
+			draw_texture_rect(arch_tex, Rect2(0.0, 0.0, w, arch_h), false)
+			# Subtle luminous warm core shimmer right over each lantern glass pane
+			for li in range(ARCH_LANTERN_CENTERS.size()):
+				var lc2: Vector2 = ARCH_LANTERN_CENTERS[li]
+				var lpos2 := Vector2(lc2.x * sx_scale, lc2.y * sy_scale)
+				var shimmer: float = 0.75 + 0.25 * sin(clock * 4.4 + float(li) * 1.4)
+				draw_circle(lpos2, 6.0 * shimmer, Color("#fff7cc", 0.16 * shimmer))
+		else:
+			_draw_fallback_lantern_arch(w)
+
+		# 6. Drifting twilight woodland fireflies
 		for ff: Dictionary in fireflies:
 			var ph: float = float(ff.get("ph", 0.0))
 			var rad: float = float(ff.get("rad", 16.0))
-			var fx: float = float(ff.get("x", 100.0)) + cos(clock * 0.85 + ph) * rad
-			var fy: float = float(ff.get("y", 100.0)) + sin(clock * 1.15 + ph * 1.3) * (rad * 0.55)
+			var fx: float = float(ff.get("x", 100.0)) * sx_scale + cos(clock * 0.85 + ph) * rad
+			var fy: float = float(ff.get("y", 100.0)) * sy_scale + sin(clock * 1.15 + ph * 1.3) * (rad * 0.55)
 			var fa: float = 0.35 + 0.65 * (0.5 + 0.5 * sin(clock * 3.2 + ph))
 			draw_circle(Vector2(fx, fy), 6.0, Color("#ffe985", 0.18 * fa))
 			draw_rect(Rect2(floorf(fx) - 1.0, floorf(fy) - 1.0, 3.0, 3.0), Color("#fff8bf", fa))

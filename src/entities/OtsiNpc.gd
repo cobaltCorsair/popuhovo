@@ -6,6 +6,7 @@ extends StaticBody2D
 
 const SPRITE_PATH := "res://assets/original/sprites/species/otsi_anim_sheet.png"
 const TEX_ANIM: Texture2D = preload("res://assets/original/sprites/species/otsi_anim_sheet.png")
+const NpcEmoteBubbleScript := preload("res://src/entities/NpcEmoteBubble.gd")
 const SPEECH_ANCHOR := Vector2(0.0, -70.0)
 const SPEECH_ANCHOR_EPILOGUE := Vector2(0.0, -82.0)
 const HEAD_PERCH_SCALE := 0.52
@@ -60,6 +61,7 @@ var _heart_burst: CPUParticles2D
 var _pie_aroma: CPUParticles2D
 var _fire_burst: CPUParticles2D
 var _speech_bubble: SpeechBubbleOverlay
+var _emote_bubble: NpcEmoteBubbleScript
 var _ambient_cd: float = 8.2
 var _ambient_idx: int = 0
 var _vn_ambient_idx: int = 0
@@ -83,6 +85,7 @@ var _greet_hearts_fired: bool = false
 var _last_action_state: String = ""
 var _player_was_close: bool = false
 var _close_wave_cd: float = 0.0
+var _pair_glance_cd: float = 20.0
 var _shadow_pulse: float = 0.0
 
 
@@ -388,6 +391,10 @@ func _build_speech_bubble() -> void:
 	_speech_bubble.visible = false
 	add_child(_speech_bubble)
 
+	_emote_bubble = NpcEmoteBubbleScript.new()
+	_emote_bubble.z_index = 42
+	add_child(_emote_bubble)
+
 
 func _draw() -> void:
 	var shadow_r := 11.5 + _shadow_pulse
@@ -408,6 +415,12 @@ func _process(delta: float) -> void:
 
 	if _speech_bubble != null:
 		_speech_bubble.update_bubble(delta, _current_speech_anchor(), scale)
+	if _emote_bubble != null:
+		if _dialogue_open or _ui_modal_open or _is_perching or not visible:
+			if _emote_bubble.is_emote_active():
+				_emote_bubble.hide_emote()
+		else:
+			_emote_bubble.update_bubble(delta, _current_speech_anchor(), scale, _speech_bubble)
 
 	if _head_perch_root != null:
 		var want_perch: bool = is_epilogue_head_perch_visible()
@@ -440,6 +453,7 @@ func _process(delta: float) -> void:
 		if _close_wave_cd <= 0.0:
 			_close_wave_cd = 12.0
 			_enter_state("greet")
+			show_emote("heart" if randf() < 0.5 else "pie", 2.4)
 		elif _state == "stroll":
 			_enter_state("idle")
 	elif stroll_blocked and _state == "stroll":
@@ -451,6 +465,7 @@ func _process(delta: float) -> void:
 	_player_was_close = player_close
 
 	_update_state(delta, stroll_blocked, player_close)
+	_tick_larn_pair_reactivity(delta)
 
 	if _dialogue_open or _ui_modal_open or not visible or not is_visible_in_tree():
 		return
@@ -698,6 +713,60 @@ func show_speech(msg: String, duration: float = 4.2) -> void:
 	_speech_bubble.update_bubble(0.0, _current_speech_anchor(), scale)
 
 
+func show_emote(emote_id: String, duration: float = 2.6) -> void:
+	if _emote_bubble == null or _dialogue_open or _ui_modal_open or _is_perching or not visible or not is_visible_in_tree():
+		return
+	_emote_bubble.show_emote(emote_id, duration)
+	_emote_bubble.update_bubble(0.0, _current_speech_anchor(), scale, _speech_bubble)
+
+
+func face_world_point(world_pos: Vector2) -> void:
+	if _sprite == null or _is_perching:
+		return
+	var dx: float = world_pos.x - global_position.x
+	if absf(dx) > 4.0:
+		_sprite.flip_h = dx < -4.0
+
+
+func play_pair_reaction(anim_state: String = "") -> void:
+	if is_busy_for_pair():
+		return
+	_ambient_cd = maxf(_ambient_cd, 6.5)
+	_pair_glance_cd = maxf(_pair_glance_cd, 14.0)
+	if not anim_state.is_empty():
+		_enter_state(anim_state)
+
+
+func _tick_larn_pair_reactivity(delta: float) -> void:
+	if is_busy_for_pair():
+		return
+	if _emote_bubble != null and _emote_bubble.is_emote_active():
+		return
+	_pair_glance_cd -= delta
+	if _pair_glance_cd > 0.0:
+		return
+	_pair_glance_cd = randf_range(18.0, 26.0)
+	var parent_node := get_parent()
+	if parent_node == null:
+		return
+	for ch in parent_node.get_children():
+		if ch is LarnNpc:
+			var larn := ch as LarnNpc
+			if is_instance_valid(larn) and not larn.is_busy_for_pair() and global_position.distance_to(larn.global_position) <= 180.0:
+				if _state == "idle":
+					face_world_point(larn.global_position)
+					show_emote("heart" if randf() < 0.55 else "pie", 2.2)
+				return
+
+
+func is_busy_for_pair() -> bool:
+	return _dialogue_open or _ui_modal_open or _is_perching or not visible or not is_visible_in_tree()
+
+
+func defer_ambient(min_cd: float = 6.0) -> void:
+	_ambient_cd = maxf(_ambient_cd, min_cd)
+
+
 func get_prompt() -> String:
 	return DataRegistry.loc("PROMPT_OTSI_TALK")
 
@@ -727,6 +796,8 @@ func _on_dialogue_requested(_id: String, _npc: Node) -> void:
 		_enter_state("idle")
 	if _speech_bubble != null:
 		_speech_bubble.visible = false
+	if _emote_bubble != null:
+		_emote_bubble.hide_emote()
 
 
 func _on_dialogue_closed() -> void:
@@ -739,6 +810,8 @@ func _on_ui_modal_changed(is_blocking: bool) -> void:
 		_enter_state("idle")
 	if is_blocking and _speech_bubble != null:
 		_speech_bubble.visible = false
+	if is_blocking and _emote_bubble != null:
+		_emote_bubble.hide_emote()
 
 
 func _on_braid_perch_requested() -> void:

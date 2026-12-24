@@ -28,6 +28,7 @@ const TEX_FEST_TREAT_STALL: Texture2D = preload("res://assets/original/festivals
 const TEX_ICON_BABY_RATTLE: Texture2D = preload("res://assets/original/icons/icon_baby_rattle.png")
 const TEX_ICON_HUMAN_BELL: Texture2D = preload("res://assets/original/icons/icon_human_bell.png")
 const TEX_ICON_ICE_SKATES: Texture2D = preload("res://assets/original/icons/icon_ice_skates.png")
+const VillageSocialDirectorScript := preload("res://src/world/VillageSocialDirector.gd")
 
 const GIFT_BOOTH_POS := Vector2(964.0, 604.0)
 const BABY_NURSERY_CRADLE_POS := Vector2(636.0, 464.0)
@@ -162,6 +163,7 @@ var _weather_events: WeatherWorldEvents
 var _sandbox_toys: SandboxWorldToys
 var _village_decrees: VillageDecreesLayer
 var _pea_chaos_event: PeaChaosEvent
+var _social_director: VillageSocialDirectorScript
 var _dynamic_companion_node: NpcPopushok
 var _puhpix_clue_nodes: Array[PuhPixClueInteractable] = []
 var _human_altar_gift_node: HumanAltarGiftInteractable
@@ -2569,6 +2571,7 @@ func _ready() -> void:
 	_spawn_canon_lore_world_spots()
 	_spawn_player(map_data)
 	_setup_sandbox_layers()
+	_setup_social_director()
 	_setup_ambiance(map_data)
 
 	var overlay := get_tree().root.get_node_or_null("Main/LightingLayer/LightingOverlay") as ColorRect
@@ -3873,6 +3876,17 @@ func _setup_sandbox_layers() -> void:
 		st.draw_size = spec["size"] as Vector2
 		st.prompt_text = str(spec["prompt"])
 		_ysort.add_child(st)
+
+
+func _setup_social_director() -> void:
+	if _ysort == null:
+		return
+	_social_director = VillageSocialDirectorScript.new()
+	_social_director.name = "VillageSocialDirector"
+	add_child(_social_director)
+	_social_director.setup(_ysort, player, _npc_nodes)
+	# Warm cozy evening light glow above the East Plaza Cozy Tea Table
+	_add_static_light(VillageSocialDirectorScript.TEA_TABLE_POS + Vector2(0.0, -16.0), 48.0, 0.72, Vector4(1.0, 0.80, 0.42, 1.0), true)
 
 
 func _snap_active_companion_to_player() -> void:

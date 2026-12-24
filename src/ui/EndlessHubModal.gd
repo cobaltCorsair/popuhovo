@@ -57,6 +57,43 @@ const TEX_BTN_COMPACT_DISABLED: Texture2D = preload("res://assets/original/ui/ui
 
 const TEX_PORTRAIT_WREATH: Texture2D = preload("res://assets/original/ui/ui_portrait_wreath.png")
 
+# Bespoke 16-bit Nursery Alcove, Cradle, Baby Popushok & Panoramic Banner Paths (safe-loaded)
+const PATH_NURSERY_ALCOVE_BG: String = "res://assets/original/ui/nursery_alcove_bg.png"
+const PATH_NURSERY_CRADLE_BACK: String = "res://assets/original/ui/nursery_cradle_back.png"
+const PATH_NURSERY_CRADLE_FRONT: String = "res://assets/original/ui/nursery_cradle_front.png"
+const PATH_BABY_BODY: String = "res://assets/original/ui/baby_popushok_body.png"
+const PATH_BABY_ACCENT: String = "res://assets/original/ui/baby_popushok_accent.png"
+const PATH_BABY_WINGS_0: String = "res://assets/original/ui/baby_popushok_wings_0.png"
+const PATH_BABY_WINGS_1: String = "res://assets/original/ui/baby_popushok_wings_1.png"
+const PATH_BABY_FACE_OPEN: String = "res://assets/original/ui/baby_popushok_face_open.png"
+const PATH_BABY_FACE_BLINK: String = "res://assets/original/ui/baby_popushok_face_blink.png"
+const PATH_BABY_STAR: String = "res://assets/original/ui/baby_popushok_star.png"
+const PATH_GAZETTE_BANNER_BG: String = "res://assets/original/ui/gazette_banner_bg.png"
+const PATH_ALMANAC_TROPHY_BG: String = "res://assets/original/ui/almanac_trophy_bg.png"
+
+static var _safe_tex_cache: Dictionary = {}  # res_path -> Texture2D
+
+
+static func _load_texture_safe(path: String) -> Texture2D:
+	if path.is_empty():
+		return null
+	if _safe_tex_cache.has(path):
+		return _safe_tex_cache[path] as Texture2D
+	if ResourceLoader.exists(path):
+		var loaded: Resource = load(path)
+		if loaded is Texture2D:
+			var loaded_tex: Texture2D = loaded as Texture2D
+			_safe_tex_cache[path] = loaded_tex
+			return loaded_tex
+	var abs_path: String = ProjectSettings.globalize_path(path)
+	if FileAccess.file_exists(abs_path):
+		var img: Image = Image.load_from_file(abs_path)
+		if img != null and not img.is_empty():
+			var fallback_tex: Texture2D = ImageTexture.create_from_image(img)
+			_safe_tex_cache[path] = fallback_tex
+			return fallback_tex
+	return null
+
 const BLOCKING_SIBLINGS: Array[String] = [
 	"TitleMenu",
 	"PauseMenu",
@@ -115,10 +152,18 @@ const CARE_SPECS: Array[Dictionary] = [
 ]
 
 
-## Custom animated baby Popushok preview for both the Cradle (full size) and Hall of Fame (mini badge).
+## Custom animated 16-bit pixel-art baby Popushok preview for both the Nursery Cradle and Hall of Fame medallions.
 class BabyPopushokPreview extends Control:
-	var tint_color: Color = Color("#f6c4d4")
-	var accent_color: Color = Color("#ffe599")
+	const STAGE_VIRTUAL_W: float = 200.0
+	const STAGE_VIRTUAL_H: float = 80.0
+	const CRADLE_VIRTUAL_POS: Vector2 = Vector2(45.0, 30.0)
+	const CRADLE_VIRTUAL_SIZE: Vector2 = Vector2(110.0, 48.0)
+	const BABY_SPRITE_SIZE: Vector2 = Vector2(48.0, 44.0)
+
+	static var _tinted_front_cache: Dictionary = {}  # accent_html -> Texture2D
+
+	var tint_color: Color = Color("#ffb7c8")
+	var accent_color: Color = Color("#e85d82")
 	var stage: int = 1
 	var mini_mode: bool = false
 	var interactive_pet: bool = true
@@ -129,40 +174,106 @@ class BabyPopushokPreview extends Control:
 	var _hop_timer: float = 0.0
 	var _hearts: Array[Dictionary] = []
 
+	var _tex_alcove: Texture2D
+	var _tex_cradle_back: Texture2D
+	var _tex_cradle_front: Texture2D
+	var _tex_cradle_front_tinted: Texture2D
+	var _tex_body: Texture2D
+	var _tex_accent: Texture2D
+	var _tex_wings_0: Texture2D
+	var _tex_wings_1: Texture2D
+	var _tex_face_open: Texture2D
+	var _tex_face_blink: Texture2D
+	var _tex_star: Texture2D
+
 	func _init() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		_clock = randf() * 5.0
 		_blink_cooldown = randf_range(1.6, 3.8)
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		_ensure_textures()
+
+	func _ensure_textures() -> void:
+		if _tex_body != null:
+			return
+		_tex_alcove = EndlessHubModal._load_texture_safe(EndlessHubModal.PATH_NURSERY_ALCOVE_BG)
+		_tex_cradle_back = EndlessHubModal._load_texture_safe(EndlessHubModal.PATH_NURSERY_CRADLE_BACK)
+		_tex_cradle_front = EndlessHubModal._load_texture_safe(EndlessHubModal.PATH_NURSERY_CRADLE_FRONT)
+		_tex_body = EndlessHubModal._load_texture_safe(EndlessHubModal.PATH_BABY_BODY)
+		_tex_accent = EndlessHubModal._load_texture_safe(EndlessHubModal.PATH_BABY_ACCENT)
+		_tex_wings_0 = EndlessHubModal._load_texture_safe(EndlessHubModal.PATH_BABY_WINGS_0)
+		_tex_wings_1 = EndlessHubModal._load_texture_safe(EndlessHubModal.PATH_BABY_WINGS_1)
+		_tex_face_open = EndlessHubModal._load_texture_safe(EndlessHubModal.PATH_BABY_FACE_OPEN)
+		_tex_face_blink = EndlessHubModal._load_texture_safe(EndlessHubModal.PATH_BABY_FACE_BLINK)
+		_tex_star = EndlessHubModal._load_texture_safe(EndlessHubModal.PATH_BABY_STAR)
+
+	func _refresh_tinted_cradle_front() -> void:
+		_ensure_textures()
+		if _tex_cradle_front == null:
+			_tex_cradle_front_tinted = null
+			return
+		var key: String = accent_color.to_html(false)
+		if _tinted_front_cache.has(key):
+			_tex_cradle_front_tinted = _tinted_front_cache[key] as Texture2D
+			return
+		var src_img: Image = _tex_cradle_front.get_image()
+		if src_img == null or src_img.is_empty():
+			_tex_cradle_front_tinted = _tex_cradle_front
+			return
+		var tinted_img: Image = src_img.duplicate() as Image
+		if tinted_img.is_compressed():
+			tinted_img.decompress()
+		if tinted_img.get_format() != Image.FORMAT_RGBA8:
+			tinted_img.convert(Image.FORMAT_RGBA8)
+		var bow_tint: Color = accent_color.lerp(Color.WHITE, 0.28)
+		var max_x: int = mini(67, tinted_img.get_width())
+		var max_y: int = mini(42, tinted_img.get_height())
+		for py in range(25, max_y):
+			for px in range(43, max_x):
+				var pcol: Color = tinted_img.get_pixel(px, py)
+				if pcol.a < 0.5:
+					continue
+				var c_max: float = maxf(pcol.r, maxf(pcol.g, pcol.b))
+				var c_min: float = minf(pcol.r, minf(pcol.g, pcol.b))
+				# Modulate ONLY the neutral pearl-ivory silk ribbon pixels; keep braided willow wood pure oak!
+				if (c_max - c_min) <= 0.075:
+					tinted_img.set_pixel(px, py, Color(pcol.r * bow_tint.r, pcol.g * bow_tint.g, pcol.b * bow_tint.b, pcol.a))
+		var out_tex: Texture2D = ImageTexture.create_from_image(tinted_img)
+		_tinted_front_cache[key] = out_tex
+		_tex_cradle_front_tinted = out_tex
 
 	func configure(tint_hex: String, accent_hex: String, growth_stage: int, is_mini: bool = false) -> void:
-		tint_color = Color.from_string(tint_hex, Color("#f6c4d4")) if not tint_hex.is_empty() else Color("#f6c4d4")
-		accent_color = Color.from_string(accent_hex, Color("#ffe599")) if not accent_hex.is_empty() else Color("#ffe599")
+		tint_color = Color.from_string(tint_hex, Color("#ffb7c8")) if not tint_hex.is_empty() else Color("#ffb7c8")
+		accent_color = Color.from_string(accent_hex, Color("#e85d82")) if not accent_hex.is_empty() else Color("#e85d82")
 		stage = clampi(growth_stage, 1, 4)
 		mini_mode = is_mini
 		interactive_pet = not is_mini
 		mouse_filter = Control.MOUSE_FILTER_IGNORE if is_mini else Control.MOUSE_FILTER_STOP
 		mouse_default_cursor_shape = Control.CURSOR_ARROW if is_mini else Control.CURSOR_POINTING_HAND
+		if not is_mini:
+			_refresh_tinted_cradle_front()
+		else:
+			_ensure_textures()
 		queue_redraw()
 
 	func trigger_love_burst(count: int = 7) -> void:
 		_hop_timer = 0.65
-		var c := size * 0.5
+		var c: Vector2 = size * 0.5
 		if c.x <= 1.0:
-			c = Vector2(92.0, 68.0)
+			c = Vector2(96.0, 72.0)
 		for i in range(count):
-			var spread_x := randf_range(-38.0, 38.0)
-			var spread_y := randf_range(-16.0, 8.0)
-			var is_star := (i % 3 == 0)
+			var spread_x: float = randf_range(-42.0, 42.0)
+			var spread_y: float = randf_range(-18.0, 8.0)
+			var is_star: bool = (i % 3 == 0)
 			_hearts.append({
-				"pos": c + Vector2(spread_x, spread_y - 12.0),
+				"pos": c + Vector2(spread_x, spread_y - 10.0),
 				"vel": Vector2(randf_range(-14.0, 14.0), randf_range(-42.0, -24.0)),
 				"life": 0.0,
 				"max_life": randf_range(0.85, 1.35),
 				"is_star": is_star,
 				"col": Color("#ffd859") if is_star else Color("#ee5d7a").lerp(accent_color, 0.25),
-				"sz": randf_range(4.2, 6.4),
+				"px": 2.0 if (i % 2 == 0) else 2.5,
 			})
 		queue_redraw()
 
@@ -195,342 +306,153 @@ class BabyPopushokPreview extends Control:
 			if float(h["life"]) >= float(h["max_life"]):
 				_hearts.remove_at(i)
 			else:
-				var p: Vector2 = h["pos"]
-				var v: Vector2 = h["vel"]
+				var p: Vector2 = h["pos"] as Vector2
+				var v: Vector2 = h["vel"] as Vector2
 				h["pos"] = p + v * delta
 		queue_redraw()
 
 	func _draw() -> void:
 		if size.x < 4.0 or size.y < 4.0:
 			return
+		_ensure_textures()
 		if mini_mode:
 			_draw_mini()
 		else:
 			_draw_cradle_baby()
 
-	func _draw_pixel_spark(pos: Vector2, r: float, col: Color) -> void:
+	func _draw_baby_sprite_layers(dst_rect: Rect2, force_blink: bool = false) -> void:
+		var wing_fast: bool = (_hop_timer > 0.0)
+		var wing_up: bool = (int(floorf(_clock * 12.0)) % 2 == 0) if wing_fast else (sin(_clock * 4.6) > 0.22)
+		var wing_tex: Texture2D = _tex_wings_1 if (wing_up and _tex_wings_1 != null) else _tex_wings_0
+		var wing_mod: Color = accent_color.lerp(Color.WHITE, 0.35)
+		var accent_mod: Color = accent_color.lerp(Color.WHITE, 0.42)
+		var face_tex: Texture2D = _tex_face_blink if ((_blink_timer > 0.0 or force_blink) and _tex_face_blink != null) else _tex_face_open
+
+		if wing_tex != null:
+			draw_texture_rect(wing_tex, dst_rect, false, wing_mod)
+		if _tex_body != null:
+			draw_texture_rect(_tex_body, dst_rect, false, tint_color)
+		if _tex_accent != null:
+			draw_texture_rect(_tex_accent, dst_rect, false, accent_mod)
+		if face_tex != null:
+			draw_texture_rect(face_tex, dst_rect, false, Color.WHITE)
+		if stage >= 3 and _tex_star != null:
+			var star_glow: float = 0.92 + 0.08 * sin(_clock * 4.2)
+			draw_texture_rect(_tex_star, dst_rect, false, Color(1.0, 0.98, 0.92, star_glow))
+
+	func _draw_pixel_spark(pos: Vector2, arm_px: float, col: Color) -> void:
 		var px: float = floorf(pos.x)
 		var py: float = floorf(pos.y)
-		var arm: float = maxf(1.5, floorf(r))
-		draw_rect(Rect2(px - 1.0, py - arm, 2.0, maxf(2.0, arm * 2.0)), col)
-		draw_rect(Rect2(px - arm, py - 1.0, maxf(2.0, arm * 2.0), 2.0), col)
+		var arm: float = maxf(2.0, floorf(arm_px))
+		draw_rect(Rect2(px - 1.0, py - arm, 2.0, arm * 2.0 + 1.0), col)
+		draw_rect(Rect2(px - arm, py - 1.0, arm * 2.0 + 1.0, 2.0), col)
 		draw_rect(Rect2(px - 1.0, py - 1.0, 2.0, 2.0), Color(1.0, 0.99, 0.92, col.a))
+
+	func _draw_pixel_heart(pos: Vector2, unit: float, col: Color) -> void:
+		var u: float = maxf(1.5, floorf(unit))
+		var bx: float = floorf(pos.x - u * 2.5)
+		var by: float = floorf(pos.y - u * 2.5)
+		var out_c := Color(0.28, 0.10, 0.14, col.a * 0.85)
+		var hi_c := Color(1.0, 0.94, 0.96, col.a)
+		# Crisp 5x5 16-bit pixel heart
+		draw_rect(Rect2(bx + u, by, u, u), col)
+		draw_rect(Rect2(bx + u * 3.0, by, u, u), col)
+		draw_rect(Rect2(bx, by + u, u * 5.0, u * 2.0), col)
+		draw_rect(Rect2(bx + u, by + u * 3.0, u * 3.0, u), col)
+		draw_rect(Rect2(bx + u * 2.0, by + u * 4.0, u, u), col)
+		# Tiny top-left specular & bottom shadow accent
+		draw_rect(Rect2(bx + u, by + u, u, u), hi_c)
+		draw_rect(Rect2(bx + u * 2.0, by + u * 4.0, u, maxf(1.0, u * 0.5)), out_c)
 
 	func _draw_mini() -> void:
 		var c: Vector2 = size * 0.5
 		var bob: float = sin(_clock * 2.4) * 1.0
-		var bc := Vector2(floorf(c.x), floorf(c.y + 1.0 + bob))
-		var outline: Color = tint_color.darkened(0.56)
-		var shade: Color = tint_color.darkened(0.16)
-		var highlight: Color = tint_color.lightened(0.24)
-		var belly: Color = accent_color.lerp(Color(1.0, 0.98, 0.92, 1.0), 0.50)
-		var wing_col: Color = accent_color.lerp(Color.WHITE, 0.36)
+		var glow_pulse: float = 0.5 + 0.5 * sin(_clock * 2.6)
 
-		# Cozy warm medallion hearth glow & tiny woven nest contact shadow
-		draw_circle(c, 18.5, Color(1.0, 0.94, 0.74, 0.28))
-		draw_circle(c, 13.5, Color(accent_color.r, accent_color.g, accent_color.b, 0.18))
-		draw_set_transform(Vector2(c.x, c.y + 14.5), 0.0, Vector2(1.0, 0.36))
-		draw_circle(Vector2.ZERO, 14.0, Color(0.32, 0.18, 0.06, 0.24))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		# Warm glowing storybook medallion hearth aura behind the crisp pixel baby
+		draw_circle(c, minf(size.x, size.y) * 0.46, Color(1.0, 0.93, 0.72, 0.34 + 0.08 * glow_pulse))
+		draw_circle(c, minf(size.x, size.y) * 0.34, Color(accent_color.r, accent_color.g, accent_color.b, 0.18))
+		draw_rect(Rect2(floorf(c.x - 12.0), floorf(c.y + 15.0), 24.0, 3.0), Color(0.32, 0.18, 0.06, 0.24))
 
-		# Feathered mini angel wings
-		var flap: float = sin(_clock * 4.5) * 1.4
-		for side: float in [-1.0, 1.0]:
-			var wp := bc + Vector2(side * 13.5, -0.5 - flap)
-			draw_circle(wp, 4.6, outline)
-			draw_circle(wp + Vector2(side * 2.0, -2.5), 3.2, outline)
-			draw_circle(wp, 3.5, wing_col)
-			draw_circle(wp + Vector2(side * 2.0, -2.5), 2.2, wing_col.lightened(0.18))
-
-		# Cozy rounded-tuft ears
-		for side: float in [-1.0, 1.0]:
-			var ep := bc + Vector2(side * 7.8, -10.8)
-			draw_circle(ep, 5.2, outline)
-			draw_circle(ep, 4.0, tint_color)
-			draw_circle(ep + Vector2(0.0, 0.8), 2.2, accent_color.lerp(Color("#ffd8de"), 0.35))
-
-		# Plump shaded fluffy body
-		draw_circle(bc, 13.6, outline)
-		draw_circle(bc + Vector2(-7.2, 4.2), 5.8, outline)
-		draw_circle(bc + Vector2(7.2, 4.2), 5.8, outline)
-		draw_circle(bc, 12.2, tint_color)
-		draw_circle(bc + Vector2(-7.0, 4.2), 4.8, tint_color)
-		draw_circle(bc + Vector2(7.0, 4.2), 4.8, tint_color)
-		draw_circle(bc + Vector2(0.0, 3.4), 10.0, shade)
-		draw_circle(bc + Vector2(-2.0, -3.5), 8.6, tint_color)
-		draw_circle(bc + Vector2(-2.5, -5.8), 5.2, highlight)
-		draw_circle(bc + Vector2(0.0, 4.4), 6.8, belly)
-
-		# Little top curl tuft
-		draw_circle(bc + Vector2(0.0, -12.6), 3.8, outline)
-		draw_circle(bc + Vector2(0.0, -12.6), 2.8, accent_color)
-
-		# Expressive eyes & rosy cheeks
-		var eye_col := Color(0.14, 0.08, 0.08, 1.0)
-		if _blink_timer > 0.0:
-			draw_arc(bc + Vector2(-4.8, -0.5), 2.2, PI + 0.3, TAU - 0.3, 6, eye_col, 1.6)
-			draw_arc(bc + Vector2(4.8, -0.5), 2.2, PI + 0.3, TAU - 0.3, 6, eye_col, 1.6)
-		else:
-			draw_circle(bc + Vector2(-4.8, -1.2), 2.4, eye_col)
-			draw_circle(bc + Vector2(4.8, -1.2), 2.4, eye_col)
-			draw_rect(Rect2(floorf(bc.x - 5.8), floorf(bc.y - 2.6), 1.5, 1.5), Color.WHITE)
-			draw_rect(Rect2(floorf(bc.x + 3.8), floorf(bc.y - 2.6), 1.5, 1.5), Color.WHITE)
-
-		draw_circle(bc + Vector2(-8.2, 2.0), 2.1, Color(0.98, 0.56, 0.64, 0.65))
-		draw_circle(bc + Vector2(8.2, 2.0), 2.1, Color(0.98, 0.56, 0.64, 0.65))
-		draw_arc(bc + Vector2(0.0, 1.6), 2.1, 0.25, PI - 0.25, 8, eye_col, 1.3)
+		# Render exact 16-bit pixel Baby Popushok sprite layers cleanly inside the medallion
+		var fit: float = minf((size.x - 2.0) / BABY_SPRITE_SIZE.x, (size.y - 2.0) / BABY_SPRITE_SIZE.y)
+		var dst_sz: Vector2 = Vector2(floorf(BABY_SPRITE_SIZE.x * fit), floorf(BABY_SPRITE_SIZE.y * fit))
+		var dst_pos: Vector2 = Vector2(floorf(c.x - dst_sz.x * 0.5), floorf(c.y - dst_sz.y * 0.5 + bob))
+		_draw_baby_sprite_layers(Rect2(dst_pos, dst_sz), false)
 
 	func _draw_cradle_baby() -> void:
-		var c: Vector2 = size * 0.5
-		var stage_scale: float = 0.88 + float(stage - 1) * 0.065
-		var breathe: float = sin(_clock * 2.6) * 2.0
-		var hop: float = 0.0
-		if _hop_timer > 0.0:
-			var hp: float = 1.0 - (_hop_timer / 0.65)
-			hop = -sin(hp * PI) * 12.0
-		var bc := Vector2(floorf(c.x), floorf(c.y + 2.0 + breathe + hop))
-
-		# 1. Full-stage warm storybook nursery alcove & golden hearth glow
 		var stage_w: float = size.x
 		var stage_h: float = size.y
 		var glow_pulse: float = 0.5 + 0.5 * sin(_clock * 2.2)
-		# Soft warm parchment-to-hearth nursery backdrop & cozy wooden floor shelf
-		draw_rect(Rect2(0.0, 0.0, stage_w, stage_h), Color("#fbf2dc"))
-		var floor_y: float = floorf(c.y + 26.0)
-		draw_rect(Rect2(0.0, floor_y, stage_w, maxf(2.0, stage_h - floor_y)), Color("#ebd7b2"))
-		draw_rect(Rect2(0.0, floor_y, stage_w, 2.0), Color("#cfa76a", 0.65))
-		draw_rect(Rect2(0.0, floor_y + 2.0, stage_w, 3.0), Color("#b48344", 0.16))
 
-		var hearth_center := Vector2(c.x, c.y + 4.0)
-		draw_set_transform(hearth_center, 0.0, Vector2(1.55, 0.96))
-		draw_circle(Vector2.ZERO, 86.0, Color(0.98, 0.80, 0.42, 0.13 + 0.04 * glow_pulse))
-		draw_circle(Vector2.ZERO, 62.0, Color(1.0, 0.89, 0.58, 0.22 + 0.05 * glow_pulse))
-		draw_circle(Vector2.ZERO, 40.0, Color(1.0, 0.96, 0.80, 0.34))
-		draw_circle(Vector2.ZERO, 24.0, Color(accent_color.r, accent_color.g, accent_color.b, 0.14))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		# Shared pixel-aligned virtual stage mapping (200x80 alcove fills stage full-bleed!)
+		var px_scale: float = maxf(stage_w / STAGE_VIRTUAL_W, stage_h / STAGE_VIRTUAL_H)
+		var bg_sz: Vector2 = Vector2(STAGE_VIRTUAL_W, STAGE_VIRTUAL_H) * px_scale
+		var origin: Vector2 = Vector2(floorf((stage_w - bg_sz.x) * 0.5), floorf((stage_h - bg_sz.y) * 0.5))
 
-		# Subtle floating golden hearth dust motes & corner nursery twinkle stars
-		for mi in range(9):
-			var mx: float = c.x + sin(_clock * 0.80 + float(mi) * 1.45) * minf(stage_w * 0.42, 54.0 + float(mi % 3) * 28.0)
-			var my: float = c.y + 24.0 - fmod(_clock * 10.5 + float(mi) * 17.0, maxf(54.0, stage_h * 0.64))
-			var ma: float = 0.24 + 0.42 * (0.5 + 0.5 * sin(_clock * 3.0 + float(mi) * 1.9))
-			if mi % 3 == 0:
-				_draw_pixel_spark(Vector2(mx, my), 2.2, Color(0.95, 0.78, 0.32, ma))
-			else:
-				draw_rect(Rect2(floorf(mx), floorf(my), 2.0, 2.0), Color(0.96, 0.82, 0.44, ma))
-
-		# 2. Handcrafted Woven Willow & Quilted Moss Nest Cradle
-		var cradle_y: float = floorf(c.y + 34.0)
-		# Soft grounded basket shadow
-		draw_set_transform(Vector2(c.x, cradle_y + 7.0), 0.0, Vector2(1.0, 0.34))
-		draw_circle(Vector2.ZERO, 66.0, Color(0.24, 0.13, 0.05, 0.26))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-		# Outer dark-walnut woven basket body (base + warm oak mid-layer)
-		draw_set_transform(Vector2(c.x, cradle_y), 0.0, Vector2(1.0, 0.42))
-		draw_circle(Vector2.ZERO, 62.0, Color("#3e210e"))
-		draw_circle(Vector2(0.0, -3.0), 58.0, Color("#6b401e"))
-		draw_circle(Vector2(0.0, -7.0), 54.0, Color("#965f2e"))
-		draw_circle(Vector2(0.0, -10.0), 49.0, Color("#c48f48"))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-		# Braided 16-bit wicker weave pattern wrapping around the front rim of the cradle
-		for wi in range(13):
-			var ang: float = lerpf(0.14, PI - 0.14, float(wi) / 12.0)
-			var rx_w: float = cos(ang) * 53.0
-			var ry_w: float = sin(ang) * 18.0
-			var wx_px: float = floorf(c.x + rx_w)
-			var wy_px: float = floorf(cradle_y - 2.0 + ry_w)
-			var weave_col := Color("#d8a85e") if (wi % 2 == 0) else Color("#7d4d24")
-			draw_rect(Rect2(wx_px - 3.0, wy_px - 2.0, 6.0, 4.0), weave_col)
-			draw_rect(Rect2(wx_px - 3.0, wy_px + 2.0, 6.0, 2.0), Color("#4c2a12", 0.72))
-
-		# Plush moss & cream quilted cushion tucked snugly inside the basket
-		draw_set_transform(Vector2(c.x, cradle_y - 4.0), 0.0, Vector2(1.0, 0.38))
-		draw_circle(Vector2.ZERO, 45.0, Color("#567e46"))
-		draw_circle(Vector2(0.0, -2.0), 41.0, Color("#88b468"))
-		draw_circle(Vector2(0.0, -4.0), 35.0, Color("#cfe0a2"))
-		draw_circle(Vector2(0.0, -5.0), 26.0, Color("#f7eed0"))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-		# Little cozy scalloped moss tufts & embroidered accent blanket edge on the cradle rim
-		for ti in range(7):
-			var ta: float = lerpf(0.24, PI - 0.24, float(ti) / 6.0)
-			var tx: float = floorf(c.x + cos(ta) * 44.0)
-			var ty: float = floorf(cradle_y - 5.0 + sin(ta) * 14.0)
-			draw_circle(Vector2(tx, ty), 4.6, Color("#5e884a"))
-			draw_circle(Vector2(tx - 0.5, ty - 1.0), 3.4, Color("#9ac674"))
-			if ti % 2 == 1:
-				draw_rect(Rect2(tx - 1.0, ty - 1.0, 2.0, 2.0), accent_color.lightened(0.22))
-
-		# Cozy silk ribbon bow pinned at front-center of the willow cradle
-		var bow_c := Vector2(floorf(c.x), floorf(cradle_y + 16.0))
-		var bow_ol: Color = accent_color.darkened(0.45)
-		draw_circle(bow_c + Vector2(-5.5, 0.0), 4.6, bow_ol)
-		draw_circle(bow_c + Vector2(5.5, 0.0), 4.6, bow_ol)
-		draw_circle(bow_c + Vector2(-5.5, 0.0), 3.2, accent_color)
-		draw_circle(bow_c + Vector2(5.5, 0.0), 3.2, accent_color)
-		draw_circle(bow_c, 3.2, Color("#ffd859"))
-		draw_rect(Rect2(bow_c.x - 1.0, bow_c.y - 1.0, 2.0, 2.0), Color("#fff7cf"))
-
-		# Soft contact shadow beneath baby Popushok (shrinks smoothly during happy hop!)
-		var hop_shrink: float = clampf(1.0 + hop * 0.025, 0.65, 1.0)
-		draw_set_transform(Vector2(c.x, cradle_y - 6.0), 0.0, Vector2(hop_shrink, 0.34 * hop_shrink))
-		draw_circle(Vector2.ZERO, 24.0 * stage_scale, Color(0.26, 0.16, 0.08, 0.30))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-		# 3. Pixel-shaded Cozy Baby Popushok (warm rim light, layered feathers & plush fluff)
-		var outline: Color = tint_color.darkened(0.56)
-		var deep_sh: Color = tint_color.darkened(0.24)
-		var shade: Color = tint_color.darkened(0.11)
-		var highlight: Color = tint_color.lightened(0.26)
-		var rim_gold: Color = tint_color.lerp(Color("#fff6d6"), 0.52)
-		var belly: Color = accent_color.lerp(Color(1.0, 0.98, 0.92, 1.0), 0.52)
-
-		# Feathered fluttering wings (3 layered feather tips per side)
-		var wing_flap: float = sin(_clock * 5.2) * 4.2 + (5.5 if _hop_timer > 0.0 else 0.0)
-		var wx: float = 30.5 * stage_scale
-		for side: float in [-1.0, 1.0]:
-			var wp := bc + Vector2(side * wx, -3.0 - wing_flap * 0.45)
-			var wing_col: Color = accent_color.lerp(Color.WHITE, 0.34)
-			var wing_hi: Color = wing_col.lightened(0.22)
-			draw_circle(wp, 10.2 * stage_scale, outline)
-			draw_circle(wp + Vector2(side * 4.5, -5.0) * stage_scale, 7.0 * stage_scale, outline)
-			draw_circle(wp + Vector2(side * 3.5, 4.0) * stage_scale, 5.8 * stage_scale, outline)
-			draw_circle(wp, 8.4 * stage_scale, wing_col)
-			draw_circle(wp + Vector2(side * 4.5, -5.0) * stage_scale, 5.4 * stage_scale, wing_hi)
-			draw_circle(wp + Vector2(side * 3.5, 4.0) * stage_scale, 4.2 * stage_scale, wing_col.darkened(0.08))
-
-		# Plush tufted ears with playful gentle wiggle
-		var ear_wiggle: float = sin(_clock * 3.1) * 1.4
-		for side: float in [-1.0, 1.0]:
-			var ep := bc + Vector2(side * 17.5 * stage_scale, -24.5 * stage_scale + side * ear_wiggle)
-			draw_circle(ep, 11.4 * stage_scale, outline)
-			draw_circle(ep + Vector2(side * 2.0, -5.0 * stage_scale), 5.6 * stage_scale, outline)
-			draw_circle(ep, 9.5 * stage_scale, tint_color)
-			draw_circle(ep + Vector2(side * 2.0, -5.0 * stage_scale), 4.0 * stage_scale, highlight)
-			draw_circle(ep + Vector2(0.0, 1.4), 5.4 * stage_scale, accent_color.lerp(Color("#ffd6dc"), 0.32))
-			draw_circle(ep + Vector2(0.0, 3.0), 3.0 * stage_scale, accent_color.darkened(0.12))
-
-		# Fluffy scalloped body silhouette with rich 3-tone shading + golden top rim light
-		var br: float = 28.5 * stage_scale
-		var puffs: Array[Vector2] = [
-			Vector2(-20.5, 6.0),
-			Vector2(20.5, 6.0),
-			Vector2(-15.0, 16.5),
-			Vector2(15.0, 16.5),
-			Vector2(0.0, 19.5),
-			Vector2(-18.5, -8.5),
-			Vector2(18.5, -8.5),
-		]
-		for pf: Vector2 in puffs:
-			draw_circle(bc + pf * stage_scale, 13.2 * stage_scale, outline)
-		draw_circle(bc, br + 2.2, outline)
-
-		# Lower deep cozy shade pass
-		for pf: Vector2 in puffs:
-			draw_circle(bc + pf * stage_scale, 11.4 * stage_scale, shade)
-		draw_circle(bc + Vector2(0.0, 8.0 * stage_scale), br * 0.88, deep_sh)
-		# Main warm fur pass
-		draw_circle(bc + Vector2(0.0, -1.0 * stage_scale), br * 0.96, tint_color)
-		draw_circle(bc + Vector2(-17.0 * stage_scale, 4.0 * stage_scale), 10.5 * stage_scale, tint_color)
-		draw_circle(bc + Vector2(17.0 * stage_scale, 4.0 * stage_scale), 10.5 * stage_scale, tint_color)
-		# Soft top sunlit/hearth rim highlight
-		draw_circle(bc + Vector2(-5.0 * stage_scale, -11.0 * stage_scale), br * 0.56, highlight)
-		draw_circle(bc + Vector2(4.0 * stage_scale, -13.0 * stage_scale), br * 0.42, rim_gold)
-
-		# Soft belly cream-accent patch + tiny chest fluff scallops
-		draw_circle(bc + Vector2(0.0, 10.5 * stage_scale), 14.5 * stage_scale, belly)
-		draw_circle(bc + Vector2(-6.5 * stage_scale, 8.5 * stage_scale), 5.5 * stage_scale, belly.lightened(0.08))
-		draw_circle(bc + Vector2(6.5 * stage_scale, 8.5 * stage_scale), 5.5 * stage_scale, belly.lightened(0.08))
-
-		# Head tuft curl (+ stage 3-4 glowing golden star charm!)
-		draw_circle(bc + Vector2(-3.0, -br - 1.0), 6.2 * stage_scale, outline)
-		draw_circle(bc + Vector2(3.5, -br - 2.0), 5.0 * stage_scale, outline)
-		draw_circle(bc + Vector2(-3.0, -br - 1.0), 4.6 * stage_scale, accent_color)
-		draw_circle(bc + Vector2(3.5, -br - 2.0), 3.6 * stage_scale, highlight)
-		if stage >= 3:
-			var star_c := bc + Vector2(12.0 * stage_scale, -23.0 * stage_scale)
-			var star_r: float = 5.4 if stage >= 4 else 4.2
-			draw_circle(star_c, star_r + 3.0, Color(1.0, 0.90, 0.44, 0.28 + 0.14 * glow_pulse))
-			_draw_four_point_star(star_c, star_r, Color("#ffd84d"), Color("#9a5b08"))
-
-		# Expressive twinkling 16-bit eyes with subtle iris tint (happy arcs when blinking/petted)
-		var eye_col := Color(0.13, 0.07, 0.08, 1.0)
-		var iris_col: Color = accent_color.darkened(0.28)
-		var eye_y: float = bc.y - 2.0 * stage_scale
-		var eye_dx: float = 10.8 * stage_scale
-		if _blink_timer > 0.0 or _hop_timer > 0.0:
-			draw_arc(Vector2(bc.x - eye_dx, eye_y + 1.0), 4.8 * stage_scale, PI + 0.35, TAU - 0.35, 10, eye_col, 2.4)
-			draw_arc(Vector2(bc.x + eye_dx, eye_y + 1.0), 4.8 * stage_scale, PI + 0.35, TAU - 0.35, 10, eye_col, 2.4)
+		# 1. Full-bleed Hollowed-Oak Gnezdyuh Nursery Alcove Interior
+		if _tex_alcove != null:
+			draw_texture_rect(_tex_alcove, Rect2(origin, bg_sz), false, Color.WHITE)
 		else:
-			var er: float = 5.1 * stage_scale
-			draw_circle(Vector2(bc.x - eye_dx, eye_y), er, eye_col)
-			draw_circle(Vector2(bc.x + eye_dx, eye_y), er, eye_col)
-			draw_circle(Vector2(bc.x - eye_dx, eye_y + 1.1), er * 0.62, iris_col)
-			draw_circle(Vector2(bc.x + eye_dx, eye_y + 1.1), er * 0.62, iris_col)
-			draw_circle(Vector2(bc.x - eye_dx, eye_y - 0.2), er * 0.48, eye_col)
-			draw_circle(Vector2(bc.x + eye_dx, eye_y - 0.2), er * 0.48, eye_col)
-			# Crisp pixel-art catchlights
-			draw_rect(Rect2(floorf(bc.x - eye_dx - 2.6), floorf(eye_y - 3.0), 2.5, 2.5), Color.WHITE)
-			draw_rect(Rect2(floorf(bc.x + eye_dx - 2.6), floorf(eye_y - 3.0), 2.5, 2.5), Color.WHITE)
-			draw_rect(Rect2(floorf(bc.x - eye_dx + 1.2), floorf(eye_y + 1.2), 1.5, 1.5), Color(1.0, 0.96, 0.85, 0.88))
-			draw_rect(Rect2(floorf(bc.x + eye_dx + 1.2), floorf(eye_y + 1.2), 1.5, 1.5), Color(1.0, 0.96, 0.85, 0.88))
+			draw_rect(Rect2(Vector2.ZERO, size), Color("#e8cfa2"))
 
-		# Warm blushing cheeks & cozy cat-smile
-		draw_circle(bc + Vector2(-17.5 * stage_scale, 4.5 * stage_scale), 4.6 * stage_scale, Color(0.98, 0.54, 0.62, 0.64))
-		draw_circle(bc + Vector2(17.5 * stage_scale, 4.5 * stage_scale), 4.6 * stage_scale, Color(0.98, 0.54, 0.62, 0.64))
-		draw_rect(Rect2(floorf(bc.x - 1.5), floorf(bc.y + 1.5 * stage_scale), 3.0, 2.0), Color("#d46a7e"))
-		draw_arc(bc + Vector2(-2.4 * stage_scale, 4.2 * stage_scale), 2.8 * stage_scale, 0.15, PI - 0.15, 8, eye_col, 1.8)
-		draw_arc(bc + Vector2(2.4 * stage_scale, 4.2 * stage_scale), 2.8 * stage_scale, 0.15, PI - 0.15, 8, eye_col, 1.8)
+		# Subtle warm hearth motes floating gently inside the sunlit oak alcove
+		for mi in range(8):
+			var mx: float = origin.x + (100.0 + sin(_clock * 0.72 + float(mi) * 1.55) * (42.0 + float(mi % 3) * 18.0)) * px_scale
+			var my: float = origin.y + (64.0 - fmod(_clock * 6.5 + float(mi) * 9.5, 52.0)) * px_scale
+			var ma: float = 0.24 + 0.42 * (0.5 + 0.5 * sin(_clock * 2.8 + float(mi) * 1.9))
+			if mi % 3 == 0:
+				_draw_pixel_spark(Vector2(mx, my), 2.0, Color(1.0, 0.90, 0.54, ma))
+			else:
+				draw_rect(Rect2(floorf(mx), floorf(my), 2.0, 2.0), Color(1.0, 0.92, 0.62, ma))
 
-		# Little cozy tucked paws with warm highlight toe-beans
-		for side: float in [-1.0, 1.0]:
-			var pp := bc + Vector2(side * 12.2 * stage_scale, 22.8 * stage_scale)
-			draw_circle(pp, 5.4 * stage_scale, outline)
-			draw_circle(pp, 4.0 * stage_scale, accent_color.lerp(tint_color, 0.42))
-			draw_circle(pp + Vector2(-0.8, -1.0), 1.8 * stage_scale, highlight)
+		var cradle_rect := Rect2(
+			Vector2(floorf(origin.x + CRADLE_VIRTUAL_POS.x * px_scale), floorf(origin.y + CRADLE_VIRTUAL_POS.y * px_scale)),
+			Vector2(floorf(CRADLE_VIRTUAL_SIZE.x * px_scale), floorf(CRADLE_VIRTUAL_SIZE.y * px_scale))
+		)
 
-		# Floating hearts & golden sparkles
+		# 2. Woven Willow Cradle Back Rim & Quilted Moss Cushion
+		if _tex_cradle_back != null:
+			draw_texture_rect(_tex_cradle_back, cradle_rect, false, Color.WHITE)
+
+		# 3. Animated 16-bit Baby Popushok sitting physically INSIDE the cradle
+		var stage_scale: float = 0.88 + float(stage - 1) * 0.065
+		var breathe_v: float = sin(_clock * 2.6) * 0.85
+		var hop_v: float = 0.0
+		if _hop_timer > 0.0:
+			var hp: float = 1.0 - (_hop_timer / 0.65)
+			hop_v = -sin(hp * PI) * 7.5
+		var baby_w: float = floorf(BABY_SPRITE_SIZE.x * stage_scale * px_scale)
+		var baby_h: float = floorf(BABY_SPRITE_SIZE.y * stage_scale * px_scale)
+		var baby_x: float = floorf(origin.x + (STAGE_VIRTUAL_W * 0.5) * px_scale - baby_w * 0.5)
+		var baby_bottom_v: float = CRADLE_VIRTUAL_POS.y + 32.0 + breathe_v + hop_v
+		var baby_y: float = floorf(origin.y + baby_bottom_v * px_scale - baby_h)
+		var baby_rect := Rect2(Vector2(baby_x, baby_y), Vector2(baby_w, baby_h))
+
+		_draw_baby_sprite_layers(baby_rect, _hop_timer > 0.0)
+
+		# Subtle twinkling pixel spark by the Stage 4 golden star charm
+		if stage >= 4:
+			var sp_pos := Vector2(baby_rect.position.x + baby_rect.size.x * 0.76, baby_rect.position.y + baby_rect.size.y * 0.14)
+			_draw_pixel_spark(sp_pos, 2.5 + glow_pulse * 1.0, Color(1.0, 0.94, 0.58, 0.45 + 0.45 * glow_pulse))
+
+		# 4. Woven Willow Cradle Front Braided Wall + Accent-Tinted Silk Ribbon Bow
+		var front_tex: Texture2D = _tex_cradle_front_tinted if _tex_cradle_front_tinted != null else _tex_cradle_front
+		if front_tex != null:
+			draw_texture_rect(front_tex, cradle_rect, false, Color.WHITE)
+
+		# 5. Floating 16-bit Pixel Hearts & Golden Sparkles on click / care!
 		for h: Dictionary in _hearts:
 			var prog: float = clampf(float(h["life"]) / maxf(0.01, float(h["max_life"])), 0.0, 1.0)
 			var alpha: float = 1.0 - pow(prog, 1.7)
 			var col: Color = h["col"] as Color
 			col.a = alpha
-			var hp: Vector2 = h["pos"] as Vector2
-			var sz: float = float(h["sz"]) * (0.85 + 0.3 * sin(prog * PI))
+			var hp_pos: Vector2 = h["pos"] as Vector2
+			var unit_px: float = float(h["px"])
 			if bool(h["is_star"]):
-				_draw_four_point_star(hp, sz, col, Color(0.45, 0.24, 0.04, alpha * 0.8))
+				_draw_pixel_spark(hp_pos, unit_px * (1.2 + 0.5 * sin(prog * PI)), col)
 			else:
-				_draw_mini_heart(hp, sz, col)
-
-	func _draw_mini_heart(pos: Vector2, r: float, col: Color) -> void:
-		var lobe := r * 0.52
-		draw_circle(pos + Vector2(-lobe * 0.85, -lobe * 0.35), lobe, col)
-		draw_circle(pos + Vector2(lobe * 0.85, -lobe * 0.35), lobe, col)
-		var pts := PackedVector2Array([
-			pos + Vector2(-r * 0.92, -lobe * 0.05),
-			pos + Vector2(r * 0.92, -lobe * 0.05),
-			pos + Vector2(0.0, r * 1.15),
-		])
-		draw_colored_polygon(pts, col)
-
-	func _draw_four_point_star(pos: Vector2, r: float, fill_col: Color, rim_col: Color) -> void:
-		var inner := r * 0.36
-		var pts := PackedVector2Array([
-			pos + Vector2(0.0, -r),
-			pos + Vector2(inner, -inner),
-			pos + Vector2(r, 0.0),
-			pos + Vector2(inner, inner),
-			pos + Vector2(0.0, r),
-			pos + Vector2(-inner, inner),
-			pos + Vector2(-r, 0.0),
-			pos + Vector2(-inner, -inner),
-		])
-		draw_colored_polygon(pts, fill_col)
-		var closed := PackedVector2Array(pts)
-		closed.append(pts[0])
-		draw_polyline(closed, rim_col, 1.0)
+				_draw_pixel_heart(hp_pos, unit_px, col)
 
 
 # ==============================================================================
@@ -975,18 +897,44 @@ func _build_gazette_tab(parent: Control) -> void:
 	parent.add_child(page)
 	_tab_pages.append(page)
 
-	# ── Top Morning Newspaper Banner Card (Carved Golden Frame) ──
+	# ── Top Morning Newspaper Banner Card (Carved Golden Frame + 16-bit Sunrise Panorama) ──
 	var banner := PanelContainer.new()
 	banner.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	banner.custom_minimum_size = Vector2(0, 122)
-	banner.add_theme_stylebox_override("panel", _make_cell_frame_style("festival", 18, 14, true))
+	banner.custom_minimum_size = Vector2(0, 126)
+	# Flush 13px cell_pad aligns inner stage tightly inside cal_cell_festival.png wooden molding!
+	banner.add_theme_stylebox_override("panel", _make_cell_frame_style("festival", 13, 13, true))
 	page.add_child(banner)
 
+	var banner_stage := Control.new()
+	banner_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	banner_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	banner_stage.clip_contents = true
+	banner_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner.add_child(banner_stage)
+
+	var banner_bg := TextureRect.new()
+	banner_bg.texture = _load_texture_safe(PATH_GAZETTE_BANNER_BG)
+	banner_bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	banner_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	banner_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	banner_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	banner_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner_stage.add_child(banner_bg)
+
+	var banner_pad := MarginContainer.new()
+	banner_pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	banner_pad.add_theme_constant_override("margin_left", 9)
+	banner_pad.add_theme_constant_override("margin_right", 9)
+	banner_pad.add_theme_constant_override("margin_top", 5)
+	banner_pad.add_theme_constant_override("margin_bottom", 5)
+	banner_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner_stage.add_child(banner_pad)
+
 	var b_row := HBoxContainer.new()
-	b_row.add_theme_constant_override("separation", 12)
+	b_row.add_theme_constant_override("separation", 10)
 	b_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	banner.add_child(b_row)
+	banner_pad.add_child(b_row)
 
 	var gaz_ico := TextureRect.new()
 	gaz_ico.texture = TEX_GAZETTE
@@ -998,11 +946,22 @@ func _build_gazette_tab(parent: Control) -> void:
 	gaz_med.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b_row.add_child(gaz_med)
 
+	# Warm translucent parchment-cream wash scrim behind newspaper typography for 100% crisp contrast
+	var news_scrim := PanelContainer.new()
+	news_scrim.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	news_scrim.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	news_scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	news_scrim.add_theme_stylebox_override(
+		"panel",
+		_make_parchment_inset_style(Color(0.985, 0.945, 0.845, 0.78), Color(0.76, 0.56, 0.24, 0.62), 11, 6, 7)
+	)
+	b_row.add_child(news_scrim)
+
 	var news_col := VBoxContainer.new()
 	news_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	news_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	news_col.add_theme_constant_override("separation", 3)
-	b_row.add_child(news_col)
+	news_col.add_theme_constant_override("separation", 2)
+	news_scrim.add_child(news_col)
 
 	_gazette_masthead_lbl = PopuhovoTheme.make_label(
 		"Вестник Попухово · Лето, день 1 · Год 1",
@@ -1223,24 +1182,45 @@ func _build_nursery_tab(parent: Control) -> void:
 	_baby_stage_badge_lbl = PopuhovoTheme.make_label("Этап 1 / 4", 11, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, false, true)
 	stage_pill.add_child(_baby_stage_badge_lbl)
 
-	# Animated Baby Popushok Cradle Stage
+	# Animated 16-bit Baby Popushok Cradle Stage (recessed carved oak-and-gold alcove window)
 	var stage_panel := PanelContainer.new()
 	stage_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stage_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	stage_panel.custom_minimum_size = Vector2(0, 146)
-	stage_panel.add_theme_stylebox_override(
-		"panel",
-		_make_parchment_inset_style(Color(0.992, 0.964, 0.885, 0.96), Color("#c69342"), 6, 4, 10)
-	)
+	stage_panel.custom_minimum_size = Vector2(0, 152)
+	var sp_outer := StyleBoxFlat.new()
+	sp_outer.bg_color = Color("#4a2c16")
+	sp_outer.border_color = Color("#2e180a")
+	sp_outer.set_border_width_all(2)
+	sp_outer.set_corner_radius_all(6)
+	sp_outer.content_margin_left = 3
+	sp_outer.content_margin_right = 3
+	sp_outer.content_margin_top = 3
+	sp_outer.content_margin_bottom = 3
+	stage_panel.add_theme_stylebox_override("panel", sp_outer)
 	left_col.add_child(stage_panel)
 
+	var stage_gold := PanelContainer.new()
+	stage_gold.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stage_gold.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var sp_gold := StyleBoxFlat.new()
+	sp_gold.bg_color = Color("#2a160a")
+	sp_gold.border_color = Color("#d8ac5a")
+	sp_gold.set_border_width_all(1)
+	sp_gold.set_corner_radius_all(4)
+	sp_gold.content_margin_left = 1
+	sp_gold.content_margin_right = 1
+	sp_gold.content_margin_top = 1
+	sp_gold.content_margin_bottom = 1
+	stage_gold.add_theme_stylebox_override("panel", sp_gold)
+	stage_panel.add_child(stage_gold)
+
 	_baby_preview = BabyPopushokPreview.new()
-	_baby_preview.custom_minimum_size = Vector2(190, 132)
+	_baby_preview.custom_minimum_size = Vector2(190, 142)
 	_baby_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_baby_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_baby_preview.clip_contents = true
 	_baby_preview.tooltip_text = "Погладить малыша-попушочка"
-	stage_panel.add_child(_baby_preview)
+	stage_gold.add_child(_baby_preview)
 
 	# Baby Name + Rare Color Badge + Trait
 	var id_row := HBoxContainer.new()
@@ -1460,18 +1440,44 @@ func _build_almanac_tab(parent: Control) -> void:
 	_year_strip.alignment = BoxContainer.ALIGNMENT_CENTER
 	page.add_child(_year_strip)
 
-	# Centered Golden «Кубок Года» Banner + Crown Prestige Rank Plaque
+	# Centered Golden «Кубок Года» Banner + Royal 16-bit Gallery Backdrop + Crown Prestige Plaque
 	var trophy_card := PanelContainer.new()
 	trophy_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	trophy_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	trophy_card.custom_minimum_size = Vector2(0, 98)
-	trophy_card.add_theme_stylebox_override("panel", _make_cell_frame_style("festival", 18, 13, true))
+	trophy_card.custom_minimum_size = Vector2(0, 102)
+	# Flush 13px cell_pad aligns inner stage tightly inside cal_cell_festival.png wooden molding!
+	trophy_card.add_theme_stylebox_override("panel", _make_cell_frame_style("festival", 13, 13, true))
 	page.add_child(trophy_card)
 
+	var trophy_stage := Control.new()
+	trophy_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	trophy_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	trophy_stage.clip_contents = true
+	trophy_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	trophy_card.add_child(trophy_stage)
+
+	var trophy_bg := TextureRect.new()
+	trophy_bg.texture = _load_texture_safe(PATH_ALMANAC_TROPHY_BG)
+	trophy_bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	trophy_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	trophy_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	trophy_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	trophy_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	trophy_stage.add_child(trophy_bg)
+
+	var trophy_pad := MarginContainer.new()
+	trophy_pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	trophy_pad.add_theme_constant_override("margin_left", 9)
+	trophy_pad.add_theme_constant_override("margin_right", 9)
+	trophy_pad.add_theme_constant_override("margin_top", 4)
+	trophy_pad.add_theme_constant_override("margin_bottom", 4)
+	trophy_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	trophy_stage.add_child(trophy_pad)
+
 	var t_row := HBoxContainer.new()
-	t_row.add_theme_constant_override("separation", 14)
+	t_row.add_theme_constant_override("separation", 12)
 	t_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	trophy_card.add_child(t_row)
+	trophy_pad.add_child(t_row)
 
 	var trophy_ico := TextureRect.new()
 	trophy_ico.texture = TEX_STAR_TROPHY
@@ -1483,11 +1489,22 @@ func _build_almanac_tab(parent: Control) -> void:
 	trophy_med.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	t_row.add_child(trophy_med)
 
+	# Regal warm parchment-and-gold wash scrim behind Almanac title for razor-sharp readability
+	var trophy_scrim := PanelContainer.new()
+	trophy_scrim.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	trophy_scrim.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	trophy_scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	trophy_scrim.add_theme_stylebox_override(
+		"panel",
+		_make_parchment_inset_style(Color(0.988, 0.952, 0.855, 0.84), Color(0.84, 0.64, 0.24, 0.74), 12, 6, 7)
+	)
+	t_row.add_child(trophy_scrim)
+
 	var t_col := VBoxContainer.new()
 	t_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	t_col.add_theme_constant_override("separation", 3)
-	t_row.add_child(t_col)
+	t_col.add_theme_constant_override("separation", 2)
+	trophy_scrim.add_child(t_col)
 
 	_almanac_title_lbl = PopuhovoTheme.make_label(
 		"Кубок Года 1 · Летопись Попухово",
@@ -1501,7 +1518,7 @@ func _build_almanac_tab(parent: Control) -> void:
 	_almanac_sub_lbl = PopuhovoTheme.make_label(
 		"Все главные подвиги, рекорды и тёплые воспоминания в сказочной деревне",
 		12,
-		PopuhovoTheme.INK_MUTED,
+		Color("#5a3b20"),
 		HORIZONTAL_ALIGNMENT_LEFT
 	)
 	_almanac_sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
