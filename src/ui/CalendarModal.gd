@@ -11,6 +11,7 @@ extends Control
 const TAB_CALENDAR := 0
 const TAB_GIFT_WRAP := 1
 const PANEL_SIZE := Vector2(980.0, 612.0)
+const CAL_CARDS_DIR := "res://assets/original/ui/cal_cards/"
 
 # Season & Gift Icons
 const TEX_SEASON_SPRING: Texture2D = preload("res://assets/original/ui/icon_season_spring.png")
@@ -173,6 +174,10 @@ var _shelf_page_lbl: Label
 var _shelf_down_btn: Button
 var _shelf_scroll: ScrollContainer
 var _shelf_vbox: VBoxContainer
+
+# Safe Texture & Tight-Cropped Portrait Caches (works before & after Godot --import)
+var _tex_cache: Dictionary = {}  # res_path -> Texture2D
+var _tight_portrait_cache: Dictionary = {}  # res_path -> Texture2D
 
 
 func _ready() -> void:
@@ -942,6 +947,7 @@ func _refresh_calendar_grid() -> void:
 
 	var fest_count: int = 0
 	var bday_count: int = 0
+	var quiet_seq: int = 0
 
 	for day_num in range(1, TimeSystem.DAYS_PER_SEASON + 1):
 		var d_idx: int = day_num
@@ -993,27 +999,32 @@ func _refresh_calendar_grid() -> void:
 		elif has_bday:
 			frame_kind = "birthday"
 
-		var cell_pad_x: int = 14
-		var cell_pad_y: int = 13
+		var cell_pad_x: int = 12
+		var cell_pad_y: int = 12
+		var cell_pad_bottom: int = 12
 		match frame_kind:
 			"normal":
-				cell_pad_x = 18
-				cell_pad_y = 17
-			"festival":
 				cell_pad_x = 15
-				cell_pad_y = 14
-			_:
-				cell_pad_x = 14
+				cell_pad_y = 15
+				cell_pad_bottom = 16
+			"festival":
+				cell_pad_x = 13
 				cell_pad_y = 13
+				cell_pad_bottom = 13
+			_:
+				cell_pad_x = 12
+				cell_pad_y = 12
+				cell_pad_bottom = 12
 
 		var base_tint := Color(1.04, 1.01, 0.94, 1.0) if is_selected else Color.WHITE
-		var base_sb: StyleBoxTexture = _make_cell_frame_style(frame_kind, cell_pad_x, cell_pad_y, false, base_tint)
+		var base_sb: StyleBoxTexture = _make_cell_frame_style(frame_kind, cell_pad_x, cell_pad_y, false, base_tint, cell_pad_bottom)
 		var hover_sb: StyleBoxTexture = _make_cell_frame_style(
 			frame_kind,
 			cell_pad_x,
 			cell_pad_y,
 			false,
-			Color(1.08, 1.05, 0.99, 1.0) if is_selected else Color(1.06, 1.04, 1.00, 1.0)
+			Color(1.08, 1.05, 0.99, 1.0) if is_selected else Color(1.06, 1.04, 1.00, 1.0),
+			cell_pad_bottom
 		)
 
 		cell.add_theme_stylebox_override("panel", base_sb)
@@ -1030,146 +1041,203 @@ func _refresh_calendar_grid() -> void:
 		)
 		_calendar_grid.add_child(cell)
 
-		# Layered interior stage: generous centered hero + bottom-anchored nameplate,
-		# with compact corner day-number & status badges overlaid neatly on top.
+		# Full-bleed clipped interior stage flush with the carved inner wood molding
 		var cell_stage := Control.new()
+		cell_stage.clip_contents = true
 		cell_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cell_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cell_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		cell.add_child(cell_stage)
 
-		if has_fest or has_bday:
-			var content_col := VBoxContainer.new()
-			content_col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			content_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			content_col.add_theme_constant_override("separation", 2)
-			cell_stage.add_child(content_col)
+		if has_fest:
+			var fest_card_tex: Texture2D = _get_festival_card_tex(fest_id)
+			if fest_card_tex != null:
+				var fest_bg := TextureRect.new()
+				fest_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+				fest_bg.texture = fest_card_tex
+				fest_bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				fest_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				fest_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+				fest_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				cell_stage.add_child(fest_bg)
+			else:
+				var fb_fill := ColorRect.new()
+				fb_fill.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+				fb_fill.color = Color(0.99, 0.94, 0.78, 1.0)
+				fb_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				cell_stage.add_child(fb_fill)
 
-			var hero_center := CenterContainer.new()
-			hero_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			hero_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			hero_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-			content_col.add_child(hero_center)
-
-			if has_fest:
 				var f_ico := TextureRect.new()
+				f_ico.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+				f_ico.offset_left = 10
+				f_ico.offset_right = -10
+				f_ico.offset_top = 8
+				f_ico.offset_bottom = -20
 				f_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-				f_ico.custom_minimum_size = Vector2(52, 52)
 				f_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				f_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				f_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				var f_path: String = str(fest.get("icon", ""))
-				if not f_path.is_empty() and ResourceLoader.exists(f_path):
-					f_ico.texture = load(f_path) as Texture2D
+				f_ico.texture = _load_tex_safe(f_path, null)
+				cell_stage.add_child(f_ico)
 
-				var f_med := _make_cell_medallion(
-					f_ico,
-					Vector2(60, 60),
-					Color(1.0, 0.94, 0.72, 0.90),
-					Color(0.89, 0.68, 0.24, 0.65),
-					2,
-					Color(0.95, 0.76, 0.26, 0.30),
-					4
-				)
-				hero_center.add_child(f_med)
+			cell_stage.add_child(_make_inner_recess_border(
+				Color(0.98, 0.84, 0.36, 0.72) if is_selected else Color(0.14, 0.07, 0.02, 0.36)
+			))
 
-				var short_t: String = str(SHORT_FESTIVAL_CELL_NAMES.get(
-					fest_id,
-					str(fest.get("short_title", fest.get("title", "Праздник")))
-				))
-				var f_pill := _make_cell_nameplate(short_t, Color.WHITE, PopuhovoTheme.CREAM_LIGHT)
-				content_col.add_child(f_pill)
-
-			else:
-				var med_bg := Color(1.0, 0.96, 0.82, 0.92) if (is_player_bday or is_today or is_selected) else Color(1.0, 0.97, 0.92, 0.94)
-				var med_bd := Color(0.88, 0.68, 0.28, 0.62) if (is_player_bday or is_today or is_selected) else Color(0.86, 0.60, 0.64, 0.55)
-				var med_glow := Color(0.94, 0.76, 0.32, 0.24) if (is_player_bday or is_today or is_selected) else Color(0.88, 0.64, 0.62, 0.20)
-
-				if bdays.size() == 1:
-					var bd0: Dictionary = bdays[0]
-					var sid0: String = str(bd0.get("species_id", "player_baby"))
-					var is_pl0: bool = bool(bd0.get("is_player_birthday", false))
-					var p_path0: String = PopuhovoTheme.get_portrait_path(sid0, "crown_gold" if is_pl0 else "")
-					var p_rect := TextureRect.new()
-					p_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-					p_rect.custom_minimum_size = Vector2(58, 58)
-					p_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-					p_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-					p_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-					if ResourceLoader.exists(p_path0):
-						p_rect.texture = load(p_path0) as Texture2D
-
-					var p_med := _make_cell_medallion(p_rect, Vector2(62, 62), med_bg, med_bd, 1, med_glow, 3)
-					hero_center.add_child(p_med)
-				else:
-					var dual_pad := MarginContainer.new()
-					dual_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-					dual_pad.add_theme_constant_override("margin_top", 10)
-					hero_center.add_child(dual_pad)
-
-					var p_row := HBoxContainer.new()
-					p_row.alignment = BoxContainer.ALIGNMENT_CENTER
-					p_row.add_theme_constant_override("separation", 2)
-					p_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-					for bd_idx in range(mini(2, bdays.size())):
-						var bd: Dictionary = bdays[bd_idx]
-						var sid: String = str(bd.get("species_id", "player_baby"))
-						var is_pl: bool = bool(bd.get("is_player_birthday", false))
-						var p_path: String = PopuhovoTheme.get_portrait_path(sid, "crown_gold" if is_pl else "")
-						var p_rect := TextureRect.new()
-						p_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-						p_rect.custom_minimum_size = Vector2(46, 46)
-						p_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-						p_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-						p_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-						if ResourceLoader.exists(p_path):
-							p_rect.texture = load(p_path) as Texture2D
-						p_row.add_child(p_rect)
-
-					var dual_med := _make_cell_medallion(p_row, Vector2(96, 50), med_bg, med_bd, 1, med_glow, 3)
-					dual_pad.add_child(dual_med)
-
-				var pill_text: String = ""
-				if is_player_bday:
-					pill_text = "★ Твой ДР!"
-				elif bdays.size() == 1:
-					var sid_lbl: String = str(bdays[0].get("species_id", ""))
-					pill_text = _get_short_villager_name(sid_lbl)
-				else:
-					pill_text = "%d друга" % bdays.size()
-
-				var plate_tint := Color(1.22, 1.02, 0.72, 1.0) if is_player_bday else Color(1.28, 0.80, 0.92, 1.0)
-				var text_col := PopuhovoTheme.GOLD_ACCENT if is_player_bday else PopuhovoTheme.CREAM_LIGHT
-				var b_pill := _make_cell_nameplate(pill_text, plate_tint, text_col)
-				content_col.add_child(b_pill)
-		else:
-			var calm_wrap := CenterContainer.new()
-			calm_wrap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			calm_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			cell_stage.add_child(calm_wrap)
-
-			var calm_ico := TextureRect.new()
-			calm_ico.texture = _get_season_texture(_selected_season)
-			calm_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			calm_ico.custom_minimum_size = Vector2(36, 36)
-			calm_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			calm_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			calm_ico.modulate = Color(1.0, 1.0, 1.0, 0.32)
-			calm_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-			var calm_med := _make_cell_medallion(
-				calm_ico,
-				Vector2(48, 48),
-				Color(0.90, 0.80, 0.60, 0.16),
-				Color(0.76, 0.62, 0.40, 0.16),
-				1
+			var short_t: String = str(SHORT_FESTIVAL_CELL_NAMES.get(
+				fest_id,
+				str(fest.get("short_title", fest.get("title", "Праздник")))
+			))
+			var f_pill := _make_cell_nameplate(
+				short_t,
+				Color(34.0 / 255.0, 18.0 / 255.0, 9.0 / 255.0, 0.88),
+				Color(0.90, 0.72, 0.34, 0.78),
+				PopuhovoTheme.CREAM_LIGHT
 			)
-			calm_wrap.add_child(calm_med)
+			cell_stage.add_child(f_pill)
 
-		# Top Corner Overlay: Crisp Day-Number Badge (top-left) + ★ / ✓ Mini-Badge (top-right)
+		elif has_bday:
+			var bday_bg_tex: Texture2D = _get_birthday_bg_tex(_selected_season, is_player_bday)
+			if bday_bg_tex != null:
+				var b_bg := TextureRect.new()
+				b_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+				b_bg.texture = bday_bg_tex
+				b_bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				b_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				b_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+				b_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				cell_stage.add_child(b_bg)
+			else:
+				var b_fill := ColorRect.new()
+				b_fill.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+				b_fill.color = Color("#f9e7b8") if is_player_bday else Color("#f8e0e6")
+				b_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				cell_stage.add_child(b_fill)
+
+			# Soft grounding ellipse behind portraits right above the bottom nameplate
+			var ground_sh := Panel.new()
+			ground_sh.anchor_left = 0.16
+			ground_sh.anchor_right = 0.84
+			ground_sh.anchor_top = 1.0
+			ground_sh.anchor_bottom = 1.0
+			ground_sh.offset_top = -25.0
+			ground_sh.offset_bottom = -13.0
+			ground_sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var g_sb := StyleBoxFlat.new()
+			g_sb.bg_color = Color(0.14, 0.06, 0.04, 0.24)
+			g_sb.set_corner_radius_all(8)
+			g_sb.shadow_color = Color(0.14, 0.06, 0.04, 0.18)
+			g_sb.shadow_size = 3
+			ground_sh.add_theme_stylebox_override("panel", g_sb)
+			cell_stage.add_child(ground_sh)
+
+			if bdays.size() == 1:
+				var bd0: Dictionary = bdays[0]
+				var sid0: String = str(bd0.get("species_id", "player_baby"))
+				var is_pl0: bool = bool(bd0.get("is_player_birthday", false))
+				var p_path0: String = PopuhovoTheme.get_portrait_path(sid0, "crown_gold" if is_pl0 else "")
+				var p_tex0: Texture2D = _get_tight_portrait_tex(p_path0, null)
+				var is_bust0: bool = AnimatedPopushokPortrait.is_bust_species(sid0)
+				var top_off0: float = 6.0 if is_bust0 else 4.0
+				var bot_off0: float = -14.0 if is_bust0 else -16.0
+
+				_add_shadowed_portrait_layer(
+					cell_stage,
+					p_tex0,
+					0.0,
+					1.0,
+					3.0 if is_bust0 else 4.0,
+					-3.0 if is_bust0 else -4.0,
+					top_off0,
+					bot_off0
+				)
+			else:
+				# Dual birthday duo (e.g., Winter Day 9: Frost Elder + Aurora Snezhik)
+				for bd_idx in range(mini(2, bdays.size())):
+					var bd_i: Dictionary = bdays[bd_idx]
+					var sid_i: String = str(bd_i.get("species_id", "player_baby"))
+					var is_pl_i: bool = bool(bd_i.get("is_player_birthday", false))
+					var p_path_i: String = PopuhovoTheme.get_portrait_path(sid_i, "crown_gold" if is_pl_i else "")
+					var p_tex_i: Texture2D = _get_tight_portrait_tex(p_path_i, null)
+					var a_left: float = 0.0 if bd_idx == 0 else 0.40
+					var a_right: float = 0.60 if bd_idx == 0 else 1.0
+					var o_left: float = 1.0 if bd_idx == 0 else 0.0
+					var o_right: float = 0.0 if bd_idx == 0 else -1.0
+					var o_top: float = 10.0 if bd_idx == 0 else 12.0
+					_add_shadowed_portrait_layer(cell_stage, p_tex_i, a_left, a_right, o_left, o_right, o_top, -15.0)
+
+			cell_stage.add_child(_make_inner_recess_border(
+				Color(0.98, 0.84, 0.36, 0.72) if is_selected else Color(0.16, 0.07, 0.05, 0.32)
+			))
+
+			var pill_text: String = ""
+			if is_player_bday:
+				pill_text = "★ Твой ДР!"
+			elif bdays.size() == 1:
+				var sid_lbl: String = str(bdays[0].get("species_id", ""))
+				pill_text = _get_short_villager_name(sid_lbl)
+			else:
+				pill_text = "%d друга" % bdays.size()
+
+			var plate_bg: Color = Color(62.0 / 255.0, 35.0 / 255.0, 10.0 / 255.0, 0.90) if is_player_bday else Color(68.0 / 255.0, 24.0 / 255.0, 40.0 / 255.0, 0.88)
+			var plate_bd: Color = Color(0.95, 0.78, 0.36, 0.86) if is_player_bday else Color(0.92, 0.62, 0.70, 0.80)
+			var text_col: Color = PopuhovoTheme.GOLD_ACCENT if is_player_bday else PopuhovoTheme.CREAM_LIGHT
+			var b_pill := _make_cell_nameplate(pill_text, plate_bg, plate_bd, text_col)
+			cell_stage.add_child(b_pill)
+		else:
+			quiet_seq += 1
+			var quiet_tex: Texture2D = _get_quiet_card_tex(_selected_season, quiet_seq)
+			if quiet_tex != null:
+				var q_bg := TextureRect.new()
+				q_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+				q_bg.texture = quiet_tex
+				q_bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				q_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				q_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+				q_bg.modulate = Color(1.0, 0.99, 0.96, 0.84)
+				q_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				cell_stage.add_child(q_bg)
+
+				var glaze := ColorRect.new()
+				glaze.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+				glaze.color = Color(0.98, 0.94, 0.84, 0.18)
+				glaze.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				cell_stage.add_child(glaze)
+
+				cell_stage.add_child(_make_inner_recess_border(
+					Color(0.98, 0.84, 0.36, 0.72) if is_selected else Color(0.22, 0.14, 0.06, 0.28)
+				))
+			else:
+				var calm_wrap := CenterContainer.new()
+				calm_wrap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+				calm_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				cell_stage.add_child(calm_wrap)
+
+				var calm_ico := TextureRect.new()
+				calm_ico.texture = _get_season_texture(_selected_season)
+				calm_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				calm_ico.custom_minimum_size = Vector2(36, 36)
+				calm_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				calm_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				calm_ico.modulate = Color(1.0, 1.0, 1.0, 0.32)
+				calm_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+				var calm_med := _make_cell_medallion(
+					calm_ico,
+					Vector2(48, 48),
+					Color(0.90, 0.80, 0.60, 0.16),
+					Color(0.76, 0.62, 0.40, 0.16),
+					1
+				)
+				calm_wrap.add_child(calm_med)
+
+		# Top Corner Overlay: Crisp Day-Number Badge (top-left, 2px inset) + ★ / ✓ Mini-Badge (top-right)
 		var top_row := HBoxContainer.new()
 		top_row.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+		top_row.offset_left = 2.0
+		top_row.offset_right = -2.0
+		top_row.offset_top = 2.0
 		top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		top_row.add_theme_constant_override("separation", 3)
 		cell_stage.add_child(top_row)
@@ -1185,17 +1253,17 @@ func _refresh_calendar_grid() -> void:
 
 		var is_done: bool = fest_done or bday_done
 		if is_today and is_done:
-			var td_badge := _make_badge_pill("★ ✓", Color("#4a2c16"), Color("#e0b248"), PopuhovoTheme.GOLD_ACCENT, 10)
+			var td_badge := _make_badge_pill("★ ✓", Color("#3d2110"), Color("#e8c264"), PopuhovoTheme.GOLD_ACCENT, 10, true)
 			td_badge.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			td_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			top_row.add_child(td_badge)
 		elif is_today:
-			var t_badge := _make_badge_pill("★", Color("#4a2c16"), Color("#e0b248"), PopuhovoTheme.GOLD_ACCENT, 10)
+			var t_badge := _make_badge_pill("★", Color("#3d2110"), Color("#e8c264"), PopuhovoTheme.GOLD_ACCENT, 10, true)
 			t_badge.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			t_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			top_row.add_child(t_badge)
 		elif is_done:
-			var ok_badge := _make_badge_pill("✓", Color("#2d5a32"), Color("#82c878"), PopuhovoTheme.CREAM_LIGHT, 10)
+			var ok_badge := _make_badge_pill("✓", Color("#234f28"), Color("#8ad480"), PopuhovoTheme.CREAM_LIGHT, 10, true)
 			ok_badge.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			ok_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			top_row.add_child(ok_badge)
@@ -1265,32 +1333,56 @@ func _populate_festival_detail(fest: Dictionary) -> void:
 	var f_icon_path: String = str(fest.get("icon", ""))
 	var crown_bonus: int = int(fest.get("crown_bonus", 0))
 	var done_this_year: bool = FluffSystem.has_done_festival_activity_this_year(fid)
+	var fest_card_tex: Texture2D = _get_festival_card_tex(fid)
+	var f_ico_tex: Texture2D = _load_tex_safe(f_icon_path, null)
 
-	# Carved Wreath Medallion + Title + Status Row
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
 	_detail_vbox.add_child(top)
 
-	var ico := TextureRect.new()
-	ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if not f_icon_path.is_empty() and ResourceLoader.exists(f_icon_path):
-		ico.texture = load(f_icon_path) as Texture2D
-	var medallion := _make_wreath_medallion(ico, 56, 12)
-	medallion.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(medallion)
+	if fest_card_tex != null:
+		# Exact 1:1 native 112x96 uncropped festival painting inside carved oak-and-gold bezel
+		var mini := _make_detail_miniature_frame(fest_card_tex, Vector2(120.0, 104.0))
+		mini.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		top.add_child(mini)
+	else:
+		var ico := TextureRect.new()
+		ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ico.texture = f_ico_tex
+		var medallion := _make_wreath_medallion(ico, 56, 12)
+		medallion.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		top.add_child(medallion)
 
 	var t_col := VBoxContainer.new()
 	t_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	t_col.add_theme_constant_override("separation", 4)
+	t_col.add_theme_constant_override("separation", 5)
 	top.add_child(t_col)
 
-	var title_lbl := PopuhovoTheme.make_label(f_title, 15, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	var title_row := HBoxContainer.new()
+	title_row.add_theme_constant_override("separation", 5)
+	title_row.alignment = BoxContainer.ALIGNMENT_BEGIN
+	t_col.add_child(title_row)
+
+	if f_ico_tex != null and fest_card_tex != null:
+		var tiny_ico := TextureRect.new()
+		tiny_ico.texture = f_ico_tex
+		tiny_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		tiny_ico.custom_minimum_size = Vector2(20, 20)
+		tiny_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tiny_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tiny_ico.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		tiny_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		title_row.add_child(tiny_ico)
+
+	var title_lbl := PopuhovoTheme.make_label(f_title, 14, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	t_col.add_child(title_lbl)
+	title_lbl.add_theme_constant_override("line_spacing", 1)
+	title_row.add_child(title_lbl)
 
 	var st_wrap := HBoxContainer.new()
 	t_col.add_child(st_wrap)
@@ -1382,29 +1474,52 @@ func _populate_birthday_detail(bd: Dictionary) -> void:
 	col.add_theme_constant_override("separation", 7)
 	card.add_child(col)
 
-	# Carved Medallion / Bust Portrait + Title Row
+	# Carved Medallion / Bust Portrait over painted seasonal birthday backdrop + Title Row
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
 	col.add_child(top)
 
+	var bday_bg_tex: Texture2D = _get_birthday_bg_tex(_selected_season, is_pl)
 	if AnimatedPopushokPortrait.is_bust_species(sid):
 		var b_slot: Dictionary = PopuhovoTheme.make_bust_portrait_frame(
 			sid,
 			Color(0.95, 0.91, 0.82, 1.0),
 			Color(0.42, 0.25, 0.12, 1.0),
-			Vector2(80.0, 78.0),
+			Vector2(88.0, 84.0),
 			1,
 			false
 		)
+		if bday_bg_tex != null:
+			var b_bg_rect := b_slot.get("bg_rect", null) as TextureRect
+			if b_bg_rect != null:
+				b_bg_rect.texture = bday_bg_tex
 		var b_frame := b_slot.get("frame", null) as Control
 		if b_frame != null:
 			b_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			top.add_child(b_frame)
 	else:
-		var anim_p := PopuhovoTheme.make_popushok_portrait(sid, "crown_gold" if is_pl else "", 1, true)
-		var medallion := _make_wreath_medallion(anim_p, 76, 8, true)
-		medallion.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		top.add_child(medallion)
+		var p_path: String = PopuhovoTheme.get_portrait_path(sid, "crown_gold" if is_pl else "")
+		var p_ctrl: Control = null
+		if ResourceLoader.exists(p_path):
+			p_ctrl = PopuhovoTheme.make_popushok_portrait(sid, "crown_gold" if is_pl else "", 1, true)
+		else:
+			var raw_p := TextureRect.new()
+			raw_p.texture = _get_tight_portrait_tex(p_path, _load_tex_safe("res://assets/original/ui/portrait_snezhik.png", null))
+			raw_p.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			raw_p.custom_minimum_size = Vector2(60, 56)
+			raw_p.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			raw_p.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			raw_p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			p_ctrl = raw_p
+
+		if bday_bg_tex != null:
+			var bday_frame := _make_birthday_portrait_frame(p_ctrl, bday_bg_tex, is_pl, Vector2(98.0, 88.0))
+			bday_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			top.add_child(bday_frame)
+		else:
+			var medallion := _make_wreath_medallion(p_ctrl, 76, 8, true)
+			medallion.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			top.add_child(medallion)
 
 	var hdr_col := VBoxContainer.new()
 	hdr_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1485,28 +1600,36 @@ func _populate_birthday_detail(bd: Dictionary) -> void:
 func _populate_ordinary_day_detail() -> void:
 	var smeta: Dictionary = SEASON_META.get(_selected_season, {}) as Dictionary
 	var cozy_note: String = str(smeta.get("cozy_note", "Спокойный, уютный день в деревне Попухово."))
+	var quiet_seq: int = _get_quiet_sequence_index(_selected_season, _selected_day)
+	var quiet_tex: Texture2D = _get_quiet_card_tex(_selected_season, quiet_seq)
 
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
 	_detail_vbox.add_child(top)
 
-	var s_ico := TextureRect.new()
-	s_ico.texture = _get_season_texture(_selected_season)
-	s_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	s_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	s_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	s_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var medallion := _make_wreath_medallion(s_ico, 58, 13)
-	medallion.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(medallion)
+	if quiet_tex != null:
+		var mini := _make_detail_miniature_frame(quiet_tex, Vector2(120.0, 104.0))
+		mini.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		top.add_child(mini)
+	else:
+		var s_ico := TextureRect.new()
+		s_ico.texture = _get_season_texture(_selected_season)
+		s_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		s_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		s_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		s_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var medallion := _make_wreath_medallion(s_ico, 58, 13)
+		medallion.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		top.add_child(medallion)
 
 	var t_col := VBoxContainer.new()
 	t_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	t_col.add_theme_constant_override("separation", 2)
+	t_col.add_theme_constant_override("separation", 4)
 	top.add_child(t_col)
 
-	var c_title := PopuhovoTheme.make_label("Уютный день в Попухово", 15, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	var c_title := PopuhovoTheme.make_label("Уютный день в Попухово", 14, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	c_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t_col.add_child(c_title)
 	var c_sub := PopuhovoTheme.make_label("Время для прогулок, чаепитий и подарков", 12, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	c_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1556,14 +1679,12 @@ func _populate_ordinary_day_detail() -> void:
 			var h_tex: Texture2D = null
 			if kind == "festival":
 				var ip: String = str(ndata.get("icon", ""))
-				if not ip.is_empty() and ResourceLoader.exists(ip):
-					h_tex = load(ip) as Texture2D
+				h_tex = _load_tex_safe(ip, null)
 			else:
 				var bsid: String = str(ndata.get("species_id", "player_baby"))
 				var is_pl: bool = bool(ndata.get("is_player_birthday", false))
 				var pp: String = PopuhovoTheme.get_portrait_path(bsid, "crown_gold" if is_pl else "")
-				if ResourceLoader.exists(pp):
-					h_tex = load(pp) as Texture2D
+				h_tex = _get_tight_portrait_tex(pp, null)
 
 			var h_slot := _make_wooden_slot_icon(h_tex, 42, 30, true)
 			h_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1968,7 +2089,8 @@ func _make_cell_frame_style(
 	pad_x: int = 13,
 	pad_y: int = 10,
 	tile_edges: bool = false,
-	tint: Color = Color.WHITE
+	tint: Color = Color.WHITE,
+	pad_bottom: int = -1
 ) -> StyleBoxTexture:
 	var s := StyleBoxTexture.new()
 	match kind:
@@ -2002,7 +2124,7 @@ func _make_cell_frame_style(
 	s.content_margin_left = pad_x
 	s.content_margin_right = pad_x
 	s.content_margin_top = pad_y
-	s.content_margin_bottom = pad_y
+	s.content_margin_bottom = pad_bottom if pad_bottom >= 0 else pad_y
 	s.modulate_color = tint
 	return s
 
@@ -2265,50 +2387,230 @@ func _make_cell_medallion(
 
 func _make_day_number_badge(day_num: int, is_selected: bool, is_today: bool) -> PanelContainer:
 	var badge := PanelContainer.new()
+	badge.custom_minimum_size = Vector2(20, 16)
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
-	if is_selected:
-		sb.bg_color = Color("#4a2c16")
-		sb.border_color = Color("#e2b44c")
-	elif is_today:
-		sb.bg_color = Color("#f6cd58")
-		sb.border_color = Color("#8f5810")
+	if is_selected or is_today:
+		sb.bg_color = Color("#3d2110")
+		sb.border_color = Color("#e8c264")
+		sb.shadow_color = Color(0.06, 0.03, 0.01, 0.55)
 	else:
-		sb.bg_color = Color(0.915, 0.835, 0.680, 0.92)
-		sb.border_color = Color("#8c5e30")
+		sb.bg_color = Color("#fbf1d8")
+		sb.border_color = Color("#5e3818")
+		sb.shadow_color = Color(0.08, 0.04, 0.01, 0.45)
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(5)
-	sb.content_margin_left = 4
-	sb.content_margin_right = 4
+	sb.shadow_size = 2
+	sb.shadow_offset = Vector2(0, 1)
+	sb.content_margin_left = 5
+	sb.content_margin_right = 5
 	sb.content_margin_top = 0
 	sb.content_margin_bottom = 1
 	badge.add_theme_stylebox_override("panel", sb)
 
-	var text_col := PopuhovoTheme.GOLD_ACCENT if is_selected else PopuhovoTheme.INK_DARK
+	var text_col: Color = PopuhovoTheme.GOLD_ACCENT if (is_selected or is_today) else PopuhovoTheme.INK_DARK
 	var lbl := PopuhovoTheme.make_label(str(day_num), 11, text_col, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	if is_selected or is_today:
+		lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.03, 0.01, 0.90))
+		lbl.add_theme_constant_override("outline_size", 1)
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	badge.add_child(lbl)
 	return badge
 
 
-func _make_cell_nameplate(text: String, tint: Color, text_col: Color) -> PanelContainer:
-	var pill := PanelContainer.new()
-	pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pill.add_theme_stylebox_override("panel", _make_darkpill_style("normal", 6, 2, tint))
+func _make_cell_nameplate(text: String, bg_col: Color, border_col: Color, text_col: Color) -> PanelContainer:
+	var ribbon := PanelContainer.new()
+	ribbon.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	ribbon.offset_left = 0.0
+	ribbon.offset_right = 0.0
+	ribbon.offset_top = 0.0
+	ribbon.offset_bottom = 0.0
+	ribbon.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg_col
+	sb.border_color = border_col
+	sb.border_width_top = 1
+	sb.content_margin_left = 4
+	sb.content_margin_right = 4
+	sb.content_margin_top = 1
+	sb.content_margin_bottom = 2
+	ribbon.add_theme_stylebox_override("panel", sb)
 
 	var bold_font: Font = PopuhovoTheme.get_bold_font()
 	var w10: float = bold_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x if bold_font != null else float(text.length()) * 6.0
-	var font_sz: int = 9 if w10 > 82.0 else 10
+	var font_sz: int = 9 if w10 > 88.0 else 10
 	var lbl := PopuhovoTheme.make_label(text, font_sz, text_col, HORIZONTAL_ALIGNMENT_CENTER, false, true)
-	lbl.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.01, 0.90))
+	lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.03, 0.01, 0.92))
 	lbl.add_theme_constant_override("outline_size", 1)
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lbl.clip_text = true
 	lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	pill.add_child(lbl)
-	return pill
+	ribbon.add_child(lbl)
+	return ribbon
+
+
+func _make_inner_recess_border(border_col: Color) -> Panel:
+	var frame := Panel.new()
+	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+	sb.border_color = border_col
+	sb.set_border_width_all(1)
+	frame.add_theme_stylebox_override("panel", sb)
+	return frame
+
+
+func _add_shadowed_portrait_layer(
+	parent: Control,
+	tex: Texture2D,
+	anchor_l: float,
+	anchor_r: float,
+	off_l: float,
+	off_r: float,
+	off_t: float,
+	off_b: float
+) -> void:
+	if tex == null:
+		return
+	var shadow := TextureRect.new()
+	shadow.anchor_left = anchor_l
+	shadow.anchor_right = anchor_r
+	shadow.anchor_top = 0.0
+	shadow.anchor_bottom = 1.0
+	shadow.offset_left = off_l + 2.0
+	shadow.offset_right = off_r + 2.0
+	shadow.offset_top = off_t + 2.0
+	shadow.offset_bottom = off_b + 2.0
+	shadow.texture = tex
+	shadow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shadow.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	shadow.modulate = Color(0.08, 0.03, 0.02, 0.34)
+	shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(shadow)
+
+	var fg := TextureRect.new()
+	fg.anchor_left = anchor_l
+	fg.anchor_right = anchor_r
+	fg.anchor_top = 0.0
+	fg.anchor_bottom = 1.0
+	fg.offset_left = off_l
+	fg.offset_right = off_r
+	fg.offset_top = off_t
+	fg.offset_bottom = off_b
+	fg.texture = tex
+	fg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	fg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	fg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(fg)
+
+
+func _make_detail_miniature_frame(
+	tex: Texture2D,
+	frame_size: Vector2 = Vector2(120.0, 104.0)
+) -> PanelContainer:
+	var outer := PanelContainer.new()
+	outer.custom_minimum_size = frame_size
+	outer.mouse_filter = Control.MOUSE_FILTER_PASS
+	var o_sb := StyleBoxFlat.new()
+	o_sb.bg_color = Color("#4a2c16")
+	o_sb.border_color = Color("#2e180a")
+	o_sb.set_border_width_all(2)
+	o_sb.set_corner_radius_all(6)
+	o_sb.content_margin_left = 3
+	o_sb.content_margin_right = 3
+	o_sb.content_margin_top = 3
+	o_sb.content_margin_bottom = 3
+	outer.add_theme_stylebox_override("panel", o_sb)
+
+	var gold := PanelContainer.new()
+	gold.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gold.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	gold.mouse_filter = Control.MOUSE_FILTER_PASS
+	var g_sb := StyleBoxFlat.new()
+	g_sb.bg_color = Color("#2a160a")
+	g_sb.border_color = Color("#d8ac5a")
+	g_sb.set_border_width_all(1)
+	g_sb.set_corner_radius_all(4)
+	g_sb.content_margin_left = 1
+	g_sb.content_margin_right = 1
+	g_sb.content_margin_top = 1
+	g_sb.content_margin_bottom = 1
+	gold.add_theme_stylebox_override("panel", g_sb)
+	outer.add_child(gold)
+
+	var clip := Control.new()
+	clip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	clip.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	clip.clip_contents = true
+	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gold.add_child(clip)
+
+	var img_rect := TextureRect.new()
+	img_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	img_rect.texture = tex
+	img_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	img_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	img_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	img_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clip.add_child(img_rect)
+
+	return outer
+
+
+func _make_birthday_portrait_frame(
+	portrait_ctrl: Control,
+	bg_tex: Texture2D,
+	is_royal: bool,
+	frame_size: Vector2 = Vector2(98.0, 88.0)
+) -> PanelContainer:
+	var frame := PanelContainer.new()
+	frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	frame.custom_minimum_size = frame_size
+	frame.mouse_filter = Control.MOUSE_FILTER_PASS
+	frame.add_theme_stylebox_override("panel", _make_cell_frame_style("today" if is_royal else "birthday", 12, 12, false))
+
+	var stage := Control.new()
+	stage.clip_contents = true
+	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(stage)
+
+	var bg := TextureRect.new()
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.texture = bg_tex
+	bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage.add_child(bg)
+
+	var ground := Panel.new()
+	ground.anchor_left = 0.18
+	ground.anchor_right = 0.82
+	ground.anchor_top = 1.0
+	ground.anchor_bottom = 1.0
+	ground.offset_top = -14.0
+	ground.offset_bottom = -4.0
+	ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var g_sb := StyleBoxFlat.new()
+	g_sb.bg_color = Color(0.14, 0.06, 0.04, 0.24)
+	g_sb.set_corner_radius_all(6)
+	ground.add_theme_stylebox_override("panel", g_sb)
+	stage.add_child(ground)
+
+	var cc := CenterContainer.new()
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cc.add_child(portrait_ctrl)
+	stage.add_child(cc)
+
+	stage.add_child(_make_inner_recess_border(Color(0.18, 0.09, 0.05, 0.30)))
+	return frame
 
 
 func _sync_layout() -> void:
@@ -2562,13 +2864,24 @@ func _style_mode_tab_button(btn: Button, active: bool) -> void:
 			lbl.add_theme_constant_override("outline_size", 1)
 
 
-func _make_badge_pill(text: String, bg: Color, border: Color, text_col: Color, font_size: int = 11) -> PanelContainer:
+func _make_badge_pill(
+	text: String,
+	bg: Color,
+	border: Color,
+	text_col: Color,
+	font_size: int = 11,
+	with_shadow: bool = false
+) -> PanelContainer:
 	var pill := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
 	sb.border_color = border
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(6)
+	if with_shadow:
+		sb.shadow_color = Color(0.06, 0.03, 0.01, 0.50)
+		sb.shadow_size = 2
+		sb.shadow_offset = Vector2(0, 1)
 	sb.content_margin_left = 6
 	sb.content_margin_right = 6
 	sb.content_margin_top = 2
@@ -2579,6 +2892,91 @@ func _make_badge_pill(text: String, bg: Color, border: Color, text_col: Color, f
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pill.add_child(lbl)
 	return pill
+
+
+func _load_tex_safe(path: String, fallback: Texture2D = null) -> Texture2D:
+	if path.is_empty():
+		return fallback
+	if _tex_cache.has(path):
+		var cached: Texture2D = _tex_cache.get(path, null) as Texture2D
+		return cached if cached != null else fallback
+	if ResourceLoader.exists(path):
+		var loaded: Texture2D = load(path) as Texture2D
+		if loaded != null:
+			_tex_cache[path] = loaded
+			return loaded
+	var abs_path: String = ProjectSettings.globalize_path(path)
+	if FileAccess.file_exists(abs_path):
+		var img: Image = Image.load_from_file(abs_path)
+		if img != null and not img.is_empty():
+			var itex: ImageTexture = ImageTexture.create_from_image(img)
+			if itex != null:
+				_tex_cache[path] = itex
+				return itex
+	return fallback
+
+
+func _get_tight_portrait_tex(res_path: String, fallback: Texture2D = null) -> Texture2D:
+	if res_path.is_empty():
+		return fallback
+	if _tight_portrait_cache.has(res_path):
+		var cached: Texture2D = _tight_portrait_cache.get(res_path, null) as Texture2D
+		return cached if cached != null else fallback
+	var base_tex: Texture2D = _load_tex_safe(res_path, fallback)
+	if base_tex == null:
+		return fallback
+	var img: Image = base_tex.get_image()
+	if img == null or img.is_empty():
+		_tight_portrait_cache[res_path] = base_tex
+		return base_tex
+	var used: Rect2i = img.get_used_rect()
+	if used.size.x <= 0 or used.size.y <= 0:
+		_tight_portrait_cache[res_path] = base_tex
+		return base_tex
+	var w: int = img.get_width()
+	var h: int = img.get_height()
+	var x0: int = maxi(0, used.position.x - 1)
+	var y0: int = maxi(0, used.position.y - 1)
+	var x1: int = mini(w, used.position.x + used.size.x + 1)
+	var y1: int = mini(h, used.position.y + used.size.y + 1)
+	var atlas := AtlasTexture.new()
+	atlas.atlas = base_tex
+	atlas.region = Rect2(float(x0), float(y0), float(x1 - x0), float(y1 - y0))
+	atlas.filter_clip = true
+	_tight_portrait_cache[res_path] = atlas
+	return atlas
+
+
+func _get_festival_card_tex(fest_id: String) -> Texture2D:
+	if fest_id.is_empty():
+		return null
+	return _load_tex_safe("%scal_fest_%s.png" % [CAL_CARDS_DIR, fest_id], null)
+
+
+func _get_quiet_sequence_index(season_id: String, target_day: int) -> int:
+	var seq: int = 0
+	for d in range(1, target_day + 1):
+		var f: Dictionary = DataRegistry.get_festival_for_date(season_id, d)
+		var b: Array[Dictionary] = DataRegistry.get_birthdays_for_date(season_id, d)
+		if f.is_empty() and b.is_empty():
+			seq += 1
+	return maxi(1, seq)
+
+
+func _get_quiet_card_tex(season_id: String, quiet_seq: int) -> Texture2D:
+	var variant: int = 1 if (quiet_seq % 2 == 1) else 2
+	var primary: Texture2D = _load_tex_safe("%scal_quiet_%s_%d.png" % [CAL_CARDS_DIR, season_id, variant], null)
+	if primary != null:
+		return primary
+	return _load_tex_safe("%scal_quiet_%s_%d.png" % [CAL_CARDS_DIR, season_id, 3 - variant], null)
+
+
+func _get_birthday_bg_tex(season_id: String, is_player_bday: bool) -> Texture2D:
+	if is_player_bday:
+		var royal: Texture2D = _load_tex_safe("%scal_bday_bg_royal.png" % CAL_CARDS_DIR, null)
+		if royal != null:
+			return royal
+	return _load_tex_safe("%scal_bday_bg_%s.png" % [CAL_CARDS_DIR, season_id], null)
 
 
 func _get_season_texture(sid: String) -> Texture2D:

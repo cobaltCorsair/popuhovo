@@ -64,9 +64,9 @@ const PORTRAIT_MAP := {
 	"otsi_happy_crowned": "portrait_otsi_happy.png",
 	"otsi_pie_crowned": "portrait_otsi_pie.png",
 	"otsi_dramatic_crowned": "portrait_otsi_dramatic.png",
-	"frost_elder": "portrait_snezhik.png",
-	"aurora_snezhik": "portrait_snezhik.png",
-	"pine_snezhik": "portrait_snezhik.png",
+	"frost_elder": "portrait_frost_elder.png",
+	"aurora_snezhik": "portrait_aurora_snezhik.png",
+	"pine_snezhik": "portrait_pine_snezhik.png",
 	"shustrik_trader": "portrait_shustrik_trader.png",
 }
 
@@ -115,7 +115,11 @@ static func get_portrait_path(species_id: String, override_acc: String = "") -> 
 	elif species_id == "snezhik" and override_acc == "none":
 		key = "snezhik_nostar"
 	var fname := str(PORTRAIT_MAP.get(key, "portrait_player_baby.png"))
-	return "%s%s" % [UI_DIR, fname]
+	var full_path := "%s%s" % [UI_DIR, fname]
+	if key in ["frost_elder", "aurora_snezhik", "pine_snezhik"]:
+		if not ResourceLoader.exists(full_path) and not FileAccess.file_exists(ProjectSettings.globalize_path(full_path)):
+			return "%sportrait_snezhik.png" % UI_DIR
+	return full_path
 
 
 static func make_birch_box(pad_x: int = 24, pad_y: int = 18) -> StyleBoxTexture:
