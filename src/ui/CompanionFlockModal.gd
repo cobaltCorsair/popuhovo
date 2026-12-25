@@ -284,7 +284,7 @@ func _build_ui() -> void:
 	title_col.add_child(title_lbl)
 
 	var sub_lbl: Label = PopuhovoTheme.make_label(
-		"Друзья-помощники следуют рядом в 3D и сразу дарят свои суперсилы",
+		"Друзья-помощники гуляют рядом по Попухово и сразу дарят свои суперсилы",
 		12,
 		PopuhovoTheme.INK_MUTED,
 		HORIZONTAL_ALIGNMENT_LEFT,

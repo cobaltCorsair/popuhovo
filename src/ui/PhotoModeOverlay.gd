@@ -1526,7 +1526,7 @@ func _build_ui() -> void:
 	row2.add_theme_constant_override("separation", 6)
 	vbox.add_child(row2)
 
-	var turn_lbl := PopuhovoTheme.make_label("Ракурс 3D:", 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	var turn_lbl := PopuhovoTheme.make_label("Ракурс:", 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	turn_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	turn_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row2.add_child(turn_lbl)
@@ -1556,7 +1556,7 @@ func _build_ui() -> void:
 	row2.add_child(expr_lbl)
 
 	_pirouette_btn = _make_bar_btn("Пируэт 360°", 13, Vector2(118, 34), 10)
-	_pirouette_btn.tooltip_text = "Озорной 3D-пируэт на 360° — друзья вокруг тоже улыбнутся!"
+	_pirouette_btn.tooltip_text = "Озорной пируэт кругом — друзья вокруг тоже улыбнутся!"
 	_pirouette_btn.pressed.connect(_trigger_pirouette_pose)
 	row2.add_child(_pirouette_btn)
 
@@ -1566,7 +1566,7 @@ func _build_ui() -> void:
 	row2.add_child(_wings_btn)
 
 	_heart_pose_btn = _make_bar_btn("Сердечко", 13, Vector2(96, 34), 10)
-	_heart_pose_btn.tooltip_text = "Выпустить тёплые пиксельные сердечки над Попушком"
+	_heart_pose_btn.tooltip_text = "Выпустить тёплые сердечки над Попушком"
 	_heart_pose_btn.pressed.connect(_trigger_heart_pose)
 	row2.add_child(_heart_pose_btn)
 
