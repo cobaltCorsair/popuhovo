@@ -166,9 +166,9 @@ const EXHIBIT_META: Dictionary = {
 const TEX_STAR_TROPHY: Texture2D = preload("res://assets/original/icons/icon_star_trophy.png")
 const TEX_RAINBOW_BTN: Texture2D = preload("res://assets/original/icons/icon_rainbow_button.png")
 const TEX_CROWN_GOLD: Texture2D = preload("res://assets/original/ui/icon_vital_crown_gold.png")
-const TEX_CELL_NORMAL: Texture2D = preload("res://assets/original/ui/cal_cell_normal.png")
-const TEX_CELL_TODAY: Texture2D = preload("res://assets/original/ui/cal_cell_today.png")
-const TEX_CELL_FESTIVAL: Texture2D = preload("res://assets/original/ui/cal_cell_festival.png")
+const PATH_CARD_WOOD: String = "res://assets/original/ui/ui_card_frame_wood.png"
+const PATH_CARD_GOLD: String = "res://assets/original/ui/ui_card_frame_gold.png"
+const PATH_CARD_ROYAL: String = "res://assets/original/ui/ui_card_frame_royal.png"
 const TEX_TAB_ACTIVE: Texture2D = preload("res://assets/original/ui/almanac_trophy_bg.png")
 const TEX_MEDALLION_BG: Texture2D = preload("res://assets/original/ui/ui_hero_medallion_bg.png")
 const TEX_MEDALLION_FRAME: Texture2D = preload("res://assets/original/ui/ui_hero_medallion_frame.png")
@@ -244,12 +244,13 @@ func _make_9slice(tex: Texture2D, ml: int, mr: int, mt: int, mb: int, cl: int, c
 
 
 func _make_card_frame_style(kind: String) -> StyleBoxTexture:
-	var tex: Texture2D = TEX_CELL_NORMAL
+	var path: String = PATH_CARD_WOOD
 	if kind == "donated":
-		tex = TEX_CELL_FESTIVAL
+		path = PATH_CARD_ROYAL
 	elif kind == "ready":
-		tex = TEX_CELL_TODAY
-	return _make_9slice(tex, 26, 26, 26, 26, 15, 15, 12, 12)
+		path = PATH_CARD_GOLD
+	var tex: Texture2D = _get_cached_tex(path)
+	return _make_9slice(tex, 20, 20, 20, 20, 14, 14, 12, 12)
 
 
 func _style_gilded_button(btn: Button, font_size: int = 14, min_sz: Vector2 = Vector2(140.0, 38.0)) -> void:

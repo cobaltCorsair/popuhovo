@@ -11,10 +11,13 @@ const ICON_STAR_TROPHY := "res://assets/original/icons/icon_star_trophy.png"
 const PATH_MIDNIGHT_PORTRAIT := "res://assets/original/ui/turn3d/midnight_popuh_front34.png"
 const PATH_BTN_GOLD_NORMAL := "res://assets/original/ui/museum_btn_gold_normal.png"
 const PATH_BTN_GOLD_HOVER := "res://assets/original/ui/museum_btn_gold_hover.png"
+const PATH_BTN_PARCH_NORMAL := "res://assets/original/ui/ui_btn_parchment_normal.png"
+const PATH_BTN_PARCH_HOVER := "res://assets/original/ui/ui_btn_parchment_hover.png"
 const PATH_WING_BANNER_BG := "res://assets/original/ui/museum_wing_banner_bg.png"
-
-const TEX_CELL_NORMAL: Texture2D = preload("res://assets/original/ui/cal_cell_normal.png")
-const TEX_CELL_FESTIVAL: Texture2D = preload("res://assets/original/ui/cal_cell_festival.png")
+const PATH_CARD_WOOD := "res://assets/original/ui/ui_card_frame_wood.png"
+const PATH_CARD_GOLD := "res://assets/original/ui/ui_card_frame_gold.png"
+const PATH_PORTRAIT_FRAME := "res://assets/original/ui/ui_flock_portrait_frame.png"
+const PATH_PORTRAIT_FRAME_GOLD := "res://assets/original/ui/ui_flock_portrait_frame_gold.png"
 
 const SHORT_BONUS_LABELS: Dictionary = {
 	"snezhik": "Ледяной перезвон и замедление горошин",
@@ -387,48 +390,35 @@ func _make_badge_style(is_active: bool) -> StyleBox:
 
 
 func _make_card_frame_style(active: bool) -> StyleBoxTexture:
-	# Clean 9-slice storybook frame with strict 18px/14px inner padding so children NEVER touch borders!
-	var tex: Texture2D = TEX_CELL_FESTIVAL if active else TEX_CELL_NORMAL
-	return _make_9slice(tex, 26, 26, 26, 26, 18, 18, 14, 14)
-
-
-func _make_aura_frame_style(aura_col: Color, active: bool) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(
-		lerpf(0.95, aura_col.r, 0.34 if active else 0.22),
-		lerpf(0.91, aura_col.g, 0.34 if active else 0.22),
-		lerpf(0.82, aura_col.b, 0.34 if active else 0.22),
-		1.0
-	)
-	sb.border_color = Color("#DFA938") if active else Color("#AE8D5E")
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(8)
-	sb.content_margin_left = 3
-	sb.content_margin_right = 3
-	sb.content_margin_top = 3
-	sb.content_margin_bottom = 3
-	return sb
+	# 100% 4-way symmetrical zero-stretch-artifact 9-slice frame (20px protected jewel corners!)
+	var tex: Texture2D = _get_cached_tex(PATH_CARD_GOLD if active else PATH_CARD_WOOD)
+	return _make_9slice(tex, 20, 20, 20, 20, 14, 14, 13, 13)
 
 
 func _make_power_banner_style(aura_col: Color, active: bool) -> StyleBoxFlat:
+	# Symmetrical uniform 1px border (no crooked lopsided left=4 corner curves!)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(
-		lerpf(0.97, aura_col.r, 0.22 if active else 0.13),
-		lerpf(0.93, aura_col.g, 0.22 if active else 0.13),
-		lerpf(0.84, aura_col.b, 0.22 if active else 0.13),
+		lerpf(0.97, aura_col.r, 0.24 if active else 0.14),
+		lerpf(0.93, aura_col.g, 0.24 if active else 0.14),
+		lerpf(0.84, aura_col.b, 0.24 if active else 0.14),
 		0.96
 	)
-	sb.border_color = Color(aura_col.r * 0.68, aura_col.g * 0.68, aura_col.b * 0.68, 0.90 if active else 0.60)
-	sb.border_width_left = 4
-	sb.border_width_top = 1
-	sb.border_width_right = 1
-	sb.border_width_bottom = 1
+	sb.border_color = Color(aura_col.r * 0.66, aura_col.g * 0.66, aura_col.b * 0.66, 0.90 if active else 0.65)
+	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(6)
 	sb.content_margin_left = 9
-	sb.content_margin_right = 8
-	sb.content_margin_top = 5
-	sb.content_margin_bottom = 5
+	sb.content_margin_right = 9
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
 	return sb
+
+
+func _make_parchment_toggle_style(hover: bool) -> StyleBox:
+	var tex: Texture2D = _get_cached_tex(PATH_BTN_PARCH_HOVER if hover else PATH_BTN_PARCH_NORMAL)
+	if tex != null:
+		return _make_9slice(tex, 10, 10, 8, 8, 10, 10, 5, 5)
+	return PopuhovoTheme.make_button_style("ui_btn_normal.png", 10, 5, true)
 
 
 func _make_active_toggle_style(hover: bool) -> StyleBox:
@@ -447,45 +437,71 @@ func _make_active_toggle_style(hover: bool) -> StyleBox:
 	return sb
 
 
-func _build_companion_portrait(cid: String) -> Dictionary:
-	var holder := Control.new()
-	holder.custom_minimum_size = Vector2(62.0, 56.0)
-	holder.clip_contents = true
-	holder.mouse_filter = Control.MOUSE_FILTER_PASS
+func _build_companion_portrait(cid: String, aura_col: Color) -> Dictionary:
+	# 90x70 native 1:1 framed medallion (78x58 inner window fits even 74x56 Blueberry & Solar with ZERO clipping!)
+	var outer := Control.new()
+	outer.custom_minimum_size = Vector2(90.0, 70.0)
+	outer.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	outer.mouse_filter = Control.MOUSE_FILTER_PASS
+
+	var bg_rect := ColorRect.new()
+	bg_rect.position = Vector2(5.0, 5.0)
+	bg_rect.size = Vector2(80.0, 60.0)
+	bg_rect.color = Color(
+		lerpf(0.96, aura_col.r, 0.28),
+		lerpf(0.92, aura_col.g, 0.28),
+		lerpf(0.84, aura_col.b, 0.28),
+		1.0
+	)
+	bg_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	outer.add_child(bg_rect)
+
+	var inner_clip := Control.new()
+	inner_clip.position = Vector2(6.0, 6.0)
+	inner_clip.size = Vector2(78.0, 58.0)
+	inner_clip.clip_contents = true
+	inner_clip.mouse_filter = Control.MOUSE_FILTER_PASS
+	outer.add_child(inner_clip)
 
 	var wrap := CenterContainer.new()
 	wrap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	wrap.mouse_filter = Control.MOUSE_FILTER_PASS
-	holder.add_child(wrap)
+	inner_clip.add_child(wrap)
 
+	var anim_p: AnimatedPopushokPortrait = null
 	if PopuhovoTheme.PORTRAIT_MAP.has(cid):
-		var anim_p: AnimatedPopushokPortrait = PopuhovoTheme.make_popushok_portrait(cid, "", 1, true)
+		anim_p = PopuhovoTheme.make_popushok_portrait(cid, "", 1, true)
 		anim_p.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		anim_p.custom_minimum_size = Vector2(56.0, 54.0)
 		wrap.add_child(anim_p)
-		return {"root": holder, "anim_portrait": anim_p, "visual": null}
+	else:
+		var mid_tex: Texture2D = _get_cached_tex(PATH_MIDNIGHT_PORTRAIT)
+		if mid_tex != null:
+			var spr_rect := TextureRect.new()
+			spr_rect.texture = mid_tex
+			spr_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			spr_rect.custom_minimum_size = Vector2(52.0, 52.0)
+			spr_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			spr_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			spr_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			wrap.add_child(spr_rect)
+			outer.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+			outer.gui_input.connect(func(ev: InputEvent) -> void:
+				if ev is InputEventMouseButton:
+					var mb: InputEventMouseButton = ev as InputEventMouseButton
+					if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+						AudioSystem.play_chirp(cid)
+			)
 
-	# Crisp hand-painted 16-bit sprite portrait for Midnight Popuh (matches all other 5 companions!)
-	var mid_tex: Texture2D = _get_cached_tex(PATH_MIDNIGHT_PORTRAIT)
-	if mid_tex != null:
-		var spr_rect := TextureRect.new()
-		spr_rect.texture = mid_tex
-		spr_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		spr_rect.custom_minimum_size = Vector2(54.0, 54.0)
-		spr_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		spr_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		spr_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		wrap.add_child(spr_rect)
-		holder.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		holder.gui_input.connect(func(ev: InputEvent) -> void:
-			if ev is InputEventMouseButton:
-				var mb: InputEventMouseButton = ev as InputEventMouseButton
-				if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-					AudioSystem.play_chirp(cid)
-		)
-		return {"root": holder, "anim_portrait": null, "visual": null}
+	var frame_ov := TextureRect.new()
+	frame_ov.texture = _get_cached_tex(PATH_PORTRAIT_FRAME)
+	frame_ov.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	frame_ov.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	frame_ov.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	frame_ov.stretch_mode = TextureRect.STRETCH_SCALE
+	frame_ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	outer.add_child(frame_ov)
 
-	return {"root": holder, "anim_portrait": null, "visual": null}
+	return {"root": outer, "bg_rect": bg_rect, "frame_ov": frame_ov, "anim_portrait": anim_p, "visual": null}
 
 
 func _build_companion_cards() -> void:
@@ -523,23 +539,17 @@ func _build_companion_cards() -> void:
 		card_vbox.mouse_filter = Control.MOUSE_FILTER_PASS
 		card.add_child(card_vbox)
 
-		# Top row: framed companion portrait + name / role / hearts & active pill
+		# Top row: 1:1 framed 90x70 companion portrait + name / role / hearts & active pill
 		var top_row := HBoxContainer.new()
 		top_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		top_row.add_theme_constant_override("separation", 9)
+		top_row.add_theme_constant_override("separation", 10)
 		top_row.mouse_filter = Control.MOUSE_FILTER_PASS
 		card_vbox.add_child(top_row)
 
-		var aura_frame := PanelContainer.new()
-		aura_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		aura_frame.mouse_filter = Control.MOUSE_FILTER_PASS
-		aura_frame.add_theme_stylebox_override("panel", _make_aura_frame_style(aura_col, false))
-		top_row.add_child(aura_frame)
-
-		var port_bundle: Dictionary = _build_companion_portrait(cid)
+		var port_bundle: Dictionary = _build_companion_portrait(cid, aura_col)
 		var port_root: Control = port_bundle.get("root", null) as Control
 		if port_root != null:
-			aura_frame.add_child(port_root)
+			top_row.add_child(port_root)
 
 		var info_col := VBoxContainer.new()
 		info_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -651,23 +661,32 @@ func _build_companion_cards() -> void:
 		p_desc_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		p_vbox.add_child(p_desc_lbl)
 
-		# Compact Toggle Button (cleanly framed inside bottom margin!)
-		var toggle_btn: Button = PopuhovoTheme.make_button(
-			"Позвать в стайку",
-			"",
-			12,
-			Vector2(120.0, 34.0),
-			12,
-			true
-		)
+		# Riveted Symmetrical Toggle Button (aligned flush with power box above!)
+		var toggle_btn := Button.new()
+		toggle_btn.text = "Позвать в стайку"
+		toggle_btn.custom_minimum_size = Vector2(120.0, 34.0)
 		toggle_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		toggle_btn.focus_mode = Control.FOCUS_NONE
+		toggle_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		toggle_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		toggle_btn.add_theme_font_override("font", PopuhovoTheme.get_bold_font())
+		toggle_btn.add_theme_font_size_override("font_size", 12)
+		toggle_btn.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
+		toggle_btn.add_theme_color_override("font_hover_color", Color("#261004"))
+		toggle_btn.add_theme_color_override("font_pressed_color", PopuhovoTheme.INK_DARK)
+		var def_norm: StyleBox = _make_parchment_toggle_style(false)
+		var def_hov: StyleBox = _make_parchment_toggle_style(true)
+		toggle_btn.add_theme_stylebox_override("normal", def_norm)
+		toggle_btn.add_theme_stylebox_override("hover", def_hov)
+		toggle_btn.add_theme_stylebox_override("pressed", def_norm)
 		var cid_captured: String = cid
 		toggle_btn.pressed.connect(func() -> void: _on_toggle_companion(cid_captured))
 		card_vbox.add_child(toggle_btn)
 
 		_card_entries[cid] = {
 			"card": card,
-			"aura_frame": aura_frame,
+			"port_bg": port_bundle.get("bg_rect", null),
+			"port_frame": port_bundle.get("frame_ov", null),
 			"power_banner": power_banner,
 			"hearts_lbl": hearts_lbl,
 			"active_pill": active_pill,
@@ -675,9 +694,9 @@ func _build_companion_cards() -> void:
 			"aura_color": aura_col,
 			"anim_portrait": port_bundle.get("anim_portrait", null),
 			"visual": port_bundle.get("visual", null),
-			"default_normal": toggle_btn.get_theme_stylebox("normal"),
-			"default_hover": toggle_btn.get_theme_stylebox("hover"),
-			"default_pressed": toggle_btn.get_theme_stylebox("pressed"),
+			"default_normal": def_norm,
+			"default_hover": def_hov,
+			"default_pressed": def_norm,
 		}
 
 
@@ -754,9 +773,18 @@ func _refresh() -> void:
 		if card != null:
 			card.add_theme_stylebox_override("panel", _make_card_frame_style(is_active))
 
-		var aura_frame: PanelContainer = entry.get("aura_frame", null) as PanelContainer
-		if aura_frame != null:
-			aura_frame.add_theme_stylebox_override("panel", _make_aura_frame_style(aura_col, is_active))
+		var port_bg: ColorRect = entry.get("port_bg", null) as ColorRect
+		if port_bg != null:
+			port_bg.color = Color(
+				lerpf(0.96, aura_col.r, 0.36 if is_active else 0.24),
+				lerpf(0.92, aura_col.g, 0.36 if is_active else 0.24),
+				lerpf(0.84, aura_col.b, 0.36 if is_active else 0.24),
+				1.0
+			)
+
+		var port_frame: TextureRect = entry.get("port_frame", null) as TextureRect
+		if port_frame != null:
+			port_frame.texture = _get_cached_tex(PATH_PORTRAIT_FRAME_GOLD if is_active else PATH_PORTRAIT_FRAME)
 
 		var power_banner: PanelContainer = entry.get("power_banner", null) as PanelContainer
 		if power_banner != null:
