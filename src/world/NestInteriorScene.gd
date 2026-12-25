@@ -12,8 +12,49 @@ const TEX_NEST_GUEST_TEA: Texture2D = preload("res://assets/original/icons/icon_
 const TEX_GUEST_LARN_ANIM: Texture2D = preload("res://assets/original/sprites/species/larn_anim_sheet.png")
 const TEX_GUEST_OTSI_ANIM: Texture2D = preload("res://assets/original/sprites/species/otsi_anim_sheet.png")
 const TEX_GUEST_SWAMP_MASTER: Texture2D = preload("res://assets/original/sprites/species/swamp_master_48x64.png")
+const ICON_NEST_GUEST_TEA_PATH := "res://assets/original/icons/icon_nest_guest_tea.png"
+const ICON_NEST_THEME_PATH := "res://assets/original/ui/icon_sandbox_build.png"
 const NEST_GUEST_POS := Vector2(174.0, 122.0)
 const ANNUAL_TROPHY_POS := Vector2(130.0, 94.0)
+const NEST_LEFT_WINDOW_POS := Vector2(111.0, 45.0)
+const NEST_RIGHT_WINDOW_POS := Vector2(203.0, 45.0)
+const NEST_WALL_PHOTO_POS := Vector2(159.0, 44.0)
+const NEST_INVITE_GUESTS: Array[Dictionary] = [
+	{"id": "snezhik", "name": "Снежинка"},
+	{"id": "mint_popuh", "name": "Мятный"},
+	{"id": "strawberry_popuh", "name": "Клубничка"},
+	{"id": "blueberry_popuh", "name": "Черничный"},
+	{"id": "gnezdyuh", "name": "Гнездюх"},
+	{"id": "larn", "name": "Дракон Ларн"},
+	{"id": "otsi", "name": "Оци"},
+	{"id": "swamp_master", "name": "Хозяин болот"},
+]
+const WALL_PHOTO_ZONE_NAMES: Dictionary = {
+	"village": "Деревня Попухово",
+	"underground_dungeon": "Подземное Попухово",
+	"endless_burrows": "Бесконечные Корневые Норы",
+	"glade_nest": "Уютное гнёздышко",
+	"nest_interior": "Королевское гнёздышко",
+	"crystal_shore": "Хрустальный берег",
+	"sea_grotto": "Ракушечный Грот",
+	"bramble_thicket": "Терновая чаща",
+	"magic_marshes": "Волшебные болота",
+	"snow_peaks": "Снежные пики",
+	"hozyaiskaya_yard": "Хозяйский двор",
+	"dragon_castle": "Замок Дракона",
+}
+const WALL_PHOTO_SEASON_NAMES: Dictionary = {
+	"spring": "Весна",
+	"summer": "Лето",
+	"autumn": "Осень",
+	"winter": "Зима",
+}
+const WALL_PHOTO_PHASE_NAMES: Dictionary = {
+	"morning": "Утро",
+	"day": "День",
+	"evening": "Вечер",
+	"night": "Ночь",
+}
 const CELLAR_FRUITS := [
 	"cloudberry", "strawberry", "blueberry", "raspberry",
 	"lingonberry", "gooseberry", "cranberry", "currant",
@@ -110,6 +151,22 @@ var _in_bed: bool = false
 var _bed_pos: Vector2 = Vector2.ZERO
 var _bed_return_pos: Vector2 = Vector2.ZERO
 var _bed_rest_accum: float = 0.0
+var _weather_windows: Array[NestWeatherWindow] = []
+var _live_hearth_fx: NestLiveHearthFx = null
+var _wall_photo_frame: NestWallPhotoFrame = null
+var _theme_garland_node: NestThemeGarlandNode = null
+var _rug_accent_border: NestRugAccentBorder = null
+var _dialogue_open: bool = false
+var _nest_hud_layer: CanvasLayer = null
+var _nest_hud_root: Control = null
+var _guest_btn: Button = null
+var _theme_btn: Button = null
+var _guest_popover: PanelContainer = null
+var _theme_popover: PanelContainer = null
+var _guest_item_btns: Dictionary = {}
+var _theme_item_btns: Dictionary = {}
+var _theme_name_lbls: Dictionary = {}
+var _theme_active_lbls: Dictionary = {}
 
 
 class PropShadowOval extends Node2D:
@@ -337,6 +394,833 @@ class GuestTeaBurstFx extends Node2D:
 			draw_rect(Rect2(sx - 1.0, sy, 3.0, 1.0), col)
 
 
+class NestWeatherWindow extends Node2D:
+	var window_seed: int = 0
+	var is_right_window: bool = false
+	var _t: float = 0.0
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
+
+	static func is_golden_hour(h: float) -> bool:
+		return (h >= 16.0 and h <= 20.0) or (h >= 28.0 and h < 33.0)
+
+	static func is_twilight_aurora_hour(h: float) -> bool:
+		return h >= 38.0 and h <= 42.0
+
+	static func get_window_light_tint() -> Vector4:
+		var h: float = TimeSystem.hour_48
+		var is_n: bool = TimeSystem.is_night()
+		var w_id: String = TimeSystem.weather_id
+		if is_n:
+			if w_id == "starfall" or TimeSystem.season_id == "winter" or is_twilight_aurora_hour(h):
+				return Vector4(0.56, 0.84, 1.0, 1.0)
+			return Vector4(0.56, 0.70, 1.0, 1.0)
+		if is_golden_hour(h):
+			return Vector4(1.0, 0.76, 0.42, 1.0)
+		if w_id == "mushroom_rain" or w_id == "mist":
+			return Vector4(0.76, 0.88, 0.98, 1.0)
+		if h < 11.0:
+			return Vector4(1.0, 0.90, 0.82, 1.0)
+		return Vector4(1.0, 0.96, 0.82, 1.0)
+
+	func _arch_half_w(row_y: float) -> float:
+		# Matches the 24x24 arched glass opening (-12..+12 x, -12..+12 y) of nest_interior_base.png
+		if row_y < -11.0 or row_y > 11.0:
+			return 0.0
+		if row_y >= -2.0:
+			return 11.0
+		var dy: float = (-2.0 - row_y) / 9.5
+		if dy >= 1.0:
+			return 0.0
+		return floorf(11.0 * sqrt(maxf(0.0, 1.0 - dy * dy)))
+
+	func _inside_pane(px: float, py: float, pad: float = 0.5) -> bool:
+		var hw: float = _arch_half_w(py) - pad
+		return hw > 0.5 and absf(px) <= hw and py >= -11.0 and py <= 10.5
+
+	func _draw() -> void:
+		var h: float = TimeSystem.hour_48
+		var season: String = TimeSystem.season_id
+		var weather: String = TimeSystem.weather_id
+		var is_n: bool = TimeSystem.is_night()
+		var golden: bool = (not is_n) and is_golden_hour(h)
+		var twilight_gold: bool = is_n and is_twilight_aurora_hour(h)
+		var morning: bool = (not is_n) and (h >= 6.0 and h < 11.0)
+		var rainy: bool = (weather == "mushroom_rain")
+		var misty: bool = (weather == "mist")
+		var starfall: bool = is_n and (weather == "starfall")
+		var seed_f: float = float(window_seed) * 1.73
+
+		# 1. Soft tinted window light beam projecting onto the floorboards below
+		var beam_col: Color = Color(1.0, 0.95, 0.74, 0.20)
+		if is_n:
+			if starfall or season == "winter" or twilight_gold:
+				beam_col = Color(0.52, 0.84, 0.98, 0.19)
+			else:
+				beam_col = Color(0.54, 0.68, 1.0, 0.17)
+		elif golden:
+			beam_col = Color(1.0, 0.74, 0.34, 0.25)
+		elif rainy or misty:
+			beam_col = Color(0.72, 0.84, 0.96, 0.13)
+		elif morning:
+			beam_col = Color(1.0, 0.88, 0.74, 0.21)
+		var beam_pulse: float = 0.92 + 0.08 * sin(_t * 1.3 + seed_f)
+		var top_col := Color(beam_col.r, beam_col.g, beam_col.b, beam_col.a * beam_pulse)
+		var mid_col := Color(beam_col.r, beam_col.g, beam_col.b, beam_col.a * 0.45 * beam_pulse)
+		var zero_col := Color(beam_col.r, beam_col.g, beam_col.b, 0.0)
+		var slant: float = -4.5 if is_right_window else 4.5
+		draw_polygon(
+			PackedVector2Array([
+				Vector2(-10.0, 12.0),
+				Vector2(10.0, 12.0),
+				Vector2(14.0 + slant * 0.65, 29.0),
+				Vector2(-14.0 + slant * 0.65, 29.0),
+			]),
+			PackedColorArray([top_col, top_col, mid_col, mid_col])
+		)
+		draw_polygon(
+			PackedVector2Array([
+				Vector2(-14.0 + slant * 0.65, 29.0),
+				Vector2(14.0 + slant * 0.65, 29.0),
+				Vector2(18.0 + slant, 45.0),
+				Vector2(-18.0 + slant, 45.0),
+			]),
+			PackedColorArray([mid_col, mid_col, zero_col, zero_col])
+		)
+		# Floating sunlit dust motes / moonbeam motes inside the beam
+		for mi in range(3):
+			var fm: float = float(mi)
+			var mp: float = fmod(_t * 0.18 + fm * 0.33 + seed_f * 0.1, 1.0)
+			var mx: float = floorf(lerpf(-7.0, 7.0, fmod(fm * 0.37 + 0.2, 1.0)) + slant * mp + sin(_t * 1.4 + fm * 2.1) * 2.0)
+			var my: float = floorf(16.0 + mp * 24.0)
+			var ma: float = sin(mp * PI) * 0.42
+			draw_rect(Rect2(mx, my, 1.0, 1.0), Color(beam_col.r, beam_col.g, beam_col.b, ma))
+
+		# 2. Sky gradient clipped row-by-row inside the arched windowpane
+		var sky_top: Color
+		var sky_mid: Color
+		var sky_bot: Color
+		if is_n:
+			sky_top = Color("#101738")
+			sky_mid = Color("#1B2A5C")
+			sky_bot = Color("#3F3A68") if twilight_gold else Color("#283C74")
+		elif golden:
+			sky_top = Color("#C95C42")
+			sky_mid = Color("#F29A49")
+			sky_bot = Color("#FFE394")
+		elif morning:
+			sky_top = Color("#58A6E6")
+			sky_mid = Color("#9BD6F8")
+			sky_bot = Color("#FFE0C4")
+		else:
+			sky_top = Color("#3F98E6")
+			sky_mid = Color("#7ACAF8")
+			sky_bot = Color("#CBEFFF")
+
+		if rainy:
+			sky_top = sky_top.lerp(Color("#4E637C"), 0.45)
+			sky_mid = sky_mid.lerp(Color("#6A8098"), 0.45)
+			sky_bot = sky_bot.lerp(Color("#8FA4B8"), 0.40)
+		elif misty:
+			sky_top = sky_top.lerp(Color("#8EA5B8"), 0.32)
+			sky_mid = sky_mid.lerp(Color("#B6C8D6"), 0.35)
+			sky_bot = sky_bot.lerp(Color("#D8E4EC"), 0.40)
+
+		for ry_i in range(-11, 12):
+			var fy: float = float(ry_i)
+			var hw: float = _arch_half_w(fy)
+			if hw <= 0.0:
+				continue
+			var frac: float = clampf((fy + 11.0) / 22.0, 0.0, 1.0)
+			var col: Color = sky_top.lerp(sky_mid, frac * 2.0) if frac < 0.5 else sky_mid.lerp(sky_bot, (frac - 0.5) * 2.0)
+			draw_rect(Rect2(-hw, fy, hw * 2.0, 1.0), col)
+
+		# 3. Celestial details: aurora / stars / crescent moon OR sun & drifting pixel clouds
+		if is_n:
+			# Shimmering northern aurora curtain at night (extra bright in winter, starfall, or 38-42h)
+			var show_aurora: bool = (season == "winter" or starfall or twilight_gold or is_right_window)
+			if show_aurora:
+				var aur_str: float = 0.58 if (season == "winter" or starfall or twilight_gold) else 0.32
+				for ax_i in range(-9, 10):
+					var fax: float = float(ax_i)
+					var wave: float = sin(fax * 0.38 + _t * 1.45 + seed_f) * 2.2
+					var ay: float = floorf(-5.0 + wave)
+					if _inside_pane(fax, ay, 1.0):
+						var a_col := Color(0.32, 0.96, 0.78, aur_str * (0.65 + 0.35 * sin(_t * 2.1 + fax * 0.5)))
+						draw_rect(Rect2(fax, ay, 1.0, 2.0), a_col)
+					if _inside_pane(fax, ay + 2.0, 1.0):
+						var v_col := Color(0.68, 0.52, 0.98, aur_str * 0.65)
+						draw_rect(Rect2(fax, ay + 2.0, 1.0, 1.0), v_col)
+			if twilight_gold:
+				for gy_i in range(6, 11):
+					var fg: float = float(gy_i)
+					var ghw: float = _arch_half_w(fg) - 0.5
+					if ghw > 1.0:
+						var ga: float = lerpf(0.18, 0.42, (fg - 6.0) / 4.0)
+						draw_rect(Rect2(-ghw, fg, ghw * 2.0, 1.0), Color(1.0, 0.72, 0.36, ga))
+			# Twinkling stars
+			var star_coords: Array[Vector2] = [
+				Vector2(-6.0, -7.0), Vector2(3.0, -8.0), Vector2(-2.0, -4.0),
+				Vector2(7.0, -3.0), Vector2(-7.0, 1.0), Vector2(2.0, 2.0), Vector2(-3.0, 4.0),
+			]
+			for si in range(star_coords.size()):
+				var sp: Vector2 = star_coords[si]
+				if is_right_window:
+					sp.x = -sp.x
+				if _inside_pane(sp.x, sp.y, 1.0):
+					var tw: float = 0.42 + 0.58 * (0.5 + 0.5 * sin(_t * 3.1 + float(si) * 1.9 + seed_f))
+					var scol := Color(1.0, 0.97, 0.80, tw) if (si % 2 == 0) else Color(0.80, 0.94, 1.0, tw)
+					draw_rect(Rect2(floorf(sp.x), floorf(sp.y), 1.0, 1.0), scol)
+			# Crisp golden-cream crescent moon
+			var mx_c: float = -4.0 if is_right_window else 4.0
+			var my_c: float = -5.0
+			var moon_col := Color("#FFF3B8")
+			draw_rect(Rect2(mx_c, my_c - 2.0, 2.0, 1.0), moon_col)
+			draw_rect(Rect2(mx_c - 1.0, my_c - 1.0, 2.0, 3.0), moon_col)
+			draw_rect(Rect2(mx_c, my_c + 2.0, 2.0, 1.0), moon_col)
+			draw_rect(Rect2(mx_c + 1.0, my_c - 1.0, 1.0, 1.0), sky_top.lerp(sky_mid, 0.4))
+			draw_rect(Rect2(mx_c + 1.0, my_c, 1.0, 2.0), sky_top.lerp(sky_mid, 0.5))
+		else:
+			# Sun / golden sunset orb
+			var sun_x: float = -4.0 if is_right_window else 4.0
+			var sun_y: float = 4.0 if golden else (-5.0 if not morning else 1.0)
+			if not rainy and _inside_pane(sun_x, sun_y, 2.0):
+				var halo_col := Color(1.0, 0.84, 0.42, 0.42) if golden else Color(1.0, 0.97, 0.72, 0.34)
+				draw_rect(Rect2(sun_x - 2.0, sun_y - 2.0, 5.0, 5.0), halo_col)
+				draw_rect(Rect2(sun_x - 1.0, sun_y - 1.0, 3.0, 3.0), Color("#FFF7C2") if not golden else Color("#FFD76A"))
+			# Drifting multi-pixel fluffy clouds
+			var cloud_col: Color = Color(1.0, 0.99, 0.97, 0.92)
+			if golden:
+				cloud_col = Color(1.0, 0.88, 0.70, 0.88)
+			elif rainy or misty:
+				cloud_col = Color(0.84, 0.89, 0.94, 0.78)
+			for ci in range(2):
+				var fci: float = float(ci)
+				var cx: float = fmod(_t * (1.25 + fci * 0.45) + fci * 13.0 + seed_f * 3.0, 26.0) - 13.0
+				var cy: float = -4.0 + fci * 5.0
+				for dx_i in range(-3, 4):
+					var px: float = floorf(cx + float(dx_i))
+					if _inside_pane(px, cy, 0.8):
+						draw_rect(Rect2(px, cy, 1.0, 1.0), cloud_col)
+					if absf(float(dx_i)) <= 2.0 and _inside_pane(px, cy - 1.0, 0.8):
+						draw_rect(Rect2(px, cy - 1.0, 1.0, 1.0), cloud_col)
+
+		# 4. Distant seasonal treeline silhouette at bottom of pane (y = 8..10)
+		var tree_col: Color = Color("#4B8B46")
+		var tree_hi: Color = Color("#6FB45A")
+		if season == "winter":
+			tree_col = Color("#A8CBE4")
+			tree_hi = Color("#E8F6FF")
+		elif season == "spring":
+			tree_col = Color("#64A862")
+			tree_hi = Color("#F5A6C8")
+		elif season == "autumn":
+			tree_col = Color("#B55628")
+			tree_hi = Color("#E59D36")
+		if is_n:
+			tree_col = tree_col.darkened(0.55)
+			tree_hi = tree_hi.darkened(0.45)
+		elif golden:
+			tree_col = tree_col.lerp(Color("#7C4424"), 0.35)
+		for tx_i in range(-10, 11):
+			var ftx: float = float(tx_i)
+			var h_tree: int = 2 + int(absi((tx_i * 7 + window_seed * 3) % 3))
+			for th in range(h_tree):
+				var ty: float = 10.0 - float(th)
+				if _inside_pane(ftx, ty, 0.5):
+					draw_rect(Rect2(ftx, ty, 1.0, 1.0), tree_hi if th == h_tree - 1 else tree_col)
+
+		# 5. Live animated seasonal & weather particles strictly inside the arched windowpane
+		if rainy:
+			for ri in range(8):
+				var fri: float = float(ri)
+				var rp: float = fmod(_t * 1.85 + fri * 0.137 + seed_f * 0.2, 1.0)
+				var rx: float = floorf(-9.0 + fmod(fri * 4.7 + seed_f, 18.0) - rp * 3.0)
+				var ry: float = floorf(-10.0 + rp * 20.0)
+				if _inside_pane(rx, ry, 0.8) and _inside_pane(rx - 1.0, ry + 2.0, 0.8):
+					draw_rect(Rect2(rx, ry, 1.0, 2.0), Color(0.76, 0.91, 1.0, 0.78))
+		if starfall:
+			for sti in range(2):
+				var fsti: float = float(sti)
+				var sp: float = fmod(_t * 0.85 + fsti * 0.52 + seed_f * 0.3, 1.0)
+				if sp < 0.45:
+					var lp: float = sp / 0.45
+					var sx: float = floorf(7.0 - lp * 14.0 - fsti * 2.0)
+					var sy: float = floorf(-8.0 + lp * 11.0 + fsti * 3.0)
+					if _inside_pane(sx, sy, 1.0):
+						draw_rect(Rect2(sx, sy, 2.0, 1.0), Color(1.0, 0.96, 0.62, sin(lp * PI) * 0.95))
+						if _inside_pane(sx + 2.0, sy - 1.0, 1.0):
+							draw_rect(Rect2(sx + 2.0, sy - 1.0, 1.0, 1.0), Color(1.0, 0.92, 0.52, sin(lp * PI) * 0.55))
+
+		match season:
+			"winter":
+				for wi in range(9):
+					var fw: float = float(wi)
+					var wp: float = fmod(_t * (0.28 + fmod(fw * 0.11, 0.16)) + fw * 0.19 + seed_f * 0.2, 1.0)
+					var wx: float = floorf(-9.0 + fmod(fw * 3.9 + seed_f, 18.0) + sin(_t * 2.1 + fw * 1.7) * 2.0)
+					var wy: float = floorf(-10.0 + wp * 20.0)
+					if _inside_pane(wx, wy, 0.8):
+						var flk_col := Color(0.97, 0.99, 1.0, 0.92) if (wi % 2 == 0) else Color(0.80, 0.92, 1.0, 0.82)
+						draw_rect(Rect2(wx, wy, 1.0, 1.0), flk_col)
+			"spring":
+				for pi in range(7):
+					var fp: float = float(pi)
+					var pp: float = fmod(_t * 0.32 + fp * 0.23 + seed_f * 0.15, 1.0)
+					var px: float = floorf(-9.0 + fmod(fp * 4.3 + pp * 9.0 + seed_f, 18.0) + sin(_t * 2.6 + fp) * 1.5)
+					var py: float = floorf(-9.0 + pp * 19.0)
+					if _inside_pane(px, py, 0.8):
+						var pcol := Color("#FFAED2") if (pi % 2 == 0) else Color("#FFE0EE")
+						draw_rect(Rect2(px, py, 1.0, 1.0), pcol)
+						if pi % 3 == 0 and _inside_pane(px + 1.0, py, 0.8):
+							draw_rect(Rect2(px + 1.0, py, 1.0, 1.0), Color("#FFC8E2"))
+			"autumn":
+				var leaf_cols: Array[Color] = [Color("#E87A2E"), Color("#D94828"), Color("#F2BC42")]
+				for ai in range(7):
+					var fa: float = float(ai)
+					var ap: float = fmod(_t * 0.34 + fa * 0.21 + seed_f * 0.2, 1.0)
+					var ax: float = floorf(-9.0 + fmod(fa * 4.9 + ap * 7.0 + seed_f, 18.0) + cos(_t * 2.4 + fa) * 1.8)
+					var ay: float = floorf(-9.0 + ap * 19.0)
+					if _inside_pane(ax, ay, 0.8):
+						draw_rect(Rect2(ax, ay, 1.0, 1.0), leaf_cols[ai % leaf_cols.size()])
+						if _inside_pane(ax + 1.0, ay + 1.0, 0.8) and ai % 2 == 0:
+							draw_rect(Rect2(ax + 1.0, ay + 1.0, 1.0, 1.0), leaf_cols[(ai + 1) % leaf_cols.size()])
+			_:
+				# Summer: golden floating pollen by day, glowing warm fireflies by golden hour & night
+				for sui in range(7):
+					var fs: float = float(sui)
+					var sp: float = fmod(_t * 0.22 + fs * 0.17 + seed_f * 0.25, 1.0)
+					var sx: float = floorf(-8.0 + fmod(fs * 4.1 + seed_f, 16.0) + sin(_t * 1.8 + fs * 2.3) * 2.4)
+					var sy: float = floorf(-6.0 + fmod(fs * 3.7, 14.0) + cos(_t * 1.5 + fs * 1.9) * 2.0)
+					if _inside_pane(sx, sy, 0.8):
+						var pulse: float = 0.35 + 0.65 * (0.5 + 0.5 * sin(_t * 3.8 + fs * 2.1 + sp * TAU))
+						var fcol := Color(0.95, 1.0, 0.48, pulse) if (is_n or golden) else Color(1.0, 0.95, 0.66, pulse * 0.78)
+						draw_rect(Rect2(sx, sy, 1.0, 1.0), fcol)
+
+		if misty:
+			for msi in range(3):
+				var fms: float = float(msi)
+				var my: float = 4.0 + fms * 2.0
+				var mhw: float = _arch_half_w(my) - 1.0
+				if mhw > 2.0:
+					var ma: float = 0.18 + 0.08 * sin(_t * 1.2 + fms * 1.4)
+					draw_rect(Rect2(-mhw, my, mhw * 2.0, 1.0), Color(0.90, 0.95, 0.98, ma))
+
+		# 6. Delicate wooden window mullions inside the glass
+		var mul_dk := Color("#5C3216")
+		var mul_lt := Color("#9A602E")
+		draw_rect(Rect2(-1.0, -10.0, 1.0, 21.0), mul_dk)
+		draw_rect(Rect2(0.0, -10.0, 1.0, 21.0), mul_lt)
+		draw_rect(Rect2(-10.0, 1.0, 20.0, 1.0), mul_dk)
+		draw_rect(Rect2(-10.0, 2.0, 20.0, 1.0), mul_lt)
+
+		# 7. Cozy scalloped cream lace curtain valance & tied-back drapery inside the arch
+		var lace_hi := Color("#FFF8E8")
+		var lace_md := Color("#EAD6B2")
+		var lace_sh := Color("#B8986E")
+		if is_n:
+			lace_hi = lace_hi.lerp(Color("#D4D8EE"), 0.26)
+			lace_md = lace_md.lerp(Color("#9DA4C4"), 0.28)
+			lace_sh = lace_sh.lerp(Color("#6E7494"), 0.30)
+		for lrow in range(-10, -4):
+			var flr: float = float(lrow)
+			var lhw: float = _arch_half_w(flr)
+			if lhw <= 1.0:
+				continue
+			if lrow <= -8:
+				draw_rect(Rect2(-lhw, flr, lhw * 2.0, 1.0), lace_hi if lrow == -10 else lace_md)
+			else:
+				# Scalloped valance & gentle curved side curtain folds
+				var side_w: float = maxf(2.0, lhw - 5.0)
+				draw_rect(Rect2(-lhw, flr, side_w, 1.0), lace_hi if (lrow % 2 == 0) else lace_md)
+				draw_rect(Rect2(lhw - side_w, flr, side_w, 1.0), lace_hi if (lrow % 2 == 0) else lace_md)
+				if lrow == -7:
+					for sx_i in range(-int(lhw) + 2, int(lhw) - 1, 3):
+						draw_rect(Rect2(float(sx_i), flr, 2.0, 1.0), lace_sh)
+		# Tied-back side drapery fringes down left & right edges
+		for srow in range(-4, 9):
+			var fsr: float = float(srow)
+			var cur_w: float = 3.0 if srow < 2 else (2.0 if srow < 5 else 3.0)
+			var shw: float = _arch_half_w(fsr)
+			if shw >= cur_w + 1.0:
+				draw_rect(Rect2(-shw, fsr, cur_w, 1.0), lace_hi if (srow % 2 == 0) else lace_md)
+				draw_rect(Rect2(-shw + cur_w - 1.0, fsr, 1.0, 1.0), lace_sh)
+				draw_rect(Rect2(shw - cur_w, fsr, cur_w, 1.0), lace_hi if (srow % 2 == 0) else lace_md)
+				draw_rect(Rect2(shw - cur_w, fsr, 1.0, 1.0), lace_sh)
+		# Tiny ribbon tie-backs at y = 3
+		draw_rect(Rect2(-11.0, 3.0, 3.0, 1.0), Color("#D67C46"))
+		draw_rect(Rect2(8.0, 3.0, 3.0, 1.0), Color("#D67C46"))
+
+		# 8. Rich 16-bit carved oak arched window frame + sill shelf
+		var ol := Color("#341B0E")
+		var oak_dk := Color("#6E3D1A")
+		var oak_md := Color("#9A5B2A")
+		var oak_lt := Color("#C98948")
+		for fy_i in range(-13, 12):
+			var fy: float = float(fy_i)
+			var in_hw: float = _arch_half_w(fy)
+			var out_hw: float = 14.0 if fy >= -2.0 else floorf(14.0 * sqrt(maxf(0.0, 1.0 - pow((-2.0 - fy) / 12.2, 2.0))))
+			if out_hw <= 0.0:
+				continue
+			if in_hw <= 0.0:
+				# Solid top arch wood crown
+				draw_rect(Rect2(-out_hw, fy, out_hw * 2.0, 1.0), ol if fy_i <= -13 else (oak_lt if fy_i == -12 else oak_md))
+			else:
+				var rim_w: float = maxf(2.0, out_hw - in_hw)
+				draw_rect(Rect2(-out_hw, fy, 1.0, 1.0), ol)
+				draw_rect(Rect2(-out_hw + 1.0, fy, maxf(1.0, rim_w - 1.0), 1.0), oak_lt if fy < -4.0 else oak_md)
+				draw_rect(Rect2(-in_hw - 1.0, fy, 1.0, 1.0), oak_dk)
+				draw_rect(Rect2(in_hw, fy, 1.0, 1.0), oak_dk)
+				draw_rect(Rect2(in_hw + 1.0, fy, maxf(1.0, rim_w - 1.0), 1.0), oak_md if fy >= -4.0 else oak_lt)
+				draw_rect(Rect2(out_hw - 1.0, fy, 1.0, 1.0), ol)
+		# Carved wooden window sill shelf at bottom
+		draw_rect(Rect2(-15.0, 11.0, 30.0, 4.0), ol)
+		draw_rect(Rect2(-14.0, 11.0, 28.0, 1.0), oak_lt)
+		draw_rect(Rect2(-14.0, 12.0, 28.0, 1.0), oak_md)
+		draw_rect(Rect2(-14.0, 13.0, 28.0, 1.0), oak_dk)
+
+
+class NestLiveHearthFx extends Node2D:
+	var is_bakery_oven: bool = false
+	var _t: float = 0.0
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
+
+	func get_flicker() -> float:
+		return 0.55 * sin(_t * 7.2) + 0.30 * sin(_t * 13.7 + 0.8) + 0.15 * cos(_t * 19.3)
+
+	func _draw() -> void:
+		var flk: float = get_flicker()
+		var pulse: float = clampf(0.5 + 0.5 * flk, 0.0, 1.0)
+		var fire_cx: float = -0.5
+		var fire_base_y: float = -5.0 if not is_bakery_oven else -7.0
+
+		# 1. Subtle pulsing warm firelight halo over hearth opening & floorboards
+		var halo_r: float = 15.0 + pulse * 3.5
+		draw_circle(Vector2(fire_cx, fire_base_y - 4.0), halo_r, Color(1.0, 0.58, 0.18, 0.11 + pulse * 0.06))
+		draw_circle(Vector2(fire_cx, fire_base_y - 3.0), halo_r * 0.58, Color(1.0, 0.76, 0.28, 0.16 + pulse * 0.07))
+
+		# 2. Glowing coal & ember bed inside the stone firebox arch
+		draw_rect(Rect2(-7.0, fire_base_y - 1.0, 13.0, 2.0), Color("#A82412"))
+		draw_rect(Rect2(-6.0, fire_base_y - 1.0, 11.0, 1.0), Color("#F05E16"))
+		for ci in range(4):
+			var fci: float = float(ci)
+			var cp: float = 0.5 + 0.5 * sin(_t * 6.5 + fci * 2.1)
+			draw_rect(Rect2(-5.0 + fci * 3.0, fire_base_y - 1.0, 2.0, 1.0), Color(1.0, 0.84, 0.38, 0.55 + cp * 0.45))
+
+		# 3. Animated multi-layered 16-bit pixel flames (deep amber -> bright gold -> warm cream core)
+		var tongue_xs: Array[float] = [-5.0, -2.0, 1.0, 4.0]
+		var tongue_base_hs: Array[float] = [5.0, 8.0, 7.0, 5.0]
+		for ti in range(tongue_xs.size()):
+			var fti: float = float(ti)
+			var sway: float = roundf(sin(_t * (6.8 + fti * 1.3) + fti * 1.9) * 1.0)
+			var h_wave: float = sin(_t * (9.4 + fti * 1.7) + fti * 2.4) * 1.6
+			var flame_h: int = clampi(int(roundf(tongue_base_hs[ti] + h_wave)), 4, 10)
+			var tx: float = tongue_xs[ti]
+			for dy in range(flame_h):
+				var frac: float = float(dy) / maxf(1.0, float(flame_h - 1))
+				var px: float = floorf(tx + (sway if dy >= 3 else 0.0))
+				var py: float = floorf(fire_base_y - 2.0 - float(dy))
+				var w_out: float = 3.0 if frac < 0.45 else (2.0 if frac < 0.80 else 1.0)
+				draw_rect(Rect2(px - floorf(w_out * 0.5), py, w_out, 1.0), Color("#E85316") if frac > 0.35 else Color("#FF741E"))
+				if frac < 0.72:
+					var w_mid: float = 2.0 if frac < 0.38 else 1.0
+					draw_rect(Rect2(px - floorf(w_mid * 0.5), py, w_mid, 1.0), Color("#FFCC38"))
+				if frac < 0.36 and (ti == 1 or ti == 2):
+					draw_rect(Rect2(px, py, 1.0, 1.0), Color("#FFF8D2"))
+
+		# 4. Tiny drifting glowing embers rising out of the hearth
+		for ei in range(6):
+			var fei: float = float(ei)
+			var ep: float = fmod(_t * (0.48 + fmod(fei * 0.13, 0.26)) + fei * 0.19, 1.0)
+			var ex: float = floorf(-5.0 + fmod(fei * 2.7, 10.0) + sin(_t * 3.2 + fei * 2.0) * 2.6)
+			var ey: float = floorf(fire_base_y - 5.0 - ep * 21.0)
+			var ea: float = sin(ep * PI) * 0.94
+			var ecol: Color = Color(1.0, 0.92, 0.46, ea) if ep < 0.45 else Color(1.0, 0.46, 0.18, ea * 0.85)
+			draw_rect(Rect2(ex, ey, 1.0, 1.0), ecol)
+
+		# 5. Gently curling animated pixel kettle steam wisps (hearth kettle only)
+		if not is_bakery_oven:
+			for si in range(5):
+				var fsi: float = float(si)
+				var sp: float = fmod(_t * 0.42 + fsi * 0.20, 1.0)
+				var sx: float = floorf(-4.0 + sin(sp * TAU * 1.2 + fsi * 1.4) * (1.2 + sp * 2.4))
+				var sy: float = floorf(-34.0 - sp * 15.0)
+				var sa: float = sin(sp * PI) * 0.62
+				var sw: float = 2.0 if (sp > 0.25 and sp < 0.78) else 1.0
+				draw_rect(Rect2(sx, sy, sw, 1.0), Color(1.0, 0.98, 0.92, sa))
+				if sp > 0.32 and sp < 0.70:
+					draw_rect(Rect2(sx + 1.0, sy - 1.0, 1.0, 1.0), Color(1.0, 0.98, 0.92, sa * 0.65))
+
+
+class NestThemeGarlandNode extends Node2D:
+	var theme_id: String = "classic_oak"
+	var _t: float = 0.0
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		var cord_col := Color("#784822")
+		var leaf_a := Color("#D89B3C")
+		var leaf_b := Color("#A86C28")
+		var bulb_a := Color("#FFE684")
+		var bulb_b := Color("#FFB652")
+		match theme_id:
+			"starlight_loft":
+				cord_col = Color("#46508A")
+				leaf_a = Color("#9CB4F8")
+				leaf_b = Color("#7486D6")
+				bulb_a = Color("#9CF4FF")
+				bulb_b = Color("#D4B4FF")
+			"botanical_bloom":
+				cord_col = Color("#3A6E38")
+				leaf_a = Color("#62B45A")
+				leaf_b = Color("#88D474")
+				bulb_a = Color("#FFB8D8")
+				bulb_b = Color("#FFF094")
+			"dragon_velvet":
+				cord_col = Color("#C99A34")
+				leaf_a = Color("#A82438")
+				leaf_b = Color("#7E1828")
+				bulb_a = Color("#FFD45C")
+				bulb_b = Color("#FF7C56")
+
+		# Two graceful garland swags curving along the upper timber rim on left & right of center wreath
+		var swags: Array[Array] = [
+			[Vector2(56.0, 46.0), Vector2(96.0, 26.0), Vector2(146.0, 20.0)],
+			[Vector2(174.0, 20.0), Vector2(224.0, 26.0), Vector2(264.0, 46.0)],
+		]
+		var bulb_idx: int = 0
+		for sw: Array in swags:
+			var p0: Vector2 = sw[0] as Vector2
+			var p1: Vector2 = sw[1] as Vector2
+			var p2: Vector2 = sw[2] as Vector2
+			var steps: int = 18
+			for i in range(steps + 1):
+				var u: float = float(i) / float(steps)
+				var inv: float = 1.0 - u
+				var pt: Vector2 = p0 * (inv * inv) + p1 * (2.0 * inv * u) + p2 * (u * u)
+				# Subtle garland sag between anchor nails
+				var sag: float = sin(u * PI) * 4.0
+				var gx: float = floorf(pt.x)
+				var gy: float = floorf(pt.y + sag)
+				draw_rect(Rect2(gx, gy, 2.0, 1.0), cord_col)
+				if i % 2 == 1 and i < steps:
+					var lcol: Color = leaf_a if ((i / 2) % 2 == 0) else leaf_b
+					if theme_id == "dragon_velvet":
+						# Miniature crimson velvet pennant with gold fringe pip
+						draw_rect(Rect2(gx - 1.0, gy + 1.0, 3.0, 2.0), lcol)
+						draw_rect(Rect2(gx, gy + 3.0, 1.0, 1.0), Color("#F2C44C"))
+					elif theme_id == "starlight_loft":
+						# Delicate hanging silver star drop
+						draw_rect(Rect2(gx, gy + 1.0, 1.0, 2.0), lcol)
+						draw_rect(Rect2(gx - 1.0, gy + 2.0, 3.0, 1.0), lcol)
+					else:
+						# Cozy leaf / blossom sprig
+						draw_rect(Rect2(gx - 1.0, gy + 1.0, 2.0, 2.0), lcol)
+						draw_rect(Rect2(gx + 1.0, gy + 1.0, 1.0, 1.0), leaf_b)
+				if i % 3 == 2 and i < steps:
+					var tw: float = 0.58 + 0.42 * (0.5 + 0.5 * sin(_t * 2.9 + float(bulb_idx) * 1.35))
+					var bcol: Color = bulb_a if (bulb_idx % 2 == 0) else bulb_b
+					draw_rect(Rect2(gx - 1.0, gy + 1.0, 3.0, 3.0), Color(bcol.r, bcol.g, bcol.b, 0.24 * tw))
+					draw_rect(Rect2(gx, gy + 2.0, 1.0, 1.0), Color(bcol.r, bcol.g, bcol.b, 0.72 + 0.28 * tw))
+					bulb_idx += 1
+
+
+class NestRugAccentBorder extends Node2D:
+	var half_w: float = 45.0
+	var half_h: float = 22.0
+	var theme_id: String = "classic_oak"
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _draw() -> void:
+		var ol := Color("#3B2010")
+		var trim := Color("#E5B44A")
+		var accent := Color("#FFF0A6")
+		var fringe := Color("#D8A658")
+		match theme_id:
+			"starlight_loft":
+				ol = Color("#20244C")
+				trim = Color("#869BF2")
+				accent = Color("#D6F4FF")
+				fringe = Color("#A2B4F4")
+			"botanical_bloom":
+				ol = Color("#224222")
+				trim = Color("#74C46A")
+				accent = Color("#FFF4B2")
+				fringe = Color("#A8DC90")
+			"dragon_velvet":
+				ol = Color("#42101A")
+				trim = Color("#D89C34")
+				accent = Color("#FF6B7E")
+				fringe = Color("#F0C24C")
+
+		var rx: float = half_w + 1.0
+		var ry: float = half_h + 1.0
+		# Subtle braided outer perimeter trim hugging the woven carpet
+		draw_rect(Rect2(-rx, -ry, rx * 2.0, 1.0), ol)
+		draw_rect(Rect2(-rx, ry - 1.0, rx * 2.0, 1.0), ol)
+		draw_rect(Rect2(-rx, -ry, 1.0, ry * 2.0), ol)
+		draw_rect(Rect2(rx - 1.0, -ry, 1.0, ry * 2.0), ol)
+
+		# Alternating embroidered stitch ticks along top & bottom edges
+		for sx_i in range(-int(rx) + 3, int(rx) - 3, 4):
+			var col_s: Color = trim if ((sx_i / 4) % 2 == 0) else accent
+			draw_rect(Rect2(float(sx_i), -ry + 1.0, 2.0, 1.0), col_s)
+			draw_rect(Rect2(float(sx_i), ry - 2.0, 2.0, 1.0), col_s)
+
+		# Ornate corner diamond medallions
+		for cx_s in [-1.0, 1.0]:
+			for cy_s in [-1.0, 1.0]:
+				var cx: float = cx_s * (rx - 3.0)
+				var cy: float = cy_s * (ry - 3.0)
+				draw_rect(Rect2(cx - 1.0, cy - 1.0, 3.0, 3.0), trim)
+				draw_rect(Rect2(cx, cy, 1.0, 1.0), accent)
+
+		# Woven side fringe tassel accents
+		for fy_i in range(-int(ry) + 3, int(ry) - 2, 4):
+			draw_rect(Rect2(-rx - 2.0, float(fy_i), 2.0, 1.0), fringe)
+			draw_rect(Rect2(rx, float(fy_i), 2.0, 1.0), fringe)
+
+
+class NestWallPhotoInteractAnchor extends Node2D:
+	var frame_ref: Node = null
+
+	func _ready() -> void:
+		var area := Area2D.new()
+		area.collision_layer = 4
+		area.collision_mask = 0
+		var col := CollisionShape2D.new()
+		var shape := CircleShape2D.new()
+		shape.radius = 18.0
+		col.shape = shape
+		area.add_child(col)
+		add_child(area)
+
+	func get_prompt() -> String:
+		if frame_ref != null and is_instance_valid(frame_ref) and frame_ref.has_method("get_prompt"):
+			return str(frame_ref.call("get_prompt"))
+		return ""
+
+	func interact(p: Node) -> void:
+		if frame_ref != null and is_instance_valid(frame_ref) and frame_ref.has_method("interact"):
+			frame_ref.call("interact", p)
+
+
+class NestWallPhotoFrame extends Node2D:
+	var owner_scene: NestInteriorScene = null
+	var _entry: Dictionary = {}
+	var _live_tex: Texture2D = null
+	var _photo_sprite: Sprite2D = null
+	var _t: float = 0.0
+
+	const FRAME_OUT_W := 30.0
+	const FRAME_OUT_H := 20.0
+	const PHOTO_IN_W := 24.0
+	const PHOTO_IN_H := 14.0
+
+	func _ready() -> void:
+		name = "NestWallPhotoFrame"
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+		_photo_sprite = Sprite2D.new()
+		_photo_sprite.name = "LiveWallPhotoSprite"
+		_photo_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		_photo_sprite.centered = true
+		_photo_sprite.position = Vector2.ZERO
+		_photo_sprite.z_index = 1
+		_photo_sprite.visible = false
+		add_child(_photo_sprite)
+
+		var anchor := NestWallPhotoInteractAnchor.new()
+		anchor.frame_ref = self
+		anchor.position = Vector2(0.0, 42.0)
+		add_child(anchor)
+
+		refresh_photo()
+
+	func _process(delta: float) -> void:
+		_t += delta
+		if _live_tex == null:
+			queue_redraw()
+
+	func refresh_photo() -> void:
+		_entry = FluffSystem.get_wall_photo()
+		_live_tex = FluffSystem.get_photo_texture(_entry) if not _entry.is_empty() else null
+		if _photo_sprite != null:
+			if _live_tex != null and _live_tex.get_width() > 0 and _live_tex.get_height() > 0:
+				_photo_sprite.texture = _live_tex
+				_photo_sprite.scale = Vector2(
+					PHOTO_IN_W / float(_live_tex.get_width()),
+					PHOTO_IN_H / float(_live_tex.get_height())
+				)
+				_photo_sprite.visible = true
+			else:
+				_photo_sprite.texture = null
+				_photo_sprite.visible = false
+		queue_redraw()
+
+	func _draw_painted_memory_postcard() -> void:
+		var x0: float = -PHOTO_IN_W * 0.5
+		var y0: float = -PHOTO_IN_H * 0.5
+		var w: float = PHOTO_IN_W
+		var h: float = PHOTO_IN_H
+		var zone_id: String = str(_entry.get("zone", "village"))
+		var phase_id: String = str(_entry.get("phase", "day"))
+		var season_id: String = str(_entry.get("season", TimeSystem.season_id))
+
+		var sky_col := Color("#6EC4F8")
+		var hill_col := Color("#4C9A48")
+		if phase_id == "morning":
+			sky_col = Color("#F8C89E")
+		elif phase_id == "evening":
+			sky_col = Color("#E48A5E")
+			hill_col = Color("#3F6842")
+		elif phase_id == "night":
+			sky_col = Color("#1B2552")
+			hill_col = Color("#1F3834")
+
+		if season_id == "winter" or zone_id == "snow_peaks":
+			hill_col = Color("#DCEEFF") if phase_id != "night" else Color("#4C668E")
+		elif season_id == "autumn":
+			hill_col = Color("#C46C2E") if phase_id != "night" else Color("#5A3422")
+		elif season_id == "spring":
+			hill_col = Color("#64B260") if phase_id != "night" else Color("#284A38")
+		if zone_id == "crystal_shore" or zone_id == "sea_grotto":
+			hill_col = Color("#46A4BA")
+		elif zone_id == "magic_marshes":
+			hill_col = Color("#2C6658")
+		elif zone_id == "dragon_castle":
+			hill_col = Color("#584266")
+
+		draw_rect(Rect2(x0, y0, w, h), sky_col)
+		# Miniature sun or moon & star
+		if phase_id == "night":
+			draw_rect(Rect2(x0 + 11.0, y0 + 1.0, 2.0, 2.0), Color("#FFF4B8"))
+			draw_rect(Rect2(x0 + 3.0, y0 + 2.0, 1.0, 1.0), Color("#FFFFFF"))
+			draw_rect(Rect2(x0 + 7.0, y0 + 1.0, 1.0, 1.0), Color("#C6E4FF"))
+		else:
+			draw_rect(Rect2(x0 + 11.0, y0 + 1.0, 3.0, 3.0), Color("#FFE87C"))
+		# Rolling hills
+		draw_rect(Rect2(x0, y0 + 6.0, w, 4.0), hill_col)
+		draw_rect(Rect2(x0 + 1.0, y0 + 5.0, 6.0, 1.0), hill_col.lightened(0.10))
+		draw_rect(Rect2(x0 + 9.0, y0 + 5.0, 6.0, 1.0), hill_col.darkened(0.08))
+		# Tiny Popushok silhouette with golden crown in center
+		draw_rect(Rect2(x0 + 6.0, y0 + 4.0, 4.0, 4.0), Color("#3A3548"))
+		draw_rect(Rect2(x0 + 7.0, y0 + 3.0, 2.0, 1.0), Color("#F4C444"))
+		draw_rect(Rect2(x0 + 7.0, y0 + 5.0, 1.0, 1.0), Color("#FFE46B"))
+		draw_rect(Rect2(x0 + 9.0, y0 + 5.0, 1.0, 1.0), Color("#FFE46B"))
+		# Seasonal tiny accent pips
+		if season_id == "winter":
+			draw_rect(Rect2(x0 + 2.0, y0 + 2.0, 1.0, 1.0), Color.WHITE)
+			draw_rect(Rect2(x0 + 13.0, y0 + 4.0, 1.0, 1.0), Color.WHITE)
+		elif season_id == "spring":
+			draw_rect(Rect2(x0 + 3.0, y0 + 6.0, 1.0, 1.0), Color("#FFB4D4"))
+			draw_rect(Rect2(x0 + 12.0, y0 + 6.0, 1.0, 1.0), Color("#FFD2E6"))
+
+	func _draw_empty_plaque() -> void:
+		var x0: float = -PHOTO_IN_W * 0.5
+		var y0: float = -PHOTO_IN_H * 0.5
+		# Warm cream parchment plaque inside the carved frame
+		draw_rect(Rect2(x0, y0, PHOTO_IN_W, PHOTO_IN_H), Color("#F5E6C8"))
+		draw_rect(Rect2(x0, y0, PHOTO_IN_W, 1.0), Color("#FFF7E4"))
+		draw_rect(Rect2(x0, y0 + PHOTO_IN_H - 1.0, PHOTO_IN_W, 1.0), Color("#D8BE92"))
+		# Tiny 16-bit vintage wooden camera emblem in center
+		draw_rect(Rect2(-4.0, -2.0, 8.0, 5.0), Color("#4A2B18"))
+		draw_rect(Rect2(-2.0, -3.0, 3.0, 1.0), Color("#6E4224"))
+		draw_rect(Rect2(-3.0, -1.0, 6.0, 3.0), Color("#80502E"))
+		draw_rect(Rect2(-1.0, -1.0, 3.0, 3.0), Color("#D6AA46"))
+		draw_rect(Rect2(0.0, 0.0, 1.0, 1.0), Color("#B8F2FF"))
+		# Gentle pulsing brass sparkle hint
+		var sp_a: float = 0.35 + 0.55 * (0.5 + 0.5 * sin(_t * 3.0))
+		draw_rect(Rect2(5.0, -4.0, 1.0, 1.0), Color(1.0, 0.90, 0.42, sp_a))
+
+	func _draw() -> void:
+		var hw: float = FRAME_OUT_W * 0.5
+		var hh: float = FRAME_OUT_H * 0.5
+		var ol := Color("#2B140A")
+		var oak_dk := Color("#663718")
+		var oak_md := Color("#9A5A28")
+		var oak_lt := Color("#CE8F4C")
+		var brass := Color("#E8BC4A")
+		var brass_hi := Color("#FFF0A6")
+
+		# Brass hanging cord & wall nail above the frame
+		draw_line(Vector2(0.0, -hh - 4.0), Vector2(-hw + 4.0, -hh), brass, 1.0)
+		draw_line(Vector2(0.0, -hh - 4.0), Vector2(hw - 4.0, -hh), brass, 1.0)
+		draw_rect(Rect2(-1.0, -hh - 5.0, 3.0, 3.0), ol)
+		draw_rect(Rect2(0.0, -hh - 4.0, 1.0, 1.0), brass_hi)
+
+		# Soft drop shadow onto the circular straw wall
+		draw_rect(Rect2(-hw + 1.0, -hh + 2.0, FRAME_OUT_W, FRAME_OUT_H), Color(0.12, 0.06, 0.03, 0.34))
+
+		# Carved oak outer border + sunlit top-left bevel
+		draw_rect(Rect2(-hw, -hh, FRAME_OUT_W, FRAME_OUT_H), ol)
+		draw_rect(Rect2(-hw + 1.0, -hh + 1.0, FRAME_OUT_W - 2.0, FRAME_OUT_H - 2.0), oak_md)
+		draw_rect(Rect2(-hw + 1.0, -hh + 1.0, FRAME_OUT_W - 2.0, 1.0), oak_lt)
+		draw_rect(Rect2(-hw + 1.0, -hh + 1.0, 1.0, FRAME_OUT_H - 2.0), oak_lt)
+		draw_rect(Rect2(-hw + 1.0, hh - 2.0, FRAME_OUT_W - 2.0, 1.0), oak_dk)
+		draw_rect(Rect2(hw - 2.0, -hh + 1.0, 1.0, FRAME_OUT_H - 2.0), oak_dk)
+
+		# Antique brass corner studs
+		draw_rect(Rect2(-hw + 1.0, -hh + 1.0, 1.0, 1.0), brass_hi)
+		draw_rect(Rect2(hw - 2.0, -hh + 1.0, 1.0, 1.0), brass)
+		draw_rect(Rect2(-hw + 1.0, hh - 2.0, 1.0, 1.0), brass)
+		draw_rect(Rect2(hw - 2.0, hh - 2.0, 1.0, 1.0), brass)
+
+		# Ivory passe-partout inner mat border
+		draw_rect(Rect2(-PHOTO_IN_W * 0.5 - 1.0, -PHOTO_IN_H * 0.5 - 1.0, PHOTO_IN_W + 2.0, PHOTO_IN_H + 2.0), Color("#F2E4C8"))
+
+		if _live_tex == null:
+			if _entry.is_empty():
+				_draw_empty_plaque()
+			else:
+				_draw_painted_memory_postcard()
+
+	func get_prompt() -> String:
+		if _entry.is_empty():
+			return "[E] Повесь фото из Альбома! (или [P] Фоторежим)"
+		return "[E] Посмотреть фото в рамке"
+
+	func interact(p: Node) -> void:
+		if p != null and p.has_method("play_interaction_emote"):
+			p.play_interaction_emote("greet", 0.9, global_position + Vector2(0.0, 32.0))
+		AudioSystem.play_page_turn()
+		if owner_scene != null:
+			owner_scene._spawn_burst(global_position, Color(1.0, 0.90, 0.52, 0.94))
+		if _entry.is_empty():
+			EventBus.toast_message.emit("Повесь фото из Альбома! Или сделай памятный снимок в Фоторежиме [P].")
+			return
+		var cap: String = str(_entry.get("caption", "Памятный снимок"))
+		var zid: String = str(_entry.get("zone", "village"))
+		var sid: String = str(_entry.get("season", TimeSystem.season_id))
+		var pid: String = str(_entry.get("phase", "day"))
+		var ts: String = str(_entry.get("timestamp", "")).strip_edges()
+		var z_lbl: String = str(WALL_PHOTO_ZONE_NAMES.get(zid, "Попухово"))
+		var s_lbl: String = str(WALL_PHOTO_SEASON_NAMES.get(sid, "Лето"))
+		var p_lbl: String = str(WALL_PHOTO_PHASE_NAMES.get(pid, "День"))
+		var meta_parts: Array[String] = [z_lbl, "%s, %s" % [s_lbl, p_lbl]]
+		if not ts.is_empty():
+			meta_parts.append(ts)
+		EventBus.toast_message.emit("Фото на стене: «%s» (%s)" % [cap, " · ".join(meta_parts)])
+
+
 class NestGuestNpc extends StaticBody2D:
 	const DEFAULT_POPUSHOK_LINES: Array[String] = [
 		"Какое у тебя уютное гнёздышко — прямо пахнет тёплым чаем!",
@@ -370,15 +1254,21 @@ class NestGuestNpc extends StaticBody2D:
 	var guest_data: Dictionary = {}
 	var owner_scene: NestInteriorScene = null
 
-	var _popushok_npc: NpcPopushok = null
-	var _humanoid_sprite: Sprite2D = null
-	var _is_animated_sheet: bool = false
+	var _rig: Popushok3DAnimator.TurnRig = null
+	var _front_tex: Texture2D = null
+	var _blink_tex: Texture2D = null
+	var _talk_tex: Texture2D = null
+	var _sheet_tex: Texture2D = null
+	var _sheet_cols: int = 4
+	var _sheet_rows: int = 4
+	var _cur_col: int = 0
+	var _cur_row: int = 0
 	var _is_grid_anim_sheet: bool = false
 	var _is_humanoid: bool = false
 	var _speech_bubble: SpeechBubbleOverlay = null
 	var _tea_badge: Sprite2D = null
 	var _tea_badge_base_y: float = -32.0
-	var _speech_anchor_y: float = -48.0
+	var _speech_anchor_y: float = -36.0
 	var _clock: float = 0.0
 	var _celebrate_timer: float = 0.0
 	var _ambient_cd: float = 3.8
@@ -415,16 +1305,23 @@ class NestGuestNpc extends StaticBody2D:
 				return loc_p
 		match gid:
 			"larn":
-				return "Ларн"
+				return "Дракон Ларн"
 			"otsi":
 				return "Оци"
 			"swamp_master":
-				return "Хозяин Болот"
+				return "Хозяин болот"
 		return gid
+
+	func _load_optional_tex(path: String) -> Texture2D:
+		if path.is_empty() or not ResourceLoader.exists(path):
+			return null
+		var loaded: Variant = load(path)
+		return loaded as Texture2D if loaded is Texture2D else null
 
 	func _ready() -> void:
 		collision_layer = 1
 		collision_mask = 0
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 		var col := CollisionShape2D.new()
 		var cshape := CircleShape2D.new()
@@ -445,81 +1342,57 @@ class NestGuestNpc extends StaticBody2D:
 		add_child(area)
 
 		_is_humanoid = guest_id in ["larn", "otsi", "swamp_master"]
-
-		var shadow := PropShadowOval.new()
-		shadow.position = Vector2(0.0, -1.0)
-		shadow.rx = 10.5 if _is_humanoid else 8.0
-		shadow.ry = 4.0 if _is_humanoid else 3.2
-		shadow.z_index = -1
-		add_child(shadow)
+		_rig = Popushok3DAnimator.TurnRig.new(guest_id if not guest_id.is_empty() else "snezhik", -1.0)
+		_rig.auto_face_velocity = false
+		_rig.set_yaw_direct(-0.46)
 
 		if _is_humanoid:
-			_humanoid_sprite = Sprite2D.new()
-			_humanoid_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			if guest_id == "larn":
-				_humanoid_sprite.texture = TEX_GUEST_LARN_ANIM
-				_humanoid_sprite.hframes = 4
-				_humanoid_sprite.vframes = 4
-				_humanoid_sprite.frame_coords = Vector2i(0, 0)
-				_humanoid_sprite.scale = Vector2(0.54, 0.54)
-				_humanoid_sprite.offset = Vector2(0.0, -58.0)
-				_is_animated_sheet = true
+				_sheet_tex = TEX_GUEST_LARN_ANIM
+				_sheet_cols = 4
+				_sheet_rows = 4
 				_is_grid_anim_sheet = true
+				_tea_badge_base_y = -62.0
+				_speech_anchor_y = -68.0
 			elif guest_id == "otsi":
-				_humanoid_sprite.texture = TEX_GUEST_OTSI_ANIM
-				_humanoid_sprite.hframes = 4
-				_humanoid_sprite.vframes = 4
-				_humanoid_sprite.frame_coords = Vector2i(0, 0)
-				_humanoid_sprite.scale = Vector2(0.54, 0.54)
-				_humanoid_sprite.offset = Vector2(0.0, -58.0)
-				_is_animated_sheet = true
+				_sheet_tex = TEX_GUEST_OTSI_ANIM
+				_sheet_cols = 4
+				_sheet_rows = 4
 				_is_grid_anim_sheet = true
-			elif guest_id == "swamp_master":
-				_humanoid_sprite.texture = TEX_GUEST_SWAMP_MASTER
-				_humanoid_sprite.hframes = 4
-				_humanoid_sprite.scale = Vector2(0.64, 0.64)
-				_humanoid_sprite.offset = Vector2(0.0, -30.0)
-				_is_animated_sheet = true
-				_is_grid_anim_sheet = false
+				_tea_badge_base_y = -62.0
+				_speech_anchor_y = -68.0
 			else:
-				var ppath: String = PopuhovoTheme.get_portrait_path(guest_id)
-				if ResourceLoader.exists(ppath):
-					_humanoid_sprite.texture = load(ppath) as Texture2D
-				_humanoid_sprite.scale = Vector2(0.46, 0.46)
-				_humanoid_sprite.offset = Vector2(0.0, -32.0)
-				_is_animated_sheet = false
+				_sheet_tex = TEX_GUEST_SWAMP_MASTER
+				_sheet_cols = 4
+				_sheet_rows = 1
 				_is_grid_anim_sheet = false
-			_humanoid_sprite.flip_h = true
-			add_child(_humanoid_sprite)
-
-			_speech_bubble = SpeechBubbleOverlay.new()
-			_speech_bubble.z_index = 40
-			_speech_bubble.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			_speech_bubble.visible = false
-			add_child(_speech_bubble)
-			_tea_badge_base_y = -58.0 if _is_grid_anim_sheet else -44.0
-			_speech_anchor_y = -64.0 if _is_grid_anim_sheet else -48.0
+				_tea_badge_base_y = -44.0
+				_speech_anchor_y = -48.0
 		else:
-			_popushok_npc = NpcPopushok.new()
-			_popushok_npc.name = "GuestPopushokVisual"
-			_popushok_npc.species_id = guest_id if not DataRegistry.get_popushok(guest_id).is_empty() else "snezhik"
-			_popushok_npc.dialogue_id = ""
-			_popushok_npc.enable_schedule = false
-			_popushok_npc.is_washed = true
-			add_child(_popushok_npc)
-			# Disable inner NpcPopushok collider and interact area so NestGuestNpc owns interaction exclusively
-			var inner_col: Variant = _popushok_npc.get("_col_shape")
-			if inner_col is CollisionShape2D:
-				(inner_col as CollisionShape2D).set_deferred("disabled", true)
-			var inner_area: Variant = _popushok_npc.get("_interact_area")
-			if inner_area is Area2D:
-				var ia: Area2D = inner_area as Area2D
-				ia.collision_layer = 0
-				ia.set_deferred("monitorable", false)
-				ia.set_deferred("monitoring", false)
-			if _popushok_npc.visual != null:
-				_popushok_npc.visual.set_facing(-1.0)
+			var direct_port: String = "%sportrait_%s.png" % [PopuhovoTheme.UI_DIR, guest_id]
+			if ResourceLoader.exists(direct_port):
+				_front_tex = _load_optional_tex(direct_port)
+				_blink_tex = _load_optional_tex("%sportrait_%s_blink.png" % [PopuhovoTheme.UI_DIR, guest_id])
+				_talk_tex = _load_optional_tex("%sportrait_%s_talk.png" % [PopuhovoTheme.UI_DIR, guest_id])
+			else:
+				var f34_tex: Texture2D = Popushok3DAnimator.load_turn3d_texture("%s_front34.png" % guest_id)
+				if f34_tex != null:
+					_front_tex = f34_tex
+				elif guest_id == "earth_popuh":
+					_front_tex = _load_optional_tex("%sportrait_gnezdyuh.png" % PopuhovoTheme.UI_DIR)
+					_blink_tex = _load_optional_tex("%sportrait_gnezdyuh_blink.png" % PopuhovoTheme.UI_DIR)
+					_talk_tex = _load_optional_tex("%sportrait_gnezdyuh_talk.png" % PopuhovoTheme.UI_DIR)
+				else:
+					var fallback_p: String = PopuhovoTheme.get_portrait_path(guest_id)
+					_front_tex = _load_optional_tex(fallback_p)
 			_tea_badge_base_y = -32.0
+			_speech_anchor_y = -34.0
+
+		_speech_bubble = SpeechBubbleOverlay.new()
+		_speech_bubble.z_index = 40
+		_speech_bubble.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_speech_bubble.visible = false
+		add_child(_speech_bubble)
 
 		# Floating miniature tea cup invite icon before tea is served today
 		_tea_badge = Sprite2D.new()
@@ -531,17 +1404,65 @@ class NestGuestNpc extends StaticBody2D:
 		_tea_badge.visible = not tea_served
 		add_child(_tea_badge)
 
+	func play_arrival_welcome() -> void:
+		_celebrate_timer = 1.15
+		if _rig != null:
+			_rig.trigger_hop_squash(0.92, 1.08)
+		_say_line(_pick_arrival_line(), 3.8)
+
+	func _pick_arrival_line() -> String:
+		match guest_id:
+			"larn":
+				return "Приветствую! Рад заглянуть в твоё тёплое гнёздышко на чай."
+			"otsi":
+				return "Я здесь! Слышал, тут заваривают лучший чай в Попухово!"
+			"swamp_master":
+				return "Зашёл погреться у твоего очага — чем угостишь старого друга?"
+			"snezhik":
+				return "Пиии! Прилетела на аромат тёплого чая и твоей уютной комнаты!"
+			"gnezdyuh":
+				return "Здравствуй, дружок! Как приятно посидеть в твоём родном гнёздышке!"
+		return "Пиии! Как рад заглянуть к тебе в гости на чашечку чая!"
+
 	func _process(delta: float) -> void:
 		_clock += delta
 		if _interact_cd > 0.0:
 			_interact_cd = maxf(0.0, _interact_cd - delta)
 		if _celebrate_timer > 0.0:
 			_celebrate_timer = maxf(0.0, _celebrate_timer - delta)
-		if _humanoid_sprite != null and _is_animated_sheet:
+
+		# Warmly turn in true 3D toward the player when approached inside the nest
+		if _rig != null and owner_scene != null and owner_scene.player != null and is_instance_valid(owner_scene.player):
+			var to_player: Vector2 = owner_scene.player.global_position - global_position
+			var dist: float = to_player.length()
+			if dist < 82.0:
+				var desired_yaw: float = clampf(to_player.x / 36.0, -0.78, 0.78)
+				if absf(to_player.x) < 10.0 and to_player.y > 0.0:
+					desired_yaw = clampf(to_player.x * 0.025, -0.18, 0.18)
+				if not _rig.is_spinning():
+					_rig.target_yaw = desired_yaw
+					if absf(desired_yaw) > 0.04:
+						_rig.facing_sign = 1.0 if desired_yaw >= 0.0 else -1.0
+			elif not _rig.is_spinning():
+				_rig.target_yaw = -0.44 + sin(_clock * 0.65) * 0.14
+				_rig.facing_sign = -1.0
+
+		var anim_mode: String = "idle"
+		if _celebrate_timer > 0.0:
+			anim_mode = "hop" if not _is_humanoid else "sing"
+		elif _speech_bubble != null and _speech_bubble.visible:
+			anim_mode = "sing"
+
+		if _rig != null:
+			_rig.step(delta, Vector2.INF, anim_mode, 0.0)
+
+		if _is_humanoid:
 			if _is_grid_anim_sheet:
 				_update_guest_grid_anim()
 			else:
-				_humanoid_sprite.frame = int(floor(_clock / 0.58)) % 4
+				_cur_row = 0
+				_cur_col = int(floor(_clock / 0.58)) % 4
+
 		if _tea_badge != null:
 			_tea_badge.visible = not tea_served
 			if _tea_badge.visible:
@@ -549,32 +1470,82 @@ class NestGuestNpc extends StaticBody2D:
 		if _speech_bubble != null:
 			_speech_bubble.update_bubble(delta, Vector2(0.0, _speech_anchor_y), scale)
 
+		queue_redraw()
+
 		if owner_scene != null and (owner_scene._ui_locked or owner_scene._busy):
 			return
 		_ambient_cd -= delta
 		if _ambient_cd <= 0.0:
-			_ambient_cd = randf_range(7.5, 11.5)
+			_ambient_cd = randf_range(7.8, 11.8)
 			_say_line(_pick_ambient_line(), 3.6)
 
-	func _update_guest_grid_anim() -> void:
-		if _humanoid_sprite == null:
+	func _draw() -> void:
+		if _rig == null:
 			return
+		var talking: bool = _speech_bubble != null and _speech_bubble.visible
+		if _is_humanoid:
+			if _sheet_tex != null:
+				var sz: Vector2 = Vector2(50.0, 66.0) if _is_grid_anim_sheet else Vector2(32.0, 42.0)
+				var ctr: Vector2 = Vector2(0.0, -31.0) if _is_grid_anim_sheet else Vector2(0.0, -20.0)
+				var sh_off: float = 29.0 if _is_grid_anim_sheet else 19.0
+				Popushok3DAnimator.draw_sheet_actor_3d(
+					self,
+					_sheet_tex,
+					_cur_col,
+					_cur_row,
+					_sheet_cols,
+					_sheet_rows,
+					ctr,
+					sz,
+					_rig,
+					{
+						"default_faces_right": true,
+						"draw_shadow": true,
+						"shadow_y_offset": sh_off,
+						"slices": 6,
+					}
+				)
+		else:
+			var mode: String = "hop" if _celebrate_timer > 0.0 else ("sing" if talking else "idle")
+			var opts: Dictionary = {
+				"draw_wings": (_celebrate_timer > 0.0 or talking),
+				"draw_paws": false,
+				"draw_shadow": true,
+				"shadow_y_offset": 12.0,
+				"is_talking": talking,
+				"slices": 10,
+			}
+			if _blink_tex != null:
+				opts["blink_tex"] = _blink_tex
+			if _talk_tex != null:
+				opts["talk_tex"] = _talk_tex
+			Popushok3DAnimator.draw_popushok_3d(
+				self,
+				_front_tex,
+				Vector2(0.0, -13.0),
+				Vector2(28.0, 26.0),
+				_rig,
+				mode,
+				opts
+			)
+
+	func _update_guest_grid_anim() -> void:
 		var row: int = 0
 		var col: int = 0
 		if guest_id == "larn":
 			if _celebrate_timer > 0.0:
-				var p := 1.0 - (_celebrate_timer / 1.8)
+				var p: float = 1.0 - clampf(_celebrate_timer / 2.0, 0.0, 1.0)
 				row = 2
 				col = 0 if p < 0.25 else (2 if p < 0.72 else 3)
 			else:
-				var cyc := fmod(_clock, 14.8)
+				var cyc: float = fmod(_clock, 14.8)
 				if cyc < 4.2:
 					row = 0
 					var l_idle: Array[int] = [0, 1, 0, 2, 3, 1]
 					col = l_idle[int(floor(cyc / 0.70)) % l_idle.size()]
 				elif cyc < 8.0:
 					row = 3
-					var rt := cyc - 4.2
+					var rt: float = cyc - 4.2
 					col = 0 if rt < 0.90 else (1 if rt < 1.75 else (2 if rt < 2.95 else 3))
 				elif cyc < 12.0:
 					row = 0
@@ -582,22 +1553,22 @@ class NestGuestNpc extends StaticBody2D:
 					col = l_idle2[int(floor((cyc - 8.0) / 0.67)) % l_idle2.size()]
 				else:
 					row = 2
-					var ft := cyc - 12.0
+					var ft: float = cyc - 12.0
 					col = 0 if ft < 0.55 else (1 if ft < 1.15 else (2 if ft < 2.05 else 3))
 		elif guest_id == "otsi":
 			if _celebrate_timer > 0.0:
-				var p := 1.0 - (_celebrate_timer / 1.8)
+				var p: float = 1.0 - clampf(_celebrate_timer / 2.0, 0.0, 1.0)
 				row = 3
 				col = 1 if p < 0.30 else (2 if p < 0.72 else 3)
 			else:
-				var cyc := fmod(_clock, 14.0)
+				var cyc: float = fmod(_clock, 14.0)
 				if cyc < 3.8:
 					row = 0
 					var o_idle: Array[int] = [0, 1, 2, 1, 3, 0]
 					col = o_idle[int(floor(cyc / 0.63)) % o_idle.size()]
 				elif cyc < 7.2:
 					row = 2
-					var pt := cyc - 3.8
+					var pt: float = cyc - 3.8
 					col = 0 if pt < 0.75 else (1 if pt < 1.65 else (2 if pt < 2.60 else 3))
 				elif cyc < 10.8:
 					row = 0
@@ -605,11 +1576,86 @@ class NestGuestNpc extends StaticBody2D:
 					col = o_idle2[int(floor((cyc - 7.2) / 0.60)) % o_idle2.size()]
 				else:
 					row = 3
-					var bt := cyc - 10.8
+					var bt: float = cyc - 10.8
 					col = 0 if bt < 0.65 else (1 if bt < 1.55 else (2 if bt < 2.45 else 3))
-		var target := Vector2i(clampi(col, 0, 3), clampi(row, 0, 3))
-		if _humanoid_sprite.frame_coords != target:
-			_humanoid_sprite.frame_coords = target
+		_cur_col = clampi(col, 0, 3)
+		_cur_row = clampi(row, 0, 3)
+
+	func _has_placed_furniture(fid: String) -> bool:
+		for entry: Dictionary in FluffSystem.nest_furniture_placements:
+			if str(entry.get("id", "")) == fid:
+				return true
+		return false
+
+	func _pick_decor_aware_tea_compliment() -> String:
+		var pool: Array[String] = []
+		var theme_id: String = FluffSystem.nest_theme
+		var wall_photo: Dictionary = FluffSystem.get_wall_photo()
+
+		# 1. Framed wall photo praise
+		if not wall_photo.is_empty():
+			var photo_cap: String = str(wall_photo.get("caption", "")).strip_edges()
+			if not photo_cap.is_empty():
+				pool.append("Какая трогательная фотография в рамке — «%s»! За чаем её можно рассматривать бесконечно!" % photo_cap)
+			else:
+				pool.append("Дубовая фоторамка на стене делает комнату по-настоящему живой и родной!")
+
+		# 2. Room theme praise
+		match theme_id:
+			"dragon_velvet":
+				if guest_id == "otsi" or guest_id == "larn":
+					pool.append("Замковый бархат и золотая кайма — вкус достойный нашего замка! Восхитительный чай!")
+				else:
+					pool.append("Бархатная тема с багряными флажками смотрится по-королевски, а чай просто сказка!")
+			"starlight_loft":
+				if guest_id == "larn":
+					pool.append("Звёздная полночь и серебряные огоньки под сводом — в таком полумраке чай особенно душист.")
+				else:
+					pool.append("Ого, эти звёздные гирлянды и фиалковый уют просто завораживают за чашечкой чая!")
+			"botanical_bloom":
+				if guest_id == "swamp_master":
+					pool.append("Зелёная оранжерея, плющ на стенах и горячий травяной чай — одобряю от души!")
+				else:
+					pool.append("Солнечная оранжерея пахнет мятой и весной — самый свежий уют для чаепития!")
+			_:
+				pool.append("Медовый дуб, мягкий ковёр и треск очага — в твоём гнёздышке тает любая усталость!")
+
+		# 3. Placed furniture praise
+		if _has_placed_furniture("furn_bookshelf"):
+			pool.append("Какой чудесный книжный стеллаж! За этим чаем так и хочется полистать старые сказки!")
+		if _has_placed_furniture("furn_music_box"):
+			pool.append("С музыкальной шкатулкой и тёплым чаем твоё гнёздышко похоже на сказочную шкатулку!")
+		if _has_placed_furniture("furn_tea_table"):
+			pool.append("Твой уютный чайный столик просто создан для долгих тёплых бесед!")
+		if _has_placed_furniture("furn_armchair") or _has_placed_furniture("furn_cat_cushion"):
+			pool.append("Мягкие подушки и креслице так и манят устроиться поудобнее с чашкой чая!")
+		if _has_placed_furniture("furn_floor_lamp"):
+			pool.append("Грибной торшер разливает такой медовый свет — прямо душа радуется!")
+		if _has_placed_furniture("furn_potted_fern"):
+			pool.append("Зелёный папоротник у стены освежает комнату, а чай с ним кажется ещё ароматнее!")
+
+		# 4. Outdoor window season / weather & crackling hearth praise
+		if TimeSystem.season_id == "winter":
+			pool.append("За арочным окном кружится снежок, а у твоего очага с чаем тепло-претепло!")
+		elif TimeSystem.weather_id == "mushroom_rain":
+			pool.append("За окном шуршит грибной дождик, а у твоего очага сухо, уютно и пахнет чаем!")
+		elif TimeSystem.is_night():
+			pool.append("Звёзды в окне, треск огня в очаге и душистый чай — лучший вечер в Попухово!")
+		else:
+			pool.append("Твой потрескивающий очаг и солнечный свет из арочного окна делают чай волшебным!")
+
+		if not pool.is_empty():
+			var idx: int = posmod(guest_id.hash() + FluffSystem.nest_guests_hosted + _chat_idx, pool.size())
+			return pool[idx]
+
+		match guest_id:
+			"larn":
+				return "Этот чай согрел бы даже ледяной зал замка — благодарю за уют."
+			"otsi":
+				return "Восхитительный чай и безупречное гнёздышко! Прими мой скромный сувенир!"
+			"swamp_master":
+				return "Настоящий травяной уют — вот ради такого чая стоит заглядывать в гости!"
+		return "Какой чудесный чай и уютнейшее гнёздышко! Прими гостинец на память!"
 
 	func _pick_ambient_line() -> String:
 		if tea_served and randf() < 0.55:
@@ -623,10 +1669,9 @@ class NestGuestNpc extends StaticBody2D:
 			_ambient_idx += 1
 			if not picked.is_empty():
 				return picked
-		var greeting_str: String = str(guest_data.get("greeting", guest_data.get("compliment", "")))
-		if not greeting_str.is_empty() and _ambient_idx == 0:
+		if _ambient_idx % 3 == 1:
 			_ambient_idx += 1
-			return greeting_str
+			return _pick_decor_aware_tea_compliment()
 		var pool: Array[String] = DEFAULT_POPUSHOK_LINES
 		if guest_id == "larn":
 			pool = LARN_LINES
@@ -638,42 +1683,26 @@ class NestGuestNpc extends StaticBody2D:
 		_ambient_idx += 1
 		return line
 
-	func _pick_tea_compliment() -> String:
-		match guest_id:
-			"larn":
-				return "Этот чай согрел бы даже ледяной зал замка — благодарю за уют."
-			"otsi":
-				return "Восхитительный чай и безупречное гнёздышко! Прими мой скромный сувенир!"
-			"swamp_master":
-				return "Настоящий травяной уют — вот ради такого чая стоит заглядывать в гости!"
-		var custom_c: String = str(guest_data.get("compliment", ""))
-		if not custom_c.is_empty():
-			return custom_c
-		return "Какой чудесный чай и уютнейшее гнёздышко! Прими гостинец на память!"
-
 	func _say_line(msg: String, dur: float = 3.6) -> void:
-		if msg.is_empty():
+		if msg.is_empty() or _speech_bubble == null:
 			return
-		if _is_humanoid:
-			if _speech_bubble != null:
-				var theme_k: String = "forest"
-				if guest_id == "larn":
-					theme_k = "snow"
-				elif guest_id == "otsi":
-					theme_k = "fire"
-				elif guest_id == "swamp_master":
-					theme_k = "swamp"
-				_speech_bubble.show_bubble(msg, dur, theme_k)
-				_speech_bubble.update_bubble(0.0, Vector2(0.0, _speech_anchor_y), scale)
-		elif _popushok_npc != null and _popushok_npc.visual != null:
-			_popushok_npc.visual.show_speech(msg, dur)
+		var theme_k: String = "forest"
+		if guest_id == "larn" or guest_id == "snezhik":
+			theme_k = "snow"
+		elif guest_id == "otsi" or guest_id == "fire_popuh":
+			theme_k = "fire"
+		elif guest_id == "swamp_master":
+			theme_k = "swamp"
+		elif guest_id == "gnezdyuh":
+			theme_k = "royal"
+		_speech_bubble.show_bubble(msg, dur, theme_k)
+		_speech_bubble.update_bubble(0.0, Vector2(0.0, _speech_anchor_y), scale)
 
 	func _face_toward(target_pos: Vector2) -> void:
 		var dx: float = target_pos.x - global_position.x
-		if _is_humanoid and _humanoid_sprite != null:
-			_humanoid_sprite.flip_h = dx < -2.0
-		elif _popushok_npc != null and _popushok_npc.visual != null:
-			_popushok_npc.visual.set_facing(dx)
+		if _rig != null:
+			var ang: float = clampf(absf(dx) / 42.0, 0.14, 0.72)
+			_rig.set_facing(dx, ang, false)
 
 	func get_prompt() -> String:
 		if not tea_served:
@@ -686,8 +1715,7 @@ class NestGuestNpc extends StaticBody2D:
 		_interact_cd = 0.85
 		if p is Node2D:
 			_face_toward((p as Node2D).global_position)
-		if _is_grid_anim_sheet:
-			_celebrate_timer = 1.8
+		_celebrate_timer = 2.1
 
 		if not tea_served:
 			var res: Dictionary = {}
@@ -701,22 +1729,21 @@ class NestGuestNpc extends StaticBody2D:
 				_tea_badge.visible = false
 
 			AudioSystem.play_celebrate_chord()
-			if _popushok_npc != null and _popushok_npc.visual != null:
-				var dir_x: float = ((p as Node2D).global_position.x - global_position.x) if p is Node2D else -1.0
-				_popushok_npc.visual.play_action("greet", 1.15, dir_x)
+			if _rig != null:
+				_rig.trigger_hop_squash(0.92, 1.08)
+				if not _is_humanoid:
+					_rig.trigger_spin(1.0, 1.0 if _rig.facing_sign >= 0.0 else -1.0, 10.8)
 			if p != null and p.has_method("play_interaction_emote"):
 				p.play_interaction_emote("drink_tea", 1.2, global_position)
 
 			# Burst warm pink hearts & golden steam sparkles
 			var tea_fx := GuestTeaBurstFx.new()
-			tea_fx.position = Vector2(0.0, -8.0)
+			tea_fx.position = Vector2(0.0, -10.0)
 			tea_fx.z_index = 22
 			add_child(tea_fx)
 
-			var compliment: String = str(res.get("compliment", res.get("quote", res.get("line", ""))))
-			if compliment.is_empty():
-				compliment = _pick_tea_compliment()
-			_say_line(compliment, 4.4)
+			var compliment: String = _pick_decor_aware_tea_compliment()
+			_say_line(compliment, 4.6)
 
 			var gift_parts: Array[String] = []
 			var gift_name: String = str(res.get("souvenir_name", res.get("gift_name", "")))
@@ -730,7 +1757,7 @@ class NestGuestNpc extends StaticBody2D:
 				gift_parts.append("гостинец: %s" % gift_name)
 			var hearts_gain: int = int(res.get("hearts_gain", 0))
 			if hearts_gain > 0:
-				gift_parts.append("+%d ♥" % hearts_gain)
+				gift_parts.append("+%d к дружбе" % hearts_gain)
 			var reward_btns: int = int(res.get("reward_buttons", res.get("buttons", 0)))
 			if reward_btns > 0:
 				gift_parts.append("+%d пуговки" % reward_btns)
@@ -746,14 +1773,13 @@ class NestGuestNpc extends StaticBody2D:
 				AudioSystem.play_flute_note(880.0, 0.18, 0.11)
 			else:
 				AudioSystem.play_chirp(guest_id)
-			if _popushok_npc != null and _popushok_npc.visual != null:
-				var dir_x: float = ((p as Node2D).global_position.x - global_position.x) if p is Node2D else -1.0
-				_popushok_npc.visual.play_action("greet", 0.95, dir_x)
+			if _rig != null:
+				_rig.trigger_hop_squash(0.94, 1.06)
 			if p != null and p.has_method("play_interaction_emote"):
 				p.play_interaction_emote("greet", 0.9, global_position)
-			var chat_line: String = POST_TEA_LINES[_chat_idx % POST_TEA_LINES.size()]
+			var chat_line: String = _pick_decor_aware_tea_compliment() if (_chat_idx % 2 == 0) else POST_TEA_LINES[_chat_idx % POST_TEA_LINES.size()]
 			_chat_idx += 1
-			_say_line(chat_line, 3.6)
+			_say_line(chat_line, 3.8)
 			if owner_scene != null:
 				owner_scene._spawn_burst(global_position + Vector2(0.0, -22.0), Color(1.0, 0.68, 0.80, 0.92))
 
@@ -878,6 +1904,7 @@ func _ready() -> void:
 	_build_room_backdrop(_nest_cfg)
 	_build_room_bounds(str(_all_floors.get("1", {}).get("room_shape", _nest_cfg.get("room_shape", "round"))))
 	_build_lullaby_overlay()
+	_build_nest_controls_hud()
 
 	_ysort = Node2D.new()
 	_ysort.y_sort_enabled = true
@@ -894,6 +1921,8 @@ func _ready() -> void:
 		_light_mat = overlay.material as ShaderMaterial
 
 	EventBus.ui_modal_changed.connect(_on_modal_changed)
+	EventBus.dialogue_requested.connect(_on_dialogue_requested)
+	EventBus.dialogue_closed.connect(_on_dialogue_closed)
 	EventBus.zoom_delta_requested.connect(_on_zoom_delta)
 	EventBus.nest_decor_changed.connect(_on_nest_decor_changed)
 	EventBus.nest_furniture_changed.connect(_on_nest_furniture_changed)
@@ -902,13 +1931,23 @@ func _ready() -> void:
 	EventBus.day_changed.connect(_on_day_changed)
 	EventBus.year_ended.connect(_on_year_ended)
 	EventBus.nest_guest_hosted.connect(_on_nest_guest_hosted)
+	EventBus.nest_guest_invited.connect(_on_nest_guest_invited)
+	EventBus.wall_photo_changed.connect(_on_wall_photo_changed)
+	EventBus.weather_changed.connect(_on_world_weather_changed)
+	EventBus.season_changed.connect(_on_world_season_changed)
 	EventBus.game_loaded.connect(_on_game_loaded)
+	_sync_nest_controls_visibility()
+	_refresh_nest_controls_ui()
 	_update_lighting()
 
 
 func _exit_tree() -> void:
 	if EventBus.ui_modal_changed.is_connected(_on_modal_changed):
 		EventBus.ui_modal_changed.disconnect(_on_modal_changed)
+	if EventBus.dialogue_requested.is_connected(_on_dialogue_requested):
+		EventBus.dialogue_requested.disconnect(_on_dialogue_requested)
+	if EventBus.dialogue_closed.is_connected(_on_dialogue_closed):
+		EventBus.dialogue_closed.disconnect(_on_dialogue_closed)
 	if EventBus.zoom_delta_requested.is_connected(_on_zoom_delta):
 		EventBus.zoom_delta_requested.disconnect(_on_zoom_delta)
 	if EventBus.nest_decor_changed.is_connected(_on_nest_decor_changed):
@@ -925,6 +1964,14 @@ func _exit_tree() -> void:
 		EventBus.year_ended.disconnect(_on_year_ended)
 	if EventBus.nest_guest_hosted.is_connected(_on_nest_guest_hosted):
 		EventBus.nest_guest_hosted.disconnect(_on_nest_guest_hosted)
+	if EventBus.nest_guest_invited.is_connected(_on_nest_guest_invited):
+		EventBus.nest_guest_invited.disconnect(_on_nest_guest_invited)
+	if EventBus.wall_photo_changed.is_connected(_on_wall_photo_changed):
+		EventBus.wall_photo_changed.disconnect(_on_wall_photo_changed)
+	if EventBus.weather_changed.is_connected(_on_world_weather_changed):
+		EventBus.weather_changed.disconnect(_on_world_weather_changed)
+	if EventBus.season_changed.is_connected(_on_world_season_changed):
+		EventBus.season_changed.disconnect(_on_world_season_changed)
 	if EventBus.game_loaded.is_connected(_on_game_loaded):
 		EventBus.game_loaded.disconnect(_on_game_loaded)
 
@@ -937,6 +1984,7 @@ func _on_day_changed(_day: int, _season: String, _total: int, _year: int) -> voi
 	if nest_id == "royal" and _current_floor == 1:
 		_spawn_royal_guest_and_trophy()
 		_sync_interior_companion()
+		_refresh_nest_controls_ui()
 		_update_lighting()
 
 
@@ -951,17 +1999,78 @@ func _on_nest_guest_hosted(_species_id: String) -> void:
 		_nest_guest_npc.tea_served = true
 		if _nest_guest_npc._tea_badge != null:
 			_nest_guest_npc._tea_badge.visible = false
+	_refresh_nest_controls_ui()
+
+
+func _on_nest_guest_invited(species_id: String) -> void:
+	_refresh_nest_controls_ui()
+	if nest_id != "royal":
+		return
+	var gname: String = _resolve_invite_guest_label(species_id)
+	if _current_floor == 1:
+		_spawn_royal_guest_and_trophy()
+		_sync_interior_companion()
+		AudioSystem.play_flute_melody([659.25, 783.99, 1046.50], 0.08)
+		if not (species_id in ["larn", "otsi", "swamp_master"]):
+			AudioSystem.play_chirp(species_id)
+		_spawn_burst(NEST_GUEST_POS + Vector2(0.0, -14.0), Color(1.0, 0.96, 0.86, 0.92))
+		_spawn_burst(NEST_GUEST_POS + Vector2(0.0, -22.0), Color(1.0, 0.88, 0.46, 0.94))
+		if _nest_guest_npc != null and is_instance_valid(_nest_guest_npc):
+			_nest_guest_npc.play_arrival_welcome()
+		EventBus.toast_message.emit("Гость пришёл на чай: %s! Подойди и нажми [E]." % gname)
+	else:
+		AudioSystem.play_flute_melody([659.25, 783.99, 987.77], 0.08)
+		EventBus.toast_message.emit("%s ждёт тебя на чаепитие на 1-м этаже у очага!" % gname)
+
+
+func _on_wall_photo_changed(_entry: Dictionary) -> void:
+	if _wall_photo_frame != null and is_instance_valid(_wall_photo_frame):
+		_wall_photo_frame.refresh_photo()
+		_spawn_burst(NEST_WALL_PHOTO_POS, Color(1.0, 0.92, 0.56, 0.95))
+
+
+func _on_world_weather_changed(_weather_id: String) -> void:
+	for win: NestWeatherWindow in _weather_windows:
+		if is_instance_valid(win):
+			win.queue_redraw()
+	_update_lighting()
+
+
+func _on_world_season_changed(_season_id: String) -> void:
+	for win: NestWeatherWindow in _weather_windows:
+		if is_instance_valid(win):
+			win.queue_redraw()
+	_update_lighting()
 
 
 func _on_game_loaded() -> void:
-	if nest_id == "royal" and _current_floor == 1:
-		_spawn_royal_guest_and_trophy()
-		_sync_interior_companion()
+	if nest_id == "royal":
+		_apply_nest_theme()
+		if _current_floor == 1:
+			_spawn_royal_guest_and_trophy()
+			if _wall_photo_frame != null and is_instance_valid(_wall_photo_frame):
+				_wall_photo_frame.refresh_photo()
+			_sync_interior_companion()
+		_refresh_nest_controls_ui()
 		_update_lighting()
 
 
 func _on_modal_changed(b: bool) -> void:
 	_ui_locked = b
+	if b:
+		_close_nest_popovers()
+	_sync_nest_controls_visibility()
+
+
+func _on_dialogue_requested(_dialogue_id: String, _npc_ref: Node) -> void:
+	_dialogue_open = true
+	_close_nest_popovers()
+	_sync_nest_controls_visibility()
+
+
+func _on_dialogue_closed() -> void:
+	_dialogue_open = false
+	_sync_nest_controls_visibility()
 
 
 func _on_zoom_delta(d: float) -> void:
@@ -1028,6 +2137,348 @@ func _build_lullaby_overlay() -> void:
 	_lullaby_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lullaby_lbl.modulate.a = 0.0
 	_lullaby_layer.add_child(_lullaby_lbl)
+
+
+func _resolve_invite_guest_label(species_id: String) -> String:
+	for spec: Dictionary in NEST_INVITE_GUESTS:
+		if str(spec.get("id", "")) == species_id:
+			return str(spec.get("name", species_id))
+	var pdef: Dictionary = DataRegistry.get_popushok(species_id)
+	var nkey: String = str(pdef.get("name_key", ""))
+	if not nkey.is_empty():
+		var loc_n: String = DataRegistry.loc(nkey)
+		if loc_n != nkey and not loc_n.is_empty():
+			return loc_n
+	return species_id
+
+
+func _build_nest_controls_hud() -> void:
+	_nest_hud_layer = CanvasLayer.new()
+	_nest_hud_layer.layer = 9
+	_nest_hud_layer.name = "NestCozyControlsLayer"
+	add_child(_nest_hud_layer)
+
+	_nest_hud_root = Control.new()
+	_nest_hud_root.name = "NestCozyControlsRoot"
+	_nest_hud_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_nest_hud_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_nest_hud_layer.add_child(_nest_hud_root)
+
+	# Compact bottom-left action pill bar tucked cleanly in the outer nest margin above the hotbar
+	var btn_row := HBoxContainer.new()
+	btn_row.name = "NestCozyMiniBar"
+	btn_row.anchor_left = 0.0
+	btn_row.anchor_right = 0.0
+	btn_row.anchor_top = 1.0
+	btn_row.anchor_bottom = 1.0
+	btn_row.offset_left = 14.0
+	btn_row.offset_top = -170.0
+	btn_row.offset_right = 352.0
+	btn_row.offset_bottom = -132.0
+	btn_row.add_theme_constant_override("separation", 6)
+	btn_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_nest_hud_root.add_child(btn_row)
+
+	_guest_btn = PopuhovoTheme.make_hud_pill_button(
+		"Позвать в гости",
+		ICON_NEST_GUEST_TEA_PATH,
+		13,
+		Vector2(160.0, 36.0),
+		false,
+		10
+	)
+	_guest_btn.tooltip_text = "Пригласить друга на чаепитие в гнёздышко"
+	_guest_btn.pressed.connect(_toggle_guest_popover)
+	btn_row.add_child(_guest_btn)
+
+	_theme_btn = PopuhovoTheme.make_hud_pill_button(
+		"Обои и уют",
+		ICON_NEST_THEME_PATH,
+		13,
+		Vector2(138.0, 36.0),
+		true,
+		10
+	)
+	_theme_btn.tooltip_text = "Сменить стиль обоев, гирлянд и уюта комнаты"
+	_theme_btn.pressed.connect(_toggle_theme_popover)
+	btn_row.add_child(_theme_btn)
+
+	# Popover 1: Compact wooden-parchment Guest Picker (8 beloved friends)
+	_guest_popover = PanelContainer.new()
+	_guest_popover.name = "NestGuestPickerPopover"
+	_guest_popover.visible = false
+	_guest_popover.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_guest_popover.mouse_filter = Control.MOUSE_FILTER_STOP
+	_guest_popover.anchor_left = 0.0
+	_guest_popover.anchor_right = 0.0
+	_guest_popover.anchor_top = 1.0
+	_guest_popover.anchor_bottom = 1.0
+	_guest_popover.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_guest_popover.offset_left = 14.0
+	_guest_popover.offset_top = -422.0
+	_guest_popover.offset_right = 382.0
+	_guest_popover.offset_bottom = -176.0
+	_guest_popover.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(16, 12))
+	_nest_hud_root.add_child(_guest_popover)
+
+	var g_vbox := VBoxContainer.new()
+	g_vbox.add_theme_constant_override("separation", 6)
+	_guest_popover.add_child(g_vbox)
+
+	var g_head := HBoxContainer.new()
+	g_head.add_theme_constant_override("separation", 6)
+	g_vbox.add_child(g_head)
+
+	var g_title := PopuhovoTheme.make_label(
+		"Позвать гостя на чай",
+		15,
+		PopuhovoTheme.INK_DARK,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		true
+	)
+	g_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	g_head.add_child(g_title)
+
+	var g_close := PopuhovoTheme.make_hud_pill_button("×", "", 14, Vector2(28.0, 26.0), true, 4)
+	g_close.tooltip_text = "Закрыть список гостей"
+	g_close.pressed.connect(_close_nest_popovers)
+	g_head.add_child(g_close)
+
+	var g_grid := GridContainer.new()
+	g_grid.columns = 2
+	g_grid.add_theme_constant_override("h_separation", 6)
+	g_grid.add_theme_constant_override("v_separation", 6)
+	g_vbox.add_child(g_grid)
+
+	_guest_item_btns.clear()
+	for spec: Dictionary in NEST_INVITE_GUESTS:
+		var sp_id: String = str(spec.get("id", ""))
+		var sp_name: String = str(spec.get("name", sp_id))
+		var ppath: String = PopuhovoTheme.get_portrait_path(sp_id)
+		var gbtn := PopuhovoTheme.make_hud_pill_button(
+			sp_name,
+			ppath,
+			12,
+			Vector2(146.0, 34.0),
+			false,
+			7,
+			true
+		)
+		gbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if gbtn.has_meta("pill_icon"):
+			var ico_v: Variant = gbtn.get_meta("pill_icon")
+			if ico_v is TextureRect:
+				(ico_v as TextureRect).custom_minimum_size = Vector2(22.0, 22.0)
+		var captured_id: String = sp_id
+		gbtn.pressed.connect(func() -> void:
+			_close_nest_popovers()
+			FluffSystem.invite_nest_guest(captured_id)
+		)
+		g_grid.add_child(gbtn)
+		_guest_item_btns[sp_id] = gbtn
+
+	# Popover 2: Compact wooden-parchment Room Theme Swatch Strip
+	_theme_popover = PanelContainer.new()
+	_theme_popover.name = "NestThemeSwatchPopover"
+	_theme_popover.visible = false
+	_theme_popover.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_theme_popover.mouse_filter = Control.MOUSE_FILTER_STOP
+	_theme_popover.anchor_left = 0.0
+	_theme_popover.anchor_right = 0.0
+	_theme_popover.anchor_top = 1.0
+	_theme_popover.anchor_bottom = 1.0
+	_theme_popover.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_theme_popover.offset_left = 14.0
+	_theme_popover.offset_top = -428.0
+	_theme_popover.offset_right = 374.0
+	_theme_popover.offset_bottom = -176.0
+	_theme_popover.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(16, 12))
+	_nest_hud_root.add_child(_theme_popover)
+
+	var t_vbox := VBoxContainer.new()
+	t_vbox.add_theme_constant_override("separation", 6)
+	_theme_popover.add_child(t_vbox)
+
+	var t_head := HBoxContainer.new()
+	t_head.add_theme_constant_override("separation", 6)
+	t_vbox.add_child(t_head)
+
+	var t_title := PopuhovoTheme.make_label(
+		"Уют и обои комнаты",
+		15,
+		PopuhovoTheme.INK_DARK,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		true
+	)
+	t_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t_head.add_child(t_title)
+
+	var t_close := PopuhovoTheme.make_hud_pill_button("×", "", 14, Vector2(28.0, 26.0), true, 4)
+	t_close.tooltip_text = "Закрыть выбор обоев"
+	t_close.pressed.connect(_close_nest_popovers)
+	t_head.add_child(t_close)
+
+	_theme_item_btns.clear()
+	_theme_name_lbls.clear()
+	_theme_active_lbls.clear()
+	for tdef: Dictionary in FluffSystem.NEST_THEMES:
+		var tid: String = str(tdef.get("id", "classic_oak"))
+		var tname: String = str(tdef.get("name", tid))
+		var tdesc: String = str(tdef.get("desc", ""))
+		var sw_v: Variant = tdef.get("swatch", Color("#d69a5c"))
+		var sw_col: Color = sw_v as Color if sw_v is Color else Color("#d69a5c")
+
+		var tbtn := Button.new()
+		tbtn.text = ""
+		tbtn.custom_minimum_size = Vector2(286.0, 36.0)
+		tbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tbtn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		tbtn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		tbtn.focus_mode = Control.FOCUS_NONE
+		tbtn.tooltip_text = tdesc
+		tbtn.add_theme_stylebox_override("normal", PopuhovoTheme.make_hud_pill_style("ui_hud_pill_normal.png", 0, 0))
+		tbtn.add_theme_stylebox_override("hover", PopuhovoTheme.make_hud_pill_style("ui_hud_pill_hover.png", 0, 0))
+		tbtn.add_theme_stylebox_override("pressed", PopuhovoTheme.make_hud_pill_style("ui_hud_pill_pressed.png", 0, 0))
+
+		var t_mc := MarginContainer.new()
+		t_mc.set_anchors_preset(Control.PRESET_FULL_RECT)
+		t_mc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		t_mc.add_theme_constant_override("margin_left", 9)
+		t_mc.add_theme_constant_override("margin_right", 10)
+		t_mc.add_theme_constant_override("margin_top", 5)
+		t_mc.add_theme_constant_override("margin_bottom", 5)
+		tbtn.add_child(t_mc)
+
+		var t_row := HBoxContainer.new()
+		t_row.add_theme_constant_override("separation", 8)
+		t_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		t_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		t_mc.add_child(t_row)
+
+		var sw_panel := Panel.new()
+		sw_panel.custom_minimum_size = Vector2(18.0, 18.0)
+		sw_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sw_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var sw_sb := StyleBoxFlat.new()
+		sw_sb.bg_color = sw_col
+		sw_sb.border_color = Color("#3D2212")
+		sw_sb.set_border_width_all(2)
+		sw_sb.set_corner_radius_all(4)
+		sw_panel.add_theme_stylebox_override("panel", sw_sb)
+		t_row.add_child(sw_panel)
+
+		var name_lbl := PopuhovoTheme.make_label(tname, 13, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		t_row.add_child(name_lbl)
+
+		var act_lbl := PopuhovoTheme.make_label("", 11, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+		act_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		t_row.add_child(act_lbl)
+
+		var captured_tid: String = tid
+		var captured_tname: String = tname
+		tbtn.pressed.connect(func() -> void:
+			AudioSystem.play_flute_note(880.0, 0.16, 0.10)
+			if FluffSystem.set_nest_theme(captured_tid):
+				_spawn_burst(Vector2(160.0, 108.0), sw_col.lightened(0.25))
+				EventBus.toast_message.emit("Уют комнаты обновлён: %s" % captured_tname)
+			_refresh_nest_controls_ui()
+		)
+		t_vbox.add_child(tbtn)
+		_theme_item_btns[tid] = tbtn
+		_theme_name_lbls[tid] = name_lbl
+		_theme_active_lbls[tid] = act_lbl
+
+
+func _toggle_guest_popover() -> void:
+	if _guest_popover == null:
+		return
+	var next_vis: bool = not _guest_popover.visible
+	_close_nest_popovers()
+	_guest_popover.visible = next_vis
+	if next_vis:
+		_refresh_nest_controls_ui()
+
+
+func _toggle_theme_popover() -> void:
+	if _theme_popover == null:
+		return
+	var next_vis: bool = not _theme_popover.visible
+	_close_nest_popovers()
+	_theme_popover.visible = next_vis
+	if next_vis:
+		_refresh_nest_controls_ui()
+
+
+func _close_nest_popovers() -> void:
+	if _guest_popover != null:
+		_guest_popover.visible = false
+	if _theme_popover != null:
+		_theme_popover.visible = false
+
+
+func _sync_nest_controls_visibility() -> void:
+	if _nest_hud_root == null:
+		return
+	var show_hud: bool = (nest_id == "royal") and (not _ui_locked) and (not _dialogue_open) and (not _busy)
+	_nest_hud_root.visible = show_hud
+	if not show_hud:
+		_close_nest_popovers()
+
+
+func _refresh_nest_controls_ui() -> void:
+	var active_guest: String = FluffSystem.get_today_nest_guest() if FluffSystem.has_method("get_today_nest_guest") else ""
+	for sp_key in _guest_item_btns.keys():
+		var sp_id: String = str(sp_key)
+		var btn_v: Variant = _guest_item_btns[sp_key]
+		if not (btn_v is Button):
+			continue
+		var btn: Button = btn_v as Button
+		var is_cur: bool = (sp_id == active_guest)
+		if is_cur:
+			btn.add_theme_stylebox_override("normal", PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_normal.png", 0, 0))
+			btn.add_theme_stylebox_override("hover", PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_hover.png", 0, 0))
+			btn.add_theme_stylebox_override("pressed", PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_pressed.png", 0, 0))
+		else:
+			btn.add_theme_stylebox_override("normal", PopuhovoTheme.make_hud_pill_style("ui_hud_pill_normal.png", 0, 0))
+			btn.add_theme_stylebox_override("hover", PopuhovoTheme.make_hud_pill_style("ui_hud_pill_hover.png", 0, 0))
+			btn.add_theme_stylebox_override("pressed", PopuhovoTheme.make_hud_pill_style("ui_hud_pill_pressed.png", 0, 0))
+		if btn.has_meta("pill_label"):
+			var lbl_v: Variant = btn.get_meta("pill_label")
+			if lbl_v is Label:
+				var lbl: Label = lbl_v as Label
+				lbl.add_theme_color_override("font_color", PopuhovoTheme.GOLD_ACCENT if is_cur else PopuhovoTheme.INK_DARK)
+				lbl.add_theme_color_override("font_outline_color", Color(0.12, 0.05, 0.02, 0.90) if is_cur else Color(1.0, 0.96, 0.86, 0.45))
+
+	var active_theme: String = FluffSystem.nest_theme
+	for tkey in _theme_item_btns.keys():
+		var tid: String = str(tkey)
+		var tbtn_v: Variant = _theme_item_btns[tkey]
+		var is_cur_t: bool = (tid == active_theme)
+		if tbtn_v is Button:
+			var tb: Button = tbtn_v as Button
+			if is_cur_t:
+				tb.add_theme_stylebox_override("normal", PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_normal.png", 0, 0))
+				tb.add_theme_stylebox_override("hover", PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_hover.png", 0, 0))
+				tb.add_theme_stylebox_override("pressed", PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_pressed.png", 0, 0))
+			else:
+				tb.add_theme_stylebox_override("normal", PopuhovoTheme.make_hud_pill_style("ui_hud_pill_normal.png", 0, 0))
+				tb.add_theme_stylebox_override("hover", PopuhovoTheme.make_hud_pill_style("ui_hud_pill_hover.png", 0, 0))
+				tb.add_theme_stylebox_override("pressed", PopuhovoTheme.make_hud_pill_style("ui_hud_pill_pressed.png", 0, 0))
+		if _theme_active_lbls.has(tkey):
+			var al_v: Variant = _theme_active_lbls[tkey]
+			if al_v is Label:
+				var al: Label = al_v as Label
+				al.text = "Активно" if is_cur_t else ""
+				al.add_theme_color_override("font_color", PopuhovoTheme.GOLD_ACCENT if is_cur_t else PopuhovoTheme.INK_MUTED)
+		if _theme_name_lbls.has(tkey):
+			var nl_v: Variant = _theme_name_lbls[tkey]
+			if nl_v is Label:
+				var nl: Label = nl_v as Label
+				nl.add_theme_color_override("font_color", PopuhovoTheme.CREAM_LIGHT if is_cur_t else PopuhovoTheme.INK_DARK)
+				nl.add_theme_color_override("font_outline_color", Color(0.12, 0.05, 0.02, 0.90) if is_cur_t else Color(1.0, 0.96, 0.86, 0.45))
+				nl.add_theme_constant_override("outline_size", 1)
 
 
 func _build_room_bounds(room_shape: String = "round") -> void:
@@ -1143,6 +2594,11 @@ func _clear_floor_nodes() -> void:
 	_floor_nodes.clear()
 	_floor_rug_node = null
 	_floor_rug_base_tint = Color.WHITE
+	_weather_windows.clear()
+	_live_hearth_fx = null
+	_wall_photo_frame = null
+	_theme_garland_node = null
+	_rug_accent_border = null
 	_gnezdyuh_npc = null
 	_snezhinka_npc = null
 	_companion_npc = null
@@ -1175,8 +2631,8 @@ func _build_floor(floor_idx: int, spawn_pos: Vector2, show_floor_only: bool = tr
 		_current_floor = 1
 	var fcfg: Dictionary = _all_floors.get(fkey, {})
 
+	var room_file: String = str(fcfg.get("room_sprite", "nest_interior_base.png"))
 	if _room_sprite != null:
-		var room_file := str(fcfg.get("room_sprite", "nest_interior_base.png"))
 		var room_tex: Texture2D = load("%s%s" % [INT_DIR, room_file])
 		if room_tex != null:
 			_room_sprite.texture = room_tex
@@ -1196,6 +2652,7 @@ func _build_floor(floor_idx: int, spawn_pos: Vector2, show_floor_only: bool = tr
 		_exit_node.set_active(_current_floor == 1)
 
 	_spawn_props(fcfg)
+	_spawn_nest_atmosphere(room_file)
 	_apply_nest_theme()
 	_spawn_royal_decor(_current_floor)
 	_spawn_royal_furniture(_current_floor)
@@ -1204,10 +2661,74 @@ func _build_floor(floor_idx: int, spawn_pos: Vector2, show_floor_only: bool = tr
 	if player != null:
 		player.position = spawn_pos
 	_sync_interior_companion()
+	_sync_nest_controls_visibility()
+	_refresh_nest_controls_ui()
 
 	var fname := DataRegistry.loc(str(fcfg.get("name_key", "FLOOR_1")))
 	var msg := "%s — %s" % [_nest_title, fname] if not show_floor_only else "%s: %s" % [_nest_title, fname]
 	EventBus.toast_message.emit(msg)
+
+
+func _spawn_nest_atmosphere(room_file: String) -> void:
+	# 1. Live weather-synced arched windows aligned cleanly to the round nest back wall windows
+	if room_file == "nest_interior_base.png" or room_file == "nest_upper_base.png":
+		var left_win := NestWeatherWindow.new()
+		left_win.name = "NestWeatherWindow"
+		left_win.position = NEST_LEFT_WINDOW_POS
+		left_win.window_seed = 1
+		left_win.is_right_window = false
+		left_win.z_index = -12
+		add_child(left_win)
+		_floor_nodes.append(left_win)
+		_weather_windows.append(left_win)
+
+		var right_win := NestWeatherWindow.new()
+		right_win.name = "NestWeatherWindowRight"
+		right_win.position = NEST_RIGHT_WINDOW_POS
+		right_win.window_seed = 2
+		right_win.is_right_window = true
+		right_win.z_index = -12
+		add_child(right_win)
+		_floor_nodes.append(right_win)
+		_weather_windows.append(right_win)
+
+	if nest_id != "royal":
+		return
+
+	# 2. Room-theme hanging wall garlands / fairy lights & woven rug accent border (floors 1 & 2)
+	if _current_floor == 1 or _current_floor == 2:
+		var garland := NestThemeGarlandNode.new()
+		garland.name = "NestThemeGarlands"
+		garland.theme_id = FluffSystem.nest_theme
+		garland.z_index = -11
+		add_child(garland)
+		_floor_nodes.append(garland)
+		_theme_garland_node = garland
+
+		if _floor_rug_node != null and is_instance_valid(_floor_rug_node):
+			var rug_border := NestRugAccentBorder.new()
+			rug_border.name = "NestRugAccentBorder"
+			rug_border.theme_id = FluffSystem.nest_theme
+			rug_border.position = (_floor_rug_node as Node2D).position if _floor_rug_node is Node2D else Vector2(157.0, 118.0)
+			if _floor_rug_node is Sprite2D:
+				var r_spr: Sprite2D = _floor_rug_node as Sprite2D
+				if r_spr.texture != null:
+					rug_border.half_w = float(r_spr.texture.get_width()) * 0.5
+					rug_border.half_h = float(r_spr.texture.get_height()) * 0.5
+			rug_border.z_index = -13
+			add_child(rug_border)
+			_floor_nodes.append(rug_border)
+			_rug_accent_border = rug_border
+
+	# 3. Carved wooden wall photo frame on the upper-right wall of Royal Nest Floor 1
+	if _current_floor == 1:
+		var photo_frame := NestWallPhotoFrame.new()
+		photo_frame.owner_scene = self
+		photo_frame.position = NEST_WALL_PHOTO_POS
+		photo_frame.z_index = -12
+		add_child(photo_frame)
+		_floor_nodes.append(photo_frame)
+		_wall_photo_frame = photo_frame
 
 
 func _spawn_interior_npcs() -> void:
@@ -1511,6 +3032,13 @@ func _spawn_props(cfg: Dictionary) -> void:
 
 		# Cozy subtle steam / sparkle particles on hearth & magic mirror
 		if act == "drink_tea":
+			if sprite_name == "prop_hearth_kettle.png":
+				var hearth_fx := NestLiveHearthFx.new()
+				hearth_fx.name = "NestLiveHearthFx"
+				hearth_fx.is_bakery_oven = false
+				hearth_fx.z_index = 2
+				body.add_child(hearth_fx)
+				_live_hearth_fx = hearth_fx
 			var steam := CPUParticles2D.new()
 			steam.position = Vector2(-6.0, -34.0)
 			steam.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
@@ -1537,6 +3065,12 @@ func _spawn_props(cfg: Dictionary) -> void:
 			glow.color = Color(0.68, 0.86, 1.0, 0.80)
 			body.add_child(glow)
 		elif act == "bake_bakery_oven":
+			var oven_fx := NestLiveHearthFx.new()
+			oven_fx.name = "NestLiveHearthFx"
+			oven_fx.is_bakery_oven = true
+			oven_fx.z_index = 2
+			body.add_child(oven_fx)
+			_live_hearth_fx = oven_fx
 			var sparks := CPUParticles2D.new()
 			sparks.position = Vector2(0.0, -18.0)
 			sparks.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
@@ -1786,6 +3320,13 @@ func _apply_nest_theme() -> void:
 		_room_sprite.modulate = _room_base_tint * wall_tint
 	if _floor_rug_node != null and is_instance_valid(_floor_rug_node):
 		_floor_rug_node.modulate = _floor_rug_base_tint * rug_tint
+	if _theme_garland_node != null and is_instance_valid(_theme_garland_node):
+		_theme_garland_node.theme_id = FluffSystem.nest_theme
+		_theme_garland_node.queue_redraw()
+	if _rug_accent_border != null and is_instance_valid(_rug_accent_border):
+		_rug_accent_border.theme_id = FluffSystem.nest_theme
+		_rug_accent_border.queue_redraw()
+	_refresh_nest_controls_ui()
 
 
 func _spawn_royal_furniture(floor_idx: int) -> void:
@@ -1990,6 +3531,10 @@ func _apply_zoom(target_zoom: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _ui_locked:
+		return
+	if ((_guest_popover != null and _guest_popover.visible) or (_theme_popover != null and _theme_popover.visible)) and event.is_action_pressed("toggle_pause"):
+		_close_nest_popovers()
+		get_viewport().set_input_as_handled()
 		return
 	if _in_bed and not _busy:
 		if event.is_action_pressed("interact"):
@@ -2383,6 +3928,7 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 
 func _change_floor(target_floor: int, spawn_pos: Vector2) -> void:
 	_busy = true
+	_sync_nest_controls_visibility()
 	if player != null:
 		player.ui_locked = true
 	AudioSystem.play_ui_click()
@@ -2401,6 +3947,7 @@ func _change_floor(target_floor: int, spawn_pos: Vector2) -> void:
 	if player != null:
 		player.ui_locked = _ui_locked
 	_busy = false
+	_sync_nest_controls_visibility()
 
 
 func _enter_bed(target_bed: Vector2 = Vector2.ZERO) -> void:
@@ -2494,6 +4041,7 @@ func _hop_out_of_bed() -> void:
 
 func _play_sleep_sequence(burst_pos: Vector2) -> void:
 	_busy = true
+	_sync_nest_controls_visibility()
 	if player != null:
 		player.ui_locked = true
 	AudioSystem.play_chirp("player_baby")
@@ -2521,6 +4069,7 @@ func _play_sleep_sequence(burst_pos: Vector2) -> void:
 		player.ui_locked = _ui_locked
 		player._refresh_prompt()
 	_busy = false
+	_sync_nest_controls_visibility()
 	_update_lighting()
 	if nest_id == "royal" and FluffSystem.get_nest_rest_bonus_sec() > 0:
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_SLEPT_COZY_BONUS") % [FluffSystem.get_nest_cozy_score(), FluffSystem.get_nest_rest_bonus_sec()])
@@ -2589,7 +4138,12 @@ func _update_lighting() -> void:
 	_light_mat.set_shader_parameter("u_dusk_mix", 0.0)
 	_light_mat.set_shader_parameter("u_wipe_progress", 0.0)
 
-	var flick := 0.94 + 0.06 * sin(_clock * 4.5)
+	var flick: float = 0.94 + 0.06 * sin(_clock * 4.5)
+	var hearth_pulse: float = _live_hearth_fx.get_flicker() if (_live_hearth_fx != null and is_instance_valid(_live_hearth_fx)) else sin(_clock * 6.5)
+	var hearth_rad: float = 84.0 + hearth_pulse * 6.5
+	var hearth_pow: float = clampf(1.0 + hearth_pulse * 0.08, 0.88, 1.12)
+	var win_tint: Vector4 = NestWeatherWindow.get_window_light_tint()
+	var win_pow: float = 0.64 if TimeSystem.is_night() else (0.92 if NestWeatherWindow.is_golden_hour(TimeSystem.hour_48) else 0.85)
 	var center_pow := 0.32 if (_lamp_pos != Vector2.ZERO and not _lamp_lit) else 0.55
 	var lights: Array[Array] = []
 	if _current_floor == 0:
@@ -2601,9 +4155,9 @@ func _update_lighting() -> void:
 		]
 	else:
 		lights = [
-			[_hearth_pos + Vector2(0.0, -14.0), 84.0, 1.0 * flick, Vector4(1.0, 0.76, 0.34, 1.0)],
-			[Vector2(108.0, 74.0), 66.0, 0.85, Vector4(1.0, 0.94, 0.78, 1.0)],
-			[Vector2(212.0, 74.0), 66.0, 0.85, Vector4(1.0, 0.94, 0.78, 1.0)],
+			[_hearth_pos + Vector2(0.0, -14.0), hearth_rad, hearth_pow, Vector4(1.0, 0.75, 0.32, 1.0)],
+			[Vector2(108.0, 74.0), 68.0, win_pow, win_tint],
+			[Vector2(212.0, 74.0), 68.0, win_pow, win_tint],
 			[Vector2(160.0, 134.0), 72.0, center_pow, Vector4(1.0, 0.88, 0.58, 1.0)],
 		]
 	if _mirror_pos != Vector2.ZERO:
@@ -2627,6 +4181,6 @@ func _update_lighting() -> void:
 			pos_rad.append(Vector4.ZERO)
 			cols.append(Vector4.ZERO)
 
-	_light_mat.set_shader_parameter("u_light_count", lights.size())
+	_light_mat.set_shader_parameter("u_light_count", mini(lights.size(), MAX_LIGHTS))
 	_light_mat.set_shader_parameter("u_light_pos_rad", pos_rad)
 	_light_mat.set_shader_parameter("u_light_col", cols)

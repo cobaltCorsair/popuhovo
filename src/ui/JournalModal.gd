@@ -14,6 +14,8 @@ const TEX_PUHTESTAT: Texture2D = preload("res://assets/original/icons/icon_puhte
 const TEX_VN_CARE: Texture2D = preload("res://assets/original/icons/heart_candied_berry.png")
 const TEX_VN_MISCHIEF: Texture2D = preload("res://assets/original/icons/treasure_star_dust.png")
 const TEX_VN_WISDOM: Texture2D = preload("res://assets/original/icons/icon_larn_storybook.png")
+const TEX_STAR_TROPHY: Texture2D = preload("res://assets/original/icons/icon_star_trophy.png")
+const TEX_RAINBOW_BUTTON: Texture2D = preload("res://assets/original/icons/icon_rainbow_button.png")
 const PATH_PORTRAIT_ELDER_MOLE := "res://assets/original/portraits/elder_mole_portrait.png"
 const PATH_PORTRAIT_AGENT_PUHPUHER := "res://assets/original/ui/portrait_agent_puhpuher.png"
 const CHAPTERS_SUBTAB_ARCS := 0
@@ -59,6 +61,7 @@ const TAB_MAP := 2
 const TAB_FOLK := 3
 const TAB_CHAPTERS := 4
 const TAB_PASS := 5
+const TAB_STORIES := 6
 
 var _map_pixel_size: Vector2 = Vector2(1664.0, 1152.0)
 
@@ -112,6 +115,10 @@ var _holo_pass: HoloPassCard
 var _pass_summary: Label
 var _pass_demo_btn: Button
 var _pass_flip_btn: Button
+var _stories_scroll: ScrollContainer
+var _stories_vbox: VBoxContainer
+var _stories_progress_lbl: Label
+var _stories_souvenirs_lbl: Label
 var _scroll_navs: Dictionary = {}
 var _scroll_tweens: Dictionary = {}
 var _scroll_targets: Dictionary = {}
@@ -424,6 +431,12 @@ func _ready() -> void:
 	EventBus.council_decree_passed.connect(_on_council_or_school_changed)
 	EventBus.school_stamp_earned.connect(_on_school_stamp_earned)
 	EventBus.otsi_epilogue_unlocked.connect(_on_otsi_epilogue_unlocked)
+	EventBus.personal_story_updated.connect(_on_personal_story_updated)
+
+
+func _exit_tree() -> void:
+	if EventBus.personal_story_updated.is_connected(_on_personal_story_updated):
+		EventBus.personal_story_updated.disconnect(_on_personal_story_updated)
 
 
 func _build_ui() -> void:
@@ -452,21 +465,34 @@ func _build_ui() -> void:
 
 	# Top Tab Bar
 	var top_bar := HBoxContainer.new()
-	top_bar.add_theme_constant_override("separation", 6)
+	top_bar.add_theme_constant_override("separation", 4)
 	root_vbox.add_child(top_bar)
 
-	var tab_specs := [
-		["JOURNAL_TAB_BASKET", "%sicon_berry_pip_full.png" % PopuhovoTheme.UI_DIR],
-		["JOURNAL_TAB_CRAFT", "res://assets/original/icons/craft_meadow_tea.png"],
-		["JOURNAL_TAB_MAP", "%sicon_journal.png" % PopuhovoTheme.UI_DIR],
-		["JOURNAL_TAB_FOLK", "%sicon_fluff.png" % PopuhovoTheme.UI_DIR],
-		["JOURNAL_TAB_CHAPTERS", "%sicon_crown_gold.png" % PopuhovoTheme.UI_DIR],
-		["JOURNAL_TAB_PASS", "%sicon_crown_grey.png" % PopuhovoTheme.UI_DIR],
+	var tab_specs: Array = [
+		["JOURNAL_TAB_BASKET", "%sicon_berry_pip_full.png" % PopuhovoTheme.UI_DIR, ""],
+		["JOURNAL_TAB_CRAFT", "res://assets/original/icons/craft_meadow_tea.png", ""],
+		["JOURNAL_TAB_MAP", "%sicon_journal.png" % PopuhovoTheme.UI_DIR, ""],
+		["JOURNAL_TAB_FOLK", "%sicon_fluff.png" % PopuhovoTheme.UI_DIR, ""],
+		["JOURNAL_TAB_CHAPTERS", "%sicon_crown_gold.png" % PopuhovoTheme.UI_DIR, ""],
+		["JOURNAL_TAB_PASS", "%sicon_crown_grey.png" % PopuhovoTheme.UI_DIR, ""],
+		["", "res://assets/original/icons/icon_larn_storybook.png", "Истории"],
 	]
 	for idx in range(tab_specs.size()):
-		var spec: Array = tab_specs[idx]
-		var btn := _make_compact_tab_btn(DataRegistry.loc(spec[0]), spec[1], 15, Vector2(94, 42), 16)
-		var t_idx := idx
+		var spec: Array = tab_specs[idx] as Array
+		var loc_key: String = str(spec[0])
+		var icon_p: String = str(spec[1])
+		var literal_title: String = str(spec[2])
+		var tab_title: String = literal_title if not literal_title.is_empty() else DataRegistry.loc(loc_key)
+		var btn: Button = _make_compact_tab_btn(tab_title, icon_p, 14, Vector2(72, 40), 10)
+		btn.add_theme_constant_override("icon_max_width", 20)
+		btn.add_theme_constant_override("h_separation", 4)
+		for st_name: String in ["normal", "hover", "pressed", "disabled"]:
+			var sb: StyleBox = btn.get_theme_stylebox(st_name)
+			if sb is StyleBoxTexture:
+				var sbt: StyleBoxTexture = sb as StyleBoxTexture
+				sbt.content_margin_left = 10.0
+				sbt.content_margin_right = 10.0
+		var t_idx: int = idx
 		btn.pressed.connect(func() -> void: _switch_tab(t_idx))
 		top_bar.add_child(btn)
 		_tab_buttons.append(btn)
@@ -475,7 +501,13 @@ func _build_ui() -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_bar.add_child(spacer)
 
-	var close_btn := _make_compact_tab_btn("✕ [Esc / J]", "", 15, Vector2(106, 42), 16)
+	var close_btn: Button = _make_compact_tab_btn("✕ [Esc / J]", "", 14, Vector2(92, 40), 10)
+	for st_name: String in ["normal", "hover", "pressed", "disabled"]:
+		var csb: StyleBox = close_btn.get_theme_stylebox(st_name)
+		if csb is StyleBoxTexture:
+			var csbt: StyleBoxTexture = csb as StyleBoxTexture
+			csbt.content_margin_left = 10.0
+			csbt.content_margin_right = 10.0
 	close_btn.pressed.connect(_close_journal)
 	top_bar.add_child(close_btn)
 
@@ -1001,6 +1033,112 @@ func _build_ui() -> void:
 
 	_tab_pages.append(pass_page)
 
+	# Page 6: Personal Resident Story Arcs ("Истории")
+	var stories_page := VBoxContainer.new()
+	stories_page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	stories_page.add_theme_constant_override("separation", 10)
+	pages_holder.add_child(stories_page)
+
+	var stories_banner := PanelContainer.new()
+	stories_banner.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	stories_banner.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(18, 12))
+	stories_page.add_child(stories_banner)
+
+	var sb_row := HBoxContainer.new()
+	sb_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	sb_row.add_theme_constant_override("separation", 12)
+	stories_banner.add_child(sb_row)
+
+	var sb_slot := PanelContainer.new()
+	sb_slot.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sb_slot.custom_minimum_size = Vector2(38, 38)
+	sb_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sb_slot.add_theme_stylebox_override("panel", PopuhovoTheme.make_slot_style(true))
+	sb_row.add_child(sb_slot)
+
+	var sb_ico := TextureRect.new()
+	sb_ico.texture = TEX_VN_WISDOM
+	sb_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sb_ico.custom_minimum_size = Vector2(24, 24)
+	sb_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sb_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	sb_ico.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	sb_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sb_slot.add_child(sb_ico)
+
+	_stories_progress_lbl = PopuhovoTheme.make_label("Личные истории друзей · Завершено: 0 / 5", 17, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_stories_progress_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_stories_progress_lbl.add_theme_color_override("font_outline_color", Color(0.14, 0.06, 0.02, 0.94))
+	_stories_progress_lbl.add_theme_constant_override("outline_size", 1)
+	sb_row.add_child(_stories_progress_lbl)
+
+	var souv_pill := PanelContainer.new()
+	souv_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var sp_pill_sb := StyleBoxFlat.new()
+	sp_pill_sb.bg_color = Color(0.24, 0.14, 0.06, 0.92)
+	sp_pill_sb.border_color = Color("#d8a33a")
+	sp_pill_sb.set_border_width_all(1)
+	sp_pill_sb.set_corner_radius_all(7)
+	sp_pill_sb.content_margin_left = 10
+	sp_pill_sb.content_margin_right = 12
+	sp_pill_sb.content_margin_top = 5
+	sp_pill_sb.content_margin_bottom = 5
+	souv_pill.add_theme_stylebox_override("panel", sp_pill_sb)
+	sb_row.add_child(souv_pill)
+
+	var souv_row := HBoxContainer.new()
+	souv_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	souv_row.add_theme_constant_override("separation", 6)
+	souv_pill.add_child(souv_row)
+
+	var souv_ico := TextureRect.new()
+	souv_ico.texture = TEX_STAR_TROPHY
+	souv_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	souv_ico.custom_minimum_size = Vector2(20, 20)
+	souv_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	souv_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	souv_row.add_child(souv_ico)
+
+	_stories_souvenirs_lbl = PopuhovoTheme.make_label("Получено сувениров: 0 / 5", 14, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	_stories_souvenirs_lbl.add_theme_color_override("font_outline_color", Color(0.12, 0.05, 0.02, 0.92))
+	_stories_souvenirs_lbl.add_theme_constant_override("outline_size", 1)
+	souv_row.add_child(_stories_souvenirs_lbl)
+
+	_stories_scroll = ScrollContainer.new()
+	_stories_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_stories_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	stories_page.add_child(_stories_scroll)
+
+	_stories_vbox = VBoxContainer.new()
+	_stories_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_stories_vbox.add_theme_constant_override("separation", 12)
+	PopuhovoTheme.add_scroll_child(_stories_scroll, _stories_vbox, 10)
+
+	var stories_footer := HBoxContainer.new()
+	stories_footer.alignment = BoxContainer.ALIGNMENT_CENTER
+	stories_footer.add_theme_constant_override("separation", 10)
+	stories_page.add_child(stories_footer)
+
+	var stories_hint := PopuhovoTheme.make_label("Личные истории жителей (3 главы каждая) · за финал вручается памятный сувенир и +4 радужные пуговки", 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+	stories_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stories_footer.add_child(stories_hint)
+
+	var stories_nav: Dictionary = _make_scroll_nav_bar(
+		_stories_scroll,
+		"▲",
+		"▼",
+		"Пролистать личные истории вверх",
+		"Пролистать личные истории вниз",
+		Vector2(42, 32),
+		260,
+		15
+	)
+	var stories_nav_box: Control = stories_nav.get("box", null) as Control
+	if stories_nav_box != null:
+		stories_footer.add_child(stories_nav_box)
+
+	_tab_pages.append(stories_page)
+
 	_switch_tab(0)
 
 
@@ -1396,6 +1534,8 @@ func _get_active_scroll_container() -> ScrollContainer:
 			return _folk_scroll
 		TAB_CHAPTERS:
 			return _vn_scroll if _chapters_subtab == CHAPTERS_SUBTAB_VN else _chapters_scroll
+		TAB_STORIES:
+			return _stories_scroll
 		_:
 			return null
 
@@ -1494,11 +1634,29 @@ func _toggle_journal() -> void:
 		_refresh_vn_chronicle()
 		_update_chapters_subtab_badges()
 		_refresh_pass_panel()
+		_refresh_stories()
 		if _holo_pass != null:
 			_holo_pass.set_active_rendering(_active_tab == TAB_PASS)
 		PopuhovoTheme.sync_modal_lock(get_parent())
 		call_deferred("_sync_book_scale")
 		call_deferred("_sync_all_scroll_navs")
+
+
+func open_tab(tab_idx: int) -> void:
+	_open_tab(tab_idx)
+
+
+func open_modal(tab_idx: int = -1) -> void:
+	if tab_idx >= 0:
+		_open_tab(tab_idx)
+	elif not visible:
+		_open_tab(_active_tab)
+	else:
+		_switch_tab(_active_tab)
+
+
+func open_stories_tab() -> void:
+	_open_tab(TAB_STORIES)
 
 
 func _open_tab(tab_idx: int) -> void:
@@ -1515,6 +1673,7 @@ func _open_tab(tab_idx: int) -> void:
 		_refresh_chapters()
 		_refresh_vn_chronicle()
 		_update_chapters_subtab_badges()
+		_refresh_stories()
 		PopuhovoTheme.sync_modal_lock(get_parent())
 	call_deferred("_sync_book_scale")
 	call_deferred("_sync_all_scroll_navs")
@@ -1654,6 +1813,8 @@ func _switch_tab(idx: int) -> void:
 			_refresh_chapters()
 	elif idx == TAB_PASS:
 		_refresh_pass_panel()
+	elif idx == TAB_STORIES:
+		_refresh_stories()
 	if _holo_pass != null:
 		_holo_pass.set_active_rendering(visible and idx == TAB_PASS)
 	call_deferred("_sync_all_scroll_navs")
@@ -2054,6 +2215,319 @@ func _on_vn_episode_launch_pressed(episode_id: String) -> void:
 	AudioSystem.play_ui_click()
 	_close_journal()
 	EventBus.vn_episode_requested.emit(episode_id, null)
+
+
+func _on_personal_story_updated(_arc_id: String, _stage: int) -> void:
+	if visible:
+		_refresh_stories()
+		if _active_tab == TAB_FOLK:
+			_refresh_folk()
+		elif _active_tab == TAB_PASS:
+			_refresh_pass_panel()
+
+
+func _on_personal_story_launch_pressed(arc_id: String) -> void:
+	if arc_id.is_empty():
+		return
+	AudioSystem.play_ui_click()
+	_close_journal()
+	EventBus.personal_story_dialogue_requested.emit(arc_id)
+
+
+func _make_story_portrait_medallion(tex_path: String, frame_px: int, rim_col: Color, is_done: bool) -> PanelContainer:
+	var frame := PanelContainer.new()
+	frame.custom_minimum_size = Vector2(frame_px, frame_px)
+	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var fsb := StyleBoxFlat.new()
+	fsb.bg_color = Color("#fbf2dc") if not is_done else Color("#f3f8ec")
+	fsb.border_color = Color("#d4921c") if is_done else rim_col
+	fsb.set_border_width_all(2)
+	fsb.set_corner_radius_all(9)
+	fsb.content_margin_left = 4
+	fsb.content_margin_right = 4
+	fsb.content_margin_top = 4
+	fsb.content_margin_bottom = 4
+	frame.add_theme_stylebox_override("panel", fsb)
+
+	var ico := TextureRect.new()
+	ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ico.custom_minimum_size = Vector2(frame_px - 10, frame_px - 10)
+	ico.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ico.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if not tex_path.is_empty() and ResourceLoader.exists(tex_path):
+		ico.texture = load(tex_path) as Texture2D
+	frame.add_child(ico)
+	return frame
+
+
+func _refresh_stories() -> void:
+	if _stories_vbox == null:
+		return
+	var prev_scroll: int = 0
+	if _stories_scroll != null:
+		_cancel_scroll_tween(_stories_scroll)
+		prev_scroll = _stories_scroll.scroll_vertical
+	for ch in _stories_vbox.get_children():
+		_stories_vbox.remove_child(ch)
+		ch.queue_free()
+
+	var total_arcs: int = FluffSystem.PERSONAL_STORY_ARCS.size()
+	var completed_arcs: int = 0
+	for arc_chk: Dictionary in FluffSystem.PERSONAL_STORY_ARCS:
+		var chk_id: String = str(arc_chk.get("id", ""))
+		if FluffSystem.get_personal_story_stage(chk_id) >= 3:
+			completed_arcs += 1
+
+	if _stories_progress_lbl != null:
+		_stories_progress_lbl.text = "Личные истории друзей · Завершено: %d / %d" % [completed_arcs, total_arcs]
+	if _stories_souvenirs_lbl != null:
+		_stories_souvenirs_lbl.text = "Получено сувениров: %d / %d" % [completed_arcs, total_arcs]
+
+	for arc: Dictionary in FluffSystem.PERSONAL_STORY_ARCS:
+		var arc_id: String = str(arc.get("id", ""))
+		var arc_title: String = str(arc.get("title", arc_id))
+		var arc_sub: String = str(arc.get("subtitle", ""))
+		var primary_port: String = str(arc.get("portrait", ""))
+		var secondary_port: String = str(arc.get("secondary_portrait", ""))
+		var souvenir_name: String = str(arc.get("souvenir_name", ""))
+		var accent_hex: String = str(arc.get("accent", "#cfa03c"))
+		var accent_col: Color = Color(accent_hex)
+		var stage: int = FluffSystem.get_personal_story_stage(arc_id)
+		var is_done: bool = stage >= 3
+		var is_in_progress: bool = stage > 0 and stage < 3
+
+		var stages_raw: Variant = arc.get("stages", [])
+		var stages_arr: Array = stages_raw as Array if typeof(stages_raw) == TYPE_ARRAY else []
+
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var c_sb := StyleBoxFlat.new()
+		if is_done:
+			c_sb.bg_color = Color("#f4f8ee")
+			c_sb.border_color = Color("#5f9658")
+		elif is_in_progress:
+			c_sb.bg_color = Color("#fffaf0")
+			c_sb.border_color = Color("#d69624")
+		else:
+			c_sb.bg_color = Color("#fbf4e4")
+			c_sb.border_color = Color("#b68b5a")
+		c_sb.border_width_left = 5
+		c_sb.border_width_top = 2
+		c_sb.border_width_right = 2
+		c_sb.border_width_bottom = 2
+		c_sb.set_corner_radius_all(10)
+		c_sb.content_margin_left = 14
+		c_sb.content_margin_right = 16
+		c_sb.content_margin_top = 12
+		c_sb.content_margin_bottom = 12
+		card.add_theme_stylebox_override("panel", c_sb)
+		_stories_vbox.add_child(card)
+
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 14)
+		card.add_child(row)
+
+		# Left: Framed 16-bit portrait medallion(s)
+		var port_holder := HBoxContainer.new()
+		port_holder.custom_minimum_size = Vector2(124, 72)
+		port_holder.alignment = BoxContainer.ALIGNMENT_CENTER
+		port_holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		port_holder.add_theme_constant_override("separation", 6)
+		row.add_child(port_holder)
+
+		var has_secondary: bool = (not secondary_port.is_empty()) and ResourceLoader.exists(secondary_port)
+		var rim_col: Color = accent_col.darkened(0.28)
+		if has_secondary:
+			port_holder.add_child(_make_story_portrait_medallion(primary_port, 58, rim_col, is_done))
+			port_holder.add_child(_make_story_portrait_medallion(secondary_port, 58, rim_col, is_done))
+		else:
+			port_holder.add_child(_make_story_portrait_medallion(primary_port, 72, rim_col, is_done))
+
+		# Center: Arc title, location subtitle, 3-step chapter progress ribbon, preview or souvenir plaque
+		var mid := VBoxContainer.new()
+		mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mid.add_theme_constant_override("separation", 5)
+		row.add_child(mid)
+
+		var title_row := HBoxContainer.new()
+		title_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		title_row.add_theme_constant_override("separation", 8)
+		mid.add_child(title_row)
+
+		var title_lbl := PopuhovoTheme.make_label(arc_title, 17, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+		title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		title_row.add_child(title_lbl)
+
+		if not arc_sub.is_empty():
+			var sub_pill := PanelContainer.new()
+			sub_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var sub_sb := StyleBoxFlat.new()
+			sub_sb.bg_color = Color(0.94, 0.89, 0.78, 0.90)
+			sub_sb.border_color = Color(0.74, 0.58, 0.38, 0.78)
+			sub_sb.set_border_width_all(1)
+			sub_sb.set_corner_radius_all(6)
+			sub_sb.content_margin_left = 7
+			sub_sb.content_margin_right = 7
+			sub_sb.content_margin_top = 2
+			sub_sb.content_margin_bottom = 2
+			sub_pill.add_theme_stylebox_override("panel", sub_sb)
+			var sub_lbl := PopuhovoTheme.make_label(arc_sub, 11, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+			sub_pill.add_child(sub_lbl)
+			title_row.add_child(sub_pill)
+
+		# 3-step chapter progress ribbon
+		var ribbon := HBoxContainer.new()
+		ribbon.alignment = BoxContainer.ALIGNMENT_BEGIN
+		ribbon.add_theme_constant_override("separation", 5)
+		mid.add_child(ribbon)
+
+		for step_i in range(3):
+			if step_i > 0:
+				var dot_lbl := PopuhovoTheme.make_label("·", 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+				ribbon.add_child(dot_lbl)
+			var step_done: bool = step_i < stage
+			var step_active: bool = (step_i == stage) and (not is_done)
+			var step_pill := PanelContainer.new()
+			step_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var step_sb := StyleBoxFlat.new()
+			var step_txt: String = ""
+			var step_col: Color = PopuhovoTheme.INK_MUTED
+			if step_done:
+				step_sb.bg_color = Color("#dff2d9")
+				step_sb.border_color = Color("#4e9448")
+				step_txt = "✓ Глава %s" % _roman_chapter(step_i + 1)
+				step_col = Color("#215826")
+			elif step_active:
+				step_sb.bg_color = Color("#ffefc0")
+				step_sb.border_color = Color("#d4921c")
+				step_txt = "★ Глава %s" % _roman_chapter(step_i + 1)
+				step_col = Color("#754004")
+			else:
+				step_sb.bg_color = Color("#efe6d4")
+				step_sb.border_color = Color("#bfa988")
+				step_txt = "○ Глава %s" % _roman_chapter(step_i + 1)
+				step_col = PopuhovoTheme.INK_MUTED
+			step_sb.set_border_width_all(1)
+			step_sb.set_corner_radius_all(6)
+			step_sb.content_margin_left = 8
+			step_sb.content_margin_right = 8
+			step_sb.content_margin_top = 2
+			step_sb.content_margin_bottom = 2
+			step_pill.add_theme_stylebox_override("panel", step_sb)
+			var step_lbl := PopuhovoTheme.make_label(step_txt, 12, step_col, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+			step_pill.add_child(step_lbl)
+			ribbon.add_child(step_pill)
+
+		var prog_lbl := PopuhovoTheme.make_label("  (%d / 3)" % mini(stage, 3), 12, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+		ribbon.add_child(prog_lbl)
+
+		# Current chapter preview OR completed souvenir plaque
+		if is_done:
+			var souv_plaque := PanelContainer.new()
+			souv_plaque.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var sp_sb := StyleBoxFlat.new()
+			sp_sb.bg_color = Color("#fff4d2")
+			sp_sb.border_color = Color("#d4921c")
+			sp_sb.set_border_width_all(1)
+			sp_sb.set_corner_radius_all(7)
+			sp_sb.content_margin_left = 10
+			sp_sb.content_margin_right = 10
+			sp_sb.content_margin_top = 5
+			sp_sb.content_margin_bottom = 5
+			souv_plaque.add_theme_stylebox_override("panel", sp_sb)
+			mid.add_child(souv_plaque)
+
+			var sp_inner := HBoxContainer.new()
+			sp_inner.alignment = BoxContainer.ALIGNMENT_CENTER
+			sp_inner.add_theme_constant_override("separation", 7)
+			souv_plaque.add_child(sp_inner)
+
+			var plaque_ico := TextureRect.new()
+			plaque_ico.texture = TEX_STAR_TROPHY
+			plaque_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			plaque_ico.custom_minimum_size = Vector2(20, 20)
+			plaque_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			plaque_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			sp_inner.add_child(plaque_ico)
+
+			var plaque_lbl := PopuhovoTheme.make_label("★ Сувенир получен: %s" % souvenir_name, 13, Color("#7a4404"), HORIZONTAL_ALIGNMENT_LEFT, false, true)
+			plaque_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			plaque_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			sp_inner.add_child(plaque_lbl)
+		elif stage < stages_arr.size() and typeof(stages_arr[stage]) == TYPE_DICTIONARY:
+			var st_def: Dictionary = stages_arr[stage] as Dictionary
+			var st_title: String = str(st_def.get("title", ""))
+			var st_line: String = str(st_def.get("npc_line", ""))
+			if not st_title.is_empty():
+				var st_title_lbl := PopuhovoTheme.make_label(st_title, 13, Color("#60370e"), HORIZONTAL_ALIGNMENT_LEFT, false, true)
+				st_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				mid.add_child(st_title_lbl)
+			if not st_line.is_empty():
+				var st_line_lbl := PopuhovoTheme.make_label(st_line, 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+				st_line_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				mid.add_child(st_line_lbl)
+
+		# Right: Action Column
+		var act_col := VBoxContainer.new()
+		act_col.custom_minimum_size = Vector2(214, 0)
+		act_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		act_col.add_theme_constant_override("separation", 5)
+		row.add_child(act_col)
+
+		if not is_done:
+			var next_roman: String = _roman_chapter(stage + 1)
+			var play_btn: Button = _make_vn_action_btn("▶ Продолжить: Глава %s" % next_roman, "gold")
+			play_btn.custom_minimum_size = Vector2(214, 42)
+			play_btn.pressed.connect(_on_personal_story_launch_pressed.bind(arc_id))
+			act_col.add_child(play_btn)
+
+			var rew_hint_row := HBoxContainer.new()
+			rew_hint_row.alignment = BoxContainer.ALIGNMENT_CENTER
+			rew_hint_row.add_theme_constant_override("separation", 4)
+			act_col.add_child(rew_hint_row)
+
+			var rew_ico := TextureRect.new()
+			rew_ico.texture = TEX_STAR_TROPHY if stage == 2 else TEX_RAINBOW_BUTTON
+			rew_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			rew_ico.custom_minimum_size = Vector2(15, 15)
+			rew_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			rew_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			rew_hint_row.add_child(rew_ico)
+
+			var rew_txt: String = "Финал: сувенир и +4 пуговки" if stage == 2 else "Награда: +1 пуговка · +1 ♥"
+			var rew_lbl := PopuhovoTheme.make_label(rew_txt, 11, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+			rew_hint_row.add_child(rew_lbl)
+		else:
+			var done_badge := PanelContainer.new()
+			done_badge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var db_sb := StyleBoxFlat.new()
+			db_sb.bg_color = Color("#dff2d9")
+			db_sb.border_color = Color("#4e9448")
+			db_sb.set_border_width_all(2)
+			db_sb.set_corner_radius_all(7)
+			db_sb.content_margin_left = 8
+			db_sb.content_margin_right = 8
+			db_sb.content_margin_top = 5
+			db_sb.content_margin_bottom = 5
+			done_badge.add_theme_stylebox_override("panel", db_sb)
+			var done_lbl := PopuhovoTheme.make_label("✓ История завершена ★", 13, Color("#215826"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+			done_badge.add_child(done_lbl)
+			act_col.add_child(done_badge)
+
+			var replay_btn: Button = _make_vn_action_btn("↺ Перечитать", "parchment")
+			replay_btn.custom_minimum_size = Vector2(214, 34)
+			replay_btn.pressed.connect(_on_personal_story_launch_pressed.bind(arc_id))
+			act_col.add_child(replay_btn)
+
+	PopuhovoTheme.set_scroll_children_pass(_stories_vbox)
+	if _stories_scroll != null:
+		call_deferred("_restore_scroll_vertical", _stories_scroll, prev_scroll)
 
 
 func _resolve_vn_portrait_path(portrait_id: String) -> String:

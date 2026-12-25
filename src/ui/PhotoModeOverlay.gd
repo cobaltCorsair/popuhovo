@@ -1,27 +1,37 @@
 class_name PhotoModeOverlay
 extends Control
 
-## Photo Mode 2.0 Overlay ([P]) with 4 carved 16-bit open-center frames,
-## 4 painterly lighting filters, 8 draggable/scalable pixel-art stickers,
-## Camera2D zoom, 6 Popushok poses, panel hide toggle ([H]), and PNG capture.
+## Photo Mode 2.0 Overlay ([P]) with carved & seasonal 16-bit frames,
+## 360° Pose Turntable, expressive poses, painterly lighting filters,
+## 16-bit pixel sticker stamps, Camera2D zoom, panel hide toggle ([H]),
+## and live WebGL2/desktop viewport snapshot caching into FluffSystem.
 
 const FRAME_TEX_OAK: Texture2D = preload("res://assets/original/ui/photo_frame_oak.png")
 const FRAME_TEX_CASTLE: Texture2D = preload("res://assets/original/ui/photo_frame_castle.png")
 const FRAME_TEX_RAINBOW: Texture2D = preload("res://assets/original/ui/photo_frame_rainbow.png")
 const FRAME_TEX_STARFALL: Texture2D = preload("res://assets/original/ui/photo_frame_starfall.png")
 
+const ICON_CAMERA_PATH := "res://assets/original/ui/icon_hud_camera.png"
+
 const STICKER_TEX_CROWN: Texture2D = preload("res://assets/original/ui/photo_sticker_crown.png")
 const STICKER_TEX_HEART: Texture2D = preload("res://assets/original/ui/photo_sticker_heart.png")
 const STICKER_TEX_SNOWFLAKE: Texture2D = preload("res://assets/original/ui/photo_sticker_snowflake.png")
+const STICKER_TEX_BELYASH: Texture2D = preload("res://assets/original/icons/item_belyash_hot.png")
 const STICKER_TEX_BERRIES: Texture2D = preload("res://assets/original/ui/photo_sticker_berries.png")
 const STICKER_TEX_MOON: Texture2D = preload("res://assets/original/ui/photo_sticker_moon.png")
 const STICKER_TEX_PAW: Texture2D = preload("res://assets/original/ui/photo_sticker_paw.png")
 const STICKER_TEX_TEACUP: Texture2D = preload("res://assets/original/ui/photo_sticker_teacup.png")
 const STICKER_TEX_LANTERN: Texture2D = preload("res://assets/original/ui/photo_sticker_lantern.png")
 
+const YAW_STEP_DEG: int = 45
+
 const FRAME_ORDER: Array[String] = [
 	"none",
 	"oak",
+	"spring_blossom",
+	"summer_berry",
+	"autumn_maple",
+	"winter_frost",
 	"castle",
 	"rainbow",
 	"starfall",
@@ -31,6 +41,10 @@ const FRAME_ORDER: Array[String] = [
 const FRAME_TITLES: Dictionary = {
 	"none": "Без рамки",
 	"oak": "Дуб и плющ",
+	"spring_blossom": "Весенняя сирень",
+	"summer_berry": "Летняя ягодка",
+	"autumn_maple": "Осенний клён",
+	"winter_frost": "Зимний иней",
 	"castle": "Замок Дракона",
 	"rainbow": "Радужный купол",
 	"starfall": "Звёздная ночь",
@@ -58,24 +72,16 @@ const FILTER_TITLES: Dictionary = {
 	"aurora": "Северное сияние",
 }
 
-const STICKER_SPECS: Array[Dictionary] = [
-	{"id": "crown", "title": "Корона", "tex": STICKER_TEX_CROWN},
-	{"id": "heart", "title": "Сердечко", "tex": STICKER_TEX_HEART},
-	{"id": "snowflake", "title": "Снежинка", "tex": STICKER_TEX_SNOWFLAKE},
-	{"id": "berries", "title": "Ягодки", "tex": STICKER_TEX_BERRIES},
-	{"id": "moon", "title": "Луна", "tex": STICKER_TEX_MOON},
-	{"id": "paw", "title": "Лапка", "tex": STICKER_TEX_PAW},
-	{"id": "teacup", "title": "Чашечка", "tex": STICKER_TEX_TEACUP},
-	{"id": "lantern", "title": "Фонарик", "tex": STICKER_TEX_LANTERN},
-]
-
 const POSE_SPECS: Array[Dictionary] = [
 	{"id": "smile", "title": "Улыбка"},
 	{"id": "puff", "title": "Пух!"},
 	{"id": "greet", "title": "Привет"},
 	{"id": "sing", "title": "Пение"},
 	{"id": "sleep", "title": "Дрёма"},
-	{"id": "fly", "title": "Полёт"},
+	{"id": "fly", "title": "Взмах крыльев"},
+	{"id": "pirouette", "title": "Пируэт 360°"},
+	{"id": "heart", "title": "Сердечко"},
+	{"id": "hop", "title": "Прыжок"},
 ]
 
 const ZONE_TITLES: Dictionary = {
@@ -91,6 +97,8 @@ const ZONE_TITLES: Dictionary = {
 	"snow_peaks": "Снежные пики",
 	"dragon_castle": "Замок Дракона",
 	"hozyaiskaya_yard": "Хозяйский двор",
+	"human_edge": "Граница Миров",
+	"school_classroom": "Школа Попухово",
 }
 
 const BLOCKING_SIBLINGS: Array[String] = [
@@ -111,6 +119,194 @@ const BLOCKING_SIBLINGS: Array[String] = [
 	"EndlessHubModal",
 	"LoreActivitiesModal",
 ]
+
+static var _sticker_tex_star: ImageTexture = null
+static var _sticker_tex_note: ImageTexture = null
+
+
+static func _build_pixel_art_texture(rows: Array[String], palette: Dictionary, px_scale: int = 3) -> ImageTexture:
+	var h: int = rows.size()
+	var w: int = rows[0].length() if h > 0 else 16
+	var img: Image = Image.create(w * px_scale, h * px_scale, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.0, 0.0, 0.0, 0.0))
+	for y in range(h):
+		var line: String = rows[y]
+		var line_len: int = mini(w, line.length())
+		for x in range(line_len):
+			var ch: String = line.substr(x, 1)
+			if ch == "." or not palette.has(ch):
+				continue
+			var col_raw: Variant = palette.get(ch, Color.TRANSPARENT)
+			var col: Color = col_raw as Color if col_raw is Color else Color.TRANSPARENT
+			for sy in range(px_scale):
+				for sx in range(px_scale):
+					img.set_pixel(x * px_scale + sx, y * px_scale + sy, col)
+	return ImageTexture.create_from_image(img)
+
+
+static func get_star_sticker_texture() -> Texture2D:
+	if _sticker_tex_star == null:
+		var rows: Array[String] = [
+			".......oo.......",
+			"......oggo......",
+			"......olgo......",
+			".....oolgoo.....",
+			".oooooolggooooo.",
+			"oolllllggggdddoo",
+			".oolllgggggddoo.",
+			"..oolggggggdoo..",
+			"...olggggggdo...",
+			"...olggggggdo...",
+			"..olgggddgggdo..",
+			"..olggdooggddo..",
+			".oogddo..oggddo.",
+			".ogddo....oggdo.",
+			"..ooo......ooo..",
+			"..w..........w..",
+		]
+		var pal: Dictionary = {
+			"o": Color("#4a280a"),
+			"d": Color("#d68818"),
+			"g": Color("#ffd23c"),
+			"l": Color("#fff39a"),
+			"w": Color("#ffffff"),
+		}
+		_sticker_tex_star = _build_pixel_art_texture(rows, pal, 3)
+	return _sticker_tex_star
+
+
+static func get_note_sticker_texture() -> Texture2D:
+	if _sticker_tex_note == null:
+		var rows: Array[String] = [
+			"......oooooooo..",
+			".....oollllllbo.",
+			"....oolpppppbbbo",
+			"....olbboooobbbo",
+			"....olbo....obbo",
+			"....olbo....obbo",
+			".y..olbo....obbo",
+			"....olbo....obbo",
+			"....olbo...oobbo",
+			"..ooolbo..oolbbo",
+			".oolwbbo..olwbbo",
+			"oolbbbbbo.olbbbo",
+			"olbbbbbo..oobbo.",
+			".oobbbo....ooo..",
+			"..oooo.......y..",
+			"................",
+		]
+		var pal: Dictionary = {
+			"o": Color("#231a48"),
+			"b": Color("#4b9ef8"),
+			"l": Color("#9be0ff"),
+			"w": Color("#ffffff"),
+			"p": Color("#ff7eb6"),
+			"y": Color("#ffe066"),
+		}
+		_sticker_tex_note = _build_pixel_art_texture(rows, pal, 3)
+	return _sticker_tex_note
+
+
+static func get_sticker_specs() -> Array[Dictionary]:
+	var specs: Array[Dictionary] = [
+		{"id": "crown", "title": "Корона", "tex": STICKER_TEX_CROWN},
+		{"id": "snowflake", "title": "Снежинка", "tex": STICKER_TEX_SNOWFLAKE},
+		{"id": "heart", "title": "Сердечко", "tex": STICKER_TEX_HEART},
+		{"id": "belyash", "title": "Беляш", "tex": STICKER_TEX_BELYASH},
+		{"id": "star", "title": "Звезда", "tex": get_star_sticker_texture()},
+		{"id": "note", "title": "Нотка", "tex": get_note_sticker_texture()},
+		{"id": "berries", "title": "Ягодки", "tex": STICKER_TEX_BERRIES},
+		{"id": "moon", "title": "Луна", "tex": STICKER_TEX_MOON},
+		{"id": "paw", "title": "Лапка", "tex": STICKER_TEX_PAW},
+		{"id": "teacup", "title": "Чашечка", "tex": STICKER_TEX_TEACUP},
+		{"id": "lantern", "title": "Фонарик", "tex": STICKER_TEX_LANTERN},
+	]
+	return specs
+
+
+class PixelHeartBurst extends Node2D:
+	var _age: float = 0.0
+	var _lifetime: float = 1.65
+	var _hearts: Array[Dictionary] = []
+
+	func _init() -> void:
+		z_index = 45
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var colors: Array[Color] = [
+			Color("#ff5282"),
+			Color("#ff7ca6"),
+			Color("#ff3b6b"),
+			Color("#ffa4c2"),
+			Color("#ffe072"),
+		]
+		for i in range(7):
+			var fi: float = float(i)
+			_hearts.append({
+				"x": (fi - 3.0) * 4.2 + sin(fi * 2.1) * 2.0,
+				"y": -14.0 - float(i % 3) * 3.0,
+				"vy": -14.0 - float(i % 3) * 4.5,
+				"sway_amp": 2.4 + float(i % 2) * 1.4,
+				"sway_spd": 3.8 + fi * 0.45,
+				"delay": float(i) * 0.09,
+				"big": (i == 3 or i == 1 or i == 5),
+				"col": colors[i % colors.size()],
+			})
+
+	func _px(x: float, y: float, w: float, h: float, col: Color) -> void:
+		draw_rect(Rect2(floorf(x), floorf(y), w, h), col)
+
+	func _draw_pixel_heart(c: Vector2, big: bool, col: Color, alpha: float) -> void:
+		var cx: float = floorf(c.x)
+		var cy: float = floorf(c.y)
+		var body: Color = Color(col.r, col.g, col.b, alpha)
+		var ol: Color = Color(0.32, 0.06, 0.14, alpha * 0.85)
+		var hi: Color = Color(1.0, 0.94, 0.96, alpha * 0.92)
+		if big:
+			_px(cx - 3.0, cy - 3.0, 2.0, 1.0, ol)
+			_px(cx + 2.0, cy - 3.0, 2.0, 1.0, ol)
+			_px(cx - 4.0, cy - 2.0, 9.0, 3.0, ol)
+			_px(cx - 3.0, cy + 1.0, 7.0, 1.0, ol)
+			_px(cx - 2.0, cy + 2.0, 5.0, 1.0, ol)
+			_px(cx - 1.0, cy + 3.0, 3.0, 1.0, ol)
+			_px(cx, cy + 4.0, 1.0, 1.0, ol)
+			_px(cx - 3.0, cy - 2.0, 2.0, 2.0, body)
+			_px(cx + 2.0, cy - 2.0, 2.0, 2.0, body)
+			_px(cx - 3.0, cy - 1.0, 7.0, 2.0, body)
+			_px(cx - 2.0, cy + 1.0, 5.0, 1.0, body)
+			_px(cx - 1.0, cy + 2.0, 3.0, 1.0, body)
+			_px(cx, cy + 3.0, 1.0, 1.0, body)
+			_px(cx - 2.0, cy - 2.0, 1.0, 1.0, hi)
+		else:
+			_px(cx - 2.0, cy - 2.0, 2.0, 2.0, body)
+			_px(cx + 1.0, cy - 2.0, 2.0, 2.0, body)
+			_px(cx - 2.0, cy - 1.0, 5.0, 2.0, body)
+			_px(cx - 1.0, cy + 1.0, 3.0, 1.0, body)
+			_px(cx, cy + 2.0, 1.0, 1.0, body)
+			_px(cx - 2.0, cy - 2.0, 1.0, 1.0, hi)
+
+	func _process(delta: float) -> void:
+		_age += delta
+		if _age >= _lifetime:
+			queue_free()
+			return
+		queue_redraw()
+
+	func _draw() -> void:
+		for h: Dictionary in _hearts:
+			var dly: float = float(h.get("delay", 0.0))
+			var t: float = _age - dly
+			if t <= 0.0:
+				continue
+			var dur: float = maxf(0.25, _lifetime - dly)
+			var p: float = clampf(t / dur, 0.0, 1.0)
+			var alpha: float = sin(p * PI)
+			if alpha <= 0.02:
+				continue
+			var bx: float = float(h.get("x", 0.0)) + sin(t * float(h.get("sway_spd", 4.0))) * float(h.get("sway_amp", 2.0))
+			var by: float = float(h.get("y", -14.0)) + float(h.get("vy", -16.0)) * t
+			var col_raw: Variant = h.get("col", Color("#ff5282"))
+			var col: Color = col_raw as Color if col_raw is Color else Color("#ff5282")
+			_draw_pixel_heart(Vector2(bx, by), bool(h.get("big", false)), col, alpha)
 
 
 class PhotoFilterOverlay extends Control:
@@ -293,6 +489,18 @@ class PhotoFrameCanvas extends Control:
 		var outline_col := Color(1.0, 0.96, 0.86, 0.55)
 		var label_str := "✦ %s ✦" % zone_title
 		match frame_id:
+			"spring_blossom":
+				text_col = Color("#3D1C34")
+				outline_col = Color(1.0, 0.96, 0.99, 0.72)
+			"summer_berry":
+				text_col = Color("#38180C")
+				outline_col = Color(1.0, 0.97, 0.86, 0.65)
+			"autumn_maple":
+				text_col = Color("#FFF1D6")
+				outline_col = Color(0.16, 0.06, 0.02, 0.90)
+			"winter_frost":
+				text_col = Color("#F2FAFF")
+				outline_col = Color(0.06, 0.14, 0.28, 0.90)
 			"castle":
 				text_col = Color("#FFF4D4")
 				outline_col = Color(0.12, 0.05, 0.08, 0.85)
@@ -316,6 +524,9 @@ class PhotoFrameCanvas extends Control:
 		_sync_ribbon_label()
 		queue_redraw()
 
+	func _px(x: float, y: float, w: float, h: float, col: Color) -> void:
+		draw_rect(Rect2(floorf(x), floorf(y), maxf(1.0, floorf(w)), maxf(1.0, floorf(h))), col)
+
 	func _draw_sparkle(c: Vector2, r: float, col: Color) -> void:
 		var cx := floorf(c.x)
 		var cy := floorf(c.y)
@@ -334,6 +545,14 @@ class PhotoFrameCanvas extends Control:
 		var tex: Texture2D = tex_raw as Texture2D if tex_raw is Texture2D else null
 		if tex != null:
 			draw_texture_rect(tex, Rect2(Vector2.ZERO, s), false)
+		elif frame_id == "spring_blossom":
+			_draw_spring_blossom_frame(s)
+		elif frame_id == "summer_berry":
+			_draw_summer_berry_frame(s)
+		elif frame_id == "autumn_maple":
+			_draw_autumn_maple_frame(s)
+		elif frame_id == "winter_frost":
+			_draw_winter_frost_frame(s)
 		elif frame_id == "prestige_gold":
 			_draw_prestige_gold_frame(s)
 
@@ -343,6 +562,18 @@ class PhotoFrameCanvas extends Control:
 		var glint_a := Color(1.0, 0.95, 0.68, 0.9)
 		var glint_b := Color(0.76, 0.96, 0.62, 0.85)
 		match frame_id:
+			"spring_blossom":
+				glint_a = Color(1.0, 0.86, 0.96, 0.94)
+				glint_b = Color(0.86, 0.74, 1.0, 0.92)
+			"summer_berry":
+				glint_a = Color(1.0, 0.94, 0.56, 0.94)
+				glint_b = Color(1.0, 0.68, 0.72, 0.90)
+			"autumn_maple":
+				glint_a = Color(1.0, 0.84, 0.36, 0.95)
+				glint_b = Color(1.0, 0.56, 0.28, 0.92)
+			"winter_frost":
+				glint_a = Color(0.86, 0.97, 1.0, 0.96)
+				glint_b = Color(0.56, 0.88, 1.0, 0.92)
 			"castle":
 				glint_a = Color(0.72, 0.92, 1.0, 0.92)
 				glint_b = Color(1.0, 0.72, 0.56, 0.92)
@@ -385,6 +616,22 @@ class PhotoFrameCanvas extends Control:
 		var border_col := Color("#7B4A20")
 		var inner_col := Color("#D8A454")
 		match frame_id:
+			"spring_blossom":
+				bg_col = Color(0.99, 0.95, 0.98, 0.94)
+				border_col = Color("#8C5278")
+				inner_col = Color("#E8A4CE")
+			"summer_berry":
+				bg_col = Color(0.99, 0.96, 0.86, 0.94)
+				border_col = Color("#A83E30")
+				inner_col = Color("#E8B044")
+			"autumn_maple":
+				bg_col = Color(0.20, 0.09, 0.05, 0.93)
+				border_col = Color("#E29032")
+				inner_col = Color("#D84A24")
+			"winter_frost":
+				bg_col = Color(0.08, 0.15, 0.28, 0.93)
+				border_col = Color("#8FD4F8")
+				inner_col = Color("#E4F8FF")
 			"castle":
 				bg_col = Color(0.14, 0.10, 0.22, 0.92)
 				border_col = Color("#E0AD46")
@@ -407,6 +654,287 @@ class PhotoFrameCanvas extends Control:
 		draw_rect(rr, bg_col)
 		draw_rect(rr, border_col, false, 2.0)
 		draw_rect(Rect2(rr.position + Vector2(3.0, 3.0), rr.size - Vector2(6.0, 6.0)), Color(inner_col.r, inner_col.g, inner_col.b, 0.65), false, 1.0)
+
+	func _draw_beveled_wood_rails(s: Vector2, c_ol: Color, c_mid: Color, c_hi: Color, c_trim: Color, thick: float = 20.0) -> void:
+		var w: float = s.x
+		var h: float = s.y
+		# Outer rails filled cleanly as 4 strips
+		_px(0.0, 0.0, w, thick, c_mid)
+		_px(0.0, h - thick, w, thick, c_mid)
+		_px(0.0, 0.0, thick, h, c_mid)
+		_px(w - thick, 0.0, thick, h, c_mid)
+		# Crisp pixel outlines & warm bevels
+		draw_rect(Rect2(1.0, 1.0, w - 2.0, h - 2.0), c_ol, false, 3.0)
+		draw_rect(Rect2(5.0, 5.0, w - 10.0, h - 10.0), c_hi, false, 3.0)
+		draw_rect(Rect2(thick - 4.0, thick - 4.0, w - (thick - 4.0) * 2.0, h - (thick - 4.0) * 2.0), c_trim, false, 2.0)
+		draw_rect(Rect2(thick, thick, w - thick * 2.0, h - thick * 2.0), c_ol, false, 2.0)
+
+	func _draw_pixel_blossom(c: Vector2, petal_col: Color, hi_col: Color, center_col: Color, ol_col: Color, sz: float = 4.0) -> void:
+		var cx: float = floorf(c.x)
+		var cy: float = floorf(c.y)
+		var offsets: Array[Vector2] = [
+			Vector2(0.0, -sz),
+			Vector2(sz, -sz * 0.25),
+			Vector2(sz * 0.65, sz * 0.85),
+			Vector2(-sz * 0.65, sz * 0.85),
+			Vector2(-sz, -sz * 0.25),
+		]
+		for off: Vector2 in offsets:
+			_px(cx + off.x - sz * 0.5 - 1.0, cy + off.y - sz * 0.5 - 1.0, sz + 2.0, sz + 2.0, ol_col)
+		for off: Vector2 in offsets:
+			_px(cx + off.x - sz * 0.5, cy + off.y - sz * 0.5, sz, sz, petal_col)
+			_px(cx + off.x - sz * 0.5, cy + off.y - sz * 0.5, maxf(2.0, sz * 0.5), maxf(2.0, sz * 0.5), hi_col)
+		_px(cx - sz * 0.35, cy - sz * 0.35, maxf(3.0, sz * 0.75), maxf(3.0, sz * 0.75), center_col)
+
+	func _draw_pixel_leaf(c: Vector2, dx: float, dy: float, c_dk: Color, c_lt: Color) -> void:
+		var cx: float = floorf(c.x)
+		var cy: float = floorf(c.y)
+		_px(cx - 4.0, cy - 2.0, 9.0, 5.0, c_dk)
+		_px(cx - 2.0 + dx, cy - 1.0 + dy, 5.0, 3.0, c_lt)
+
+	func _draw_spring_blossom_frame(s: Vector2) -> void:
+		var w: float = s.x
+		var h: float = s.y
+		var ol := Color("#4A2B20")
+		var bark := Color("#7E543B")
+		var bark_hi := Color("#BA8C6A")
+		var trim := Color("#F4D4EA")
+		_draw_beveled_wood_rails(s, ol, bark, bark_hi, trim, 20.0)
+
+		# Delicate woven spring vine & sprout leaves along top/bottom/side rails
+		var leaf_dk := Color("#3E7C38")
+		var leaf_lt := Color("#7ED05E")
+		for i in range(6):
+			var tx: float = lerpf(110.0, w - 110.0, float(i) / 5.0)
+			_draw_pixel_leaf(Vector2(tx, 10.0), 1.0, 0.0, leaf_dk, leaf_lt)
+			_draw_pixel_leaf(Vector2(tx, h - 10.0), -1.0, 0.0, leaf_dk, leaf_lt)
+			if i % 2 == 0:
+				_draw_pixel_blossom(Vector2(tx + 18.0, 12.0), Color("#E3B2FA"), Color("#F8E6FF"), Color("#FFE46B"), ol, 3.5)
+		for j in range(3):
+			var ty: float = lerpf(115.0, h - 115.0, float(j) / 2.0)
+			_draw_pixel_leaf(Vector2(10.0, ty), 0.0, 1.0, leaf_dk, leaf_lt)
+			_draw_pixel_leaf(Vector2(w - 10.0, ty), 0.0, -1.0, leaf_dk, leaf_lt)
+
+		# Blooming pink & lilac cherry-blossom bouquets in all 4 corners
+		var corner_specs: Array[Dictionary] = [
+			{"pos": Vector2(28.0, 28.0), "sx": 1.0, "sy": 1.0},
+			{"pos": Vector2(w - 28.0, 28.0), "sx": -1.0, "sy": 1.0},
+			{"pos": Vector2(28.0, h - 28.0), "sx": 1.0, "sy": -1.0},
+			{"pos": Vector2(w - 28.0, h - 28.0), "sx": -1.0, "sy": -1.0},
+		]
+		for cs: Dictionary in corner_specs:
+			var cp_raw: Variant = cs.get("pos", Vector2.ZERO)
+			var cp: Vector2 = cp_raw as Vector2 if cp_raw is Vector2 else Vector2.ZERO
+			var sx: float = float(cs.get("sx", 1.0))
+			var sy: float = float(cs.get("sy", 1.0))
+			# Carved twig spray extending from corner
+			_px(cp.x - 4.0, cp.y - 4.0, 8.0, 8.0, ol)
+			_draw_pixel_leaf(cp + Vector2(sx * 26.0, sy * 4.0), sx, 0.0, leaf_dk, leaf_lt)
+			_draw_pixel_leaf(cp + Vector2(sx * 4.0, sy * 26.0), 0.0, sy, leaf_dk, leaf_lt)
+			_draw_pixel_leaf(cp + Vector2(sx * 18.0, sy * 18.0), sx, sy, leaf_dk, leaf_lt)
+			# Three layered pink & lilac blossoms per corner
+			_draw_pixel_blossom(cp + Vector2(sx * 20.0, sy * 2.0), Color("#C992F0"), Color("#EEDBFF"), Color("#FFE574"), ol, 5.0)
+			_draw_pixel_blossom(cp + Vector2(sx * 2.0, sy * 20.0), Color("#F49AC4"), Color("#FFD6EA"), Color("#FFE574"), ol, 5.0)
+			_draw_pixel_blossom(cp, Color("#FFB0D8"), Color("#FFEBF6"), Color("#FFD94A"), ol, 6.5)
+
+		# Gently drifting spring petals near the rails
+		for k in range(8):
+			var fk: float = float(k)
+			var px_pos: float = fposmod(88.0 + fk * 145.0 + sin(clock * 1.4 + fk) * 14.0, maxf(120.0, w - 80.0))
+			var py_pos: float = 28.0 + sin(clock * 2.0 + fk * 1.7) * 5.0 if k < 4 else h - 30.0 + cos(clock * 1.8 + fk) * 5.0
+			var pcol: Color = Color("#FFC6E4", 0.88) if k % 2 == 0 else Color("#DFC2FF", 0.88)
+			_px(px_pos, py_pos, 4.0, 3.0, pcol)
+
+	func _draw_pixel_strawberry(c: Vector2, ol: Color) -> void:
+		var cx: float = floorf(c.x)
+		var cy: float = floorf(c.y)
+		# Dark outline
+		_px(cx - 7.0, cy - 5.0, 14.0, 8.0, ol)
+		_px(cx - 5.0, cy + 3.0, 10.0, 4.0, ol)
+		_px(cx - 3.0, cy + 7.0, 6.0, 3.0, ol)
+		# Glossy ruby berry body
+		_px(cx - 5.0, cy - 3.0, 10.0, 6.0, Color("#DC2A42"))
+		_px(cx - 3.0, cy + 3.0, 6.0, 4.0, Color("#C41E36"))
+		_px(cx - 1.0, cy + 7.0, 2.0, 2.0, Color("#B0162E"))
+		# Specular highlight & golden seeds
+		_px(cx - 4.0, cy - 2.0, 3.0, 3.0, Color("#FF7484"))
+		_px(cx - 1.0, cy - 1.0, 2.0, 2.0, Color("#FFE882"))
+		_px(cx + 2.0, cy + 1.0, 2.0, 2.0, Color("#FFE882"))
+		_px(cx - 2.0, cy + 3.0, 2.0, 2.0, Color("#FFE882"))
+		# Leafy green crown cap
+		_px(cx - 6.0, cy - 7.0, 12.0, 3.0, Color("#2E6E28"))
+		_px(cx - 5.0, cy - 6.0, 10.0, 2.0, Color("#5AC246"))
+		_px(cx - 1.0, cy - 9.0, 2.0, 3.0, Color("#3E8E32"))
+
+	func _draw_pixel_daisy(c: Vector2, ol: Color) -> void:
+		var cx: float = floorf(c.x)
+		var cy: float = floorf(c.y)
+		_px(cx - 2.0, cy - 6.0, 4.0, 12.0, ol)
+		_px(cx - 6.0, cy - 2.0, 12.0, 4.0, ol)
+		_px(cx - 1.0, cy - 5.0, 2.0, 10.0, Color("#FFFFFF"))
+		_px(cx - 5.0, cy - 1.0, 10.0, 2.0, Color("#FFFFFF"))
+		_px(cx - 2.0, cy - 2.0, 4.0, 4.0, Color("#FFD438"))
+
+	func _draw_summer_berry_frame(s: Vector2) -> void:
+		var w: float = s.x
+		var h: float = s.y
+		var ol := Color("#4E2910")
+		var wood := Color("#A86022")
+		var wood_hi := Color("#DE983A")
+		var trim := Color("#FFF0AA")
+		_draw_beveled_wood_rails(s, ol, wood, wood_hi, trim, 20.0)
+
+		var leaf_dk := Color("#2F762A")
+		var leaf_lt := Color("#66C44A")
+		# Meadow vines & tiny daisies along top/bottom rails
+		for i in range(5):
+			var tx: float = lerpf(130.0, w - 130.0, float(i) / 4.0)
+			_draw_pixel_leaf(Vector2(tx - 12.0, 10.0), -1.0, 0.0, leaf_dk, leaf_lt)
+			_draw_pixel_leaf(Vector2(tx + 12.0, 10.0), 1.0, 0.0, leaf_dk, leaf_lt)
+			_draw_pixel_daisy(Vector2(tx, 10.0), ol)
+			_draw_pixel_daisy(Vector2(tx, h - 10.0), ol)
+
+		# Glossy pixel strawberries, lush leaves & daisies in all 4 corners
+		var corner_specs: Array[Dictionary] = [
+			{"pos": Vector2(30.0, 30.0), "sx": 1.0, "sy": 1.0},
+			{"pos": Vector2(w - 30.0, 30.0), "sx": -1.0, "sy": 1.0},
+			{"pos": Vector2(30.0, h - 30.0), "sx": 1.0, "sy": -1.0},
+			{"pos": Vector2(w - 30.0, h - 30.0), "sx": -1.0, "sy": -1.0},
+		]
+		for cs: Dictionary in corner_specs:
+			var cp_raw: Variant = cs.get("pos", Vector2.ZERO)
+			var cp: Vector2 = cp_raw as Vector2 if cp_raw is Vector2 else Vector2.ZERO
+			var sx: float = float(cs.get("sx", 1.0))
+			var sy: float = float(cs.get("sy", 1.0))
+			_draw_pixel_leaf(cp + Vector2(sx * 24.0, sy * 2.0), sx, 0.0, leaf_dk, leaf_lt)
+			_draw_pixel_leaf(cp + Vector2(sx * 2.0, sy * 24.0), 0.0, sy, leaf_dk, leaf_lt)
+			_draw_pixel_daisy(cp + Vector2(sx * 24.0, sy * 14.0), ol)
+			_draw_pixel_daisy(cp + Vector2(sx * 14.0, sy * 24.0), ol)
+			_draw_pixel_strawberry(cp, ol)
+
+	func _draw_pixel_maple_leaf(c: Vector2, c_ol: Color, c_main: Color, c_hi: Color) -> void:
+		var cx: float = floorf(c.x)
+		var cy: float = floorf(c.y)
+		# Crisp 5-lobe pixel maple leaf
+		_px(cx - 3.0, cy - 10.0, 6.0, 18.0, c_ol)
+		_px(cx - 10.0, cy - 4.0, 20.0, 8.0, c_ol)
+		_px(cx - 7.0, cy - 7.0, 14.0, 12.0, c_ol)
+		_px(cx - 2.0, cy - 8.0, 4.0, 14.0, c_main)
+		_px(cx - 8.0, cy - 2.0, 16.0, 4.0, c_main)
+		_px(cx - 5.0, cy - 5.0, 10.0, 8.0, c_main)
+		_px(cx - 2.0, cy - 6.0, 4.0, 6.0, c_hi)
+		_px(cx - 6.0, cy - 2.0, 4.0, 2.0, c_hi)
+		_px(cx + 2.0, cy - 2.0, 4.0, 2.0, c_hi)
+		_px(cx - 1.0, cy + 7.0, 2.0, 5.0, c_ol)
+
+	func _draw_corner_lantern(c: Vector2) -> void:
+		var cx: float = floorf(c.x)
+		var cy: float = floorf(c.y)
+		var flicker: float = 0.80 + 0.20 * sin(clock * 5.2 + cx * 0.05)
+		draw_circle(Vector2(cx, cy), 22.0, Color(1.0, 0.72, 0.22, 0.22 * flicker))
+		draw_circle(Vector2(cx, cy), 12.0, Color(1.0, 0.86, 0.40, 0.30 * flicker))
+		var iron := Color("#2E1A12")
+		_px(cx - 6.0, cy - 9.0, 12.0, 3.0, iron)
+		_px(cx - 5.0, cy - 6.0, 10.0, 12.0, iron)
+		_px(cx - 6.0, cy + 6.0, 12.0, 3.0, iron)
+		_px(cx - 3.0, cy - 4.0, 6.0, 8.0, Color(1.0, 0.78, 0.26, 0.96))
+		_px(cx - 2.0, cy - 2.0, 4.0, 4.0, Color(1.0, 0.96, 0.74, flicker))
+
+	func _draw_autumn_maple_frame(s: Vector2) -> void:
+		var w: float = s.x
+		var h: float = s.y
+		var ol := Color("#33170A")
+		var walnut := Color("#6E3618")
+		var amber := Color("#B86222")
+		var trim := Color("#F4B242")
+		_draw_beveled_wood_rails(s, ol, walnut, amber, trim, 20.0)
+
+		# Scattered golden-crimson maple leaves along top & bottom edges
+		for i in range(4):
+			var tx: float = lerpf(150.0, w - 150.0, float(i) / 3.0)
+			var is_red: bool = (i % 2 == 0)
+			_draw_pixel_maple_leaf(
+				Vector2(tx, 10.0),
+				ol,
+				Color("#CC3220") if is_red else Color("#E67A22"),
+				Color("#F89832") if is_red else Color("#FFD24C")
+			)
+			_draw_pixel_maple_leaf(
+				Vector2(tx, h - 10.0),
+				ol,
+				Color("#E67A22") if is_red else Color("#CC3220"),
+				Color("#FFD24C") if is_red else Color("#F89832")
+			)
+
+		# Glowing lantern corners framed by golden-crimson maple clusters
+		var corner_specs: Array[Dictionary] = [
+			{"pos": Vector2(28.0, 28.0), "sx": 1.0, "sy": 1.0},
+			{"pos": Vector2(w - 28.0, 28.0), "sx": -1.0, "sy": 1.0},
+			{"pos": Vector2(28.0, h - 28.0), "sx": 1.0, "sy": -1.0},
+			{"pos": Vector2(w - 28.0, h - 28.0), "sx": -1.0, "sy": -1.0},
+		]
+		for cs: Dictionary in corner_specs:
+			var cp_raw: Variant = cs.get("pos", Vector2.ZERO)
+			var cp: Vector2 = cp_raw as Vector2 if cp_raw is Vector2 else Vector2.ZERO
+			var sx: float = float(cs.get("sx", 1.0))
+			var sy: float = float(cs.get("sy", 1.0))
+			_draw_pixel_maple_leaf(cp + Vector2(sx * 24.0, sy * 4.0), ol, Color("#D43822"), Color("#FF9E38"))
+			_draw_pixel_maple_leaf(cp + Vector2(sx * 4.0, sy * 24.0), ol, Color("#E87C22"), Color("#FFD650"))
+			_draw_corner_lantern(cp)
+
+	func _draw_pixel_snowflake(c: Vector2, rad: float, c_sh: Color, c_ice: Color, c_core: Color) -> void:
+		var cx: float = floorf(c.x)
+		var cy: float = floorf(c.y)
+		var r: float = floorf(rad)
+		# Shadow cross
+		_px(cx - 1.0, cy - r, 4.0, r * 2.0 + 2.0, c_sh)
+		_px(cx - r, cy - 1.0, r * 2.0 + 2.0, 4.0, c_sh)
+		# Bright main crystal axes
+		_px(cx, cy - r, 2.0, r * 2.0 + 2.0, c_ice)
+		_px(cx - r, cy, r * 2.0 + 2.0, 2.0, c_ice)
+		# Diagonal crystalline tips
+		var d: float = floorf(r * 0.62)
+		for sgn: Vector2 in [Vector2(-1.0, -1.0), Vector2(1.0, -1.0), Vector2(-1.0, 1.0), Vector2(1.0, 1.0)]:
+			_px(cx + sgn.x * d, cy + sgn.y * d, 3.0, 3.0, c_ice)
+			_px(cx + sgn.x * floorf(d * 0.55), cy + sgn.y * floorf(d * 0.55), 2.0, 2.0, c_core)
+		# Core glint
+		_px(cx - 1.0, cy - 1.0, 4.0, 4.0, c_core)
+
+	func _draw_winter_frost_frame(s: Vector2) -> void:
+		var w: float = s.x
+		var h: float = s.y
+		var ol := Color("#1B314E")
+		var pine := Color("#4674A0")
+		var ice := Color("#8CC6EC")
+		var frost := Color("#E8F8FF")
+		_draw_beveled_wood_rails(s, ol, pine, ice, frost, 20.0)
+
+		# Twinkling pixel icicles hanging from top inner rim
+		var icicle_count: int = 16
+		for i in range(icicle_count):
+			var ix: float = floorf(lerpf(68.0, w - 68.0, float(i) / float(icicle_count - 1)))
+			var ih: float = 10.0 + float((i * 7) % 12)
+			var sheen: float = 0.68 + 0.32 * sin(clock * 3.0 + float(i) * 1.1)
+			_px(ix - 3.0, 20.0, 6.0, ih * 0.45, Color("#5696CA", 0.92))
+			_px(ix - 2.0, 20.0, 4.0, ih * 0.78, Color("#A8E2FF", 0.95))
+			_px(ix - 1.0, 20.0 + ih * 0.55, 2.0, ih * 0.45, Color(1.0, 1.0, 1.0, sheen))
+
+		# Small mid-edge snowflakes
+		for mx: float in [w * 0.30, w * 0.70]:
+			_draw_pixel_snowflake(Vector2(mx, 10.0), 6.0, ol, ice, frost)
+			_draw_pixel_snowflake(Vector2(mx, h - 10.0), 6.0, ol, ice, frost)
+
+		# Crystalline snowflakes & frost glow in all 4 corners
+		var corners: Array[Vector2] = [
+			Vector2(28.0, 28.0),
+			Vector2(w - 28.0, 28.0),
+			Vector2(28.0, h - 28.0),
+			Vector2(w - 28.0, h - 28.0),
+		]
+		for cp: Vector2 in corners:
+			var glow_a: float = 0.22 + 0.12 * sin(clock * 2.8 + cp.x * 0.02)
+			draw_circle(cp, 24.0, Color(0.72, 0.94, 1.0, glow_a))
+			_draw_pixel_snowflake(cp, 12.0, ol, ice, frost)
 
 	func _draw_prestige_gold_frame(s: Vector2) -> void:
 		var w: float = s.x
@@ -475,12 +1003,14 @@ class PhotoStickerLayer extends Control:
 	signal stickers_changed(count: int)
 
 	const BASE_STICKER_SIZE := 48.0
-	const DEFAULT_STICKER_SCALE := 1.5
+	const DEFAULT_STICKER_SCALE := 1.45
 	const MIN_STICKER_SCALE := 0.75
 	const MAX_STICKER_SCALE := 2.25
 
 	var stickers: Array[Dictionary] = []
 	var capture_clean: bool = false
+	var active_brush_id: String = ""
+	var active_brush_tex: Texture2D = null
 
 	var _drag_idx: int = -1
 	var _hover_idx: int = -1
@@ -491,31 +1021,74 @@ class PhotoStickerLayer extends Control:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 	func _sync_mouse_filter() -> void:
-		mouse_filter = Control.MOUSE_FILTER_PASS if not stickers.is_empty() else Control.MOUSE_FILTER_IGNORE
+		var need_input: bool = (not stickers.is_empty()) or (not active_brush_id.is_empty() and active_brush_tex != null)
+		mouse_filter = Control.MOUSE_FILTER_PASS if need_input else Control.MOUSE_FILTER_IGNORE
 
-	func add_sticker(sticker_id: String, tex: Texture2D) -> void:
+	func set_active_brush(sticker_id: String, tex: Texture2D) -> void:
+		active_brush_id = sticker_id
+		active_brush_tex = tex
+		_sync_mouse_filter()
+		queue_redraw()
+
+	func clear_brush() -> void:
+		active_brush_id = ""
+		active_brush_tex = null
+		_sync_mouse_filter()
+		queue_redraw()
+
+	func get_primary_sticker_id() -> String:
+		if not stickers.is_empty():
+			return str(stickers[stickers.size() - 1].get("id", ""))
+		return active_brush_id
+
+	func add_sticker_at(sticker_id: String, tex: Texture2D, world_pt: Vector2, scale_val: float = DEFAULT_STICKER_SCALE) -> void:
 		if tex == null:
 			return
-		var s := size
-		if s.x <= 16.0 or s.y <= 16.0:
-			s = get_viewport_rect().size
-		var idx := stickers.size()
-		var center := Vector2(s.x * 0.5, s.y * 0.43)
-		var angle := float(idx) * 2.39996
-		var radius := 0.0 if idx == 0 else minf(165.0, 44.0 + float(idx) * 14.0)
-		var spawn_pos := center + Vector2(cos(angle) * radius, sin(angle) * radius * 0.72)
-		spawn_pos.x = clampf(spawn_pos.x, 56.0, maxf(56.0, s.x - 56.0))
-		spawn_pos.y = clampf(spawn_pos.y, 56.0, maxf(56.0, s.y - 170.0))
-
+		var spawn_pos: Vector2 = _clamp_sticker_pos(world_pt)
 		stickers.append({
 			"id": sticker_id,
 			"tex": tex,
 			"pos": spawn_pos,
-			"scale": DEFAULT_STICKER_SCALE,
+			"scale": clampf(scale_val, MIN_STICKER_SCALE, MAX_STICKER_SCALE),
 		})
 		_sync_mouse_filter()
 		stickers_changed.emit(stickers.size())
 		queue_redraw()
+
+	func stamp_corner_sticker(sticker_id: String, tex: Texture2D) -> void:
+		if tex == null:
+			return
+		var s: Vector2 = size
+		if s.x <= 16.0 or s.y <= 16.0:
+			s = get_viewport_rect().size
+		var corner_idx: int = stickers.size() % 4
+		var corner_pt: Vector2 = Vector2(s.x - 86.0, 82.0)
+		match corner_idx:
+			1:
+				corner_pt = Vector2(86.0, 82.0)
+			2:
+				corner_pt = Vector2(s.x - 86.0, maxf(110.0, s.y - 230.0))
+			3:
+				corner_pt = Vector2(86.0, maxf(110.0, s.y - 230.0))
+		add_sticker_at(sticker_id, tex, corner_pt, DEFAULT_STICKER_SCALE)
+
+	func add_sticker(sticker_id: String, tex: Texture2D) -> void:
+		if tex == null:
+			return
+		var s: Vector2 = size
+		if s.x <= 16.0 or s.y <= 16.0:
+			s = get_viewport_rect().size
+		if stickers.is_empty():
+			stamp_corner_sticker(sticker_id, tex)
+			return
+		var idx: int = stickers.size()
+		var center: Vector2 = Vector2(s.x * 0.5, s.y * 0.40)
+		var angle: float = float(idx) * 2.39996
+		var radius: float = minf(165.0, 52.0 + float(idx) * 14.0)
+		var spawn_pos: Vector2 = center + Vector2(cos(angle) * radius, sin(angle) * radius * 0.68)
+		spawn_pos.x = clampf(spawn_pos.x, 56.0, maxf(56.0, s.x - 56.0))
+		spawn_pos.y = clampf(spawn_pos.y, 56.0, maxf(56.0, s.y - 210.0))
+		add_sticker_at(sticker_id, tex, spawn_pos, DEFAULT_STICKER_SCALE)
 
 	func clear_stickers() -> void:
 		stickers.clear()
@@ -539,8 +1112,8 @@ class PhotoStickerLayer extends Control:
 	func _get_sticker_rect(entry: Dictionary) -> Rect2:
 		var pos_raw: Variant = entry.get("pos", Vector2.ZERO)
 		var pos: Vector2 = pos_raw as Vector2 if pos_raw is Vector2 else Vector2.ZERO
-		var sc := clampf(float(entry.get("scale", DEFAULT_STICKER_SCALE)), MIN_STICKER_SCALE, MAX_STICKER_SCALE)
-		var dim := BASE_STICKER_SIZE * sc
+		var sc: float = clampf(float(entry.get("scale", DEFAULT_STICKER_SCALE)), MIN_STICKER_SCALE, MAX_STICKER_SCALE)
+		var dim: float = BASE_STICKER_SIZE * sc
 		return Rect2(floorf(pos.x - dim * 0.5), floorf(pos.y - dim * 0.5), dim, dim)
 
 	func _pick_sticker_at(pt: Vector2) -> int:
@@ -550,12 +1123,12 @@ class PhotoStickerLayer extends Control:
 		return -1
 
 	func _clamp_sticker_pos(pt: Vector2) -> Vector2:
-		var s := size
+		var s: Vector2 = size
 		if s.x <= 16.0 or s.y <= 16.0:
 			return pt
 		return Vector2(
-			clampf(pt.x, 20.0, maxf(20.0, s.x - 20.0)),
-			clampf(pt.y, 20.0, maxf(20.0, s.y - 20.0))
+			clampf(pt.x, 24.0, maxf(24.0, s.x - 24.0)),
+			clampf(pt.y, 24.0, maxf(24.0, s.y - 24.0))
 		)
 
 	func _notification(what: int) -> void:
@@ -566,7 +1139,7 @@ class PhotoStickerLayer extends Control:
 				queue_redraw()
 
 	func _gui_input(event: InputEvent) -> void:
-		if stickers.is_empty():
+		if stickers.is_empty() and (active_brush_id.is_empty() or active_brush_tex == null):
 			return
 		if event is InputEventMouseMotion:
 			var mm := event as InputEventMouseMotion
@@ -576,16 +1149,21 @@ class PhotoStickerLayer extends Control:
 				queue_redraw()
 				accept_event()
 			else:
-				var hit := _pick_sticker_at(mm.position)
+				var hit: int = _pick_sticker_at(mm.position)
 				if hit != _hover_idx:
 					_hover_idx = hit
-					mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if hit >= 0 else Control.CURSOR_ARROW
 					queue_redraw()
+				if hit >= 0:
+					mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+				elif not active_brush_id.is_empty() and active_brush_tex != null:
+					mouse_default_cursor_shape = Control.CURSOR_CROSS
+				else:
+					mouse_default_cursor_shape = Control.CURSOR_ARROW
 		elif event is InputEventMouseButton:
 			var mb := event as InputEventMouseButton
 			if mb.button_index == MOUSE_BUTTON_LEFT:
 				if mb.pressed:
-					var hit := _pick_sticker_at(mb.position)
+					var hit: int = _pick_sticker_at(mb.position)
 					if hit >= 0:
 						var picked: Dictionary = stickers[hit]
 						stickers.remove_at(hit)
@@ -599,15 +1177,19 @@ class PhotoStickerLayer extends Control:
 						AudioSystem.play_ui_click()
 						queue_redraw()
 						accept_event()
+					elif not active_brush_id.is_empty() and active_brush_tex != null:
+						add_sticker_at(active_brush_id, active_brush_tex, mb.position, DEFAULT_STICKER_SCALE)
+						AudioSystem.play_ui_click()
+						accept_event()
 				else:
 					if _drag_idx >= 0:
 						_drag_idx = -1
 						_hover_idx = _pick_sticker_at(mb.position)
-						mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if _hover_idx >= 0 else Control.CURSOR_ARROW
+						mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if _hover_idx >= 0 else (Control.CURSOR_CROSS if not active_brush_id.is_empty() else Control.CURSOR_ARROW)
 						queue_redraw()
 						accept_event()
 			elif mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
-				var hit := _pick_sticker_at(mb.position)
+				var hit: int = _pick_sticker_at(mb.position)
 				if hit >= 0:
 					stickers.remove_at(hit)
 					if _drag_idx == hit:
@@ -622,10 +1204,10 @@ class PhotoStickerLayer extends Control:
 					queue_redraw()
 					accept_event()
 			elif (mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN) and mb.pressed:
-				var target_idx := _drag_idx if (_drag_idx >= 0 and _drag_idx < stickers.size()) else _pick_sticker_at(mb.position)
+				var target_idx: int = _drag_idx if (_drag_idx >= 0 and _drag_idx < stickers.size()) else _pick_sticker_at(mb.position)
 				if target_idx >= 0 and target_idx < stickers.size():
-					var cur_sc := float(stickers[target_idx].get("scale", DEFAULT_STICKER_SCALE))
-					var delta_sc := 0.15 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -0.15
+					var cur_sc: float = float(stickers[target_idx].get("scale", DEFAULT_STICKER_SCALE))
+					var delta_sc: float = 0.15 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -0.15
 					stickers[target_idx]["scale"] = clampf(cur_sc + delta_sc, MIN_STICKER_SCALE, MAX_STICKER_SCALE)
 					queue_redraw()
 					accept_event()
@@ -678,10 +1260,22 @@ var _filter_btn: Button
 var _zoom_slider: HSlider
 var _zoom_lbl: Label
 var _hide_btn: Button
+var _yaw_left_btn: Button
+var _yaw_reset_btn: Button
+var _yaw_right_btn: Button
+var _pirouette_btn: Button
+var _wings_btn: Button
+var _heart_pose_btn: Button
+var _hop_btn: Button
+var _no_sticker_btn: Button
+var _stamp_corner_btn: Button
 var _clear_stickers_btn: Button
+var _sticker_btns: Dictionary = {}  # sticker_id -> Button
 
 var _active_pose_idx: int = 0
 var _active_pose: String = "smile"
+var _photo_yaw_deg: int = 0
+var _active_sticker_id: String = ""
 var _active_frame_idx: int = 1  # Default to "oak" carved 16-bit frame
 var _active_filter_idx: int = 0
 var _zoom_mult: float = 1.0
@@ -696,6 +1290,7 @@ var _clock: float = 0.0
 var _pose_refresh_cd: float = 0.0
 var _photo_companion: NpcPopushok
 var _saved_companion_pos: Vector2 = Vector2.ZERO
+var _active_heart_burst: PixelHeartBurst = null
 
 
 func _ready() -> void:
@@ -727,10 +1322,13 @@ func open_photo_mode() -> void:
 	_current_zone_id = _detect_current_zone()
 	_active_pose_idx = 0
 	_active_pose = "smile"
+	_photo_yaw_deg = 0
+	_active_sticker_id = ""
 	_pose_refresh_cd = 0.0
 
 	if _sticker_layer != null:
 		_sticker_layer.cancel_interaction()
+		_sticker_layer.clear_brush()
 		_sticker_layer.clear_stickers()
 
 	_saved_cam = get_viewport().get_camera_2d()
@@ -753,6 +1351,7 @@ func open_photo_mode() -> void:
 			_hud_was_visible = hud.visible
 			hud.visible = false
 
+	_apply_photo_yaw(0)
 	_apply_pose("smile")
 	_position_companion_for_photo()
 	_sync_controls_ui()
@@ -765,7 +1364,13 @@ func close_photo_mode() -> void:
 		return
 	if _sticker_layer != null:
 		_sticker_layer.cancel_interaction()
+		_sticker_layer.clear_brush()
 		_sticker_layer.clear_stickers()
+	_active_sticker_id = ""
+	_photo_yaw_deg = 0
+	if _active_heart_burst != null and is_instance_valid(_active_heart_burst):
+		_active_heart_burst.queue_free()
+	_active_heart_burst = null
 	_restore_camera_zoom()
 	_restore_player_pose()
 	visible = false
@@ -862,7 +1467,7 @@ func _build_ui() -> void:
 	_bar_wrap.add_child(_bottom_bar)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 8)
+	vbox.add_theme_constant_override("separation", 6)
 	_bottom_bar.add_child(vbox)
 
 	# Row 1: Pose + Frame + Filter + Zoom + Hide + Capture + Close (clean zero-overflow at 1280x720)
@@ -870,21 +1475,21 @@ func _build_ui() -> void:
 	row1.add_theme_constant_override("separation", 6)
 	vbox.add_child(row1)
 
-	_pose_btn = _make_bar_btn("Поза: Улыбка", 13, Vector2(132, 36), 12)
+	_pose_btn = _make_bar_btn("Поза: Улыбка", 13, Vector2(138, 36), 10)
 	_pose_btn.pressed.connect(_cycle_pose)
 	row1.add_child(_pose_btn)
 
-	_frame_btn = _make_bar_btn("Рамка: Дуб и плющ", 13, Vector2(204, 36), 12)
+	_frame_btn = _make_bar_btn("Рамка: Дуб и плющ", 13, Vector2(198, 36), 10)
 	_frame_btn.pressed.connect(_cycle_frame)
 	row1.add_child(_frame_btn)
 
-	_filter_btn = _make_bar_btn("Фильтр: Обычный", 13, Vector2(212, 36), 12)
+	_filter_btn = _make_bar_btn("Фильтр: Обычный", 13, Vector2(196, 36), 10)
 	_filter_btn.pressed.connect(_cycle_filter)
 	row1.add_child(_filter_btn)
 
 	_zoom_lbl = PopuhovoTheme.make_label("1.00x", 13, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
 	_zoom_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	_zoom_lbl.custom_minimum_size = Vector2(46, 0)
+	_zoom_lbl.custom_minimum_size = Vector2(44, 0)
 	_zoom_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row1.add_child(_zoom_lbl)
 
@@ -893,7 +1498,7 @@ func _build_ui() -> void:
 	_zoom_slider.max_value = 2.2
 	_zoom_slider.step = 0.05
 	_zoom_slider.value = 1.0
-	_zoom_slider.custom_minimum_size = Vector2(88, 24)
+	_zoom_slider.custom_minimum_size = Vector2(82, 24)
 	_zoom_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_zoom_slider.focus_mode = Control.FOCUS_NONE
 	PopuhovoTheme.style_hslider(_zoom_slider)
@@ -904,50 +1509,127 @@ func _build_ui() -> void:
 	r1_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row1.add_child(r1_sp)
 
-	_hide_btn = _make_bar_btn("[H] Скрыть", 13, Vector2(106, 36), 12)
+	_hide_btn = _make_bar_btn("[H] Скрыть", 13, Vector2(100, 36), 10)
 	_hide_btn.pressed.connect(_toggle_bar_visibility)
 	row1.add_child(_hide_btn)
 
-	var snap_btn := PopuhovoTheme.make_button("📸 Снять [Space]", "", 14, Vector2(174, 38), 20, true)
+	var snap_btn := PopuhovoTheme.make_button("Снять [Space]", ICON_CAMERA_PATH, 14, Vector2(168, 38), 16, true)
 	snap_btn.pressed.connect(capture_photo)
 	row1.add_child(snap_btn)
 
-	var exit_btn := PopuhovoTheme.make_button("✕ [Esc]", "", 14, Vector2(92, 38), 16)
+	var exit_btn := PopuhovoTheme.make_button("✕ [Esc]", "", 14, Vector2(88, 38), 14)
 	exit_btn.pressed.connect(close_photo_mode)
 	row1.add_child(exit_btn)
 
-	# Row 2: 8 compact 32x32 sticker icon buttons + Clear Stickers + drag/scale/remove hint
+	# Row 2: 360° Pose Turntable + Expressive Pose Bar
 	var row2 := HBoxContainer.new()
 	row2.add_theme_constant_override("separation", 6)
 	vbox.add_child(row2)
 
-	var sticker_tag := PopuhovoTheme.make_label("Стикеры:", 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
-	sticker_tag.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	sticker_tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row2.add_child(sticker_tag)
+	var turn_lbl := PopuhovoTheme.make_label("Ракурс 3D:", 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	turn_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	turn_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row2.add_child(turn_lbl)
 
-	for spec in STICKER_SPECS:
-		var sid := str(spec.get("id", ""))
-		var stitle := str(spec.get("title", sid))
-		var stex_raw: Variant = spec.get("tex", null)
-		var stex: Texture2D = stex_raw as Texture2D if stex_raw is Texture2D else null
-		var sbtn := _make_sticker_btn(stex, stitle)
-		sbtn.pressed.connect(func() -> void: _spawn_sticker(sid, stex))
-		row2.add_child(sbtn)
+	_yaw_left_btn = _make_bar_btn("◀ -45°", 13, Vector2(78, 34), 8)
+	_yaw_left_btn.tooltip_text = "Повернуть Попушка влево на 45°"
+	_yaw_left_btn.pressed.connect(func() -> void: _rotate_photo_yaw(-YAW_STEP_DEG))
+	row2.add_child(_yaw_left_btn)
 
-	_clear_stickers_btn = _make_bar_btn("Очистить", 13, Vector2(100, 36), 12)
-	_clear_stickers_btn.visible = false
-	_clear_stickers_btn.disabled = true
-	_clear_stickers_btn.pressed.connect(_on_clear_stickers_pressed)
-	row2.add_child(_clear_stickers_btn)
+	_yaw_reset_btn = _make_bar_btn("0°", 13, Vector2(58, 34), 8)
+	_yaw_reset_btn.tooltip_text = "Сбросить ракурс на 0°"
+	_yaw_reset_btn.pressed.connect(func() -> void: _apply_photo_yaw(0))
+	row2.add_child(_yaw_reset_btn)
+
+	_yaw_right_btn = _make_bar_btn("+45° ▶", 13, Vector2(78, 34), 8)
+	_yaw_right_btn.tooltip_text = "Повернуть Попушка вправо на 45°"
+	_yaw_right_btn.pressed.connect(func() -> void: _rotate_photo_yaw(YAW_STEP_DEG))
+	row2.add_child(_yaw_right_btn)
+
+	var pose_sep := Control.new()
+	pose_sep.custom_minimum_size = Vector2(10, 0)
+	row2.add_child(pose_sep)
+
+	var expr_lbl := PopuhovoTheme.make_label("Действия:", 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	expr_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	expr_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row2.add_child(expr_lbl)
+
+	_pirouette_btn = _make_bar_btn("Пируэт 360°", 13, Vector2(118, 34), 10)
+	_pirouette_btn.tooltip_text = "Озорной 3D-пируэт на 360° — друзья вокруг тоже улыбнутся!"
+	_pirouette_btn.pressed.connect(_trigger_pirouette_pose)
+	row2.add_child(_pirouette_btn)
+
+	_wings_btn = _make_bar_btn("Взмах крыльев", 13, Vector2(134, 34), 10)
+	_wings_btn.tooltip_text = "Расправить и взмахнуть крылышками"
+	_wings_btn.pressed.connect(_trigger_wings_pose)
+	row2.add_child(_wings_btn)
+
+	_heart_pose_btn = _make_bar_btn("Сердечко", 13, Vector2(96, 34), 10)
+	_heart_pose_btn.tooltip_text = "Выпустить тёплые пиксельные сердечки над Попушком"
+	_heart_pose_btn.pressed.connect(_trigger_heart_pose)
+	row2.add_child(_heart_pose_btn)
+
+	_hop_btn = _make_bar_btn("Прыжок", 13, Vector2(88, 34), 10)
+	_hop_btn.tooltip_text = "Весёлый радостный прыжок!"
+	_hop_btn.pressed.connect(_trigger_hop_pose)
+	row2.add_child(_hop_btn)
 
 	var r2_sp := Control.new()
 	r2_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row2.add_child(r2_sp)
 
+	var pose_hint := PopuhovoTheme.make_label("★ 360° ракурс и эмоции", 12, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	pose_hint.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	pose_hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row2.add_child(pose_hint)
+
+	# Row 3: 16-bit Pixel Sticker Stamps (Без стикера + pixel stamps + corner/clear + hint)
+	var row3 := HBoxContainer.new()
+	row3.add_theme_constant_override("separation", 4)
+	vbox.add_child(row3)
+
+	var sticker_tag := PopuhovoTheme.make_label("Стикеры:", 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	sticker_tag.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	sticker_tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row3.add_child(sticker_tag)
+
+	_no_sticker_btn = _make_bar_btn("Без стикера", 12, Vector2(104, 34), 8)
+	_no_sticker_btn.tooltip_text = "Убрать стикеры и выключить штамп"
+	_no_sticker_btn.pressed.connect(_on_no_sticker_pressed)
+	row3.add_child(_no_sticker_btn)
+
+	_sticker_btns.clear()
+	var specs: Array[Dictionary] = get_sticker_specs()
+	for spec: Dictionary in specs:
+		var sid: String = str(spec.get("id", ""))
+		var stitle: String = str(spec.get("title", sid))
+		var stex_raw: Variant = spec.get("tex", null)
+		var stex: Texture2D = stex_raw as Texture2D if stex_raw is Texture2D else null
+		var sbtn: Button = _make_sticker_btn(stex, stitle)
+		sbtn.pressed.connect(func() -> void: _select_and_spawn_sticker(sid, stex))
+		row3.add_child(sbtn)
+		_sticker_btns[sid] = sbtn
+
+	_stamp_corner_btn = _make_bar_btn("В угол", 12, Vector2(70, 34), 8)
+	_stamp_corner_btn.tooltip_text = "Штамповать выбранный стикер в угол кадра"
+	_stamp_corner_btn.visible = false
+	_stamp_corner_btn.pressed.connect(_on_stamp_corner_pressed)
+	row3.add_child(_stamp_corner_btn)
+
+	_clear_stickers_btn = _make_bar_btn("Очистить", 12, Vector2(82, 34), 8)
+	_clear_stickers_btn.visible = false
+	_clear_stickers_btn.disabled = true
+	_clear_stickers_btn.pressed.connect(_on_clear_stickers_pressed)
+	row3.add_child(_clear_stickers_btn)
+
+	var r3_sp := Control.new()
+	r3_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row3.add_child(r3_sp)
+
 	var hint_lbl := PopuhovoTheme.make_label(
-		"ЛКМ — перетащить · ПКМ — убрать · Колесо — размер",
-		13,
+		"ЛКМ — штамп/двигать · ПКМ — убрать · Колесо — размер",
+		12,
 		PopuhovoTheme.INK_MUTED,
 		HORIZONTAL_ALIGNMENT_RIGHT,
 		false,
@@ -955,7 +1637,7 @@ func _build_ui() -> void:
 	)
 	hint_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	hint_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row2.add_child(hint_lbl)
+	row3.add_child(hint_lbl)
 
 	_show_bar_pill = _make_bar_btn("[H] Показать панель", 13, Vector2(174, 38), 16)
 	_show_bar_pill.visible = false
@@ -991,7 +1673,7 @@ func _make_sticker_btn(tex: Texture2D, title: String) -> Button:
 	var btn := Button.new()
 	btn.text = ""
 	btn.tooltip_text = title
-	btn.custom_minimum_size = Vector2(38, 38)
+	btn.custom_minimum_size = Vector2(36, 36)
 	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn.focus_mode = Control.FOCUS_NONE
@@ -1009,15 +1691,39 @@ func _make_sticker_btn(tex: Texture2D, title: String) -> Button:
 	return btn
 
 
-func _spawn_sticker(sticker_id: String, tex: Texture2D) -> void:
+func _select_and_spawn_sticker(sticker_id: String, tex: Texture2D) -> void:
 	AudioSystem.play_ui_click()
+	_active_sticker_id = sticker_id
 	if _sticker_layer != null:
+		_sticker_layer.set_active_brush(sticker_id, tex)
 		_sticker_layer.add_sticker(sticker_id, tex)
+	_sync_controls_ui()
+
+
+func _on_no_sticker_pressed() -> void:
+	_active_sticker_id = ""
+	if _sticker_layer != null:
+		_sticker_layer.clear_brush()
+		_sticker_layer.clear_stickers()
+	_sync_controls_ui()
+
+
+func _on_stamp_corner_pressed() -> void:
+	if _sticker_layer == null or _active_sticker_id.is_empty():
+		return
+	for spec: Dictionary in get_sticker_specs():
+		if str(spec.get("id", "")) == _active_sticker_id:
+			var stex_raw: Variant = spec.get("tex", null)
+			var stex: Texture2D = stex_raw as Texture2D if stex_raw is Texture2D else null
+			if stex != null:
+				_sticker_layer.stamp_corner_sticker(_active_sticker_id, stex)
+			break
 
 
 func _on_clear_stickers_pressed() -> void:
 	if _sticker_layer != null:
 		_sticker_layer.clear_stickers()
+	_sync_controls_ui()
 
 
 func _on_stickers_changed(count: int) -> void:
@@ -1092,10 +1798,108 @@ func _sync_controls_ui() -> void:
 		_frame_canvas.bar_visible = not _bar_hidden_manual
 		_frame_canvas.refresh_visuals()
 
-	var sc := _sticker_layer.get_sticker_count() if _sticker_layer != null else 0
+	var sc: int = _sticker_layer.get_sticker_count() if _sticker_layer != null else 0
 	if _clear_stickers_btn != null:
 		_clear_stickers_btn.visible = sc > 0
 		_clear_stickers_btn.disabled = sc <= 0
+	if _stamp_corner_btn != null:
+		_stamp_corner_btn.visible = not _active_sticker_id.is_empty()
+	if _no_sticker_btn != null:
+		_no_sticker_btn.modulate = Color(1.0, 0.95, 0.72, 1.0) if (_active_sticker_id.is_empty() and sc == 0) else Color.WHITE
+	for sid_k: Variant in _sticker_btns.keys():
+		var s_key: String = str(sid_k)
+		var sb_raw: Variant = _sticker_btns.get(s_key, null)
+		if sb_raw is Button:
+			var s_btn: Button = sb_raw as Button
+			s_btn.modulate = Color(1.0, 0.94, 0.62, 1.0) if (s_key == _active_sticker_id) else Color.WHITE
+
+	if _yaw_reset_btn != null:
+		_yaw_reset_btn.text = "%d°" % _photo_yaw_deg
+		_yaw_reset_btn.modulate = Color(1.0, 0.94, 0.66, 1.0) if _photo_yaw_deg != 0 else Color.WHITE
+	if _pirouette_btn != null:
+		_pirouette_btn.modulate = Color(1.0, 0.94, 0.66, 1.0) if _active_pose == "pirouette" else Color.WHITE
+	if _wings_btn != null:
+		_wings_btn.modulate = Color(1.0, 0.94, 0.66, 1.0) if _active_pose == "fly" else Color.WHITE
+	if _heart_pose_btn != null:
+		_heart_pose_btn.modulate = Color(1.0, 0.90, 0.94, 1.0) if _active_pose == "heart" else Color.WHITE
+	if _hop_btn != null:
+		_hop_btn.modulate = Color(1.0, 0.94, 0.66, 1.0) if _active_pose == "hop" else Color.WHITE
+
+
+func _normalize_yaw_deg(deg: int) -> int:
+	var wrapped: int = posmod(deg, 360)
+	return wrapped - 360 if wrapped > 180 else wrapped
+
+
+func _rotate_photo_yaw(delta_deg: int) -> void:
+	_apply_photo_yaw(_normalize_yaw_deg(_photo_yaw_deg + delta_deg))
+
+
+func _apply_photo_yaw(deg: int) -> void:
+	_photo_yaw_deg = _normalize_yaw_deg(deg)
+	var p: PlayerPopushok = _get_active_player()
+	if p != null and p.visual != null:
+		if p.visual.has_method("set_photo_yaw"):
+			p.visual.call("set_photo_yaw", deg_to_rad(float(_photo_yaw_deg)))
+		elif _photo_yaw_deg != 0:
+			p.visual.set_facing(-1.0 if _photo_yaw_deg < 0 else 1.0)
+	_sync_controls_ui()
+
+
+func _collect_nearby_npcs(origin: Vector2, radius: float) -> Array[NpcPopushok]:
+	var found: Array[NpcPopushok] = []
+	var main_node: Node = get_tree().root.get_node_or_null("Main") if get_tree().root != null else null
+	if main_node == null:
+		return found
+	var stack: Array[Node] = [main_node]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		if cur is NpcPopushok:
+			var npc: NpcPopushok = cur as NpcPopushok
+			if npc.is_visible_in_tree() and npc.global_position.distance_to(origin) <= radius:
+				found.append(npc)
+		for ch: Node in cur.get_children():
+			stack.append(ch)
+	return found
+
+
+func _encourage_nearby_npcs_for_photo(origin: Vector2, celebrate: bool = true) -> void:
+	var npcs: Array[NpcPopushok] = _collect_nearby_npcs(origin, 240.0)
+	for npc: NpcPopushok in npcs:
+		if npc == null or not is_instance_valid(npc) or npc.visual == null:
+			continue
+		npc.visual.set_sleeping(false)
+		npc.visual.set_facing(origin.x - npc.global_position.x)
+		npc.visual.play_action("greet", 2.0)
+		if celebrate and npc == _photo_companion and npc.visual.has_method("trigger_3d_spin"):
+			npc.visual.call("trigger_3d_spin", 0.9, 1.0)
+
+
+func _spawn_hearts_above_player() -> void:
+	var p: PlayerPopushok = _get_active_player()
+	if p == null:
+		return
+	if _active_heart_burst != null and is_instance_valid(_active_heart_burst):
+		_active_heart_burst.queue_free()
+	var burst := PixelHeartBurst.new()
+	p.add_child(burst)
+	_active_heart_burst = burst
+
+
+func _trigger_pirouette_pose() -> void:
+	_apply_pose("pirouette")
+
+
+func _trigger_wings_pose() -> void:
+	_apply_pose("fly")
+
+
+func _trigger_heart_pose() -> void:
+	_apply_pose("heart")
+
+
+func _trigger_hop_pose() -> void:
+	_apply_pose("hop")
 
 
 func _toggle_bar_visibility() -> void:
@@ -1216,6 +2020,29 @@ func _apply_pose_to_visual(vis: PopushokVisual, pose_id: String, with_audio: boo
 			vis.set_sleeping(false)
 			vis.clear_action()
 			vis.set_flying(true)
+			if with_audio:
+				AudioSystem.play_chirp("player_baby")
+		"pirouette":
+			vis.set_sleeping(false)
+			vis.set_flying(false)
+			if vis.has_method("trigger_3d_spin"):
+				vis.call("trigger_3d_spin", 1.0, 1.0)
+			else:
+				vis.play_action("skate_spin", 1.15)
+			if with_audio:
+				AudioSystem.play_chirp("player_baby")
+		"heart":
+			vis.set_sleeping(false)
+			vis.set_flying(false)
+			vis.play_action("greet", 2.4)
+			if with_audio:
+				AudioSystem.play_purr()
+		"hop":
+			vis.set_sleeping(false)
+			vis.set_flying(false)
+			vis.play_action("play", 1.6)
+			if with_audio:
+				AudioSystem.play_boing()
 
 
 func _apply_pose(pose_id: String) -> void:
@@ -1225,23 +2052,32 @@ func _apply_pose(pose_id: String) -> void:
 			_active_pose_idx = i
 			break
 	_pose_refresh_cd = 2.2
-	var p := _get_active_player()
+	var p: PlayerPopushok = _get_active_player()
 	if p != null and p.visual != null:
 		_apply_pose_to_visual(p.visual, pose_id, true)
-	var comp := _photo_companion if (_photo_companion != null and is_instance_valid(_photo_companion)) else _get_active_companion()
+		if pose_id == "pirouette":
+			_encourage_nearby_npcs_for_photo(p.global_position, true)
+		elif pose_id == "heart":
+			_spawn_hearts_above_player()
+			_encourage_nearby_npcs_for_photo(p.global_position, false)
+	var comp: NpcPopushok = _photo_companion if (_photo_companion != null and is_instance_valid(_photo_companion)) else _get_active_companion()
 	if comp != null and comp.visual != null:
 		_apply_pose_to_visual(comp.visual, pose_id, false)
 	_sync_controls_ui()
 
 
 func _restore_player_pose() -> void:
-	var p := _get_active_player()
+	var p: PlayerPopushok = _get_active_player()
 	if p != null and p.visual != null:
+		if p.visual.has_method("clear_photo_yaw"):
+			p.visual.call("clear_photo_yaw")
 		p.visual.clear_action()
 		p.visual.set_sleeping(p.is_napping or p.is_in_bed)
 		p.visual.set_flying(p.is_flying)
 	if _photo_companion != null and is_instance_valid(_photo_companion):
 		if _photo_companion.visual != null:
+			if _photo_companion.visual.has_method("clear_photo_yaw"):
+				_photo_companion.visual.call("clear_photo_yaw")
 			_photo_companion.visual.clear_action()
 			_photo_companion.visual.set_sleeping(false)
 			_photo_companion.visual.set_flying(p != null and p.is_flying)
@@ -1274,6 +2110,10 @@ func _detect_current_zone() -> String:
 			return "nest_interior"
 		if root.get_node_or_null("Main/HozyaiskayaYard") != null:
 			return "hozyaiskaya_yard"
+		if root.get_node_or_null("Main/HumanEdgeScene") != null:
+			return "human_edge"
+		if root.get_node_or_null("Main/SchoolClassroomScene") != null:
+			return "school_classroom"
 		if root.get_node_or_null("Main/PopuhovoVillage") != null or root.get_node_or_null("Main/PopuhovoVillageScene") != null:
 			return "village"
 	return _current_zone_id
@@ -1283,13 +2123,17 @@ func _get_zone_title(zone_id: String) -> String:
 	return str(ZONE_TITLES.get(zone_id, "Деревня Попухово"))
 
 
+func _capture_photo() -> void:
+	capture_photo()
+
+
 func capture_photo() -> void:
 	if _is_capturing or not visible:
 		return
 	_is_capturing = true
 
-	var prev_bar_vis := _bottom_bar.visible if _bottom_bar != null else false
-	var prev_pill_vis := _show_bar_pill.visible if _show_bar_pill != null else false
+	var prev_bar_vis: bool = _bottom_bar.visible if _bottom_bar != null else false
+	var prev_pill_vis: bool = _show_bar_pill.visible if _show_bar_pill != null else false
 	var prev_frame_id: String = _frame_canvas.frame_id if _frame_canvas != null else "none"
 	var hide_locked_prestige: bool = prev_frame_id == "prestige_gold" and not _is_prestige_frame_unlocked()
 	if _bottom_bar != null:
@@ -1313,22 +2157,32 @@ func capture_photo() -> void:
 		_is_capturing = false
 		return
 
-	var saved_path := ""
-	DirAccess.make_dir_recursive_absolute("user://photos")
-	var unix_ts := int(Time.get_unix_time_from_system())
-	var file_path := "user://photos/popuhovo_%d.png" % unix_ts
-	var suffix := 1
-	while FileAccess.file_exists(file_path):
-		file_path = "user://photos/popuhovo_%d_%d.png" % [unix_ts, suffix]
-		suffix += 1
+	var uid: String = "photo_%d_%d" % [Time.get_ticks_msec(), FluffSystem.photo_count_total + 1]
+	var saved_path: String = ""
+	var is_web: bool = OS.has_feature("web")
 
 	if DisplayServer.get_name() != "headless":
-		var vp_tex := get_viewport().get_texture()
+		var vp_tex: ViewportTexture = get_viewport().get_texture()
 		if vp_tex != null:
-			var img := vp_tex.get_image()
+			var img: Image = vp_tex.get_image()
 			if img != null and not img.is_empty():
-				if img.save_png(file_path) == OK:
-					saved_path = file_path
+				var thumb_img: Image = img.duplicate() as Image
+				if thumb_img != null and not thumb_img.is_empty():
+					thumb_img.resize(320, 180, Image.INTERPOLATE_BILINEAR)
+					var thumb_tex: ImageTexture = ImageTexture.create_from_image(thumb_img)
+					if thumb_tex != null:
+						FluffSystem.register_photo_texture(uid, thumb_tex)
+				if not is_web:
+					var mk_err: Error = DirAccess.make_dir_recursive_absolute("user://photos")
+					if mk_err == OK:
+						var unix_ts: int = int(Time.get_unix_time_from_system())
+						var file_path: String = "user://photos/popuhovo_%d.png" % unix_ts
+						var suffix: int = 1
+						while FileAccess.file_exists(file_path):
+							file_path = "user://photos/popuhovo_%d_%d.png" % [unix_ts, suffix]
+							suffix += 1
+						if img.save_png(file_path) == OK:
+							saved_path = file_path
 
 	if _shutter_flash != null:
 		_shutter_flash.visible = true
@@ -1345,24 +2199,29 @@ func capture_photo() -> void:
 	else:
 		AudioSystem.play_ui_click()
 
-	var zone_id := _detect_current_zone()
+	var zone_id: String = _detect_current_zone()
+	var season_id: String = TimeSystem.season_id if TimeSystem != null else "summer"
 	var frame_id: String = "none" if hide_locked_prestige else _get_active_frame_id()
-	var filter_id := _get_active_filter_id()
-	var sticker_count := _sticker_layer.get_sticker_count() if _sticker_layer != null else 0
-	var pose_title := _active_pose
-	for pspec in POSE_SPECS:
+	var filter_id: String = _get_active_filter_id()
+	var sticker_id: String = _sticker_layer.get_primary_sticker_id() if _sticker_layer != null else _active_sticker_id
+	var sticker_count: int = _sticker_layer.get_sticker_count() if _sticker_layer != null else 0
+	var pose_title: String = _active_pose
+	for pspec: Dictionary in POSE_SPECS:
 		if str(pspec.get("id", "")) == _active_pose:
 			pose_title = str(pspec.get("title", _active_pose))
 			break
 
 	FluffSystem.record_photo_memory({
+		"uid": uid,
 		"path": saved_path,
 		"zone": zone_id,
 		"phase": TimeSystem.get_phase(),
+		"season": season_id,
 		"pose": _active_pose,
+		"yaw_deg": _photo_yaw_deg,
 		"frame": frame_id,
-		"filter_id": filter_id,
-		"sticker_count": sticker_count,
+		"filter": filter_id,
+		"sticker": sticker_id,
 		"caption": "%s · %s" % [_get_zone_title(zone_id), pose_title],
 		"timestamp": Time.get_datetime_string_from_system(false, true),
 	})
@@ -1383,7 +2242,7 @@ func capture_photo() -> void:
 		_frame_canvas.bar_visible = prev_bar_vis
 		_frame_canvas.refresh_visuals()
 
-	EventBus.toast_message.emit("📸 Снимок сохранён в Фотоальбом!")
+	EventBus.toast_message.emit("★ Снимок сохранён в Фотоальбом!")
 	_is_capturing = false
 
 
@@ -1397,12 +2256,13 @@ func _process(delta: float) -> void:
 	if _filter_overlay != null and _filter_overlay.filter_id in ["golden", "aurora"]:
 		_filter_overlay.clock = _clock
 		_filter_overlay.queue_redraw()
-	if _active_pose in ["greet", "sing"]:
+	if _active_pose in ["greet", "sing", "heart"]:
 		_pose_refresh_cd -= delta
 		if _pose_refresh_cd <= 0.0:
 			_pose_refresh_cd = 2.2
 			var p := _get_active_player()
+			var act: String = "greet" if _active_pose == "heart" else _active_pose
 			if p != null and p.visual != null:
-				p.visual.play_action(_active_pose, 2.4)
+				p.visual.play_action(act, 2.4)
 			if _photo_companion != null and is_instance_valid(_photo_companion) and _photo_companion.visual != null:
-				_photo_companion.visual.play_action(_active_pose, 2.4)
+				_photo_companion.visual.play_action(act, 2.4)

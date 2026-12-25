@@ -250,13 +250,52 @@ class WardrobeVisualOverlay extends Node2D:
 	var paws_id: String = ""
 	var frame_idx: int = 0
 	var is_sleeping_pose: bool = false
+	var hide_face: bool = false
 	var clock: float = 0.0
 	var flip_h: bool = false
 
 	func _draw() -> void:
-		if head_id.is_empty() and neck_id.is_empty() and face_id.is_empty() and paws_id.is_empty():
+		var eff_face: String = "" if hide_face else face_id
+		if head_id.is_empty() and neck_id.is_empty() and eff_face.is_empty() and paws_id.is_empty():
 			return
-		WardrobeArt.draw_sprite_overlay(self, head_id, neck_id, face_id, frame_idx, is_sleeping_pose, clock, flip_h, paws_id)
+		WardrobeArt.draw_sprite_overlay(self, head_id, neck_id, eff_face, frame_idx, is_sleeping_pose, clock, flip_h, paws_id)
+
+
+class Turn3DBodyCanvas extends Node2D:
+	var rig: Popushok3DAnimator.TurnRig
+	var front_tex: Texture2D
+	var blink_tex: Texture2D
+	var talk_tex: Texture2D
+	var draw_size: Vector2 = Vector2(36.0, 33.0)
+	var anim_mode: String = "idle"
+	var extra_rot: float = 0.0
+	var is_talking: bool = false
+	var draw_shadow: bool = true
+	var draw_paws: bool = false
+	var body_modulate: Color = Color.WHITE
+
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _draw() -> void:
+		if rig == null:
+			return
+		var opts: Dictionary = {
+			"draw_wings": true,
+			"draw_paws": draw_paws,
+			"draw_shadow": draw_shadow,
+			"shadow_y_offset": draw_size.y * 0.43,
+			"shadow_color": Color(0.08, 0.06, 0.14, 0.18),
+			"is_talking": is_talking,
+			"extra_rot": extra_rot,
+			"modulate": body_modulate,
+			"slices": 10,
+		}
+		if blink_tex != null:
+			opts["blink_tex"] = blink_tex
+		if talk_tex != null:
+			opts["talk_tex"] = talk_tex
+		Popushok3DAnimator.draw_popushok_3d(self, front_tex, Vector2.ZERO, draw_size, rig, anim_mode, opts)
 
 
 class BirthdayCrownOverlay extends Node2D:
@@ -742,6 +781,8 @@ var is_moving: bool = false
 var is_sleeping: bool = false
 var is_flying: bool = false
 var is_groomed_clean: bool = false
+var turn_rig: Popushok3DAnimator.TurnRig
+var photo_yaw_override: bool = false
 var show_birthday_crown: bool = false:
 	set(value):
 		if show_birthday_crown == value:
@@ -750,6 +791,7 @@ var show_birthday_crown: bool = false:
 		_sync_birthday_crown_visibility()
 
 var _body: Sprite2D
+var _turn3d_body: Turn3DBodyCanvas
 var _acc: Sprite2D
 var _proc_acc: ProceduralAccessoryOverlay
 var _wardrobe_overlay: WardrobeVisualOverlay
@@ -768,6 +810,17 @@ var _fly_tex: Texture2D
 var _custom_body_tex: Texture2D
 var _palette_mat: ShaderMaterial
 var _body_y_off: float = -11.0
+var _turn3d_supported: bool = false
+var _turn3d_has_front_portrait: bool = false
+var _turn3d_y_off: float = -15.0
+var _turn3d_draw_size: Vector2 = Vector2(36.0, 33.0)
+var _turn3d_rig_species: String = "player_baby"
+var _has_acc_tex: bool = false
+var _last_override_accessory: String = ""
+var _prev_global_pos: Vector2 = Vector2.INF
+var _tracked_vel: Vector2 = Vector2.ZERO
+var _explicit_move_vec: Vector2 = Vector2.ZERO
+var _has_explicit_move_vec: bool = false
 
 var _puff_timer: float = 0.0
 var _blink_clock: float = 0.0
@@ -805,6 +858,11 @@ func _build_nodes() -> void:
 	_palette_mat.shader = load(SHADER_PATH)
 	_body.material = _palette_mat
 	add_child(_body)
+
+	_turn3d_body = Turn3DBodyCanvas.new()
+	_turn3d_body.position = Vector2(0.0, _turn3d_y_off)
+	_turn3d_body.visible = false
+	add_child(_turn3d_body)
 
 	_acc = Sprite2D.new()
 	_acc.hframes = 4
@@ -1010,6 +1068,7 @@ func _apply_palette(pal: Dictionary) -> void:
 
 func apply_species(new_species_id: String, override_accessory: String = "") -> void:
 	species_id = new_species_id
+	_last_override_accessory = override_accessory
 	if _body == null:
 		return
 
@@ -1050,9 +1109,11 @@ func apply_species(new_species_id: String, override_accessory: String = "") -> v
 
 	var acc_name := override_accessory if not override_accessory.is_empty() else str(cfg.get("accessory", "none"))
 	var acc_path := "res://assets/original/sprites/accessories/%s_32x32.png" % acc_name
+	_has_acc_tex = false
 	if ResourceLoader.exists(acc_path) and acc_name != "none":
 		_acc.texture = load(acc_path)
 		_acc.visible = true
+		_has_acc_tex = true
 		if _proc_acc != null:
 			_proc_acc.accessory_id = ""
 			_proc_acc.visible = false
@@ -1071,6 +1132,7 @@ func apply_species(new_species_id: String, override_accessory: String = "") -> v
 			_proc_acc.visible = false
 	_acc.position = _body.position
 
+	_refresh_turn3d_setup(override_accessory)
 	_configure_ambient_fx("clean_sparkle" if is_groomed_clean else str(cfg.get("ambient_fx", "none")))
 	_particles.color = Color(str(pal.get("sparkle_2", "#ffffff")))
 	_sync_birthday_crown_visibility()
@@ -1078,11 +1140,184 @@ func apply_species(new_species_id: String, override_accessory: String = "") -> v
 		refresh_player_wardrobe()
 
 
+static func _is_humanoid_species(sp_id: String) -> bool:
+	return (
+		sp_id == "otsi"
+		or sp_id == "larn"
+		or sp_id == "swamp_master"
+		or sp_id.begins_with("otsi_")
+		or sp_id.begins_with("larn_")
+		or sp_id.begins_with("swamp_master_")
+	)
+
+
+static func _load_tex_safe(path: String) -> Texture2D:
+	if path.is_empty():
+		return null
+	if ResourceLoader.exists(path):
+		var res: Resource = load(path)
+		if res is Texture2D:
+			return res as Texture2D
+	return null
+
+
+func _refresh_turn3d_setup(override_accessory: String = "") -> void:
+	if _turn3d_body == null:
+		return
+	if _is_humanoid_species(species_id):
+		_turn3d_supported = false
+		_turn3d_has_front_portrait = false
+		_turn3d_body.visible = false
+		if _body != null:
+			_body.visible = true
+		if _acc != null:
+			_acc.visible = _has_acc_tex
+		return
+
+	_turn3d_supported = true
+	var rig_sp: String = species_id
+	var front_path: String = ""
+	var is_wash_sheet: bool = false
+
+	if is_player_visual:
+		if FluffSystem.is_trepuh_state() or species_id == "trepuh_state":
+			rig_sp = "trepuh_muddy"
+			front_path = "res://assets/original/ui/wash_trepuh_muddy.png"
+			is_wash_sheet = true
+		elif FluffSystem.is_gold_crown() or species_id == "player_gold" or override_accessory == "crown_gold":
+			rig_sp = "player_gold"
+			front_path = "res://assets/original/ui/portrait_player_gold.png"
+		else:
+			rig_sp = "player_baby"
+			front_path = "res://assets/original/ui/portrait_player_baby.png"
+	else:
+		var is_trepuh_sp: bool = (
+			species_id == "wild_trepuh"
+			or species_id == "trepuh_state"
+			or species_id.ends_with("_trepuh")
+		)
+		if is_groomed_clean and is_trepuh_sp:
+			rig_sp = "trepuh_clean"
+			front_path = "res://assets/original/ui/wash_trepuh_clean.png"
+			is_wash_sheet = true
+		elif species_id == "wild_trepuh" or species_id == "trepuh_state":
+			rig_sp = "trepuh_muddy"
+			front_path = "res://assets/original/ui/wash_trepuh_muddy.png"
+			is_wash_sheet = true
+		elif species_id == "player_gold" or (species_id == "player_baby" and override_accessory == "crown_gold"):
+			rig_sp = "player_gold"
+			front_path = "res://assets/original/ui/portrait_player_gold.png"
+		elif species_id == "snezhik" and override_accessory == "none":
+			rig_sp = "snezhik_nostar"
+			front_path = "res://assets/original/ui/portrait_snezhik_nostar.png"
+		else:
+			rig_sp = "trepuh_clean" if (is_groomed_clean and species_id == "labyrinth_trepuh_king") else species_id
+			var cand_path: String = "res://assets/original/ui/portrait_%s.png" % species_id
+			if ResourceLoader.exists(cand_path):
+				front_path = cand_path
+
+	_turn3d_rig_species = rig_sp
+	if turn_rig == null:
+		turn_rig = Popushok3DAnimator.TurnRig.new(rig_sp, 1.0)
+		turn_rig.auto_face_velocity = false
+		turn_rig.set_yaw_direct(0.0)
+	else:
+		turn_rig.apply_species_palette(rig_sp)
+		turn_rig.auto_face_velocity = false
+
+	var f_tex: Texture2D = _load_tex_safe(front_path)
+	var b_tex: Texture2D = null
+	var t_tex: Texture2D = null
+	if f_tex != null and not is_wash_sheet:
+		var base_p: String = front_path.trim_suffix(".png")
+		b_tex = _load_tex_safe("%s_blink.png" % base_p)
+		t_tex = _load_tex_safe("%s_talk.png" % base_p)
+
+	_turn3d_has_front_portrait = (f_tex != null)
+	if is_wash_sheet:
+		_turn3d_draw_size = Vector2(38.0, 36.0)
+		_turn3d_y_off = -16.0
+	elif species_id == "midnight_popuh":
+		_turn3d_draw_size = Vector2(34.0, 34.0)
+		_turn3d_y_off = -15.0
+	else:
+		_turn3d_draw_size = Vector2(36.0, 33.0)
+		_turn3d_y_off = -15.0
+
+	_turn3d_body.rig = turn_rig
+	_turn3d_body.front_tex = f_tex
+	_turn3d_body.blink_tex = b_tex
+	_turn3d_body.talk_tex = t_tex
+	_turn3d_body.draw_size = _turn3d_draw_size
+	_turn3d_body.body_modulate = Color(1.10, 1.08, 1.06, 1.0) if is_groomed_clean else Color.WHITE
+	_turn3d_body.position = Vector2(0.0, _turn3d_y_off)
+	_sync_turn3d_visibility()
+	_turn3d_body.queue_redraw()
+
+
+func _is_turn3d_showing() -> bool:
+	if not _turn3d_supported or is_sleeping or turn_rig == null:
+		return false
+	if _turn3d_has_front_portrait:
+		return true
+	var abs_y: float = absf(wrapf(turn_rig.yaw, -PI, PI))
+	return abs_y >= 0.3927
+
+
+func _sync_turn3d_visibility() -> void:
+	var show_3d: bool = _is_turn3d_showing()
+	if _turn3d_body != null:
+		_turn3d_body.visible = show_3d
+	if _body != null:
+		_body.visible = not show_3d
+	if _acc != null:
+		_acc.visible = _has_acc_tex and (not show_3d)
+	if _proc_acc != null and not _proc_acc.accessory_id.is_empty():
+		var show_proc: bool = true
+		if show_3d and turn_rig != null:
+			var abs_y: float = absf(wrapf(turn_rig.yaw, -PI, PI))
+			if _turn3d_has_front_portrait and abs_y < 0.3927 and _proc_acc.accessory_id == "detective_hat":
+				show_proc = false
+			elif _proc_acc.accessory_id == "star_eyes" and cos(turn_rig.yaw) < 0.25:
+				show_proc = false
+		_proc_acc.visible = show_proc
+
+
+func set_move_vector(v: Vector2) -> void:
+	_explicit_move_vec = v
+	_has_explicit_move_vec = true
+
+
+func set_photo_yaw(yaw_rad: float) -> void:
+	photo_yaw_override = true
+	if turn_rig != null:
+		turn_rig.set_yaw_direct(yaw_rad)
+		if absf(sin(yaw_rad)) > 0.05:
+			set_facing(1.0 if sin(yaw_rad) >= 0.0 else -1.0)
+	_sync_turn3d_visibility()
+	if _turn3d_body != null:
+		_turn3d_body.queue_redraw()
+
+
+func clear_photo_yaw() -> void:
+	photo_yaw_override = false
+
+
+func trigger_3d_spin(turns: float = 1.0, dir: float = 1.0) -> void:
+	if turn_rig != null:
+		turn_rig.trigger_spin(turns, dir, 10.5)
+	_sync_turn3d_visibility()
+	if _turn3d_body != null:
+		_turn3d_body.queue_redraw()
+
+
 func _sync_birthday_crown_visibility() -> void:
 	if _birthday_crown == null:
 		return
 	_birthday_crown.visible = show_birthday_crown
-	if _custom_body_tex != null:
+	if _is_turn3d_showing():
+		_birthday_crown.head_top_y = -_turn3d_draw_size.y * 0.40
+	elif _custom_body_tex != null:
 		_birthday_crown.head_top_y = -float(_custom_body_tex.get_height()) * 0.44
 	else:
 		_birthday_crown.head_top_y = -9.5
@@ -1136,6 +1371,7 @@ func set_groomed_clean(clean: bool) -> void:
 		_proc_acc.is_clean = clean
 		if _proc_acc.visible:
 			_proc_acc.queue_redraw()
+	_refresh_turn3d_setup(_last_override_accessory)
 	if clean:
 		_configure_ambient_fx("clean_sparkle")
 	else:
@@ -1144,6 +1380,8 @@ func set_groomed_clean(clean: bool) -> void:
 
 func trigger_puff(phrase: String = "") -> void:
 	_puff_timer = 0.65
+	if turn_rig != null:
+		turn_rig.trigger_hop_squash(0.92, 1.08)
 	_particles.restart()
 	_particles.emitting = true
 	if not phrase.is_empty():
@@ -1160,6 +1398,11 @@ func play_action(action_name: String, duration: float = 0.95, focus_dir_x: float
 	if absf(focus_dir_x) > 0.05:
 		set_facing(focus_dir_x)
 	_action_dir = -1.0 if (_body != null and _body.flip_h) else 1.0
+	if _turn3d_supported and turn_rig != null and not photo_yaw_override:
+		if action_name == "skate_spin":
+			turn_rig.trigger_spin(1.0, _action_dir, TAU / maxf(0.35, _action_duration))
+		elif action_name == "greet" or action_name == "play" or action_name == "treasure":
+			turn_rig.trigger_hop_squash(0.93, 1.07)
 	if _action_fx != null:
 		_action_fx.visible = true
 		_action_fx.action_name = _action_name
@@ -1178,6 +1421,11 @@ func clear_action() -> void:
 	if _body != null:
 		_body.position.x = 0.0
 		_body.rotation = 0.0
+	if _turn3d_body != null:
+		_turn3d_body.position.x = 0.0
+		_turn3d_body.extra_rot = 0.0
+		if _turn3d_body.visible:
+			_turn3d_body.queue_redraw()
 	if _acc != null:
 		_acc.position.x = 0.0
 		_acc.rotation = 0.0
@@ -1219,7 +1467,9 @@ func _update_speech_bubble(delta: float, body_y: float, cur_scale: Vector2) -> v
 		return
 	var head_clearance := 14.5
 	if not is_sleeping:
-		if _custom_body_tex != null:
+		if _turn3d_body != null and _turn3d_body.visible:
+			head_clearance = maxf(16.5, _turn3d_draw_size.y * 0.5 + 4.0)
+		elif _custom_body_tex != null:
 			var frame_h := float(_custom_body_tex.get_height())
 			head_clearance = maxf(14.5, frame_h * 0.5 + 3.0)
 		elif _base_tex != null:
@@ -1233,7 +1483,8 @@ func show_speech(text: String, duration: float = 1.8) -> void:
 	if _speech_bubble == null:
 		return
 	_speech_bubble.show_bubble(text, duration, _get_speech_theme_kind())
-	var start_body_y := -19.0 if is_flying else (-11.0 if is_sleeping else _body_y_off)
+	var active_base_y: float = _turn3d_y_off if _is_turn3d_showing() else _body_y_off
+	var start_body_y := -19.0 if is_flying else (-11.0 if is_sleeping else active_base_y)
 	_update_speech_bubble(0.0, start_body_y, scale)
 
 
@@ -1272,6 +1523,7 @@ func set_sleeping(sleeping: bool) -> void:
 			_proc_acc.queue_redraw()
 	if _wardrobe_overlay != null:
 		_wardrobe_overlay.is_sleeping_pose = sleeping
+		_wardrobe_overlay.hide_face = false
 		_wardrobe_overlay.frame_idx = 0
 		if not sleeping and _body != null:
 			var trep_shift: Vector2 = Vector2(0.0, -2.0) if species_id == "trepuh_state" else Vector2.ZERO
@@ -1281,6 +1533,8 @@ func set_sleeping(sleeping: bool) -> void:
 		_zzz.active = sleeping
 		_zzz.visible = sleeping
 		_zzz.t = 0.0
+	_sync_turn3d_visibility()
+	_sync_birthday_crown_visibility()
 
 
 func set_flying(flying: bool) -> void:
@@ -1300,6 +1554,7 @@ func set_flying(flying: bool) -> void:
 		_fly_sparkles.emitting = flying
 	if _acc != null:
 		_acc.frame = 0
+	_sync_turn3d_visibility()
 
 
 func set_facing(dir_x: float) -> void:
@@ -1317,6 +1572,64 @@ func set_facing(dir_x: float) -> void:
 			if _wardrobe_overlay.flip_h != want_flip:
 				_wardrobe_overlay.flip_h = want_flip
 				_wardrobe_overlay.queue_redraw()
+		if _turn3d_supported and turn_rig != null and not photo_yaw_override and _tracked_vel.length() <= 10.0:
+			turn_rig.set_facing(dir_x, 0.85)
+
+
+func _step_turn3d_rig(delta: float, action_active: bool) -> String:
+	# Auto-derive smooth 2D world velocity from parent/self global_position delta (works for Player & all NPCs!)
+	var cur_gpos: Vector2 = global_position
+	var derived_vel: Vector2 = Vector2.ZERO
+	if _prev_global_pos != Vector2.INF and delta > 0.0001:
+		var dp: Vector2 = cur_gpos - _prev_global_pos
+		if dp.length_squared() <= 14400.0:
+			derived_vel = dp / delta
+	_prev_global_pos = cur_gpos
+
+	var active_vel: Vector2 = _explicit_move_vec if _has_explicit_move_vec else derived_vel
+	_has_explicit_move_vec = false
+	_tracked_vel = _tracked_vel.lerp(active_vel, clampf(delta * 16.0, 0.0, 1.0))
+
+	if not _turn3d_supported or turn_rig == null:
+		return "idle"
+
+	var speed: float = _tracked_vel.length()
+	var par: Node = get_parent()
+	var is_skating: bool = false
+	if par != null:
+		var sk_v: Variant = par.get("ice_skating_mode")
+		if sk_v is bool and (sk_v as bool):
+			is_skating = true
+
+	var rig_mode: String = "idle"
+	if is_flying:
+		rig_mode = "fly"
+	elif action_active and _action_name == "sing":
+		rig_mode = "sing"
+	elif action_active and (_action_name == "play" or _action_name == "greet" or _action_name == "treasure"):
+		rig_mode = "hop"
+	elif is_skating and (is_moving or speed > 10.0):
+		rig_mode = "skate"
+	elif is_moving or speed > 10.0:
+		rig_mode = "walk"
+
+	# Drive true 8-direction 360-degree heading from live 2D movement velocity!
+	if not photo_yaw_override and not turn_rig.is_spinning():
+		if speed > 10.0:
+			var heading_yaw: float = atan2(_tracked_vel.x, _tracked_vel.y)
+			turn_rig.target_yaw = heading_yaw
+			if absf(_tracked_vel.x) > 4.0:
+				turn_rig.facing_sign = 1.0 if _tracked_vel.x >= 0.0 else -1.0
+				var flip_now: bool = _tracked_vel.x < 0.0
+				if _body != null:
+					_body.flip_h = flip_now
+				if _acc != null:
+					_acc.flip_h = flip_now
+
+	turn_rig.step(delta, Vector2.INF, rig_mode, speed if (is_moving or speed > 10.0) else 0.0)
+	if speed > 10.0 and absf(_tracked_vel.x) < 6.0:
+		turn_rig.vel.x = lerpf(turn_rig.vel.x, 0.0, clampf(delta * 14.0, 0.0, 1.0))
+	return rig_mode
 
 
 func _process(delta: float) -> void:
@@ -1328,6 +1641,9 @@ func _process(delta: float) -> void:
 	var y_off := _body_y_off
 
 	if is_sleeping:
+		_prev_global_pos = global_position
+		_tracked_vel = Vector2.ZERO
+		_sync_turn3d_visibility()
 		y_off = -11.0
 		_sleep_clock += delta * 2.1
 		var breath := sin(_sleep_clock)
@@ -1518,7 +1834,7 @@ func _process(delta: float) -> void:
 				var lift := sin(p * PI)
 				dy_off = -lift * 5.0
 				rot = sin(p * TAU) * 0.14
-				sx_mul = maxf(0.18, absf(cos(p * TAU)))
+				sx_mul = 1.0 if _turn3d_supported else maxf(0.18, absf(cos(p * TAU)))
 				sy_mul = 1.0 + lift * 0.10
 				override_frame = 3 if lift > 0.35 else 2
 				var spin_half := 1 if (p >= 0.25 and p < 0.75) else 0
@@ -1541,6 +1857,11 @@ func _process(delta: float) -> void:
 			_action_fx.visible = false
 			_action_fx.action_name = ""
 
+	var rig_mode: String = _step_turn3d_rig(delta, action_active)
+	_sync_turn3d_visibility()
+	var show_3d: bool = _turn3d_body != null and _turn3d_body.visible
+	var talking_now: bool = is_speech_visible() or (action_active and (_action_name == "sing" or _action_name == "eat" or _action_name == "greet"))
+
 	if is_flying:
 		var spd := 9.2 if is_moving else 6.8
 		_fly_clock += delta * spd
@@ -1562,14 +1883,24 @@ func _process(delta: float) -> void:
 		_acc.position = Vector2(dx_off, y_off + dy_off)
 		_body.rotation = rot
 		_acc.rotation = rot
-		_sync_wardrobe_overlay(_body.position, rot, 0, false, delta)
+		if show_3d and _turn3d_body != null:
+			_turn3d_body.position = Vector2(dx_off, y_off - 2.0 + dy_off)
+			_turn3d_body.anim_mode = "fly"
+			_turn3d_body.extra_rot = rot
+			_turn3d_body.is_talking = talking_now
+			_turn3d_body.draw_shadow = false
+			_turn3d_body.draw_paws = false
+			_turn3d_body.queue_redraw()
+			_sync_wardrobe_overlay(_turn3d_body.position, rot, 0, false, delta, true)
+		else:
+			_sync_wardrobe_overlay(_body.position, rot, 0, false, delta, false)
 		if _fly_sparkles != null:
 			_fly_sparkles.position.y = y_off + dy_off + 2.0
 		if _fly_shadow != null:
 			var sc_s := 1.0 - hover * 0.12
 			_fly_shadow.scale = Vector2(sc_s, sc_s)
 		scale = Vector2(sx, sy)
-		_update_speech_bubble(delta, y_off + dy_off, Vector2(sx, sy))
+		_update_speech_bubble(delta, (y_off - 2.0 if show_3d else y_off) + dy_off, Vector2(sx, sy))
 		return
 
 	if action_active and override_frame >= 0:
@@ -1590,8 +1921,12 @@ func _process(delta: float) -> void:
 		var s := absf(sin(_hop_clock))
 		frame_idx = 2 if s > 0.45 else 0
 		y_off = _body_y_off - roundf(s * 3.0) + dy_off
-		sx = _base_scale * (1.0 - s * 0.05) * sx_mul
-		sy = _base_scale * (1.0 + s * 0.06) * sy_mul
+		if show_3d:
+			sx = _base_scale * sx_mul
+			sy = _base_scale * sy_mul
+		else:
+			sx = _base_scale * (1.0 - s * 0.05) * sx_mul
+			sy = _base_scale * (1.0 + s * 0.06) * sy_mul
 	else:
 		_hop_clock = 0.0
 		var c := fmod(_blink_clock, 3.8)
@@ -1607,41 +1942,74 @@ func _process(delta: float) -> void:
 	_acc.position = Vector2(dx_off, y_off)
 	_body.rotation = rot
 	_acc.rotation = rot
-	_sync_wardrobe_overlay(_body.position, rot, frame_idx, false, delta)
-	scale = Vector2(sx, sy)
-	_update_speech_bubble(delta, y_off, Vector2(sx, sy))
+	if show_3d and _turn3d_body != null:
+		var body3d_y: float = _turn3d_y_off + dy_off
+		_turn3d_body.position = Vector2(dx_off, body3d_y)
+		_turn3d_body.anim_mode = rig_mode
+		_turn3d_body.extra_rot = rot
+		_turn3d_body.is_talking = talking_now
+		_turn3d_body.draw_shadow = true
+		_turn3d_body.draw_paws = (rig_mode == "skate")
+		_turn3d_body.queue_redraw()
+		_sync_wardrobe_overlay(_turn3d_body.position, rot, frame_idx, false, delta, true)
+		scale = Vector2(sx, sy)
+		var hop_lift: float = turn_rig.hop_px if turn_rig != null else 0.0
+		_update_speech_bubble(delta, body3d_y - hop_lift, Vector2(sx, sy))
+	else:
+		_sync_wardrobe_overlay(_body.position, rot, frame_idx, false, delta, false)
+		scale = Vector2(sx, sy)
+		_update_speech_bubble(delta, y_off, Vector2(sx, sy))
 
 
-func _sync_wardrobe_overlay(pos: Vector2, rot: float, fidx: int, sleeping_now: bool, delta: float) -> void:
+func _sync_wardrobe_overlay(pos: Vector2, rot: float, fidx: int, sleeping_now: bool, delta: float, using_turn3d: bool = false) -> void:
 	if _wardrobe_overlay == null:
 		return
+	var yaw_c: float = 1.0
+	var yaw_s: float = 0.0
+	var hop_off: float = 0.0
+	var rig_tilt: float = 0.0
+	if using_turn3d and turn_rig != null:
+		yaw_c = cos(turn_rig.yaw)
+		yaw_s = sin(turn_rig.yaw)
+		hop_off = -turn_rig.hop_px
+		rig_tilt = turn_rig.tilt_rad
+
 	var trep_shift: Vector2 = Vector2(0.0, -2.0) if (not sleeping_now and species_id == "trepuh_state") else Vector2.ZERO
-	_wardrobe_overlay.position = pos + trep_shift
-	_wardrobe_overlay.rotation = rot
-	_wardrobe_overlay.scale = _body.scale if _body != null else Vector2.ONE
-	var want_flip: bool = _body != null and _body.flip_h
+	var turn_shift: Vector2 = Vector2(yaw_s * 1.8, hop_off + 1.5) if using_turn3d else Vector2.ZERO
+	_wardrobe_overlay.position = pos + trep_shift + turn_shift
+	_wardrobe_overlay.rotation = rot + rig_tilt
+	if using_turn3d:
+		var x_sc: float = lerpf(0.90, 1.06, absf(yaw_c))
+		_wardrobe_overlay.scale = Vector2(x_sc, 1.06)
+	else:
+		_wardrobe_overlay.scale = _body.scale if _body != null else Vector2.ONE
+	var want_flip: bool = (yaw_s < -0.15) if (using_turn3d and absf(yaw_s) > 0.15) else (_body != null and _body.flip_h)
 	var flip_changed: bool = _wardrobe_overlay.flip_h != want_flip
+	var want_hide_face: bool = using_turn3d and (yaw_c < -0.25)
+	var hide_changed: bool = _wardrobe_overlay.hide_face != want_hide_face
 	_wardrobe_overlay.flip_h = want_flip
-	_wardrobe_overlay.frame_idx = fidx
+	_wardrobe_overlay.hide_face = want_hide_face
+	_wardrobe_overlay.frame_idx = 0 if using_turn3d else fidx
 	_wardrobe_overlay.is_sleeping_pose = sleeping_now
 	_wardrobe_overlay.clock += delta
-	if _wardrobe_overlay.visible or flip_changed:
+	if _wardrobe_overlay.visible or flip_changed or hide_changed:
 		_wardrobe_overlay.queue_redraw()
 	if _wardrobe_aura != null:
-		_wardrobe_aura.position = Vector2(pos.x, pos.y - 2.0)
+		_wardrobe_aura.position = Vector2(pos.x, pos.y + hop_off - 2.0)
 	if _proc_acc != null and _proc_acc.visible:
-		_proc_acc.position = pos
-		_proc_acc.rotation = rot
+		_proc_acc.position = pos + (Vector2(yaw_s * 1.6, hop_off + 1.0) if using_turn3d else Vector2.ZERO)
+		_proc_acc.rotation = rot + rig_tilt
 		_proc_acc.flip_h = want_flip
-		_proc_acc.frame_idx = fidx
+		_proc_acc.frame_idx = 0 if using_turn3d else fidx
 		_proc_acc.is_sleeping_pose = sleeping_now
 		_proc_acc.clock += delta
 		_proc_acc.queue_redraw()
 	if _birthday_crown != null:
 		_birthday_crown.visible = show_birthday_crown
 		if show_birthday_crown:
-			_birthday_crown.position = pos
-			_birthday_crown.rotation = rot
+			_birthday_crown.head_top_y = (-_turn3d_draw_size.y * 0.40) if using_turn3d else (-float(_custom_body_tex.get_height()) * 0.44 if _custom_body_tex != null else -9.5)
+			_birthday_crown.position = pos + (Vector2(yaw_s * 1.4, hop_off) if using_turn3d else Vector2.ZERO)
+			_birthday_crown.rotation = rot + rig_tilt
 			_birthday_crown.is_sleeping_pose = sleeping_now
 			_birthday_crown.clock += delta
 			_birthday_crown.queue_redraw()

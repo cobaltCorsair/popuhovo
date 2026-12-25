@@ -1,7 +1,7 @@
 class_name SalonWardrobeModal
 extends Control
 
-## Cozy Salon «Пухмух» Wardrobe & Customization modal with live AnimatedPopushokPortrait
+## Cozy Salon «Пухмух» Wardrobe & Customization modal with interactive 360-degree 3D mannequin
 ## mirror stage, 5 accessory slot tabs (including Seasonal Footwear), ledger summary, and grid-aligned cards.
 
 const SLOT_ORDER: Array[String] = ["head", "neck", "face", "paws", "aura"]
@@ -32,10 +32,124 @@ const SALON_MIRROR_FRAME_PATH := "res://assets/original/ui/salon_mirror_frame.pn
 
 class MirrorStageCanvas extends Control:
 	var pulse: float = 0.0
+	var _mannequin_rig: Popushok3DAnimator.TurnRig
+	var _species_id: String = "player_baby"
+	var _front_tex: Texture2D
+	var _front_blink_tex: Texture2D
+	var _front_talk_tex: Texture2D
+	var _react_timer: float = 0.0
+	var _is_dragging: bool = false
+	var _drag_moved: bool = false
+	var _drag_start_x: float = 0.0
+	var _drag_last_x: float = 0.0
 
 	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		tooltip_text = "Потяни влево/вправо для вращения 360° или кликни, чтобы погладить"
+		_mannequin_rig = Popushok3DAnimator.TurnRig.new("player_baby", 1.0)
+		_mannequin_rig.auto_face_velocity = false
+		_mannequin_rig.set_yaw_direct(0.0)
+		sync_player_species()
+
+	static func _load_tex_safe(path: String) -> Texture2D:
+		if path.is_empty():
+			return null
+		if ResourceLoader.exists(path):
+			var loaded: Resource = load(path)
+			if loaded is Texture2D:
+				return loaded as Texture2D
+		return null
+
+	func sync_player_species() -> void:
+		var is_trep: bool = FluffSystem.is_trepuh_state()
+		var is_gold: bool = FluffSystem.is_gold_crown()
+		var next_sp: String = "trepuh_muddy" if is_trep else ("player_gold" if is_gold else "player_baby")
+		_species_id = next_sp
+		if _mannequin_rig == null:
+			_mannequin_rig = Popushok3DAnimator.TurnRig.new(next_sp, 1.0)
+			_mannequin_rig.auto_face_velocity = false
+			_mannequin_rig.set_yaw_direct(0.0)
+		else:
+			_mannequin_rig.apply_species_palette(next_sp)
+
+		var front_path: String = "res://assets/original/ui/wash_trepuh_muddy.png" if is_trep else (
+			"res://assets/original/ui/portrait_player_gold.png" if is_gold else "res://assets/original/ui/portrait_player_baby.png"
+		)
+		_front_tex = _load_tex_safe(front_path)
+		if is_trep:
+			_front_blink_tex = null
+			_front_talk_tex = null
+		else:
+			var base_p: String = front_path.trim_suffix(".png")
+			_front_blink_tex = _load_tex_safe("%s_blink.png" % base_p)
+			_front_talk_tex = _load_tex_safe("%s_talk.png" % base_p)
+		queue_redraw()
+
+	func rotate_step_45(dir: float) -> void:
+		if _mannequin_rig == null:
+			return
+		_mannequin_rig.spin_remaining = 0.0
+		var snapped: float = roundf(_mannequin_rig.target_yaw / (PI * 0.25)) * (PI * 0.25)
+		_mannequin_rig.target_yaw = wrapf(snapped + dir * (PI * 0.25), -PI, PI)
+		_mannequin_rig.trigger_hop_squash(0.95, 1.05)
+		queue_redraw()
+
+	func trigger_showroom_twirl(speed_rad: float = 4.8) -> void:
+		if _mannequin_rig == null:
+			return
+		_mannequin_rig.trigger_spin(1.0, 1.0, speed_rad)
+		queue_redraw()
+
+	func trigger_react(duration: float = 0.65, with_spin: bool = false, face_front: bool = false) -> void:
+		_react_timer = maxf(_react_timer, maxf(0.2, duration))
+		if _mannequin_rig != null:
+			_mannequin_rig.trigger_hop_squash(0.92, 1.08)
+			if face_front:
+				_mannequin_rig.spin_remaining = 0.0
+				_mannequin_rig.target_yaw = 0.0
+			elif with_spin:
+				_mannequin_rig.trigger_spin(1.0, 1.0, 6.2)
+		queue_redraw()
+
+	func step_mannequin(delta: float) -> void:
+		pulse += delta
+		if _react_timer > 0.0:
+			_react_timer = maxf(0.0, _react_timer - delta)
+		if _mannequin_rig != null:
+			var m_mode: String = "hop" if _react_timer > 0.0 else "idle"
+			_mannequin_rig.step(delta, Vector2.INF, m_mode, -1.0)
+		queue_redraw()
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton:
+			var mb := event as InputEventMouseButton
+			if mb.button_index == MOUSE_BUTTON_LEFT:
+				if mb.pressed:
+					_is_dragging = true
+					_drag_moved = false
+					_drag_start_x = mb.position.x
+					_drag_last_x = mb.position.x
+					if _mannequin_rig != null:
+						_mannequin_rig.spin_remaining = 0.0
+					accept_event()
+				else:
+					if _is_dragging and not _drag_moved:
+						trigger_react(0.70, false, false)
+						AudioSystem.play_chirp("trepuh_state" if FluffSystem.is_trepuh_state() else "player_baby")
+					_is_dragging = false
+					accept_event()
+		elif event is InputEventMouseMotion and _is_dragging:
+			var mm := event as InputEventMouseMotion
+			var dx: float = mm.position.x - _drag_last_x
+			_drag_last_x = mm.position.x
+			if absf(mm.position.x - _drag_start_x) > 4.0:
+				_drag_moved = true
+			if _mannequin_rig != null and absf(dx) > 0.01:
+				_mannequin_rig.set_yaw_direct(_mannequin_rig.yaw + dx * 0.022)
+				queue_redraw()
+			accept_event()
 
 	func _draw() -> void:
 		var s := size
@@ -44,17 +158,12 @@ class MirrorStageCanvas extends Control:
 		var cx := s.x * 0.5
 		var cy := s.y * 0.54
 		var aura_cfg := WardrobeArt.get_aura_config(FluffSystem.get_equipped_wardrobe("aura"))
-		var spark_col: Color = aura_cfg.get("primary", Color(1.0, 0.88, 0.52))
-		var sec_col: Color = aura_cfg.get("secondary", Color(1.0, 0.72, 0.84))
+		var spark_col: Color = aura_cfg.get("primary", Color(1.0, 0.88, 0.52)) as Color
+		var sec_col: Color = aura_cfg.get("secondary", Color(1.0, 0.72, 0.84)) as Color
 
 		# Warm soft dressing-mirror spotlight glow behind Popushok (high contrast for dark fur & pastel accessories)
 		draw_circle(Vector2(cx, cy - 4.0), 74.0 + sin(pulse * 1.6) * 3.0, Color(spark_col.r, spark_col.g, spark_col.b, 0.14))
 		draw_circle(Vector2(cx, cy - 4.0), 48.0 + sin(pulse * 2.1) * 2.0, Color(1.0, 0.94, 0.80, 0.18))
-
-		# Subtle oval contact shadow resting directly on the tufted lavender vanity cushion
-		draw_set_transform(Vector2(cx, s.y * 0.815), 0.0, Vector2(1.0, 0.28))
-		draw_circle(Vector2.ZERO, 42.0, Color(0.10, 0.04, 0.12, 0.48))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 		# Diagonal silky mirror-glass sheen streaks
 		var sheen_col := Color(1.0, 0.96, 0.90, 0.055)
@@ -71,12 +180,81 @@ class MirrorStageCanvas extends Control:
 			Vector2(s.x * 0.19, s.y * 0.82),
 		]), Color(1.0, 0.96, 0.90, 0.035))
 
+		# Subtle oval contact shadow resting directly on the tufted lavender vanity cushion
+		var hop_px: float = _mannequin_rig.hop_px if _mannequin_rig != null else 0.0
+		var shadow_scale: float = clampf(1.0 - hop_px * 0.015, 0.72, 1.0)
+		draw_set_transform(Vector2(cx, s.y * 0.835), 0.0, Vector2(shadow_scale, 0.28 * shadow_scale))
+		draw_circle(Vector2.ZERO, 42.0, Color(0.10, 0.04, 0.12, 0.48))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+		# Live 360-degree 3D Popushok Mannequin + Wardrobe Overlays!
+		var mannequin_center := Vector2(roundf(cx), roundf(s.y * 0.57))
+		var is_trep: bool = (_species_id == "trepuh_muddy")
+		var draw_sz := Vector2(122.0, 114.0) if is_trep else Vector2(118.0, 108.0)
+		var eq_all: Dictionary = FluffSystem.equipped_wardrobe
+		var aura_id: String = str(eq_all.get("aura", ""))
+		var px_scale: float = 2.0
+		var trep_x_off: float = 3.0 if is_trep else 0.0
+
+		# 1. Bespoke animated aura behind/around the mannequin (no transform override so rose_petals stays aligned!)
+		if not aura_id.is_empty():
+			var aura_ox: float = mannequin_center.x - (WardrobeArt.PORTRAIT_BASE_W * 0.5) * px_scale
+			var aura_oy: float = mannequin_center.y - hop_px - (WardrobeArt.PORTRAIT_BASE_H * 0.5) * px_scale
+			WardrobeArt.draw_portrait_overlay(self, {"aura": aura_id}, px_scale, aura_ox / px_scale + trep_x_off, aura_oy, pulse)
+
+		# 2. 3D Turnaround Popushok body (0 / +-45 / +-90 / +-135 / 180 deg + native wing-beat!)
+		if _mannequin_rig != null:
+			var m_mode: String = "hop" if _react_timer > 0.0 else "idle"
+			var m_opts: Dictionary = {
+				"draw_wings": true,
+				"draw_paws": false,
+				"draw_shadow": false,
+				"is_talking": _react_timer > 0.0,
+				"slices": 12,
+			}
+			if _front_blink_tex != null:
+				m_opts["blink_tex"] = _front_blink_tex
+			if _front_talk_tex != null:
+				m_opts["talk_tex"] = _front_talk_tex
+			Popushok3DAnimator.draw_popushok_3d(self, _front_tex, mannequin_center, draw_sz, _mannequin_rig, m_mode, m_opts)
+
+			# 3. Equipped wardrobe layers (hat, scarf, paws, and front-only face pieces gated when turned away!)
+			var y_ang: float = wrapf(_mannequin_rig.yaw, -PI, PI)
+			var c_yaw: float = cos(y_ang)
+			var s_yaw: float = sin(y_ang)
+			var hide_face: bool = (c_yaw < -0.15)
+			var eq_render: Dictionary = {
+				"head": str(eq_all.get("head", "")),
+				"neck": str(eq_all.get("neck", "")),
+				"face": "" if hide_face else str(eq_all.get("face", "")),
+				"paws": str(eq_all.get("paws", "")),
+				"aura": "",
+			}
+			var has_any_wear: bool = (
+				not str(eq_render["head"]).is_empty()
+				or not str(eq_render["neck"]).is_empty()
+				or not str(eq_render["face"]).is_empty()
+				or not str(eq_render["paws"]).is_empty()
+			)
+			if has_any_wear:
+				var breath: float = 1.0 + 0.014 * sin(_mannequin_rig.idle_clock * 2.8)
+				var sx_body: float = clampf(_mannequin_rig.squash.x, 0.90, 1.12) * breath
+				var sy_body: float = clampf(_mannequin_rig.squash.y, 0.90, 1.10) * (2.0 - breath)
+				var flip_sign: float = -1.0 if s_yaw < -0.35 else 1.0
+				var foreshorten_x: float = lerpf(0.86, 1.0, absf(c_yaw))
+				var pivot := Vector2(roundf(mannequin_center.x + s_yaw * 4.5), roundf(mannequin_center.y - hop_px))
+				var half_w: float = (WardrobeArt.PORTRAIT_BASE_W * 0.5) * px_scale
+				var half_h: float = (WardrobeArt.PORTRAIT_BASE_H * 0.5) * px_scale
+				draw_set_transform(pivot, _mannequin_rig.tilt_rad, Vector2(flip_sign * sx_body * foreshorten_x, sy_body))
+				WardrobeArt.draw_portrait_overlay(self, eq_render, px_scale, trep_x_off - half_w / px_scale, -half_h, pulse)
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
 		# Twinkling pixel-art 4-point star sparkles around the Popushok
 		for i in range(10):
 			var fi := float(i)
 			var ang := pulse * 0.55 + fi * TAU / 10.0
-			var rx := floorf(cx + cos(ang) * (72.0 + float(i % 2) * 14.0))
-			var ry := floorf(cy - 6.0 + sin(ang) * (50.0 + float(i % 3) * 7.0))
+			var rx := floorf(cx + cos(ang) * (76.0 + float(i % 2) * 14.0))
+			var ry := floorf(cy - 4.0 + sin(ang) * (48.0 + float(i % 3) * 7.0))
 			var tw := 0.28 + 0.68 * (0.5 + 0.5 * sin(pulse * 2.8 + fi * 1.45))
 			var col := spark_col if (i % 2 == 0) else sec_col
 			var sc := Color(col.r, col.g, col.b, tw)
@@ -94,7 +272,6 @@ var _slot_value_lbls: Dictionary = {}
 var _icon_controls: Array[WardrobeIconControl] = []
 var _items_grid: GridContainer
 var _items_scroll: ScrollContainer
-var _mirror_portrait: AnimatedPopushokPortrait
 var _mirror_stage: MirrorStageCanvas
 var _unlocked_lbl: Label
 var _clock: float = 0.0
@@ -169,15 +346,15 @@ func _build_ui() -> void:
 	split.add_theme_constant_override("separation", 18)
 	root_vbox.add_child(split)
 
-	# Left Column: Mirror Stage + Parchment Outfit Ledger + Uniform Action Buttons
+	# Left Column: Mirror Stage + 360 Turntable Bar + Parchment Outfit Ledger + Uniform Action Buttons
 	var left_col := VBoxContainer.new()
 	left_col.custom_minimum_size = Vector2(318, 0)
-	left_col.add_theme_constant_override("separation", 10)
+	left_col.add_theme_constant_override("separation", 8)
 	split.add_child(left_col)
 
 	var mirror_frame := Control.new()
 	mirror_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mirror_frame.custom_minimum_size = Vector2(318, 234)
+	mirror_frame.custom_minimum_size = Vector2(318, 214)
 	mirror_frame.clip_contents = true
 	left_col.add_child(mirror_frame)
 
@@ -195,23 +372,6 @@ func _build_ui() -> void:
 	_mirror_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
 	mirror_frame.add_child(_mirror_stage)
 
-	var mirror_pad := MarginContainer.new()
-	mirror_pad.set_anchors_preset(Control.PRESET_FULL_RECT)
-	mirror_pad.add_theme_constant_override("margin_top", 44)
-	mirror_pad.add_theme_constant_override("margin_bottom", 0)
-	mirror_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mirror_frame.add_child(mirror_pad)
-
-	var mirror_center := CenterContainer.new()
-	mirror_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mirror_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	mirror_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mirror_pad.add_child(mirror_center)
-
-	_mirror_portrait = PopuhovoTheme.make_popushok_portrait("player_baby", "crown_grey", 2, true)
-	_mirror_portrait.tooltip_text = "Погладить попушка"
-	mirror_center.add_child(_mirror_portrait)
-
 	if ResourceLoader.exists(SALON_MIRROR_FRAME_PATH):
 		var frame_ov := TextureRect.new()
 		frame_ov.texture = load(SALON_MIRROR_FRAME_PATH)
@@ -221,6 +381,35 @@ func _build_ui() -> void:
 		frame_ov.set_anchors_preset(Control.PRESET_FULL_RECT)
 		frame_ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		mirror_frame.add_child(frame_ov)
+
+	# 360-Degree Showroom Turntable Controls right beneath the Mirror
+	var turn_row := HBoxContainer.new()
+	turn_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	turn_row.add_theme_constant_override("separation", 6)
+	left_col.add_child(turn_row)
+
+	var turn_left_btn := _make_turntable_btn("◀ Повернуть", 112)
+	turn_left_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	turn_left_btn.pressed.connect(func() -> void:
+		if _mirror_stage != null:
+			_mirror_stage.rotate_step_45(-1.0)
+	)
+	turn_row.add_child(turn_left_btn)
+
+	var turn_spin_btn := _make_turntable_btn("↻ 360°", 78)
+	turn_spin_btn.pressed.connect(func() -> void:
+		if _mirror_stage != null:
+			_mirror_stage.trigger_showroom_twirl(4.8)
+	)
+	turn_row.add_child(turn_spin_btn)
+
+	var turn_right_btn := _make_turntable_btn("Повернуть ▶", 112)
+	turn_right_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	turn_right_btn.pressed.connect(func() -> void:
+		if _mirror_stage != null:
+			_mirror_stage.rotate_step_45(1.0)
+	)
+	turn_row.add_child(turn_right_btn)
 
 	# Parchment Outfit Summary Ledger Plaque (flush width with mirror)
 	var summary_card := PanelContainer.new()
@@ -263,29 +452,31 @@ func _build_ui() -> void:
 	act_grid.add_theme_constant_override("separation", 8)
 	left_col.add_child(act_grid)
 
-	var rand_btn := PopuhovoTheme.make_button(DataRegistry.loc("SALON_BTN_RANDOM"), "", 14, Vector2(150, 40), 28)
+	var rand_btn := PopuhovoTheme.make_button(DataRegistry.loc("SALON_BTN_RANDOM"), "", 14, Vector2(150, 38), 28)
 	rand_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rand_btn.pressed.connect(func() -> void:
 		FluffSystem.randomize_wardrobe()
 		AudioSystem.play_chirp("player_baby")
-		if _mirror_portrait != null:
-			_mirror_portrait.trigger_react(0.70)
+		if _mirror_stage != null:
+			_mirror_stage.trigger_react(0.75, true, false)
 	)
 	act_grid.add_child(rand_btn)
 
-	var clear_btn := PopuhovoTheme.make_button(DataRegistry.loc("SALON_BTN_CLEAR"), "", 14, Vector2(146, 40), 28)
+	var clear_btn := PopuhovoTheme.make_button(DataRegistry.loc("SALON_BTN_CLEAR"), "", 14, Vector2(146, 38), 28)
 	clear_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	clear_btn.pressed.connect(func() -> void:
 		FluffSystem.clear_wardrobe()
+		if _mirror_stage != null:
+			_mirror_stage.trigger_react(0.45, false, true)
 	)
 	act_grid.add_child(clear_btn)
 
-	var puff_btn := PopuhovoTheme.make_button(DataRegistry.loc("SALON_BTN_PUFF"), "", 15, Vector2(318, 40), 28)
+	var puff_btn := PopuhovoTheme.make_button(DataRegistry.loc("SALON_BTN_PUFF"), "", 15, Vector2(318, 38), 28)
 	puff_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	puff_btn.pressed.connect(func() -> void:
 		AudioSystem.play_chirp("trepuh_state" if FluffSystem.is_trepuh_state() else "player_baby")
-		if _mirror_portrait != null:
-			_mirror_portrait.trigger_react(0.85)
+		if _mirror_stage != null:
+			_mirror_stage.trigger_react(0.85, false, false)
 	)
 	left_col.add_child(puff_btn)
 
@@ -333,6 +524,32 @@ func _get_slot_label(slot_id: String) -> String:
 	return loc_val
 
 
+func _make_turntable_btn(label_text: String, min_w: float = 78.0) -> Button:
+	var btn := Button.new()
+	btn.text = label_text
+	btn.custom_minimum_size = Vector2(min_w, 34)
+	btn.clip_text = false
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.add_theme_font_override("font", PopuhovoTheme.get_bold_font())
+	btn.add_theme_font_size_override("font_size", 12)
+	btn.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
+	btn.add_theme_color_override("font_hover_color", Color(0.08, 0.03, 0.01, 1.0))
+	btn.add_theme_color_override("font_pressed_color", PopuhovoTheme.INK_DARK)
+	btn.add_theme_color_override("font_outline_color", Color(1.0, 0.96, 0.86, 0.45))
+	btn.add_theme_constant_override("outline_size", 1)
+	btn.add_theme_stylebox_override("normal", PopuhovoTheme.make_button_style("ui_btn_compact_normal.png", 6, 5, true))
+	btn.add_theme_stylebox_override("hover", PopuhovoTheme.make_button_style("ui_btn_compact_hover.png", 6, 5, true))
+	var p_style := PopuhovoTheme.make_button_style("ui_btn_compact_pressed.png", 6, 5, true)
+	p_style.content_margin_top += 1
+	p_style.content_margin_bottom = maxf(5.0, p_style.content_margin_bottom - 1.0)
+	btn.add_theme_stylebox_override("pressed", p_style)
+	btn.add_theme_stylebox_override("disabled", PopuhovoTheme.make_button_style("ui_btn_compact_disabled.png", 6, 5, true))
+	btn.pressed.connect(func() -> void: AudioSystem.play_ui_click())
+	return btn
+
+
 func _make_slot_tab_btn(label_text: String) -> Button:
 	var btn := Button.new()
 	btn.text = label_text
@@ -376,6 +593,8 @@ func _open_salon() -> void:
 
 func _close_salon() -> void:
 	visible = false
+	if _mirror_stage != null:
+		_mirror_stage._is_dragging = false
 	PopuhovoTheme.sync_modal_lock(get_parent())
 
 
@@ -403,13 +622,9 @@ func _refresh_all() -> void:
 
 
 func _refresh_mirror_portrait() -> void:
-	if _mirror_portrait == null:
+	if _mirror_stage == null:
 		return
-	var is_gold := FluffSystem.is_gold_crown()
-	var is_trep := FluffSystem.is_trepuh_state()
-	var sp := "trepuh_state" if is_trep else "player_baby"
-	var acc := "trepuh_burrs" if is_trep else ("crown_gold" if is_gold else "crown_grey")
-	_mirror_portrait.set_species(sp, acc)
+	_mirror_stage.sync_player_species()
 
 
 func _refresh_slot_tabs() -> void:
@@ -623,17 +838,18 @@ func _refresh_items_grid() -> void:
 		)
 		btn.disabled = (not unlocked) and (not can_buy)
 		btn.pressed.connect(func() -> void:
+			var is_face_slot: bool = (_active_slot == "face")
 			if not unlocked:
 				if FluffSystem.purchase_wardrobe_item(wid):
 					FluffSystem.set_equipped_wardrobe(_active_slot, wid)
 					AudioSystem.play_chirp("player_baby")
-					if _mirror_portrait != null:
-						_mirror_portrait.trigger_react(0.65)
+					if _mirror_stage != null:
+						_mirror_stage.trigger_react(0.70, not is_face_slot, is_face_slot)
 				return
 			var next_id: String = "" if equipped else wid
 			FluffSystem.set_equipped_wardrobe(_active_slot, next_id)
-			if _mirror_portrait != null and not next_id.is_empty():
-				_mirror_portrait.trigger_react(0.55)
+			if _mirror_stage != null and not next_id.is_empty():
+				_mirror_stage.trigger_react(0.60, not is_face_slot, is_face_slot)
 		)
 		btn_wrap.add_child(btn)
 
@@ -643,8 +859,7 @@ func _process(delta: float) -> void:
 		return
 	_clock += delta
 	if _mirror_stage != null:
-		_mirror_stage.pulse = _clock
-		_mirror_stage.queue_redraw()
+		_mirror_stage.step_mannequin(delta)
 	for ico in _icon_controls:
 		if is_instance_valid(ico):
 			ico.clock = _clock

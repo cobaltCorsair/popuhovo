@@ -232,6 +232,14 @@ signal wash_trepuh_requested()
 signal dark_side_trepuh_requested()
 @warning_ignore("unused_signal")
 signal biology_status_changed()
+@warning_ignore("unused_signal")
+signal wall_photo_changed(entry: Dictionary)
+@warning_ignore("unused_signal")
+signal personal_story_updated(arc_id: String, stage: int)
+@warning_ignore("unused_signal")
+signal personal_story_dialogue_requested(arc_id: String)
+@warning_ignore("unused_signal")
+signal nest_guest_invited(species_id: String)
 
 
 func _enter_tree() -> void:

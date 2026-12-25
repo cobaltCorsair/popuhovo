@@ -436,17 +436,26 @@ class OrchestraGladeStageCanvas extends Control:
 		Vector2(884.0, 122.0),
 	]
 
+	const BASE_CONDUCTOR_YAWS: Array[float] = [0.44, 0.22, 0.0, -0.22, -0.44]
+
 	var clock: float = 0.0
 	var selected_musician_idx: int = 0
 	var choir_mode: bool = false
+	var is_performing_song: bool = false
 	var banner_text: String = ""
 
-	var portraits: Array[AnimatedPopushokPortrait] = []
+	var musician_rigs: Array[Popushok3DAnimator.TurnRig] = []
+	var musician_front_tex: Array[Texture2D] = []
+	var musician_blink_tex: Array[Texture2D] = []
+	var musician_talk_tex: Array[Texture2D] = []
 	var musician_glow: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
 	var musician_talk_timers: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
+	var musician_react_timers: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
+	var musician_spin_delays: Array[float] = [-1.0, -1.0, -1.0, -1.0, -1.0]
 	var musician_bubbles: Array[String] = ["", "", "", "", ""]
 	var musician_bubble_timers: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
 	var musician_bubble_cursor: Array[int] = [0, 0, 0, 0, 0]
+	var _choir_spin_cd: float = 0.0
 
 	var floating_notes: Array[Dictionary] = []  # {x, y, vy, age, max_age, phase, col, sprite_idx, glyph}
 	var sparkles: Array[Dictionary] = []        # {x, y, vx, vy, col, sz, age, max_age}
@@ -464,7 +473,7 @@ class OrchestraGladeStageCanvas extends Control:
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		_init_atmosphere()
-		_build_portraits()
+		_build_musician_rigs()
 		_fg_layer = OrchestraStageFgLayer.new()
 		_fg_layer.owner_stage = self
 		add_child(_fg_layer)
@@ -494,36 +503,59 @@ class OrchestraGladeStageCanvas extends Control:
 				"rad": 14.0 + float(i % 4) * 6.0,
 			})
 
-	func _build_portraits() -> void:
-		portraits.clear()
+	func _resolve_musician_rig_species(idx: int) -> String:
+		var m: Dictionary = MUSICIANS[clampi(idx, 0, MUSICIANS.size() - 1)]
+		var raw_sp: String = str(m.get("species_id", "player_baby"))
+		if idx == 0 and raw_sp == "player_baby":
+			return "player_gold" if FluffSystem.is_gold_crown() else "player_baby"
+		return raw_sp
+
+	func _load_musician_portraits(idx: int) -> void:
+		var m: Dictionary = MUSICIANS[clampi(idx, 0, MUSICIANS.size() - 1)]
+		var raw_sp: String = str(m.get("species_id", "player_baby"))
+		var acc: String = "crown_gold" if (idx == 0 and FluffSystem.is_gold_crown()) else ""
+		var idle_path: String = PopuhovoTheme.get_portrait_path(raw_sp, acc)
+		var base_p: String = idle_path.trim_suffix(".png")
+		var front_t: Texture2D = OrchestraArt.load_texture_safe(idle_path, null)
+		var blink_t: Texture2D = OrchestraArt.load_texture_safe("%s_blink.png" % base_p, front_t)
+		var talk_t: Texture2D = OrchestraArt.load_texture_safe("%s_talk.png" % base_p, front_t)
+		musician_front_tex[idx] = front_t
+		musician_blink_tex[idx] = blink_t
+		musician_talk_tex[idx] = talk_t
+
+	func _build_musician_rigs() -> void:
+		musician_rigs.clear()
+		musician_front_tex.clear()
+		musician_blink_tex.clear()
+		musician_talk_tex.clear()
 		for i in range(MUSICIANS.size()):
-			var m: Dictionary = MUSICIANS[i]
-			var sp_id: String = str(m.get("species_id", "player_baby"))
-			var acc: String = "crown_gold" if (sp_id == "player_baby" and FluffSystem.is_gold_crown()) else ""
-			var p: AnimatedPopushokPortrait = PopuhovoTheme.make_popushok_portrait(sp_id, acc, 2, false)
-			p.show_player_wardrobe = (sp_id == "player_baby")
-			p.react_hop_px = 12.0
-			p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var mx: float = float(m.get("x", 100.0))
-			var my: float = float(m.get("y", 140.0))
-			var ps: Vector2 = p.custom_minimum_size
-			if ps.x <= 0.0:
-				ps = Vector2(120.0, 110.0)
-			p.position = Vector2(roundf(mx - ps.x * 0.5), roundf(my - ps.y * 0.52))
-			add_child(p)
-			portraits.append(p)
+			var rig_sp: String = _resolve_musician_rig_species(i)
+			var start_dir: float = 1.0 if i <= 2 else -1.0
+			var rig := Popushok3DAnimator.TurnRig.new(rig_sp, start_dir)
+			rig.auto_face_velocity = false
+			rig.set_yaw_direct(BASE_CONDUCTOR_YAWS[i])
+			rig.gait_phase = float(i) * 1.25
+			rig.wing_phase = float(i) * 0.90
+			musician_rigs.append(rig)
+			musician_front_tex.append(null)
+			musician_blink_tex.append(null)
+			musician_talk_tex.append(null)
+			_load_musician_portraits(i)
 
 	func refresh_player_crown_portrait() -> void:
-		if portraits.is_empty():
+		if musician_rigs.is_empty():
 			return
-		var p0: AnimatedPopushokPortrait = portraits[0]
-		if p0 == null:
-			return
-		var acc: String = "crown_gold" if FluffSystem.is_gold_crown() else ""
-		p0.set_species("player_baby", acc)
-		var m0: Dictionary = MUSICIANS[0]
-		var ps: Vector2 = p0.custom_minimum_size
-		p0.position = Vector2(roundf(float(m0.get("x", 112.0)) - ps.x * 0.5), roundf(float(m0.get("y", 156.0)) - ps.y * 0.52))
+		var rig_sp: String = _resolve_musician_rig_species(0)
+		musician_rigs[0].apply_species_palette(rig_sp)
+		_load_musician_portraits(0)
+		queue_redraw()
+
+	func trigger_staggered_choir_spins(dir: float = 1.0) -> void:
+		var spin_sign: float = 1.0 if dir >= 0.0 else -1.0
+		for i in range(MUSICIANS.size()):
+			musician_spin_delays[i] = float(i) * 0.11
+			if i < musician_rigs.size():
+				musician_rigs[i].spin_dir = spin_sign if (i % 2 == 0) else -spin_sign
 
 	func trigger_musician_note(musician_idx: int, note_idx: int, show_bubble: bool = true, custom_bubble: String = "") -> void:
 		var idx: int = clampi(musician_idx, 0, MUSICIANS.size() - 1)
@@ -534,10 +566,14 @@ class OrchestraGladeStageCanvas extends Control:
 		var n_col: Color = NOTE_COLORS[clampi(note_idx, 0, NOTE_COLORS.size() - 1)]
 
 		musician_glow[idx] = 1.0
-		musician_talk_timers[idx] = 0.36
-		if idx < portraits.size() and portraits[idx] != null:
-			portraits[idx].trigger_react(0.42)
-			portraits[idx].is_talking = true
+		musician_talk_timers[idx] = 0.42
+		musician_react_timers[idx] = 0.48
+		if idx < musician_rigs.size():
+			var rig: Popushok3DAnimator.TurnRig = musician_rigs[idx]
+			rig.trigger_hop_squash(0.92, 1.08)
+			if not rig.is_spinning():
+				var audience_dir: float = 1.0 if ((note_idx + idx) % 2 == 0) else -1.0
+				rig.set_facing(audience_dir, 0.24)
 
 		# Floating colored pixel notes
 		floating_notes.append({
@@ -584,6 +620,7 @@ class OrchestraGladeStageCanvas extends Control:
 		for i in range(MUSICIANS.size()):
 			trigger_musician_note(i, (i * 2) % 8, true, cheers[i % cheers.size()])
 			musician_bubble_timers[i] = 1.8
+		trigger_staggered_choir_spins(1.0)
 
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton:
@@ -604,15 +641,36 @@ class OrchestraGladeStageCanvas extends Control:
 
 	func step(delta: float) -> void:
 		clock += delta
+		if _choir_spin_cd > 0.0:
+			_choir_spin_cd = maxf(0.0, _choir_spin_cd - delta)
 		for i in range(MUSICIANS.size()):
 			if musician_glow[i] > 0.0:
 				musician_glow[i] = maxf(0.0, musician_glow[i] - delta * 1.9)
 			if musician_talk_timers[i] > 0.0:
 				musician_talk_timers[i] = maxf(0.0, musician_talk_timers[i] - delta)
-				if musician_talk_timers[i] <= 0.0 and i < portraits.size() and portraits[i] != null:
-					portraits[i].is_talking = false
+			if musician_react_timers[i] > 0.0:
+				musician_react_timers[i] = maxf(0.0, musician_react_timers[i] - delta)
 			if musician_bubble_timers[i] > 0.0:
 				musician_bubble_timers[i] = maxf(0.0, musician_bubble_timers[i] - delta)
+
+			if i < musician_rigs.size():
+				var rig: Popushok3DAnimator.TurnRig = musician_rigs[i]
+				if musician_spin_delays[i] >= 0.0:
+					musician_spin_delays[i] -= delta
+					if musician_spin_delays[i] <= 0.0:
+						musician_spin_delays[i] = -1.0
+						rig.trigger_spin(1.0, 1.0 if (i % 2 == 0) else -1.0, 8.6)
+				var is_active: bool = choir_mode or is_performing_song or (selected_musician_idx == i) or (musician_glow[i] > 0.04)
+				if not rig.is_spinning() and musician_react_timers[i] <= 0.0:
+					# Smooth 3D turns looking gently toward conductor & neighbors across Front & Front-3/4!
+					var sway_freq: float = 1.85 if is_active else 1.05
+					var sway_amp: float = 0.42 if is_active else 0.30
+					var desired_yaw: float = clampf(BASE_CONDUCTOR_YAWS[i] + sin(clock * sway_freq + float(i) * 1.24) * sway_amp, -0.78, 0.78)
+					rig.target_yaw = desired_yaw
+					if absf(desired_yaw) > 0.10:
+						rig.facing_sign = 1.0 if desired_yaw >= 0.0 else -1.0
+				var m_mode: String = "sing" if (is_active or musician_react_timers[i] > 0.0) else "idle"
+				rig.step(delta, Vector2.INF, m_mode, -1.0)
 
 		for i in range(floating_notes.size() - 1, -1, -1):
 			var fn: Dictionary = floating_notes[i]
@@ -812,7 +870,78 @@ class OrchestraGladeStageCanvas extends Control:
 		else:
 			_draw_fallback_lantern_arch(w)
 
-		# 6. Drifting twilight woodland fireflies
+		# 6. 5 Live 3D Animated Popushok Choir Musicians (native wing-beat, singing bounce & 360 spins!)
+		var eq_player: Dictionary = FluffSystem.equipped_wardrobe
+		var player_aura: String = str(eq_player.get("aura", ""))
+		for i in range(MUSICIANS.size()):
+			if i >= musician_rigs.size():
+				continue
+			var m: Dictionary = MUSICIANS[i]
+			var mx: float = float(m.get("x", 100.0))
+			var my: float = float(m.get("y", 140.0))
+			var rig: Popushok3DAnimator.TurnRig = musician_rigs[i]
+			var react_t: float = musician_react_timers[i]
+			var react_hop: float = sin(clampf(react_t / 0.48, 0.0, 1.0) * PI) * 11.0 if react_t > 0.0 else 0.0
+			var center_pos := Vector2(roundf(mx), roundf(my - 4.0 - react_hop))
+			var draw_sz := Vector2(114.0, 104.0)
+			var is_active: bool = choir_mode or is_performing_song or (selected_musician_idx == i) or (musician_glow[i] > 0.04)
+			var m_mode: String = "sing" if (is_active or react_t > 0.0) else "idle"
+
+			if i == 0 and not player_aura.is_empty():
+				var px_s: float = draw_sz.y / WardrobeArt.PORTRAIT_BASE_H
+				var a_ox: float = center_pos.x - (WardrobeArt.PORTRAIT_BASE_W * 0.5) * px_s
+				var a_oy: float = center_pos.y - rig.hop_px - (WardrobeArt.PORTRAIT_BASE_H * 0.5) * px_s
+				WardrobeArt.draw_portrait_overlay(self, {"aura": player_aura}, px_s, a_ox / px_s, a_oy, clock)
+
+			var m_opts: Dictionary = {
+				"draw_wings": true,
+				"draw_paws": false,
+				"draw_shadow": true,
+				"shadow_y_offset": draw_sz.y * 0.45 + react_hop,
+				"shadow_color": Color(0.06, 0.04, 0.10, 0.34),
+				"is_talking": musician_talk_timers[i] > 0.0,
+				"slices": 10,
+			}
+			if i < musician_blink_tex.size() and musician_blink_tex[i] != null:
+				m_opts["blink_tex"] = musician_blink_tex[i]
+			if i < musician_talk_tex.size() and musician_talk_tex[i] != null:
+				m_opts["talk_tex"] = musician_talk_tex[i]
+			var front_t: Texture2D = musician_front_tex[i] if i < musician_front_tex.size() else null
+			Popushok3DAnimator.draw_popushok_3d(self, front_t, center_pos, draw_sz, rig, m_mode, m_opts)
+
+			# Sync player's equipped wardrobe onto Musician 0 (gating front-only face pieces cleanly on 360 spins!)
+			if i == 0:
+				var y_ang: float = wrapf(rig.yaw, -PI, PI)
+				var c_yaw: float = cos(y_ang)
+				var s_yaw: float = sin(y_ang)
+				var eq_render: Dictionary = {
+					"head": str(eq_player.get("head", "")),
+					"neck": str(eq_player.get("neck", "")),
+					"face": "" if c_yaw < -0.15 else str(eq_player.get("face", "")),
+					"paws": str(eq_player.get("paws", "")),
+					"aura": "",
+				}
+				var has_wear: bool = (
+					not str(eq_render["head"]).is_empty()
+					or not str(eq_render["neck"]).is_empty()
+					or not str(eq_render["face"]).is_empty()
+					or not str(eq_render["paws"]).is_empty()
+				)
+				if has_wear:
+					var px_s2: float = draw_sz.y / WardrobeArt.PORTRAIT_BASE_H
+					var breath: float = 1.0 + 0.014 * sin(rig.idle_clock * 2.8)
+					var sx_b: float = clampf(rig.squash.x, 0.90, 1.12) * breath
+					var sy_b: float = clampf(rig.squash.y, 0.90, 1.10) * (2.0 - breath)
+					var flip_s: float = -1.0 if s_yaw < -0.35 else 1.0
+					var fsh_x: float = lerpf(0.86, 1.0, absf(c_yaw))
+					var w_pivot := Vector2(roundf(center_pos.x + s_yaw * 4.0), roundf(center_pos.y - rig.hop_px))
+					var hw: float = (WardrobeArt.PORTRAIT_BASE_W * 0.5) * px_s2
+					var hh: float = (WardrobeArt.PORTRAIT_BASE_H * 0.5) * px_s2
+					draw_set_transform(w_pivot, rig.tilt_rad, Vector2(flip_s * sx_b * fsh_x, sy_b))
+					WardrobeArt.draw_portrait_overlay(self, eq_render, px_s2, -hw / px_s2, -hh, clock)
+					draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+		# 7. Drifting twilight woodland fireflies
 		for ff: Dictionary in fireflies:
 			var ph: float = float(ff.get("ph", 0.0))
 			var rad: float = float(ff.get("rad", 16.0))
@@ -1080,6 +1209,9 @@ func _trigger_orchestra_note(note_idx: int, raw_voice: String, duration: float =
 			var lead_bubble_i: int = safe_idx % MUSICIANS.size()
 			for i in range(MUSICIANS.size()):
 				_stage.trigger_musician_note(i, safe_idx, i == lead_bubble_i)
+			if _stage._choir_spin_cd <= 0.0:
+				_stage.trigger_staggered_choir_spins(1.0 if (safe_idx % 2 == 0) else -1.0)
+				_stage._choir_spin_cd = 2.6
 		return
 
 	# During canonical songs, let Mятный попух occasionally duet on flute phrases so all 5 shine!
@@ -1151,7 +1283,9 @@ func _start_canonical_song(song_id: String) -> void:
 	if _song_desc_lbl != null:
 		_song_desc_lbl.text = str(song.get("desc", ""))
 	if _stage != null:
+		_stage.is_performing_song = true
 		_stage.banner_text = "♪ Исполняется: %s" % _playing_song_title
+		_stage.trigger_staggered_choir_spins(1.0)
 	_refresh_all_ui()
 
 
@@ -1191,7 +1325,9 @@ func _start_custom_anthem_playback() -> void:
 	_play_elapsed = 0.0
 	_play_total_dur = cur_t + 0.85
 	if _stage != null:
+		_stage.is_performing_song = true
 		_stage.banner_text = "♪ Звучит ваш Гимн Попухово!"
+		_stage.trigger_staggered_choir_spins(1.0)
 	_refresh_all_ui()
 
 
@@ -1208,6 +1344,7 @@ func _stop_playback() -> void:
 		_anthem_ribbon.active_play_idx = -1
 		_anthem_ribbon.queue_redraw()
 	if _stage != null:
+		_stage.is_performing_song = false
 		_stage.banner_text = ""
 	_refresh_all_ui()
 
@@ -1223,6 +1360,9 @@ func _step_playback(delta: float) -> void:
 		var dur: float = float(ev.get("dur", 0.42))
 		var orig_i: int = int(ev.get("orig_idx", _play_cursor))
 		_trigger_orchestra_note(n_idx, v_id, dur, false, -1 if _playing_is_custom else orig_i)
+		if _stage != null and orig_i > 0 and (orig_i % 10 == 0) and _stage._choir_spin_cd <= 0.0:
+			_stage.trigger_staggered_choir_spins(1.0 if (orig_i % 20 == 0) else -1.0)
+			_stage._choir_spin_cd = 2.8
 		if _playing_is_custom and _anthem_ribbon != null:
 			_anthem_ribbon.active_play_idx = orig_i
 			_anthem_ribbon.queue_redraw()

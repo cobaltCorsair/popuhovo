@@ -11,8 +11,20 @@ const TAB_COLLECTIONS := 1
 const TAB_PHOTOS := 2
 
 const PANEL_SIZE := Vector2(980.0, 620.0)
+const ICON_CAMERA_PATH := "res://assets/original/ui/icon_hud_camera.png"
 
 const TEX_FISHING_SHELL_BADGE: Texture2D = preload("res://assets/original/ui/fishing_shell_badge.png")
+const PHOTO_STICKER_TEXTURES: Dictionary = {
+	"crown": preload("res://assets/original/ui/photo_sticker_crown.png"),
+	"heart": preload("res://assets/original/ui/photo_sticker_heart.png"),
+	"snowflake": preload("res://assets/original/ui/photo_sticker_snowflake.png"),
+	"belyash": preload("res://assets/original/icons/item_belyash_hot.png"),
+	"berries": preload("res://assets/original/ui/photo_sticker_berries.png"),
+	"moon": preload("res://assets/original/ui/photo_sticker_moon.png"),
+	"paw": preload("res://assets/original/ui/photo_sticker_paw.png"),
+	"teacup": preload("res://assets/original/ui/photo_sticker_teacup.png"),
+	"lantern": preload("res://assets/original/ui/photo_sticker_lantern.png"),
+}
 const TEX_STAR_TROPHY: Texture2D = preload("res://assets/original/icons/icon_star_trophy.png")
 const TEX_DEEP_RELIC_LANTERN: Texture2D = preload("res://assets/original/icons/icon_deep_relic_lantern.png")
 const TEX_DEEP_RELIC_CROWN: Texture2D = preload("res://assets/original/icons/icon_deep_relic_crown.png")
@@ -57,7 +69,34 @@ const ZONE_NAMES := {
 	"bramble_thicket": "Терновая чаща",
 	"magic_marshes": "Волшебные болота",
 	"snow_peaks": "Снежные пики",
+	"dragon_castle": "Замок Дракона",
 	"hozyaiskaya_yard": "Хозяйский двор",
+	"human_edge": "Граница Миров",
+	"school_classroom": "Школа Попухово",
+}
+
+const ZONE_SHORT_NAMES := {
+	"village": "Попухово",
+	"underground_dungeon": "Подземелье",
+	"endless_burrows": "Корневые Норы",
+	"glade_nest": "Гнёздышко",
+	"nest_interior": "В гнёздышке",
+	"crystal_shore": "Хруст. берег",
+	"sea_grotto": "Морской грот",
+	"bramble_thicket": "Терновая чаща",
+	"magic_marshes": "Болота",
+	"snow_peaks": "Снежные пики",
+	"dragon_castle": "Замок Дракона",
+	"hozyaiskaya_yard": "Хозяйский двор",
+	"human_edge": "Граница Миров",
+	"school_classroom": "Школа",
+}
+
+const SEASON_NAMES := {
+	"spring": "Весна",
+	"summer": "Лето",
+	"autumn": "Осень",
+	"winter": "Зима",
 }
 
 const ENDLESS_TREASURY_ITEMS: Array[Dictionary] = [
@@ -105,12 +144,19 @@ const POSE_NAMES := {
 	"greet": "Привет",
 	"sing": "Пение",
 	"sleep": "Дрёма",
-	"fly": "Полёт",
+	"fly": "Взмах крыльев",
+	"pirouette": "Пируэт 360°",
+	"heart": "Сердечко",
+	"hop": "Прыжок",
 }
 
 const FRAME_NAMES := {
 	"oak_postcard": "Дубовая открытка",
 	"oak": "Дуб и плющ",
+	"spring_blossom": "Весенняя сирень",
+	"summer_berry": "Летняя ягодка",
+	"autumn_maple": "Осенний клён",
+	"winter_frost": "Зимний иней",
 	"castle": "Замок Дракона",
 	"rainbow": "Радужный купол",
 	"rainbow_dome": "Радужный купол",
@@ -120,6 +166,31 @@ const FRAME_NAMES := {
 	"prestige_gold": "Золотая Корона Престижа",
 	"none": "Без рамки",
 }
+
+const STICKER_NAMES := {
+	"crown": "Корона",
+	"snowflake": "Снежинка",
+	"heart": "Сердечко",
+	"belyash": "Беляш",
+	"star": "Звезда",
+	"note": "Нотка",
+	"berries": "Ягодки",
+	"moon": "Луна",
+	"paw": "Лапка",
+	"teacup": "Чашечка",
+	"lantern": "Фонарик",
+}
+
+
+static func _get_photo_sticker_texture(sticker_id: String) -> Texture2D:
+	if sticker_id.is_empty() or sticker_id == "none":
+		return null
+	if sticker_id == "star":
+		return PhotoModeOverlay.get_star_sticker_texture()
+	if sticker_id == "note":
+		return PhotoModeOverlay.get_note_sticker_texture()
+	var tex_raw: Variant = PHOTO_STICKER_TEXTURES.get(sticker_id, null)
+	return tex_raw as Texture2D if tex_raw is Texture2D else null
 
 
 class WardrobeIconControl extends Control:
@@ -171,22 +242,43 @@ class MothBadgeCanvas extends Control:
 
 
 class PostcardPreviewCanvas extends Control:
+	var photo_texture: Texture2D = null
 	var zone_id: String = "village"
 	var phase_id: String = "day"
+	var season_id: String = "summer"
 	var pose_id: String = "smile"
 	var frame_id: String = "oak_postcard"
+	var sticker_id: String = ""
+	var sticker_texture: Texture2D = null
+	var is_wall_pinned: bool = false
 
 	func _init() -> void:
 		clip_contents = true
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
-	func _draw() -> void:
-		var s := size
-		if s.x <= 4.0 or s.y <= 4.0:
+	func _px(x: float, y: float, w: float, h: float, col: Color) -> void:
+		draw_rect(Rect2(floorf(x), floorf(y), maxf(1.0, floorf(w)), maxf(1.0, floorf(h))), col)
+
+	func _draw_aspect_covered(tex: Texture2D, target_size: Vector2) -> void:
+		var ts: Vector2 = tex.get_size()
+		if ts.x <= 1.0 or ts.y <= 1.0:
+			draw_texture_rect(tex, Rect2(Vector2.ZERO, target_size), false)
 			return
-		var w := s.x
-		var h := s.y
+		var target_aspect: float = target_size.x / maxf(1.0, target_size.y)
+		var tex_aspect: float = ts.x / ts.y
+		var src_rect: Rect2 = Rect2(Vector2.ZERO, ts)
+		if tex_aspect > target_aspect:
+			var crop_w: float = ts.y * target_aspect
+			src_rect = Rect2((ts.x - crop_w) * 0.5, 0.0, crop_w, ts.y)
+		elif tex_aspect < target_aspect:
+			var crop_h: float = ts.x / target_aspect
+			src_rect = Rect2(0.0, (ts.y - crop_h) * 0.5, ts.x, crop_h)
+		draw_texture_rect_region(tex, Rect2(Vector2.ZERO, target_size), src_rect)
+
+	func _draw_fallback_postcard(s: Vector2) -> void:
+		var w: float = s.x
+		var h: float = s.y
 
 		var sky_col := Color(0.58, 0.84, 0.98, 1.0)
 		var hill_back := Color(0.42, 0.70, 0.44, 1.0)
@@ -201,6 +293,16 @@ class PostcardPreviewCanvas extends Control:
 			sky_col = Color(0.14, 0.18, 0.36, 1.0)
 			hill_back = Color(0.15, 0.28, 0.26, 1.0)
 			hill_front = Color(0.10, 0.20, 0.20, 1.0)
+
+		if season_id == "winter" and zone_id in ["village", "glade_nest", "hozyaiskaya_yard"]:
+			hill_back = Color(0.76, 0.86, 0.96, 1.0) if phase_id != "night" else Color(0.26, 0.34, 0.50, 1.0)
+			hill_front = Color(0.90, 0.95, 1.0, 1.0) if phase_id != "night" else Color(0.34, 0.44, 0.62, 1.0)
+		elif season_id == "autumn" and zone_id in ["village", "glade_nest", "hozyaiskaya_yard"]:
+			hill_back = Color(0.76, 0.48, 0.24, 1.0) if phase_id != "night" else Color(0.34, 0.22, 0.18, 1.0)
+			hill_front = Color(0.64, 0.36, 0.18, 1.0) if phase_id != "night" else Color(0.26, 0.16, 0.14, 1.0)
+		elif season_id == "spring" and zone_id in ["village", "glade_nest", "hozyaiskaya_yard"]:
+			hill_back = Color(0.56, 0.78, 0.54, 1.0) if phase_id != "night" else Color(0.22, 0.34, 0.32, 1.0)
+			hill_front = Color(0.44, 0.70, 0.44, 1.0) if phase_id != "night" else Color(0.16, 0.28, 0.26, 1.0)
 
 		if zone_id == "snow_peaks":
 			hill_back = Color(0.76, 0.86, 0.96, 1.0) if phase_id != "night" else Color(0.26, 0.34, 0.50, 1.0)
@@ -226,6 +328,10 @@ class PostcardPreviewCanvas extends Control:
 			sky_col = Color(0.08, 0.08, 0.24, 1.0)
 			hill_back = Color(0.18, 0.16, 0.42, 1.0)
 			hill_front = Color(0.11, 0.22, 0.36, 1.0)
+		elif zone_id == "dragon_castle":
+			sky_col = Color(0.22, 0.16, 0.36, 1.0)
+			hill_back = Color(0.36, 0.28, 0.48, 1.0)
+			hill_front = Color(0.28, 0.20, 0.36, 1.0)
 
 		draw_rect(Rect2(Vector2.ZERO, s), sky_col)
 		if zone_id == "underground_dungeon":
@@ -274,7 +380,7 @@ class PostcardPreviewCanvas extends Control:
 
 		# Cozy miniature Popushok silhouette in center
 		var pc := Vector2(w * 0.5, h * 0.64)
-		if pose_id == "fly":
+		if pose_id == "fly" or pose_id == "hop":
 			pc.y -= 14.0
 		draw_circle(pc + Vector2(0.0, 10.0), 11.0, Color(0.10, 0.12, 0.10, 0.24))
 		draw_circle(pc, 13.0, Color(0.32, 0.30, 0.40, 1.0))
@@ -288,15 +394,58 @@ class PostcardPreviewCanvas extends Control:
 			draw_circle(pc + Vector2(-4.0, -1.0), 2.0, Color(1.0, 0.88, 0.38, 1.0))
 			draw_circle(pc + Vector2(4.0, -1.0), 2.0, Color(1.0, 0.88, 0.38, 1.0))
 
-		# Frame accent trim
+	func _draw_frame_overlay(s: Vector2) -> void:
+		var w: float = s.x
+		var h: float = s.y
+		var corners: Array[Vector2] = [
+			Vector2(10.0, 10.0),
+			Vector2(w - 10.0, 10.0),
+			Vector2(10.0, h - 10.0),
+			Vector2(w - 10.0, h - 10.0),
+		]
 		match frame_id:
-			"oak_postcard":
+			"oak_postcard", "oak":
 				draw_rect(Rect2(0.0, 0.0, w, h), Color("7a4920"), false, 6.0)
 				draw_rect(Rect2(3.0, 3.0, w - 6.0, h - 6.0), Color("d4a054"), false, 2.0)
-			"rainbow_dome":
+			"spring_blossom":
+				draw_rect(Rect2(0.0, 0.0, w, h), Color("#7E543B"), false, 6.0)
+				draw_rect(Rect2(3.0, 3.0, w - 6.0, h - 6.0), Color("#F2C4E4"), false, 2.0)
+				for cp: Vector2 in corners:
+					_px(cp.x - 5.0, cp.y - 3.0, 10.0, 6.0, Color("#F6A4CE"))
+					_px(cp.x - 3.0, cp.y - 5.0, 6.0, 10.0, Color("#D69EF6"))
+					_px(cp.x - 2.0, cp.y - 2.0, 4.0, 4.0, Color("#FFE264"))
+			"summer_berry":
+				draw_rect(Rect2(0.0, 0.0, w, h), Color("#A86022"), false, 6.0)
+				draw_rect(Rect2(3.0, 3.0, w - 6.0, h - 6.0), Color("#FFE896"), false, 2.0)
+				for cp: Vector2 in corners:
+					_px(cp.x - 4.0, cp.y - 4.0, 8.0, 3.0, Color("#4AA83E"))
+					_px(cp.x - 4.0, cp.y - 1.0, 8.0, 6.0, Color("#DC2A42"))
+					_px(cp.x - 2.0, cp.y + 1.0, 2.0, 2.0, Color("#FFE882"))
+			"autumn_maple":
+				draw_rect(Rect2(0.0, 0.0, w, h), Color("#6E3618"), false, 6.0)
+				draw_rect(Rect2(3.0, 3.0, w - 6.0, h - 6.0), Color("#F2A83C"), false, 2.0)
+				for cp: Vector2 in corners:
+					draw_circle(cp, 8.0, Color(1.0, 0.78, 0.28, 0.28))
+					_px(cp.x - 5.0, cp.y - 2.0, 10.0, 4.0, Color("#D43822"))
+					_px(cp.x - 2.0, cp.y - 5.0, 4.0, 10.0, Color("#F28224"))
+					_px(cp.x - 2.0, cp.y - 2.0, 4.0, 4.0, Color("#FFE678"))
+			"winter_frost":
+				draw_rect(Rect2(0.0, 0.0, w, h), Color("#4674A0"), false, 6.0)
+				draw_rect(Rect2(3.0, 3.0, w - 6.0, h - 6.0), Color("#CBEFFF"), false, 2.0)
+				for ix in range(1, 8):
+					var x_pos: float = lerpf(24.0, w - 24.0, float(ix) / 8.0)
+					_px(x_pos - 1.0, 5.0, 2.0, 5.0 + float((ix * 3) % 4), Color("#B8EBFF", 0.85))
+				for cp: Vector2 in corners:
+					_px(cp.x - 1.0, cp.y - 5.0, 2.0, 10.0, Color("#FFFFFF"))
+					_px(cp.x - 5.0, cp.y - 1.0, 10.0, 2.0, Color("#FFFFFF"))
+					_px(cp.x - 3.0, cp.y - 3.0, 6.0, 6.0, Color("#96DCFA", 0.72))
+			"castle":
+				draw_rect(Rect2(0.0, 0.0, w, h), Color("#3b2248"), false, 6.0)
+				draw_rect(Rect2(3.0, 3.0, w - 6.0, h - 6.0), Color("#e0ad46"), false, 2.0)
+			"rainbow", "rainbow_dome":
 				draw_rect(Rect2(0.0, 0.0, w, h), Color(0.98, 0.64, 0.84, 0.90), false, 5.0)
 				draw_rect(Rect2(4.0, 4.0, w - 8.0, h - 8.0), Color(0.58, 0.92, 1.0, 0.80), false, 2.0)
-			"starfall_night":
+			"starfall", "starfall_night":
 				draw_rect(Rect2(0.0, 0.0, w, h), Color(0.16, 0.14, 0.38, 0.95), false, 6.0)
 				draw_rect(Rect2(4.0, 4.0, w - 8.0, h - 8.0), Color(0.98, 0.88, 0.46, 0.75), false, 1.5)
 			"puhsteval":
@@ -306,6 +455,39 @@ class PostcardPreviewCanvas extends Control:
 				draw_rect(Rect2(0.0, 0.0, w, h), Color("#9c630c"), false, 6.0)
 				draw_rect(Rect2(3.0, 3.0, w - 6.0, h - 6.0), Color("#f8d85c"), false, 2.5)
 				draw_rect(Rect2(6.0, 6.0, w - 12.0, h - 12.0), Color("#fff4be"), false, 1.0)
+
+	func _draw() -> void:
+		var s: Vector2 = size
+		if s.x <= 4.0 or s.y <= 4.0:
+			return
+		if photo_texture != null:
+			_draw_aspect_covered(photo_texture, s)
+		else:
+			_draw_fallback_postcard(s)
+
+		_draw_frame_overlay(s)
+
+		# Clean overlaid 16-bit sticker badge in top-right corner
+		if sticker_texture != null:
+			var badge_dim: float = 34.0 if s.y >= 220.0 else 24.0
+			var margin: float = 10.0 if s.y >= 220.0 else 7.0
+			var bx: float = floorf(s.x - badge_dim - margin)
+			var by: float = floorf(margin)
+			var bc: Vector2 = Vector2(bx + badge_dim * 0.5, by + badge_dim * 0.5)
+			draw_circle(bc, badge_dim * 0.58, Color(0.18, 0.10, 0.04, 0.55))
+			draw_circle(bc, badge_dim * 0.52, Color(0.99, 0.95, 0.84, 0.92))
+			draw_arc(bc, badge_dim * 0.52, 0.0, TAU, 20, Color("#C9963A"), 1.5)
+			draw_texture_rect(sticker_texture, Rect2(bx + 2.0, by + 2.0, badge_dim - 4.0, badge_dim - 4.0), false)
+
+		# Subtle gold corner accent when pinned on the Nest wall
+		if is_wall_pinned:
+			draw_rect(Rect2(1.0, 1.0, s.x - 2.0, s.y - 2.0), Color("#F8D452", 0.78), false, 2.0)
+			var pc_x: float = 12.0
+			var pc_y: float = 12.0
+			draw_circle(Vector2(pc_x, pc_y), 8.0, Color("#3A2006", 0.72))
+			draw_circle(Vector2(pc_x, pc_y), 6.5, Color("#FFE26A", 0.98))
+			_px(pc_x - 1.0, pc_y - 3.0, 2.0, 6.0, Color("#FFFCE0"))
+			_px(pc_x - 3.0, pc_y - 1.0, 6.0, 2.0, Color("#FFFCE0"))
 
 
 var _book: PanelContainer
@@ -329,6 +511,14 @@ var _moth_badges: Array[MothBadgeCanvas] = []
 var _photos_empty_box: PanelContainer
 var _photos_grid: GridContainer
 var _photos_count_lbl: Label
+var _photo_lightbox: Control
+var _lightbox_card: PanelContainer
+var _lightbox_canvas: PostcardPreviewCanvas
+var _lightbox_caption_lbl: Label
+var _lightbox_tags_lbl: Label
+var _lightbox_meta_lbl: Label
+var _lightbox_pin_holder: Control
+var _lightbox_entry: Dictionary = {}
 
 var _clock: float = 0.0
 
@@ -345,10 +535,8 @@ func _ready() -> void:
 		if visible:
 			_refresh_all()
 	)
-	EventBus.photo_captured.connect(func(_entry: Dictionary) -> void:
-		if visible:
-			_refresh_all()
-	)
+	EventBus.photo_captured.connect(_on_photo_captured)
+	EventBus.wall_photo_changed.connect(_on_wall_photo_changed)
 	EventBus.item_collected.connect(func(_id: String, _amt: int) -> void:
 		if visible:
 			_refresh_summary()
@@ -395,6 +583,10 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	if EventBus != null:
+		if EventBus.photo_captured.is_connected(_on_photo_captured):
+			EventBus.photo_captured.disconnect(_on_photo_captured)
+		if EventBus.wall_photo_changed.is_connected(_on_wall_photo_changed):
+			EventBus.wall_photo_changed.disconnect(_on_wall_photo_changed)
 		if EventBus.lore_progress_changed.is_connected(_on_lore_progress_changed):
 			EventBus.lore_progress_changed.disconnect(_on_lore_progress_changed)
 		if EventBus.vn_choice_made.is_connected(_on_vn_choice_made):
@@ -403,8 +595,21 @@ func _exit_tree() -> void:
 			EventBus.vn_ending_unlocked.disconnect(_on_vn_ending_unlocked)
 
 
+func _on_photo_captured(_entry: Dictionary) -> void:
+	if visible:
+		_refresh_all()
+
+
+func _on_wall_photo_changed(_entry: Dictionary) -> void:
+	if visible:
+		_refresh_photos()
+		if _photo_lightbox != null and _photo_lightbox.visible and not _lightbox_entry.is_empty():
+			_open_photo_lightbox(_lightbox_entry)
+
+
 func open_modal(tab_idx: int = 0) -> void:
 	visible = true
+	_close_photo_lightbox()
 	AudioSystem.play_page_turn()
 	switch_tab(tab_idx)
 	_refresh_summary()
@@ -414,6 +619,7 @@ func open_modal(tab_idx: int = 0) -> void:
 
 
 func close_modal() -> void:
+	_close_photo_lightbox()
 	visible = false
 	PopuhovoTheme.sync_modal_lock(get_parent())
 
@@ -438,7 +644,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("toggle_pause"):
 		get_viewport().set_input_as_handled()
-		close_modal()
+		if _photo_lightbox != null and _photo_lightbox.visible:
+			_close_photo_lightbox()
+		else:
+			close_modal()
 	elif event.is_action_pressed("photo_mode"):
 		get_viewport().set_input_as_handled()
 		_open_photo_mode_from_album()
@@ -499,7 +708,7 @@ func _build_ui() -> void:
 	hdr_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hdr.add_child(hdr_sp)
 
-	var photo_btn := PopuhovoTheme.make_button("📸 Фоторежим [P]", "", 15, Vector2(188, 40), 28)
+	var photo_btn := PopuhovoTheme.make_button("Фоторежим [P]", ICON_CAMERA_PATH, 15, Vector2(188, 40), 22)
 	photo_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	photo_btn.pressed.connect(_open_photo_mode_from_album)
 	hdr.add_child(photo_btn)
@@ -514,7 +723,7 @@ func _build_ui() -> void:
 	tab_row.add_theme_constant_override("separation", 8)
 	root_vbox.add_child(tab_row)
 
-	var tab_titles := ["🏅 Наклейки", "🧺 Коллекции", "📸 Фотоальбом"]
+	var tab_titles := ["★ Наклейки", "✦ Коллекции", "✦ Фотоальбом"]
 	for i in range(tab_titles.size()):
 		var t_idx := i
 		var tbtn := _make_pill_btn(tab_titles[i], 16, Vector2(174, 42), 18)
@@ -597,14 +806,14 @@ func _build_ui() -> void:
 	photo_bar.add_theme_constant_override("separation", 10)
 	photo_page.add_child(photo_bar)
 
-	_photos_count_lbl = PopuhovoTheme.make_label("Снимки в альбоме: 0 / 12", 14, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_photos_count_lbl = PopuhovoTheme.make_label("Снимки в альбоме: 0 / 16", 14, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	photo_bar.add_child(_photos_count_lbl)
 
 	var ph_sp := Control.new()
 	ph_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	photo_bar.add_child(ph_sp)
 
-	var snap_top_btn := _make_pill_btn("📸 Новый снимок [P]", 14, Vector2(178, 38), 16)
+	var snap_top_btn := _make_pill_btn("✦ Новый снимок [P]", 14, Vector2(178, 38), 16)
 	snap_top_btn.pressed.connect(_open_photo_mode_from_album)
 	photo_bar.add_child(snap_top_btn)
 
@@ -645,7 +854,7 @@ func _build_ui() -> void:
 	emp_v.add_theme_constant_override("separation", 12)
 	emp_center.add_child(emp_v)
 
-	var emp_title := PopuhovoTheme.make_label("📸 Фотоальбом пока пуст", 22, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, true)
+	var emp_title := PopuhovoTheme.make_label("✦ Фотоальбом пока пуст", 22, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, true)
 	emp_v.add_child(emp_title)
 
 	var emp_desc := PopuhovoTheme.make_label(
@@ -661,7 +870,7 @@ func _build_ui() -> void:
 	var emp_btn_wrap := CenterContainer.new()
 	emp_v.add_child(emp_btn_wrap)
 
-	var first_shot_btn := PopuhovoTheme.make_button("📸 Сделать первый снимок!", "", 17, Vector2(284, 46), 28, true)
+	var first_shot_btn := PopuhovoTheme.make_button("Сделать первый снимок!", ICON_CAMERA_PATH, 17, Vector2(284, 46), 24, true)
 	first_shot_btn.pressed.connect(_open_photo_mode_from_album)
 	emp_btn_wrap.add_child(first_shot_btn)
 
@@ -673,6 +882,7 @@ func _build_ui() -> void:
 	ph_holder.add_child(_photos_grid)
 
 	_tab_pages.append(photo_page)
+	_build_photo_lightbox()
 	_refresh_all()
 
 
@@ -709,6 +919,11 @@ func _sync_layout() -> void:
 	var s := clampf(minf((vp.x - 24.0) / bsz.x, (vp.y - 24.0) / bsz.y), 0.45, 1.0)
 	_book.pivot_offset = bsz * 0.5
 	_book.scale = Vector2(s, s)
+	if _lightbox_card != null:
+		var lsz: Vector2 = _lightbox_card.size if _lightbox_card.size.x > 0.0 else Vector2(640.0, 490.0)
+		var ls: float = clampf(minf((vp.x - 24.0) / lsz.x, (vp.y - 24.0) / lsz.y), 0.45, 1.0)
+		_lightbox_card.pivot_offset = lsz * 0.5
+		_lightbox_card.scale = Vector2(ls, ls)
 
 
 func _refresh_all() -> void:
@@ -1006,8 +1221,8 @@ func _refresh_collections() -> void:
 			dishes_crafts.append({"id": iid, "def": def, "cat": cat})
 
 	_add_endless_treasury_section()
-	_add_item_collection_section("🍓 Ягоды и дары леса", berries_forage)
-	_add_item_collection_section("🥧 Блюда и снадобья", dishes_crafts)
+	_add_item_collection_section("✦ Ягоды и дары леса", berries_forage)
+	_add_item_collection_section("✦ Блюда и снадобья", dishes_crafts)
 	_add_wild_popushki_section()
 	_add_moths_section()
 	_add_water_treasures_section()
@@ -1124,7 +1339,7 @@ func _add_wild_popushki_section() -> void:
 	for sp_id in FluffSystem.WILD_TREPUH_SPECIES:
 		if FluffSystem.is_wild_popushok_groomed(sp_id):
 			found += 1
-	var grid := _make_section_header("🐾 Дикие попушки", found, FluffSystem.WILD_TREPUH_SPECIES.size())
+	var grid := _make_section_header("✦ Дикие попушки", found, FluffSystem.WILD_TREPUH_SPECIES.size())
 	for sp_id in FluffSystem.WILD_TREPUH_SPECIES:
 		var unlocked := FluffSystem.is_wild_popushok_groomed(sp_id)
 		var tile := _make_collection_tile(unlocked)
@@ -1154,7 +1369,7 @@ func _add_moths_section() -> void:
 	for m: Dictionary in moths:
 		if FluffSystem.caught_moths.has(str(m.get("id", ""))):
 			found += 1
-	var grid := _make_section_header("🦋 Лунные мотыльки", found, moths.size())
+	var grid := _make_section_header("✦ Лунные мотыльки", found, moths.size())
 	for m: Dictionary in moths:
 		var mid := str(m.get("id", ""))
 		var unlocked := FluffSystem.caught_moths.has(mid)
@@ -1812,7 +2027,7 @@ func _add_endless_treasury_section() -> void:
 func _add_wardrobe_section() -> void:
 	var witems: Array[Dictionary] = DataRegistry.wardrobe_items
 	var found: int = FluffSystem.get_unlocked_wardrobe_count()
-	var grid := _make_section_header("🎀 Гардероб", found, witems.size())
+	var grid := _make_section_header("✦ Гардероб", found, witems.size())
 	for wd: Dictionary in witems:
 		var wid: String = str(wd.get("id", ""))
 		var unlocked: bool = FluffSystem.is_wardrobe_unlocked(wid)
@@ -1857,6 +2072,219 @@ func _add_wardrobe_section() -> void:
 		lbl.text = DataRegistry.loc(str(wd.get("name_key", wid))) if unlocked else "???"
 
 
+func _build_photo_lightbox() -> void:
+	_photo_lightbox = Control.new()
+	_photo_lightbox.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_photo_lightbox.mouse_filter = Control.MOUSE_FILTER_STOP
+	_photo_lightbox.visible = false
+	add_child(_photo_lightbox)
+
+	var dim := ColorRect.new()
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.05, 0.03, 0.05, 0.72)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	dim.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton:
+			var mb := ev as InputEventMouseButton
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				_close_photo_lightbox()
+	)
+	_photo_lightbox.add_child(dim)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_photo_lightbox.add_child(center)
+
+	var card := PanelContainer.new()
+	_lightbox_card = card
+	card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	card.custom_minimum_size = Vector2(640.0, 490.0)
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box(34, 28))
+	center.add_child(card)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 8)
+	card.add_child(vbox)
+
+	var hdr := HBoxContainer.new()
+	hdr.add_theme_constant_override("separation", 8)
+	vbox.add_child(hdr)
+
+	_lightbox_caption_lbl = PopuhovoTheme.make_label("Сказочное Попухово", 19, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_lightbox_caption_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lightbox_caption_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hdr.add_child(_lightbox_caption_lbl)
+
+	var close_lb := _make_pill_btn("✕ Закрыть", 13, Vector2(106, 36), 12)
+	close_lb.pressed.connect(_close_photo_lightbox)
+	hdr.add_child(close_lb)
+
+	var frame_box := PanelContainer.new()
+	frame_box.custom_minimum_size = Vector2(560.0, 315.0)
+	frame_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var fb_sb := StyleBoxFlat.new()
+	fb_sb.bg_color = Color(0.14, 0.11, 0.12, 1.0)
+	fb_sb.border_color = Color("#8C6638")
+	fb_sb.set_border_width_all(3)
+	fb_sb.set_corner_radius_all(8)
+	fb_sb.content_margin_left = 3
+	fb_sb.content_margin_right = 3
+	fb_sb.content_margin_top = 3
+	fb_sb.content_margin_bottom = 3
+	frame_box.add_theme_stylebox_override("panel", fb_sb)
+	vbox.add_child(frame_box)
+
+	_lightbox_canvas = PostcardPreviewCanvas.new()
+	_lightbox_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
+	frame_box.add_child(_lightbox_canvas)
+
+	var tag_pill := PanelContainer.new()
+	tag_pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var tp_sb := StyleBoxFlat.new()
+	tp_sb.bg_color = Color(0.96, 0.92, 0.83, 1.0)
+	tp_sb.border_color = Color("#CFA968")
+	tp_sb.set_border_width_all(1)
+	tp_sb.set_corner_radius_all(7)
+	tp_sb.content_margin_left = 10
+	tp_sb.content_margin_right = 10
+	tp_sb.content_margin_top = 5
+	tp_sb.content_margin_bottom = 5
+	tag_pill.add_theme_stylebox_override("panel", tp_sb)
+	vbox.add_child(tag_pill)
+
+	_lightbox_tags_lbl = PopuhovoTheme.make_label("", 13, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	_lightbox_tags_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tag_pill.add_child(_lightbox_tags_lbl)
+
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 10)
+	vbox.add_child(foot)
+
+	_lightbox_meta_lbl = PopuhovoTheme.make_label("", 12, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+	_lightbox_meta_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lightbox_meta_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	foot.add_child(_lightbox_meta_lbl)
+
+	_lightbox_pin_holder = HBoxContainer.new()
+	_lightbox_pin_holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	foot.add_child(_lightbox_pin_holder)
+
+
+func _close_photo_lightbox() -> void:
+	if _photo_lightbox != null:
+		_photo_lightbox.visible = false
+	_lightbox_entry = {}
+
+
+func _is_entry_pinned_on_wall(entry: Dictionary) -> bool:
+	var wall_entry: Dictionary = FluffSystem.get_wall_photo()
+	var wall_uid: String = str(wall_entry.get("uid", ""))
+	var entry_uid: String = str(entry.get("uid", ""))
+	return (not entry_uid.is_empty()) and (wall_uid == entry_uid)
+
+
+func _format_photo_tag_strip(entry: Dictionary) -> String:
+	var zone_id: String = str(entry.get("zone", "village"))
+	var season_id: String = str(entry.get("season", TimeSystem.season_id if TimeSystem != null else "summer"))
+	var pose_id: String = str(entry.get("pose", "smile"))
+	var yaw_deg: int = int(entry.get("yaw_deg", 0))
+	var z_short: String = str(ZONE_SHORT_NAMES.get(zone_id, ZONE_NAMES.get(zone_id, zone_id)))
+	var s_name: String = str(SEASON_NAMES.get(season_id, "Лето"))
+	var po_name: String = str(POSE_NAMES.get(pose_id, pose_id))
+	if yaw_deg != 0:
+		return "%s · %s · %s · %d°" % [z_short, s_name, po_name, yaw_deg]
+	return "%s · %s · %s · 0°" % [z_short, s_name, po_name]
+
+
+func _make_pinned_gold_badge(expand_fill: bool = true) -> PanelContainer:
+	var badge := PanelContainer.new()
+	if expand_fill:
+		badge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	badge.custom_minimum_size = Vector2(180, 34)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("#FFF0B4")
+	sb.border_color = Color("#C98A1A")
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 5
+	sb.content_margin_bottom = 5
+	badge.add_theme_stylebox_override("panel", sb)
+
+	var lbl := PopuhovoTheme.make_label("★ Висит в гнёздышке", 13, Color("#6B3B02"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	badge.add_child(lbl)
+	return badge
+
+
+func _pin_photo_to_nest_wall(entry: Dictionary, fallback_idx: int = 0) -> void:
+	if entry.is_empty():
+		return
+	var entry_uid: String = str(entry.get("uid", ""))
+	if entry_uid.is_empty():
+		entry_uid = "legacy_%s_%s_%d" % [str(entry.get("zone", "village")), str(entry.get("timestamp", "")), fallback_idx]
+		entry["uid"] = entry_uid
+	FluffSystem.set_wall_photo(entry)
+	AudioSystem.play_celebrate_chord()
+	EventBus.toast_message.emit("Фотография повешена в рамке на стене вашего гнёздышка!")
+	_refresh_photos()
+	if _photo_lightbox != null and _photo_lightbox.visible:
+		_open_photo_lightbox(entry)
+
+
+func _open_photo_lightbox(entry: Dictionary) -> void:
+	if _photo_lightbox == null or _lightbox_canvas == null or entry.is_empty():
+		return
+	_lightbox_entry = entry
+	var zone_id: String = str(entry.get("zone", "village"))
+	var phase_id: String = str(entry.get("phase", "day"))
+	var season_id: String = str(entry.get("season", TimeSystem.season_id if TimeSystem != null else "summer"))
+	var pose_id: String = str(entry.get("pose", "smile"))
+	var frame_id: String = str(entry.get("frame", "oak_postcard"))
+	var sticker_id: String = str(entry.get("sticker", ""))
+	var is_pinned: bool = _is_entry_pinned_on_wall(entry)
+
+	_lightbox_canvas.photo_texture = FluffSystem.get_photo_texture(entry)
+	_lightbox_canvas.zone_id = zone_id
+	_lightbox_canvas.phase_id = phase_id
+	_lightbox_canvas.season_id = season_id
+	_lightbox_canvas.pose_id = pose_id
+	_lightbox_canvas.frame_id = frame_id
+	_lightbox_canvas.sticker_id = sticker_id
+	_lightbox_canvas.sticker_texture = _get_photo_sticker_texture(sticker_id)
+	_lightbox_canvas.is_wall_pinned = is_pinned
+	_lightbox_canvas.queue_redraw()
+
+	_lightbox_caption_lbl.text = str(entry.get("caption", "Сказочное Попухово"))
+	_lightbox_tags_lbl.text = _format_photo_tag_strip(entry)
+
+	var ph_name: String = str(PHASE_NAMES.get(phase_id, phase_id))
+	var fr_name: String = str(FRAME_NAMES.get(frame_id, frame_id))
+	var st_name: String = str(STICKER_NAMES.get(sticker_id, ""))
+	var ts: String = str(entry.get("timestamp", ""))
+	var meta_parts: Array[String] = ["Время: %s" % ph_name, "Рамка: %s" % fr_name]
+	if not st_name.is_empty():
+		meta_parts.append("Стикер: %s" % st_name)
+	if not ts.is_empty():
+		meta_parts.append(ts)
+	_lightbox_meta_lbl.text = " · ".join(meta_parts)
+
+	for ch in _lightbox_pin_holder.get_children():
+		ch.queue_free()
+	if is_pinned:
+		_lightbox_pin_holder.add_child(_make_pinned_gold_badge(false))
+	else:
+		var pin_btn: Button = PopuhovoTheme.make_button("Повесить в гнёздышке ★", "", 13, Vector2(220, 38), 16, false)
+		var captured_entry: Dictionary = entry
+		pin_btn.pressed.connect(func() -> void: _pin_photo_to_nest_wall(captured_entry, 0))
+		_lightbox_pin_holder.add_child(pin_btn)
+
+	_photo_lightbox.visible = true
+
+
 func _refresh_photos() -> void:
 	if _photos_grid == null:
 		return
@@ -1865,22 +2293,31 @@ func _refresh_photos() -> void:
 
 	var photos: Array[Dictionary] = FluffSystem.photo_album
 	if _photos_count_lbl != null:
-		_photos_count_lbl.text = "Снимки в альбоме: %d / 12 (всего снято: %d)" % [photos.size(), FluffSystem.photo_count_total]
+		_photos_count_lbl.text = "Снимки в альбоме: %d / 16 (всего снято: %d)" % [photos.size(), FluffSystem.photo_count_total]
 
-	var is_empty := photos.is_empty()
+	var is_empty: bool = photos.is_empty()
 	if _photos_empty_box != null:
 		_photos_empty_box.visible = is_empty
 	_photos_grid.visible = not is_empty
 	if is_empty:
 		return
 
-	for entry: Dictionary in photos:
+	for idx in range(photos.size()):
+		var entry: Dictionary = photos[idx]
+		var zone_id: String = str(entry.get("zone", "village"))
+		var phase_id: String = str(entry.get("phase", "day"))
+		var season_id: String = str(entry.get("season", TimeSystem.season_id if TimeSystem != null else "summer"))
+		var pose_id: String = str(entry.get("pose", "smile"))
+		var frame_id: String = str(entry.get("frame", "oak_postcard"))
+		var sticker_id: String = str(entry.get("sticker", ""))
+		var is_pinned: bool = _is_entry_pinned_on_wall(entry)
+
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var card_sb := StyleBoxFlat.new()
-		card_sb.bg_color = Color(0.99, 0.965, 0.905, 1.0)
-		card_sb.border_color = Color("cfa968")
-		card_sb.set_border_width_all(2)
+		card_sb.bg_color = Color(1.0, 0.975, 0.895, 1.0) if is_pinned else Color(0.99, 0.965, 0.905, 1.0)
+		card_sb.border_color = Color("#D89A28") if is_pinned else Color("cfa968")
+		card_sb.set_border_width_all(3 if is_pinned else 2)
 		card_sb.set_corner_radius_all(9)
 		card_sb.content_margin_left = 10
 		card_sb.content_margin_right = 10
@@ -1899,7 +2336,7 @@ func _refresh_photos() -> void:
 		thumb_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var tf_sb := StyleBoxFlat.new()
 		tf_sb.bg_color = Color(0.14, 0.12, 0.14, 1.0)
-		tf_sb.border_color = Color("8c6638")
+		tf_sb.border_color = Color("#C9963A") if is_pinned else Color("8c6638")
 		tf_sb.set_border_width_all(2)
 		tf_sb.set_corner_radius_all(6)
 		tf_sb.content_margin_left = 2
@@ -1909,50 +2346,90 @@ func _refresh_photos() -> void:
 		thumb_frame.add_theme_stylebox_override("panel", tf_sb)
 		v.add_child(thumb_frame)
 
-		var thumb_tex: Texture2D = null
-		var fpath := str(entry.get("path", ""))
-		if not fpath.is_empty() and FileAccess.file_exists(fpath):
-			var img := Image.load_from_file(fpath)
-			if img != null and not img.is_empty():
-				thumb_tex = ImageTexture.create_from_image(img)
+		var thumb_tex: Texture2D = FluffSystem.get_photo_texture(entry)
 
-		var zone_id := str(entry.get("zone", "village"))
-		var phase_id := str(entry.get("phase", "day"))
-		var pose_id := str(entry.get("pose", "smile"))
-		var frame_id := str(entry.get("frame", "oak_postcard"))
+		var preview := PostcardPreviewCanvas.new()
+		preview.photo_texture = thumb_tex
+		preview.zone_id = zone_id
+		preview.phase_id = phase_id
+		preview.season_id = season_id
+		preview.pose_id = pose_id
+		preview.frame_id = frame_id
+		preview.sticker_id = sticker_id
+		preview.sticker_texture = _get_photo_sticker_texture(sticker_id)
+		preview.is_wall_pinned = is_pinned
+		preview.set_anchors_preset(Control.PRESET_FULL_RECT)
+		thumb_frame.add_child(preview)
 
-		if thumb_tex != null:
-			var tr := TextureRect.new()
-			tr.texture = thumb_tex
-			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-			tr.set_anchors_preset(Control.PRESET_FULL_RECT)
-			thumb_frame.add_child(tr)
-		else:
-			var preview := PostcardPreviewCanvas.new()
-			preview.zone_id = zone_id
-			preview.phase_id = phase_id
-			preview.pose_id = pose_id
-			preview.frame_id = frame_id
-			preview.set_anchors_preset(Control.PRESET_FULL_RECT)
-			thumb_frame.add_child(preview)
+		# Clickable overlay to enlarge postcard in lightbox preview
+		var click_btn := Button.new()
+		click_btn.flat = true
+		click_btn.focus_mode = Control.FOCUS_NONE
+		click_btn.mouse_filter = Control.MOUSE_FILTER_PASS
+		click_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		click_btn.tooltip_text = "Открыть снимок крупно"
+		click_btn.set_anchors_preset(Control.PRESET_FULL_RECT)
+		var empty_sb := StyleBoxEmpty.new()
+		click_btn.add_theme_stylebox_override("normal", empty_sb)
+		click_btn.add_theme_stylebox_override("hover", empty_sb)
+		click_btn.add_theme_stylebox_override("pressed", empty_sb)
+		var entry_for_lb: Dictionary = entry
+		click_btn.pressed.connect(func() -> void:
+			AudioSystem.play_ui_click()
+			_open_photo_lightbox(entry_for_lb)
+		)
+		thumb_frame.add_child(click_btn)
 
-		var cap_lbl := PopuhovoTheme.make_label(str(entry.get("caption", "Сказочное Попухово")), 15, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+		var cap_lbl := PopuhovoTheme.make_label(str(entry.get("caption", "Сказочное Попухово")), 14, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 		cap_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(cap_lbl)
 
-		var z_name := str(ZONE_NAMES.get(zone_id, zone_id))
-		var ph_name := str(PHASE_NAMES.get(phase_id, phase_id))
-		var po_name := str(POSE_NAMES.get(pose_id, pose_id))
-		var fr_name := str(FRAME_NAMES.get(frame_id, frame_id))
-		var meta_lbl := PopuhovoTheme.make_label("%s · %s\nПоза: %s · %s" % [z_name, ph_name, po_name, fr_name], 12, PopuhovoTheme.INK_MUTED)
+		# Neat Tag Strip: Zone · Season · Pose/Angle
+		var tag_strip := PanelContainer.new()
+		tag_strip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var ts_sb := StyleBoxFlat.new()
+		ts_sb.bg_color = Color(0.955, 0.918, 0.835, 1.0)
+		ts_sb.border_color = Color("#D2B27A")
+		ts_sb.set_border_width_all(1)
+		ts_sb.set_corner_radius_all(6)
+		ts_sb.content_margin_left = 7
+		ts_sb.content_margin_right = 7
+		ts_sb.content_margin_top = 3
+		ts_sb.content_margin_bottom = 3
+		tag_strip.add_theme_stylebox_override("panel", ts_sb)
+		v.add_child(tag_strip)
+
+		var tag_lbl := PopuhovoTheme.make_label(_format_photo_tag_strip(entry), 11, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+		tag_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tag_strip.add_child(tag_lbl)
+
+		var ph_name: String = str(PHASE_NAMES.get(phase_id, phase_id))
+		var fr_name: String = str(FRAME_NAMES.get(frame_id, frame_id))
+		var st_name: String = str(STICKER_NAMES.get(sticker_id, ""))
+		var meta_txt: String = "%s · %s" % [ph_name, fr_name]
+		if not st_name.is_empty():
+			meta_txt += " · %s" % st_name
+		var meta_lbl := PopuhovoTheme.make_label(meta_txt, 11, PopuhovoTheme.INK_MUTED)
 		meta_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(meta_lbl)
 
-		var ts := str(entry.get("timestamp", ""))
+		var ts: String = str(entry.get("timestamp", ""))
 		if not ts.is_empty():
 			var ts_lbl := PopuhovoTheme.make_label(ts, 11, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
 			v.add_child(ts_lbl)
+
+		# Prominent cozy wall-pin button or gold badge
+		if is_pinned:
+			v.add_child(_make_pinned_gold_badge(true))
+		else:
+			var pin_btn: Button = _make_pill_btn("Повесить в гнёздышке ★", 12, Vector2(0, 34), 10)
+			pin_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var pin_entry: Dictionary = entry
+			var pin_idx: int = idx
+			pin_btn.pressed.connect(func() -> void: _pin_photo_to_nest_wall(pin_entry, pin_idx))
+			v.add_child(pin_btn)
+
+	PopuhovoTheme.set_scroll_children_pass(_photos_grid)
 
 
 func _process(delta: float) -> void:

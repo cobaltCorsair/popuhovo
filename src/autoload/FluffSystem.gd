@@ -554,6 +554,212 @@ var discovered_items: Array[String] = []
 var unlocked_achievements: Array[String] = []
 var photo_album: Array[Dictionary] = []
 var photo_count_total: int = 0
+var photo_textures: Dictionary = {} # uid/path -> Texture2D (live WebGL2 & desktop snapshot cache)
+var wall_photo_entry: Dictionary = {} # Pinned photo displayed in carved wooden frame inside Nest
+var personal_story_arcs: Dictionary = {} # arc_id -> {"stage": int, "choices": Array, "completed": bool, "souvenir": String}
+
+const PERSONAL_STORY_ARCS: Array[Dictionary] = [
+	{
+		"id": "arc_larn_otsi",
+		"title": "Ларн и Оци: Тайна Замковой Летописи",
+		"subtitle": "Замок Драконов · 3 главы",
+		"speakers": ["larn", "otsi"],
+		"portrait": "res://assets/original/ui/portrait_larn.png",
+		"secondary_portrait": "res://assets/original/ui/portrait_otsi.png",
+		"souvenir_id": "souvenir_chronicle_quill",
+		"souvenir_name": "Перо ледяной летописи",
+		"accent": "#7ab8ff",
+		"stages": [
+			{
+				"title": "Глава I · Пропавшая страница инея",
+				"npc_line": "Ларн задумчиво листает хрустальный фолиант: «Из летописи пропала страница о дне, когда Оци впервые спёк брусничный пирог. Поможешь решить, где её искать?»",
+				"speaker_name": "Дракон Ларн",
+				"choices": [
+					{"id": "larn_s1_oven", "label": "Проверить тёплую полку у пекарни Оци", "trait": "warm", "reply": "Оци смеётся и достаёт листок из-под корзинки с корицей: «Я прятал там рецепт глазури, чтобы сделать Ларну сюрприз!»"},
+					{"id": "larn_s1_tower", "label": "Подняться на звёздную башню с телескопом", "trait": "wise", "reply": "Ларн находит страницу между звёздными картами: «В ту ночь падали метеоры — и мы впервые заговорили о Попухово»."},
+				],
+			},
+			{
+				"title": "Глава II · Мирное чаепитие после интриги",
+				"npc_line": "Оци поправляет косичку, хитро щурясь: «Ларн снова спорит, что важнее для замка — тишина библиотек или аромат свежих пирогов! Какой вечер устроим им?»",
+				"speaker_name": "Оци",
+				"choices": [
+					{"id": "larn_s2_pie", "label": "Устроить чтения сказок с горячим ягодным пирогом", "trait": "warm", "reply": "Ларн впервые кладёт закладку рядом с чашкой чая и улыбается: «Признаю, Оци — сказки под запах брусники звучат вдвое теплее»."},
+					{"id": "larn_s2_waltz", "label": "Зажечь северные фонари и пригласить их на танец теней", "trait": "playful", "reply": "Оци восторженно подпрыгивает вокруг косички, а Ларн рассыпает в воздухе снежинки-искры: «Настоящая опера наяву!»"},
+				],
+			},
+			{
+				"title": "Глава III · Зал воспоминаний",
+				"npc_line": "Ларн и Оци вдвоём открывают резную шкатулку: «Малыш, ты вписал лучшую главу в нашу летопись. Какую печать поставим на обложку Зала воспоминаний?»",
+				"speaker_name": "Ларн и Оци",
+				"choices": [
+					{"id": "larn_s3_crest", "label": "Печать Снежинки и Пламени — символ дружбы", "trait": "royal", "reply": "Над залом вспыхивает ледяное и золотое сияние! Тебе вручают Перо ледяной летописи и +4 радужные пуговки!"},
+					{"id": "larn_s3_paw", "label": "Отпечаток пушистой лапки в черничных чернилах", "trait": "playful", "reply": "Оци растроганно смеётся, а Ларн бережно скрепляет страницу золотым воском: «Отныне это главная реликвия Замка!»"},
+				],
+			},
+		],
+	},
+	{
+		"id": "arc_swamp_master",
+		"title": "Хозяин болот: Кофейный рецепт вечности",
+		"subtitle": "Волшебные болота · 3 главы",
+		"speakers": ["swamp_master"],
+		"portrait": "res://assets/original/ui/portrait_swamp_master.png",
+		"secondary_portrait": "",
+		"souvenir_id": "souvenir_swamp_mug",
+		"souvenir_name": "Мшистая кружка вечности",
+		"accent": "#6fd49a",
+		"stages": [
+			{
+				"title": "Глава I · Зёрна болотной мяты",
+				"npc_line": "Хозяин болот помешивает дымящуюся турку: «Семьсот лет варю утренний эспрессо, а секретная нотка всё ускользает! Что добавим в первую пробу?»",
+				"speaker_name": "Хозяин болот",
+				"choices": [
+					{"id": "swamp_s1_cloudberry", "label": "Каплю золотой морошки с кочки", "trait": "warm", "reply": "«Ого! Аромат пошёл такой, что даже болотные кувшинки раскрылись раньше срока! Держи верный курс, пушистик!»"},
+					{"id": "swamp_s1_dew", "label": "Утреннюю росу с листа кувшинки и щепотку мяты", "trait": "wise", "reply": "«Свежо, как северный ветер над трясиной! Кофе заискрился изумрудным огоньком!»"},
+				],
+			},
+			{
+				"title": "Глава II · Говорящая мельница",
+				"npc_line": "Старая кофейная мельница на крыльце избушки чихнула и умолкла: «Вот беда, крылышко заело! Как будем её чинить, помощник?»",
+				"speaker_name": "Хозяин болот",
+				"choices": [
+					{"id": "swamp_s2_butter", "label": "Смазать ось ореховым маслом и пропеть ей «Мух!»", "trait": "playful", "reply": "Мельница весело заурчала и намолола самую бархатную пудру за столетие! Хозяин болот аплодирует от души!"},
+					{"id": "swamp_s2_wing", "label": "Подуть на лопасти пушистыми крылышками", "trait": "kind", "reply": "Лопасти плавно закрутились под тёплым потоком крыльев, и по болоту поплыл уютный звон колокольчиков."},
+				],
+			},
+			{
+				"title": "Глава III · Эспрессо под Тёплым куполом",
+				"npc_line": "«Готово! Настоящий Кофейный рецепт вечности! Кому нальём первую торжественную чашку?»",
+				"speaker_name": "Хозяин болот",
+				"choices": [
+					{"id": "swamp_s3_village", "label": "Отнести термос Гнездюху и всей деревне Попухово", "trait": "kind", "reply": "«Доброе сердце! Пусть вся деревня просыпается бодрой и пушистой!» Тебе дарят Мшистую кружку вечности и +4 пуговки!"},
+					{"id": "swamp_s3_dragon", "label": "Поделить на троих с тобой и драконом Ларном", "trait": "royal", "reply": "«Мудрый союз! Такой напиток сближает даже ледяных драконов и лесных хранителей!»"},
+				],
+			},
+		],
+	},
+	{
+		"id": "arc_strawberry_blueberry",
+		"title": "Клубничка и Черничный: Стихи под сиренью",
+		"subtitle": "Сиреневая роща · 3 главы",
+		"speakers": ["strawberry_popuh", "blueberry_popuh"],
+		"portrait": "res://assets/original/ui/portrait_strawberry_popuh.png",
+		"secondary_portrait": "res://assets/original/ui/portrait_blueberry_popuh.png",
+		"souvenir_id": "souvenir_lilac_wreath",
+		"souvenir_name": "Сиреневый венок поэтов",
+		"accent": "#f6a5c6",
+		"stages": [
+			{
+				"title": "Глава I · Рифма к слову «пушок»",
+				"npc_line": "Черничный смущённо теребит шарфик: «Я сочиняю стихотворение для Клубнички, но застрял на главной строчке! Какую рифму посоветуешь?»",
+				"speaker_name": "Черничный попух",
+				"choices": [
+					{"id": "sb_s1_sweet", "label": "«Твой розовый пушок — как ягодный лучик в облаках»", "trait": "warm", "reply": "У Черничного загорелись глаза: «Как нежно! Клубничка точно засияет улыбкой!»"},
+					{"id": "sb_s1_funny", "label": "«Пушистый твой бантик затмил даже лунный пирожок!»", "trait": "playful", "reply": "Черничный прыснул со смеху: «Она обожает смешные стихи — это точно растопит её сердечко!»"},
+				],
+			},
+			{
+				"title": "Глава II · Свидание-сюрприз в роще",
+				"npc_line": "Клубничка поправляет розовый бантик: «Черничный позвал меня в сиреневую рощу на закате! Чем мне украсить полянку в ответ?»",
+				"speaker_name": "Клубничный попух",
+				"choices": [
+					{"id": "sb_s2_lanterns", "label": "Развесить фонарики и принести клубничный чай", "trait": "kind", "reply": "Сиреневые ветки вспыхнули мягким золотом, а аромат клубники и сирени смешался в сказочное облачко!"},
+					{"id": "sb_s2_stars", "label": "Выложить сердечко из светящихся лепестков", "trait": "warm", "reply": "Когда Черничный увидел светящуюся тропинку, он даже забыл все шпаргалки и прочёл стих прямо от сердца!"},
+				],
+			},
+			{
+				"title": "Глава III · Дуэт двух ягод",
+				"npc_line": "Клубничка и Черничный кружатся под сиренью: «Спасибо, что помог нам не стесняться! Какую песню нам спеть в честь этой весны?»",
+				"speaker_name": "Клубничка и Черничный",
+				"choices": [
+					{"id": "sb_s3_ballad", "label": "Нежную балладу сиреневого ветра", "trait": "warm", "reply": "Их голоса слились в чистый перезвон! Тебе вручают Сиреневый венок поэтов и +4 радужные пуговки!"},
+					{"id": "sb_s3_dance", "label": "Озорную ягодную польку для всех друзей", "trait": "playful", "reply": "К танцу подключились даже бабочки в роще! Попухово запомнит этот вечер надолго!"},
+				],
+			},
+		],
+	},
+	{
+		"id": "arc_takashi_fire",
+		"title": "Такаши и Огонёчек: Чай четырёх сезонов",
+		"subtitle": "Чайный столик и Оранжерея · 3 главы",
+		"speakers": ["healer_trepuh", "fire_popuh"],
+		"portrait": "res://assets/original/ui/portrait_healer_popuh.png",
+		"secondary_portrait": "res://assets/original/ui/portrait_fire_popuh.png",
+		"souvenir_id": "souvenir_four_seasons_teapot",
+		"souvenir_name": "Чайник четырёх сезонов",
+		"accent": "#ff9e58",
+		"stages": [
+			{
+				"title": "Глава I · Редкий сбор трав",
+				"npc_line": "Такаши аккуратно раскладывает лепестки: «Мы с Огонёчком хотим создать целебный чай, который согревает в любую погоду. Какую основу выберем?»",
+				"speaker_name": "Целитель Такаши",
+				"choices": [
+					{"id": "tf_s1_mint", "label": "Болотная мята и весенний цвет вишни", "trait": "wise", "reply": "Такаши одобрительно кивает: «Этот настой моментально снимает усталость и возвращает шёлковый пух!»"},
+					{"id": "tf_s1_berry", "label": "Сушёная брусника и мёд диких пчёлок", "trait": "warm", "reply": "Огонёчек радостно хлопает лапками: «Сладенько и румяно — идеальный вкус для уютного вечера!»"},
+				],
+			},
+			{
+				"title": "Глава II · Танец пламени и пара",
+				"npc_line": "Огонёчек чуть не вскипятил чайник до потолка: «Ой-ой, искорка слишком резвая! Помоги подобрать правильный ритм нагрева!»",
+				"speaker_name": "Огонёчек",
+				"choices": [
+					{"id": "tf_s2_soft", "label": "Греть медленно, напевая спокойную колыбельную", "trait": "kind", "reply": "Огонёк стал мягким и янтарным, а пар над носиком закрутился золотой спиралью!"},
+					{"id": "tf_s2_spark", "label": "Дать одну быструю вспышку и укутать чайник мхом", "trait": "playful", "reply": "«Пшшш — идеально!» — чай заварился ровно до рубинового оттенка, сохранив каждую капельку аромата!"},
+				],
+			},
+			{
+				"title": "Глава III · Первая чайная церемония",
+				"npc_line": "Такаши разливает золотистый напиток по чашечкам: «Чай четырёх сезонов удался! Как назовём наш новый сорт?»",
+				"speaker_name": "Такаши и Огонёчек",
+				"choices": [
+					{"id": "tf_s3_hearth", "label": "«Тёплый очаг Попухово»", "trait": "warm", "reply": "Вся полянка наполнилась медово-травяным уютом! Тебе дарят Чайник четырёх сезонов и +4 пуговки!"},
+					{"id": "tf_s3_aurora", "label": "«Искорка Северного сияния»", "trait": "royal", "reply": "Над чашками зажглись крошечные тёплые огоньки — этот чай войдёт в книгу рецептов деревни!"},
+				],
+			},
+		],
+	},
+	{
+		"id": "arc_snezhinka",
+		"title": "Снежинка: Мечта Супер-Снежа",
+		"subtitle": "Северная опушка и Каток · 3 главы",
+		"speakers": ["snezhik"],
+		"portrait": "res://assets/original/ui/portrait_snezhik.png",
+		"secondary_portrait": "",
+		"souvenir_id": "souvenir_super_snezh_medal",
+		"souvenir_name": "Медаль-безе Супер-Снежа",
+		"accent": "#8cd6ff",
+		"stages": [
+			{
+				"title": "Глава I · Застёжка для алого плащика",
+				"npc_line": "Снежинка крутится перед зеркалом в красном плащике: «Он всё время цепляется за веточки! Чем лучше его застегнуть, чтобы летать как настоящий герой?»",
+				"speaker_name": "Снежинка",
+				"choices": [
+					{"id": "sn_s1_star", "label": "Золотой пуговкой-звёздочкой на прочной ленте", "trait": "royal", "reply": "«Ого, сверкает прямо как твоя корона! Теперь плащик сидит идеально и развевается на ветру!»"},
+					{"id": "sn_s1_short", "label": "Сделать плащик покороче и обшить белым пухом", "trait": "wise", "reply": "«Гениально! Теперь ни одна коварная ветка меня не поймает, пиии!»"},
+				],
+			},
+			{
+				"title": "Глава II · Тренировка снежного виража",
+				"npc_line": "Снежинка стоит на краю горки с горящими глазами: «Пора испытать мой фирменный 360°-пируэт Супер-Снежа! Что крикнем перед взлётом?»",
+				"speaker_name": "Снежинка",
+				"choices": [
+					{"id": "sn_s2_hero", "label": "«Вперёд, за праздничный пирог и уют! Пиии!»", "trait": "playful", "reply": "Снежинка сделала ослепительный тройной разворот в воздухе, рассыпав искры инея над прудом!"},
+					{"id": "sn_s2_together", "label": "Взлететь вместе с ней крыло к крылу", "trait": "kind", "reply": "Вы синхронно прочертили в небе двойную снежную дугу — зрители на площади аплодируют стоя!"},
+				],
+			},
+			{
+				"title": "Глава III · Подвиг настоящего друга",
+				"npc_line": "Снежинка торжественно протягивает хрустящую медаль-безе: «Знаешь, в чём главный секрет Супер-Снежа? В друге, который верит в тебя!»",
+				"speaker_name": "Супер-Снежинка",
+				"choices": [
+					{"id": "sn_s3_partner", "label": "«Тогда мы — команда Супер-Пухов навсегда!»", "trait": "warm", "reply": "Снежинка счастливо кружится в 3D-пируэте! Ты получаешь Медаль-безе Супер-Снежа и +4 пуговки!"},
+					{"id": "sn_s3_pie", "label": "«Отметим подвиг двойной порцией ягодного пирога!»", "trait": "playful", "reply": "«Лучший геройский план в истории Попухово, мух-мух!»"},
+				],
+			},
+		],
+	},
+]
 var swamp_council_moles_done: bool = false
 var swamp_council_coffee_done: bool = false
 var swamp_blessing_done: bool = false
@@ -3622,21 +3828,150 @@ func check_achievements() -> Array[String]:
 
 
 func record_photo_memory(entry: Dictionary) -> void:
+	var uid_str: String = str(entry.get("uid", "photo_%d_%d" % [Time.get_ticks_msec(), photo_count_total + 1]))
 	var item := {
+		"uid": uid_str,
 		"path": str(entry.get("path", "")),
 		"zone": str(entry.get("zone", "village")),
 		"phase": str(entry.get("phase", "day")),
+		"season": str(entry.get("season", TimeSystem.season_id if TimeSystem != null else "spring")),
 		"pose": str(entry.get("pose", "idle")),
+		"yaw_deg": int(entry.get("yaw_deg", 0)),
 		"frame": str(entry.get("frame", "oak_postcard")),
+		"filter": str(entry.get("filter", "none")),
+		"sticker": str(entry.get("sticker", "")),
 		"caption": str(entry.get("caption", "Сказочное Попухово")),
 		"timestamp": str(entry.get("timestamp", "")),
 	}
 	photo_album.insert(0, item)
-	while photo_album.size() > 12:
+	while photo_album.size() > 16:
 		photo_album.pop_back()
 	photo_count_total += 1
+	if wall_photo_entry.is_empty():
+		wall_photo_entry = item.duplicate(true)
+		EventBus.wall_photo_changed.emit(wall_photo_entry)
 	EventBus.photo_captured.emit(item)
 	check_achievements()
+
+
+func register_photo_texture(key: String, tex: Texture2D) -> void:
+	if key.is_empty() or tex == null:
+		return
+	photo_textures[key] = tex
+	while photo_textures.size() > 20:
+		var keys: Array = photo_textures.keys()
+		if keys.is_empty():
+			break
+		photo_textures.erase(keys[0])
+
+
+func get_photo_texture(entry: Dictionary) -> Texture2D:
+	if entry.is_empty():
+		return null
+	var uid_k: String = str(entry.get("uid", ""))
+	if not uid_k.is_empty() and photo_textures.has(uid_k):
+		var v: Variant = photo_textures[uid_k]
+		if v is Texture2D:
+			return v as Texture2D
+	var path_k: String = str(entry.get("path", ""))
+	if not path_k.is_empty():
+		if photo_textures.has(path_k):
+			var vp: Variant = photo_textures[path_k]
+			if vp is Texture2D:
+				return vp as Texture2D
+		if FileAccess.file_exists(path_k):
+			var img: Image = Image.load_from_file(path_k)
+			if img != null and not img.is_empty():
+				var itex: ImageTexture = ImageTexture.create_from_image(img)
+				photo_textures[path_k] = itex
+				return itex
+	return null
+
+
+func set_wall_photo(entry: Dictionary) -> void:
+	if entry.is_empty():
+		return
+	wall_photo_entry = entry.duplicate(true)
+	EventBus.wall_photo_changed.emit(wall_photo_entry)
+
+
+func get_wall_photo() -> Dictionary:
+	return wall_photo_entry
+
+
+func invite_nest_guest(species_id: String) -> void:
+	var sp: String = species_id.strip_edges()
+	if sp.is_empty():
+		return
+	nest_guest_species = sp
+	nest_guest_day = TimeSystem.total_days
+	nest_guest_served_day = -1
+	EventBus.nest_guest_invited.emit(sp)
+
+
+func get_personal_story_arc_def(arc_id: String) -> Dictionary:
+	for arc: Dictionary in PERSONAL_STORY_ARCS:
+		if str(arc.get("id", "")) == arc_id:
+			return arc
+	return {}
+
+
+func get_personal_story_stage(arc_id: String) -> int:
+	var st_v: Variant = personal_story_arcs.get(arc_id, {})
+	if typeof(st_v) == TYPE_DICTIONARY:
+		return clampi(int((st_v as Dictionary).get("stage", 0)), 0, 3)
+	return 0
+
+
+func get_personal_story_choices(arc_id: String) -> Array:
+	var st_v: Variant = personal_story_arcs.get(arc_id, {})
+	if typeof(st_v) == TYPE_DICTIONARY:
+		var ch_v: Variant = (st_v as Dictionary).get("choices", [])
+		if typeof(ch_v) == TYPE_ARRAY:
+			return (ch_v as Array).duplicate()
+	return []
+
+
+func advance_personal_story(arc_id: String, choice_id: String, trait_id: String = "kind") -> Dictionary:
+	var arc_def: Dictionary = get_personal_story_arc_def(arc_id)
+	if arc_def.is_empty():
+		return {"ok": false}
+	var cur_stage: int = get_personal_story_stage(arc_id)
+	if cur_stage >= 3:
+		return {"ok": false, "already_done": true, "stage": 3}
+	var prev_choices: Array = get_personal_story_choices(arc_id)
+	prev_choices.append(choice_id)
+	var next_stage: int = cur_stage + 1
+	var completed: bool = next_stage >= 3
+	var souvenir_name: String = str(arc_def.get("souvenir_name", ""))
+	personal_story_arcs[arc_id] = {
+		"stage": next_stage,
+		"choices": prev_choices,
+		"completed": completed,
+		"souvenir": souvenir_name if completed else "",
+	}
+	# Record VN trait & reward friendship + rainbow buttons!
+	if not trait_id.is_empty():
+		vn_traits[trait_id] = int(vn_traits.get(trait_id, 0)) + 1
+	var speakers_v: Variant = arc_def.get("speakers", [])
+	if typeof(speakers_v) == TYPE_ARRAY:
+		for sp_v in (speakers_v as Array):
+			var sp_id: String = str(sp_v)
+			if not sp_id.is_empty():
+				add_villager_hearts(sp_id, 2 if completed else 1)
+	var btn_reward: int = 4 if completed else 1
+	rainbow_buttons += btn_reward
+	change_fluffiness(10 if completed else 5)
+	EventBus.personal_story_updated.emit(arc_id, next_stage)
+	check_achievements()
+	_broadcast()
+	return {
+		"ok": true,
+		"stage": next_stage,
+		"completed": completed,
+		"buttons": btn_reward,
+		"souvenir_name": souvenir_name,
+	}
 
 
 func get_item_count(item_id: String) -> int:
@@ -5950,6 +6285,8 @@ func export_state() -> Dictionary:
 		"daily_news_events": daily_news_events.duplicate(),
 		"orchestra_custom_anthem": orchestra_custom_anthem.duplicate(true),
 		"orchestra_performances": orchestra_performances,
+		"wall_photo_entry": wall_photo_entry.duplicate(true),
+		"personal_story_arcs": personal_story_arcs.duplicate(true),
 	}
 
 
@@ -6461,6 +6798,10 @@ func import_state(data: Dictionary) -> void:
 					"delay": maxf(0.0, float(nd.get("delay", 0.25))),
 				})
 	orchestra_performances = maxi(0, int(data.get("orchestra_performances", 0)))
+	var saved_wp: Variant = data.get("wall_photo_entry", {})
+	wall_photo_entry = (saved_wp as Dictionary).duplicate(true) if typeof(saved_wp) == TYPE_DICTIONARY else {}
+	var saved_psa: Variant = data.get("personal_story_arcs", {})
+	personal_story_arcs = (saved_psa as Dictionary).duplicate(true) if typeof(saved_psa) == TYPE_DICTIONARY else {}
 	_active_dialogue_id = ""
 	ensure_daily_orders_and_gazette()
 	ensure_active_baby()

@@ -75,6 +75,50 @@ const CUSTOM_PORTRAIT_MAP: Dictionary = {
 
 const VN_PROMPT_ICON_PATH := "res://assets/original/icons/icon_puhtestat.png"
 const VN_HISTORY_ICON_PATH := "res://assets/original/icons/icon_larn_storybook.png"
+const PERSONAL_TROPHY_ICON_PATH := "res://assets/original/icons/icon_star_trophy.png"
+const PERSONAL_BUTTON_ICON_PATH := "res://assets/original/icons/icon_rainbow_button.png"
+const PERSONAL_TRAIT_META: Dictionary = {
+	"warm": {
+		"label": "Тепло",
+		"scroll": "hearth",
+		"icon": "res://assets/original/icons/heart_candied_berry.png",
+		"bg": "#fce5e9",
+		"border": "#c96275",
+		"ink": "#8b2238",
+	},
+	"wise": {
+		"label": "Мудро",
+		"scroll": "lore",
+		"icon": "res://assets/original/icons/icon_larn_storybook.png",
+		"bg": "#e4eefc",
+		"border": "#5882be",
+		"ink": "#244b8f",
+	},
+	"playful": {
+		"label": "Озорно",
+		"scroll": "spark",
+		"icon": "res://assets/original/icons/treasure_star_dust.png",
+		"bg": "#fdf0d0",
+		"border": "#cf9028",
+		"ink": "#8f5106",
+	},
+	"kind": {
+		"label": "Доброта",
+		"scroll": "hearth",
+		"icon": "res://assets/original/icons/heart_candied_berry.png",
+		"bg": "#e2f3dc",
+		"border": "#569650",
+		"ink": "#215a26",
+	},
+	"royal": {
+		"label": "Королевски",
+		"scroll": "spark",
+		"icon": "res://assets/original/ui/icon_crown_gold.png",
+		"bg": "#fff0bf",
+		"border": "#c98b18",
+		"ink": "#734204",
+	},
+}
 const TEX_WAX_SEAL: Texture2D = preload("res://assets/original/ui/ui_mail_seal_badge.png")
 const TEX_BIRCH_SPREAD: Texture2D = preload("res://assets/original/ui/ui_panel_birch.png")
 const TEX_VN_PROMPT_BAR: Texture2D = preload("res://assets/original/ui/ui_vn_prompt_bar.png")
@@ -184,6 +228,8 @@ var _portrait_bust: AnimatedPopushokPortrait
 var _portrait_custom_bust: TextureRect
 var _portrait_prop_frame: Control
 var _portrait_prop: TextureRect
+var _portrait_partner_frame: PanelContainer
+var _portrait_partner_tex: TextureRect
 var _speaker: Label
 var _hearts_lbl: Label
 var _vn_header_pill: PanelContainer
@@ -209,6 +255,7 @@ var _vn_memory_lbl: Label
 var _vn_memory_banner_active: bool = false
 var _vn_choices_panel: PanelContainer
 var _vn_prompt_lbl: Label
+var _vn_key_hint_lbl: Label
 var _vn_choices_list: VBoxContainer
 var _history_panel: PanelContainer
 var _history_count_lbl: Label
@@ -217,6 +264,7 @@ var _history_list: VBoxContainer
 var _order_btn: Button
 var _gift_btn: Button
 var _vn_story_btn: Button
+var _personal_story_btn: Button
 var _care_btn: Button
 var _companion_btn: Button
 var _action_btn: Button
@@ -242,6 +290,14 @@ var _vn_lines: Array[Dictionary] = []
 var _vn_backlog: Array[Dictionary] = []
 var _pending_vn_episode_id: String = ""
 
+var _personal_active: bool = false
+var _personal_arc_id: String = ""
+var _personal_arc: Dictionary = {}
+var _personal_stage_idx: int = 0
+var _personal_stage_def: Dictionary = {}
+var _personal_phase: String = ""
+var _pending_personal_arc_id: String = ""
+
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -250,6 +306,16 @@ func _ready() -> void:
 	_build_ui()
 	EventBus.dialogue_requested.connect(_on_dialogue_requested)
 	EventBus.vn_episode_requested.connect(_on_vn_episode_requested)
+	EventBus.personal_story_dialogue_requested.connect(_on_personal_story_requested)
+
+
+func _exit_tree() -> void:
+	if EventBus.dialogue_requested.is_connected(_on_dialogue_requested):
+		EventBus.dialogue_requested.disconnect(_on_dialogue_requested)
+	if EventBus.vn_episode_requested.is_connected(_on_vn_episode_requested):
+		EventBus.vn_episode_requested.disconnect(_on_vn_episode_requested)
+	if EventBus.personal_story_dialogue_requested.is_connected(_on_personal_story_requested):
+		EventBus.personal_story_dialogue_requested.disconnect(_on_personal_story_requested)
 
 
 func _build_ui() -> void:
@@ -286,6 +352,7 @@ func _build_ui() -> void:
 	dlg_style.content_margin_top = 36
 	dlg_style.content_margin_bottom = 32
 	_panel.add_theme_stylebox_override("panel", dlg_style)
+	_panel.gui_input.connect(_on_panel_gui_input)
 	dlg_root.add_child(_panel)
 
 	var right_vbox := VBoxContainer.new()
@@ -328,6 +395,33 @@ func _build_ui() -> void:
 	_portrait_prop_frame.position = Vector2(14, 10)
 	dlg_root.add_child(_portrait_prop_frame)
 	_portrait_prop = _portrait_prop_frame.get_node("Icon") as TextureRect
+
+	_portrait_partner_frame = PanelContainer.new()
+	_portrait_partner_frame.visible = false
+	_portrait_partner_frame.custom_minimum_size = Vector2(56, 56)
+	_portrait_partner_frame.size = Vector2(56, 56)
+	_portrait_partner_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_portrait_partner_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var p_sb := StyleBoxFlat.new()
+	p_sb.bg_color = Color("#fbf2dc")
+	p_sb.border_color = Color("#c88a24")
+	p_sb.set_border_width_all(2)
+	p_sb.set_corner_radius_all(9)
+	p_sb.content_margin_left = 4
+	p_sb.content_margin_right = 4
+	p_sb.content_margin_top = 4
+	p_sb.content_margin_bottom = 4
+	_portrait_partner_frame.add_theme_stylebox_override("panel", p_sb)
+	dlg_root.add_child(_portrait_partner_frame)
+
+	_portrait_partner_tex = TextureRect.new()
+	_portrait_partner_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_portrait_partner_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_portrait_partner_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_portrait_partner_tex.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_portrait_partner_tex.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_portrait_partner_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_portrait_partner_frame.add_child(_portrait_partner_tex)
 
 	var name_row := HBoxContainer.new()
 	name_row.add_theme_constant_override("separation", 10)
@@ -485,6 +579,11 @@ func _build_ui() -> void:
 	_vn_story_btn.visible = false
 	_vn_story_btn.pressed.connect(_on_vn_story_btn_pressed)
 	btn_row.add_child(_vn_story_btn)
+
+	_personal_story_btn = _make_dlg_btn("★ Личная история: Глава I", Vector2(198, 42))
+	_personal_story_btn.visible = false
+	_personal_story_btn.pressed.connect(_on_personal_story_btn_pressed)
+	btn_row.add_child(_personal_story_btn)
 
 	_care_btn = _make_dlg_btn(DataRegistry.loc("DLG_BTN_CARE"), Vector2(142, 42))
 	_care_btn.visible = false
@@ -676,13 +775,13 @@ func _build_vn_choices_panel(dlg_root: Control) -> void:
 	_vn_prompt_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	prompt_row.add_child(_vn_prompt_lbl)
 
-	var key_hint := PopuhovoTheme.make_label("1 · 2 · 3", 12, Color(0.95, 0.88, 0.72, 0.88), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
-	key_hint.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	key_hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	key_hint.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.01, 0.90))
-	key_hint.add_theme_constant_override("outline_size", 1)
-	key_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	prompt_row.add_child(key_hint)
+	_vn_key_hint_lbl = PopuhovoTheme.make_label("1 · 2 · 3", 12, Color(0.95, 0.88, 0.72, 0.88), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	_vn_key_hint_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_vn_key_hint_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_vn_key_hint_lbl.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.01, 0.90))
+	_vn_key_hint_lbl.add_theme_constant_override("outline_size", 1)
+	_vn_key_hint_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prompt_row.add_child(_vn_key_hint_lbl)
 
 	_vn_choices_list = VBoxContainer.new()
 	_vn_choices_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -801,7 +900,18 @@ func _on_dialogue_requested(dialogue_id: String, npc_ref: Node) -> void:
 	_vn_lines.clear()
 	_vn_backlog.clear()
 	_pending_vn_episode_id = ""
+	_personal_active = false
+	_personal_arc_id = ""
+	_personal_arc = {}
+	_personal_stage_idx = 0
+	_personal_stage_def = {}
+	_personal_phase = ""
+	_pending_personal_arc_id = ""
 	_vn_memory_banner_active = false
+	if _portrait_partner_frame != null:
+		_portrait_partner_frame.visible = false
+	if _personal_story_btn != null:
+		_personal_story_btn.visible = false
 	if _vn_scrim != null:
 		_vn_scrim.visible = false
 	if _vn_header_pill != null:
@@ -871,6 +981,7 @@ func _on_dialogue_requested(dialogue_id: String, npc_ref: Node) -> void:
 	if giftable:
 		_refresh_hearts_and_gift_cue()
 	_refresh_vn_story_button(dialogue_id, npc_ref)
+	_refresh_personal_story_button(dialogue_id, npc_ref)
 	_refresh_care_button()
 	_refresh_companion_button()
 	if _order_btn != null:
@@ -1015,6 +1126,8 @@ func _sync_portrait_anchors() -> void:
 		_portrait_bust_frame.position = Vector2(8.0, _panel.position.y + roundf((_panel.size.y - 156.0) * 0.5))
 	if _portrait_prop_frame != null:
 		_portrait_prop_frame.position = Vector2(14.0, _panel.position.y + roundf((_panel.size.y - 148.0) * 0.5))
+	if _portrait_partner_frame != null:
+		_portrait_partner_frame.position = Vector2(118.0, _panel.position.y + roundf(_panel.size.y - 66.0))
 	var parent_ctrl: Control = _panel.get_parent_control()
 	if parent_ctrl != null:
 		var rel_bottom: float = _panel.position.y - parent_ctrl.size.y - 6.0
@@ -1795,7 +1908,20 @@ func _unhandled_input(event: InputEvent) -> void:
 					get_viewport().set_input_as_handled()
 					_on_vn_choice_selected(2)
 					return
-			if _vn_active and (phys in [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6] or logi in [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6]):
+			if _personal_active and _personal_phase == "choosing" and (_history_panel == null or not _history_panel.visible):
+				if phys == KEY_1 or logi == KEY_1 or phys == KEY_KP_1:
+					get_viewport().set_input_as_handled()
+					_on_personal_choice_selected(0)
+					return
+				if phys == KEY_2 or logi == KEY_2 or phys == KEY_KP_2:
+					get_viewport().set_input_as_handled()
+					_on_personal_choice_selected(1)
+					return
+				if phys == KEY_3 or logi == KEY_3 or phys == KEY_KP_3:
+					get_viewport().set_input_as_handled()
+					_on_personal_choice_selected(2)
+					return
+			if (_vn_active or _personal_active) and (phys in [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6] or logi in [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6]):
 				get_viewport().set_input_as_handled()
 				return
 	if event.is_action_pressed("interact") or event.is_action_pressed("puff") or event.is_action_pressed("ui_accept"):
@@ -1804,12 +1930,41 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if _vn_active and _vn_phase == "choosing":
 			return
+		if _personal_active and _personal_phase == "choosing":
+			return
 		_advance_or_skip()
+
+
+func _on_panel_gui_input(event: InputEvent) -> void:
+	if not visible or not _personal_active:
+		return
+	if _history_panel != null and _history_panel.visible:
+		return
+	if _personal_phase == "choosing":
+		return
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			_advance_or_skip()
+			_panel.accept_event()
 
 
 func _advance_or_skip() -> void:
 	if _history_panel != null and _history_panel.visible:
 		return
+	if _personal_active:
+		if _personal_phase == "choosing":
+			return
+		if _body.visible_characters != -1 and _body.visible_characters < _full_text.length():
+			_body.visible_characters = -1
+			_on_line_fully_revealed()
+			return
+		if _personal_phase == "intro":
+			_enter_personal_choice_phase()
+			return
+		if _personal_phase == "reply" or _personal_phase == "epilogue":
+			_close()
+			return
 	if _vn_active:
 		if _vn_phase == "choosing":
 			return
@@ -1920,7 +2075,7 @@ func _on_action_pressed() -> void:
 
 func _close() -> void:
 	var closing_id := _current_dialogue_id
-	var was_vn: bool = _vn_active
+	var was_vn: bool = _vn_active or _personal_active
 	_current_dialogue_id = ""
 	_current_npc_species = ""
 	_active_order_id = ""
@@ -1931,6 +2086,13 @@ func _close() -> void:
 	_vn_lines.clear()
 	_vn_backlog.clear()
 	_pending_vn_episode_id = ""
+	_personal_active = false
+	_personal_arc_id = ""
+	_personal_arc = {}
+	_personal_stage_idx = 0
+	_personal_stage_def = {}
+	_personal_phase = ""
+	_pending_personal_arc_id = ""
 	_vn_memory_banner_active = false
 	if _vn_scrim != null:
 		_vn_scrim.visible = false
@@ -1946,6 +2108,10 @@ func _close() -> void:
 		_history_panel.visible = false
 	if _vn_story_btn != null:
 		_vn_story_btn.visible = false
+	if _personal_story_btn != null:
+		_personal_story_btn.visible = false
+	if _portrait_partner_frame != null:
+		_portrait_partner_frame.visible = false
 	if _next_btn != null:
 		_next_btn.visible = true
 		_next_btn.text = "%s [E / Space]" % DataRegistry.loc("DLG_NEXT")
@@ -2121,6 +2287,13 @@ func _start_vn_episode(episode_id: String, npc_ref: Node) -> void:
 	_active_order_id = ""
 	_action_id = ""
 	_pending_vn_episode_id = ""
+	_personal_active = false
+	_personal_arc_id = ""
+	_personal_arc = {}
+	_personal_stage_idx = 0
+	_personal_stage_def = {}
+	_personal_phase = ""
+	_pending_personal_arc_id = ""
 	_lines.clear()
 	_line_speakers.clear()
 	_gift_owned_cache.clear()
@@ -2136,6 +2309,10 @@ func _start_vn_episode(episode_id: String, npc_ref: Node) -> void:
 		_gift_btn.visible = false
 	if _vn_story_btn != null:
 		_vn_story_btn.visible = false
+	if _personal_story_btn != null:
+		_personal_story_btn.visible = false
+	if _portrait_partner_frame != null:
+		_portrait_partner_frame.visible = false
 	if _care_btn != null:
 		_care_btn.visible = false
 	if _companion_btn != null:
@@ -2223,6 +2400,9 @@ func _show_vn_line() -> void:
 
 
 func _on_line_fully_revealed() -> void:
+	if _personal_active and _personal_phase == "intro":
+		_enter_personal_choice_phase()
+		return
 	if _vn_active and _vn_phase == "intro" and _line_idx >= _vn_lines.size() - 1:
 		_enter_vn_choice_phase()
 
@@ -2256,6 +2436,8 @@ func _populate_vn_choices() -> void:
 
 	if _vn_prompt_lbl != null:
 		_vn_prompt_lbl.text = str(_vn_episode.get("prompt", "Твой выбор:"))
+	if _vn_key_hint_lbl != null:
+		_vn_key_hint_lbl.text = "1 · 2 · 3"
 
 	var prev_choice_id: String = FluffSystem.get_vn_choice(_vn_episode_id)
 	var choices_raw: Variant = _vn_episode.get("choices", [])
@@ -2588,13 +2770,13 @@ func _close_history_panel() -> void:
 	if _history_panel == null or not _history_panel.visible:
 		return
 	_history_panel.visible = false
-	var show_choices: bool = _vn_active and _vn_phase == "choosing" and _vn_choices_panel != null
+	var show_choices: bool = ((_vn_active and _vn_phase == "choosing") or (_personal_active and _personal_phase == "choosing")) and _vn_choices_panel != null
 	if show_choices:
 		_vn_choices_panel.visible = true
 		_vn_choices_panel.modulate.a = 1.0
 	if _vn_scrim != null:
 		_vn_scrim.visible = show_choices
-	if _vn_active and _vn_memory_banner_active and _vn_memory_banner != null:
+	if (_vn_active or _personal_active) and _vn_memory_banner_active and _vn_memory_banner != null:
 		_vn_memory_banner.visible = true
 		_vn_memory_banner.modulate.a = 1.0
 	call_deferred("_sync_portrait_anchors")
@@ -2708,3 +2890,582 @@ func _is_event_over_control(ctrl: Control, event: InputEvent) -> bool:
 		var local_p: Vector2 = ctrl.get_global_transform_with_canvas().affine_inverse() * p_ev.position
 		return local_rect.has_point(local_p)
 	return false
+
+
+# ── Personal Resident Story Arcs (Illustrated Branching VN Player & Discovery Hints) ──
+
+func _roman_chapter(num: int) -> String:
+	match num:
+		1:
+			return "I"
+		2:
+			return "II"
+		3:
+			return "III"
+		_:
+			return str(num)
+
+
+func _canonical_personal_species(sp_id: String) -> String:
+	var norm: String = _normalize_vn_species(sp_id)
+	if norm == "healer_popuh":
+		return "healer_trepuh"
+	if norm == "snezhik_nostar":
+		return "snezhik"
+	return norm
+
+
+func _find_incomplete_personal_arc_for_species(sp_id: String) -> Dictionary:
+	var canon_sp: String = _canonical_personal_species(sp_id)
+	if canon_sp.is_empty():
+		return {}
+	for arc: Dictionary in FluffSystem.PERSONAL_STORY_ARCS:
+		var aid: String = str(arc.get("id", ""))
+		if aid.is_empty() or FluffSystem.get_personal_story_stage(aid) >= 3:
+			continue
+		var speakers_v: Variant = arc.get("speakers", [])
+		if typeof(speakers_v) != TYPE_ARRAY:
+			continue
+		for s_v in (speakers_v as Array):
+			if _canonical_personal_species(str(s_v)) == canon_sp:
+				return arc
+	return {}
+
+
+func _refresh_personal_story_button(dialogue_id: String, npc_ref: Node) -> void:
+	if _personal_story_btn == null:
+		return
+	var vn_sp: String = _resolve_vn_species_id(dialogue_id, npc_ref)
+	if vn_sp.is_empty():
+		_pending_personal_arc_id = ""
+		_personal_story_btn.visible = false
+		return
+	var arc: Dictionary = _find_incomplete_personal_arc_for_species(vn_sp)
+	if arc.is_empty():
+		_pending_personal_arc_id = ""
+		_personal_story_btn.visible = false
+		return
+	var arc_id: String = str(arc.get("id", ""))
+	var stage_idx: int = FluffSystem.get_personal_story_stage(arc_id)
+	var roman: String = _roman_chapter(stage_idx + 1)
+	_pending_personal_arc_id = arc_id
+	_personal_story_btn.text = "★ Личная история: Глава %s" % roman
+	_personal_story_btn.tooltip_text = "%s — продолжить (Глава %s из III)" % [str(arc.get("title", "")), roman]
+	_personal_story_btn.add_theme_color_override("font_color", Color(0.24, 0.10, 0.01, 1.0))
+	_personal_story_btn.add_theme_color_override("font_outline_color", Color(1.0, 0.96, 0.78, 0.78))
+	_personal_story_btn.add_theme_constant_override("outline_size", 1)
+	var n_sb: StyleBoxTexture = _personal_story_btn.get_theme_stylebox("normal") as StyleBoxTexture
+	var h_sb: StyleBoxTexture = _personal_story_btn.get_theme_stylebox("hover") as StyleBoxTexture
+	var p_sb: StyleBoxTexture = _personal_story_btn.get_theme_stylebox("pressed") as StyleBoxTexture
+	if n_sb != null:
+		n_sb.modulate_color = Color(1.08, 0.94, 0.54, 1.0)
+	if h_sb != null:
+		h_sb.modulate_color = Color(1.14, 1.00, 0.64, 1.0)
+	if p_sb != null:
+		p_sb.modulate_color = Color(0.98, 0.84, 0.44, 1.0)
+	_personal_story_btn.visible = true
+
+
+func _on_personal_story_btn_pressed() -> void:
+	if _pending_personal_arc_id.is_empty():
+		return
+	AudioSystem.play_ui_click()
+	var arc_id: String = _pending_personal_arc_id
+	var keep_npc: Node = _npc_ref
+	start_personal_story_episode(arc_id)
+	_npc_ref = keep_npc
+
+
+func _on_personal_story_requested(arc_id: String) -> void:
+	start_personal_story_episode(arc_id)
+
+
+func _species_id_from_portrait_path(tex_path: String) -> String:
+	if tex_path.is_empty():
+		return ""
+	var fname: String = tex_path.get_file()
+	for sp_k in PopuhovoTheme.PORTRAIT_MAP.keys():
+		if str(PopuhovoTheme.PORTRAIT_MAP[sp_k]) == fname:
+			return str(sp_k)
+	return ""
+
+
+func _apply_personal_story_portraits(arc_def: Dictionary, speaker_name: String) -> String:
+	var primary_path: String = str(arc_def.get("portrait", ""))
+	var secondary_path: String = str(arc_def.get("secondary_portrait", ""))
+	var sp_lower: String = speaker_name.to_lower()
+	# Focus the secondary partner as primary portrait when that partner speaks solo
+	if not secondary_path.is_empty():
+		var swap_to_secondary: bool = (
+			(sp_lower == "оци")
+			or (sp_lower.find("черничн") >= 0 and sp_lower.find("клубнич") < 0)
+			or (sp_lower.find("огонёч") >= 0 and sp_lower.find("такаши") < 0)
+		)
+		if swap_to_secondary:
+			var tmp_p: String = primary_path
+			primary_path = secondary_path
+			secondary_path = tmp_p
+
+	var resolved_sp: String = _species_id_from_portrait_path(primary_path)
+	if not resolved_sp.is_empty():
+		_set_speaker_portrait(resolved_sp)
+	elif not primary_path.is_empty() and ResourceLoader.exists(primary_path):
+		_show_custom_bust_portrait(primary_path)
+	else:
+		_set_speaker_portrait("player_baby")
+
+	if _portrait_partner_frame != null and _portrait_partner_tex != null:
+		if not secondary_path.is_empty() and ResourceLoader.exists(secondary_path):
+			_portrait_partner_tex.texture = load(secondary_path) as Texture2D
+			_portrait_partner_frame.visible = true
+		else:
+			_portrait_partner_tex.texture = null
+			_portrait_partner_frame.visible = false
+
+	return resolved_sp if not resolved_sp.is_empty() else "player_baby"
+
+
+func _ensure_personal_modal_lock() -> void:
+	if _personal_active and visible:
+		EventBus.ui_modal_changed.emit(true)
+
+
+func start_personal_story_episode(arc_id: String) -> void:
+	var arc_def: Dictionary = FluffSystem.get_personal_story_arc_def(arc_id)
+	if arc_def.is_empty():
+		return
+	var stage_idx: int = FluffSystem.get_personal_story_stage(arc_id)
+
+	_current_dialogue_id = ""
+	_current_npc_species = ""
+	_active_order_id = ""
+	_action_id = ""
+	_pending_vn_episode_id = ""
+	_pending_personal_arc_id = ""
+	_vn_active = false
+	_vn_episode_id = ""
+	_vn_episode = {}
+	_vn_phase = ""
+	_vn_lines.clear()
+	_lines.clear()
+	_line_speakers.clear()
+	_gift_owned_cache.clear()
+	_gift_page = 0
+	_gift_pan_accum = 0.0
+	_gift_scroll_cd = 0.0
+	_npc_ref = null
+
+	if _gift_tray != null:
+		_gift_tray.visible = false
+	if _order_btn != null:
+		_order_btn.visible = false
+	if _gift_btn != null:
+		_gift_btn.visible = false
+	if _vn_story_btn != null:
+		_vn_story_btn.visible = false
+	if _personal_story_btn != null:
+		_personal_story_btn.visible = false
+	if _care_btn != null:
+		_care_btn.visible = false
+	if _companion_btn != null:
+		_companion_btn.visible = false
+	if _action_btn != null:
+		_action_btn.visible = false
+	if _hearts_lbl != null:
+		_hearts_lbl.visible = false
+	if _vn_scrim != null:
+		_vn_scrim.visible = false
+	if _vn_choices_panel != null:
+		_vn_choices_panel.visible = false
+	if _vn_memory_banner != null:
+		_vn_memory_banner.visible = false
+	if _history_panel != null:
+		_history_panel.visible = false
+
+	_personal_active = true
+	_personal_arc_id = arc_id
+	_personal_arc = arc_def
+	_personal_stage_idx = stage_idx
+	_personal_stage_def = {}
+	_vn_backlog.clear()
+	_vn_memory_banner_active = false
+
+	var arc_title: String = str(arc_def.get("title", arc_id))
+	var souvenir_name: String = str(arc_def.get("souvenir_name", ""))
+	var stages_raw: Variant = arc_def.get("stages", [])
+	var stages_arr: Array = stages_raw as Array if typeof(stages_raw) == TYPE_ARRAY else []
+
+	EventBus.ui_modal_changed.emit(true)
+	call_deferred("_ensure_personal_modal_lock")
+
+	if stage_idx >= 3:
+		_personal_phase = "epilogue"
+		var finale_speaker: String = arc_title
+		var finale_quote: String = ""
+		if stages_arr.size() >= 3 and typeof(stages_arr[2]) == TYPE_DICTIONARY:
+			var last_st: Dictionary = stages_arr[2] as Dictionary
+			var l_sp: String = str(last_st.get("speaker_name", ""))
+			if not l_sp.is_empty():
+				finale_speaker = l_sp
+			var saved_choices: Array = FluffSystem.get_personal_story_choices(arc_id)
+			var last_choice_id: String = str(saved_choices[saved_choices.size() - 1]) if not saved_choices.is_empty() else ""
+			var last_choices_v: Variant = last_st.get("choices", [])
+			if typeof(last_choices_v) == TYPE_ARRAY:
+				for c_v in (last_choices_v as Array):
+					if typeof(c_v) == TYPE_DICTIONARY:
+						var cd: Dictionary = c_v as Dictionary
+						if last_choice_id.is_empty() or str(cd.get("id", "")) == last_choice_id:
+							finale_quote = str(cd.get("reply", ""))
+							if not last_choice_id.is_empty():
+								break
+
+		_speaker.text = finale_speaker
+		var chirp_sp: String = _apply_personal_story_portraits(arc_def, finale_speaker)
+		AudioSystem.play_chirp(chirp_sp)
+
+		if _vn_header_pill != null and _vn_header_lbl != null:
+			_vn_header_pill.visible = true
+			_vn_header_pill.add_theme_stylebox_override("panel", _vn_header_style_normal)
+			_vn_header_lbl.text = "★ История завершена · %s" % arc_title
+			_vn_header_lbl.add_theme_color_override("font_color", PopuhovoTheme.GOLD_ACCENT)
+
+		_show_personal_reward_banner(
+			"★ Сувенир получен: %s · Все 3 главы пройдены!" % souvenir_name,
+			PERSONAL_TROPHY_ICON_PATH
+		)
+
+		var epilogue_txt: String = "«%s» — тёплая глава, навсегда вписанная в летопись Попухово! Сувенир «%s» хранит память о вашей дружбе." % [arc_title, souvenir_name]
+		if not finale_quote.is_empty():
+			epilogue_txt += "\n%s" % finale_quote
+
+		_full_text = epilogue_txt
+		_reveal_pos = 0.0
+		_body.text = _full_text
+		_body.visible_characters = 0
+		_append_backlog(finale_speaker, epilogue_txt, "line")
+
+		if _next_btn != null:
+			_next_btn.visible = true
+			_next_btn.text = "Продолжить [Space / Клик]"
+
+		visible = true
+		call_deferred("_sync_portrait_anchors")
+		return
+
+	if stage_idx < 0 or stage_idx >= stages_arr.size() or typeof(stages_arr[stage_idx]) != TYPE_DICTIONARY:
+		_close()
+		return
+
+	var stage_def: Dictionary = stages_arr[stage_idx] as Dictionary
+	_personal_stage_def = stage_def
+	_personal_phase = "intro"
+
+	var sp_name: String = str(stage_def.get("speaker_name", arc_title))
+	var st_title: String = str(stage_def.get("title", "Глава %s" % _roman_chapter(stage_idx + 1)))
+	var npc_line: String = str(stage_def.get("npc_line", ""))
+
+	_speaker.text = sp_name
+	var active_sp: String = _apply_personal_story_portraits(arc_def, sp_name)
+	AudioSystem.play_chirp(active_sp)
+
+	if _vn_header_pill != null and _vn_header_lbl != null:
+		_vn_header_pill.visible = true
+		_vn_header_pill.add_theme_stylebox_override("panel", _vn_header_style_normal)
+		_vn_header_lbl.text = "★ %s" % st_title
+		_vn_header_lbl.add_theme_color_override("font_color", PopuhovoTheme.GOLD_ACCENT)
+
+	if _next_btn != null:
+		_next_btn.visible = true
+		_next_btn.text = "Выбрать ответ [Space / Клик]"
+
+	_full_text = npc_line
+	_reveal_pos = 0.0
+	_body.text = _full_text
+	if _full_text.is_empty():
+		_body.visible_characters = -1
+		_on_line_fully_revealed()
+	else:
+		_body.visible_characters = 0
+
+	_append_backlog(sp_name, npc_line, "line")
+	visible = true
+	call_deferred("_sync_portrait_anchors")
+
+
+func _enter_personal_choice_phase() -> void:
+	if not _personal_active or _personal_phase == "choosing":
+		return
+	_personal_phase = "choosing"
+	if _next_btn != null:
+		_next_btn.visible = false
+	_populate_personal_choices()
+	if _vn_choices_panel != null and (_history_panel == null or not _history_panel.visible):
+		if _vn_scrim != null:
+			_vn_scrim.visible = true
+			_vn_scrim.modulate.a = 0.0
+			var sc_tw: Tween = create_tween()
+			sc_tw.tween_property(_vn_scrim, "modulate:a", 1.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_vn_choices_panel.visible = true
+		_vn_choices_panel.modulate.a = 0.0
+		var tw: Tween = create_tween()
+		tw.tween_property(_vn_choices_panel, "modulate:a", 1.0, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	call_deferred("_sync_portrait_anchors")
+
+
+func _populate_personal_choices() -> void:
+	if _vn_choices_list == null:
+		return
+	for ch_node in _vn_choices_list.get_children():
+		_vn_choices_list.remove_child(ch_node)
+		ch_node.queue_free()
+
+	var st_title: String = str(_personal_stage_def.get("title", "Личная история"))
+	if _vn_prompt_lbl != null:
+		_vn_prompt_lbl.text = "%s — твой выбор:" % st_title
+
+	var choices_raw: Variant = _personal_stage_def.get("choices", [])
+	if typeof(choices_raw) != TYPE_ARRAY:
+		return
+	var choices_arr: Array = choices_raw as Array
+	var key_parts: Array[String] = []
+	for idx in range(choices_arr.size()):
+		var c_v: Variant = choices_arr[idx]
+		if typeof(c_v) != TYPE_DICTIONARY:
+			continue
+		var ch_dict: Dictionary = c_v as Dictionary
+		key_parts.append(str(idx + 1))
+		var card_btn: Button = _make_personal_choice_card(idx, ch_dict)
+		var captured_idx: int = idx
+		card_btn.pressed.connect(func() -> void: _on_personal_choice_selected(captured_idx))
+		_vn_choices_list.add_child(card_btn)
+
+	if _vn_key_hint_lbl != null:
+		_vn_key_hint_lbl.text = " · ".join(key_parts) if not key_parts.is_empty() else "1 · 2"
+	call_deferred("_sync_portrait_anchors")
+
+
+func _make_personal_choice_card(idx: int, ch: Dictionary) -> Button:
+	var label_txt: String = str(ch.get("label", ""))
+	var trait_id: String = str(ch.get("trait", "kind"))
+	var meta_v: Variant = PERSONAL_TRAIT_META.get(trait_id, PERSONAL_TRAIT_META["kind"])
+	var meta: Dictionary = meta_v as Dictionary if typeof(meta_v) == TYPE_DICTIONARY else {}
+	var trait_label: String = str(meta.get("label", "Доброта"))
+	var scroll_kind: String = str(meta.get("scroll", "hearth"))
+	var trait_icon: String = str(meta.get("icon", "res://assets/original/icons/heart_candied_berry.png"))
+	var pill_bg: Color = Color(str(meta.get("bg", "#fce5e9")))
+	var pill_bd: Color = Color(str(meta.get("border", "#c96275")))
+	var ink_col: Color = Color(str(meta.get("ink", "#8b2238")))
+
+	var scroll_tex: Texture2D = TEX_VN_CHOICE_HEARTH
+	var hover_tint := Color(1.07, 1.01, 0.95, 1.0)
+	if scroll_kind == "spark":
+		scroll_tex = TEX_VN_CHOICE_SPARK
+		hover_tint = Color(1.09, 1.03, 0.88, 1.0)
+	elif scroll_kind == "lore":
+		scroll_tex = TEX_VN_CHOICE_LORE
+		hover_tint = Color(1.02, 1.05, 1.11, 1.0)
+
+	var btn := Button.new()
+	btn.text = ""
+	btn.custom_minimum_size = Vector2(0, 62)
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.tooltip_text = "Черта: %s" % trait_label
+
+	btn.add_theme_stylebox_override("normal", _make_vn_choice_scroll_style(scroll_tex, Color.WHITE))
+	btn.add_theme_stylebox_override("hover", _make_vn_choice_scroll_style(scroll_tex, hover_tint))
+	btn.add_theme_stylebox_override("pressed", _make_vn_choice_scroll_style(scroll_tex, Color(0.93, 0.88, 0.78, 1.0)))
+	btn.add_theme_stylebox_override("disabled", _make_vn_choice_scroll_style(scroll_tex, Color(0.93, 0.88, 0.78, 1.0)))
+
+	var mc := MarginContainer.new()
+	mc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mc.add_theme_constant_override("margin_left", 52)
+	mc.add_theme_constant_override("margin_right", 48)
+	mc.add_theme_constant_override("margin_top", 8)
+	mc.add_theme_constant_override("margin_bottom", 9)
+	btn.add_child(mc)
+
+	var hbox := HBoxContainer.new()
+	hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hbox.add_theme_constant_override("separation", 10)
+	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mc.add_child(hbox)
+
+	# Crimson wax seal numbered 1 / 2
+	var seal_wrap := Control.new()
+	seal_wrap.custom_minimum_size = Vector2(28, 28)
+	seal_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	seal_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_child(seal_wrap)
+
+	var seal_tex := TextureRect.new()
+	seal_tex.texture = TEX_WAX_SEAL
+	seal_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	seal_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	seal_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	seal_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	seal_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	seal_wrap.add_child(seal_tex)
+
+	var kc_lbl := PopuhovoTheme.make_label(str(idx + 1), 13, Color("#fff6de"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	kc_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	kc_lbl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	kc_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	kc_lbl.add_theme_color_override("font_outline_color", Color(0.28, 0.05, 0.04, 0.95))
+	kc_lbl.add_theme_constant_override("outline_size", 2)
+	kc_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	seal_wrap.add_child(kc_lbl)
+
+	# Carved medallion icon
+	var crest_socket := PanelContainer.new()
+	crest_socket.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	crest_socket.custom_minimum_size = Vector2(36, 36)
+	crest_socket.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	crest_socket.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	crest_socket.add_theme_stylebox_override("panel", PopuhovoTheme.make_slot_style(trait_id == "royal" or trait_id == "playful"))
+	hbox.add_child(crest_socket)
+
+	var ico := TextureRect.new()
+	ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ico.custom_minimum_size = Vector2(22, 22)
+	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ico.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not trait_icon.is_empty() and ResourceLoader.exists(trait_icon):
+		ico.texture = load(trait_icon) as Texture2D
+	crest_socket.add_child(ico)
+
+	# Choice text
+	var text_lbl := PopuhovoTheme.make_label(label_txt, 15, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	text_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	text_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text_lbl.add_theme_constant_override("line_spacing", 1)
+	text_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	text_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_child(text_lbl)
+
+	# Subtle trait pill badge (Тепло / Мудро / Озорно / Доброта / Королевски)
+	var trait_pill := PanelContainer.new()
+	trait_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	trait_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tp_sb := StyleBoxFlat.new()
+	tp_sb.bg_color = pill_bg
+	tp_sb.border_color = pill_bd
+	tp_sb.set_border_width_all(1)
+	tp_sb.set_corner_radius_all(7)
+	tp_sb.content_margin_left = 9
+	tp_sb.content_margin_right = 9
+	tp_sb.content_margin_top = 3
+	tp_sb.content_margin_bottom = 3
+	trait_pill.add_theme_stylebox_override("panel", tp_sb)
+	hbox.add_child(trait_pill)
+
+	var trait_lbl := PopuhovoTheme.make_label("✦ %s" % trait_label, 12, ink_col, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	trait_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	trait_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	trait_pill.add_child(trait_lbl)
+
+	var arrow_lbl := PopuhovoTheme.make_label("❯", 16, ink_col, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	arrow_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	arrow_lbl.custom_minimum_size = Vector2(22, 0)
+	arrow_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	arrow_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_child(arrow_lbl)
+
+	btn.mouse_entered.connect(func() -> void:
+		arrow_lbl.text = "✦❯"
+		text_lbl.add_theme_color_override("font_color", Color(0.14, 0.05, 0.01, 1.0))
+	)
+	btn.mouse_exited.connect(func() -> void:
+		arrow_lbl.text = "❯"
+		text_lbl.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
+	)
+
+	return btn
+
+
+func _on_personal_choice_selected(choice_idx: int) -> void:
+	if not _personal_active or _personal_phase != "choosing":
+		return
+	var choices_raw: Variant = _personal_stage_def.get("choices", [])
+	if typeof(choices_raw) != TYPE_ARRAY:
+		return
+	var choices_arr: Array = choices_raw as Array
+	if choice_idx < 0 or choice_idx >= choices_arr.size():
+		return
+	var c_v: Variant = choices_arr[choice_idx]
+	if typeof(c_v) != TYPE_DICTIONARY:
+		return
+	var ch: Dictionary = c_v as Dictionary
+	var choice_id: String = str(ch.get("id", ""))
+	var choice_label: String = str(ch.get("label", ""))
+	var trait_id: String = str(ch.get("trait", "kind"))
+	var reply_text: String = str(ch.get("reply", ""))
+	if choice_id.is_empty():
+		return
+
+	var res: Dictionary = FluffSystem.advance_personal_story(_personal_arc_id, choice_id, trait_id)
+	var completed: bool = bool(res.get("completed", false))
+	var buttons_won: int = int(res.get("buttons", 4 if completed else 1))
+	var next_stage: int = int(res.get("stage", _personal_stage_idx + 1))
+	var souvenir_name: String = str(res.get("souvenir_name", _personal_arc.get("souvenir_name", "")))
+
+	if completed:
+		AudioSystem.play_celebrate_chord()
+	else:
+		AudioSystem.play_ui_click()
+	_trigger_active_portrait_react(0.85)
+
+	if _vn_choices_panel != null:
+		_vn_choices_panel.visible = false
+	if _vn_scrim != null:
+		_vn_scrim.visible = false
+
+	_append_backlog("Твой выбор", choice_label, "choice")
+
+	var reward_banner_txt: String = ""
+	var reward_icon_p: String = PERSONAL_BUTTON_ICON_PATH
+	if completed:
+		reward_icon_p = PERSONAL_TROPHY_ICON_PATH
+		reward_banner_txt = "★ Сувенир получен: %s · +%d радужные пуговки!" % [souvenir_name, buttons_won]
+	else:
+		reward_banner_txt = "+%d пуговка · +1 ♥ · Глава %s завершена!" % [buttons_won, _roman_chapter(next_stage)]
+	_show_personal_reward_banner(reward_banner_txt, reward_icon_p)
+
+	_personal_phase = "reply"
+	_full_text = reply_text
+	_reveal_pos = 0.0
+	_body.text = _full_text
+	_body.visible_characters = 0
+	_append_backlog(_speaker.text, reply_text, "line")
+
+	if _next_btn != null:
+		_next_btn.visible = true
+		_next_btn.text = "Продолжить [Space / Клик]"
+	call_deferred("_sync_portrait_anchors")
+
+
+func _show_personal_reward_banner(banner_text: String, icon_path: String) -> void:
+	if _vn_memory_banner == null or _vn_memory_lbl == null:
+		return
+	if _vn_memory_icon != null:
+		if not icon_path.is_empty() and ResourceLoader.exists(icon_path):
+			_vn_memory_icon.texture = load(icon_path) as Texture2D
+			_vn_memory_icon.visible = true
+		else:
+			_vn_memory_icon.visible = false
+	_vn_memory_lbl.text = banner_text
+	_vn_memory_banner_active = true
+	if _history_panel == null or not _history_panel.visible:
+		_vn_memory_banner.visible = true
+		_vn_memory_banner.modulate.a = 0.0
+		var tw: Tween = create_tween()
+		tw.tween_property(_vn_memory_banner, "modulate:a", 1.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_append_backlog("Награда", banner_text, "memory")
+	call_deferred("_sync_portrait_anchors")
