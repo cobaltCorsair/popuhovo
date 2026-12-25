@@ -67,9 +67,20 @@ var _gazette_pulse_t: float = 0.0
 var _buttons_pill: Button
 var _calendar_btn: Button
 var _lore_btn: Button
+var _fair_btn: Button
+var _upgrades_btn: Button
+var _museum_btn: Button
+var _flock_btn: Button
 
 var _prompt_panel: PanelContainer
+var _prompt_key_badge: PanelContainer
+var _prompt_key_label: Label
 var _prompt_label: Label
+var _slot_hover_pill: PanelContainer
+var _slot_hover_label: Label
+var _combo_pill: PanelContainer
+var _combo_label: Label
+var _combo_pulse_t: float = 0.0
 var _bottom_bar: PanelContainer
 var _flight_btn: Button
 var _sandbox_btn: Button
@@ -81,6 +92,8 @@ var _bio_tick_accum: float = 0.0
 var _slot_panels: Array[PanelContainer] = []
 var _slot_icons: Array[TextureRect] = []
 var _slot_counts: Array[Label] = []
+var _slot_count_bgs: Array[PanelContainer] = []
+var _slot_pin_stars: Array[Label] = []
 var _slot_hover_frames: Array[Panel] = []
 var _slot_item_ids: Array[String] = ["", "", "", "", "", ""]
 var _slot_hovered: Array[bool] = [false, false, false, false, false, false]
@@ -91,6 +104,7 @@ var _hotbar_page_pill: PanelContainer
 var _hotbar_page_lbl: Label
 var _hotbar_pan_accum: float = 0.0
 var _ui_locked: bool = false
+var _last_sandbox_open: int = -1
 
 var _toast_panel: PanelContainer
 var _toast_label: Label
@@ -140,6 +154,10 @@ func _ready() -> void:
 	EventBus.dialogue_closed.connect(_on_dialogue_closed)
 	EventBus.flight_unlocked.connect(_on_hud_flight_unlocked)
 	EventBus.flight_mode_changed.connect(_on_hud_flight_mode_changed)
+	EventBus.fluff_combo_changed.connect(set_fluff_combo_banner)
+	EventBus.companion_flock_changed.connect(_on_hud_flock_changed)
+	EventBus.village_upgrade_changed.connect(_on_hud_village_upgrade_changed)
+	EventBus.museum_updated.connect(_sync_mw7_quick_bar)
 	EventBus.story_stage_changed.connect(_on_hud_story_stage_changed)
 	EventBus.story_arc_changed.connect(_on_hud_story_arc_changed)
 	EventBus.needs_changed.connect(_on_needs_changed)
@@ -501,8 +519,8 @@ func _build_ui() -> void:
 	_clock_card.offset_left = -472.0
 	_clock_card.offset_right = -10.0
 	_clock_card.offset_top = 8.0
-	_clock_card.offset_bottom = 194.0
-	_clock_card.custom_minimum_size = Vector2(462, 186)
+	_clock_card.offset_bottom = 224.0
+	_clock_card.custom_minimum_size = Vector2(462, 216)
 	add_child(_clock_card)
 
 	# 2a. Left Carved Birch Time, Weather & Season Plaque (tucked seamlessly behind right Celestial Medallion)
@@ -914,13 +932,94 @@ func _build_ui() -> void:
 	_buttons_pill.pressed.connect(_on_gazette_btn_pressed)
 	cal_row.add_child(_buttons_pill)
 
+	# 2e. Compact Mega-Wave 7 Quick-Ribbon: Ярмарка · Развитие · Зал Чудес · Стайка
+	var mw7_row := HBoxContainer.new()
+	mw7_row.position = Vector2(0, 186)
+	mw7_row.size = Vector2(462, 28)
+	mw7_row.custom_minimum_size = Vector2(462, 28)
+	mw7_row.add_theme_constant_override("separation", 4)
+	mw7_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_clock_card.add_child(mw7_row)
+
+	_fair_btn = PopuhovoTheme.make_hud_pill_button(
+		"Ярмарка",
+		"res://assets/original/icons/dish_berry_pie.png",
+		11,
+		Vector2(106, 28),
+		true,
+		6,
+		false
+	)
+	_set_dock_icon_size(_fair_btn, 15)
+	_fair_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_fair_btn.tooltip_text = "Утренняя пух-ярмарка у Пекарни Гнездюха (45с, чаевые и пуговки)"
+	_fair_btn.pressed.connect(func() -> void: EventBus.morning_fair_requested.emit())
+	mw7_row.add_child(_fair_btn)
+
+	_upgrades_btn = PopuhovoTheme.make_hud_pill_button(
+		"Развитие",
+		"%sicon_hud_crown_gold.png" % PopuhovoTheme.UI_DIR,
+		11,
+		Vector2(110, 28),
+		true,
+		6,
+		false
+	)
+	_set_dock_icon_size(_upgrades_btn, 15)
+	_upgrades_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_upgrades_btn.tooltip_text = "Прокачка зданий деревни Попухово (Пекарня, Пруд, Оранжерея, Площадь)"
+	_upgrades_btn.pressed.connect(func() -> void: EventBus.village_upgrades_requested.emit())
+	mw7_row.add_child(_upgrades_btn)
+
+	_museum_btn = PopuhovoTheme.make_hud_pill_button(
+		"Зал Чудес",
+		"res://assets/original/icons/treasure_star_dust.png",
+		11,
+		Vector2(114, 28),
+		true,
+		6,
+		false
+	)
+	_set_dock_icon_size(_museum_btn, 15)
+	_museum_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_museum_btn.tooltip_text = "Зал Чудес Попухово — коллекция и пассивные бонусы (вход в зал — у башни в деревне!)"
+	_museum_btn.pressed.connect(func() -> void: EventBus.museum_donate_requested.emit())
+	mw7_row.add_child(_museum_btn)
+
+	_flock_btn = PopuhovoTheme.make_hud_pill_button(
+		"Стайка 0/2",
+		"%sicon_action_puff.png" % PopuhovoTheme.UI_DIR,
+		11,
+		Vector2(114, 28),
+		true,
+		6,
+		false
+	)
+	_set_dock_icon_size(_flock_btn, 15)
+	_flock_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_flock_btn.tooltip_text = "Пушистая стайка — позови до 2 друзей с супер-способностями!"
+	_flock_btn.pressed.connect(func() -> void: EventBus.companion_flock_requested.emit())
+	mw7_row.add_child(_flock_btn)
+
+	for qb in [_fair_btn, _upgrades_btn, _museum_btn, _flock_btn]:
+		if qb != null and qb.has_meta("pill_label"):
+			var ql_v: Variant = qb.get_meta("pill_label")
+			if ql_v is Label:
+				var ql := ql_v as Label
+				ql.add_theme_color_override("font_color", PopuhovoTheme.CREAM_LIGHT)
+				ql.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.01, 0.94))
+				ql.add_theme_constant_override("outline_size", 1)
+
+	_sync_mw7_quick_bar()
+
 	_sync_weather_btn()
 	_sync_season_btn()
 	_sync_calendar_btn()
 	_sync_mail_btn()
 	_sync_gazette_and_buttons()
+	_sync_mw7_quick_bar()
 
-	# 3. Bottom-Center Compact Interaction Pill + 6-Slot Berry Basket
+	# 3. Bottom-Center Sculpted Storybook Action & Berry-Basket Dock
 	var bottom_center := VBoxContainer.new()
 	bottom_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom_center.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
@@ -928,12 +1027,71 @@ func _build_ui() -> void:
 	bottom_center.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	bottom_center.offset_left = -560
 	bottom_center.offset_right = 560
-	bottom_center.offset_top = -148
-	bottom_center.offset_bottom = -8
+	bottom_center.offset_top = -182
+	bottom_center.offset_bottom = -6
 	bottom_center.alignment = BoxContainer.ALIGNMENT_END
 	bottom_center.add_theme_constant_override("separation", 6)
 	add_child(bottom_center)
 
+	# 3a. Live Combo Banner ("Пушистый поток ×3!") — shown above dock when chaining actions
+	var combo_center := CenterContainer.new()
+	combo_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom_center.add_child(combo_center)
+
+	_combo_pill = PanelContainer.new()
+	_combo_pill.visible = false
+	_combo_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var combo_sb := StyleBoxFlat.new()
+	combo_sb.bg_color = Color(0.24, 0.12, 0.05, 0.94)
+	combo_sb.border_color = Color(1.0, 0.84, 0.34, 0.98)
+	combo_sb.set_border_width_all(2)
+	combo_sb.set_corner_radius_all(9)
+	combo_sb.content_margin_left = 14
+	combo_sb.content_margin_right = 14
+	combo_sb.content_margin_top = 4
+	combo_sb.content_margin_bottom = 4
+	combo_sb.shadow_color = Color(0.08, 0.03, 0.01, 0.45)
+	combo_sb.shadow_size = 4
+	combo_sb.shadow_offset = Vector2(0, 2)
+	_combo_pill.add_theme_stylebox_override("panel", combo_sb)
+	combo_center.add_child(_combo_pill)
+
+	_combo_label = PopuhovoTheme.make_label("", 14, Color(1.0, 0.92, 0.56, 1.0), HORIZONTAL_ALIGNMENT_CENTER, true)
+	_combo_label.add_theme_color_override("font_outline_color", Color(0.16, 0.07, 0.02, 0.96))
+	_combo_label.add_theme_constant_override("outline_size", 2)
+	_combo_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_combo_pill.add_child(_combo_label)
+
+	# 3b. Floating Hovered Hotbar Item Tag (quick cozy readout above dock)
+	var hover_tag_center := CenterContainer.new()
+	hover_tag_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom_center.add_child(hover_tag_center)
+
+	_slot_hover_pill = PanelContainer.new()
+	_slot_hover_pill.visible = false
+	_slot_hover_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var htag_sb := StyleBoxFlat.new()
+	htag_sb.bg_color = Color(0.20, 0.11, 0.06, 0.93)
+	htag_sb.border_color = Color(0.88, 0.69, 0.34, 0.94)
+	htag_sb.set_border_width_all(1)
+	htag_sb.set_corner_radius_all(7)
+	htag_sb.content_margin_left = 12
+	htag_sb.content_margin_right = 12
+	htag_sb.content_margin_top = 4
+	htag_sb.content_margin_bottom = 4
+	htag_sb.shadow_color = Color(0.06, 0.02, 0.01, 0.42)
+	htag_sb.shadow_size = 3
+	htag_sb.shadow_offset = Vector2(0, 2)
+	_slot_hover_pill.add_theme_stylebox_override("panel", htag_sb)
+	hover_tag_center.add_child(_slot_hover_pill)
+
+	_slot_hover_label = PopuhovoTheme.make_label("", 13, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	_slot_hover_label.add_theme_color_override("font_outline_color", Color(0.12, 0.05, 0.02, 0.92))
+	_slot_hover_label.add_theme_constant_override("outline_size", 1)
+	_slot_hover_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_slot_hover_pill.add_child(_slot_hover_label)
+
+	# 3c. Sculpted Interaction Prompt Ribbon with Brass [E] Keycap
 	var prompt_center := CenterContainer.new()
 	prompt_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom_center.add_child(prompt_center)
@@ -941,13 +1099,54 @@ func _build_ui() -> void:
 	_prompt_panel = PanelContainer.new()
 	_prompt_panel.visible = false
 	_prompt_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_prompt_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_prompt_panel.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(18, 9))
+	_prompt_panel.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var prompt_sb := StyleBoxFlat.new()
+	prompt_sb.bg_color = Color(0.21, 0.11, 0.06, 0.94)
+	prompt_sb.border_color = Color(0.87, 0.66, 0.30, 0.96)
+	prompt_sb.set_border_width_all(2)
+	prompt_sb.set_corner_radius_all(9)
+	prompt_sb.content_margin_left = 10
+	prompt_sb.content_margin_right = 14
+	prompt_sb.content_margin_top = 6
+	prompt_sb.content_margin_bottom = 6
+	prompt_sb.shadow_color = Color(0.06, 0.02, 0.01, 0.50)
+	prompt_sb.shadow_size = 5
+	prompt_sb.shadow_offset = Vector2(0, 2)
+	_prompt_panel.add_theme_stylebox_override("panel", prompt_sb)
 	prompt_center.add_child(_prompt_panel)
 
-	_prompt_label = PopuhovoTheme.make_label("", 17, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
-	_prompt_panel.add_child(_prompt_label)
+	var prompt_hbox := HBoxContainer.new()
+	prompt_hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prompt_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	prompt_hbox.add_theme_constant_override("separation", 8)
+	_prompt_panel.add_child(prompt_hbox)
 
+	_prompt_key_badge = PanelContainer.new()
+	_prompt_key_badge.visible = false
+	_prompt_key_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pkey_sb := StyleBoxFlat.new()
+	pkey_sb.bg_color = Color(0.95, 0.78, 0.36, 1.0)
+	pkey_sb.border_color = Color(0.32, 0.16, 0.06, 1.0)
+	pkey_sb.set_border_width_all(1)
+	pkey_sb.set_corner_radius_all(5)
+	pkey_sb.content_margin_left = 7
+	pkey_sb.content_margin_right = 7
+	pkey_sb.content_margin_top = 2
+	pkey_sb.content_margin_bottom = 2
+	_prompt_key_badge.add_theme_stylebox_override("panel", pkey_sb)
+	prompt_hbox.add_child(_prompt_key_badge)
+
+	_prompt_key_label = PopuhovoTheme.make_label("E", 14, Color(0.18, 0.08, 0.03, 1.0), HORIZONTAL_ALIGNMENT_CENTER, true)
+	_prompt_key_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_prompt_key_badge.add_child(_prompt_key_label)
+
+	_prompt_label = PopuhovoTheme.make_label("", 16, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	_prompt_label.add_theme_color_override("font_outline_color", Color(0.12, 0.05, 0.02, 0.94))
+	_prompt_label.add_theme_constant_override("outline_size", 2)
+	_prompt_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prompt_hbox.add_child(_prompt_label)
+
+	# 3d. Sculpted Dark-Walnut & Antique-Brass Main Bottom Dock
 	var bar_center := CenterContainer.new()
 	bar_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom_center.add_child(bar_center)
@@ -956,7 +1155,7 @@ func _build_ui() -> void:
 	_bottom_bar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_bottom_bar.mouse_filter = Control.MOUSE_FILTER_STOP
 	_bottom_bar.mouse_force_pass_scroll_events = false
-	_bottom_bar.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_box(24, 18))
+	_bottom_bar.add_theme_stylebox_override("panel", _make_dock_frame_style())
 	_bottom_bar.gui_input.connect(func(ev: InputEvent) -> void:
 		_on_hotbar_scroll_input(ev, _bottom_bar)
 	)
@@ -964,49 +1163,87 @@ func _build_ui() -> void:
 
 	var bar_hbox := HBoxContainer.new()
 	bar_hbox.mouse_filter = Control.MOUSE_FILTER_PASS
-	bar_hbox.add_theme_constant_override("separation", 6)
+	bar_hbox.add_theme_constant_override("separation", 7)
 	bar_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	_bottom_bar.add_child(bar_hbox)
 
-	var puff_btn := PopuhovoTheme.make_hud_pill_button("%s [Space]" % DataRegistry.loc("HUD_BTN_PUFF"), "%sicon_puff.png" % PopuhovoTheme.UI_DIR, 14, Vector2(124, 44), false, 10)
+	# Left Wing: 5 Sculpted Action Medallion Tiles with Bespoke 16-bit Icons + Brass Keycaps
+	var actions_hbox := HBoxContainer.new()
+	actions_hbox.mouse_filter = Control.MOUSE_FILTER_PASS
+	actions_hbox.add_theme_constant_override("separation", 5)
+	actions_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	bar_hbox.add_child(actions_hbox)
+
+	var puff_btn := _make_dock_action_btn(
+		DataRegistry.loc("HUD_BTN_PUFF"),
+		"Spc",
+		"%sicon_action_pi.png" % PopuhovoTheme.UI_DIR,
+		Vector2(66, 56),
+		"Пискнуть и позвать друзей [Space]"
+	)
 	puff_btn.pressed.connect(_trigger_player_puff)
-	bar_hbox.add_child(puff_btn)
+	actions_hbox.add_child(puff_btn)
 
-	var groom_btn := PopuhovoTheme.make_hud_pill_button("%s [R]" % DataRegistry.loc("HUD_BTN_GROOM"), "%sicon_hud_fluff.png" % PopuhovoTheme.UI_DIR, 14, Vector2(96, 44), false, 10)
-	groom_btn.tooltip_text = "Подпушиться и расчесаться [R]"
+	var groom_btn := _make_dock_action_btn(
+		DataRegistry.loc("HUD_BTN_GROOM"),
+		"R",
+		"%sicon_action_puff.png" % PopuhovoTheme.UI_DIR,
+		Vector2(66, 56),
+		"Подпушиться и расчесаться [R]"
+	)
 	groom_btn.pressed.connect(_trigger_player_groom)
-	bar_hbox.add_child(groom_btn)
+	actions_hbox.add_child(groom_btn)
 
-	var nap_btn := PopuhovoTheme.make_hud_pill_button("%s [Z]" % DataRegistry.loc("HUD_BTN_NAP"), "%sicon_need_energy.png" % PopuhovoTheme.UI_DIR, 14, Vector2(94, 44), false, 10)
-	nap_btn.tooltip_text = "Вздремнуть на мягком мху [Z] (только не в колючках!)"
+	var nap_btn := _make_dock_action_btn(
+		DataRegistry.loc("HUD_BTN_NAP"),
+		"Z",
+		"%sicon_action_sleep.png" % PopuhovoTheme.UI_DIR,
+		Vector2(66, 56),
+		"Вздремнуть на мягком мху [Z] (только не в колючках!)"
+	)
 	nap_btn.pressed.connect(_trigger_player_nap)
-	bar_hbox.add_child(nap_btn)
+	actions_hbox.add_child(nap_btn)
 
-	_flight_btn = PopuhovoTheme.make_hud_pill_button("%s [F]" % DataRegistry.loc("HUD_BTN_LAND"), "", 14, Vector2(118, 44), false, 10)
+	_flight_btn = _make_dock_action_btn(
+		DataRegistry.loc("HUD_BTN_FLY"),
+		"F",
+		"%sicon_action_fly.png" % PopuhovoTheme.UI_DIR,
+		Vector2(76, 56),
+		"Переключить полёт / ходьбу [F]"
+	)
 	_flight_btn.visible = FluffSystem.flight_unlocked
-	_flight_btn.tooltip_text = "Переключить полёт / ходьбу [F]"
 	_flight_btn.pressed.connect(_trigger_toggle_flight)
-	bar_hbox.add_child(_flight_btn)
+	actions_hbox.add_child(_flight_btn)
 
-	_sandbox_btn = PopuhovoTheme.make_hud_pill_button(DataRegistry.loc("HUD_BTN_SANDBOX"), "res://assets/original/ui/icon_sandbox_picnic.png", 13, Vector2(126, 44), false, 8)
-	_sandbox_btn.tooltip_text = "Песочница: стройка [B], пикник, клубок, пузыри и свирель [Q]"
+	_sandbox_btn = _make_dock_action_btn(
+		"Песочница",
+		"V",
+		"%sicon_action_sandbox.png" % PopuhovoTheme.UI_DIR,
+		Vector2(80, 56),
+		"Песочница: стройка [B], пикник, клубок, пузыри и свирель [Q]"
+	)
 	_sandbox_btn.pressed.connect(_trigger_toggle_sandbox)
-	bar_hbox.add_child(_sandbox_btn)
+	actions_hbox.add_child(_sandbox_btn)
 
+	# Center Ornamental Pawprint & Brass Divider Crest
+	var crest_divider := TextureRect.new()
+	crest_divider.texture = load("%sicon_dock_crest.png" % PopuhovoTheme.UI_DIR)
+	crest_divider.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	crest_divider.custom_minimum_size = Vector2(20, 56)
+	crest_divider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	crest_divider.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	crest_divider.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	crest_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar_hbox.add_child(crest_divider)
+
+	# Right Wing: Carved Woven Berry-Basket Hotbar (< [1][2][3][4][5][6] > [Basket 1/1])
 	var hotbar_hbox := HBoxContainer.new()
 	hotbar_hbox.mouse_filter = Control.MOUSE_FILTER_PASS
-	hotbar_hbox.add_theme_constant_override("separation", 4)
+	hotbar_hbox.add_theme_constant_override("separation", 5)
 	hotbar_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	bar_hbox.add_child(hotbar_hbox)
 
-	_hotbar_prev_btn = PopuhovoTheme.make_arrow_button(
-		"◀",
-		"Предыдущая страница ягодок (колёсико мыши)",
-		Vector2(32, 48)
-	)
-	_style_hotbar_arrow(_hotbar_prev_btn)
-	_hotbar_prev_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_hotbar_prev_btn.mouse_force_pass_scroll_events = false
+	_hotbar_prev_btn = _make_dock_arrow_btn("left", "Предыдущая страница корзинки (колёсико мыши)")
 	_hotbar_prev_btn.pressed.connect(func() -> void: _step_hotbar_page(-1))
 	_hotbar_prev_btn.gui_input.connect(func(ev: InputEvent) -> void:
 		_on_hotbar_scroll_input(ev, _hotbar_prev_btn)
@@ -1015,19 +1252,39 @@ func _build_ui() -> void:
 
 	var hover_box_style := StyleBoxFlat.new()
 	hover_box_style.draw_center = false
-	hover_box_style.border_color = Color(1.0, 0.89, 0.42, 0.96)
+	hover_box_style.border_color = Color(1.0, 0.90, 0.44, 0.98)
 	hover_box_style.set_border_width_all(2)
 	hover_box_style.set_corner_radius_all(5)
 
+	var slot_num_sb := StyleBoxFlat.new()
+	slot_num_sb.bg_color = Color(0.16, 0.08, 0.03, 0.88)
+	slot_num_sb.border_color = Color(0.84, 0.65, 0.30, 0.86)
+	slot_num_sb.set_border_width_all(1)
+	slot_num_sb.set_corner_radius_all(3)
+	slot_num_sb.content_margin_left = 3
+	slot_num_sb.content_margin_right = 3
+	slot_num_sb.content_margin_top = 0
+	slot_num_sb.content_margin_bottom = 0
+
+	var count_bg_sb := StyleBoxFlat.new()
+	count_bg_sb.bg_color = Color(0.15, 0.07, 0.03, 0.90)
+	count_bg_sb.border_color = Color(0.76, 0.56, 0.26, 0.80)
+	count_bg_sb.set_border_width_all(1)
+	count_bg_sb.set_corner_radius_all(4)
+	count_bg_sb.content_margin_left = 4
+	count_bg_sb.content_margin_right = 4
+	count_bg_sb.content_margin_top = 0
+	count_bg_sb.content_margin_bottom = 0
+
 	for i in range(6):
 		var slot := PanelContainer.new()
-		slot.custom_minimum_size = Vector2(50, 50)
+		slot.custom_minimum_size = Vector2(56, 56)
 		slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		slot.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		slot.mouse_filter = Control.MOUSE_FILTER_STOP
 		slot.mouse_force_pass_scroll_events = false
 		slot.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		slot.add_theme_stylebox_override("panel", PopuhovoTheme.make_slot_style(false))
+		slot.add_theme_stylebox_override("panel", _make_dock_slot_style(false))
 		var idx := i
 		slot.mouse_entered.connect(func() -> void:
 			_slot_hovered[idx] = true
@@ -1056,75 +1313,93 @@ func _build_ui() -> void:
 		hover_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hover_frame.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		hover_frame.set_anchors_preset(Control.PRESET_FULL_RECT)
-		hover_frame.offset_left = -5.0
-		hover_frame.offset_top = -5.0
-		hover_frame.offset_right = 5.0
-		hover_frame.offset_bottom = 5.0
+		hover_frame.offset_left = -3.0
+		hover_frame.offset_top = -3.0
+		hover_frame.offset_right = 3.0
+		hover_frame.offset_bottom = 3.0
 		hover_frame.add_theme_stylebox_override("panel", hover_box_style)
 		overlay.add_child(hover_frame)
 
-		var k_lbl := PopuhovoTheme.make_label(str(i + 1), 12, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_LEFT, true)
+		var k_badge := PanelContainer.new()
+		k_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		k_badge.position = Vector2(5, 5)
+		k_badge.add_theme_stylebox_override("panel", slot_num_sb)
+		overlay.add_child(k_badge)
+
+		var k_lbl := PopuhovoTheme.make_label(str(i + 1), 10, Color(1.0, 0.90, 0.56, 1.0), HORIZONTAL_ALIGNMENT_CENTER, true)
 		k_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		k_lbl.add_theme_color_override("font_outline_color", Color(0.18, 0.09, 0.04, 0.95))
-		k_lbl.add_theme_constant_override("outline_size", 2)
-		k_lbl.position = Vector2(2, 0)
-		overlay.add_child(k_lbl)
+		k_badge.add_child(k_lbl)
+
+		var pin_star := PopuhovoTheme.make_label("★", 11, Color(1.0, 0.88, 0.34, 1.0), HORIZONTAL_ALIGNMENT_RIGHT, true)
+		pin_star.visible = false
+		pin_star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pin_star.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		pin_star.offset_left = -18
+		pin_star.offset_top = 3
+		pin_star.offset_right = -5
+		pin_star.offset_bottom = 16
+		pin_star.add_theme_color_override("font_outline_color", Color(0.18, 0.08, 0.02, 0.96))
+		pin_star.add_theme_constant_override("outline_size", 2)
+		overlay.add_child(pin_star)
 
 		var ico := TextureRect.new()
 		ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		ico.set_anchors_preset(Control.PRESET_CENTER)
-		ico.offset_left = -13
-		ico.offset_top = -13
-		ico.offset_right = 13
-		ico.offset_bottom = 13
+		ico.offset_left = -15
+		ico.offset_top = -15
+		ico.offset_right = 15
+		ico.offset_bottom = 15
+		ico.pivot_offset = Vector2(15, 15)
 		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		overlay.add_child(ico)
 
-		var cnt := PopuhovoTheme.make_label("", 13, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_RIGHT, true)
+		var cnt_bg := PanelContainer.new()
+		cnt_bg.visible = false
+		cnt_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cnt_bg.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		cnt_bg.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		cnt_bg.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		cnt_bg.offset_left = -30
+		cnt_bg.offset_top = -18
+		cnt_bg.offset_right = -4
+		cnt_bg.offset_bottom = -4
+		cnt_bg.add_theme_stylebox_override("panel", count_bg_sb)
+		overlay.add_child(cnt_bg)
+
+		var cnt := PopuhovoTheme.make_label("", 11, Color(1.0, 0.96, 0.84, 1.0), HORIZONTAL_ALIGNMENT_RIGHT, true)
 		cnt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cnt.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-		cnt.offset_left = -36
-		cnt.offset_top = -16
-		cnt.offset_right = -1
-		cnt.offset_bottom = 0
-		cnt.add_theme_color_override("font_outline_color", Color(0.16, 0.08, 0.04, 1.0))
-		cnt.add_theme_constant_override("outline_size", 2)
-		overlay.add_child(cnt)
+		cnt_bg.add_child(cnt)
 
 		_slot_panels.append(slot)
 		_slot_icons.append(ico)
 		_slot_counts.append(cnt)
+		_slot_count_bgs.append(cnt_bg)
+		_slot_pin_stars.append(pin_star)
 		_slot_hover_frames.append(hover_frame)
 
-	_hotbar_next_btn = PopuhovoTheme.make_arrow_button(
-		"▶",
-		"Следующая страница ягодок (колёсико мыши)",
-		Vector2(32, 48)
-	)
-	_style_hotbar_arrow(_hotbar_next_btn)
-	_hotbar_next_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_hotbar_next_btn.mouse_force_pass_scroll_events = false
+	_hotbar_next_btn = _make_dock_arrow_btn("right", "Следующая страница корзинки (колёсико мыши)")
 	_hotbar_next_btn.pressed.connect(func() -> void: _step_hotbar_page(1))
 	_hotbar_next_btn.gui_input.connect(func(ev: InputEvent) -> void:
 		_on_hotbar_scroll_input(ev, _hotbar_next_btn)
 	)
 	hotbar_hbox.add_child(_hotbar_next_btn)
 
+	# Woven Berry-Basket Inventory & Page Medallion
 	_hotbar_page_pill = PanelContainer.new()
-	_hotbar_page_pill.custom_minimum_size = Vector2(40, 48)
+	_hotbar_page_pill.custom_minimum_size = Vector2(56, 56)
 	_hotbar_page_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_hotbar_page_pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_hotbar_page_pill.mouse_filter = Control.MOUSE_FILTER_STOP
 	_hotbar_page_pill.mouse_force_pass_scroll_events = false
 	_hotbar_page_pill.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_hotbar_page_pill.add_theme_stylebox_override("panel", PopuhovoTheme.make_hud_pill_style("ui_hud_pill_normal.png", 5, 3))
+	_hotbar_page_pill.add_theme_stylebox_override("panel", _make_dock_btn_style("ui_dock_btn_normal.png", 4, 3))
 	_hotbar_page_pill.mouse_entered.connect(func() -> void:
-		_hotbar_page_pill.self_modulate = Color(1.06, 1.03, 0.96, 1.0)
+		_hotbar_page_pill.add_theme_stylebox_override("panel", _make_dock_btn_style("ui_dock_btn_hover.png", 4, 3))
 	)
 	_hotbar_page_pill.mouse_exited.connect(func() -> void:
-		_hotbar_page_pill.self_modulate = Color.WHITE
+		_hotbar_page_pill.add_theme_stylebox_override("panel", _make_dock_btn_style("ui_dock_btn_normal.png", 4, 3))
 	)
 	_hotbar_page_pill.gui_input.connect(func(ev: InputEvent) -> void:
 		if _on_hotbar_scroll_input(ev, _hotbar_page_pill):
@@ -1144,18 +1419,33 @@ func _build_ui() -> void:
 	_hotbar_page_pill.add_child(page_col)
 
 	var page_ico := TextureRect.new()
-	page_ico.texture = load("%sicon_berry_pip_full.png" % PopuhovoTheme.UI_DIR)
+	page_ico.texture = load("%sicon_dock_basket.png" % PopuhovoTheme.UI_DIR)
 	page_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	page_ico.custom_minimum_size = Vector2(14, 14)
+	page_ico.custom_minimum_size = Vector2(28, 28)
 	page_ico.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	page_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	page_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	page_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	page_col.add_child(page_ico)
 
-	_hotbar_page_lbl = PopuhovoTheme.make_label("1/1", 13, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	var page_badge := PanelContainer.new()
+	page_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	page_badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var pbg := StyleBoxFlat.new()
+	pbg.bg_color = Color(0.20, 0.10, 0.04, 0.92)
+	pbg.border_color = Color(0.84, 0.65, 0.30, 0.88)
+	pbg.set_border_width_all(1)
+	pbg.set_corner_radius_all(4)
+	pbg.content_margin_left = 5
+	pbg.content_margin_right = 5
+	pbg.content_margin_top = 0
+	pbg.content_margin_bottom = 0
+	page_badge.add_theme_stylebox_override("panel", pbg)
+	page_col.add_child(page_badge)
+
+	_hotbar_page_lbl = PopuhovoTheme.make_label("1/1", 10, Color(1.0, 0.93, 0.68, 1.0), HORIZONTAL_ALIGNMENT_CENTER, true)
 	_hotbar_page_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	page_col.add_child(_hotbar_page_lbl)
+	page_badge.add_child(_hotbar_page_lbl)
 
 	# 4. Top-Center Compact Carved Wood Toast Ribbon
 	_toast_panel = PanelContainer.new()
@@ -1197,13 +1487,152 @@ func _build_ui() -> void:
 	_on_sandbox_buff_changed(FluffSystem.sandbox_buff_id, FluffSystem.sandbox_buff_timer)
 
 
-func _style_hotbar_arrow(btn: Button) -> void:
+func _make_dock_frame_style() -> StyleBoxTexture:
+	var sb := StyleBoxTexture.new()
+	sb.texture = load("%sui_dock_frame.png" % PopuhovoTheme.UI_DIR)
+	sb.texture_margin_left = 30
+	sb.texture_margin_right = 30
+	sb.texture_margin_top = 18
+	sb.texture_margin_bottom = 18
+	sb.content_margin_left = 18
+	sb.content_margin_right = 18
+	sb.content_margin_top = 12
+	sb.content_margin_bottom = 12
+	sb.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+	sb.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+	return sb
+
+
+func _make_dock_slot_style(filled: bool) -> StyleBoxTexture:
+	var sb := StyleBoxTexture.new()
+	sb.texture = load("%s%s" % [PopuhovoTheme.UI_DIR, "ui_dock_slot_active.png" if filled else "ui_dock_slot_empty.png"])
+	sb.texture_margin_left = 9
+	sb.texture_margin_right = 9
+	sb.texture_margin_top = 9
+	sb.texture_margin_bottom = 9
+	sb.content_margin_left = 0
+	sb.content_margin_right = 0
+	sb.content_margin_top = 0
+	sb.content_margin_bottom = 0
+	return sb
+
+
+func _make_dock_btn_style(tex_name: String, pad_x: int = 4, pad_y: int = 3) -> StyleBoxTexture:
+	var sb := StyleBoxTexture.new()
+	sb.texture = load("%s%s" % [PopuhovoTheme.UI_DIR, tex_name])
+	sb.texture_margin_left = 9
+	sb.texture_margin_right = 9
+	sb.texture_margin_top = 9
+	sb.texture_margin_bottom = 9
+	sb.content_margin_left = pad_x
+	sb.content_margin_right = pad_x
+	sb.content_margin_top = pad_y
+	sb.content_margin_bottom = pad_y
+	return sb
+
+
+func _make_dock_action_btn(title: String, key_hint: String, icon_path: String, min_sz: Vector2, tip: String) -> Button:
+	var btn := Button.new()
+	btn.text = ""
+	btn.custom_minimum_size = min_sz
+	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.tooltip_text = tip
+	btn.add_theme_stylebox_override("normal", _make_dock_btn_style("ui_dock_btn_normal.png", 3, 2))
+	btn.add_theme_stylebox_override("hover", _make_dock_btn_style("ui_dock_btn_hover.png", 3, 2))
+	btn.add_theme_stylebox_override("pressed", _make_dock_btn_style("ui_dock_btn_pressed.png", 3, 2))
+	btn.add_theme_stylebox_override("disabled", _make_dock_btn_style("ui_dock_btn_normal.png", 3, 2))
+	btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+
+	var wrap := Control.new()
+	wrap.set_anchors_preset(Control.PRESET_FULL_RECT)
+	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(wrap)
+
+	var col := VBoxContainer.new()
+	col.set_anchors_preset(Control.PRESET_FULL_RECT)
+	col.offset_left = 4
+	col.offset_right = -4
+	col.offset_top = 6
+	col.offset_bottom = -3
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 1)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.add_child(col)
+
+	var ico := TextureRect.new()
+	ico.texture = load(icon_path) if ResourceLoader.exists(icon_path) else null
+	ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ico.custom_minimum_size = Vector2(26, 26)
+	ico.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(ico)
+
+	var lbl := PopuhovoTheme.make_label(title, 11, Color(0.20, 0.10, 0.04, 1.0), HORIZONTAL_ALIGNMENT_CENTER, true)
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(lbl)
+
+	if not key_hint.is_empty():
+		var kcap := PanelContainer.new()
+		kcap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		kcap.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		kcap.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		kcap.offset_left = -28
+		kcap.offset_top = 5
+		kcap.offset_right = -5
+		kcap.offset_bottom = 17
+		var ksb := StyleBoxFlat.new()
+		ksb.bg_color = Color(0.20, 0.10, 0.04, 0.94)
+		ksb.border_color = Color(0.88, 0.68, 0.30, 0.92)
+		ksb.set_border_width_all(1)
+		ksb.set_corner_radius_all(3)
+		ksb.content_margin_left = 3
+		ksb.content_margin_right = 3
+		ksb.content_margin_top = 0
+		ksb.content_margin_bottom = 0
+		kcap.add_theme_stylebox_override("panel", ksb)
+		wrap.add_child(kcap)
+
+		var kl := PopuhovoTheme.make_label(key_hint, 9, Color(1.0, 0.92, 0.64, 1.0), HORIZONTAL_ALIGNMENT_CENTER, true)
+		kl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		kcap.add_child(kl)
+
+	btn.set_meta("dock_icon", ico)
+	btn.set_meta("dock_label", lbl)
+	return btn
+
+
+func _set_dock_action_active(btn: Button, is_active: bool) -> void:
 	if btn == null:
 		return
-	btn.add_theme_stylebox_override("normal", PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_normal.png", 4, 4))
-	btn.add_theme_stylebox_override("hover", PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_hover.png", 4, 4))
-	btn.add_theme_stylebox_override("pressed", PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_pressed.png", 4, 4))
-	btn.add_theme_stylebox_override("disabled", PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_normal.png", 4, 4))
+	var norm_tex := "ui_dock_btn_active.png" if is_active else "ui_dock_btn_normal.png"
+	btn.add_theme_stylebox_override("normal", _make_dock_btn_style(norm_tex, 3, 2))
+	if btn.has_meta("dock_label"):
+		var lbl := btn.get_meta("dock_label") as Label
+		if lbl != null:
+			lbl.add_theme_color_override("font_color", Color(0.36, 0.16, 0.02, 1.0) if is_active else Color(0.20, 0.10, 0.04, 1.0))
+
+
+func _make_dock_arrow_btn(dir_name: String, tip: String) -> Button:
+	var btn := Button.new()
+	btn.text = ""
+	btn.tooltip_text = tip
+	btn.custom_minimum_size = Vector2(26, 52)
+	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	btn.mouse_force_pass_scroll_events = false
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	btn.focus_mode = Control.FOCUS_NONE
+	for st in ["normal", "hover", "pressed", "disabled"]:
+		var sb := StyleBoxTexture.new()
+		sb.texture = load("%sui_dock_arrow_%s_%s.png" % [PopuhovoTheme.UI_DIR, dir_name, st])
+		btn.add_theme_stylebox_override(st, sb)
+	btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	return btn
 
 
 func _apply_slot_hover_visual(idx: int) -> void:
@@ -1211,9 +1640,43 @@ func _apply_slot_hover_visual(idx: int) -> void:
 		return
 	var has_item: bool = idx < _slot_item_ids.size() and not _slot_item_ids[idx].is_empty()
 	var is_hov: bool = idx < _slot_hovered.size() and _slot_hovered[idx] and has_item
-	_slot_panels[idx].self_modulate = Color(1.15, 1.10, 0.94, 1.0) if is_hov else Color.WHITE
+	_slot_panels[idx].self_modulate = Color(1.12, 1.08, 0.96, 1.0) if is_hov else Color.WHITE
+	if idx < _slot_icons.size() and _slot_icons[idx] != null:
+		_slot_icons[idx].scale = Vector2(1.12, 1.12) if is_hov else Vector2.ONE
 	if idx < _slot_hover_frames.size() and _slot_hover_frames[idx] != null:
 		_slot_hover_frames[idx].visible = is_hov
+	_refresh_slot_hover_tag()
+
+
+func _refresh_slot_hover_tag() -> void:
+	if _slot_hover_pill == null or _slot_hover_label == null:
+		return
+	if _ui_locked or _dialogue_open or (_prompt_panel != null and _prompt_panel.visible):
+		_slot_hover_pill.visible = false
+		return
+	var hovered_idx := -1
+	for i in range(_slot_hovered.size()):
+		if _slot_hovered[i] and i < _slot_item_ids.size() and not _slot_item_ids[i].is_empty():
+			hovered_idx = i
+			break
+	if hovered_idx < 0:
+		_slot_hover_pill.visible = false
+		return
+	var iid: String = _slot_item_ids[hovered_idx]
+	var cnt: int = int(FluffSystem.inventory.get(iid, 0))
+	var def: Dictionary = DataRegistry.get_item(iid)
+	var item_name: String = DataRegistry.loc(str(def.get("name_key", iid)))
+	var parts: Array[String] = []
+	if int(def.get("hunger", 0)) > 0:
+		parts.append("+%d%% сыт." % int(def.get("hunger", 0)))
+	if int(def.get("energy", 0)) > 0:
+		parts.append("+%d%% энерг." % int(def.get("energy", 0)))
+	if int(def.get("fluff_delta", 0)) != 0:
+		parts.append("%+d%% пуш." % int(def.get("fluff_delta", 0)))
+	var pin_s := "★ " if FluffSystem.is_hotbar_pinned(iid) else ""
+	var eff_s := (" · " + ", ".join(parts)) if not parts.is_empty() else ""
+	_slot_hover_label.text = "%s%s ×%d%s  ·  [%d]" % [pin_s, item_name, cnt, eff_s, hovered_idx + 1]
+	_slot_hover_pill.visible = true
 
 
 func _step_hotbar_page(delta: int) -> void:
@@ -1399,7 +1862,15 @@ func _sync_flight_button(is_flying: bool) -> void:
 	if _flight_btn == null:
 		return
 	_flight_btn.visible = FluffSystem.flight_unlocked
-	PopuhovoTheme.set_hud_pill_content(_flight_btn, "%s [F]" % DataRegistry.loc("HUD_BTN_LAND" if is_flying else "HUD_BTN_FLY"))
+	if _flight_btn.has_meta("dock_label"):
+		var lbl := _flight_btn.get_meta("dock_label") as Label
+		if lbl != null:
+			lbl.text = DataRegistry.loc("HUD_BTN_LAND" if is_flying else "HUD_BTN_FLY")
+	if _flight_btn.has_meta("dock_icon"):
+		var ico := _flight_btn.get_meta("dock_icon") as TextureRect
+		if ico != null:
+			ico.texture = load("%s%s" % [PopuhovoTheme.UI_DIR, "icon_action_land.png" if is_flying else "icon_action_fly.png"])
+	_set_dock_action_active(_flight_btn, is_flying)
 
 
 func _refresh() -> void:
@@ -1462,40 +1933,40 @@ func _refresh() -> void:
 		else:
 			_pips[i].texture = load("%sicon_hud_pip_empty.png" % PopuhovoTheme.UI_DIR)
 
-	# Populate paginated 6-slot woven quick hotbar (pinned first, then berries, dishes, crafts)
+	# Populate paginated 6-slot carved woven berry-basket hotbar (pinned first, then berries, dishes, crafts)
 	var page_count: int = FluffSystem.get_hotbar_page_count(6)
 	_hotbar_page = clampi(_hotbar_page, 0, page_count - 1)
 	var multi_page: bool = page_count > 1
 	if _hotbar_prev_btn != null:
 		_hotbar_prev_btn.visible = true
 		_hotbar_prev_btn.disabled = not multi_page
-		_hotbar_prev_btn.modulate = Color.WHITE if multi_page else Color(1.0, 1.0, 1.0, 0.58)
+		_hotbar_prev_btn.modulate = Color.WHITE
 		_hotbar_prev_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if multi_page else Control.CURSOR_ARROW
 		_hotbar_prev_btn.tooltip_text = (
-			"Предыдущая страница ягодок (%d/%d · колёсико мыши)" % [_hotbar_page + 1, page_count]
+			"Предыдущая страница корзинки (%d/%d · колёсико мыши)" % [_hotbar_page + 1, page_count]
 			if multi_page
 			else "Здесь перематываются ягодки, когда их больше 6"
 		)
 	if _hotbar_next_btn != null:
 		_hotbar_next_btn.visible = true
 		_hotbar_next_btn.disabled = not multi_page
-		_hotbar_next_btn.modulate = Color.WHITE if multi_page else Color(1.0, 1.0, 1.0, 0.58)
+		_hotbar_next_btn.modulate = Color.WHITE
 		_hotbar_next_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if multi_page else Control.CURSOR_ARROW
 		_hotbar_next_btn.tooltip_text = (
-			"Следующая страница ягодок (%d/%d · колёсико мыши)" % [_hotbar_page + 1, page_count]
+			"Следующая страница корзинки (%d/%d · колёсико мыши)" % [_hotbar_page + 1, page_count]
 			if multi_page
 			else "Здесь перематываются ягодки, когда их больше 6"
 		)
 	if _hotbar_page_lbl != null:
 		_hotbar_page_lbl.text = "%d/%d" % [_hotbar_page + 1, page_count]
-		_hotbar_page_lbl.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK if multi_page else PopuhovoTheme.INK_MUTED)
+		_hotbar_page_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.54, 1.0) if multi_page else Color(0.92, 0.84, 0.66, 0.95))
 	if _hotbar_page_pill != null:
 		_hotbar_page_pill.visible = true
-		_hotbar_page_pill.modulate = Color.WHITE if multi_page else Color(1.0, 1.0, 1.0, 0.82)
+		_hotbar_page_pill.modulate = Color.WHITE
 		_hotbar_page_pill.tooltip_text = (
-			"Страница корзинки: %d из %d\nСтрелки ◀ ▶ или колёсико — листать\nКлик — открыть Корзинку [J]" % [_hotbar_page + 1, page_count]
+			"Корзинка: страница %d из %d\nСтрелки или колёсико — листать\nКлик — открыть всю Корзинку [J]" % [_hotbar_page + 1, page_count]
 			if multi_page
-			else "Страница корзинки: 1 из 1\nКлик — открыть Корзинку [J]"
+			else "Корзинка: страница 1 из 1\nКлик — открыть всю Корзинку [J]"
 		)
 
 	var hotbar_ids: Array[String] = FluffSystem.get_hotbar_slots(_hotbar_page, 6)
@@ -1506,7 +1977,8 @@ func _refresh() -> void:
 			var def: Dictionary = DataRegistry.get_item(item_id)
 			var icon_path: String = str(def.get("icon", ""))
 			var item_name: String = DataRegistry.loc(str(def.get("name_key", item_id)))
-			var pin_tag: String = "★ " if FluffSystem.is_hotbar_pinned(item_id) else ""
+			var is_pinned: bool = FluffSystem.is_hotbar_pinned(item_id)
+			var pin_tag: String = "★ " if is_pinned else ""
 			var cat: String = str(def.get("category", "berry"))
 			var tip_parts: Array[String] = []
 			if int(def.get("hunger", 0)) > 0:
@@ -1525,8 +1997,12 @@ func _refresh() -> void:
 			_slot_icons[i].texture = load(icon_path) if ResourceLoader.exists(icon_path) else null
 			_slot_icons[i].visible = true
 			_slot_counts[i].text = "×%d" % count
-			_slot_panels[i].add_theme_stylebox_override("panel", PopuhovoTheme.make_slot_style(true))
-			_slot_panels[i].tooltip_text = "%s%s (×%d)%s\n%s\nСтрелки ◀ ▶ или колёсико — листать" % [
+			if i < _slot_count_bgs.size():
+				_slot_count_bgs[i].visible = true
+			if i < _slot_pin_stars.size():
+				_slot_pin_stars[i].visible = is_pinned
+			_slot_panels[i].add_theme_stylebox_override("panel", _make_dock_slot_style(true))
+			_slot_panels[i].tooltip_text = "%s%s (×%d)%s\n%s\nСтрелки или колёсико — листать" % [
 				pin_tag, item_name, count, eff_s, action_hint
 			]
 		else:
@@ -1534,7 +2010,11 @@ func _refresh() -> void:
 			_slot_icons[i].texture = null
 			_slot_icons[i].visible = false
 			_slot_counts[i].text = ""
-			_slot_panels[i].add_theme_stylebox_override("panel", PopuhovoTheme.make_slot_style(false))
+			if i < _slot_count_bgs.size():
+				_slot_count_bgs[i].visible = false
+			if i < _slot_pin_stars.size():
+				_slot_pin_stars[i].visible = false
+			_slot_panels[i].add_theme_stylebox_override("panel", _make_dock_slot_style(false))
 			_slot_panels[i].tooltip_text = "Пустой слот · Клик — открыть Корзинку [J]"
 		_apply_slot_hover_visual(i)
 
@@ -2043,13 +2523,49 @@ func _sync_mail_btn() -> void:
 
 func _on_prompt_changed(text: String) -> void:
 	var show := (not _dialogue_open) and (not text.is_empty())
-	_prompt_label.text = text
+	var clean := text.strip_edges()
+	if clean.begins_with("[") and clean.find("]") > 1 and clean.find("]") <= 7:
+		var close_idx := clean.find("]")
+		var ktxt := clean.substr(1, close_idx - 1).strip_edges()
+		var rest := clean.substr(close_idx + 1).strip_edges()
+		if _prompt_key_badge != null and _prompt_key_label != null:
+			_prompt_key_label.text = ktxt
+			_prompt_key_badge.visible = true
+		_prompt_label.text = rest
+	else:
+		if _prompt_key_badge != null:
+			_prompt_key_badge.visible = false
+		_prompt_label.text = clean
 	_prompt_panel.visible = show
+	_refresh_slot_hover_tag()
+
+
+func _is_sandbox_toybar_open() -> bool:
+	var p := get_parent()
+	if p == null:
+		return false
+	var toybar := p.get_node_or_null("SandboxToybarOverlay")
+	return toybar != null and toybar is CanvasItem and (toybar as CanvasItem).visible
+
+
+func set_fluff_combo_banner(mult: int, streak: int, time_ratio: float) -> void:
+	if _combo_pill == null or _combo_label == null:
+		return
+	if mult <= 1 or streak < 2 or time_ratio <= 0.01:
+		_combo_pill.visible = false
+		return
+	var title := "★ ПУШИСТЫЙ ПОТОК ×%d · серия %d" % [mult, streak]
+	if mult >= 5:
+		title = "★ КОРОЛЕВСКИЙ ПОТОК ×%d! · серия %d" % [mult, streak]
+	_combo_label.text = title
+	_combo_pill.visible = true
 
 
 func _on_dialogue_requested(_id: String, _npc: Node) -> void:
 	_dialogue_open = true
 	_prompt_panel.visible = false
+	if _slot_hover_pill != null:
+		_slot_hover_pill.visible = false
 	_bottom_bar.visible = false
 
 
@@ -2143,6 +2659,14 @@ func _process(delta: float) -> void:
 		var flying_state := 1 if bool(active_p.get("is_flying")) else 0
 		if flying_state != _last_flying:
 			_sync_flight_button(flying_state == 1)
+	var sb_open := 1 if _is_sandbox_toybar_open() else 0
+	if sb_open != _last_sandbox_open:
+		_last_sandbox_open = sb_open
+		_set_dock_action_active(_sandbox_btn, sb_open == 1)
+	if _combo_pill != null and _combo_pill.visible:
+		_combo_pulse_t += delta
+		var cp: float = 0.96 + 0.04 * sin(_combo_pulse_t * 6.0)
+		_combo_pill.modulate = Color(1.0, cp, 0.88 + 0.12 * cp, 1.0)
 	if _toast_timer > 0.0:
 		_toast_timer -= delta
 		if _toast_timer <= 0.0:
@@ -2215,12 +2739,14 @@ func _on_hud_day_changed(_d: int, _s: String, _t: int, _y: int) -> void:
 	_sync_calendar_btn()
 	_sync_mail_btn()
 	_sync_gazette_and_buttons()
+	_sync_mw7_quick_bar()
 
 
 func _on_hud_calendar_event_changed(_e: String) -> void:
 	_sync_calendar_btn()
 	_sync_mail_btn()
 	_sync_gazette_and_buttons()
+	_sync_mw7_quick_bar()
 
 
 func _on_hud_birthday_celebrated(_sp: String, _is_player: bool) -> void:
@@ -2240,6 +2766,7 @@ func _on_hud_ui_modal_changed(is_blocking: bool) -> void:
 			_apply_slot_hover_visual(i)
 	_sync_mail_btn()
 	_sync_gazette_and_buttons()
+	_sync_mw7_quick_bar()
 
 
 func _on_hud_game_reset() -> void:
@@ -2250,6 +2777,7 @@ func _on_hud_game_reset() -> void:
 	_sync_calendar_btn()
 	_sync_mail_btn()
 	_sync_gazette_and_buttons()
+	_sync_mw7_quick_bar()
 
 
 func _on_hud_festival_changed(_a: bool) -> void:
@@ -2325,6 +2853,32 @@ func _on_gazette_btn_pressed() -> void:
 
 func _on_lore_btn_pressed() -> void:
 	EventBus.lore_hub_requested.emit(0)
+
+
+func _on_hud_flock_changed(_flock_ids: Array) -> void:
+	_sync_mw7_quick_bar()
+
+
+func _on_hud_village_upgrade_changed(_bid: String, _lvl: int) -> void:
+	_sync_mw7_quick_bar()
+
+
+func _sync_mw7_quick_bar() -> void:
+	if _flock_btn != null:
+		var cnt: int = FluffSystem.companion_flock.size()
+		var max_sz: int = FluffSystem.get_companion_flock_max_size()
+		PopuhovoTheme.set_hud_pill_content(_flock_btn, "Стайка %d/%d" % [cnt, max_sz], "%sicon_action_puff.png" % PopuhovoTheme.UI_DIR)
+	if _museum_btn != null:
+		var don_cnt: int = FluffSystem.get_museum_donatable_entries().size()
+		var mlbl: String = "Зал ★+%d" % don_cnt if don_cnt > 0 else "Зал Чудес"
+		PopuhovoTheme.set_hud_pill_content(_museum_btn, mlbl, "res://assets/original/icons/treasure_star_dust.png")
+	if _upgrades_btn != null:
+		var can_any: bool = false
+		for bid in ["bakery", "pond", "greenhouse", "plaza"]:
+			if FluffSystem.can_upgrade_village_building(bid):
+				can_any = true
+				break
+		PopuhovoTheme.set_hud_pill_content(_upgrades_btn, "Развитие ★" if can_any else "Развитие", "%sicon_hud_crown_gold.png" % PopuhovoTheme.UI_DIR)
 
 
 func _has_gazette_attention() -> bool:

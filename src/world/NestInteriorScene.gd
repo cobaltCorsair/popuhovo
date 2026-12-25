@@ -4052,6 +4052,7 @@ func _play_sleep_sequence(burst_pos: Vector2) -> void:
 		tw_in.tween_property(_lullaby_rect, "color:a", 0.92, 0.42)
 		tw_in.tween_property(_lullaby_lbl, "modulate:a", 1.0, 0.42)
 		await tw_in.finished
+	var pre_sleep_summary: Dictionary = FluffSystem.build_day_summary_snapshot()
 	var sleep_kind := TimeSystem.sleep_rest()
 	FluffSystem.apply_sleep_rest()
 	_update_lighting()
@@ -4071,7 +4072,13 @@ func _play_sleep_sequence(burst_pos: Vector2) -> void:
 	_busy = false
 	_sync_nest_controls_visibility()
 	_update_lighting()
-	if nest_id == "royal" and FluffSystem.get_nest_rest_bonus_sec() > 0:
+	if sleep_kind == "morning":
+		# Refresh tomorrow hooks with the brand new morning state while keeping yesterday's tallies!
+		var fresh_hooks: Dictionary = FluffSystem.build_day_summary_snapshot()
+		pre_sleep_summary["tomorrow_hooks"] = fresh_hooks.get("tomorrow_hooks", pre_sleep_summary.get("tomorrow_hooks", []))
+		pre_sleep_summary["rainbow_buttons"] = FluffSystem.rainbow_buttons
+		EventBus.day_summary_requested.emit(pre_sleep_summary)
+	elif nest_id == "royal" and FluffSystem.get_nest_rest_bonus_sec() > 0:
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_SLEPT_COZY_BONUS") % [FluffSystem.get_nest_cozy_score(), FluffSystem.get_nest_rest_bonus_sec()])
 	else:
 		var toast_key := "TOAST_SLEPT_MORNING" if sleep_kind == "morning" else "TOAST_SLEPT_NAP"

@@ -1,4 +1,4 @@
-[gd_scene load_steps=32 format=3]
+[gd_scene load_steps=37 format=3]
 
 [ext_resource type="Script" path="res://src/world/PopuhovoVillageScene.gd" id="1_village"]
 [ext_resource type="Script" path="res://src/ui/Hud.gd" id="2_hud"]
@@ -30,6 +30,11 @@
 [ext_resource type="Script" path="res://src/ui/OrchestraModal.gd" id="28_orchestra"]
 [ext_resource type="Script" path="res://src/ui/WashTrepuhOverlay.gd" id="29_wash_trepuh"]
 [ext_resource type="Script" path="res://src/ui/DarkSideTrepuhOverlay.gd" id="30_dark_side"]
+[ext_resource type="Script" path="res://src/ui/DaySummaryOverlay.gd" id="31_day_summary"]
+[ext_resource type="Script" path="res://src/ui/MorningFairOverlay.gd" id="32_morning_fair"]
+[ext_resource type="Script" path="res://src/ui/VillageUpgradeModal.gd" id="33_village_upgrade"]
+[ext_resource type="Script" path="res://src/ui/MuseumDonateModal.gd" id="34_museum_donate"]
+[ext_resource type="Script" path="res://src/ui/CompanionFlockModal.gd" id="35_companion_flock"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_light"]
 shader = ExtResource("4_light_sh")
@@ -305,3 +310,48 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("30_dark_side")
+
+[node name="DaySummaryOverlay" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("31_day_summary")
+
+[node name="MorningFairOverlay" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("32_morning_fair")
+
+[node name="VillageUpgradeModal" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("33_village_upgrade")
+
+[node name="MuseumDonateModal" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("34_museum_donate")
+
+[node name="CompanionFlockModal" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("35_companion_flock")

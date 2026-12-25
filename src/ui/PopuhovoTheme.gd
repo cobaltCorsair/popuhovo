@@ -961,6 +961,13 @@ static func sync_modal_lock(ui_layer: Node) -> void:
 	var school_lesson := ui_layer.get_node_or_null("SchoolLessonModal") as Control
 	var belyash := ui_layer.get_node_or_null("BelyashMinigameOverlay") as Control
 	var orchestra := ui_layer.get_node_or_null("OrchestraModal") as Control
+	var wash_ov := ui_layer.get_node_or_null("WashTrepuhOverlay") as Control
+	var dark_ov := ui_layer.get_node_or_null("DarkSideTrepuhOverlay") as Control
+	var day_summary := ui_layer.get_node_or_null("DaySummaryOverlay") as Control
+	var morning_fair := ui_layer.get_node_or_null("MorningFairOverlay") as Control
+	var village_up := ui_layer.get_node_or_null("VillageUpgradeModal") as Control
+	var museum_don := ui_layer.get_node_or_null("MuseumDonateModal") as Control
+	var comp_flock := ui_layer.get_node_or_null("CompanionFlockModal") as Control
 	var hud := ui_layer.get_node_or_null("Hud") as Control
 
 	var title_open := title != null and title.visible
@@ -985,8 +992,15 @@ static func sync_modal_lock(ui_layer: Node) -> void:
 	var school_open := school_lesson != null and school_lesson.visible
 	var belyash_open := belyash != null and belyash.visible
 	var orchestra_open := orchestra != null and orchestra.visible
-	var blocking := title_open or pause_open or journal_open or puhflix_open or cutscene_open or salon_open or mini_open or garden_open or post_open or album_open or calendar_open or photo_open or swamp_open or castle_open or trader_open or endless_open or lore_open or council_open or vestnik_open or school_open or belyash_open or orchestra_open
+	var wash_open := wash_ov != null and wash_ov.visible
+	var dark_open := dark_ov != null and dark_ov.visible
+	var day_sum_open := day_summary != null and day_summary.visible
+	var fair_open := morning_fair != null and morning_fair.visible
+	var up_open := village_up != null and village_up.visible
+	var museum_open := museum_don != null and museum_don.visible
+	var flock_open := comp_flock != null and comp_flock.visible
+	var blocking := title_open or pause_open or journal_open or puhflix_open or cutscene_open or salon_open or mini_open or garden_open or post_open or album_open or calendar_open or photo_open or swamp_open or castle_open or trader_open or endless_open or lore_open or council_open or vestnik_open or school_open or belyash_open or orchestra_open or wash_open or dark_open or day_sum_open or fair_open or up_open or museum_open or flock_open
 
 	if hud != null:
-		hud.visible = (not title_open) and (not photo_open)
+		hud.visible = (not title_open) and (not photo_open) and (not day_sum_open)
 	EventBus.ui_modal_changed.emit(blocking)

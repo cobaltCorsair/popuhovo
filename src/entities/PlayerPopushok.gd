@@ -317,6 +317,7 @@ func _physics_process(delta: float) -> void:
 		spd *= 0.82
 	if FluffSystem.sandbox_buff_id == "speed_cookie":
 		spd *= 1.35
+	spd *= FluffSystem.get_flock_speed_multiplier()
 
 	var prev_pos := global_position
 	if ice_skating_mode and not is_flying:

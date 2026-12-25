@@ -558,6 +558,43 @@ var photo_textures: Dictionary = {} # uid/path -> Texture2D (live WebGL2 & deskt
 var wall_photo_entry: Dictionary = {} # Pinned photo displayed in carved wooden frame inside Nest
 var personal_story_arcs: Dictionary = {} # arc_id -> {"stage": int, "choices": Array, "completed": bool, "souvenir": String}
 
+# --- Mega-Wave 7: Addictive Gameplay Loops State ---
+var day_stats: Dictionary = {
+	"berries_gathered": 0,
+	"dishes_crafted": 0,
+	"fair_served": 0,
+	"fair_earned": 0,
+	"buttons_earned": 0,
+	"hearts_gained": 0,
+	"combo_best": 1,
+	"museum_donated": 0,
+	"adventures_done": 0,
+	"treasures_dug": 0,
+	"morning_passive_buttons": 0,
+}
+var morning_fair_best_score: int = 0
+var morning_fair_shifts_done: int = 0
+var morning_fair_total_served: int = 0
+var village_upgrades: Dictionary = {
+	"bakery": 1,
+	"pond": 1,
+	"greenhouse": 1,
+	"plaza": 1,
+}
+var museum_donated: Dictionary = {
+	"terrarium": [],
+	"aquarium": [],
+	"relics": [],
+	"trophies": [],
+}
+var world_adventure_stats: Dictionary = {
+	"rings_done": 0,
+	"stars_caught": 0,
+	"peas_caught": 0,
+	"treasures_dug": 0,
+}
+var companion_flock: Array[String] = []
+
 const PERSONAL_STORY_ARCS: Array[Dictionary] = [
 	{
 		"id": "arc_larn_otsi",
@@ -1445,8 +1482,14 @@ func get_total_berries() -> int:
 
 func add_item(item_id: String, amount: int = 1, silent_toast: bool = false) -> void:
 	inventory[item_id] = int(inventory.get(item_id, 0)) + amount
-	if amount > 0 and not item_id.is_empty() and not discovered_items.has(item_id):
-		discovered_items.append(item_id)
+	if amount > 0 and not item_id.is_empty():
+		if not discovered_items.has(item_id):
+			discovered_items.append(item_id)
+		var cat_chk: String = str(DataRegistry.get_item(item_id).get("category", ""))
+		if cat_chk == "berry" or cat_chk == "forage":
+			record_day_stat("berries_gathered", amount)
+		elif cat_chk == "dish":
+			record_day_stat("dishes_crafted", amount)
 	var item_def := DataRegistry.get_item(item_id)
 	var item_name := DataRegistry.loc(str(item_def.get("name_key", item_id)))
 	EventBus.item_collected.emit(item_id, amount)
@@ -1462,6 +1505,10 @@ func add_item(item_id: String, amount: int = 1, silent_toast: bool = false) -> v
 
 func forage_item(item_id: String) -> int:
 	var chance := 0.40 if (is_well_rested() or is_gold_crown()) else 0.22
+	if has_museum_perk("lucky_forage"):
+		chance += 0.22
+	if get_village_upgrade_level("greenhouse") >= 3:
+		chance += 0.14
 	var amount := 2 if randf() < chance else 1
 	total_foraged += amount
 	_inc_year_stat("harvests", amount)
@@ -4376,6 +4423,17 @@ func _on_endless_day_changed(_day_of_season: int, _season_id: String, _total_day
 	ensure_active_baby()
 	get_today_nest_guest()
 	get_today_fashion_theme()
+	# Passive morning Village Upgrade perks!
+	if get_village_upgrade_level("greenhouse") >= 2:
+		for plot in garden_plots:
+			if typeof(plot) == TYPE_DICTIONARY and not str((plot as Dictionary).get("seed_id", "")).is_empty():
+				(plot as Dictionary)["watered"] = true
+		EventBus.garden_changed.emit()
+	if get_village_upgrade_level("bakery") >= 3:
+		var auto_rev: int = 8
+		day_stats["morning_passive_buttons"] = int(day_stats.get("morning_passive_buttons", 0)) + auto_rev
+		add_rainbow_buttons(auto_rev)
+		EventBus.toast_message.emit("★ Королевская витрина Пекарни принесла +%d пуговок с утра!" % auto_rev)
 	var prev_news_day: int = newspaper_last_day
 	var issue: Dictionary = ensure_today_newspaper()
 	if prev_news_day != TimeSystem.total_days and not issue.is_empty():
@@ -4411,6 +4469,7 @@ func add_rainbow_buttons(delta: int) -> void:
 	rainbow_buttons = maxi(0, rainbow_buttons + delta)
 	if delta > 0:
 		_inc_year_stat("buttons", delta)
+		record_day_stat("buttons_earned", delta)
 	EventBus.rainbow_buttons_changed.emit(rainbow_buttons)
 
 
@@ -6060,6 +6119,14 @@ func reset_for_new_game() -> void:
 	daily_news_events.clear()
 	orchestra_custom_anthem.clear()
 	orchestra_performances = 0
+	reset_day_stats()
+	morning_fair_best_score = 0
+	morning_fair_shifts_done = 0
+	morning_fair_total_served = 0
+	village_upgrades = {"bakery": 1, "pond": 1, "greenhouse": 1, "plaza": 1}
+	museum_donated = {"terrarium": [], "aquarium": [], "relics": [], "trophies": []}
+	world_adventure_stats = {"rings_done": 0, "stars_caught": 0, "peas_caught": 0, "treasures_dug": 0}
+	companion_flock.clear()
 	_active_dialogue_id = ""
 	_sandbox_buff_broadcast_accum = 0.0
 	ensure_active_orders()
@@ -6115,6 +6182,8 @@ func _broadcast() -> void:
 	EventBus.lore_progress_changed.emit()
 	EventBus.letters_updated.emit()
 	EventBus.human_edge_changed.emit()
+	EventBus.museum_updated.emit()
+	EventBus.companion_flock_changed.emit(companion_flock.duplicate())
 	_emit_biology_status_changed()
 	_emit_needs()
 
@@ -6287,6 +6356,14 @@ func export_state() -> Dictionary:
 		"orchestra_performances": orchestra_performances,
 		"wall_photo_entry": wall_photo_entry.duplicate(true),
 		"personal_story_arcs": personal_story_arcs.duplicate(true),
+		"day_stats": day_stats.duplicate(true),
+		"morning_fair_best_score": morning_fair_best_score,
+		"morning_fair_shifts_done": morning_fair_shifts_done,
+		"morning_fair_total_served": morning_fair_total_served,
+		"village_upgrades": village_upgrades.duplicate(true),
+		"museum_donated": museum_donated.duplicate(true),
+		"world_adventure_stats": world_adventure_stats.duplicate(true),
+		"companion_flock": companion_flock.duplicate(),
 	}
 
 
@@ -6802,6 +6879,45 @@ func import_state(data: Dictionary) -> void:
 	wall_photo_entry = (saved_wp as Dictionary).duplicate(true) if typeof(saved_wp) == TYPE_DICTIONARY else {}
 	var saved_psa: Variant = data.get("personal_story_arcs", {})
 	personal_story_arcs = (saved_psa as Dictionary).duplicate(true) if typeof(saved_psa) == TYPE_DICTIONARY else {}
+	reset_day_stats()
+	var saved_day_st: Variant = data.get("day_stats", {})
+	if typeof(saved_day_st) == TYPE_DICTIONARY:
+		for k in day_stats.keys():
+			day_stats[k] = maxi(0, int((saved_day_st as Dictionary).get(k, day_stats[k])))
+	morning_fair_best_score = maxi(0, int(data.get("morning_fair_best_score", 0)))
+	morning_fair_shifts_done = maxi(0, int(data.get("morning_fair_shifts_done", 0)))
+	morning_fair_total_served = maxi(0, int(data.get("morning_fair_total_served", 0)))
+	village_upgrades = {"bakery": 1, "pond": 1, "greenhouse": 1, "plaza": 1}
+	var saved_vu: Variant = data.get("village_upgrades", {})
+	if typeof(saved_vu) == TYPE_DICTIONARY:
+		for bk in village_upgrades.keys():
+			village_upgrades[bk] = clampi(int((saved_vu as Dictionary).get(bk, 1)), 1, 3)
+	museum_donated = {"terrarium": [], "aquarium": [], "relics": [], "trophies": []}
+	var saved_md: Variant = data.get("museum_donated", {})
+	if typeof(saved_md) == TYPE_DICTIONARY:
+		for wk in museum_donated.keys():
+			var arr: Array = []
+			var raw_w: Variant = (saved_md as Dictionary).get(wk, [])
+			if typeof(raw_w) == TYPE_ARRAY:
+				for ev in (raw_w as Array):
+					var es: String = str(ev)
+					if not es.is_empty() and not arr.has(es):
+						arr.append(es)
+			museum_donated[wk] = arr
+	world_adventure_stats = {"rings_done": 0, "stars_caught": 0, "peas_caught": 0, "treasures_dug": 0}
+	var saved_was: Variant = data.get("world_adventure_stats", {})
+	if typeof(saved_was) == TYPE_DICTIONARY:
+		for ak in world_adventure_stats.keys():
+			world_adventure_stats[ak] = maxi(0, int((saved_was as Dictionary).get(ak, 0)))
+	companion_flock.clear()
+	var saved_cf: Variant = data.get("companion_flock", [])
+	if typeof(saved_cf) == TYPE_ARRAY:
+		for cf_v in (saved_cf as Array):
+			var cfs: String = str(cf_v)
+			if not cfs.is_empty() and not companion_flock.has(cfs) and companion_flock.size() < 2:
+				companion_flock.append(cfs)
+	if companion_flock.is_empty() and not active_companion_id.is_empty():
+		companion_flock.append(active_companion_id)
 	_active_dialogue_id = ""
 	ensure_daily_orders_and_gazette()
 	ensure_active_baby()
@@ -6830,3 +6946,519 @@ func import_state(data: Dictionary) -> void:
 	_care_crown_accum = 0.0
 	_suppress_ach_check = false
 	_broadcast()
+
+
+# ==============================================================================
+# MEGA-WAVE 7: ADDICTIVE GAMEPLAY LOOPS (SUMMARY, FAIR, UPGRADES, MUSEUM, FLOCK)
+# ==============================================================================
+
+func reset_day_stats() -> void:
+	day_stats = {
+		"berries_gathered": 0,
+		"dishes_crafted": 0,
+		"fair_served": 0,
+		"fair_earned": 0,
+		"buttons_earned": 0,
+		"hearts_gained": 0,
+		"combo_best": 1,
+		"museum_donated": 0,
+		"adventures_done": 0,
+		"treasures_dug": 0,
+		"morning_passive_buttons": 0,
+	}
+
+
+func record_day_stat(key: String, delta: int = 1) -> void:
+	if delta == 0:
+		return
+	day_stats[key] = maxi(0, int(day_stats.get(key, 0)) + delta)
+
+
+func record_day_max(key: String, value: int) -> void:
+	day_stats[key] = maxi(int(day_stats.get(key, 0)), value)
+
+
+func build_day_summary_snapshot() -> Dictionary:
+	var ready_crops: int = 0
+	var growing_crops: int = 0
+	for p in garden_plots:
+		if typeof(p) == TYPE_DICTIONARY:
+			var pd := p as Dictionary
+			if not str(pd.get("seed_id", "")).is_empty():
+				if int(pd.get("stage", 0)) >= 2:
+					ready_crops += 1
+				else:
+					growing_crops += 1
+	var tomorrow_hooks: Array[String] = []
+	var hl: Dictionary = DataRegistry.get_next_calendar_highlight(TimeSystem.season_id, TimeSystem.day_of_season)
+	if not hl.is_empty():
+		var days_away: int = int(hl.get("days_away", 9))
+		var hdata_v: Variant = hl.get("data", {})
+		var hdata: Dictionary = hdata_v as Dictionary if hdata_v is Dictionary else {}
+		var htitle: String = str(hdata.get("title", hdata.get("short_title", "Событие Попухово")))
+		if days_away <= 1:
+			tomorrow_hooks.append("★ Уже на пороге: %s!" % htitle)
+		elif days_away <= 3:
+			tomorrow_hooks.append("★ Через %d дн.: %s" % [days_away, htitle])
+	if ready_crops > 0:
+		tomorrow_hooks.append("На грядках Оранжереи созрело %d урожая!" % ready_crops)
+	elif growing_crops > 0:
+		var auto_note: String = " (авто-полив росой включён!)" if get_village_upgrade_level("greenhouse") >= 2 else ""
+		tomorrow_hooks.append("В Оранжерее подрастает %d саженцев%s" % [growing_crops, auto_note])
+	if get_village_upgrade_level("bakery") >= 3:
+		tomorrow_hooks.append("Королевская витрина Пекарни принесёт +8 пуговок к завтраку!")
+	var donatable_cnt: int = get_museum_donatable_entries().size()
+	if donatable_cnt > 0:
+		tomorrow_hooks.append("В Зал Чудес можно отнести %d новых экспонатов!" % donatable_cnt)
+	if tomorrow_hooks.is_empty():
+		tomorrow_hooks.append("Утром ждут новые поручения Вестника, свежая Пух-ярмарка и кольца ветра!")
+	return {
+		"day_label": TimeSystem.get_date_label(),
+		"year": TimeSystem.year,
+		"season_id": TimeSystem.season_id,
+		"stats": day_stats.duplicate(true),
+		"rainbow_buttons": rainbow_buttons,
+		"tomorrow_hooks": tomorrow_hooks,
+	}
+
+
+func record_morning_fair_shift(served: int, score: int, buttons_reward: int, vip_served: int) -> void:
+	morning_fair_shifts_done += 1
+	morning_fair_total_served += maxi(0, served)
+	if score > morning_fair_best_score:
+		morning_fair_best_score = score
+	record_day_stat("fair_served", maxi(0, served))
+	record_day_stat("fair_earned", maxi(0, buttons_reward))
+	if buttons_reward > 0:
+		add_rainbow_buttons(buttons_reward)
+	add_crown_progress(clampi(served, 2, 10))
+	var result := {
+		"served": served,
+		"score": score,
+		"buttons_reward": buttons_reward,
+		"vip_served": vip_served,
+		"best_score": morning_fair_best_score,
+	}
+	EventBus.morning_fair_completed.emit(result)
+
+
+func get_village_upgrade_level(building_id: String) -> int:
+	return clampi(int(village_upgrades.get(building_id, 1)), 1, 3)
+
+
+func get_village_upgrade_defs() -> Array[Dictionary]:
+	return [
+		{
+			"id": "bakery",
+			"title": "Пекарня в дупле Гнездюха",
+			"icon": "res://assets/original/icons/dish_berry_pie.png",
+			"tiers": [
+				{
+					"level": 2,
+					"name": "Золотая вывеска и Тёплая печь",
+					"cost_buttons": 18,
+					"cost_items": {"strawberry": 3, "hazelnut": 2},
+					"visual": "Золотая резная вывеска, тёплый дымок из трубы и уютные фонарики у входа.",
+					"perk": "+25% чаевых на Утренней пух-ярмарке и +1 бонусный пирог при выпечке.",
+				},
+				{
+					"level": 3,
+					"name": "Королевская витрина сладостей",
+					"cost_buttons": 36,
+					"cost_items": {"berry_pie": 1, "blueberry": 4},
+					"visual": "Сияющая витрина с пирогами, кружевной навес и золотой колокольчик ярмарки.",
+					"perk": "Авто-доход +8 радужных пуговок каждое утро и VIP-гости на ярмарке чаще!",
+				},
+			],
+		},
+		{
+			"id": "pond",
+			"title": "Волшебный пруд и Купальня",
+			"icon": "res://assets/original/ui/icon_need_clean.png",
+			"tiers": [
+				{
+					"level": 2,
+					"name": "Пруд Лотосов и Фонариков",
+					"cost_buttons": 16,
+					"cost_items": {"mint": 3, "blueberry": 2},
+					"visual": "Светящиеся кувшинки, плавучие фонарики и деревянный мостик желаний.",
+					"perk": "Чистота и пушёность мягко восстанавливаются, когда гуляешь рядом с прудом!",
+				},
+				{
+					"level": 3,
+					"name": "Хрустальный фонтан Пушёности",
+					"cost_buttons": 34,
+					"cost_items": {"river_pearl": 1, "cloudberry": 3},
+					"visual": "Искрящийся хрустальный фонтан в центре пруда с радужными брызгами.",
+					"perk": "+12% к скорости бега и полёта по всей деревне + бонус к улову!",
+				},
+			],
+		},
+		{
+			"id": "greenhouse",
+			"title": "Оранжерея и Ягодный сад",
+			"icon": "res://assets/original/icons/berry_cloudberry.png",
+			"tiers": [
+				{
+					"level": 2,
+					"name": "Росяной авто-полив",
+					"cost_buttons": 20,
+					"cost_items": {"clover": 3, "strawberry": 3},
+					"visual": "Хрустальные капельные дуги, цветущие арки и росяные фонари.",
+					"perk": "Все грядки в Оранжерее автоматически поливаются каждое утро!",
+				},
+				{
+					"level": 3,
+					"name": "Золотые кусты и Медовые пчёлы",
+					"cost_buttons": 38,
+					"cost_items": {"golden_honeyberry": 1, "raspberry": 4},
+					"visual": "Золотистые сияющие кусты, резной медовый улей и танцующие пчёлки.",
+					"perk": "+14% к шансу двойного урожая со всех кустов в мире!",
+				},
+			],
+		},
+		{
+			"id": "plaza",
+			"title": "Площадь и Маяк Тепла",
+			"icon": "res://assets/original/ui/icon_hud_crown_gold.png",
+			"tiers": [
+				{
+					"level": 2,
+					"name": "Праздничные гирлянды площади",
+					"cost_buttons": 20,
+					"cost_items": {"cranberry": 3, "rosehip": 2},
+					"visual": "Тёплые фонарные гирлянды, резные скамейки и цветочные вазоны.",
+					"perk": "Награда за Пушистый поток и приключения в мире выше на +30%!",
+				},
+				{
+					"level": 3,
+					"name": "Королевский Тёплый Купол",
+					"cost_buttons": 42,
+					"cost_items": {"star_dust": 1, "amethyst_gem": 1},
+					"visual": "Мягкое золотое сияние Тёплого Купола над центром площади и звёздный маяк.",
+					"perk": "×2 к награде за ежедневные поручения и больше редких сундуков!",
+				},
+			],
+		},
+	]
+
+
+func can_upgrade_village_building(building_id: String) -> bool:
+	var cur: int = get_village_upgrade_level(building_id)
+	if cur >= 3:
+		return false
+	for bdef in get_village_upgrade_defs():
+		if str(bdef.get("id", "")) == building_id:
+			var tiers: Array = bdef.get("tiers", []) as Array
+			for t_v in tiers:
+				var td := t_v as Dictionary
+				if int(td.get("level", 0)) == cur + 1:
+					if rainbow_buttons < int(td.get("cost_buttons", 0)):
+						return false
+					var req_items: Dictionary = td.get("cost_items", {}) as Dictionary
+					for iid in req_items.keys():
+						if int(inventory.get(str(iid), 0)) < int(req_items[iid]):
+							return false
+					return true
+	return false
+
+
+func upgrade_village_building(building_id: String) -> Dictionary:
+	var cur: int = get_village_upgrade_level(building_id)
+	if cur >= 3 or not can_upgrade_village_building(building_id):
+		return {"ok": false}
+	for bdef in get_village_upgrade_defs():
+		if str(bdef.get("id", "")) == building_id:
+			var tiers: Array = bdef.get("tiers", []) as Array
+			for t_v in tiers:
+				var td := t_v as Dictionary
+				if int(td.get("level", 0)) == cur + 1:
+					var cost_b: int = int(td.get("cost_buttons", 0))
+					if not spend_rainbow_buttons(cost_b):
+						return {"ok": false}
+					var req_items: Dictionary = td.get("cost_items", {}) as Dictionary
+					for iid in req_items.keys():
+						remove_item(str(iid), int(req_items[iid]))
+					village_upgrades[building_id] = cur + 1
+					add_crown_progress(8)
+					EventBus.village_upgrade_changed.emit(building_id, cur + 1)
+					EventBus.toast_message.emit("★ %s улучшена: %s (Ур. %d)!" % [str(bdef.get("title", "")), str(td.get("name", "")), cur + 1])
+					return {"ok": true, "level": cur + 1, "tier": td}
+	return {"ok": false}
+
+
+func get_museum_catalog() -> Dictionary:
+	return {
+		"terrarium": {
+			"title": "Светлячковый террариум",
+			"subtitle": "Пойманные ночные мотыльки и светлячки оживают под куполом",
+			"perk_id": "magnet_berries",
+			"perk_title": "Магнит ягод",
+			"perk_desc": "Ягодки и пуговки притягиваются издалека, а комбо держится дольше!",
+			"entries": [
+				{"id": "moon_moth", "source": "moth", "title": "Лунный мотылёк", "color": "#b8e6ff", "icon": "res://assets/original/ui/icon_action_sleep.png"},
+				{"id": "amber_firefly", "source": "moth", "title": "Янтарный светлячок", "color": "#ffd868", "icon": "res://assets/original/icons/treasure_star_dust.png"},
+				{"id": "berry_moth", "source": "moth", "title": "Ягодная бражница", "color": "#ff88a8", "icon": "res://assets/original/icons/berry_strawberry.png"},
+				{"id": "frost_moth", "source": "moth", "title": "Снежная моль-звёздочка", "color": "#94e8ff", "icon": "res://assets/original/icons/forage_ice_crystal.png"},
+				{"id": "marsh_lantern_fly", "source": "moth", "title": "Болотный фонарщик", "color": "#88f09c", "icon": "res://assets/original/icons/treasure_rain_shroom.png"},
+			],
+		},
+		"aquarium": {
+			"title": "Аквариум Хрустального берега",
+			"subtitle": "Водные сокровища, рыбки и речные жемчужины в живой воде",
+			"perk_id": "swift_wings",
+			"perk_title": "Лёгкие крылья",
+			"perk_desc": "+8% к скорости полёта и мягкий блеск крылышек!",
+			"entries": [
+				{"id": "river_pearl", "source": "item_or_water", "title": "Речная жемчужина", "color": "#fff2d6", "icon": "res://assets/original/icons/river_pearl.png"},
+				{"id": "rainbow_pebble", "source": "item_or_water", "title": "Радужный камешек", "color": "#88d8ff", "icon": "res://assets/original/icons/rainbow_pebble.png"},
+				{"id": "sea_shell_pearl", "source": "item_or_water", "title": "Морская ракушка", "color": "#ffd2e8", "icon": "res://assets/original/icons/icon_sea_shell_pearl.png"},
+				{"id": "sea_kelp", "source": "item_or_water", "title": "Лазурная водоросль", "color": "#6ce0a8", "icon": "res://assets/original/icons/icon_sea_kelp.png"},
+				{"id": "ice_crystal", "source": "item_or_water", "title": "Ледяной кристалл", "color": "#9be8ff", "icon": "res://assets/original/icons/forage_ice_crystal.png"},
+			],
+		},
+		"relics": {
+			"title": "Галерея самоцветов и реликвий",
+			"subtitle": "Редкие кристаллы из Бесконечных Нор и дары Хозяина болот",
+			"perk_id": "lucky_forage",
+			"perk_title": "Зоркий глаз собирателя",
+			"perk_desc": "+22% к шансу двойного урожая при сборе ягод и трав!",
+			"entries": [
+				{"id": "amethyst_gem", "source": "item", "title": "Аметист Корневых Нор", "color": "#c688ff", "icon": "res://assets/original/icons/icon_amethyst_gem.png"},
+				{"id": "rock_crystal", "source": "item", "title": "Горный хрусталь", "color": "#d8f6ff", "icon": "res://assets/original/icons/icon_rock_crystal.png"},
+				{"id": "garnet_gem", "source": "item", "title": "Алый гранат", "color": "#ff6a78", "icon": "res://assets/original/icons/icon_garnet_gem.png"},
+				{"id": "star_dust", "source": "item", "title": "Звёздная пыльца", "color": "#ffe87a", "icon": "res://assets/original/icons/treasure_star_dust.png"},
+				{"id": "deep_relic_lantern", "source": "item", "title": "Фонарик древних нор", "color": "#ffbe5c", "icon": "res://assets/original/icons/icon_deep_relic_lantern.png"},
+			],
+		},
+		"trophies": {
+			"title": "Королевская витрина наград",
+			"subtitle": "Дипломы, афиши театра, золотые ягоды и знаки почёта Попухово",
+			"perk_id": "royal_feast",
+			"perk_title": "Королевский аппетит",
+			"perk_desc": "+25% к чаевым на Пух-ярмарке и дополнительные пуговки за заказы!",
+			"entries": [
+				{"id": "berry_pie", "source": "item", "title": "Праздничный ягодный пирог", "color": "#ffaa66", "icon": "res://assets/original/icons/dish_berry_pie.png"},
+				{"id": "belyash_hot", "source": "item", "title": "Горячий беляш Гнездюха", "color": "#ffd078", "icon": "res://assets/original/icons/item_belyash_hot.png"},
+				{"id": "puhtestat_diploma", "source": "item", "title": "Пухтестат Попушколы", "color": "#ffe28a", "icon": "res://assets/original/icons/icon_puhtestat.png"},
+				{"id": "theater_playbill", "source": "item", "title": "Афиша Театра Попухово", "color": "#f498c8", "icon": "res://assets/original/icons/icon_theater_poster.png"},
+				{"id": "golden_honeyberry", "source": "item", "title": "Золотая медовая ягода", "color": "#ffdf48", "icon": "res://assets/original/icons/crop_golden_honeyberry.png"},
+			],
+		},
+	}
+
+
+func _is_museum_entry_owned_or_discovered(entry: Dictionary) -> bool:
+	var eid: String = str(entry.get("id", ""))
+	var src: String = str(entry.get("source", "item"))
+	if src == "moth":
+		return caught_moths.has(eid) or discovered_items.has(eid) or int(inventory.get(eid, 0)) > 0
+	if src == "item_or_water":
+		return caught_water_treasures.has(eid) or discovered_items.has(eid) or int(inventory.get(eid, 0)) > 0
+	return discovered_items.has(eid) or int(inventory.get(eid, 0)) > 0
+
+
+func is_museum_entry_donated(wing_id: String, entry_id: String) -> bool:
+	var arr: Array = museum_donated.get(wing_id, []) as Array
+	return arr.has(entry_id)
+
+
+func get_museum_donatable_entries() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var cat: Dictionary = get_museum_catalog()
+	for wid in cat.keys():
+		var wdef := cat[wid] as Dictionary
+		var entries: Array = wdef.get("entries", []) as Array
+		for e_v in entries:
+			var ed := e_v as Dictionary
+			var eid: String = str(ed.get("id", ""))
+			if not is_museum_entry_donated(str(wid), eid) and _is_museum_entry_owned_or_discovered(ed):
+				var row := ed.duplicate()
+				row["wing_id"] = str(wid)
+				out.append(row)
+	return out
+
+
+func donate_museum_entry(wing_id: String, entry_id: String) -> Dictionary:
+	if not museum_donated.has(wing_id):
+		return {"ok": false}
+	var arr: Array = museum_donated[wing_id] as Array
+	if arr.has(entry_id):
+		return {"ok": false}
+	var before_prog := get_museum_wing_progress(wing_id)
+	arr.append(entry_id)
+	museum_donated[wing_id] = arr
+	record_day_stat("museum_donated", 1)
+	add_rainbow_buttons(5)
+	add_crown_progress(4)
+	var after_prog := get_museum_wing_progress(wing_id)
+	var unlocked_perk: bool = bool(after_prog.get("perk_unlocked", false)) and not bool(before_prog.get("perk_unlocked", false))
+	EventBus.museum_updated.emit()
+	return {"ok": true, "wing_id": wing_id, "entry_id": entry_id, "unlocked_perk": unlocked_perk, "perk_title": str(after_prog.get("perk_title", ""))}
+
+
+func donate_all_museum_entries() -> Array[Dictionary]:
+	var results: Array[Dictionary] = []
+	for item in get_museum_donatable_entries():
+		var res := donate_museum_entry(str(item.get("wing_id", "")), str(item.get("id", "")))
+		if bool(res.get("ok", false)):
+			res["title"] = str(item.get("title", ""))
+			results.append(res)
+	return results
+
+
+func get_museum_wing_progress(wing_id: String) -> Dictionary:
+	var cat: Dictionary = get_museum_catalog()
+	if not cat.has(wing_id):
+		return {"donated": 0, "total": 0, "completed": false, "perk_unlocked": false, "perk_title": ""}
+	var wdef := cat[wing_id] as Dictionary
+	var entries: Array = wdef.get("entries", []) as Array
+	var arr: Array = museum_donated.get(wing_id, []) as Array
+	var d_cnt: int = arr.size()
+	var t_cnt: int = entries.size()
+	# Unlock passive wing perk at 3+ donated exhibits (reachable and super rewarding!)
+	return {
+		"donated": d_cnt,
+		"total": t_cnt,
+		"completed": t_cnt > 0 and d_cnt >= t_cnt,
+		"perk_unlocked": d_cnt >= 3,
+		"perk_id": str(wdef.get("perk_id", "")),
+		"perk_title": str(wdef.get("perk_title", "")),
+		"perk_desc": str(wdef.get("perk_desc", "")),
+	}
+
+
+func get_museum_total_counts() -> Dictionary:
+	var d_sum: int = 0
+	var t_sum: int = 0
+	for wid in get_museum_catalog().keys():
+		var p := get_museum_wing_progress(str(wid))
+		d_sum += int(p.get("donated", 0))
+		t_sum += int(p.get("total", 0))
+	return {"donated": d_sum, "total": t_sum}
+
+
+func has_museum_perk(perk_id: String) -> bool:
+	var cat: Dictionary = get_museum_catalog()
+	for wid in cat.keys():
+		var wdef := cat[wid] as Dictionary
+		if str(wdef.get("perk_id", "")) == perk_id:
+			return bool(get_museum_wing_progress(str(wid)).get("perk_unlocked", false))
+	return false
+
+
+func record_world_adventure(kind: String, reward_buttons: int, bonus_item: String = "") -> void:
+	var key_map := {
+		"rings": "rings_done",
+		"star": "stars_caught",
+		"pea": "peas_caught",
+		"treasure": "treasures_dug",
+	}
+	var sk: String = str(key_map.get(kind, "rings_done"))
+	world_adventure_stats[sk] = int(world_adventure_stats.get(sk, 0)) + 1
+	record_day_stat("adventures_done", 1)
+	if kind == "treasure":
+		record_day_stat("treasures_dug", 1)
+	var final_b: int = reward_buttons
+	if get_village_upgrade_level("plaza") >= 2:
+		final_b = int(ceil(float(final_b) * 1.3))
+	if final_b > 0:
+		add_rainbow_buttons(final_b)
+	if not bonus_item.is_empty():
+		add_item(bonus_item, 1, true)
+	add_crown_progress(3)
+	EventBus.world_adventure_completed.emit(kind, final_b)
+
+
+func get_companion_power_defs() -> Array[Dictionary]:
+	return [
+		{
+			"id": "snezhik",
+			"name": "Снежинка",
+			"role": "Морозный друг",
+			"power_title": "Ледяной перезвон",
+			"power_desc": "Замедляет убегающие Золотые горошины и подсвечивает скрытые кристаллы!",
+			"aura_color": Color(0.62, 0.90, 1.0, 0.92),
+			"min_hearts": 0,
+		},
+		{
+			"id": "mint_popuh",
+			"name": "Мятный попух",
+			"role": "Учёный травник",
+			"power_title": "Мятный магнит-сборщик",
+			"power_desc": "Сам подлетает к ближайшим кустам и собирает ягодки прямо в твою корзинку!",
+			"aura_color": Color(0.56, 0.96, 0.72, 0.92),
+			"min_hearts": 0,
+		},
+		{
+			"id": "strawberry_popuh",
+			"name": "Клубничка",
+			"role": "Душа ярмарки",
+			"power_title": "Сладкое комбо",
+			"power_desc": "Продлевает «Пушистый поток» на +50% и привлекает щедрых гостей на Пух-ярмарку!",
+			"aura_color": Color(1.0, 0.66, 0.78, 0.92),
+			"min_hearts": 0,
+		},
+		{
+			"id": "blueberry_popuh",
+			"name": "Черничный",
+			"role": "Ночной следопыт",
+			"power_title": "Чутьё на клады",
+			"power_desc": "Посылает фиолетовые искры-подсказки к зарытым кладам Сороки и падающим звёздам!",
+			"aura_color": Color(0.66, 0.62, 1.0, 0.92),
+			"min_hearts": 0,
+		},
+		{
+			"id": "solar_popuh",
+			"name": "Солнечный",
+			"role": "Крылатый лучик",
+			"power_title": "Попутный луч (+22% скорости)",
+			"power_desc": "Окружает стайку тёплыми перьями, ускоряя бег и полёт на +22%!",
+			"aura_color": Color(1.0, 0.86, 0.36, 0.92),
+			"min_hearts": 0,
+		},
+		{
+			"id": "midnight_popuh",
+			"name": "Полуночный",
+			"role": "Хранитель пуха",
+			"power_title": "Звёздный щит пушёности",
+			"power_desc": "Оберегает твой пух от падения в колючках и ускоряет зарядку Короны!",
+			"aura_color": Color(0.52, 0.58, 0.96, 0.92),
+			"min_hearts": 0,
+		},
+	]
+
+
+func get_companion_flock_max_size() -> int:
+	return 2
+
+
+func has_flock_companion(species_id: String) -> bool:
+	return companion_flock.has(species_id) or active_companion_id == species_id
+
+
+func toggle_companion_in_flock(species_id: String) -> bool:
+	if species_id.is_empty():
+		return false
+	if companion_flock.has(species_id):
+		companion_flock.erase(species_id)
+	else:
+		var max_sz: int = get_companion_flock_max_size()
+		while companion_flock.size() >= max_sz:
+			companion_flock.pop_front()
+		companion_flock.append(species_id)
+	active_companion_id = companion_flock[0] if not companion_flock.is_empty() else ""
+	EventBus.companion_changed.emit(active_companion_id)
+	EventBus.companion_flock_changed.emit(companion_flock.duplicate())
+	return companion_flock.has(species_id)
+
+
+func get_flock_speed_multiplier() -> float:
+	var mult: float = 1.0
+	if has_flock_companion("solar_popuh"):
+		mult += 0.22
+	if has_museum_perk("swift_wings"):
+		mult += 0.08
+	if get_village_upgrade_level("pond") >= 3:
+		mult += 0.12
+	return mult

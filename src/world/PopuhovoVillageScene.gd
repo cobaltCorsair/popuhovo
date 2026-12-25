@@ -171,6 +171,10 @@ var _pond_bodies: Array[StaticBody2D] = []
 var _winter_pond_rink: Node2D
 var _winter_ice_rink_node: WinterIceRinkNode
 var _ice_rink_interactable: IceRinkInteractable
+var _world_juice: Node2D
+var _village_upgrades: Node2D
+var _world_adventures: Node2D
+var _companion_flock: Node2D
 
 ## Static night light entries: Vector4(world_x, world_y, radius, base_intensity) + color + flicker flag
 var _static_lights_pr: Array[Vector4] = []
@@ -283,7 +287,9 @@ class NestTransitionController extends Node:
 
 		EventBus.nest_enter_requested.connect(_on_enter_requested)
 		EventBus.school_classroom_enter_requested.connect(_on_school_classroom_enter_requested)
+		EventBus.museum_enter_requested.connect(_on_museum_enter_requested)
 		EventBus.nest_exit_requested.connect(_on_exit_requested)
+		EventBus.museum_exit_requested.connect(_on_exit_requested)
 		EventBus.travel_requested.connect(_on_travel_requested)
 		EventBus.fast_travel_requested.connect(_on_fast_travel_requested)
 		EventBus.new_game_started.connect(_on_new_game_started)
@@ -391,6 +397,37 @@ class NestTransitionController extends Node:
 				if cls_node.has_method("setup_classroom"):
 					cls_node.call("setup_classroom", _return_pos)
 				_interior = cls_node
+				village.get_parent().add_child(_interior)
+				if village.get_parent() != null:
+					village.get_parent().move_child(_interior, 1)
+
+		var tw_in := create_tween()
+		tw_in.tween_property(_fade_rect, "color:a", 0.0, 0.22)
+		await tw_in.finished
+		_busy = false
+
+	func _on_museum_enter_requested(return_pos: Vector2) -> void:
+		if _busy or _interior != null or village == null:
+			return
+		_busy = true
+		_return_pos = return_pos if return_pos != Vector2.ZERO else Vector2(636.0, 444.0)
+		EventBus.interact_prompt_changed.emit("")
+		AudioSystem.play_ui_click()
+
+		var tw := create_tween()
+		tw.tween_property(_fade_rect, "color:a", 1.0, 0.22)
+		await tw.finished
+
+		village.set_village_active(false)
+		var mus_script: Script = load("res://src/world/MuseumInteriorScene.gd") as Script
+		if mus_script != null:
+			var mus_inst: Variant = mus_script.new()
+			if mus_inst is Node2D:
+				var mus_node: Node2D = mus_inst as Node2D
+				mus_node.name = "MuseumInteriorScene"
+				if mus_node.has_method("setup_museum"):
+					mus_node.call("setup_museum", _return_pos)
+				_interior = mus_node
 				village.get_parent().add_child(_interior)
 				if village.get_parent() != null:
 					village.get_parent().move_child(_interior, 1)
@@ -2574,6 +2611,7 @@ func _ready() -> void:
 	_spawn_player(map_data)
 	_setup_sandbox_layers()
 	_setup_social_director()
+	_setup_mega_wave_7_directors()
 	_setup_ambiance(map_data)
 
 	var overlay := get_tree().root.get_node_or_null("Main/LightingLayer/LightingOverlay") as ColorRect
@@ -3622,6 +3660,147 @@ func _clamp_cam_pan(pan: Vector2) -> Vector2:
 	return target - player.position
 
 
+class MuseumPortalInteractable extends Node2D:
+	var owner_village: PopuhovoVillageScene
+	var _t: float = 0.0
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var area := Area2D.new()
+		area.collision_layer = 4
+		area.collision_mask = 0
+		var shape := CollisionShape2D.new()
+		var circ := CircleShape2D.new()
+		circ.radius = 28.0
+		shape.shape = circ
+		area.add_child(shape)
+		add_child(area)
+
+	func _process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
+
+	func get_prompt() -> String:
+		var don_cnt: int = FluffSystem.get_museum_donatable_entries().size()
+		if don_cnt > 0:
+			return "[E] Войти в Зал Чудес Попухово (есть +%d новых экспонатов!)" % don_cnt
+		return "[E] Войти в Зал Чудес Попухово (музей)"
+
+	func interact(player_node: Node) -> void:
+		var ret_p := Vector2(636.0, 444.0)
+		if player_node is Node2D:
+			ret_p = (player_node as Node2D).global_position
+		if owner_village != null:
+			owner_village._spawn_landmark_burst(global_position + Vector2(0.0, -24.0), Color(1.0, 0.88, 0.42, 0.98))
+		EventBus.museum_enter_requested.emit(ret_p)
+
+	func _draw() -> void:
+		draw_circle(Vector2(0.0, 2.0), 17.0, Color(0.08, 0.05, 0.03, 0.28))
+		draw_rect(Rect2(-16.0, -26.0, 32.0, 28.0), Color(0.24, 0.14, 0.07, 1.0))
+		draw_rect(Rect2(-14.0, -24.0, 28.0, 25.0), Color(0.46, 0.28, 0.14, 1.0))
+		draw_rect(Rect2(-9.0, -18.0, 18.0, 19.0), Color(0.18, 0.10, 0.06, 1.0))
+		draw_rect(Rect2(-7.0, -16.0, 14.0, 17.0), Color(0.95, 0.78, 0.36, 0.28 + 0.10 * sin(_t * 2.6)))
+		draw_rect(Rect2(-18.0, -29.0, 36.0, 4.0), Color(0.84, 0.64, 0.24, 1.0))
+		draw_rect(Rect2(-11.0, -33.0, 22.0, 4.0), Color(0.96, 0.80, 0.34, 1.0))
+		var pulse := 0.75 + 0.25 * sin(_t * 3.8)
+		draw_circle(Vector2(0.0, -38.0), 4.0 * pulse, Color(1.0, 0.92, 0.46, 0.96))
+		if FluffSystem.get_museum_donatable_entries().size() > 0:
+			var by := -48.0 + sin(_t * 4.2) * 2.5
+			draw_circle(Vector2(0.0, by), 5.0, Color(1.0, 0.84, 0.24, 0.95))
+			draw_circle(Vector2(0.0, by), 2.5, Color(1.0, 0.98, 0.82, 1.0))
+
+
+class FlockBellInteractable extends Node2D:
+	var owner_village: PopuhovoVillageScene
+	var _t: float = 0.0
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var area := Area2D.new()
+		area.collision_layer = 4
+		area.collision_mask = 0
+		var shape := CollisionShape2D.new()
+		var circ := CircleShape2D.new()
+		circ.radius = 24.0
+		shape.shape = circ
+		area.add_child(shape)
+		add_child(area)
+
+	func _process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
+
+	func get_prompt() -> String:
+		return "[E] Колокольчик Пушистой стайки (%d/%d друзей)" % [FluffSystem.companion_flock.size(), FluffSystem.get_companion_flock_max_size()]
+
+	func interact(_player_node: Node) -> void:
+		AudioSystem.play_ui_click()
+		if owner_village != null:
+			owner_village._spawn_landmark_burst(global_position + Vector2(0.0, -18.0), Color(0.96, 0.84, 0.44, 0.96))
+		EventBus.companion_flock_requested.emit()
+
+	func _draw() -> void:
+		draw_circle(Vector2(0.0, 2.0), 10.0, Color(0.08, 0.05, 0.03, 0.25))
+		draw_rect(Rect2(-3.0, -24.0, 6.0, 26.0), Color(0.36, 0.20, 0.10, 1.0))
+		draw_rect(Rect2(-11.0, -23.0, 22.0, 4.0), Color(0.52, 0.30, 0.14, 1.0))
+		var sw := sin(_t * 2.8) * 1.4
+		draw_rect(Rect2(-9.0 + sw, -19.0, 6.0, 7.0), Color(0.96, 0.78, 0.28, 1.0))
+		draw_rect(Rect2(3.0 - sw, -19.0, 6.0, 7.0), Color(0.96, 0.78, 0.28, 1.0))
+		draw_rect(Rect2(-7.0 + sw, -12.0, 2.0, 2.0), Color(1.0, 0.95, 0.70, 1.0))
+		draw_rect(Rect2(5.0 - sw, -12.0, 2.0, 2.0), Color(1.0, 0.95, 0.70, 1.0))
+
+
+func _setup_mega_wave_7_directors() -> void:
+	var juice_script: Script = load("res://src/world/WorldJuiceDirector.gd") as Script
+	if juice_script != null:
+		var jnode: Node2D = juice_script.new() as Node2D
+		if jnode != null:
+			jnode.name = "WorldJuiceDirector"
+			add_child(jnode)
+			_world_juice = jnode
+
+	var up_script: Script = load("res://src/world/VillageUpgradesLayer.gd") as Script
+	if up_script != null:
+		var unode: Node2D = up_script.new() as Node2D
+		if unode != null:
+			unode.name = "VillageUpgradesLayer"
+			add_child(unode)
+			_village_upgrades = unode
+
+	var adv_script: Script = load("res://src/world/WorldAdventuresDirector.gd") as Script
+	if adv_script != null:
+		var anode: Node2D = adv_script.new() as Node2D
+		if anode != null:
+			anode.name = "WorldAdventuresDirector"
+			add_child(anode)
+			if anode.has_method("setup"):
+				anode.call("setup", player)
+			_world_adventures = anode
+
+	var flock_script: Script = load("res://src/world/CompanionFlockDirector.gd") as Script
+	if flock_script != null:
+		var fnode: Node2D = flock_script.new() as Node2D
+		if fnode != null:
+			fnode.name = "CompanionFlockDirector"
+			add_child(fnode)
+			if fnode.has_method("setup"):
+				fnode.call("setup", player)
+			_companion_flock = fnode
+
+	if _ysort != null:
+		var mus_portal := MuseumPortalInteractable.new()
+		mus_portal.name = "MuseumPortalArch"
+		mus_portal.owner_village = self
+		mus_portal.position = Vector2(636.0, 412.0)
+		_ysort.add_child(mus_portal)
+
+		var flock_bell := FlockBellInteractable.new()
+		flock_bell.name = "FlockBellPost"
+		flock_bell.owner_village = self
+		flock_bell.position = Vector2(726.0, 524.0)
+		_ysort.add_child(flock_bell)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	var root := get_tree().root
 	if root != null:
@@ -3901,6 +4080,19 @@ func _snap_active_companion_to_player() -> void:
 
 
 func _sync_companion() -> void:
+	if _companion_flock != null and is_instance_valid(_companion_flock):
+		for n in _npc_nodes:
+			if is_instance_valid(n) and n is NpcPopushok:
+				var npc := n as NpcPopushok
+				if npc == _snezhinka_npc and (FluffSystem.story_stage == 3 or FluffSystem.trepuh_leading_to_bath) and not npc.is_washed:
+					continue
+				if npc.is_following_player:
+					npc.is_following_player = false
+					npc.position = npc._initial_home_pos
+		if _dynamic_companion_node != null and is_instance_valid(_dynamic_companion_node):
+			_dynamic_companion_node.queue_free()
+			_dynamic_companion_node = null
+		return
 	var cid := FluffSystem.active_companion_id
 	var matched_existing := false
 	for n in _npc_nodes:
@@ -4360,6 +4552,24 @@ func _update_lighting_shader() -> void:
 		var ice_light: Dictionary = _ice_rink_interactable.get_dynamic_light()
 		if not ice_light.is_empty():
 			_append_dynamic_lights(candidates, focus, [ice_light])
+	if _village_upgrades != null and is_instance_valid(_village_upgrades) and _village_upgrades.has_method("get_dynamic_lights"):
+		var vu_raw: Variant = _village_upgrades.call("get_dynamic_lights")
+		if typeof(vu_raw) == TYPE_ARRAY:
+			var vu_lights: Array[Dictionary] = []
+			for vl: Variant in (vu_raw as Array):
+				if vl is Dictionary:
+					vu_lights.append(vl as Dictionary)
+			if not vu_lights.is_empty():
+				_append_dynamic_lights(candidates, focus, vu_lights)
+	if _world_adventures != null and is_instance_valid(_world_adventures) and _world_adventures.has_method("get_dynamic_lights"):
+		var wa_raw: Variant = _world_adventures.call("get_dynamic_lights")
+		if typeof(wa_raw) == TYPE_ARRAY:
+			var wa_lights: Array[Dictionary] = []
+			for wl: Variant in (wa_raw as Array):
+				if wl is Dictionary:
+					wa_lights.append(wl as Dictionary)
+			if not wa_lights.is_empty():
+				_append_dynamic_lights(candidates, focus, wa_lights)
 
 	if candidates.size() > MAX_LIGHTS:
 		candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["dist"]) < float(b["dist"]))
