@@ -16,7 +16,8 @@ const TURN3D_DIR := "res://assets/original/ui/turn3d/"
 
 const FRONT_COS_MIN := 0.24
 const BACK_COS_MAX := -0.26
-const SPHERE_HALF_SPAN := 1.05
+# Gentle curvature for bespoke 8-direction pixel art (preserves exact plump proportions without edge pinching)
+const SPHERE_HALF_SPAN := 0.30
 const LIGHT_DIR_X := -0.28
 const LIGHT_DIR_Z := 0.96
 
@@ -206,7 +207,7 @@ class TurnRig extends RefCounted:
 		target_yaw = wrapf(mag * new_sign, -PI, PI)
 		_yaw_override_this_step = true
 		if reversed:
-			trigger_hop_squash(0.88, 1.13)
+			trigger_hop_squash(0.96, 1.04)
 			if turn_via_back and spin_remaining <= 0.01:
 				var cur_y: float = wrapf(yaw, -PI, PI)
 				var short_d: float = angle_difference(cur_y, target_yaw)
@@ -229,10 +230,11 @@ class TurnRig extends RefCounted:
 		spin_dir = 1.0 if dir >= 0.0 else -1.0
 		spin_speed = maxf(2.5, absf(speed_rad))
 		spin_remaining = clean_turns * TAU
-		trigger_hop_squash(0.84, 1.18)
+		trigger_hop_squash(0.95, 1.05)
 
-	func trigger_hop_squash(sx: float = 0.86, sy: float = 1.16) -> void:
-		squash = Vector2(clampf(sx, 0.65, 1.45), clampf(sy, 0.65, 1.45))
+	func trigger_hop_squash(sx: float = 0.94, sy: float = 1.06) -> void:
+		# Keep squash-and-stretch gentle so plump round Popushki never deform into narrow stretched ovals
+		squash = Vector2(clampf(sx, 0.90, 1.12), clampf(sy, 0.90, 1.10))
 		_squash_vel = Vector2.ZERO
 
 	func is_spinning() -> bool:
@@ -275,7 +277,7 @@ class TurnRig extends RefCounted:
 				elif mode == "run" or mode == "skate" or mode == "fly" or move_speed > 95.0:
 					base_ang = 0.66
 				if new_sign * facing_sign < 0.0:
-					trigger_hop_squash(0.89, 1.12)
+					trigger_hop_squash(0.96, 1.04)
 				facing_sign = new_sign
 				target_yaw = base_ang * new_sign
 		_yaw_override_this_step = false
@@ -288,7 +290,7 @@ class TurnRig extends RefCounted:
 			spin_remaining = maxf(0.0, spin_remaining - ang_step)
 			if spin_remaining <= 0.001:
 				spin_remaining = 0.0
-				squash = Vector2(maxf(squash.x, 1.09), minf(squash.y, 0.91))
+				squash = Vector2(maxf(squash.x, 1.05), minf(squash.y, 0.95))
 		elif mode == "tumble":
 			yaw = wrapf(yaw + facing_sign * 9.2 * dt, -PI, PI)
 		else:
@@ -359,11 +361,11 @@ class TurnRig extends RefCounted:
 		var sub_n: int = 2 if dt > 0.025 else 1
 		var sub_dt: float = dt / float(sub_n)
 		for _s: int in range(sub_n):
-			var accel: Vector2 = (Vector2.ONE - squash) * 165.0 - _squash_vel * 18.0
+			var accel: Vector2 = (Vector2.ONE - squash) * 180.0 - _squash_vel * 20.0
 			_squash_vel += accel * sub_dt
 			squash += _squash_vel * sub_dt
-		squash.x = clampf(squash.x, 0.65, 1.45)
-		squash.y = clampf(squash.y, 0.65, 1.45)
+		squash.x = clampf(squash.x, 0.90, 1.12)
+		squash.y = clampf(squash.y, 0.90, 1.10)
 
 		# 6. Natural periodic blinking
 		if blink_timer > 0.0:
@@ -1067,17 +1069,17 @@ static func draw_popushok_3d(
 	var shadow_y_off: float = _opt_float(opts, "shadow_y_offset", draw_size.y * 0.44)
 	var shadow_col: Color = _opt_color(opts, "shadow_color", Color(0.08, 0.06, 0.14, 0.28 * modulate.a))
 
-	# Gentle organic breathing + optional talking bounce
-	var breath: float = 1.0 + 0.022 * sin(active_rig.idle_clock * 2.8)
+	# Gentle organic breathing + optional talking bounce (preserves round plump silhouette)
+	var breath: float = 1.0 + 0.014 * sin(active_rig.idle_clock * 2.8)
 	var talk_bounce_y: float = 0.0
 	var talk_sq_y: float = 1.0
 	if is_talking:
 		var tp: float = absf(sin(active_rig.idle_clock * 11.5))
-		talk_bounce_y = -tp * 2.4
-		talk_sq_y = 1.0 + tp * 0.045
+		talk_bounce_y = -tp * 2.0
+		talk_sq_y = 1.0 + tp * 0.022
 
-	var eff_sx: float = active_rig.squash.x * breath
-	var eff_sy: float = active_rig.squash.y * (2.0 - breath) * talk_sq_y
+	var eff_sx: float = clampf(active_rig.squash.x, 0.90, 1.12) * breath
+	var eff_sy: float = clampf(active_rig.squash.y, 0.90, 1.10) * (2.0 - breath) * talk_sq_y
 	var draw_w: float = maxf(4.0, draw_size.x * eff_sx)
 	var draw_h: float = maxf(4.0, draw_size.y * eff_sy)
 	var hop_dir: float = 1.0 if flip_y else -1.0
@@ -1265,14 +1267,19 @@ static func draw_popushok_3d(
 		paw_descs = _compute_paw_descriptors(y_ang, draw_w, draw_h, active_rig, mode)
 		_draw_pixel_paws_pass(ci, body_pivot, body_rot, draw_w, draw_h, active_rig, mode, flip_y, modulate, paw_descs, true)
 
-	# 5. Volumetric 3D body rendering with exact original-portrait proportions & native wing-beat!
+	# 5. Volumetric 3D body rendering with exact 1:1 native pixel-art aspect ratio & native wing-beat!
 	if chosen_tex != null:
+		var render_w: float = draw_w
+		# Preserve each sprite's true native aspect ratio on upright renders (skip vertically flattened ice reflections!)
+		if not flip_y and chosen_src.size.y > 0.0:
+			var native_aspect: float = chosen_src.size.x / chosen_src.size.y
+			render_w = maxf(draw_w, draw_size.y * native_aspect * eff_sx)
 		_draw_spherical_slices(
 			ci,
 			chosen_tex,
 			chosen_src,
 			body_pivot,
-			draw_w,
+			render_w,
 			draw_h,
 			body_rot,
 			chosen_turn_phi,
