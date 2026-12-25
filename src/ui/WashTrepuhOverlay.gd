@@ -372,6 +372,13 @@ class WashTrepuhStageCanvas extends Control:
 	var trepuh_hop_phase: float = 0.0
 	var muddy_to_soapy_blend: float = 0.0
 	var soapy_to_clean_blend: float = 0.0
+	var _trepuh_rig: Popushok3DAnimator.TurnRig
+	var _trepuh_species: String = "trepuh_muddy"
+	var _tub_sway_timer: float = 1.2
+	var _tub_sway_dir: float = 1.0
+	var _dryer_sway_timer: float = 1.1
+	var _dryer_sway_dir: float = 1.0
+	var _stage5_twirl_cd: float = 2.8
 
 	# Stage 1 (Catch) state
 	var catch_hits: int = 0
@@ -440,10 +447,22 @@ class WashTrepuhStageCanvas extends Control:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_trepuh_rig = Popushok3DAnimator.TurnRig.new("trepuh_muddy", 1.0)
+		_trepuh_rig.auto_face_velocity = false
 		_init_ambient()
 		_text_layer = WashTrepuhStageTextLayer.new()
 		_text_layer.owner_stage = self
 		add_child(_text_layer)
+
+	func _set_trepuh_species(sp_id: String) -> void:
+		if _trepuh_rig == null:
+			_trepuh_rig = Popushok3DAnimator.TurnRig.new(sp_id, trepuh_facing)
+			_trepuh_rig.auto_face_velocity = false
+			_trepuh_species = sp_id
+			return
+		if _trepuh_species != sp_id:
+			_trepuh_species = sp_id
+			_trepuh_rig.apply_species_palette(sp_id)
 
 	func _init_ambient() -> void:
 		fireflies.clear()
@@ -505,6 +524,17 @@ class WashTrepuhStageCanvas extends Control:
 		trepuh_wiggle = 0.0
 		muddy_to_soapy_blend = 0.0
 		soapy_to_clean_blend = 0.0
+		_set_trepuh_species("trepuh_muddy")
+		if _trepuh_rig != null:
+			_trepuh_rig.set_yaw_direct(1.10)
+			_trepuh_rig.last_pos = Vector2.INF
+			_trepuh_rig.vel = Vector2.ZERO
+			_trepuh_rig.squash = Vector2.ONE
+		_tub_sway_timer = 1.2
+		_tub_sway_dir = 1.0
+		_dryer_sway_timer = 1.1
+		_dryer_sway_dir = 1.0
+		_stage5_twirl_cd = 2.8
 		catch_hits = 0
 		catch_vx = 175.0
 		catch_dodge_timer = 0.0
@@ -553,6 +583,7 @@ class WashTrepuhStageCanvas extends Control:
 			1:
 				catch_hits = 0
 				trepuh_pos = Vector2(260.0, CATCH_Y)
+				trepuh_facing = 1.0
 				catch_vx = 195.0
 				catch_dir_timer = 1.35
 				catch_dodge_timer = 0.0
@@ -560,11 +591,22 @@ class WashTrepuhStageCanvas extends Control:
 				basket_x = clampf(cursor_pos.x, CATCH_MIN_X, CATCH_MAX_X)
 				muddy_to_soapy_blend = 0.0
 				soapy_to_clean_blend = 0.0
+				_set_trepuh_species("trepuh_muddy")
+				if _trepuh_rig != null:
+					_trepuh_rig.last_pos = Vector2.INF
+					_trepuh_rig.set_yaw_direct(1.25)
 				show_bubble("Фыр! Не пойду в таз!", 2.2)
 			2:
 				trepuh_pos = TUB_CENTER
 				muddy_to_soapy_blend = 0.0
 				soapy_to_clean_blend = 0.0
+				_set_trepuh_species("trepuh_muddy")
+				_tub_sway_timer = 1.3
+				_tub_sway_dir = 1.0
+				if _trepuh_rig != null:
+					_trepuh_rig.last_pos = Vector2.INF
+					_trepuh_rig.set_yaw_direct(0.0)
+					_trepuh_rig.trigger_hop_squash(1.16, 0.86)
 				_spawn_mud_spots()
 				show_bubble("Плюх!.. Ой, а водичка тёплая!", 2.2)
 				AudioSystem.play_wash_splash()
@@ -572,6 +614,13 @@ class WashTrepuhStageCanvas extends Control:
 				trepuh_pos = Vector2(TUB_CENTER.x, TUB_CENTER.y - 6.0)
 				muddy_to_soapy_blend = 1.0
 				soapy_to_clean_blend = 0.0
+				_set_trepuh_species("trepuh_muddy")
+				_tub_sway_timer = 1.25
+				_tub_sway_dir = -1.0
+				if _trepuh_rig != null:
+					_trepuh_rig.last_pos = Vector2.INF
+					_trepuh_rig.set_yaw_direct(0.0)
+					_trepuh_rig.trigger_hop_squash(0.90, 1.12)
 				_spawn_comb_knots()
 				comb_last_x = cursor_pos.x
 				comb_stroke_acc = 0.0
@@ -583,6 +632,13 @@ class WashTrepuhStageCanvas extends Control:
 				soapy_to_clean_blend = 0.0
 				dryer_temp = 48.0
 				dryer_quote_cd = 1.2
+				_set_trepuh_species("trepuh_muddy")
+				_dryer_sway_timer = 1.15
+				_dryer_sway_dir = 1.0
+				if _trepuh_rig != null:
+					_trepuh_rig.last_pos = Vector2.INF
+					_trepuh_rig.set_yaw_direct(-0.42)
+					_trepuh_rig.trigger_hop_squash(0.90, 1.12)
 				show_bubble("Ого, тёплая дубовая сушилка!", 2.1)
 				AudioSystem.play_chirp("snezhik")
 			5:
@@ -592,6 +648,12 @@ class WashTrepuhStageCanvas extends Control:
 				pie_served = false
 				pie_eaten = false
 				pie_arc_t = 0.0
+				_set_trepuh_species("trepuh_clean")
+				_stage5_twirl_cd = 2.8
+				if _trepuh_rig != null:
+					_trepuh_rig.last_pos = Vector2.INF
+					_trepuh_rig.set_yaw_direct(0.0)
+					_trepuh_rig.trigger_spin(1.0, 1.0, 9.5)
 				show_bubble("Вау! Я сияю! А там ягодный пирог?!", 2.6)
 				AudioSystem.play_celebrate_chord()
 
@@ -705,6 +767,10 @@ class WashTrepuhStageCanvas extends Control:
 				score += 120
 				catch_dodge_timer = 0.55
 				catch_vx = -signf(catch_vx) * 235.0
+				trepuh_facing = 1.0 if catch_vx >= 0.0 else -1.0
+				if _trepuh_rig != null:
+					_trepuh_rig.set_facing(trepuh_facing, 1.25, true)
+					_trepuh_rig.trigger_hop_squash(0.84, 1.18)
 				show_bubble("Ой! Почти поймал! Хи-хи!", 1.8)
 				add_popup(trepuh_pos.x, trepuh_pos.y - 54.0, "+120 Почти в корзинке!", Color("#ffe88a"), 15)
 				_spawn_particles(trepuh_pos, 14, "star", [Color("#ffe578"), Color("#fff7cf"), Color("#9ee8ff")])
@@ -716,6 +782,9 @@ class WashTrepuhStageCanvas extends Control:
 				catch_scoop_flying = true
 				catch_scoop_from = trepuh_pos
 				catch_scoop_t = 0.0
+				if _trepuh_rig != null:
+					_trepuh_rig.trigger_hop_squash(0.84, 1.18)
+					_trepuh_rig.trigger_spin(1.0, trepuh_facing, 10.5)
 				show_bubble("Ой! Поймали! Лечу в тёплый таз!", 1.8)
 				add_popup(trepuh_pos.x, trepuh_pos.y - 58.0, "+180 Пойман! ★", Color("#b8f5a8"), 16)
 				_spawn_particles(trepuh_pos, 22, "star", [Color("#ffe578"), Color("#fff8d6"), Color("#ffb8de"), Color("#9aeaff")], 60.0, 160.0)
@@ -724,6 +793,8 @@ class WashTrepuhStageCanvas extends Control:
 			hud_dirty.emit()
 		else:
 			catch_misses += 1
+			if _trepuh_rig != null and dx <= 140.0:
+				_trepuh_rig.trigger_hop_squash(0.90, 1.12)
 			show_bubble("Мимо! Не поймаешь!", 1.2)
 			add_popup(basket_x, CATCH_Y - 46.0, "Мимо! Подлови момент!", Color("#ffc29a"), 13)
 			_spawn_particles(Vector2(basket_x, CATCH_Y + 12.0), 6, "dust", [Color("#d9c89e"), Color("#a69a74")], 25.0, 65.0)
@@ -755,11 +826,17 @@ class WashTrepuhStageCanvas extends Control:
 			trepuh_wiggle = maxf(trepuh_wiggle, 0.45)
 			if soap_scrub_cd <= 0.0:
 				soap_scrub_cd = 0.11
+				if _trepuh_rig != null:
+					var scrub_side: float = 1.0 if pos.x >= trepuh_pos.x else -1.0
+					_trepuh_rig.set_facing(scrub_side, 0.56, false)
+					_trepuh_rig.trigger_hop_squash(1.11, 0.90)
 				_spawn_particles(pos, 5, "bubble", [Color("#d4f7ff"), Color("#ffe0f4"), Color("#ffffff")], 22.0, 72.0)
 				_spawn_particles(Vector2(trepuh_pos.x + randf_range(-36.0, 36.0), trepuh_pos.y + 18.0), 3, "splash", [Color("#8ee6f2"), Color("#e8fbff")], 30.0, 82.0)
 				AudioSystem.play_bubble_pop()
 
 		if cleared_now > 0:
+			if _trepuh_rig != null:
+				_trepuh_rig.trigger_hop_squash(0.86, 1.16)
 			var q: String = SOAP_QUOTES[soap_quote_idx % SOAP_QUOTES.size()]
 			soap_quote_idx += 1
 			show_bubble(q, 1.7)
@@ -790,6 +867,8 @@ class WashTrepuhStageCanvas extends Control:
 		hud_dirty.emit()
 		if stage_progress >= 0.999 and phase == "playing":
 			score += 180
+			if _trepuh_rig != null:
+				_trepuh_rig.trigger_spin(1.0, 1.0, 10.0)
 			show_bubble("Фух, вся грязь смылась! Теперь гребень!", 1.8)
 			add_popup(trepuh_pos.x, trepuh_pos.y - 62.0, "★ +180 Пенная чистота!", Color("#ffe88a"), 16)
 			_spawn_particles(trepuh_pos, 26, "bubble", [Color("#c2f4ff"), Color("#ffd4f4"), Color("#fff8d6"), Color("#ffffff")], 45.0, 145.0)
@@ -829,6 +908,10 @@ class WashTrepuhStageCanvas extends Control:
 		knot["hp"] = next_hp
 		trepuh_wiggle = maxf(trepuh_wiggle, 0.55)
 		comb_anim_t = 1.0
+		if _trepuh_rig != null:
+			var comb_side: float = 1.0 if pos.x >= trepuh_pos.x else -1.0
+			_trepuh_rig.set_facing(comb_side, 0.62, false)
+			_trepuh_rig.trigger_hop_squash(1.09, 0.92)
 
 		var kworld := Vector2(trepuh_pos.x + float(knot.get("dx", 0.0)), trepuh_pos.y + float(knot.get("dy", 0.0)))
 		_spawn_particles(pos.lerp(kworld, 0.5), 4, "star", [Color("#ffffff"), Color("#c2f4ff"), Color("#ffe88a"), Color("#ffd4f0")], 28.0, 88.0)
@@ -839,6 +922,8 @@ class WashTrepuhStageCanvas extends Control:
 
 		if next_hp <= 0.0 and prev_hp > 0.0:
 			score += 65
+			if _trepuh_rig != null:
+				_trepuh_rig.trigger_hop_squash(0.85, 1.17)
 			var q: String = COMB_QUOTES[comb_quote_idx % COMB_QUOTES.size()]
 			comb_quote_idx += 1
 			show_bubble(q, 1.7)
@@ -855,6 +940,8 @@ class WashTrepuhStageCanvas extends Control:
 
 		if stage_progress >= 0.999 and phase == "playing":
 			score += 200
+			if _trepuh_rig != null:
+				_trepuh_rig.trigger_hop_squash(0.84, 1.18)
 			show_bubble("Мррр... ни одного узелка! Пора в сушилку!", 1.8)
 			add_popup(trepuh_pos.x, trepuh_pos.y - 64.0, "★ +200 Шёлковая шёрстка!", Color("#ffe88a"), 16)
 			_spawn_particles(trepuh_pos, 26, "star", [Color("#ffe87a"), Color("#ffffff"), Color("#b8f4ff"), Color("#ffd0ee")], 55.0, 155.0)
@@ -877,6 +964,9 @@ class WashTrepuhStageCanvas extends Control:
 			return
 		pie_served = true
 		pie_arc_t = 0.0
+		if _trepuh_rig != null:
+			_trepuh_rig.set_facing(1.0, 0.52, false)
+			_trepuh_rig.trigger_hop_squash(0.86, 1.16)
 		AudioSystem.play_pickup()
 		show_bubble("Ягодный пирог! Ням-ням!", 1.5)
 		hud_dirty.emit()
@@ -1022,6 +1112,8 @@ class WashTrepuhStageCanvas extends Control:
 			"transition":
 				transition_timer -= delta
 				trepuh_scale = Vector2.ONE + Vector2(sin(clock * 14.0) * 0.05, -sin(clock * 14.0) * 0.05)
+				if _trepuh_rig != null:
+					_trepuh_rig.step(delta, Vector2.INF, "sing", 0.0)
 				if transition_timer <= 0.0:
 					_enter_stage(next_stage_pending)
 			"celebrating":
@@ -1029,6 +1121,15 @@ class WashTrepuhStageCanvas extends Control:
 			"finished":
 				trepuh_pos.y = PIE_STAGE_TREPUH_POS.y - absf(sin(clock * 4.2)) * 8.0
 				trepuh_scale = Vector2(1.0 + sin(clock * 4.2) * 0.04, 1.0 - sin(clock * 4.2) * 0.04)
+				_set_trepuh_species("trepuh_clean")
+				if _trepuh_rig != null:
+					_stage5_twirl_cd -= delta
+					if _stage5_twirl_cd <= 0.0 and not _trepuh_rig.is_spinning():
+						_stage5_twirl_cd = 3.0
+						_trepuh_rig.trigger_spin(1.0, 1.0 if randf() >= 0.5 else -1.0, 9.2)
+					elif not _trepuh_rig.is_spinning():
+						_trepuh_rig.target_yaw = sin(clock * 1.9) * 0.46
+					_trepuh_rig.step(delta, Vector2.INF, "sing", 0.0)
 
 		queue_redraw()
 		if _text_layer != null:
@@ -1040,6 +1141,9 @@ class WashTrepuhStageCanvas extends Control:
 		trepuh_pos.y = CATCH_Y - absf(sin(trepuh_hop_phase)) * 14.0
 		trepuh_facing = 1.0 if cos(clock * 0.9) >= 0.0 else -1.0
 		trepuh_scale = Vector2(1.0 + absf(sin(trepuh_hop_phase)) * 0.04, 1.0 - absf(sin(trepuh_hop_phase)) * 0.04)
+		if _trepuh_rig != null:
+			_trepuh_rig.set_facing(trepuh_facing, 1.25, true)
+			_trepuh_rig.step(delta, trepuh_pos, "run", 135.0)
 
 	func _step_playing(delta: float) -> void:
 		match stage_idx:
@@ -1068,6 +1172,8 @@ class WashTrepuhStageCanvas extends Control:
 			trepuh_pos = Vector2(mid_pos.x, mid_pos.y + arc_y)
 			trepuh_rot = sin(catch_scoop_t * TAU) * 0.35
 			basket_x = trepuh_pos.x
+			if _trepuh_rig != null:
+				_trepuh_rig.step(delta, trepuh_pos, "dangle", 160.0)
 			if catch_scoop_t >= 1.0:
 				catch_scoop_flying = false
 				trepuh_rot = 0.0
@@ -1104,6 +1210,9 @@ class WashTrepuhStageCanvas extends Control:
 		trepuh_pos.y = CATCH_Y - hop_h
 		trepuh_scale = Vector2(1.0 - hop_h * 0.004, 1.0 + hop_h * 0.005)
 		stage_progress = float(catch_hits) * 0.5
+		if _trepuh_rig != null:
+			_trepuh_rig.set_facing(trepuh_facing, 1.25, true)
+			_trepuh_rig.step(delta, trepuh_pos, "run", absf(catch_vx) * spd_mul)
 
 		taunt_cd -= delta
 		if taunt_cd <= 0.0 and bubble_timer <= 0.0:
@@ -1113,18 +1222,36 @@ class WashTrepuhStageCanvas extends Control:
 			show_bubble(q, 1.8)
 
 	func _step_stage2_soap(delta: float) -> void:
-		# Cozy bob inside the warm cedar tub
+		# Cozy bob & playful 3D shoulder sway inside the warm cedar tub
 		trepuh_pos.x = TUB_CENTER.x + sin(clock * 10.0) * trepuh_wiggle * 5.0
 		trepuh_pos.y = TUB_CENTER.y + sin(clock * 3.0) * 3.0
 		trepuh_scale = Vector2(1.0 + sin(clock * 14.0) * trepuh_wiggle * 0.06, 1.0 - sin(clock * 14.0) * trepuh_wiggle * 0.05)
 		if key_action_held:
 			_scrub_auto_burst(delta * 1.45)
+		_tub_sway_timer -= delta
+		if _tub_sway_timer <= 0.0:
+			_tub_sway_timer = randf_range(1.15, 1.75)
+			_tub_sway_dir = -_tub_sway_dir
+			if _trepuh_rig != null and not _trepuh_rig.is_spinning():
+				_trepuh_rig.set_facing(_tub_sway_dir, 0.52, false)
+		if _trepuh_rig != null:
+			var tub_mode: String = "sing" if trepuh_wiggle > 0.2 else "idle"
+			_trepuh_rig.step(delta, Vector2.INF, tub_mode, 0.0)
 
 	func _step_stage3_comb(delta: float) -> void:
 		trepuh_pos.x = TUB_CENTER.x + sin(clock * 9.0) * trepuh_wiggle * 4.0
 		trepuh_pos.y = TUB_CENTER.y - 6.0 + sin(clock * 2.8) * 2.5
 		trepuh_rot = sin(clock * 8.0) * trepuh_wiggle * 0.08
 		trepuh_scale = Vector2(1.0 + trepuh_wiggle * 0.05, 1.0 - trepuh_wiggle * 0.04)
+		_tub_sway_timer -= delta
+		if _tub_sway_timer <= 0.0:
+			_tub_sway_timer = randf_range(1.2, 1.8)
+			_tub_sway_dir = -_tub_sway_dir
+			if _trepuh_rig != null and not _trepuh_rig.is_spinning():
+				_trepuh_rig.set_facing(_tub_sway_dir, 0.54, false)
+		if _trepuh_rig != null:
+			var comb_mode: String = "sing" if trepuh_wiggle > 0.2 else "idle"
+			_trepuh_rig.step(delta, Vector2.INF, comb_mode, 0.0)
 
 	func _step_stage4_dryer(delta: float) -> void:
 		var blowing_now: bool = dryer_blowing or mouse_down or key_action_held
@@ -1138,25 +1265,45 @@ class WashTrepuhStageCanvas extends Control:
 			dryer_temp = clampf(dryer_temp + (-31.0 + sway * 0.7) * delta, 0.0, 100.0)
 
 		var in_sweet: bool = dryer_temp >= SWEET_TEMP_MIN and dryer_temp <= SWEET_TEMP_MAX
+		var dryer_mode: String = "idle"
 		if in_sweet:
+			dryer_mode = "hop" if stage_progress >= 0.45 else "sing"
 			stage_progress = clampf(stage_progress + delta * 0.245, 0.0, 1.0)
 			soapy_to_clean_blend = clampf(0.28 + stage_progress * 0.72, 0.0, 1.0)
+			if soapy_to_clean_blend >= 0.62:
+				_set_trepuh_species("trepuh_clean")
 			var puff: float = 1.0 + stage_progress * 0.12 + sin(clock * 16.0) * 0.03
 			trepuh_scale = Vector2(puff, 1.0 + stage_progress * 0.08 - sin(clock * 16.0) * 0.025)
 			trepuh_pos = DRYER_POS + Vector2(sin(clock * 18.0) * 2.0, -sin(clock * 5.0) * 2.5)
+			_dryer_sway_timer -= delta
+			if _dryer_sway_timer <= 0.0:
+				_dryer_sway_timer = 1.25
+				_dryer_sway_dir = -_dryer_sway_dir
+				if _trepuh_rig != null and not _trepuh_rig.is_spinning():
+					_trepuh_rig.set_facing(_dryer_sway_dir, 1.38, false)
+					_trepuh_rig.trigger_hop_squash(1.12, 0.89)
 			dryer_quote_cd -= delta
 			if dryer_quote_cd <= 0.0 and bubble_timer <= 0.0:
 				dryer_quote_cd = 2.0
 				show_bubble(DRY_QUOTES_SWEET[dryer_quote_idx % DRY_QUOTES_SWEET.size()], 1.6)
 				dryer_quote_idx += 1
 		elif dryer_temp > SWEET_TEMP_MAX:
+			dryer_mode = "hop"
 			overheat_sec += delta
 			trepuh_pos = DRYER_POS + Vector2(sin(clock * 26.0) * 4.0, 0.0)
+			if _trepuh_rig != null and not _trepuh_rig.is_spinning():
+				_trepuh_rig.target_yaw = sin(clock * 11.0) * 0.56
 			if bubble_timer <= 0.0:
 				show_bubble("Ой, горячо! Отпусти чуть-чуть!", 1.2)
 		else:
+			dryer_mode = "idle"
 			trepuh_pos = DRYER_POS + Vector2(0.0, sin(clock * 3.0) * 2.0)
 			trepuh_scale = trepuh_scale.lerp(Vector2(1.0 + stage_progress * 0.10, 1.0 + stage_progress * 0.06), clampf(delta * 6.0, 0.0, 1.0))
+			if _trepuh_rig != null and not _trepuh_rig.is_spinning():
+				_trepuh_rig.target_yaw = sin(clock * 1.5) * 0.44
+
+		if _trepuh_rig != null:
+			_trepuh_rig.step(delta, Vector2.INF, dryer_mode, 0.0)
 
 		# Swirling warm air ribbons & fluff sparkles while blowing or in sweet zone
 		dryer_wind_cd -= delta
@@ -1183,6 +1330,10 @@ class WashTrepuhStageCanvas extends Control:
 			score += 240
 			soapy_to_clean_blend = 1.0
 			trepuh_scale = Vector2(1.16, 1.12)
+			_set_trepuh_species("trepuh_clean")
+			if _trepuh_rig != null:
+				_trepuh_rig.trigger_spin(1.0, 1.0, 10.5)
+				_trepuh_rig.trigger_hop_squash(1.18, 0.86)
 			show_bubble("Поф! Я пушистый и сияющий как облачко!", 1.9)
 			add_popup(DRYER_POS.x, DRYER_POS.y - 68.0, "★ +240 Идеальная сушка!", Color("#ffe88a"), 16)
 			_spawn_particles(DRYER_POS, 30, "star", [Color("#ffe56b"), Color("#ffffff"), Color("#a8f2ff"), Color("#ffd2f0")], 60.0, 175.0)
@@ -1192,6 +1343,15 @@ class WashTrepuhStageCanvas extends Control:
 	func _step_stage5_pie(delta: float) -> void:
 		trepuh_pos = PIE_STAGE_TREPUH_POS + Vector2(0.0, -absf(sin(clock * 5.2)) * 10.0)
 		trepuh_scale = Vector2(1.0 + sin(clock * 5.2) * 0.04, 1.0 - sin(clock * 5.2) * 0.04)
+		_set_trepuh_species("trepuh_clean")
+		if _trepuh_rig != null:
+			_stage5_twirl_cd -= delta
+			if _stage5_twirl_cd <= 0.0 and not _trepuh_rig.is_spinning() and not pie_served:
+				_stage5_twirl_cd = 3.0
+				_trepuh_rig.trigger_spin(1.0, 1.0 if randf() >= 0.5 else -1.0, 9.2)
+			elif not _trepuh_rig.is_spinning() and not pie_served:
+				_trepuh_rig.target_yaw = sin(clock * 2.0) * 0.48
+			_trepuh_rig.step(delta, Vector2.INF, "sing", 0.0)
 		if pie_served and not pie_eaten:
 			pie_arc_t = clampf(pie_arc_t + delta * 2.1, 0.0, 1.0)
 			if pie_arc_t >= 1.0:
@@ -1200,6 +1360,10 @@ class WashTrepuhStageCanvas extends Control:
 				score += 260
 				phase = "celebrating"
 				celebrate_timer = 1.55
+				if _trepuh_rig != null:
+					_trepuh_rig.trigger_spin(1.0, 1.0, 9.5)
+					_trepuh_rig.trigger_hop_squash(0.84, 1.18)
+				_stage5_twirl_cd = 1.4
 				show_bubble("Пиии! Я снова пушистый и сытый! Спасибо!", 3.2)
 				add_popup(trepuh_pos.x, trepuh_pos.y - 74.0, "★ +260 Ягодный пирог! ♥", Color("#ffe88a"), 17)
 				_spawn_particles(trepuh_pos, 18, "heart", [Color("#ff789a"), Color("#ffa8c4"), Color("#ff5c82")], 45.0, 130.0)
@@ -1215,6 +1379,13 @@ class WashTrepuhStageCanvas extends Control:
 		var hop: float = absf(sin(clock * 8.5)) * 22.0
 		trepuh_pos = PIE_STAGE_TREPUH_POS + Vector2(0.0, -hop)
 		trepuh_scale = Vector2(1.08 - hop * 0.003, 1.04 + hop * 0.004)
+		_set_trepuh_species("trepuh_clean")
+		if _trepuh_rig != null:
+			_stage5_twirl_cd -= delta
+			if _stage5_twirl_cd <= 0.0 and not _trepuh_rig.is_spinning():
+				_stage5_twirl_cd = 1.4
+				_trepuh_rig.trigger_spin(1.0, -1.0, 9.5)
+			_trepuh_rig.step(delta, Vector2.INF, "hop", 0.0)
 		if randf() < delta * 12.0:
 			_spawn_particles(trepuh_pos + Vector2(randf_range(-42.0, 42.0), randf_range(-46.0, 10.0)), 2, "heart" if randf() < 0.45 else "star", [Color("#ff88a8"), Color("#ffe67a"), Color("#ffffff")], 20.0, 75.0)
 		if celebrate_timer <= 0.0:
@@ -1297,8 +1468,6 @@ class WashTrepuhStageCanvas extends Control:
 
 	func _draw_stage_underlays() -> void:
 		if stage_idx == 1 and phase == "playing" and not catch_scoop_flying:
-			# Ground shadow under hopping Trepuh
-			draw_circle(Vector2(trepuh_pos.x, CATCH_Y + 46.0), 34.0, Color(0.08, 0.12, 0.06, 0.28))
 			# Aim indicator ring under catching basket
 			var aligned: bool = absf(basket_x - trepuh_pos.x) <= 72.0
 			var ring_col: Color = Color("#ffe86b", 0.85) if aligned else Color("#f2e4c4", 0.48)
@@ -1319,11 +1488,9 @@ class WashTrepuhStageCanvas extends Control:
 				DRYER_POS + Vector2(-68.0, 48.0),
 			])
 			draw_colored_polygon(pts, cone_col)
-			draw_circle(DRYER_POS + Vector2(0.0, 52.0), 44.0, Color(0.08, 0.12, 0.06, 0.24))
 
 		elif stage_idx == 5:
-			# Cozy shadow under clean Popushok + glowing golden coaster for the steaming pie!
-			draw_circle(Vector2(PIE_STAGE_TREPUH_POS.x, PIE_STAGE_TREPUH_POS.y + 52.0), 40.0, Color(0.08, 0.12, 0.06, 0.28))
+			# Glowing golden coaster for the steaming pie!
 			if not pie_served:
 				var pulse: float = 0.5 + 0.5 * sin(clock * 5.0)
 				draw_circle(PIE_SERVE_POS + Vector2(0.0, 12.0), 44.0 + pulse * 6.0, Color("#ffe47a", 0.22 + pulse * 0.14))
@@ -1331,37 +1498,104 @@ class WashTrepuhStageCanvas extends Control:
 				draw_circle(PIE_SERVE_POS + Vector2(0.0, 16.0), 34.0, Color("#4a2814", 0.72))
 				draw_arc(PIE_SERVE_POS + Vector2(0.0, 16.0), 34.0, 0.0, TAU, 24, Color("#e2b75a", 0.92), 2.0)
 
+	func _get_trepuh_draw_mode() -> String:
+		if phase == "celebrating":
+			return "hop"
+		if phase == "finished" or phase == "transition":
+			return "sing"
+		if stage_idx <= 1:
+			return "dangle" if catch_scoop_flying else "run"
+		if stage_idx == 2 or stage_idx == 3:
+			return "sing" if trepuh_wiggle > 0.2 else "idle"
+		if stage_idx == 4:
+			var in_sweet: bool = dryer_temp >= SWEET_TEMP_MIN and dryer_temp <= SWEET_TEMP_MAX
+			if in_sweet:
+				return "hop" if stage_progress >= 0.45 else "sing"
+			return "hop" if dryer_temp > SWEET_TEMP_MAX else "idle"
+		return "sing"
+
 	func _draw_trepuh_character() -> void:
 		var muddy_tex: Texture2D = WashTrepuhArt.get_muddy_tex()
 		var soapy_tex: Texture2D = WashTrepuhArt.get_soapy_tex()
 		var clean_tex: Texture2D = WashTrepuhArt.get_clean_tex()
 
-		var draw_size := Vector2(144.0, 136.0)  # Exact 2x integer pixel scale of 72x68!
-		var draw_rect_local := Rect2(-draw_size.x * 0.5, -draw_size.y * 0.5, draw_size.x, draw_size.y)
-		var flip_x: float = trepuh_facing if stage_idx <= 1 else 1.0
+		var puff_mul: float = (1.0 + stage_progress * 0.10) if stage_idx == 4 else 1.0
+		var draw_size := Vector2(144.0 * puff_mul, 136.0 * puff_mul)  # Exact 2x integer pixel scale of 72x68!
 
 		# Radiant clean halo in Stage 4 completion & Stage 5!
 		if soapy_to_clean_blend >= 0.85:
 			var halo_a: float = clampf((soapy_to_clean_blend - 0.85) / 0.15, 0.0, 1.0) * (0.20 + 0.08 * sin(clock * 4.5))
 			draw_circle(trepuh_pos, 72.0, Color("#fff2a8", halo_a))
 
-		draw_set_transform(trepuh_pos, trepuh_rot, Vector2(trepuh_scale.x * flip_x, trepuh_scale.y))
-		if soapy_to_clean_blend > 0.01:
+		var rig: Popushok3DAnimator.TurnRig = _trepuh_rig
+		if rig == null:
+			rig = Popushok3DAnimator.TurnRig.new(_trepuh_species, trepuh_facing)
+			_trepuh_rig = rig
+
+		var in_tub: bool = (stage_idx == 2 or stage_idx == 3)
+		var want_paws: bool = not in_tub
+		var want_shadow: bool = not in_tub
+		var alt_px: float = 0.0
+		var shadow_y_off: float = 48.0
+		if stage_idx <= 1:
+			alt_px = maxf(0.0, CATCH_Y - trepuh_pos.y)
+			shadow_y_off = 46.0
+		elif stage_idx == 4:
+			alt_px = maxf(0.0, DRYER_POS.y - trepuh_pos.y)
+			shadow_y_off = 52.0
+		elif stage_idx == 5:
+			alt_px = maxf(0.0, PIE_STAGE_TREPUH_POS.y - trepuh_pos.y)
+			shadow_y_off = 52.0
+
+		var draw_mode: String = _get_trepuh_draw_mode()
+		var shadow_col := Color(0.08, 0.12, 0.06, 0.28)
+		var y_ang: float = wrapf(rig.yaw, -PI, PI)
+		var is_front_hemi: bool = cos(y_ang) >= Popushok3DAnimator.FRONT_COS_MIN
+		var talking_now: bool = bubble_timer > 0.0
+
+		var base_opts: Dictionary = {
+			"draw_wings": true,
+			"draw_paws": want_paws,
+			"draw_shadow": want_shadow,
+			"shadow_y_offset": shadow_y_off,
+			"shadow_color": shadow_col,
+			"altitude_px": alt_px,
+			"modulate": Color.WHITE,
+			"flip_y": false,
+			"extra_rot": trepuh_rot,
+			"is_talking": talking_now,
+			"slices": 10,
+		}
+
+		if is_front_hemi and soapy_to_clean_blend > 0.01 and soapy_to_clean_blend < 0.99:
 			var a_soapy: float = 1.0 - soapy_to_clean_blend
 			if soapy_tex != null and a_soapy > 0.01:
-				draw_texture_rect(soapy_tex, draw_rect_local, false, Color(1.0, 1.0, 1.0, a_soapy))
+				var opts_from: Dictionary = base_opts.duplicate()
+				opts_from["modulate"] = Color(1.0, 1.0, 1.0, a_soapy)
+				Popushok3DAnimator.draw_popushok_3d(self, soapy_tex, trepuh_pos, draw_size, rig, draw_mode, opts_from)
 			if clean_tex != null:
-				draw_texture_rect(clean_tex, draw_rect_local, false, Color(1.0, 1.0, 1.0, soapy_to_clean_blend))
-		elif muddy_to_soapy_blend > 0.01:
+				var opts_to: Dictionary = base_opts.duplicate()
+				opts_to["draw_shadow"] = false
+				opts_to["modulate"] = Color(1.0, 1.0, 1.0, soapy_to_clean_blend)
+				Popushok3DAnimator.draw_popushok_3d(self, clean_tex, trepuh_pos, draw_size, rig, draw_mode, opts_to)
+		elif is_front_hemi and soapy_to_clean_blend <= 0.01 and muddy_to_soapy_blend > 0.01 and muddy_to_soapy_blend < 0.99:
 			var a_muddy: float = 1.0 - muddy_to_soapy_blend
 			if muddy_tex != null and a_muddy > 0.01:
-				draw_texture_rect(muddy_tex, draw_rect_local, false, Color(1.0, 1.0, 1.0, a_muddy))
+				var opts_from: Dictionary = base_opts.duplicate()
+				opts_from["modulate"] = Color(1.0, 1.0, 1.0, a_muddy)
+				Popushok3DAnimator.draw_popushok_3d(self, muddy_tex, trepuh_pos, draw_size, rig, draw_mode, opts_from)
 			if soapy_tex != null:
-				draw_texture_rect(soapy_tex, draw_rect_local, false, Color(1.0, 1.0, 1.0, muddy_to_soapy_blend))
+				var opts_to: Dictionary = base_opts.duplicate()
+				opts_to["draw_shadow"] = false
+				opts_to["modulate"] = Color(1.0, 1.0, 1.0, muddy_to_soapy_blend)
+				Popushok3DAnimator.draw_popushok_3d(self, soapy_tex, trepuh_pos, draw_size, rig, draw_mode, opts_to)
 		else:
-			if muddy_tex != null:
-				draw_texture_rect(muddy_tex, draw_rect_local, false)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			var active_tex: Texture2D = muddy_tex
+			if soapy_to_clean_blend >= 0.5:
+				active_tex = clean_tex
+			elif muddy_to_soapy_blend >= 0.5:
+				active_tex = soapy_tex
+			Popushok3DAnimator.draw_popushok_3d(self, active_tex, trepuh_pos, draw_size, rig, draw_mode, base_opts)
 
 	func _draw_tub_water_overlap() -> void:
 		# Subtle shimmering turquoise water surface + foam collar across lower belly so Trepuh sits IN the tub!

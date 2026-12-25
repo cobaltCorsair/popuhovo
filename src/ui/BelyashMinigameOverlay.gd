@@ -54,6 +54,8 @@ const TEX_BABY_FLY: Array[Texture2D] = [
 	preload("res://assets/original/ui/portrait_player_baby.png"),
 ]
 const TEX_BABY_IDLE: Texture2D = preload("res://assets/original/ui/portrait_player_baby.png")
+const TEX_BABY_BLINK: Texture2D = preload("res://assets/original/ui/portrait_player_baby_blink.png")
+const TEX_BABY_TALK: Texture2D = preload("res://assets/original/ui/portrait_player_baby_talk.png")
 
 const TEX_GOLD_FLY: Array[Texture2D] = [
 	preload("res://assets/original/ui/portrait_player_gold.png"),
@@ -61,6 +63,8 @@ const TEX_GOLD_FLY: Array[Texture2D] = [
 	preload("res://assets/original/ui/portrait_player_gold.png"),
 ]
 const TEX_GOLD_IDLE: Texture2D = preload("res://assets/original/ui/portrait_player_gold.png")
+const TEX_GOLD_BLINK: Texture2D = preload("res://assets/original/ui/portrait_player_gold_blink.png")
+const TEX_GOLD_TALK: Texture2D = preload("res://assets/original/ui/portrait_player_gold_talk.png")
 
 const BITE_QUOTES: Array[String] = [
 	"Ням-ням... ой, крылышки потяжелели!",
@@ -412,6 +416,10 @@ class BelyashFlightStageCanvas extends Control:
 	var _steam_cd: float = 0.0
 	var _bite_quote_idx: int = 0
 	var _resist_quote_idx: int = 0
+	var _hero_rig: Popushok3DAnimator.TurnRig
+	var _resist_turn_timer: float = 0.0
+	var _bite_look_timer: float = 0.0
+	var _flap_boost_timer: float = 0.0
 	var _text_layer: BelyashStageTextLayer
 
 	func _init() -> void:
@@ -422,9 +430,46 @@ class BelyashFlightStageCanvas extends Control:
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		_init_scenery()
+		_sync_hero_rig(true)
 		_text_layer = BelyashStageTextLayer.new()
 		_text_layer.owner_stage = self
 		add_child(_text_layer)
+
+	func _sync_hero_rig(reset_pose: bool = false) -> void:
+		var want_species: String = "player_gold" if FluffSystem.is_gold_crown() else "player_baby"
+		if _hero_rig == null:
+			_hero_rig = Popushok3DAnimator.TurnRig.new(want_species, 1.0)
+			_hero_rig.auto_face_velocity = false
+			_hero_rig.set_facing(1.0, 0.72, false)
+			_hero_rig.last_pos = Vector2(player_x, player_y)
+		else:
+			if _hero_rig.species_id != want_species:
+				_hero_rig.apply_species_palette(want_species)
+			_hero_rig.auto_face_velocity = false
+			if reset_pose:
+				_hero_rig.spin_remaining = 0.0
+				_hero_rig.squash = Vector2.ONE
+				_hero_rig.set_yaw_direct(0.72)
+				_hero_rig.last_pos = Vector2(player_x, player_y)
+
+	func _get_hero_anim_mode() -> String:
+		match phase:
+			"ready", "playing", "square_landing":
+				return "fly"
+			"pillow_landing":
+				return "tumble"
+			"finished":
+				return "hop" if finish_delivered else "idle"
+			_:
+				return "fly"
+
+	func on_flap_visual() -> void:
+		if phase != "playing":
+			return
+		_sync_hero_rig(false)
+		_hero_rig.trigger_hop_squash(0.88, 1.14)
+		_hero_rig.wing_phase = fmod(_hero_rig.wing_phase + 1.55, TAU * 16.0)
+		_flap_boost_timer = 0.24
 
 	func _init_scenery() -> void:
 		bg_clouds.clear()
@@ -483,6 +528,10 @@ class BelyashFlightStageCanvas extends Control:
 		_passive_score_acc = 0.0
 		_bite_quote_idx = 0
 		_resist_quote_idx = 0
+		_resist_turn_timer = 0.0
+		_bite_look_timer = 0.0
+		_flap_boost_timer = 0.0
+		_sync_hero_rig(true)
 		queue_redraw()
 		if _text_layer != null:
 			_text_layer.queue_redraw()
@@ -492,6 +541,10 @@ class BelyashFlightStageCanvas extends Control:
 		reset_to_ready()
 		phase = "playing"
 		player_vy = -70.0
+		_sync_hero_rig(false)
+		_hero_rig.set_facing(1.0, 1.05, false)
+		_hero_rig.trigger_hop_squash(0.88, 1.14)
+		_flap_boost_timer = 0.26
 		show_bubble("Вылетаем! Держу корзинку крепко!", 2.2)
 		AudioSystem.play_chirp("royal_popuh")
 		run_started.emit()
@@ -505,6 +558,7 @@ class BelyashFlightStageCanvas extends Control:
 			return
 		var lift: float = -175.0 + float(bites) * 16.0
 		player_vy = minf(player_vy - 110.0, lift)
+		on_flap_visual()
 		_spawn_wing_feathers(3)
 
 	func resist_temptation() -> bool:
@@ -514,6 +568,10 @@ class BelyashFlightStageCanvas extends Control:
 		var before: float = temptation
 		temptation = maxf(0.0, temptation - RESIST_REDUCE_PCT)
 		sweat_timer = 0.95
+		_bite_look_timer = 0.0
+		_resist_turn_timer = 0.72
+		_sync_hero_rig(false)
+		_hero_rig.set_facing(-1.0, 1.52, false)
 		var q: String = RESIST_QUOTES[_resist_quote_idx % RESIST_QUOTES.size()]
 		_resist_quote_idx += 1
 		show_bubble(q, 1.5)
@@ -548,6 +606,11 @@ class BelyashFlightStageCanvas extends Control:
 		target_scale_y = 1.0 + float(bites) * 0.06
 		bite_squish = 1.0
 		player_vy += 45.0
+		_resist_turn_timer = 0.0
+		_bite_look_timer = 0.62
+		_sync_hero_rig(false)
+		_hero_rig.set_facing(1.0, 0.35, false)
+		_hero_rig.trigger_hop_squash(1.22, 0.82)
 		AudioSystem.play_belyash_bite()
 
 		# Golden pastry crumbs + rosy cheek sparkles
@@ -693,6 +756,10 @@ class BelyashFlightStageCanvas extends Control:
 			sweat_timer = maxf(0.0, sweat_timer - delta)
 		if bite_squish > 0.0:
 			bite_squish = maxf(0.0, bite_squish - delta * 2.8)
+		if _flap_boost_timer > 0.0:
+			_flap_boost_timer = maxf(0.0, _flap_boost_timer - delta)
+
+		_sync_hero_rig(false)
 
 		chubby_scale_x = lerpf(chubby_scale_x, target_scale_x + sin(bite_squish * PI) * 0.14, clampf(delta * 9.0, 0.0, 1.0))
 		chubby_scale_y = lerpf(chubby_scale_y, target_scale_y - sin(bite_squish * PI) * 0.10, clampf(delta * 9.0, 0.0, 1.0))
@@ -742,7 +809,7 @@ class BelyashFlightStageCanvas extends Control:
 			_steam_cd = 0.14 if phase == "playing" else 0.24
 			particles.append({
 				"x": player_x + 4.0 + randf_range(-6.0, 6.0),
-				"y": player_y + 18.0,
+				"y": player_y + 22.0 * chubby_scale_y,
 				"vx": randf_range(-42.0, -14.0) if phase == "playing" else randf_range(-10.0, 10.0),
 				"vy": randf_range(-34.0, -18.0),
 				"col": Color("#fff5d4", 0.72),
@@ -757,6 +824,11 @@ class BelyashFlightStageCanvas extends Control:
 				player_y = 152.0 + sin(clock * 3.0) * 7.0
 				player_rot = sin(clock * 2.4) * 0.04
 				basket_swing = sin(clock * 3.0 - 0.6) * 0.08
+				var sway_yaw: float = 0.66 + sin(clock * 1.45) * 0.36
+				_hero_rig.target_yaw = sway_yaw
+				_hero_rig.facing_sign = 1.0
+				_hero_rig.step(delta, Vector2(player_x, player_y), "fly", 48.0)
+				_hero_rig.gait_phase = fmod(_hero_rig.gait_phase + delta * 5.2, TAU * 16.0)
 			"playing":
 				_step_playing(delta)
 			"pillow_landing":
@@ -764,7 +836,16 @@ class BelyashFlightStageCanvas extends Control:
 			"square_landing":
 				_step_square_landing(delta)
 			"finished":
-				pass
+				if finish_delivered:
+					if not _hero_rig.is_spinning():
+						var cel_yaw: float = sin(clock * 2.1) * 0.44
+						_hero_rig.target_yaw = cel_yaw
+						_hero_rig.facing_sign = 1.0 if cel_yaw >= 0.0 else -1.0
+					_hero_rig.step(delta, Vector2(player_x, player_y), "hop", 0.0)
+				else:
+					_hero_rig.target_yaw = 0.24 + sin(clock * 1.3) * 0.14
+					_hero_rig.facing_sign = 1.0
+					_hero_rig.step(delta, Vector2(player_x, player_y), "idle", 0.0)
 
 		queue_redraw()
 		if _text_layer != null:
@@ -822,6 +903,25 @@ class BelyashFlightStageCanvas extends Control:
 
 		player_rot = clampf(player_vy * 0.0014, -0.26, 0.28)
 		basket_swing = lerpf(basket_swing, clampf(-player_vy * 0.0018, -0.24, 0.24), clampf(delta * 7.0, 0.0, 1.0))
+
+		# Drive persistent 3D TurnRig cruising yaw, resist-away turn, bite look-down & wing boost
+		var was_resisting: bool = _resist_turn_timer > 0.0
+		if _resist_turn_timer > 0.0:
+			_resist_turn_timer = maxf(0.0, _resist_turn_timer - delta)
+			if _resist_turn_timer <= 0.0 and was_resisting and _bite_look_timer <= 0.0:
+				_hero_rig.set_facing(1.0, 1.05, false)
+		var was_biting: bool = _bite_look_timer > 0.0
+		if _bite_look_timer > 0.0:
+			_bite_look_timer = maxf(0.0, _bite_look_timer - delta)
+			if _bite_look_timer <= 0.0 and was_biting and _resist_turn_timer <= 0.0:
+				_hero_rig.set_facing(1.0, 1.05, false)
+		if _resist_turn_timer <= 0.0 and _bite_look_timer <= 0.0 and not _hero_rig.is_spinning():
+			_hero_rig.facing_sign = 1.0
+			_hero_rig.target_yaw = 1.05
+		_hero_rig.step(delta, Vector2(player_x, player_y), "fly", 160.0)
+		_hero_rig.gait_phase = fmod(_hero_rig.gait_phase + delta * 5.8, TAU * 16.0)
+		if _flap_boost_timer > 0.0:
+			_hero_rig.wing_phase = fmod(_hero_rig.wing_phase + delta * 14.0, TAU * 16.0)
 
 		# Spawn clouds, obstacles, and wind-gust stars (pause spawns near finish square)
 		if progress < 0.90:
@@ -887,6 +987,7 @@ class BelyashFlightStageCanvas extends Control:
 					temptation = minf(100.0, temptation + 14.0)
 					score = maxi(0, score - 10)
 					player_vy = -125.0 if player_y > oy else 115.0
+					_hero_rig.trigger_hop_squash(1.20, 0.82)
 					AudioSystem.play_boing()
 					var cq: String = CONE_QUOTES[randi() % CONE_QUOTES.size()]
 					show_bubble(cq, 1.5)
@@ -922,6 +1023,11 @@ class BelyashFlightStageCanvas extends Control:
 				score += 25
 				temptation = maxf(0.0, temptation - 10.0)
 				progress = minf(1.0, progress + 0.015)
+				_resist_turn_timer = 0.0
+				_bite_look_timer = 0.0
+				_hero_rig.facing_sign = 1.0
+				_hero_rig.target_yaw = 1.05
+				_hero_rig.trigger_spin(1.0, 1.0, 12.5)
 				AudioSystem.play_berry_pick()
 				add_popup(sx, sy - 16.0, "+25 ★ Ветерок!", Color("#ffe875"), 15)
 				for k in range(10):
@@ -955,6 +1061,11 @@ class BelyashFlightStageCanvas extends Control:
 			hold_down = false
 			hold_flap = false
 			mouse_steering = false
+			_resist_turn_timer = 0.0
+			_bite_look_timer = 0.0
+			_hero_rig.facing_sign = 1.0
+			_hero_rig.target_yaw = 0.34
+			_hero_rig.trigger_spin(1.0, 1.0, 10.0)
 			if bites == 0:
 				score += 120
 				show_bubble("Ура!! Ни единого укуса — идеальная доставка!", 3.2)
@@ -992,9 +1103,15 @@ class BelyashFlightStageCanvas extends Control:
 			bounce = -absf(sin(bt * PI * 2.0)) * (1.0 - bt) * 26.0
 		player_y = arc_y + bounce
 		player_rot = sin(t * PI * 4.0) * 0.28 * (1.0 - t)
+		_hero_rig.step(delta, Vector2(player_x, player_y), "tumble", 120.0)
 		if landing_elapsed >= dur:
 			phase = "finished"
 			player_rot = 0.0
+			_bite_look_timer = 0.0
+			_resist_turn_timer = 0.0
+			_hero_rig.spin_remaining = 0.0
+			_hero_rig.set_facing(1.0, 0.24, false)
+			_hero_rig.trigger_hop_squash(1.24, 0.78)
 			show_bubble("Хрр-пух... мягкая подушка и тёплый животик!", 4.0)
 			run_finished.emit(score, bites, false)
 
@@ -1008,8 +1125,12 @@ class BelyashFlightStageCanvas extends Control:
 		player_x = lerpf(landing_start_pos.x, target_x, ease_t)
 		player_y = lerpf(landing_start_pos.y, target_y, ease_t)
 		player_rot = lerpf(player_rot, 0.0, clampf(delta * 8.0, 0.0, 1.0))
+		_hero_rig.step(delta, Vector2(player_x, player_y), "fly", 110.0)
 		if landing_elapsed >= dur:
 			phase = "finished"
+			_hero_rig.facing_sign = 1.0
+			_hero_rig.target_yaw = 0.25
+			_hero_rig.trigger_spin(1.0, 1.0, 10.0)
 			run_finished.emit(score, bites, true)
 
 	func _draw() -> void:
@@ -1219,55 +1340,73 @@ class BelyashFlightStageCanvas extends Control:
 		draw_polyline(closed, rim_col, 1.5)
 
 	func _draw_player_popushok() -> void:
+		_sync_hero_rig(false)
 		var is_gold: bool = FluffSystem.is_gold_crown()
-		var frames: Array[Texture2D] = TEX_GOLD_FLY if is_gold else TEX_BABY_FLY
-		var idle_tex: Texture2D = TEX_GOLD_IDLE if is_gold else TEX_BABY_IDLE
-		var frame_tex: Texture2D = idle_tex
-		if phase == "playing" or phase == "ready" or phase == "square_landing":
-			var f_idx: int = int(floor(wing_clock)) % frames.size()
-			frame_tex = frames[f_idx]
+		var hero_tex: Texture2D = TEX_GOLD_IDLE if is_gold else TEX_BABY_IDLE
+		var hero_blink: Texture2D = TEX_GOLD_BLINK if is_gold else TEX_BABY_BLINK
+		var hero_talk: Texture2D = TEX_GOLD_TALK if is_gold else TEX_BABY_TALK
 
 		var blink_alpha: float = 1.0
 		if invuln_timer > 0.0 and int(floor(invuln_timer * 18.0)) % 2 == 0:
 			blink_alpha = 0.55
 
-		# Soft ground shadow beneath the Popushok
-		var shadow_y: float = size.y - 34.0
-		var height_factor: float = clampf(1.0 - ((shadow_y - player_y) / 280.0), 0.35, 1.0)
-		draw_circle(Vector2(player_x, shadow_y), 22.0 * height_factor * chubby_scale_x, Color(0.14, 0.12, 0.08, 0.24 * height_factor))
-
-		# Popushok sprite with hilarious chubby width expansion + animated fluttering wings!
-		var base_w: float = 68.0
-		var base_h: float = 68.0
-		var draw_w: float = base_w * chubby_scale_x
-		var draw_h: float = base_h * chubby_scale_y
+		var hero_pos := Vector2(player_x, player_y)
+		var hero_draw_size := Vector2(68.0 * chubby_scale_x, 68.0 * chubby_scale_y)
 		var tint := Color(1.0, 1.0, 1.0, blink_alpha)
 		if in_aroma_cloud:
 			tint = Color(1.0, 0.94, 0.88, blink_alpha)
 
-		draw_set_transform(Vector2(player_x, player_y), player_rot, Vector2.ONE)
-		draw_texture_rect(frame_tex, Rect2(-draw_w * 0.5, -draw_h * 0.5, draw_w, draw_h), false, tint)
+		var ground_y: float = size.y - 34.0
+		var active_mode: String = _get_hero_anim_mode()
+		var climb_tilt: float = clampf(player_vy * 0.0010, -0.20, 0.22) if phase == "playing" else player_rot
+		var is_talking_now: bool = (bubble_timer > 0.0) or (_bite_look_timer > 0.0)
 
-		# Rosy happy blush cheeks grow rounder with bites!
-		if bites >= 1:
-			var blush_a: float = clampf(0.26 + float(bites) * 0.12, 0.0, 0.72)
-			draw_circle(Vector2(-10.0 * chubby_scale_x, 4.0), 5.0 + float(bites), Color("#ff7e9c", blush_a))
-			draw_circle(Vector2(14.0 * chubby_scale_x, 4.0), 5.0 + float(bites), Color("#ff7e9c", blush_a))
+		var draw_opts: Dictionary = {
+			"draw_wings": true,
+			"draw_paws": true,
+			"draw_shadow": true,
+			"altitude_px": maxf(0.0, ground_y - hero_pos.y),
+			"shadow_y_offset": 0.0,
+			"shadow_color": Color(0.14, 0.12, 0.08, 0.28 * blink_alpha),
+			"modulate": tint,
+			"extra_rot": climb_tilt,
+			"is_talking": is_talking_now,
+			"blink_tex": hero_blink,
+			"talk_tex": hero_talk,
+			"slices": 10,
+		}
+		Popushok3DAnimator.draw_popushok_3d(self, hero_tex, hero_pos, hero_draw_size, _hero_rig, active_mode, draw_opts)
+
+		var pivot_y: float = hero_pos.y - _hero_rig.hop_px
+		var body_rot: float = _hero_rig.tilt_rad + climb_tilt
+		var yaw_cos: float = cos(wrapf(_hero_rig.yaw, -PI, PI))
+		var yaw_sin: float = sin(wrapf(_hero_rig.yaw, -PI, PI))
+
+		# Rosy happy blush cheeks (only when front face is visible, tracking 3D yaw!)
+		if bites >= 1 and yaw_cos >= Popushok3DAnimator.FRONT_COS_MIN:
+			draw_set_transform(Vector2(player_x, pivot_y), body_rot, Vector2.ONE)
+			var blush_a: float = clampf((0.26 + float(bites) * 0.12) * yaw_cos, 0.0, 0.72)
+			var shift_x: float = yaw_sin * 9.0 * chubby_scale_x
+			draw_circle(Vector2(-10.0 * chubby_scale_x + shift_x, 4.0), 4.5 + float(bites), Color("#ff7e9c", blush_a))
+			draw_circle(Vector2(14.0 * chubby_scale_x + shift_x, 4.0), 4.5 + float(bites), Color("#ff7e9c", blush_a))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 		# Heroic willpower sweat-drop near the temple!
 		if sweat_timer > 0.0 or temptation >= 70.0:
+			draw_set_transform(Vector2(player_x, pivot_y), body_rot, Vector2.ONE)
+			var sw_side: float = -1.0 if _resist_turn_timer > 0.0 else 1.0
 			var sw_y: float = -18.0 + fmod(clock * 22.0, 9.0)
-			draw_circle(Vector2(20.0 * chubby_scale_x, sw_y), 4.5, Color("#73d9ff", 0.92))
-			draw_circle(Vector2(20.0 * chubby_scale_x - 1.0, sw_y - 1.0), 1.8, Color("#ffffff", 0.95))
+			draw_circle(Vector2(20.0 * chubby_scale_x * sw_side, sw_y), 4.5, Color("#73d9ff", 0.92))
+			draw_circle(Vector2(20.0 * chubby_scale_x * sw_side - 1.0, sw_y - 1.0), 1.8, Color("#ffffff", 0.95))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-		# Prominent steaming woven belyash picnic basket suspended by golden twine beneath paws!
+		# Prominent steaming woven belyash picnic basket suspended by golden twine beneath kicking paws!
 		var basket_tex: Texture2D = BelyashArt.get_belyash_basket_tex()
 		if not (phase == "finished" and not finish_delivered):
-			var paw_l := Vector2(player_x - 6.0, player_y + 18.0 * chubby_scale_y)
-			var paw_r := Vector2(player_x + 12.0, player_y + 18.0 * chubby_scale_y)
-			var b_pos := Vector2(player_x + 4.0 + basket_swing * 18.0, player_y + 34.0 * chubby_scale_y)
+			var paw_y: float = pivot_y + 24.0 * chubby_scale_y
+			var paw_l := Vector2(player_x - 7.0, paw_y)
+			var paw_r := Vector2(player_x + 11.0, paw_y)
+			var b_pos := Vector2(player_x + 3.0 + basket_swing * 18.0, pivot_y + 40.0 * chubby_scale_y)
 			draw_line(paw_l, b_pos + Vector2(-8.0, -14.0), Color("#d9a23b", blink_alpha), 2.0)
 			draw_line(paw_r, b_pos + Vector2(8.0, -14.0), Color("#d9a23b", blink_alpha), 2.0)
 			draw_set_transform(b_pos, basket_swing, Vector2.ONE)
@@ -1408,8 +1547,11 @@ func _input(event: InputEvent) -> void:
 			var is_space: bool = phys == KEY_SPACE or logk == KEY_SPACE
 			if is_up:
 				_stage.hold_up = kev.pressed
-				if kev.pressed and not kev.echo and _stage.phase == "ready":
-					_stage.start_run()
+				if kev.pressed and not kev.echo:
+					if _stage.phase == "ready":
+						_stage.start_run()
+					elif _stage.phase == "playing":
+						_stage.on_flap_visual()
 				get_viewport().set_input_as_handled()
 				return
 			if is_down:

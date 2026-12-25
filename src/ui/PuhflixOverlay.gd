@@ -213,6 +213,14 @@ class PuhflixScreenCanvas extends Control:
 	var anim_royal: Dictionary = {}
 	var anim_mint: Dictionary = {}
 
+	var portrait_snezhik: Dictionary = {}
+	var portrait_player_baby: Dictionary = {}
+	var portrait_player_gold: Dictionary = {}
+	var portrait_royal: Dictionary = {}
+	var portrait_mint: Dictionary = {}
+	var portrait_gnezdyuh: Dictionary = {}
+	var portrait_strawberry: Dictionary = {}
+
 	var tex_otsi_sheet: Texture2D
 	var tex_larn_sheet: Texture2D
 	var tex_swamp_sheet: Texture2D
@@ -228,6 +236,39 @@ class PuhflixScreenCanvas extends Control:
 	var tex_dragonfly: Array[Texture2D] = []
 	var tex_bullfinch: Array[Texture2D] = []
 	var tex_seed: Texture2D
+
+	# Persistent true-3D volumetric animation rigs across all 5 Puhflix channels
+	var rig_ballet_bg: Popushok3DAnimator.TurnRig
+	var rig_ballet_snezhik: Popushok3DAnimator.TurnRig
+	var rig_ballet_player: Popushok3DAnimator.TurnRig
+
+	var rig_news_anchor: Popushok3DAnimator.TurnRig
+	var rig_news_mint: Popushok3DAnimator.TurnRig
+
+	var rig_karaoke_lead: Popushok3DAnimator.TurnRig
+	var rig_karaoke_aud_snezhik: Popushok3DAnimator.TurnRig
+	var rig_karaoke_aud_player: Popushok3DAnimator.TurnRig
+	var rig_karaoke_aud_berry: Popushok3DAnimator.TurnRig
+
+	var rig_kitchen_otsi: Popushok3DAnimator.TurnRig
+	var rig_kitchen_gnezdyuh: Popushok3DAnimator.TurnRig
+	var rig_kitchen_helper: Popushok3DAnimator.TurnRig
+
+	var rig_cosmos_swamp: Popushok3DAnimator.TurnRig
+	var rig_cosmos_larn: Popushok3DAnimator.TurnRig
+	var rig_cosmos_float: Popushok3DAnimator.TurnRig
+
+	var _last_stepped_channel: int = -1
+	var _ballet_spin_slot: int = -1
+	var _ballet_land_cycle: int = -1
+	var _news_mint_spin_slot: int = -1
+	var _news_anchor_beat: int = -1
+	var _karaoke_chorus_cycle: int = -1
+	var _karaoke_beat_slot: int = -1
+	var _karaoke_aud_spin_slots: Array[int] = [-1, -1, -1]
+	var _kitchen_gnezdyuh_spin_slot: int = -1
+	var _kitchen_helper_spin_slot: int = -1
+	var _kitchen_taste_beat: int = -1
 
 	var _magic_particles: Array[Dictionary] = []
 	var _magic_ripples: Array[Dictionary] = []
@@ -259,10 +300,20 @@ class PuhflixScreenCanvas extends Control:
 		tex_swamp_sheet = TEX_SWAMP_SHEET
 
 		var ui_dir := "res://assets/original/ui/"
-		tex_gnezdyuh_idle = PuhflixArt.load_texture_safe("%sportrait_gnezdyuh.png" % ui_dir)
-		tex_gnezdyuh_blink = PuhflixArt.load_texture_safe("%sportrait_gnezdyuh_blink.png" % ui_dir)
-		tex_gnezdyuh_talk = PuhflixArt.load_texture_safe("%sportrait_gnezdyuh_talk.png" % ui_dir)
+		portrait_snezhik = _load_portrait_set(ui_dir, "snezhik")
+		portrait_player_baby = _load_portrait_set(ui_dir, "player_baby")
+		portrait_player_gold = _load_portrait_set(ui_dir, "player_gold")
+		portrait_royal = _load_portrait_set(ui_dir, "royal_popuh")
+		portrait_mint = _load_portrait_set(ui_dir, "mint_popuh")
+		portrait_gnezdyuh = _load_portrait_set(ui_dir, "gnezdyuh")
+		portrait_strawberry = _load_portrait_set(ui_dir, "strawberry_popuh")
+
+		tex_gnezdyuh_idle = portrait_gnezdyuh.get("idle", null) as Texture2D
+		tex_gnezdyuh_blink = portrait_gnezdyuh.get("blink", null) as Texture2D
+		tex_gnezdyuh_talk = portrait_gnezdyuh.get("talk", null) as Texture2D
 		tex_berry_pie = PuhflixArt.load_texture_safe("res://assets/original/icons/dish_berry_pie.png")
+
+		_init_3d_rigs()
 
 		tex_notes.clear()
 		for note_path: String in PATH_NOTE_SPRITES:
@@ -294,6 +345,148 @@ class PuhflixScreenCanvas extends Control:
 			PuhflixArt.load_texture_safe("%sbird_bullfinch_fly1.png" % wl),
 		]
 		tex_seed = PuhflixArt.load_texture_safe("%sdandelion_seed.png" % wl)
+
+	func _init_3d_rigs() -> void:
+		var player_sp: String = _player_species_id()
+
+		# Channel 0: Ice Ballet
+		rig_ballet_bg = Popushok3DAnimator.TurnRig.new("snezhik", 1.0)
+		rig_ballet_bg.auto_face_velocity = false
+		rig_ballet_bg.set_yaw_direct(PI * 0.5)
+
+		rig_ballet_snezhik = Popushok3DAnimator.TurnRig.new("snezhik", 1.0)
+		rig_ballet_snezhik.auto_face_velocity = false
+		rig_ballet_snezhik.yaw = 0.56
+		rig_ballet_snezhik.target_yaw = 0.56
+
+		rig_ballet_player = Popushok3DAnimator.TurnRig.new(player_sp, -1.0)
+		rig_ballet_player.auto_face_velocity = false
+		rig_ballet_player.yaw = -0.56
+		rig_ballet_player.target_yaw = -0.56
+
+		# Channel 1: News Broadcast
+		rig_news_anchor = Popushok3DAnimator.TurnRig.new(player_sp, 1.0)
+		rig_news_anchor.auto_face_velocity = false
+		rig_news_anchor.yaw = 0.0
+		rig_news_anchor.target_yaw = 0.0
+
+		rig_news_mint = Popushok3DAnimator.TurnRig.new("mint_popuh", 1.0)
+		rig_news_mint.auto_face_velocity = false
+		rig_news_mint.yaw = 1.48
+		rig_news_mint.target_yaw = 1.48
+
+		# Channel 2: Puhraoke Concert
+		rig_karaoke_lead = Popushok3DAnimator.TurnRig.new("mint_popuh", 1.0)
+		rig_karaoke_lead.auto_face_velocity = false
+		rig_karaoke_lead.yaw = 0.0
+		rig_karaoke_lead.target_yaw = 0.0
+
+		rig_karaoke_aud_snezhik = Popushok3DAnimator.TurnRig.new("snezhik", 1.0)
+		rig_karaoke_aud_snezhik.auto_face_velocity = false
+		rig_karaoke_aud_snezhik.yaw = 0.45
+		rig_karaoke_aud_snezhik.target_yaw = 0.45
+
+		rig_karaoke_aud_player = Popushok3DAnimator.TurnRig.new(player_sp, 1.0)
+		rig_karaoke_aud_player.auto_face_velocity = false
+		rig_karaoke_aud_player.yaw = 0.30
+		rig_karaoke_aud_player.target_yaw = 0.30
+
+		rig_karaoke_aud_berry = Popushok3DAnimator.TurnRig.new("strawberry_popuh", -1.0)
+		rig_karaoke_aud_berry.auto_face_velocity = false
+		rig_karaoke_aud_berry.yaw = -0.48
+		rig_karaoke_aud_berry.target_yaw = -0.48
+
+		# Channel 3: Kitchen Show
+		rig_kitchen_otsi = Popushok3DAnimator.TurnRig.new("otsi", 1.0)
+		rig_kitchen_otsi.auto_face_velocity = false
+		rig_kitchen_otsi.yaw = 0.54
+		rig_kitchen_otsi.target_yaw = 0.54
+
+		rig_kitchen_gnezdyuh = Popushok3DAnimator.TurnRig.new("gnezdyuh", -1.0)
+		rig_kitchen_gnezdyuh.auto_face_velocity = false
+		rig_kitchen_gnezdyuh.yaw = -0.58
+		rig_kitchen_gnezdyuh.target_yaw = -0.58
+
+		rig_kitchen_helper = Popushok3DAnimator.TurnRig.new("strawberry_popuh", 1.0)
+		rig_kitchen_helper.auto_face_velocity = false
+		rig_kitchen_helper.yaw = 1.48
+		rig_kitchen_helper.target_yaw = 1.48
+
+		# Channel 4: Cosmos Documentary
+		rig_cosmos_swamp = Popushok3DAnimator.TurnRig.new("swamp_master", 1.0)
+		rig_cosmos_swamp.auto_face_velocity = false
+		rig_cosmos_swamp.yaw = 0.54
+		rig_cosmos_swamp.target_yaw = 0.54
+
+		rig_cosmos_larn = Popushok3DAnimator.TurnRig.new("larn", -1.0)
+		rig_cosmos_larn.auto_face_velocity = false
+		rig_cosmos_larn.yaw = -0.54
+		rig_cosmos_larn.target_yaw = -0.54
+
+		rig_cosmos_float = Popushok3DAnimator.TurnRig.new(player_sp, 1.0)
+		rig_cosmos_float.auto_face_velocity = false
+		rig_cosmos_float.set_yaw_direct(0.0)
+
+	func _player_species_id() -> String:
+		return "player_gold" if FluffSystem.is_gold_crown() else "player_baby"
+
+	func _player_portrait_set() -> Dictionary:
+		return portrait_player_gold if FluffSystem.is_gold_crown() else portrait_player_baby
+
+	func _sync_player_rig_species() -> void:
+		var player_sp: String = _player_species_id()
+		for rig: Popushok3DAnimator.TurnRig in [
+			rig_ballet_player,
+			rig_news_anchor,
+			rig_karaoke_aud_player,
+			rig_cosmos_float,
+		]:
+			if rig != null and rig.species_id != player_sp:
+				rig.apply_species_palette(player_sp)
+
+	func get_channel_rigs(ch: int = -1) -> Array[Popushok3DAnimator.TurnRig]:
+		var target_ch: int = channel if ch < 0 else ch
+		match target_ch:
+			0:
+				return [rig_ballet_bg, rig_ballet_snezhik, rig_ballet_player]
+			1:
+				return [rig_news_anchor, rig_news_mint]
+			2:
+				return [rig_karaoke_lead, rig_karaoke_aud_snezhik, rig_karaoke_aud_player, rig_karaoke_aud_berry]
+			3:
+				return [rig_kitchen_otsi, rig_kitchen_gnezdyuh, rig_kitchen_helper]
+			4:
+				return [rig_cosmos_swamp, rig_cosmos_larn, rig_cosmos_float]
+			_:
+				return [rig_ballet_bg, rig_ballet_snezhik, rig_ballet_player]
+
+	func _load_portrait_set(dir: String, sp: String) -> Dictionary:
+		var idle_tex: Texture2D = PuhflixArt.load_texture_safe("%sportrait_%s.png" % [dir, sp])
+		var blink_tex: Texture2D = PuhflixArt.load_texture_safe("%sportrait_%s_blink.png" % [dir, sp], idle_tex)
+		var talk_tex: Texture2D = PuhflixArt.load_texture_safe("%sportrait_%s_talk.png" % [dir, sp], idle_tex)
+		return {
+			"idle": idle_tex,
+			"blink": blink_tex,
+			"talk": talk_tex,
+		}
+
+	func _draw_popushok_actor(
+		portrait_set: Dictionary,
+		center: Vector2,
+		draw_size: Vector2,
+		rig: Popushok3DAnimator.TurnRig,
+		mode: String,
+		opts: Dictionary = {}
+	) -> void:
+		var idle_tex: Texture2D = portrait_set.get("idle", null) as Texture2D
+		var merged_opts: Dictionary = opts.duplicate()
+		var blink_tex: Texture2D = portrait_set.get("blink", null) as Texture2D
+		var talk_tex: Texture2D = portrait_set.get("talk", null) as Texture2D
+		if blink_tex != null and not merged_opts.has("blink_tex"):
+			merged_opts["blink_tex"] = blink_tex
+		if talk_tex != null and not merged_opts.has("talk_tex"):
+			merged_opts["talk_tex"] = talk_tex
+		Popushok3DAnimator.draw_popushok_3d(self, idle_tex, center, draw_size, rig, mode, merged_opts)
 
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton:
@@ -338,6 +531,40 @@ class PuhflixScreenCanvas extends Control:
 			_magic_particles.pop_front()
 		while _magic_ripples.size() > 6:
 			_magic_ripples.pop_front()
+		_react_rigs_to_magic_tap()
+
+	func _react_rigs_to_magic_tap() -> void:
+		match channel:
+			0:
+				if rig_ballet_snezhik != null and not rig_ballet_snezhik.is_spinning():
+					rig_ballet_snezhik.trigger_spin(1.0, 1.0, 8.6)
+				if rig_ballet_player != null and not rig_ballet_player.is_spinning():
+					rig_ballet_player.trigger_spin(1.0, -1.0, 8.6)
+			1:
+				if rig_news_anchor != null:
+					rig_news_anchor.trigger_hop_squash(0.88, 1.14)
+				if rig_news_mint != null and not rig_news_mint.is_spinning():
+					rig_news_mint.trigger_spin(1.0, 1.0, 8.4)
+			2:
+				if rig_karaoke_lead != null and not rig_karaoke_lead.is_spinning():
+					rig_karaoke_lead.trigger_spin(1.0, 1.0, 8.2)
+				for arig: Popushok3DAnimator.TurnRig in [rig_karaoke_aud_snezhik, rig_karaoke_aud_player, rig_karaoke_aud_berry]:
+					if arig != null:
+						arig.trigger_hop_squash(0.86, 1.16)
+			3:
+				if rig_kitchen_gnezdyuh != null and not rig_kitchen_gnezdyuh.is_spinning():
+					rig_kitchen_gnezdyuh.trigger_spin(1.0, -1.0, 8.4)
+				if rig_kitchen_helper != null and not rig_kitchen_helper.is_spinning():
+					rig_kitchen_helper.trigger_spin(1.0, 1.0, 8.8)
+				if rig_kitchen_otsi != null:
+					rig_kitchen_otsi.trigger_hop_squash(0.94, 1.06)
+			4:
+				if rig_cosmos_swamp != null:
+					rig_cosmos_swamp.trigger_hop_squash(0.94, 1.06)
+				if rig_cosmos_larn != null:
+					rig_cosmos_larn.trigger_hop_squash(0.94, 1.06)
+				if rig_cosmos_float != null:
+					rig_cosmos_float.trigger_hop_squash(0.85, 1.18)
 
 	func _get_channel_magic_palette() -> Array[Color]:
 		match channel:
@@ -406,9 +633,425 @@ class PuhflixScreenCanvas extends Control:
 				keep_r.append(rp)
 		_magic_ripples = keep_r
 
+		_step_channel_rigs(delta)
+
+	func _stage_dims() -> Vector2:
+		if size.x > 4.0 and size.y > 4.0:
+			return size
+		return MIRROR_SCREEN_SIZE
+
+	func _step_channel_rigs(delta: float) -> void:
+		_sync_player_rig_species()
+		if channel != _last_stepped_channel:
+			_last_stepped_channel = channel
+			_sync_spin_slots_to_clock()
+			for r: Popushok3DAnimator.TurnRig in get_channel_rigs(channel):
+				if r != null:
+					r.last_pos = Vector2.INF
+		var dims: Vector2 = _stage_dims()
+		var w: float = dims.x
+		var h: float = dims.y
+		match channel:
+			0:
+				_step_rigs_ballet(delta, w, h)
+			1:
+				_step_rigs_pond(delta, w, h)
+			2:
+				_step_rigs_puhraoke(delta, w, h)
+			3:
+				_step_rigs_kitchen(delta, w, h)
+			4:
+				_step_rigs_cosmos(delta, w, h)
+			_:
+				_step_rigs_ballet(delta, w, h)
+
+	func _sync_spin_slots_to_clock() -> void:
+		var ballet_cycle: int = int(floor(t / 9.0))
+		var ballet_phase: float = fmod(t, 9.0)
+		_ballet_spin_slot = ballet_cycle * 2 + (1 if ballet_phase >= 5.0 else (0 if ballet_phase >= 2.0 else -1))
+		_ballet_land_cycle = ballet_cycle if ballet_phase >= 6.8 else (ballet_cycle - 1)
+		_news_mint_spin_slot = int(floor((t + 1.2) / 5.4))
+		_news_anchor_beat = int(floor(t / 2.4))
+		var kar_cycle: int = int(floor(t / 8.0))
+		_karaoke_chorus_cycle = kar_cycle if fmod(t, 8.0) >= 4.75 else (kar_cycle - 1)
+		_karaoke_beat_slot = int(floor(t * 1.4))
+		var aud_offsets: Array[float] = [0.6, 2.3, 4.0]
+		for a_idx: int in range(3):
+			_karaoke_aud_spin_slots[a_idx] = int(floor((t + aud_offsets[a_idx]) / 5.4))
+		_kitchen_gnezdyuh_spin_slot = int(floor((t + 0.8) / 6.2))
+		_kitchen_helper_spin_slot = int(floor((t + 2.4) / 6.6))
+		_kitchen_taste_beat = int(floor(t / 2.2))
+
+	func _compute_ballet_state(w: float, h: float) -> Dictionary:
+		# Background elliptical ice skater (Front -> Front-Right -> Side -> Fluffy Back -> Side -> Front)
+		var bg_theta: float = t * 0.78
+		var bg_foot := Vector2(
+			w * 0.50 + sin(bg_theta) * (w * 0.30),
+			h * 0.755 + cos(bg_theta) * (h * 0.045)
+		)
+		var bg_depth: float = (cos(bg_theta) + 1.0) * 0.5
+		var bg_scale: float = lerpf(0.86, 1.06, bg_depth)
+		var bg_size := Vector2(44.0 * bg_scale, 40.0 * bg_scale)
+		var bg_center := Vector2(bg_foot.x, bg_foot.y - bg_size.y * 0.48)
+		var bg_yaw: float = wrapf(PI * 0.5 + bg_theta, -PI, PI)
+
+		# 9.0-second lead ballet duet: 0..4.2 skating figure-8 -> 4.2..6.8 soaring aerial leap -> 6.8..9.0 touchdown & encore
+		var phase: float = fmod(t, 9.0)
+		var skate_p: float = (phase / 4.2) * TAU if phase < 4.2 else TAU
+		var leap_u: float = clampf((phase - 4.2) / 2.6, 0.0, 1.0)
+		var in_leap: bool = phase >= 4.2 and phase < 6.8
+		var in_encore: bool = phase >= 6.8
+		var leap_arc: float = sin(leap_u * PI) if in_leap else 0.0
+
+		var sn_foot_x: float
+		var pl_foot_x: float
+		var sn_ice_y: float
+		var pl_ice_y: float
+		var sn_vx_dir: float
+		var pl_vx_dir: float
+
+		if phase < 4.2:
+			sn_foot_x = w * 0.35 + sin(skate_p) * (w * 0.145)
+			pl_foot_x = w * 0.65 - sin(skate_p) * (w * 0.145)
+			sn_ice_y = h * 0.815 + sin(skate_p * 2.0) * 8.0
+			pl_ice_y = h * 0.830 - sin(skate_p * 2.0) * 8.0
+			sn_vx_dir = cos(skate_p)
+			pl_vx_dir = -cos(skate_p)
+		elif in_leap:
+			var arc_sway: float = sin(leap_u * TAU) * (w * 0.095)
+			sn_foot_x = w * 0.36 + arc_sway
+			pl_foot_x = w * 0.64 - arc_sway
+			sn_ice_y = lerpf(h * 0.815, h * 0.822, leap_u)
+			pl_ice_y = lerpf(h * 0.830, h * 0.826, leap_u)
+			sn_vx_dir = cos(leap_u * TAU)
+			pl_vx_dir = -cos(leap_u * TAU)
+		else:
+			var enc_u: float = (phase - 6.8) / 2.2
+			sn_foot_x = lerpf(w * 0.36, w * 0.37, _smoothstep01(enc_u * 2.0))
+			pl_foot_x = lerpf(w * 0.64, w * 0.63, _smoothstep01(enc_u * 2.0))
+			sn_ice_y = h * 0.822
+			pl_ice_y = h * 0.826
+			sn_vx_dir = 1.0
+			pl_vx_dir = -1.0
+
+		var sn_alt: float = leap_arc * 68.0
+		var pl_alt: float = leap_arc * 64.0
+		var sn_size := Vector2(72.0, 66.0)
+		var pl_size := Vector2(68.0, 62.0)
+		var sn_center := Vector2(sn_foot_x, sn_ice_y - sn_size.y * 0.48 - sn_alt)
+		var pl_center := Vector2(pl_foot_x, pl_ice_y - pl_size.y * 0.48 - pl_alt)
+
+		var sn_mode: String = "skate"
+		var pl_mode: String = "skate"
+		if in_leap:
+			if leap_u < 0.16 or leap_u > 0.84:
+				sn_mode = "hop"
+				pl_mode = "hop"
+			else:
+				sn_mode = "fly"
+				pl_mode = "fly"
+		elif in_encore:
+			sn_mode = "sing"
+			pl_mode = "sing"
+
+		return {
+			"phase": phase,
+			"in_leap": in_leap,
+			"in_encore": in_encore,
+			"bg_foot": bg_foot,
+			"bg_center": bg_center,
+			"bg_size": bg_size,
+			"bg_yaw": bg_yaw,
+			"sn_foot": Vector2(sn_foot_x, sn_ice_y),
+			"pl_foot": Vector2(pl_foot_x, pl_ice_y),
+			"sn_center": sn_center,
+			"pl_center": pl_center,
+			"sn_size": sn_size,
+			"pl_size": pl_size,
+			"sn_alt": sn_alt,
+			"pl_alt": pl_alt,
+			"sn_vx_dir": sn_vx_dir,
+			"pl_vx_dir": pl_vx_dir,
+			"sn_mode": sn_mode,
+			"pl_mode": pl_mode,
+		}
+
+	func _step_rigs_ballet(delta: float, w: float, h: float) -> void:
+		var st: Dictionary = _compute_ballet_state(w, h)
+		var phase: float = float(st["phase"])
+		var in_encore: bool = bool(st["in_encore"])
+		var cycle_idx: int = int(floor(t / 9.0))
+
+		# Background elliptical skater: continuous 360-degree 3D heading around the oval
+		rig_ballet_bg.set_yaw_direct(float(st["bg_yaw"]))
+		rig_ballet_bg.step(delta, st["bg_center"] as Vector2, "skate", 82.0)
+
+		# Lead duet periodic full 360-degree ballet pirouettes (on ice at ~2.0s & at leap apex at ~5.0s)
+		var desired_slot: int = -1
+		if phase >= 5.0:
+			desired_slot = cycle_idx * 2 + 1
+		elif phase >= 2.0:
+			desired_slot = cycle_idx * 2
+		if desired_slot > _ballet_spin_slot:
+			_ballet_spin_slot = desired_slot
+			var is_leap_spin: bool = (desired_slot % 2 == 1)
+			var spin_spd: float = 7.6 if is_leap_spin else 8.2
+			var sn_dir: float = -1.0 if is_leap_spin else 1.0
+			rig_ballet_snezhik.trigger_spin(1.0, sn_dir, spin_spd)
+			rig_ballet_player.trigger_spin(1.0, -sn_dir, spin_spd)
+
+		# Elastic landing squash upon touchdown at phase ~6.8s
+		if in_encore and cycle_idx > _ballet_land_cycle:
+			_ballet_land_cycle = cycle_idx
+			rig_ballet_snezhik.trigger_hop_squash(1.16, 0.84)
+			rig_ballet_player.trigger_hop_squash(1.16, 0.84)
+
+		# Smooth 3D facing when not mid-pirouette (glides into Side Profile on straightaways, Front 3/4 on curves)
+		if in_encore:
+			if not rig_ballet_snezhik.is_spinning():
+				rig_ballet_snezhik.target_yaw = 0.34 + sin(t * 2.2) * 0.14
+				rig_ballet_snezhik.facing_sign = 1.0
+			if not rig_ballet_player.is_spinning():
+				rig_ballet_player.target_yaw = -0.34 - sin(t * 2.2) * 0.14
+				rig_ballet_player.facing_sign = -1.0
+		else:
+			var sn_vx: float = float(st["sn_vx_dir"])
+			var pl_vx: float = float(st["pl_vx_dir"])
+			if not rig_ballet_snezhik.is_spinning():
+				if absf(sn_vx) > 0.34:
+					rig_ballet_snezhik.set_facing(sn_vx, 1.38)
+				else:
+					rig_ballet_snezhik.target_yaw = sn_vx * 2.2
+			if not rig_ballet_player.is_spinning():
+				if absf(pl_vx) > 0.34:
+					rig_ballet_player.set_facing(pl_vx, 1.38)
+				else:
+					rig_ballet_player.target_yaw = pl_vx * 2.2
+
+		rig_ballet_snezhik.step(delta, st["sn_center"] as Vector2, str(st["sn_mode"]))
+		rig_ballet_player.step(delta, st["pl_center"] as Vector2, str(st["pl_mode"]))
+
+	func _compute_pond_state(w: float, h: float) -> Dictionary:
+		var anchor_pos := Vector2(w * 0.21, h * 0.635)
+		var mp_ang: float = t * 0.92
+		var mx: float = w * 0.66 + sin(mp_ang) * (w * 0.17)
+		var my: float = h * 0.41 + sin(mp_ang * 2.0) * 14.0
+		var mint_vx_cos: float = cos(mp_ang)
+		return {
+			"anchor_pos": anchor_pos,
+			"mint_pos": Vector2(mx, my),
+			"mint_vx_cos": mint_vx_cos,
+			"mp_ang": mp_ang,
+		}
+
+	func _step_rigs_pond(delta: float, w: float, h: float) -> void:
+		var st: Dictionary = _compute_pond_state(w, h)
+		var anchor_pos: Vector2 = st["anchor_pos"] as Vector2
+		var mint_pos: Vector2 = st["mint_pos"] as Vector2
+		var vx_cos: float = float(st["mint_vx_cos"])
+
+		# News Anchor smooth 3D head/body turns between camera (0.0) & breaking-news side monitor (+/-0.62)
+		var anchor_seg: int = int(floor(t / 2.4))
+		var seg_mod: int = anchor_seg % 4
+		var anchor_target: float = 0.0
+		if seg_mod == 1:
+			anchor_target = 0.62
+		elif seg_mod == 3:
+			anchor_target = -0.60
+		rig_news_anchor.target_yaw = anchor_target + sin(t * 2.1) * 0.06
+		if absf(anchor_target) > 0.1:
+			rig_news_anchor.facing_sign = 1.0 if anchor_target >= 0.0 else -1.0
+		if anchor_seg > _news_anchor_beat:
+			_news_anchor_beat = anchor_seg
+			rig_news_anchor.trigger_hop_squash(0.94, 1.07)
+		rig_news_anchor.step(delta, anchor_pos, "sing", 0.0)
+
+		# Flying Mint Correspondent: smooth Side Profile (+/-PI/2) across straightaways + periodic 360 loop-the-loop
+		var spin_slot: int = int(floor((t + 1.2) / 5.4))
+		if spin_slot > _news_mint_spin_slot and t > 0.4:
+			_news_mint_spin_slot = spin_slot
+			rig_news_mint.trigger_spin(1.0, 1.0 if vx_cos >= 0.0 else -1.0, 7.8)
+
+		if not rig_news_mint.is_spinning():
+			if absf(vx_cos) > 0.28:
+				rig_news_mint.set_facing(vx_cos, 1.48)
+			else:
+				rig_news_mint.target_yaw = vx_cos * 2.4
+		rig_news_mint.step(delta, mint_pos, "fly", 105.0)
+
+	func _compute_puhraoke_state(w: float, h: float) -> Dictionary:
+		var beat: float = t * 2.8
+		var c_phase: float = fmod(t, 8.0)
+		var hover_lift: float = 0.0
+		var is_hovering: bool = false
+		if c_phase >= 4.0 and c_phase <= 7.0:
+			is_hovering = true
+			hover_lift = sin(((c_phase - 4.0) / 3.0) * PI) * 26.0
+		var sing_sway: float = sin(t * 1.7) * 16.0
+		var lead_pos := Vector2(w * 0.50 + sing_sway, h * 0.50 - hover_lift)
+		var aud_positions: Array[Vector2] = [
+			Vector2(w * 0.17, h * 0.755),
+			Vector2(w * 0.33, h * 0.770),
+			Vector2(w * 0.82, h * 0.755),
+		]
+		return {
+			"beat": beat,
+			"c_phase": c_phase,
+			"hover_lift": hover_lift,
+			"is_hovering": is_hovering,
+			"lead_pos": lead_pos,
+			"aud_positions": aud_positions,
+		}
+
+	func _step_rigs_puhraoke(delta: float, w: float, h: float) -> void:
+		var st: Dictionary = _compute_puhraoke_state(w, h)
+		var c_phase: float = float(st["c_phase"])
+		var is_hovering: bool = bool(st["is_hovering"])
+		var lead_pos: Vector2 = st["lead_pos"] as Vector2
+		var aud_positions: Array = st["aud_positions"] as Array
+
+		# Celebratory 360 chorus twirl for Lead Singer Mint
+		var chorus_cycle: int = int(floor(t / 8.0))
+		if c_phase >= 4.75 and chorus_cycle > _karaoke_chorus_cycle:
+			_karaoke_chorus_cycle = chorus_cycle
+			rig_karaoke_lead.trigger_spin(1.0, 1.0 if chorus_cycle % 2 == 0 else -1.0, 7.6)
+
+		# Rhythm hop-squash on musical beats
+		var beat_slot: int = int(floor(t * 1.4))
+		if beat_slot > _karaoke_beat_slot:
+			_karaoke_beat_slot = beat_slot
+			if not rig_karaoke_lead.is_spinning():
+				rig_karaoke_lead.trigger_hop_squash(0.91, 1.10)
+
+		if not rig_karaoke_lead.is_spinning():
+			var sway_yaw: float = sin(t * 1.55) * 0.74
+			rig_karaoke_lead.target_yaw = sway_yaw
+			if absf(sway_yaw) > 0.1:
+				rig_karaoke_lead.facing_sign = 1.0 if sway_yaw >= 0.0 else -1.0
+		rig_karaoke_lead.step(delta, lead_pos, "fly" if is_hovering else "sing")
+
+		# Cheering Audience rigs: beat bounce, wing flutter, 3D glances & staggered 360 dance spins
+		var aud_rigs: Array[Popushok3DAnimator.TurnRig] = [
+			rig_karaoke_aud_snezhik,
+			rig_karaoke_aud_player,
+			rig_karaoke_aud_berry,
+		]
+		var aud_base_yaws: Array[float] = [0.52, 0.28, -0.54]
+		var aud_spin_offsets: Array[float] = [0.6, 2.3, 4.0]
+		for a_idx: int in range(3):
+			var arig: Popushok3DAnimator.TurnRig = aud_rigs[a_idx]
+			var sp_slot: int = int(floor((t + aud_spin_offsets[a_idx]) / 5.4))
+			if sp_slot > _karaoke_aud_spin_slots[a_idx] and t > 0.25:
+				_karaoke_aud_spin_slots[a_idx] = sp_slot
+				arig.trigger_spin(1.0, 1.0 if a_idx < 2 else -1.0, 8.4)
+			if not arig.is_spinning():
+				var glance: float = aud_base_yaws[a_idx] + sin(t * 1.85 + float(a_idx) * 2.1) * 0.36
+				arig.target_yaw = glance
+				if absf(glance) > 0.1:
+					arig.facing_sign = 1.0 if glance >= 0.0 else -1.0
+			arig.step(delta, aud_positions[a_idx] as Vector2, "sing", 0.0)
+
+	func _compute_kitchen_state(w: float, h: float) -> Dictionary:
+		var otsi_bob: float = sin(t * 2.8) * 1.5
+		var otsi_pos := Vector2(w * 0.43, h * 0.675 + otsi_bob)
+		var gn_pos := Vector2(w * 0.675, h * 0.670)
+		var h_ang: float = t * 0.96
+		var hx: float = w * 0.56 + sin(h_ang) * (w * 0.25)
+		var hy: float = h * 0.295 + sin(h_ang * 2.0) * 10.0
+		var helper_vx_cos: float = cos(h_ang)
+		return {
+			"otsi_pos": otsi_pos,
+			"gn_pos": gn_pos,
+			"helper_pos": Vector2(hx, hy),
+			"helper_vx_cos": helper_vx_cos,
+		}
+
+	func _step_rigs_kitchen(delta: float, w: float, h: float) -> void:
+		var st: Dictionary = _compute_kitchen_state(w, h)
+		var otsi_pos: Vector2 = st["otsi_pos"] as Vector2
+		var gn_pos: Vector2 = st["gn_pos"] as Vector2
+		var helper_pos: Vector2 = st["helper_pos"] as Vector2
+		var helper_vx_cos: float = float(st["helper_vx_cos"])
+
+		# Chef Otsi: smooth 3D cylindrical turns between checking the oven (left) & presenting pie (right)
+		var otsi_cyc: float = fmod(t, 4.4)
+		var otsi_dir: float = -1.0 if otsi_cyc < 1.55 else 1.0
+		rig_kitchen_otsi.set_facing(otsi_dir, 0.54)
+		rig_kitchen_otsi.step(delta, otsi_pos, "idle", 0.0)
+
+		# Co-host Gnezdyuh: turns in 3D between Otsi/pie (-0.76) and viewers (+0.28) + joyful taste spin
+		var gn_spin_slot: int = int(floor((t + 0.8) / 6.2))
+		if gn_spin_slot > _kitchen_gnezdyuh_spin_slot and t > 0.5:
+			_kitchen_gnezdyuh_spin_slot = gn_spin_slot
+			rig_kitchen_gnezdyuh.trigger_spin(1.0, -1.0, 8.0)
+
+		var taste_beat: int = int(floor(t / 2.2))
+		if taste_beat > _kitchen_taste_beat:
+			_kitchen_taste_beat = taste_beat
+			if not rig_kitchen_gnezdyuh.is_spinning():
+				rig_kitchen_gnezdyuh.trigger_hop_squash(0.90, 1.12)
+
+		if not rig_kitchen_gnezdyuh.is_spinning():
+			var gn_phase: float = fmod(t, 4.4)
+			var gn_yaw: float = -0.76 if gn_phase < 2.2 else 0.28
+			rig_kitchen_gnezdyuh.target_yaw = gn_yaw + sin(t * 2.2) * 0.08
+			rig_kitchen_gnezdyuh.facing_sign = 1.0 if gn_yaw >= 0.0 else -1.0
+		rig_kitchen_gnezdyuh.step(delta, gn_pos, "sing", 0.0)
+
+		# Flying Kitchen Helper (Strawberry Popuh): banks smoothly into curves through Side Profile
+		var h_spin_slot: int = int(floor((t + 2.4) / 6.6))
+		if h_spin_slot > _kitchen_helper_spin_slot and t > 0.6:
+			_kitchen_helper_spin_slot = h_spin_slot
+			rig_kitchen_helper.trigger_spin(1.0, 1.0 if helper_vx_cos >= 0.0 else -1.0, 8.2)
+
+		if not rig_kitchen_helper.is_spinning():
+			if absf(helper_vx_cos) > 0.28:
+				rig_kitchen_helper.set_facing(helper_vx_cos, 1.48)
+			else:
+				rig_kitchen_helper.target_yaw = helper_vx_cos * 2.4
+		rig_kitchen_helper.step(delta, helper_pos, "fly", 112.0)
+
+	func _compute_cosmos_state(w: float, h: float) -> Dictionary:
+		var sm_pos := Vector2(w * 0.355, h * 0.615)
+		var larn_pos := Vector2(w * 0.655, h * 0.615)
+		var p_ang: float = t * 0.82
+		var float_pos := Vector2(
+			w * 0.505 + sin(p_ang) * 44.0,
+			h * 0.390 + cos(p_ang * 1.5) * 15.0
+		)
+		return {
+			"sm_pos": sm_pos,
+			"larn_pos": larn_pos,
+			"float_pos": float_pos,
+			"p_ang": p_ang,
+		}
+
+	func _step_rigs_cosmos(delta: float, w: float, h: float) -> void:
+		var st: Dictionary = _compute_cosmos_state(w, h)
+		var sm_pos: Vector2 = st["sm_pos"] as Vector2
+		var larn_pos: Vector2 = st["larn_pos"] as Vector2
+		var float_pos: Vector2 = st["float_pos"] as Vector2
+
+		# Swamp Master smooth 3D cylindrical turns between Larn/center (+1.0) & brass telescope (-1.0)
+		var sm_cyc: float = fmod(t, 7.2)
+		var sm_dir: float = 1.0 if sm_cyc < 4.5 else -1.0
+		rig_cosmos_swamp.set_facing(sm_dir, 0.54)
+		rig_cosmos_swamp.step(delta, sm_pos, "idle", 0.0)
+
+		# Dragon Larn smooth 3D cylindrical turns between chronicle/stars (+1.0) & Swamp Master/frost magic (-1.0)
+		var larn_cyc: float = fmod(t, 8.0)
+		var larn_dir: float = 1.0 if larn_cyc < 4.4 else -1.0
+		rig_cosmos_larn.set_facing(larn_dir, 0.54)
+		rig_cosmos_larn.step(delta, larn_pos, "idle", 0.0)
+
+		# Zero-Gravity Floating Crowned Popushok: serene continuous 3D orbital turns (Front -> Side -> Back -> Side -> Front)
+		rig_cosmos_float.set_yaw_direct(wrapf(t * 1.35, -PI, PI))
+		rig_cosmos_float.step(delta, float_pos, "fly", 64.0)
+
 	func refresh_coronated_sprites() -> void:
 		tex_otsi_sheet = TEX_OTSI_ANIM
 		tex_larn_sheet = TEX_LARN_ANIM
+		_sync_player_rig_species()
 		queue_redraw()
 
 	func _load_anim_set(dir: String, sp: String) -> Dictionary:
@@ -525,91 +1168,142 @@ class PuhflixScreenCanvas extends Control:
 			var pulse: float = 0.35 + 0.65 * absf(sin(t * 2.1 + float(st_i) * 1.3))
 			_draw_sparkle_star(Vector2(sx, sy), 2.5 + 1.5 * pulse, Color(0.92, 0.97, 1.0, 0.80 * pulse))
 
-		# Distant background Snezhik gliding gracefully across the aurora sky
-		var bg_theta: float = t * 0.85
-		var bg_x: float = w * 0.50 + sin(bg_theta) * (w * 0.28)
-		var bg_y: float = h * 0.27 + cos(bg_theta * 2.0) * 9.0
-		var bg_tex: Texture2D = _pick_fly_tex(anim_snezhik, t + 0.3, 4.8)
-		_draw_spr_ex(bg_tex, Vector2(bg_x, bg_y), Vector2(0.82, 0.82), cos(bg_theta) < 0.0, Color(0.88, 0.95, 1.0, 0.92))
-
-		# Continuous 10-second aerial duet flight -> smooth landing -> cozy encore -> smooth takeoff
-		var phase: float = fmod(t, 10.0)
-		var ground_blend: float = 0.0
-		if phase >= 5.0 and phase < 6.2:
-			ground_blend = _smoothstep01((phase - 5.0) / 1.2)
-		elif phase >= 6.2 and phase < 8.8:
-			ground_blend = 1.0
-		elif phase >= 8.8:
-			ground_blend = 1.0 - _smoothstep01((phase - 8.8) / 1.2)
-
-		var flight_theta: float = (phase / 10.0) * TAU
-		var sn_air := Vector2(
-			w * 0.36 + sin(flight_theta) * (w * 0.14),
-			h * 0.44 + sin(flight_theta * 2.0) * 11.0
-		)
-		var bb_air := Vector2(
-			w * 0.64 - sin(flight_theta) * (w * 0.14),
-			h * 0.46 - sin(flight_theta * 2.0) * 11.0
-		)
-		var sn_ice := Vector2(w * 0.37, h * 0.72)
-		var bb_ice := Vector2(w * 0.63, h * 0.73)
-
-		var sn_pos: Vector2 = sn_air.lerp(sn_ice, ground_blend)
-		var bb_pos: Vector2 = bb_air.lerp(bb_ice, ground_blend)
-		var airborne: bool = ground_blend < 0.85
-
-		var sn_vx: float = cos(flight_theta)
-		var bb_vx: float = -cos(flight_theta)
-		var sn_flip: bool = sn_vx < 0.0 if ground_blend < 0.45 else false
-		var bb_flip: bool = bb_vx < 0.0 if ground_blend < 0.45 else true
-
-		var sn_alt: float = maxf(0.0, sn_ice.y - sn_pos.y)
-		var bb_alt: float = maxf(0.0, bb_ice.y - bb_pos.y)
-
-		var sn_breath: float = 1.0 + 0.025 * sin(t * 2.4)
-		var bb_breath: float = 1.0 + 0.025 * cos(t * 2.4)
-		var sn_scale := Vector2(1.42 * sn_breath, 1.42 * (2.0 - sn_breath))
-		var bb_scale := Vector2(1.28 * bb_breath, 1.28 * (2.0 - bb_breath))
+		var st: Dictionary = _compute_ballet_state(w, h)
+		var phase: float = float(st["phase"])
+		var in_encore: bool = bool(st["in_encore"])
+		var bg_foot: Vector2 = st["bg_foot"] as Vector2
+		var bg_center: Vector2 = st["bg_center"] as Vector2
+		var bg_size: Vector2 = st["bg_size"] as Vector2
+		var sn_foot: Vector2 = st["sn_foot"] as Vector2
+		var pl_foot: Vector2 = st["pl_foot"] as Vector2
+		var sn_center: Vector2 = st["sn_center"] as Vector2
+		var pl_center: Vector2 = st["pl_center"] as Vector2
+		var sn_size: Vector2 = st["sn_size"] as Vector2
+		var pl_size: Vector2 = st["pl_size"] as Vector2
+		var sn_alt: float = float(st["sn_alt"])
+		var pl_alt: float = float(st["pl_alt"])
+		var sn_mode: String = str(st["sn_mode"])
+		var pl_mode: String = str(st["pl_mode"])
 
 		# Theater spotlight beams tracking lead dancers smoothly
-		_draw_spotlight(Vector2(w * 0.22, 12.0), Vector2(sn_pos.x, sn_ice.y + 10.0), 34.0, Color(0.84, 0.95, 1.0, 0.10))
-		_draw_spotlight(Vector2(w * 0.78, 12.0), Vector2(bb_pos.x, bb_ice.y + 10.0), 30.0, Color(1.0, 0.92, 0.68, 0.10))
+		_draw_spotlight(Vector2(w * 0.22, 12.0), Vector2(sn_foot.x, sn_foot.y + 4.0), 34.0, Color(0.84, 0.95, 1.0, 0.11))
+		_draw_spotlight(Vector2(w * 0.78, 12.0), Vector2(pl_foot.x, pl_foot.y + 4.0), 30.0, Color(1.0, 0.92, 0.68, 0.11))
 
-		# Expanding icy landing rings after smooth touchdown
-		if phase >= 5.9 and phase <= 7.2:
-			var ring_p: float = clampf((phase - 5.9) / 1.0, 0.0, 1.0)
-			var ra: float = (1.0 - ring_p) * 0.72
-			_draw_ellipse_ring(Vector2(sn_ice.x, sn_ice.y + 22.0), 14.0 + ring_p * 26.0, 4.0 + ring_p * 7.0, Color(0.82, 0.96, 1.0, ra))
-			_draw_ellipse_ring(Vector2(bb_ice.x, bb_ice.y + 20.0), 12.0 + ring_p * 24.0, 4.0 + ring_p * 6.0, Color(0.82, 0.96, 1.0, ra))
+		# Expanding icy landing rings after smooth touchdown from aerial ballet leap
+		if phase >= 6.65 and phase <= 7.95:
+			var ring_p: float = clampf((phase - 6.65) / 1.15, 0.0, 1.0)
+			var ra: float = (1.0 - ring_p) * 0.76
+			_draw_ellipse_ring(sn_foot, 14.0 + ring_p * 28.0, 4.0 + ring_p * 7.5, Color(0.82, 0.96, 1.0, ra))
+			_draw_ellipse_ring(pl_foot, 12.0 + ring_p * 26.0, 4.0 + ring_p * 6.5, Color(0.82, 0.96, 1.0, ra))
 
-		# Ground shadows + ice reflections directly below each dancer's floor projection
-		var sn_ref_alpha: float = clampf(0.26 - sn_alt * 0.0025, 0.07, 0.26)
-		var bb_ref_alpha: float = clampf(0.24 - bb_alt * 0.0025, 0.07, 0.24)
-		_draw_ground_shadow(Vector2(sn_pos.x, sn_ice.y + 22.0), maxf(10.0, 22.0 - sn_alt * 0.14), 5.0, sn_ref_alpha)
-		_draw_ground_shadow(Vector2(bb_pos.x, bb_ice.y + 20.0), maxf(9.0, 20.0 - bb_alt * 0.14), 4.5, bb_ref_alpha)
+		var player_portraits: Dictionary = _player_portrait_set()
 
-		var baby_anim: Dictionary = anim_gold if FluffSystem.is_gold_crown() else anim_baby
-		var encore_smile: bool = ground_blend > 0.85
-		var sn_tex: Texture2D = _pick_fly_tex(anim_snezhik, t, 5.8) if airborne else _pick_calm_tex(anim_snezhik, t, encore_smile, 0.0)
-		var bb_tex: Texture2D = _pick_fly_tex(baby_anim, t + 0.18, 5.8) if airborne else _pick_calm_tex(baby_anim, t, encore_smile, 1.1)
+		# Depth-sorted ice reflections + true 3D skaters (reflections share exact TurnRig so 360 pirouettes mirror in sync!)
+		var skaters: Array[Dictionary] = [
+			{
+				"foot": bg_foot,
+				"center": bg_center,
+				"size": bg_size,
+				"alt": 0.0,
+				"rig": rig_ballet_bg,
+				"portraits": portrait_snezhik,
+				"mode": "skate",
+				"talking": false,
+				"modulate": Color(0.90, 0.96, 1.0, 0.94),
+				"ref_alpha": 0.22,
+			},
+			{
+				"foot": sn_foot,
+				"center": sn_center,
+				"size": sn_size,
+				"alt": sn_alt,
+				"rig": rig_ballet_snezhik,
+				"portraits": portrait_snezhik,
+				"mode": sn_mode,
+				"talking": in_encore,
+				"modulate": Color.WHITE,
+				"ref_alpha": clampf(0.28 - sn_alt * 0.0024, 0.09, 0.28),
+			},
+			{
+				"foot": pl_foot,
+				"center": pl_center,
+				"size": pl_size,
+				"alt": pl_alt,
+				"rig": rig_ballet_player,
+				"portraits": player_portraits,
+				"mode": pl_mode,
+				"talking": in_encore,
+				"modulate": Color.WHITE,
+				"ref_alpha": clampf(0.26 - pl_alt * 0.0024, 0.09, 0.26),
+			},
+		]
+		skaters.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var fa: Vector2 = a["foot"] as Vector2
+			var fb: Vector2 = b["foot"] as Vector2
+			return fa.y < fb.y
+		)
 
-		_draw_spr_ex(sn_tex, Vector2(sn_pos.x, sn_ice.y + 30.0 + sn_alt * 0.12), Vector2(sn_scale.x, sn_scale.y * 0.42), sn_flip, Color(0.75, 0.92, 1.0, sn_ref_alpha), true)
-		_draw_spr_ex(bb_tex, Vector2(bb_pos.x, bb_ice.y + 28.0 + bb_alt * 0.12), Vector2(bb_scale.x, bb_scale.y * 0.42), bb_flip, Color(0.75, 0.92, 1.0, bb_ref_alpha), true)
+		# First draw mirrored ice reflections underneath all skaters
+		for sk: Dictionary in skaters:
+			var sk_foot: Vector2 = sk["foot"] as Vector2
+			var sk_size: Vector2 = sk["size"] as Vector2
+			var sk_alt: float = float(sk["alt"])
+			var sk_rig: Popushok3DAnimator.TurnRig = sk["rig"] as Popushok3DAnimator.TurnRig
+			var sk_ports: Dictionary = sk["portraits"] as Dictionary
+			var sk_mode: String = str(sk["mode"])
+			var ref_a: float = float(sk["ref_alpha"])
+			var ref_size := Vector2(sk_size.x, sk_size.y * 0.46)
+			var ref_center := Vector2(sk_foot.x, sk_foot.y + ref_size.y * 0.44 + sk_alt * 0.18)
+			_draw_popushok_actor(
+				sk_ports,
+				ref_center,
+				ref_size,
+				sk_rig,
+				sk_mode,
+				{
+					"draw_wings": true,
+					"draw_paws": true,
+					"draw_shadow": false,
+					"flip_y": true,
+					"is_talking": bool(sk["talking"]),
+					"modulate": Color(0.74, 0.92, 1.0, ref_a),
+					"slices": 8,
+				}
+			)
 
-		# Foreground ballet dancers
-		if sn_pos.y <= bb_pos.y:
-			_draw_spr_ex(sn_tex, sn_pos, sn_scale, sn_flip, Color.WHITE)
-			_draw_spr_ex(bb_tex, bb_pos, bb_scale, bb_flip, Color.WHITE)
-		else:
-			_draw_spr_ex(bb_tex, bb_pos, bb_scale, bb_flip, Color.WHITE)
-			_draw_spr_ex(sn_tex, sn_pos, sn_scale, sn_flip, Color.WHITE)
+		# Then draw all 3D skaters front-to-back with grounded contact shadows, wings, and skate blades
+		for sk: Dictionary in skaters:
+			var sk_center: Vector2 = sk["center"] as Vector2
+			var sk_size: Vector2 = sk["size"] as Vector2
+			var sk_alt: float = float(sk["alt"])
+			var sk_rig: Popushok3DAnimator.TurnRig = sk["rig"] as Popushok3DAnimator.TurnRig
+			var sk_ports: Dictionary = sk["portraits"] as Dictionary
+			var sk_mode: String = str(sk["mode"])
+			var sk_mod: Color = sk["modulate"] as Color
+			_draw_popushok_actor(
+				sk_ports,
+				sk_center,
+				sk_size,
+				sk_rig,
+				sk_mode,
+				{
+					"draw_wings": true,
+					"draw_paws": true,
+					"draw_shadow": true,
+					"altitude_px": sk_alt,
+					"shadow_y_offset": sk_size.y * 0.48,
+					"is_talking": bool(sk["talking"]),
+					"modulate": sk_mod,
+					"slices": 10,
+				}
+			)
 
 		# Celebratory jeweled pixel notes & crystal stars rising during encore
-		if encore_smile:
+		if in_encore:
 			for n_i in range(4):
-				var np: float = clampf((phase - 6.25 - float(n_i) * 0.28) / 1.9, 0.0, 1.0)
+				var np: float = clampf((phase - 6.85 - float(n_i) * 0.26) / 1.8, 0.0, 1.0)
 				if np > 0.0 and np < 1.0:
-					var nx: float = (sn_pos.x if n_i % 2 == 0 else bb_pos.x) + sin(t * 2.8 + float(n_i) * 1.4) * 14.0
+					var nx: float = (sn_center.x if n_i % 2 == 0 else pl_center.x) + sin(t * 2.8 + float(n_i) * 1.4) * 14.0
 					var ny: float = h * 0.56 - np * 42.0
 					var na: float = sin(np * PI)
 					if n_i % 2 == 0 and not tex_notes.is_empty():
@@ -665,24 +1359,58 @@ class PuhflixScreenCanvas extends Control:
 			var bf_tex: Texture2D = tex_bullfinch[int(t * 6.0) % tex_bullfinch.size()]
 			_draw_spr_ex(bf_tex, Vector2(bfx, bfy), Vector2(1.5, 1.5), true, Color.WHITE)
 
-		# Anchor (Королевский / Суетун) reporting steadily from left mossy bank
-		var roy_talk: bool = fmod(t, 4.6) < 3.4
-		var roy_tex: Texture2D = _pick_calm_tex(anim_royal, t, roy_talk, 0.4)
-		var roy_breath: float = 1.0 + 0.025 * sin(t * 2.8)
-		var roy_pos := Vector2(w * 0.21, h * 0.64)
-		var roy_sq := Vector2(1.45 * roy_breath, 1.45 * (2.0 - roy_breath))
-		_draw_ground_shadow(Vector2(w * 0.21, h * 0.77), 24.0, 5.5, 0.30)
-		_draw_spr_ex(roy_tex, roy_pos, roy_sq, false, Color.WHITE)
+		var pond_st: Dictionary = _compute_pond_state(w, h)
+		var roy_pos: Vector2 = pond_st["anchor_pos"] as Vector2
+		var mint_pos: Vector2 = pond_st["mint_pos"] as Vector2
 
-		# Мятный попух flying smoothly in figure-8 glide over the pond & pink lilies
-		var mp_ang: float = t * 0.95
-		var mx: float = w * 0.70 + sin(mp_ang) * (w * 0.12)
-		var my: float = h * 0.43 + sin(mp_ang * 2.0) * 11.0
-		var mint_tex: Texture2D = _pick_fly_tex(anim_mint, t, 5.4)
-		var m_alt: float = maxf(0.0, h * 0.70 - my)
-		_draw_ground_shadow(Vector2(mx, h * 0.71), maxf(10.0, 20.0 - m_alt * 0.12), 4.5, 0.20)
-		_draw_spr_ex(mint_tex, Vector2(mx, h * 0.75), Vector2(1.12, 0.42), cos(mp_ang) < 0.0, Color(0.75, 0.95, 1.0, 0.20), true)
-		_draw_spr_ex(mint_tex, Vector2(mx, my), Vector2(1.15, 1.15), cos(mp_ang) < 0.0, Color.WHITE)
+		# Anchor (Royal Popushok) reporting steadily from left mossy bank with lively 3D anchor turns
+		_draw_ground_shadow(Vector2(roy_pos.x, h * 0.76), 24.0, 5.5, 0.28)
+		_draw_popushok_actor(
+			_player_portrait_set(),
+			roy_pos,
+			Vector2(74.0, 68.0),
+			rig_news_anchor,
+			"sing",
+			{
+				"is_talking": true,
+				"draw_wings": true,
+				"draw_paws": false,
+				"draw_shadow": false,
+				"slices": 10,
+			}
+		)
+
+		# Mint Popuh Correspondent flying smoothly in 3D figure-8 + occasional 360 loop-the-loop over pond
+		var m_alt: float = maxf(0.0, h * 0.70 - mint_pos.y)
+		_draw_ground_shadow(Vector2(mint_pos.x, h * 0.71), maxf(10.0, 20.0 - m_alt * 0.12), 4.5, 0.20)
+		_draw_popushok_actor(
+			portrait_mint,
+			Vector2(mint_pos.x, h * 0.745),
+			Vector2(60.0, 26.0),
+			rig_news_mint,
+			"fly",
+			{
+				"draw_wings": true,
+				"draw_paws": true,
+				"draw_shadow": false,
+				"flip_y": true,
+				"modulate": Color(0.75, 0.95, 1.0, 0.22),
+				"slices": 8,
+			}
+		)
+		_draw_popushok_actor(
+			portrait_mint,
+			mint_pos,
+			Vector2(62.0, 54.0),
+			rig_news_mint,
+			"fly",
+			{
+				"draw_wings": true,
+				"draw_paws": true,
+				"draw_shadow": false,
+				"slices": 10,
+			}
+		)
 
 		# 2 calm butterflies gliding over water lilies
 		var flap_seq: Array[int] = [0, 1, 2, 1]
@@ -740,23 +1468,31 @@ class PuhflixScreenCanvas extends Control:
 		for b_i in range(3):
 			_draw_spotlight(beam_starts[b_i], Vector2(beam_xs[b_i], h * 0.66), 34.0, beam_cols[b_i])
 
-		# Lead singer (Мятный мио-тенор): calm verse singing on stage -> celebratory hovering flight during chorus
-		var c_phase: float = fmod(t, 8.0)
-		var hover_lift: float = 0.0
-		var is_hovering: bool = false
-		if c_phase >= 4.0 and c_phase <= 7.0:
-			is_hovering = true
-			hover_lift = sin(((c_phase - 4.0) / 3.0) * PI) * 26.0
+		var kar_st: Dictionary = _compute_puhraoke_state(w, h)
+		var hover_lift: float = float(kar_st["hover_lift"])
+		var is_hovering: bool = bool(kar_st["is_hovering"])
+		var lead_pos: Vector2 = kar_st["lead_pos"] as Vector2
+		var aud_positions: Array = kar_st["aud_positions"] as Array
+		var mx: float = lead_pos.x
+		var my: float = lead_pos.y
 
-		var sing_sway: float = sin(t * 1.8) * 9.0
-		var mx: float = w * 0.50 + sing_sway
-		var my: float = h * 0.52 - hover_lift
-		var m_tex: Texture2D = _pick_fly_tex(anim_mint, t, 6.0) if is_hovering else _pick_calm_tex(anim_mint, t, true, 0.2)
-		var m_breath: float = 1.0 + 0.03 * sin(beat * 2.0)
-		var sq := Vector2(1.38 * m_breath, 1.38 * (2.0 - m_breath))
-
-		_draw_ground_shadow(Vector2(mx, h * 0.63), maxf(10.0, 20.0 - hover_lift * 0.25), 5.0, clampf(0.32 - hover_lift * 0.005, 0.12, 0.32))
-		_draw_spr_ex(m_tex, Vector2(mx, my), sq, false, Color.WHITE)
+		# Lead singer (Mint Popuh): expressive 3D verse singing -> celebratory hovering flight & 360 chorus twirl
+		_draw_popushok_actor(
+			portrait_mint,
+			lead_pos,
+			Vector2(72.0, 62.0),
+			rig_karaoke_lead,
+			"fly" if is_hovering else "sing",
+			{
+				"draw_wings": true,
+				"draw_paws": true,
+				"draw_shadow": true,
+				"altitude_px": hover_lift,
+				"shadow_y_offset": 30.0,
+				"is_talking": true,
+				"slices": 10,
+			}
+		)
 
 		# Expanding golden vocal sound rings
 		var wave_p: float = fmod(t * 1.4, 1.0)
@@ -784,27 +1520,51 @@ class PuhflixScreenCanvas extends Control:
 			else:
 				_draw_pixel_star(Vector2(nx, ny), 2.0, Color(1.0, 0.90, 0.44, na))
 
-		# Cheering Popushok audience swaying smoothly along foreground clearing
-		var baby_anim: Dictionary = anim_gold if FluffSystem.is_gold_crown() else anim_baby
-		var aud_x: Array[float] = [w * 0.17, w * 0.33, w * 0.82]
+		# Cheering 3D Popushok audience (Snezhinka, Player, Strawberry) bouncing, fluttering & spinning on the beat
+		var aud_rigs: Array[Popushok3DAnimator.TurnRig] = [
+			rig_karaoke_aud_snezhik,
+			rig_karaoke_aud_player,
+			rig_karaoke_aud_berry,
+		]
+		var aud_portraits: Array[Dictionary] = [
+			portrait_snezhik,
+			_player_portrait_set(),
+			portrait_strawberry,
+		]
+		var aud_sizes: Array[Vector2] = [
+			Vector2(54.0, 48.0),
+			Vector2(54.0, 48.0),
+			Vector2(56.0, 48.0),
+		]
 		var aud_ph: Array[float] = [0.0, 1.1, 2.2]
-		var aud_anims: Array[Dictionary] = [anim_snezhik, baby_anim, anim_mint]
-		var aud_flips: Array[bool] = [false, false, true]
 		for a_idx in range(3):
-			var ax: float = aud_x[a_idx]
+			var apos: Vector2 = aud_positions[a_idx] as Vector2
 			var ph: float = aud_ph[a_idx]
-			var ay: float = h * 0.74 + sin(beat + ph) * 2.5
-			var atex: Texture2D = _pick_calm_tex(aud_anims[a_idx], t, false, ph)
-			_draw_ground_shadow(Vector2(ax, h * 0.83), 14.0, 4.0, 0.28)
-			_draw_spr_ex(atex, Vector2(ax, ay), Vector2(0.98, 0.98), aud_flips[a_idx], Color.WHITE)
+			var arig: Popushok3DAnimator.TurnRig = aud_rigs[a_idx]
+			var asz: Vector2 = aud_sizes[a_idx]
+			_draw_popushok_actor(
+				aud_portraits[a_idx],
+				apos,
+				asz,
+				arig,
+				"sing",
+				{
+					"draw_wings": true,
+					"draw_paws": true,
+					"draw_shadow": true,
+					"shadow_y_offset": asz.y * 0.44,
+					"is_talking": fmod(t + ph, 3.2) < 1.9,
+					"slices": 10,
+				}
+			)
 			var cp: float = fmod(t * 0.55 + ph * 0.3, 1.0)
 			if cp < 0.58:
 				var ca: float = sin((cp / 0.58) * PI)
-				var cy: float = ay - 24.0 - cp * 22.0
+				var cy: float = apos.y - 26.0 - cp * 22.0
 				if a_idx % 2 == 0:
-					_draw_pixel_star(Vector2(ax, cy), 1.8, Color(1.0, 0.88, 0.42, ca))
+					_draw_pixel_star(Vector2(apos.x, cy), 1.8, Color(1.0, 0.88, 0.42, ca))
 				else:
-					_draw_pixel_heart(Vector2(ax, cy), 2.0, Color(1.0, 0.54, 0.70, ca))
+					_draw_pixel_heart(Vector2(apos.x, cy), 2.0, Color(1.0, 0.54, 0.70, ca))
 
 		# Fireflies & luna moths
 		if not tex_moth.is_empty():
@@ -844,9 +1604,12 @@ class PuhflixScreenCanvas extends Control:
 			var ea: float = sin(ep * PI) * 0.85
 			draw_rect(Rect2(roundf(ex), roundf(ey), 2.0, 2.0), Color(1.0, 0.84, 0.34, ea))
 
-		# Otsi baking behind the oak pastry counter — animated Row 2 (pie_bake)
-		var otsi_bob: float = sin(t * 2.8) * 2.0
-		var otsi_breath: float = 1.0 + 0.020 * sin(t * 2.8)
+		var kit_st: Dictionary = _compute_kitchen_state(w, h)
+		var otsi_pos: Vector2 = kit_st["otsi_pos"] as Vector2
+		var gn_pos: Vector2 = kit_st["gn_pos"] as Vector2
+		var helper_pos: Vector2 = kit_st["helper_pos"] as Vector2
+
+		# Chef Otsi baking behind the oak pastry counter — animated Row 2 (pie_bake) with 3D cylindrical turns
 		var otsi_cyc: float = fmod(t, 3.4)
 		var otsi_col: int = 0
 		if otsi_cyc < 0.75:
@@ -857,44 +1620,55 @@ class PuhflixScreenCanvas extends Control:
 			otsi_col = 2
 		else:
 			otsi_col = 3
-		var otsi_pos := Vector2(w * 0.43, h * 0.675 + otsi_bob)
-		_draw_sheet_cell(
+		Popushok3DAnimator.draw_sheet_actor_3d(
+			self,
 			tex_otsi_sheet,
 			otsi_col,
 			2,
 			4,
 			4,
 			otsi_pos,
-			Vector2(1.01 * otsi_breath, 1.01 * (2.0 - otsi_breath)),
-			false,
-			Color.WHITE,
-			0.32
+			Vector2(97.0, 129.0),
+			rig_kitchen_otsi,
+			{
+				"crop_bottom_ratio": 0.32,
+				"default_faces_right": true,
+				"draw_shadow": false,
+				"slices": 6,
+			}
 		)
 
-		# Gnezdyuh eagerly inspecting the mint & cinnamon aroma behind the right counter
-		var gn_talk: bool = fmod(t, 4.0) < 2.3
-		var gn_cyc: float = fmod(t + 0.7, 3.4)
-		var gn_tex: Texture2D = tex_gnezdyuh_idle
-		if gn_cyc < 0.16 and tex_gnezdyuh_blink != null:
-			gn_tex = tex_gnezdyuh_blink
-		elif gn_talk and fmod(t * 2.6, 1.0) < 0.50 and tex_gnezdyuh_talk != null:
-			gn_tex = tex_gnezdyuh_talk
-		var gn_bob: float = sin(t * 2.5 + 1.1) * 2.2
-		var gn_breath: float = 1.0 + 0.024 * cos(t * 2.5)
-		var gn_pos := Vector2(w * 0.665, h * 0.655 + gn_bob)
-		if gn_tex != null:
-			_draw_spr_ex(gn_tex, gn_pos, Vector2(1.26 * gn_breath, 1.26 * (2.0 - gn_breath)), true, Color.WHITE)
-		else:
-			var fallback_tex: Texture2D = _pick_calm_tex(anim_royal, t, gn_talk, 0.5)
-			_draw_spr_ex(fallback_tex, gn_pos, Vector2(1.25, 1.25), true, Color.WHITE)
+		# Co-host Gnezdyuh behind the right counter with lively wing rustle, tasting bounce & 3D turns
+		var gn_talk: bool = fmod(t, 4.0) < 2.6
+		_draw_popushok_actor(
+			portrait_gnezdyuh,
+			gn_pos,
+			Vector2(74.0, 60.0),
+			rig_kitchen_gnezdyuh,
+			"sing",
+			{
+				"draw_wings": true,
+				"draw_paws": false,
+				"draw_shadow": false,
+				"is_talking": gn_talk,
+				"slices": 10,
+			}
+		)
 
-		# Playful little Popushok helper fluttering near the upper bakery rafters
-		var helper_anim: Dictionary = anim_gold if FluffSystem.is_gold_crown() else anim_baby
-		var h_ang: float = t * 1.15
-		var hx: float = w * 0.79 + sin(h_ang) * 22.0
-		var hy: float = h * 0.34 + cos(h_ang * 2.0) * 7.0
-		var helper_tex: Texture2D = _pick_fly_tex(helper_anim, t, 5.8)
-		_draw_spr_ex(helper_tex, Vector2(hx, hy), Vector2(0.88, 0.88), cos(h_ang) < 0.0, Color.WHITE)
+		# Flying Kitchen Helper (Strawberry Popuh) swooping ingredients across rafters in 3D Side Profile
+		_draw_popushok_actor(
+			portrait_strawberry,
+			helper_pos,
+			Vector2(54.0, 46.0),
+			rig_kitchen_helper,
+			"fly",
+			{
+				"draw_wings": true,
+				"draw_paws": true,
+				"draw_shadow": false,
+				"slices": 10,
+			}
+		)
 
 		# Steaming golden berry pie presented center-counter with warm aura & aroma swirls
 		var pie_lift: float = sin(t * 2.2) * 1.8
@@ -972,25 +1746,34 @@ class PuhflixScreenCanvas extends Control:
 		draw_circle(lamp_pos, 24.0 * lamp_p, Color(1.0, 0.78, 0.34, 0.14 * lamp_p))
 		draw_circle(lamp_pos, 11.0 * lamp_p, Color(1.0, 0.92, 0.60, 0.22 * lamp_p))
 
-		# Swamp Master whispering starry tales on the left of the observatory terrace
-		var sm_pos := Vector2(w * 0.365, h * 0.625)
-		var sm_breath: float = 1.0 + 0.02 * sin(t * 2.1)
+		var cos_st: Dictionary = _compute_cosmos_state(w, h)
+		var sm_pos: Vector2 = cos_st["sm_pos"] as Vector2
+		var larn_pos: Vector2 = cos_st["larn_pos"] as Vector2
+		var float_pos: Vector2 = cos_st["float_pos"] as Vector2
+
+		# Swamp Master whispering starry tales on the left of the observatory terrace with 3D cylindrical turns
 		var sm_frame: int = int(floor(t * 1.8)) % 4
-		_draw_ground_shadow(Vector2(sm_pos.x, h * 0.835), 22.0, 5.5, 0.34)
 		draw_circle(sm_pos + Vector2(14.0, 8.0), 16.0, Color(0.46, 0.98, 0.78, 0.14 + 0.06 * sin(t * 2.5)))
-		_draw_sheet_frame(
+		Popushok3DAnimator.draw_sheet_actor_3d(
+			self,
 			tex_swamp_sheet,
 			sm_frame,
+			0,
 			4,
+			1,
 			sm_pos,
-			Vector2(1.82 * sm_breath, 1.82 * (2.0 - sm_breath)),
-			false,
-			Color.WHITE
+			Vector2(87.0, 116.0),
+			rig_cosmos_swamp,
+			{
+				"crop_bottom_ratio": 0.0,
+				"default_faces_right": true,
+				"draw_shadow": true,
+				"shadow_y_offset": 56.0,
+				"slices": 6,
+			}
 		)
 
-		# Larn alternating Row 3 (chronicle_read) and Row 2 (magic_frost) beneath the aurora
-		var larn_pos := Vector2(w * 0.645, h * 0.625)
-		var larn_breath: float = 1.0 + 0.02 * cos(t * 2.0)
+		# Dragon Larn alternating Row 3 (chronicle_read) and Row 2 (magic_frost) with 3D cylindrical turns
 		var larn_cyc: float = fmod(t, 8.0)
 		var larn_row: int = 3
 		var larn_col: int = 0
@@ -1019,29 +1802,45 @@ class PuhflixScreenCanvas extends Control:
 			else:
 				larn_col = 3
 				frost_boost = 0.06
-		_draw_ground_shadow(Vector2(larn_pos.x, h * 0.835), 22.0, 5.5, 0.34)
 		draw_circle(larn_pos + Vector2(-18.0, -4.0), 13.0 + frost_boost * 42.0, Color(0.58, 0.88, 1.0, 0.16 + frost_boost + 0.06 * cos(t * 2.8)))
-		_draw_sheet_cell(
+		Popushok3DAnimator.draw_sheet_actor_3d(
+			self,
 			tex_larn_sheet,
 			larn_col,
 			larn_row,
 			4,
 			4,
 			larn_pos,
-			Vector2(0.91 * larn_breath, 0.91 * (2.0 - larn_breath)),
-			false,
-			Color.WHITE
+			Vector2(87.0, 116.0),
+			rig_cosmos_larn,
+			{
+				"crop_bottom_ratio": 0.0,
+				"default_faces_right": true,
+				"draw_shadow": true,
+				"shadow_y_offset": 56.0,
+				"slices": 6,
+			}
 		)
 
-		# Floating crowned Popushok gazing up at the falling stars in the center
-		var hero_anim: Dictionary = anim_gold if FluffSystem.is_gold_crown() else anim_baby
-		var p_ang: float = t * 0.85
-		var px: float = w * 0.505 + sin(p_ang) * 24.0
-		var py: float = h * 0.455 + sin(p_ang * 2.0) * 8.5
-		var p_tex: Texture2D = _pick_fly_tex(hero_anim, t, 4.8)
-		_draw_ground_shadow(Vector2(px, h * 0.815), 14.0, 4.0, 0.22)
-		draw_circle(Vector2(px, py - 4.0), 22.0, Color(1.0, 0.90, 0.48, 0.13 + 0.05 * sin(t * 2.6)))
-		_draw_spr_ex(p_tex, Vector2(px, py), Vector2(1.08, 1.08), cos(p_ang) < 0.0, Color.WHITE)
+		# Zero-Gravity Floating Crowned Popushok orbiting with continuous 3D orbital turns under the aurora
+		var float_alt: float = maxf(0.0, h * 0.815 - float_pos.y - 24.0)
+		draw_circle(float_pos + Vector2(0.0, -4.0), 26.0, Color(1.0, 0.90, 0.48, 0.14 + 0.05 * sin(t * 2.6)))
+		_draw_popushok_actor(
+			_player_portrait_set(),
+			float_pos,
+			Vector2(58.0, 52.0),
+			rig_cosmos_float,
+			"fly",
+			{
+				"draw_wings": true,
+				"draw_paws": true,
+				"draw_shadow": true,
+				"altitude_px": float_alt,
+				"shadow_y_offset": 24.0,
+				"extra_rot": sin(t * 1.15) * 0.16,
+				"slices": 10,
+			}
+		)
 
 		# Luna moth gently circling the warm observatory lantern
 		if not tex_moth.is_empty():

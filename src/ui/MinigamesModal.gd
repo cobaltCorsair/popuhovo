@@ -413,6 +413,14 @@ const AUDIENCE_SPRITES: Array[String] = [
 	"res://assets/original/ui/portrait_snezhik.png",
 	"res://assets/original/ui/portrait_fire_popuh.png",
 ]
+const AUDIENCE_SPECIES: Array[String] = [
+	"strawberry_popuh",
+	"mint_popuh",
+	"solar_popuh",
+	"blueberry_popuh",
+	"snezhik",
+	"fire_popuh",
+]
 
 
 static func draw_storybook_plaque(
@@ -575,6 +583,12 @@ class PuhraokeStageCanvas extends Control:
 	var _note_texs: Array[Texture2D] = []
 	var _ring_texs: Array[Texture2D] = []
 	var _audience_texs: Array[Texture2D] = []
+	var _audience_blink_texs: Array[Texture2D] = []
+	var _audience_talk_texs: Array[Texture2D] = []
+	var _audience_rigs: Array[Popushok3DAnimator.TurnRig] = []
+	var _audience_spin_delays: Array[float] = []
+	var _audience_spin_dirs: Array[float] = []
+	var _wave_toggle: float = 1.0
 	var _text_layer: CrispStageTextLayer
 
 	func _init() -> void:
@@ -588,13 +602,59 @@ class PuhraokeStageCanvas extends Control:
 			var rp := "res://assets/original/ui/puhraoke_ring_%d.png" % i
 			_note_texs.append(load(np) if ResourceLoader.exists(np) else null)
 			_ring_texs.append(load(rp) if ResourceLoader.exists(rp) else null)
-		for ap in AUDIENCE_SPRITES:
-			if ResourceLoader.exists(ap):
-				_audience_texs.append(load(ap))
+		for a_idx in range(AUDIENCE_SPECIES.size()):
+			var sp_id: String = AUDIENCE_SPECIES[a_idx]
+			var ap: String = AUDIENCE_SPRITES[a_idx] if a_idx < AUDIENCE_SPRITES.size() else ("res://assets/original/ui/portrait_%s.png" % sp_id)
+			var bp: String = "res://assets/original/ui/portrait_%s_blink.png" % sp_id
+			var tp: String = "res://assets/original/ui/portrait_%s_talk.png" % sp_id
+			var base_t: Texture2D = (load(ap) as Texture2D) if ResourceLoader.exists(ap) else null
+			var blink_t: Texture2D = (load(bp) as Texture2D) if ResourceLoader.exists(bp) else null
+			var talk_t: Texture2D = (load(tp) as Texture2D) if ResourceLoader.exists(tp) else null
+			_audience_texs.append(base_t)
+			_audience_blink_texs.append(blink_t)
+			_audience_talk_texs.append(talk_t)
+			var rig := Popushok3DAnimator.TurnRig.new(sp_id, 1.0 if (a_idx % 2 == 0) else -1.0)
+			rig.auto_face_velocity = false
+			rig.gait_phase = float(a_idx) * 0.95
+			rig.wing_phase = float(a_idx) * 1.15
+			rig.idle_clock = float(a_idx) * 0.80
+			_audience_rigs.append(rig)
+			_audience_spin_delays.append(0.0)
+			_audience_spin_dirs.append(1.0)
 		_text_layer = CrispStageTextLayer.new()
 		_text_layer.owner_stage = self
 		_text_layer.mode = "puhraoke"
 		add_child(_text_layer)
+
+	func clear_audience_twirls() -> void:
+		for i in range(_audience_spin_delays.size()):
+			_audience_spin_delays[i] = 0.0
+
+	func trigger_audience_dance_twirl(stagger_sec: float = 0.075, dir: float = 0.0) -> void:
+		var use_dir: float = dir
+		if absf(use_dir) < 0.1:
+			use_dir = _wave_toggle
+			_wave_toggle = -_wave_toggle
+		var cnt: int = _audience_rigs.size()
+		for a_idx in range(cnt):
+			var order_idx: int = a_idx if use_dir >= 0.0 else (cnt - 1 - a_idx)
+			var delay: float = float(order_idx) * maxf(0.0, stagger_sec)
+			if delay <= 0.001:
+				_audience_spin_delays[a_idx] = 0.0
+				_audience_rigs[a_idx].trigger_spin(1.0, use_dir, 10.8)
+			else:
+				_audience_spin_delays[a_idx] = delay
+				_audience_spin_dirs[a_idx] = use_dir
+
+	func trigger_audience_hit_react(lane: int, do_twirl: bool) -> void:
+		var cnt: int = _audience_rigs.size()
+		for a_idx in range(cnt):
+			var rig: Popushok3DAnimator.TurnRig = _audience_rigs[a_idx]
+			rig.trigger_hop_squash(0.86, 1.16)
+			rig.wing_phase = fmod(rig.wing_phase + 0.9, TAU * 16.0)
+		if do_twirl:
+			var wave_dir: float = 1.0 if lane < 2 else -1.0
+			trigger_audience_dance_twirl(0.07, wave_dir)
 
 	func add_feedback(text: String, lane: int, col: Color) -> void:
 		feedbacks.append({
@@ -614,6 +674,22 @@ class PuhraokeStageCanvas extends Control:
 			fb["age"] = float(fb["age"]) + delta
 			if float(fb["age"]) >= float(fb["max_age"]):
 				feedbacks.remove_at(idx)
+
+		var sway_speed: float = 2.0 + cheer_energy * 1.45
+		var sway_amp: float = 0.72 + cheer_energy * 0.72
+		for a_idx in range(_audience_rigs.size()):
+			var rig: Popushok3DAnimator.TurnRig = _audience_rigs[a_idx]
+			if _audience_spin_delays[a_idx] > 0.0:
+				_audience_spin_delays[a_idx] = maxf(0.0, _audience_spin_delays[a_idx] - delta)
+				if _audience_spin_delays[a_idx] <= 0.0:
+					rig.trigger_spin(1.0, _audience_spin_dirs[a_idx], 10.8)
+			if not rig.is_spinning():
+				var desired_yaw: float = sin(clock * sway_speed + float(a_idx) * 0.92) * sway_amp
+				rig.set_facing(1.0 if desired_yaw >= 0.0 else -1.0, absf(desired_yaw), false)
+			rig.step(delta, Vector2.INF, "sing", 32.0 + cheer_energy * 72.0)
+			if cheer_energy > 0.02:
+				rig.gait_phase = fmod(rig.gait_phase + delta * cheer_energy * 4.8, TAU * 16.0)
+				rig.wing_phase = fmod(rig.wing_phase + delta * cheer_energy * 6.0, TAU * 16.0)
 
 	func _draw() -> void:
 		var s := size
@@ -697,23 +773,36 @@ class PuhraokeStageCanvas extends Control:
 			else:
 				draw_circle(Vector2(cx, ny + bob), 14.0, lcol)
 
-		# 4. Real cheering pixel-art Popushki hopping excitedly along the wooden stage apron!
-		var aud_count := _audience_texs.size()
+		# 4. Real cheering 3D pixel-art Popushki singing, fluttering wings & twirling along the stage apron!
+		var aud_count: int = mini(_audience_texs.size(), _audience_rigs.size())
+		var singing_now: bool = is_playing or cheer_energy > 0.10
 		for a_idx in range(aud_count):
 			var tex: Texture2D = _audience_texs[a_idx]
 			if tex == null:
 				continue
-			var ax := w * (0.20 + float(a_idx) * 0.12)
-			var hop_speed := 6.0 + cheer_energy * 5.2
-			var hop := absf(sin(clock * hop_speed + float(a_idx) * 1.15)) * (3.5 + cheer_energy * 9.0)
-			var base_y := h - 18.0
-			var spr_w := 44.0
-			var spr_h := 40.0
-			# Soft stage shadow oval
-			draw_set_transform(Vector2(ax, base_y), 0.0, Vector2(1.0, 0.34))
-			draw_circle(Vector2.ZERO, 16.0 - hop * 0.3, Color(0.10, 0.04, 0.03, 0.42))
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-			draw_texture_rect(tex, Rect2(floorf(ax - spr_w * 0.5), floorf(base_y - spr_h + 4.0 - hop), spr_w, spr_h), false)
+			var rig: Popushok3DAnimator.TurnRig = _audience_rigs[a_idx]
+			var b_tex: Texture2D = _audience_blink_texs[a_idx] if a_idx < _audience_blink_texs.size() else null
+			var t_tex: Texture2D = _audience_talk_texs[a_idx] if a_idx < _audience_talk_texs.size() else null
+			var ax: float = w * (0.20 + float(a_idx) * 0.12)
+			var hop_speed: float = 5.6 + cheer_energy * 4.8
+			var extra_hop: float = absf(sin(clock * hop_speed + float(a_idx) * 1.15)) * (cheer_energy * 6.5)
+			var base_y: float = h - 18.0
+			var spr_w: float = 46.0
+			var spr_h: float = 44.0
+			var center_y: float = base_y - spr_h * 0.5 + 4.0 - extra_hop
+			var aud_opts: Dictionary = {
+				"draw_wings": true,
+				"draw_paws": true,
+				"draw_shadow": true,
+				"altitude_px": extra_hop,
+				"shadow_y_offset": spr_h * 0.44,
+				"shadow_color": Color(0.10, 0.04, 0.03, 0.44),
+				"is_talking": singing_now,
+				"blink_tex": b_tex,
+				"talk_tex": t_tex,
+				"slices": 10,
+			}
+			Popushok3DAnimator.draw_popushok_3d(self, tex, Vector2(ax, center_y), Vector2(spr_w, spr_h), rig, "sing", aud_opts)
 
 		# 5. Subtle animated sparkle twinkle on overhead theater bulbs
 		for b in range(7):
@@ -1460,6 +1549,8 @@ class PuhovikStageCanvas extends Control:
 	var particles: Array[Dictionary] = []  # {wx, wy, vx, vy, kind, color, age, max_age, sz}
 	var popups: Array[Dictionary] = []  # {text, wx, wy, color, age, max_age, size}
 	var snowflakes: Array[Dictionary] = []  # {x_norm, y_norm, spd, drift, sz, ph}
+	var _active_rig: Popushok3DAnimator.TurnRig
+	var _last_swing_dir: float = 1.0
 	var _text_layer: PuhovikTextOverlay
 
 	func _init() -> void:
@@ -1477,9 +1568,23 @@ class PuhovikStageCanvas extends Control:
 				"sz": 2.0 if (i % 3 != 0) else 3.0,
 				"ph": float(i) * 0.85,
 			})
+		_sync_active_rig(true)
 		_text_layer = PuhovikTextOverlay.new()
 		_text_layer.owner_stage = self
 		add_child(_text_layer)
+
+	func _sync_active_rig(fresh_rig: bool = false) -> void:
+		var pal: Dictionary = get_current_palette()
+		var sp_id: String = str(pal.get("species", "player_baby"))
+		if _active_rig == null or fresh_rig:
+			_active_rig = Popushok3DAnimator.TurnRig.new(sp_id, _last_swing_dir)
+			_active_rig.auto_face_velocity = false
+			_active_rig.spin_speed = 11.5
+			_active_rig.set_facing(_last_swing_dir, 1.08, false)
+		else:
+			if _active_rig.species_id != sp_id:
+				_active_rig.apply_species_palette(sp_id)
+			_active_rig.auto_face_velocity = false
 
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton:
@@ -1522,7 +1627,9 @@ class PuhovikStageCanvas extends Control:
 		target_cam_y = 0.0
 		perfect_streak = 0
 		cloud_release_boost = 0.0
+		_last_swing_dir = 1.0
 		cur_world_y = _get_swing_world_y()
+		_sync_active_rig(true)
 		queue_redraw()
 
 	func get_current_palette() -> Dictionary:
@@ -1537,6 +1644,10 @@ class PuhovikStageCanvas extends Control:
 		drop_vy = -120.0
 		cur_rot = 0.0
 		cloud_release_boost = 1.0
+		_sync_active_rig(false)
+		_active_rig.spin_remaining = 0.0
+		_active_rig.set_facing(_last_swing_dir, 0.42, false)
+		_active_rig.trigger_hop_squash(0.84, 1.18)
 		_spawn_burst(cur_x, cur_world_y + 26.0, 5, "star", Color("#fff4c4"), Color("#ffd0e6"))
 		return true
 
@@ -1581,11 +1692,26 @@ class PuhovikStageCanvas extends Control:
 				yn -= 1.08
 			sn["y_norm"] = yn
 
+		var stack_mode: String = "sing" if perfect_streak >= 3 else "idle"
 		for entry: Dictionary in stack:
 			var sq: float = float(entry.get("squish", 0.0))
 			if sq > 0.0:
 				entry["squish"] = maxf(0.0, sq - delta * 2.6)
+			var s_rig_v: Variant = entry.get("rig", null)
+			if s_rig_v is Popushok3DAnimator.TurnRig:
+				var s_rig: Popushok3DAnimator.TurnRig = s_rig_v as Popushok3DAnimator.TurnRig
+				if not s_rig.is_spinning():
+					var ph: float = float(entry.get("phase", 0.0))
+					var look_spd: float = float(entry.get("look_speed", 1.1))
+					var look_amp: float = float(entry.get("look_amp", 0.44))
+					if perfect_streak >= 3:
+						look_amp = minf(0.82, look_amp + 0.28)
+					var look_yaw: float = sin(clock * look_spd + ph) * look_amp
+					s_rig.target_yaw = look_yaw
+					s_rig.facing_sign = 1.0 if look_yaw >= 0.0 else -1.0
+				s_rig.step(delta, Vector2.INF, stack_mode, 0.0)
 
+		_sync_active_rig(false)
 		var w: float = maxf(size.x, 760.0)
 		var swing_amp: float = minf(w * 0.24, 184.0)
 		var swing_spd: float = minf(3.30, 1.80 + float(stack.size()) * 0.135)
@@ -1597,9 +1723,20 @@ class PuhovikStageCanvas extends Control:
 			var vx_est: float = (cur_x - prev_x) / maxf(0.001, delta)
 			cur_rot = clampf(-vx_est * 0.00055, -0.22, 0.22)
 			cur_world_y = _get_swing_world_y() + sin(clock * 4.2) * 3.0
+			var move_dir: float = _last_swing_dir
+			if absf(vx_est) > 4.0:
+				move_dir = 1.0 if vx_est >= 0.0 else -1.0
+			if move_dir * _last_swing_dir < 0.0:
+				_last_swing_dir = move_dir
+				_active_rig.set_facing(move_dir, 1.08, true)
+			elif not _active_rig.is_spinning():
+				_active_rig.facing_sign = move_dir
+				_active_rig.target_yaw = move_dir * 1.08
+			_active_rig.step(delta, Vector2.INF, "dangle", absf(vx_est))
 		elif phase == "dropping":
 			drop_vy -= 1220.0 * delta
 			cur_world_y += drop_vy * delta
+			_active_rig.step(delta, Vector2.INF, "fly", absf(drop_vy) * 0.25)
 			var target_land_y: float = 22.0
 			if not stack.is_empty():
 				var top_entry: Dictionary = stack[stack.size() - 1]
@@ -1612,13 +1749,19 @@ class PuhovikStageCanvas extends Control:
 			cur_x += drop_vx * delta
 			cur_world_y += drop_vy * delta
 			cur_rot += tumble_ang_vel * delta
+			_active_rig.step(delta, Vector2.INF, "tumble", 125.0)
 			if cur_world_y <= 18.0 or tumble_elapsed >= 0.85:
 				cur_world_y = 18.0
 				cur_rot = clampf(cur_rot * 0.25, -0.35, 0.35)
 				phase = "finished"
+				_active_rig.spin_remaining = 0.0
+				_active_rig.set_facing(1.0 if drop_vx >= 0.0 else -1.0, 0.24, false)
+				_active_rig.trigger_hop_squash(1.26, 0.78)
 				_spawn_burst(cur_x, 20.0, 14, "fluff", Color("#d4fce2"), Color("#ffffff"))
 				_add_popup("Пуфф! Мягкая посадка!", cur_x, 54.0, Color("#ffe888"), 19, 1.55)
 				round_finished.emit(stack.size())
+		elif phase == "finished":
+			_active_rig.step(delta, Vector2.INF, "idle", 0.0)
 
 		for idx in range(particles.size() - 1, -1, -1):
 			var pt: Dictionary = particles[idx]
@@ -1669,7 +1812,21 @@ class PuhovikStageCanvas extends Control:
 
 		if hit_ok:
 			if not stack.is_empty():
-				stack[stack.size() - 1]["squish"] = 0.68
+				var under_entry: Dictionary = stack[stack.size() - 1]
+				under_entry["squish"] = 0.68
+				var under_rig_v: Variant = under_entry.get("rig", null)
+				if under_rig_v is Popushok3DAnimator.TurnRig:
+					(under_rig_v as Popushok3DAnimator.TurnRig).trigger_hop_squash(1.18, 0.84)
+
+			_sync_active_rig(false)
+			var landed_rig: Popushok3DAnimator.TurnRig = _active_rig
+			landed_rig.auto_face_velocity = false
+			landed_rig.spin_remaining = 0.0
+			landed_rig.set_facing(_last_swing_dir, 0.24, false)
+			if is_perfect:
+				landed_rig.trigger_spin(1.0, _last_swing_dir, 11.5)
+			landed_rig.trigger_hop_squash(1.26, 0.78)
+
 			stack.append({
 				"x": final_x,
 				"world_y": target_land_y,
@@ -1677,6 +1834,9 @@ class PuhovikStageCanvas extends Control:
 				"squish": 1.0,
 				"perfect": is_perfect,
 				"phase": randf() * TAU,
+				"look_speed": randf_range(0.85, 1.45),
+				"look_amp": randf_range(0.32, 0.56),
+				"rig": landed_rig,
 			})
 			if is_perfect:
 				perfect_streak += 1
@@ -1697,6 +1857,8 @@ class PuhovikStageCanvas extends Control:
 			cur_world_y = _get_swing_world_y()
 			cur_rot = 0.0
 			phase = "swinging"
+			_last_swing_dir = 1.0 if cos(swing_phase) >= 0.0 else -1.0
+			_sync_active_rig(true)
 		else:
 			perfect_streak = 0
 			phase = "tumbling"
@@ -1704,6 +1866,9 @@ class PuhovikStageCanvas extends Control:
 			drop_vy = 112.0
 			tumble_ang_vel = miss_dir * 5.0
 			tumble_elapsed = 0.0
+			_sync_active_rig(false)
+			_active_rig.facing_sign = miss_dir
+			_active_rig.trigger_hop_squash(0.88, 1.14)
 			_add_popup("Ой! Пуфф!", cur_x, target_land_y + 24.0, Color("#ffd6a8"), 17, 0.78)
 			AudioSystem.play_boing()
 
@@ -1724,37 +1889,53 @@ class PuhovikStageCanvas extends Control:
 		draw_rect(Rect2(cx - 2.0, cy + 1.0, 4.0, 1.0), col)
 		draw_rect(Rect2(cx - 1.0, cy + 2.0, 2.0, 1.0), col)
 
-	func _draw_popushok(pos: Vector2, pal: Dictionary, rot: float, squish: float, happy_eyes: bool, excited: bool = false, draw_shadow: bool = false) -> void:
-		var bounce: float = sin(squish * PI) * squish if squish > 0.0 else 0.0
-		var sx: float = 1.0 + bounce * 0.22
-		var sy: float = 1.0 - bounce * 0.18
-		var y_drop: float = bounce * 4.5
-
-		if draw_shadow:
-			draw_set_transform(Vector2(floorf(pos.x), floorf(pos.y + 23.0)), 0.0, Vector2(1.0 + bounce * 0.12, 0.34))
-			draw_circle(Vector2.ZERO, 22.0, Color(0.10, 0.06, 0.14, 0.34))
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-		var tex: Texture2D = null
-		if excited:
-			tex = pal.get("talk", null) as Texture2D
-		elif happy_eyes:
-			tex = pal.get("blink", null) as Texture2D
-		if tex == null:
-			tex = pal.get("idle", null) as Texture2D
-		if tex == null:
+	func _draw_popushok(
+		pos: Vector2,
+		pal: Dictionary,
+		rig: Popushok3DAnimator.TurnRig,
+		anim_mode: String,
+		rot: float,
+		squish: float,
+		happy_eyes: bool,
+		excited: bool = false,
+		draw_shadow: bool = false,
+		draw_paws: bool = true
+	) -> void:
+		var base_tex: Texture2D = pal.get("idle", null) as Texture2D
+		var blink_tex: Texture2D = pal.get("blink", null) as Texture2D
+		var talk_tex: Texture2D = pal.get("talk", null) as Texture2D
+		if base_tex == null:
 			return
 
-		var tex_sz: Vector2 = tex.get_size()
+		var tex_sz: Vector2 = base_tex.get_size()
 		var draw_h: float = float(pal.get("draw_h", 58.0))
 		var scale_f: float = draw_h / maxf(1.0, tex_sz.y)
 		var draw_w: float = tex_sz.x * scale_f
 		var pad_b: float = float(pal.get("bottom_pad", 1.0)) * scale_f
-		var top_y: float = 24.0 + pad_b - draw_h
+		var center_y_off: float = 24.0 + pad_b - draw_h * 0.5
 
-		draw_set_transform(Vector2(floorf(pos.x), floorf(pos.y + y_drop)), rot, Vector2(sx, sy))
-		draw_texture_rect(tex, Rect2(-draw_w * 0.5, top_y, draw_w, draw_h), false)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var bounce: float = sin(squish * PI) * squish if squish > 0.0 else 0.0
+		var y_drop: float = bounce * 3.5
+		var draw_center := Vector2(pos.x, pos.y + center_y_off + y_drop)
+		var shadow_y_off: float = 23.0 - center_y_off - y_drop
+
+		var front_tex: Texture2D = base_tex
+		if happy_eyes and not excited and blink_tex != null:
+			front_tex = blink_tex
+
+		var opts: Dictionary = {
+			"draw_wings": true,
+			"draw_paws": draw_paws,
+			"draw_shadow": draw_shadow,
+			"shadow_y_offset": shadow_y_off,
+			"shadow_color": Color(0.10, 0.06, 0.14, 0.34),
+			"extra_rot": rot,
+			"is_talking": excited,
+			"blink_tex": blink_tex,
+			"talk_tex": talk_tex,
+			"slices": 10,
+		}
+		Popushok3DAnimator.draw_popushok_3d(self, front_tex, draw_center, Vector2(draw_w, draw_h), rig, anim_mode, opts)
 
 	func _draw_ribbon_cloud(center: Vector2, alpha_mul: float = 1.0) -> void:
 		var cx: float = floorf(center.x)
@@ -1871,7 +2052,8 @@ class PuhovikStageCanvas extends Control:
 			else:
 				draw_rect(Rect2(floorf(gx), floorf(gy), 2.0, 2.0), gcol)
 
-		# 4. Stacked Popushki tower (real 16-bit sprites drawn bottom-to-top with cozy sway!)
+		# 4. Stacked Popushki tower (lively 3D sprites drawn bottom-to-top with cozy sway!)
+		var stack_mode: String = "sing" if perfect_streak >= 3 else "idle"
 		for idx in range(stack.size()):
 			var entry: Dictionary = stack[idx]
 			var ex: float = float(entry.get("x", 0.0))
@@ -1884,10 +2066,18 @@ class PuhovikStageCanvas extends Control:
 			if scr.y > h + 56.0 or scr.y < -64.0:
 				continue
 			var pal: Dictionary = PUHOVIK_PALETTES[cidx]
+			var s_rig_v: Variant = entry.get("rig", null)
+			var s_rig: Popushok3DAnimator.TurnRig = s_rig_v as Popushok3DAnimator.TurnRig
+			if s_rig == null:
+				s_rig = Popushok3DAnimator.TurnRig.new(str(pal.get("species", "player_baby")), 1.0)
+				s_rig.auto_face_velocity = false
+				entry["rig"] = s_rig
 			var happy: bool = (sq > 0.14) or (bool(entry.get("perfect", false)) and sin(clock * 2.4 + ph) > 0.62)
-			_draw_popushok(scr, pal, sway * 0.014, sq, happy, false, true)
+			var cheering: bool = perfect_streak >= 3
+			_draw_popushok(scr, pal, s_rig, stack_mode, sway * 0.014, sq, happy, cheering, true, true)
 
-		# 5. Swinging 16-bit delivery cloud + active Popushok
+		# 5. Swinging 16-bit delivery cloud + active 3D Popushok
+		_sync_active_rig(false)
 		var cur_pal: Dictionary = get_current_palette()
 		var cur_scr: Vector2 = world_to_screen(cur_x, cur_world_y)
 		if phase == "swinging":
@@ -1905,18 +2095,19 @@ class PuhovikStageCanvas extends Control:
 					draw_circle(top_scr, 12.0, Color(1.0, 0.92, 0.48, 0.30))
 					_draw_pixel_star(top_scr, 4.0, Color(1.0, 0.96, 0.68, 0.88))
 			# Golden-crimson silk ribbon connecting bow to swinging Popushok
-			draw_line(cloud_pos + Vector2(0.0, 20.0), cur_scr + Vector2(0.0, -24.0), Color("#a82c34"), 3.0)
-			draw_line(cloud_pos + Vector2(0.0, 20.0), cur_scr + Vector2(0.0, -24.0), Color("#ffd874"), 1.5)
+			var ribbon_end := cur_scr + Vector2(0.0, -24.0 - _active_rig.hop_px)
+			draw_line(cloud_pos + Vector2(0.0, 20.0), ribbon_end, Color("#a82c34"), 3.0)
+			draw_line(cloud_pos + Vector2(0.0, 20.0), ribbon_end, Color("#ffd874"), 1.5)
 			_draw_ribbon_cloud(cloud_pos, 1.0)
-			var swing_blink: bool = fmod(clock + 0.7, 3.6) < 0.16
-			_draw_popushok(cur_scr, cur_pal, cur_rot, 0.0, swing_blink, false, false)
+			_draw_popushok(cur_scr, cur_pal, _active_rig, "dangle", cur_rot, 0.0, false, false, false, true)
 		elif phase == "dropping":
 			var cloud_rise: float = (1.0 - cloud_release_boost) * 18.0
 			var ghost_cloud := Vector2(cur_scr.x, world_to_screen(cur_x, _get_swing_world_y()).y - 54.0 - cloud_rise)
 			_draw_ribbon_cloud(ghost_cloud, clampf(0.45 + cloud_release_boost * 0.55, 0.0, 1.0))
-			_draw_popushok(cur_scr, cur_pal, 0.0, 0.0, false, true, false)
+			_draw_popushok(cur_scr, cur_pal, _active_rig, "fly", 0.0, 0.0, false, true, false, true)
 		elif phase == "tumbling" or phase == "finished":
-			_draw_popushok(cur_scr, cur_pal, cur_rot, 0.35 if phase == "finished" else 0.0, phase == "finished", phase == "tumbling", phase == "finished")
+			var end_mode: String = "tumble" if phase == "tumbling" else "idle"
+			_draw_popushok(cur_scr, cur_pal, _active_rig, end_mode, cur_rot, 0.35 if phase == "finished" else 0.0, phase == "finished", phase == "tumbling", phase == "finished", true)
 
 		# 6. Gentle falling pixel snowflakes
 		for sn: Dictionary in snowflakes:
@@ -2436,6 +2627,7 @@ func _reset_puhraoke_idle() -> void:
 		_puh_stage.combo = 0
 		_puh_stage.notes = _puh_notes
 		_puh_stage.feedbacks.clear()
+		_puh_stage.clear_audience_twirls()
 		_puh_stage.queue_redraw()
 	if _puh_start_btn != null:
 		_puh_start_btn.text = "▶ Старт"
@@ -2458,6 +2650,7 @@ func _start_puhraoke_round() -> void:
 		_puh_stage.notes = _puh_notes
 		_puh_stage.feedbacks.clear()
 		_puh_stage.cheer_energy = 0.4
+		_puh_stage.trigger_audience_dance_twirl(0.06, 1.0)
 		_puh_stage.queue_redraw()
 	if _puh_start_btn != null:
 		_puh_start_btn.text = "↻ Заново"
@@ -2517,12 +2710,14 @@ func _hit_puhraoke_lane(lane: int) -> void:
 			if _puh_stage != null:
 				_puh_stage.add_feedback("Идеально!", lane, Color("#ffe86b"))
 				_puh_stage.cheer_energy = minf(1.0, _puh_stage.cheer_energy + 0.45)
+				_puh_stage.trigger_audience_hit_react(lane, true)
 		else:
 			_puh_score += 1
 			_puh_combo += 1
 			if _puh_stage != null:
 				_puh_stage.add_feedback("Отлично!", lane, Color("#7ef7c8"))
 				_puh_stage.cheer_energy = minf(1.0, _puh_stage.cheer_energy + 0.25)
+				_puh_stage.trigger_audience_hit_react(lane, _puh_combo >= 3)
 	else:
 		# Pressed with no note in window
 		_puh_combo = 0
@@ -2565,6 +2760,8 @@ func _finish_puhraoke_round() -> void:
 		_puh_stage.score = _puh_score
 		_puh_stage.combo = _puh_combo
 		_puh_stage.cheer_energy = 1.0 if _puh_score >= 8 else 0.5
+		if _puh_score >= 8:
+			_puh_stage.trigger_audience_dance_twirl(0.065, 1.0)
 		_puh_stage.queue_redraw()
 	if _puh_start_btn != null:
 		_puh_start_btn.text = "↻ Сыграть ещё"

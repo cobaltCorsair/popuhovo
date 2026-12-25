@@ -28,6 +28,7 @@ const MIDNIGHT_PATROL_X := 822.0
 # 16-Bit Pixel Art Paths (runtime-loaded safely with Image.load_from_file fallback)
 const PATH_DARKSIDE_BG := "res://assets/original/ui/minigame_darkside_bg.png"
 const PATH_TREPUH_PLAYER := "res://assets/original/ui/darkside_trepuh_player.png"
+const PATH_TREPUH_CLEAN := "res://assets/original/ui/wash_trepuh_clean.png"
 const PATH_SOLAR_PATROL := "res://assets/original/ui/darkside_solar_patrol.png"
 const PATH_MIDNIGHT_PATROL := "res://assets/original/ui/darkside_midnight_patrol.png"
 const PATH_SOAP_BUBBLE := "res://assets/original/ui/darkside_soap_bubble.png"
@@ -110,6 +111,9 @@ class DarkSideArt extends RefCounted:
 
 	static func get_trepuh_tex() -> Texture2D:
 		return load_texture_safe(PATH_TREPUH_PLAYER)
+
+	static func get_clean_trepuh_tex() -> Texture2D:
+		return load_texture_safe(PATH_TREPUH_CLEAN, TEX_CLEAN_POPUSHOK)
 
 	static func get_solar_tex() -> Texture2D:
 		return load_texture_safe(PATH_SOLAR_PATROL)
@@ -401,6 +405,15 @@ class DarkSideStageCanvas extends Control:
 	var _patrol_chatter_cd: float = 1.4
 	var _text_layer: DarkSideStageTextLayer
 
+	# Persistent 3D Volumetric TurnRigs for playable Trepuh + Solar & Midnight Patrols
+	var _hero_rig: Popushok3DAnimator.TurnRig
+	var _solar_rig: Popushok3DAnimator.TurnRig
+	var _midnight_rig: Popushok3DAnimator.TurnRig
+	var _hero_species: String = "trepuh_muddy"
+	var _prev_solar_pos: Vector2 = Vector2(SOLAR_PATROL_X, 168.0)
+	var _prev_midnight_pos: Vector2 = Vector2(MIDNIGHT_PATROL_X, 196.0)
+	var _finale_spin_cd: float = 2.4
+
 	func _init() -> void:
 		clip_contents = true
 		custom_minimum_size = STAGE_SIZE
@@ -408,9 +421,25 @@ class DarkSideStageCanvas extends Control:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_hero_rig = Popushok3DAnimator.TurnRig.new("trepuh_muddy", 1.0)
+		_hero_rig.auto_face_velocity = false
+		_solar_rig = Popushok3DAnimator.TurnRig.new("solar_popuh", 1.0)
+		_solar_rig.auto_face_velocity = false
+		_midnight_rig = Popushok3DAnimator.TurnRig.new("midnight_popuh", -1.0)
+		_midnight_rig.auto_face_velocity = false
 		_text_layer = DarkSideStageTextLayer.new()
 		_text_layer.owner_stage = self
 		add_child(_text_layer)
+
+	func _set_hero_species(sp_id: String) -> void:
+		if _hero_rig == null:
+			_hero_rig = Popushok3DAnimator.TurnRig.new(sp_id, player_facing)
+			_hero_rig.auto_face_velocity = false
+			_hero_species = sp_id
+			return
+		if _hero_species != sp_id:
+			_hero_species = sp_id
+			_hero_rig.apply_species_palette(sp_id)
 
 	func reset_to_intro() -> void:
 		phase = "intro"
@@ -434,10 +463,29 @@ class DarkSideStageCanvas extends Control:
 		transform_flash = 0.0
 		solar_pos = Vector2(SOLAR_PATROL_X, 168.0)
 		midnight_pos = Vector2(MIDNIGHT_PATROL_X, 198.0)
+		_prev_solar_pos = solar_pos
+		_prev_midnight_pos = midnight_pos
 		solar_wand_anim = 0.0
 		midnight_wand_anim = 0.0
 		finale_elapsed = 0.0
 		_finale_cleaned_triggered = false
+		_finale_spin_cd = 2.4
+		_set_hero_species("trepuh_muddy")
+		if _hero_rig != null:
+			_hero_rig.set_yaw_direct(0.45)
+			_hero_rig.last_pos = Vector2.INF
+			_hero_rig.vel = Vector2.ZERO
+			_hero_rig.squash = Vector2.ONE
+		if _solar_rig != null:
+			_solar_rig.set_yaw_direct(0.95)
+			_solar_rig.last_pos = Vector2.INF
+			_solar_rig.vel = Vector2.ZERO
+			_solar_rig.squash = Vector2.ONE
+		if _midnight_rig != null:
+			_midnight_rig.set_yaw_direct(-0.95)
+			_midnight_rig.last_pos = Vector2.INF
+			_midnight_rig.vel = Vector2.ZERO
+			_midnight_rig.squash = Vector2.ONE
 		clear_inputs()
 		hero_bubble_text = ""
 		hero_bubble_timer = 0.0
@@ -493,6 +541,9 @@ class DarkSideStageCanvas extends Control:
 		dash_timer = DASH_DURATION
 		dash_cooldown = DASH_COOLDOWN
 		squash_pop = 1.0
+		if _hero_rig != null:
+			var spin_dir: float = (1.0 if dash_dir.x >= 0.0 else -1.0) if absf(dash_dir.x) > 0.1 else player_facing
+			_hero_rig.trigger_spin(1.0, spin_dir, 15.0)
 		var q: String = DASH_QUOTES[_dash_quote_idx % DASH_QUOTES.size()]
 		_dash_quote_idx += 1
 		show_hero_bubble(q, 1.55)
@@ -599,8 +650,12 @@ class DarkSideStageCanvas extends Control:
 		var origin: Vector2 = solar_pos + Vector2(30.0, -14.0) if from_solar else midnight_pos + Vector2(-30.0, -14.0)
 		if from_solar:
 			solar_wand_anim = 1.0
+			if _solar_rig != null:
+				_solar_rig.trigger_hop_squash(0.88, 1.14)
 		else:
 			midnight_wand_anim = 1.0
+			if _midnight_rig != null:
+				_midnight_rig.trigger_hop_squash(0.88, 1.14)
 
 		# Gentle aimed float toward Trepuh with charming scatter so dodging feels fun & fair!
 		var elapsed_frac: float = clampf(1.0 - (time_remaining / ROUND_DURATION), 0.0, 1.0)
@@ -762,17 +817,46 @@ class DarkSideStageCanvas extends Control:
 
 		match phase:
 			"intro":
-				solar_pos = Vector2(SOLAR_PATROL_X, 172.0 + sin(clock * 1.7) * 32.0)
-				midnight_pos = Vector2(MIDNIGHT_PATROL_X, 184.0 + cos(clock * 1.55) * 32.0)
+				_prev_solar_pos = solar_pos
+				_prev_midnight_pos = midnight_pos
+				solar_pos = Vector2(SOLAR_PATROL_X + sin(clock * 1.3) * 6.0, 172.0 + sin(clock * 1.7) * 32.0)
+				midnight_pos = Vector2(MIDNIGHT_PATROL_X + cos(clock * 1.25) * 6.0, 184.0 + cos(clock * 1.55) * 32.0)
 				player_pos = Vector2(440.0 + sin(clock * 1.2) * 18.0, 214.0 + sin(clock * 2.6) * 5.0)
 				walk_clock += delta * 4.0
+				_step_patrol_rigs_along_path(delta)
+				if _hero_rig != null:
+					var intro_dir: float = 1.0 if cos(clock * 1.2) >= 0.0 else -1.0
+					player_facing = intro_dir
+					_hero_rig.set_facing(intro_dir, 0.72, false)
+					_hero_rig.step(delta, player_pos, "walk", 28.0)
 			"playing":
 				_step_playing(delta)
 			"finale_hug":
 				_step_finale_hug(delta)
 			"finished":
-				# Gentle celebratory idle bounce for the reconciled trio!
+				# Gentle celebratory idle bounce & periodic 360° joy spins for the reconciled trio!
 				walk_clock += delta * 4.5
+				_finale_spin_cd -= delta
+				if _finale_spin_cd <= 0.0:
+					_finale_spin_cd = 3.0
+					if _hero_rig != null and not _hero_rig.is_spinning():
+						_hero_rig.trigger_spin(1.0, 1.0, 10.0)
+					if _solar_rig != null and not _solar_rig.is_spinning():
+						_solar_rig.trigger_spin(1.0, 1.0, 9.6)
+					if _midnight_rig != null and not _midnight_rig.is_spinning():
+						_midnight_rig.trigger_spin(1.0, -1.0, 9.6)
+				if _hero_rig != null:
+					if not _hero_rig.is_spinning():
+						_hero_rig.target_yaw = sin(clock * 1.8) * 0.42
+					_hero_rig.step(delta, Vector2.INF, "hop", 0.0)
+				if _solar_rig != null:
+					if not _solar_rig.is_spinning():
+						_solar_rig.target_yaw = 0.72 + sin(clock * 2.1) * 0.25
+					_solar_rig.step(delta, Vector2.INF, "fly", 0.0)
+				if _midnight_rig != null:
+					if not _midnight_rig.is_spinning():
+						_midnight_rig.target_yaw = -0.72 - sin(clock * 2.1) * 0.25
+					_midnight_rig.step(delta, Vector2.INF, "fly", 0.0)
 				if randf() < delta * 4.2:
 					particles.append({
 						"x": 440.0 + randf_range(-62.0, 62.0),
@@ -790,6 +874,31 @@ class DarkSideStageCanvas extends Control:
 		if _text_layer != null:
 			_text_layer.queue_redraw()
 
+	func _step_patrol_rigs_along_path(delta: float) -> void:
+		var dt: float = maxf(0.001, delta)
+		var solar_vel: Vector2 = (solar_pos - _prev_solar_pos) / dt
+		var midnight_vel: Vector2 = (midnight_pos - _prev_midnight_pos) / dt
+		if _solar_rig != null:
+			if not _solar_rig.is_spinning():
+				if solar_wand_anim > 0.25:
+					var aim_s: Vector2 = player_pos - solar_pos
+					_solar_rig.target_yaw = atan2(maxf(28.0, aim_s.x), aim_s.y + 42.0)
+				else:
+					# Continuous 3D patrol sweep: Front-Right -> Side Profile -> Fluffy Back -> Side -> Front
+					_solar_rig.target_yaw = atan2(46.0 + solar_vel.x * 0.35, solar_vel.y)
+				_solar_rig.facing_sign = 1.0
+			_solar_rig.step(delta, solar_pos, "fly", maxf(55.0, solar_vel.length()))
+		if _midnight_rig != null:
+			if not _midnight_rig.is_spinning():
+				if midnight_wand_anim > 0.25:
+					var aim_m: Vector2 = player_pos - midnight_pos
+					_midnight_rig.target_yaw = atan2(minf(-28.0, aim_m.x), aim_m.y + 42.0)
+				else:
+					# Continuous 3D patrol sweep: Front-Left -> Side Profile -> Fluffy Back -> Side -> Front
+					_midnight_rig.target_yaw = atan2(-46.0 + midnight_vel.x * 0.35, midnight_vel.y)
+				_midnight_rig.facing_sign = -1.0
+			_midnight_rig.step(delta, midnight_pos, "fly", maxf(55.0, midnight_vel.length()))
+
 	func _step_playing(delta: float) -> void:
 		time_remaining = maxf(0.0, time_remaining - delta)
 		if streak_timer > 0.0:
@@ -800,12 +909,16 @@ class DarkSideStageCanvas extends Control:
 			_patrol_chatter_cd = maxf(0.0, _patrol_chatter_cd - delta)
 
 		# Patrol smooth vertical glide along left & right borders
-		solar_pos.x = SOLAR_PATROL_X + sin(clock * 1.3) * 4.0
+		_prev_solar_pos = solar_pos
+		_prev_midnight_pos = midnight_pos
+		solar_pos.x = SOLAR_PATROL_X + sin(clock * 1.3) * 6.0
 		solar_pos.y = 182.0 + sin(clock * 1.45) * 74.0
-		midnight_pos.x = MIDNIGHT_PATROL_X + cos(clock * 1.25) * 4.0
+		midnight_pos.x = MIDNIGHT_PATROL_X + cos(clock * 1.25) * 6.0
 		midnight_pos.y = 182.0 + cos(clock * 1.38 + 0.8) * 74.0
+		_step_patrol_rigs_along_path(delta)
 
 		# Player 2D movement (WASD / Arrows / Mouse hold + «Фыр-перекат!» dash)
+		var prev_facing: float = player_facing
 		if dash_timer > 0.0:
 			dash_timer = maxf(0.0, dash_timer - delta)
 			var dash_spd: float = 475.0
@@ -844,6 +957,24 @@ class DarkSideStageCanvas extends Control:
 		# Clamp cleanly inside playable glade bounds (x = 70..810, y = 78..286)
 		player_pos.x = clampf(player_pos.x, GLADE_MIN_X, GLADE_MAX_X)
 		player_pos.y = clampf(player_pos.y, GLADE_MIN_Y, GLADE_MAX_Y)
+
+		# Step playable Trepuh's 3D TurnRig (smooth velocity-driven 3D turns & tumble roll)
+		if _hero_rig != null:
+			var hero_spd: float = player_vel.length()
+			if dash_timer > 0.0:
+				_hero_rig.step(delta, player_pos, "tumble", 475.0)
+			elif hero_spd > 18.0:
+				if not _hero_rig.is_spinning():
+					_hero_rig.target_yaw = atan2(player_vel.x, player_vel.y)
+					if absf(player_vel.x) > 16.0:
+						_hero_rig.facing_sign = player_facing
+						if player_facing * prev_facing < 0.0:
+							_hero_rig.trigger_hop_squash(0.89, 1.12)
+				_hero_rig.step(delta, player_pos, "run", hero_spd)
+			else:
+				if not _hero_rig.is_spinning():
+					_hero_rig.target_yaw = 0.38 * player_facing
+				_hero_rig.step(delta, player_pos, "idle", 0.0)
 
 		# Subtle cleanliness sparkle motes orbiting Trepuh once soapy!
 		if soap_hits >= 1 and randf() < delta * (3.5 + float(soap_hits) * 3.0):
@@ -884,6 +1015,10 @@ class DarkSideStageCanvas extends Control:
 				var gained: int = 10 + streak_bonus
 				score += gained
 				squash_pop = 0.85
+				if _hero_rig != null:
+					_hero_rig.trigger_hop_squash(0.84, 1.18)
+					if not _hero_rig.is_spinning() and (streak >= 2 or berries_collected % 2 == 0):
+						_hero_rig.trigger_spin(1.0, player_facing, 15.0)
 				_berry_respawn_cd = 0.35
 				AudioSystem.play_berry_pick()
 				var pop_txt: String = "+%d Ягодки!" % gained if streak <= 1 else "+%d ×%d Вкусняшка!" % [gained, streak]
@@ -953,6 +1088,10 @@ class DarkSideStageCanvas extends Control:
 				soap_hits = mini(MAX_SOAP_HITS, soap_hits + 1)
 				grace_timer = GRACE_DURATION
 				squash_pop = 1.0
+				if _hero_rig != null:
+					_hero_rig.trigger_hop_squash(1.20, 0.82)
+					if soap_hits < MAX_SOAP_HITS:
+						_hero_rig.trigger_spin(1.0, -player_facing, 13.0)
 				_spawn_foam_burst(bpos, 18, soap_hits >= MAX_SOAP_HITS)
 				AudioSystem.play_bubble_pop()
 				AudioSystem.play_wash_splash()
@@ -987,10 +1126,31 @@ class DarkSideStageCanvas extends Control:
 			transformed_clean = true
 			transform_flash = 1.0
 			squash_pop = 1.0
+			_set_hero_species("trepuh_clean")
+			if _hero_rig != null:
+				_hero_rig.trigger_spin(1.0, 1.0, 10.5)
+			if _solar_rig != null:
+				_solar_rig.trigger_spin(1.0, 1.0, 9.8)
+			if _midnight_rig != null:
+				_midnight_rig.trigger_spin(1.0, -1.0, 9.8)
+			_finale_spin_cd = 2.6
 			_spawn_foam_burst(Vector2(440.0, 198.0), 30, true)
 			show_hero_bubble("Мурр... ладно, пирог и обнимашки того стоили!", 3.5)
 			AudioSystem.play_purr()
 			AudioSystem.play_celebrate_chord()
+
+		if _hero_rig != null:
+			if not _hero_rig.is_spinning():
+				_hero_rig.target_yaw = 0.0
+			_hero_rig.step(delta, player_pos, "hop" if transformed_clean else "run", 120.0 if not transformed_clean else 0.0)
+		if _solar_rig != null:
+			if not _solar_rig.is_spinning():
+				_solar_rig.target_yaw = 1.12 if not transformed_clean else 0.68
+			_solar_rig.step(delta, solar_pos, "fly", 160.0 if not transformed_clean else 24.0)
+		if _midnight_rig != null:
+			if not _midnight_rig.is_spinning():
+				_midnight_rig.target_yaw = -1.12 if not transformed_clean else -0.68
+			_midnight_rig.step(delta, midnight_pos, "fly", 160.0 if not transformed_clean else 24.0)
 
 		if finale_elapsed >= FINALE_HUG_DURATION:
 			phase = "finished"
@@ -1103,27 +1263,34 @@ class DarkSideStageCanvas extends Control:
 		draw_rect(Rect2(x - s * 0.7, y + s, s * 1.4, s), col)
 
 	func _draw_patrol_sprite(tex: Texture2D, pos: Vector2, is_solar: bool, wand_anim: float) -> void:
-		var bob: float = sin(clock * 3.2 + (0.0 if is_solar else 1.8)) * 4.5
+		var bob: float = sin(clock * 3.0 + (0.0 if is_solar else 1.8)) * 2.5
 		var draw_pos := Vector2(pos.x, pos.y + bob)
-		# Soft ground shadow & radiant day/moonlight patrol aura
-		draw_circle(Vector2(pos.x, pos.y + 38.0), 22.0, Color(0.08, 0.05, 0.08, 0.25))
+		# Radiant day/moonlight patrol aura
 		var aura_col: Color = Color("#ffe582", 0.16 + wand_anim * 0.18) if is_solar else Color("#9ec8ff", 0.16 + wand_anim * 0.18)
 		draw_circle(draw_pos, 36.0 + wand_anim * 8.0, aura_col)
 		var tilt: float = (1.0 if is_solar else -1.0) * sin(wand_anim * PI) * 0.24
-		draw_set_transform(draw_pos, tilt, Vector2.ONE)
-		if tex != null:
-			var sz: float = 84.0
-			draw_texture_rect(tex, Rect2(-sz * 0.5, -sz * 0.5, sz, sz), false)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var rig: Popushok3DAnimator.TurnRig = _solar_rig if is_solar else _midnight_rig
+		var is_speaking: bool = patrol_bubble_timer > 0.0 and patrol_bubble_speaker == ("solar" if is_solar else "midnight")
+		var opts: Dictionary = {
+			"draw_wings": true,
+			"draw_paws": true,
+			"draw_shadow": true,
+			"altitude_px": 14.0 - bob,
+			"shadow_y_offset": 24.0,
+			"shadow_color": Color(0.08, 0.05, 0.08, 0.25),
+			"modulate": Color.WHITE,
+			"flip_y": false,
+			"extra_rot": tilt,
+			"is_talking": is_speaking,
+			"slices": 10,
+		}
+		Popushok3DAnimator.draw_popushok_3d(self, tex, draw_pos, Vector2(84.0, 84.0), rig, "fly", opts)
 
 	func _draw_hero_sprite() -> void:
 		var is_dashing: bool = dash_timer > 0.0
 		var blink_alpha: float = 1.0
 		if grace_timer > 0.0 and int(floor(grace_timer * 18.0)) % 2 == 0:
 			blink_alpha = 0.52
-
-		# Soft ground shadow
-		draw_circle(Vector2(player_pos.x, player_pos.y + 26.0), 24.0 if not is_dashing else 20.0, Color(0.07, 0.04, 0.05, 0.30))
 
 		# Cleanliness glow builds visibly as soap hits rise (0 -> 1 -> 2 -> 3)!
 		if soap_hits >= 1 or transformed_clean:
@@ -1137,29 +1304,35 @@ class DarkSideStageCanvas extends Control:
 		if is_dashing:
 			draw_arc(player_pos, 32.0, 0.0, TAU, 20, Color("#d4ff9c", 0.72), 2.0)
 
-		var hop_y: float = -absf(sin(walk_clock)) * 4.5 if (player_vel.length() > 18.0 or phase == "finished") else sin(clock * 3.0) * 1.8
-		var rot: float = 0.0
+		var draw_mode: String = "idle"
+		var extra_rot: float = 0.0
 		if is_dashing:
+			draw_mode = "tumble"
 			var dash_t: float = 1.0 - (dash_timer / DASH_DURATION)
-			rot = dash_t * TAU * player_facing
-		elif player_vel.length() > 24.0:
-			rot = sin(walk_clock) * 0.08
+			extra_rot = sin(dash_t * PI) * 0.22 * player_facing
+		elif phase == "finished" or (phase == "finale_hug" and transformed_clean):
+			draw_mode = "hop"
+		elif phase == "intro":
+			draw_mode = "walk"
+		elif phase == "finale_hug" or player_vel.length() > 18.0:
+			draw_mode = "run"
 
-		var sq_x: float = 1.0 + sin(squash_pop * PI) * 0.16
-		var sq_y: float = 1.0 - sin(squash_pop * PI) * 0.12
-		var scale_vec := Vector2(player_facing * sq_x, sq_y)
-		if is_dashing:
-			scale_vec = Vector2(player_facing * 1.06, 0.90)
-
-		draw_set_transform(Vector2(player_pos.x, player_pos.y + hop_y), rot, scale_vec)
-		if transformed_clean:
-			var clean_tex: Texture2D = TEX_CLEAN_GOLD_POPUSHOK if FluffSystem.is_gold_crown() else TEX_CLEAN_POPUSHOK
-			draw_texture_rect(clean_tex, Rect2(-35.0, -34.0, 70.0, 66.0), false, Color(1.0, 1.0, 1.0, blink_alpha))
-		else:
-			var trepuh_tex: Texture2D = DarkSideArt.get_trepuh_tex()
-			if trepuh_tex != null:
-				draw_texture_rect(trepuh_tex, Rect2(-38.0, -35.0, 76.0, 70.0), false, Color(1.0, 1.0, 1.0, blink_alpha))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var front_tex: Texture2D = DarkSideArt.get_clean_trepuh_tex() if transformed_clean else DarkSideArt.get_trepuh_tex()
+		var draw_size: Vector2 = Vector2(74.0, 70.0) if transformed_clean else Vector2(76.0, 70.0)
+		var opts: Dictionary = {
+			"draw_wings": true,
+			"draw_paws": true,
+			"draw_shadow": true,
+			"altitude_px": 0.0,
+			"shadow_y_offset": 28.0,
+			"shadow_color": Color(0.07, 0.04, 0.05, 0.30),
+			"modulate": Color(1.0, 1.0, 1.0, blink_alpha),
+			"flip_y": false,
+			"extra_rot": extra_rot,
+			"is_talking": hero_bubble_timer > 0.0,
+			"slices": 10,
+		}
+		Popushok3DAnimator.draw_popushok_3d(self, front_tex, player_pos, draw_size, _hero_rig, draw_mode, opts)
 
 
 # ==============================================================================

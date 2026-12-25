@@ -318,11 +318,12 @@ class SkateBenchInteractable extends Node2D:
 
 
 # ==============================================================================
-# Y-SORTED AMBIENT SKATING POPUSHOK (Non-Blocking Figure-8 / Oval Skater)
+# Y-SORTED AMBIENT SKATING POPUSHOK (True 3D Oval Heading + Ice Reflection)
 # ==============================================================================
 class AmbientSkaterNode extends Node2D:
 	var owner_ctrl: WinterPondRinkController
 	var skater_tex: Texture2D
+	var species_id: String = "snezhik"
 	var orbit_mode: String = "figure8"  # "figure8" | "oval_ccw" | "oval_cw"
 	var orbit_center: Vector2 = Vector2.ZERO
 	var orbit_rx: float = 52.0
@@ -331,15 +332,17 @@ class AmbientSkaterNode extends Node2D:
 	var orbit_speed: float = 0.52
 	var orbit_phase: float = 0.0
 	var skater_scale: float = 0.74
+	var initial_spin_delay: float = 4.0
 	var emote_pool: Array[String] = ["snowflake", "sparkle"]
 
-	var _sprite: Sprite2D
+	var _rig: Popushok3DAnimator.TurnRig
+	var _hframes: int = 1
+	var _frame_idx: int = 0
 	var _emote: NpcEmoteBubble
 	var _t: float = 0.0
 	var _prev_pos: Vector2 = Vector2.ZERO
 	var _has_prev: bool = false
 	var _emote_timer: float = 4.0
-	var _spin_timer: float = 0.0
 	var _spin_cooldown: float = 7.0
 	var _trail_acc: float = 0.0
 	var trail_pts: Array[Dictionary] = []
@@ -348,17 +351,14 @@ class AmbientSkaterNode extends Node2D:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 	func _ready() -> void:
-		_sprite = Sprite2D.new()
-		_sprite.name = "SkaterSprite"
-		_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		if skater_tex != null:
-			_sprite.texture = skater_tex
-			if skater_tex.get_width() >= skater_tex.get_height() * 4:
-				_sprite.hframes = 4
-				_sprite.frame = 0
-		_sprite.scale = Vector2(skater_scale, skater_scale)
-		_sprite.position = Vector2(0.0, -13.0)
-		add_child(_sprite)
+		if skater_tex != null and skater_tex.get_width() >= skater_tex.get_height() * 4:
+			_hframes = 4
+		else:
+			_hframes = 1
+		_frame_idx = 0
+
+		_rig = Popushok3DAnimator.TurnRig.new(species_id, 1.0)
+		_rig.auto_face_velocity = false
 
 		_emote = NpcEmoteBubble.new()
 		_emote.name = "SkaterEmote"
@@ -368,8 +368,12 @@ class AmbientSkaterNode extends Node2D:
 		position = _eval_orbit(_t)
 		_prev_pos = position
 		_has_prev = true
+		var init_tan: Vector2 = _eval_orbit(_t + 0.03) - position
+		if init_tan.length_squared() > 0.0001:
+			_rig.set_yaw_direct(atan2(init_tan.x, init_tan.y))
 		_emote_timer = randf_range(3.5, 8.5)
-		_spin_cooldown = randf_range(6.0, 12.0)
+		_spin_cooldown = maxf(1.5, initial_spin_delay)
+		queue_redraw()
 
 	func _eval_orbit(ang: float) -> Vector2:
 		var lx: float = 0.0
@@ -390,7 +394,11 @@ class AmbientSkaterNode extends Node2D:
 	func pop_celebrate_emote(emote_id: String) -> void:
 		if _emote != null and is_instance_valid(_emote):
 			_emote.show_emote(emote_id, 2.8)
-		_spin_timer = 0.55
+		if _rig != null:
+			var spin_dir: float = 1.0 if randf() >= 0.5 else -1.0
+			_rig.trigger_spin(1.0, spin_dir, 10.5)
+		if owner_ctrl != null and is_instance_valid(owner_ctrl):
+			owner_ctrl.spawn_skater_pirouette_vfx(position)
 
 	func update_skater(delta: float) -> void:
 		if not visible:
@@ -432,34 +440,34 @@ class AmbientSkaterNode extends Node2D:
 		_prev_pos = next_pos
 		_has_prev = true
 
-		# Graceful skating stride bob, curve lean & occasional joyful pirouette spin
+		# Staggered joyful 360-degree figure-skating pirouettes (~6-9s) + sparkly ice puff
 		_spin_cooldown -= delta
-		if _spin_cooldown <= 0.0 and _spin_timer <= 0.0:
-			_spin_timer = 0.52
-			_spin_cooldown = randf_range(8.5, 14.5)
+		if _spin_cooldown <= 0.0 and _rig != null and not _rig.is_spinning():
+			var spin_dir: float = 1.0 if vel.x >= 0.0 else -1.0
+			_rig.trigger_spin(1.0, spin_dir, 10.5)
+			_spin_cooldown = randf_range(6.0, 9.0)
+			if owner_ctrl != null and is_instance_valid(owner_ctrl):
+				owner_ctrl.spawn_skater_pirouette_vfx(position)
 
-		if _sprite != null:
-			if absf(vel.x) > 2.5:
-				_sprite.flip_h = vel.x < 0.0
-			var stride_bob: float = absf(sin(_t * 4.5)) * 2.0
-			if _spin_timer > 0.0:
-				_spin_timer = maxf(0.0, _spin_timer - delta)
-				var sp: float = 1.0 - (_spin_timer / 0.52)
-				_sprite.rotation = sp * TAU
-				_sprite.position = Vector2(0.0, -13.0 - sin(sp * PI) * 5.5)
-				if _sprite.hframes >= 4:
-					_sprite.frame = 3
+		# True 360-degree oval/figure-8 heading yaw: Front (down) -> Side (left/right) -> Back (up)
+		if _rig != null:
+			if not _rig.is_spinning() and vel.length_squared() > 2.25:
+				_rig.target_yaw = atan2(vel.x, vel.y)
+				if absf(vel.x) > 2.0:
+					_rig.facing_sign = 1.0 if vel.x >= 0.0 else -1.0
+			_rig.step(delta, next_pos, "skate", vel.length())
+
+		if _hframes >= 4:
+			if _rig != null and _rig.is_spinning():
+				_frame_idx = 3
 			else:
-				_sprite.rotation = clampf(vel.x * 0.0024, -0.14, 0.14)
-				_sprite.position = Vector2(0.0, -13.0 - stride_bob)
-				if _sprite.hframes >= 4:
-					var cycle: float = fmod(_t * 1.4, 3.0)
-					if cycle < 1.1:
-						_sprite.frame = 0
-					elif cycle < 2.1:
-						_sprite.frame = 1
-					else:
-						_sprite.frame = 2
+				var cycle: float = fmod(_t * 1.4, 3.0)
+				if cycle < 1.1:
+					_frame_idx = 0
+				elif cycle < 2.1:
+					_frame_idx = 1
+				else:
+					_frame_idx = 2
 
 		# Periodic cozy NpcEmoteBubble pop-ins (snowflake, music, sparkle)
 		_emote_timer -= delta
@@ -473,14 +481,41 @@ class AmbientSkaterNode extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
-		if not visible:
+		if not visible or _rig == null:
 			return
-		# Soft cool-blue shadow oval on the mirror ice + tiny gleaming silver skate blades
-		draw_rect(Rect2(-6.0, -1.0, 12.0, 3.0), Color(0.24, 0.50, 0.72, 0.28))
-		draw_rect(Rect2(-5.0, -2.0, 4.0, 1.0), Color(0.88, 0.98, 1.0, 0.94))
-		draw_rect(Rect2(1.0, -2.0, 4.0, 1.0), Color(0.88, 0.98, 1.0, 0.94))
-		draw_rect(Rect2(-4.0, -1.0, 3.0, 1.0), Color(0.46, 0.62, 0.76, 0.82))
-		draw_rect(Rect2(2.0, -1.0, 3.0, 1.0), Color(0.46, 0.62, 0.76, 0.82))
+		var draw_px: float = roundf(33.0 * skater_scale)
+		var draw_size := Vector2(draw_px, draw_px)
+
+		# 1. Subtle frosted mirror-ice reflection underneath the skating Popushok
+		var refl_center := Vector2(0.0, draw_px * 0.34)
+		var refl_opts: Dictionary = {
+			"draw_wings": true,
+			"draw_paws": true,
+			"draw_shadow": false,
+			"flip_y": true,
+			"modulate": Color(0.76, 0.90, 1.0, 0.24),
+			"hframes": _hframes,
+			"frame_idx": _frame_idx,
+			"slices": 8,
+		}
+		Popushok3DAnimator.draw_popushok_3d(self, skater_tex, refl_center, draw_size, _rig, "skate", refl_opts)
+
+		# 2. True 3D articulated skating Popushok with gleaming skate blades & balancing wings
+		var body_center := Vector2(0.0, -draw_px * 0.44)
+		var skate_opts: Dictionary = {
+			"draw_wings": true,
+			"draw_paws": true,
+			"draw_shadow": true,
+			"shadow_y_offset": draw_px * 0.46,
+			"shadow_color": Color(0.20, 0.48, 0.72, 0.30),
+			"altitude_px": 0.0,
+			"modulate": Color.WHITE,
+			"flip_y": false,
+			"hframes": _hframes,
+			"frame_idx": _frame_idx,
+			"slices": 10,
+		}
+		Popushok3DAnimator.draw_popushok_3d(self, skater_tex, body_center, draw_size, _rig, "skate", skate_opts)
 
 
 # ==============================================================================
@@ -657,6 +692,7 @@ func _spawn_ambient_skaters(ysort_parent: Node2D) -> void:
 	var specs: Array[Dictionary] = [
 		{
 			"name": "WinterSkater_Snezhik",
+			"species": "snezhik",
 			"tex": TEX_SKATER_SNEZHIK,
 			"mode": "figure8",
 			"center": _pond_center + Vector2(18.0, -2.0),
@@ -666,10 +702,12 @@ func _spawn_ambient_skaters(ysort_parent: Node2D) -> void:
 			"speed": 0.56,
 			"phase": 0.4,
 			"scale": 0.76,
+			"spin_delay": 2.4,
 			"emotes": ["snowflake", "sparkle"],
 		},
 		{
 			"name": "WinterSkater_Strawberry",
+			"species": "strawberry_popuh",
 			"tex": TEX_SKATER_STRAWBERRY,
 			"mode": "oval_ccw",
 			"center": _pond_center + Vector2(-4.0, 2.0),
@@ -679,10 +717,12 @@ func _spawn_ambient_skaters(ysort_parent: Node2D) -> void:
 			"speed": 0.48,
 			"phase": 2.3,
 			"scale": 0.74,
+			"spin_delay": 5.2,
 			"emotes": ["music", "heart"],
 		},
 		{
 			"name": "WinterSkater_Mint",
+			"species": "mint_popuh",
 			"tex": TEX_SKATER_MINT,
 			"mode": "oval_cw",
 			"center": _pond_center + Vector2(-28.0, 6.0),
@@ -692,6 +732,7 @@ func _spawn_ambient_skaters(ysort_parent: Node2D) -> void:
 			"speed": 0.64,
 			"phase": 4.2,
 			"scale": 0.72,
+			"spin_delay": 8.0,
 			"emotes": ["sparkle", "snowflake"],
 		},
 	]
@@ -699,6 +740,7 @@ func _spawn_ambient_skaters(ysort_parent: Node2D) -> void:
 	for spec: Dictionary in specs:
 		var sk := AmbientSkaterNode.new()
 		sk.name = str(spec.get("name", "WinterSkater"))
+		sk.species_id = str(spec.get("species", "snezhik"))
 		sk.owner_ctrl = self
 		sk.skater_tex = _load_tex_safe(str(spec.get("tex", TEX_SKATER_SNEZHIK)))
 		sk.orbit_mode = str(spec.get("mode", "figure8"))
@@ -709,6 +751,7 @@ func _spawn_ambient_skaters(ysort_parent: Node2D) -> void:
 		sk.orbit_speed = float(spec.get("speed", 0.52))
 		sk.orbit_phase = float(spec.get("phase", 0.0))
 		sk.skater_scale = float(spec.get("scale", 0.74))
+		sk.initial_spin_delay = float(spec.get("spin_delay", 5.0))
 		var raw_emotes: Variant = spec.get("emotes", ["snowflake", "sparkle"])
 		var typed_emotes: Array[String] = []
 		if raw_emotes is Array:
@@ -1010,6 +1053,20 @@ func _run_fallback_visual_spin(p: Node2D) -> void:
 			vis.position.y = 0.0
 		_fallback_spinning = false
 	)
+
+
+func spawn_skater_pirouette_vfx(world_pos: Vector2) -> void:
+	if not _is_winter:
+		return
+	_spawn_frost_burst(world_pos + Vector2(0.0, -3.0), 8, Color(0.84, 0.97, 1.0, 1.0))
+	_ripple_rings.append({
+		"pos": world_pos + Vector2(0.0, 1.0),
+		"age": 0.0,
+		"life": 0.52,
+		"r0": 3.0,
+		"r1": 15.0,
+		"col": Color(0.90, 0.98, 1.0, 0.76),
+	})
 
 
 func _spawn_ice_spray(origin: Vector2, move_dir: Vector2, perp: Vector2, count: int) -> void:

@@ -1,0 +1,1435 @@
+class_name Popushok3DAnimator
+extends RefCounted
+
+## True 3D-Turn & Lively Multi-Part Animation Engine for Popuhovo (Godot 4.7.2 / WebGL2 safe).
+## Replaces flat instant flip_x snaps and static sliding sprites in _draw() canvases with:
+##   1. Volumetric 10-slice spherical projection + cylindrical directional rim shading.
+##   2. Real multi-angle switching (Front <-> 3/4 <-> Side Profile <-> Fluffy Back View)
+##      loading assets/original/ui/turn3d/<species>_side.png & <species>_back.png
+##      with automatic tinted fallback to generic_side.png / generic_back.png and
+##      graceful procedural fallback if textures are not yet present.
+##   3. Depth-sorted 3D flapping wings, pattering/skating/kicking pixel paws, elastic
+##      squash-and-stretch, velocity banking tilt, natural blinking, and grounded shadows.
+##   4. Smooth cylindrical 3D turns for humanoid 4x4 animation sheets (Larn, Otsi, Swamp Master).
+
+const TURN3D_DIR := "res://assets/original/ui/turn3d/"
+
+const FRONT_COS_MIN := 0.24
+const BACK_COS_MAX := -0.26
+const SPHERE_HALF_SPAN := 1.05
+const LIGHT_DIR_X := -0.28
+const LIGHT_DIR_Z := 0.96
+
+## Species alias map for sharing dedicated turn3d side/back art when variants match silhouette.
+const SPECIES_ASSET_ALIASES: Dictionary = {
+	"royal_popuh": "player_gold",
+	"snezhik_nostar": "snezhik",
+	"trepuh_state": "trepuh_muddy",
+	"wild_trepuh": "trepuh_muddy",
+	"otsi_happy": "otsi",
+	"otsi_pie": "otsi",
+	"otsi_dramatic": "otsi",
+	"otsi_crowned": "otsi",
+	"larn_happy": "larn",
+	"larn_book": "larn",
+	"larn_amused": "larn",
+	"swamp_master_happy": "swamp_master",
+	"swamp_master_coffee": "swamp_master",
+	"swamp_master_mischief": "swamp_master",
+}
+
+## Built-in species palette lookup: [fur_mid, fur_hi, fur_sh, outline, wing_tint, paw_tint].
+const SPECIES_PALETTES: Dictionary = {
+	"player_baby": ["#363446", "#525066", "#22212e", "#12111a", "#787494", "#2c2838"],
+	"player_gold": ["#363446", "#525066", "#22212e", "#12111a", "#827c9c", "#2c2838"],
+	"royal_popuh": ["#363446", "#525066", "#22212e", "#12111a", "#7c7698", "#2a2636"],
+	"snezhik": ["#f1f4fa", "#fffdf8", "#cddcee", "#5b6982", "#d8f2ff", "#667896"],
+	"snezhik_nostar": ["#f1f4fa", "#fffdf8", "#cddcee", "#5b6982", "#d8f2ff", "#667896"],
+	"frost_elder": ["#d4eafc", "#f6fbff", "#9ec2e8", "#20304c", "#dceeff", "#425c86"],
+	"aurora_snezhik": ["#d6c6f8", "#f4eeff", "#a490da", "#302252", "#e2d4ff", "#52407c"],
+	"pine_snezhik": ["#f4e0c2", "#fff8ea", "#d4b28e", "#40221c", "#f8e8cc", "#684230"],
+	"star_snezhik": ["#f2f6ff", "#ffffff", "#cddaf2", "#4a5878", "#e6f2ff", "#586a90"],
+	"super_snezh": ["#edf2fc", "#fffef8", "#c2d4ee", "#384664", "#e4f0ff", "#485c82"],
+	"trepuh_state": ["#7e766b", "#9c9488", "#5c554c", "#423c38", "#9c9488", "#48403c"],
+	"trepuh_muddy": ["#7e766b", "#9c9488", "#5c554c", "#423c38", "#9c9488", "#48403c"],
+	"trepuh_clean": ["#eef2fa", "#ffffff", "#ced8ec", "#4c5c78", "#e8f2ff", "#5c6f92"],
+	"wild_trepuh": ["#7e766b", "#9c9488", "#5c554c", "#423c38", "#9c9488", "#48403c"],
+	"bramble_trepuh": ["#544c40", "#6b6254", "#3c362e", "#322b26", "#766c5c", "#3a322c"],
+	"plum_trepuh": ["#5e5064", "#76667c", "#423748", "#322938", "#82728a", "#3d3244"],
+	"bog_trepuh": ["#4f6856", "#68826e", "#364a3d", "#23322a", "#708c76", "#2d4036"],
+	"pine_trepuh": ["#443b35", "#5e524a", "#2b2420", "#1e1916", "#6e6056", "#2e2622"],
+	"sleepy_trepuh": ["#85786e", "#a89c92", "#5c514a", "#332c28", "#a89c92", "#463c36"],
+	"grove_trepuh": ["#695e42", "#8a7e5c", "#48402c", "#2b261a", "#928460", "#3c3524"],
+	"bog_berry_trepuh": ["#446664", "#5c8280", "#2c4646", "#1b2c2c", "#668e8c", "#263c3c"],
+	"labyrinth_trepuh_king": ["#3c3348", "#584c66", "#241e2e", "#1e1628", "#6c5e7e", "#2b2236"],
+	"mint_popuh": ["#cfeeda", "#effcf4", "#a4d4b6", "#4b6b62", "#dbf8e8", "#52786c"],
+	"gnezdyuh": ["#a56b3e", "#d6a06e", "#744524", "#3b2113", "#d49c6c", "#54301c"],
+	"solar_popuh": ["#fae086", "#fff6ce", "#e0b64c", "#664e36", "#fff0b2", "#82623a"],
+	"fire_popuh": ["#ff6c3e", "#ffb874", "#cc3824", "#4a1c18", "#ffa460", "#64261e"],
+	"strawberry_popuh": ["#fbd6e2", "#fff2f6", "#e4aec2", "#664c5a", "#ffe6ef", "#7d586c"],
+	"lingon_popuh": ["#e66e72", "#ffd2cc", "#ad3c4c", "#4a1c28", "#f8a8a6", "#642636"],
+	"blueberry_popuh": ["#4f4496", "#786ec8", "#312866", "#1b1430", "#8274d4", "#2c2254"],
+	"healer_trepuh": ["#bab8b6", "#dcdad8", "#8c8b8e", "#42424a", "#dcdad8", "#52505a"],
+	"healer_popuh": ["#eef2fa", "#ffffff", "#ced8ec", "#4c5c78", "#f0f6ff", "#5c6f92"],
+	"marsh_popuh": ["#98dec6", "#d4f7ea", "#5ea894", "#1e3a38", "#c4f4e4", "#2c5650"],
+	"earth_popuh": ["#a8643c", "#d4966a", "#753e22", "#361c12", "#e4c292", "#4e2a18"],
+	"midnight_popuh": ["#2e3670", "#5662a6", "#1b2048", "#101228", "#a8c6f0", "#22295c"],
+	"gribunchik": ["#e8c48a", "#fff2d6", "#bf8f54", "#4a2a18", "#f4dcb0", "#623a22"],
+	"suetun": ["#cfd6e2", "#f4f7fc", "#9da8bc", "#384052", "#e6eef8", "#4a5670"],
+	"vnimun": ["#f0d8ae", "#fff7e2", "#c8a472", "#4e3824", "#faedd0", "#644830"],
+	"veseluh": ["#f8b48e", "#ffe8c4", "#b88cd4", "#4a2c48", "#e6ccff", "#5e3c66"],
+	"sea_popuh": ["#7ce4dc", "#e8fffc", "#3ba8ae", "#184654", "#d6f2ff", "#245c6e"],
+	"agent_puhpuher": ["#8e5838", "#c88e64", "#5a3420", "#2a160c", "#c08860", "#3e2214"],
+	"shustrik_trader": ["#d49b60", "#f4cc92", "#9e6a3a", "#3e2614", "#ecc48c", "#56361c"],
+	"teacher_chistyushok": ["#e6f2fa", "#ffffff", "#b8d6ea", "#425a72", "#e2f4ff", "#546c86"],
+	"teacher_nest_teacher": ["#c49266", "#e6be92", "#8e5f3a", "#3e2414", "#dbb082", "#52321e"],
+	"teacher_pirozhochek": ["#f2c88c", "#fff0ce", "#c89254", "#4e3018", "#fae0b0", "#684224"],
+	"teacher_strict_white_teacher": ["#eef2f8", "#ffffff", "#c2cee0", "#3e4a60", "#e8eef8", "#505c74"],
+	"teacher_travnichok": ["#a8d6a0", "#dcf6d4", "#72a66e", "#2b4a2c", "#c6ecc0", "#3a5e3c"],
+	"teacher_veterok": ["#c6e8f8", "#eefaff", "#8ec0dc", "#34546e", "#dcf4ff", "#446886"],
+	"larn": ["#628cc8", "#d6ecff", "#2e4678", "#161a2e", "#b4dcff", "#24365c"],
+	"otsi": ["#c4343c", "#ffe6b8", "#761822", "#2c1414", "#ffd684", "#4c1c20"],
+	"swamp_master": ["#348648", "#54ae62", "#225e34", "#1c1412", "#b27842", "#2c2218"],
+}
+
+static var _tex_cache: Dictionary = {}
+static var _wing_cache_ready: bool = false
+static var _wing_cache: Array[Texture2D] = []
+
+
+# ==============================================================================
+# PER-ACTOR PERSISTENT 3D ANIMATION STATE RIG
+# ==============================================================================
+class TurnRig extends RefCounted:
+	var species_id: String = "player_baby"
+	var facing_sign: float = 1.0
+	var yaw: float = 0.42
+	var target_yaw: float = 0.42
+	var spin_remaining: float = 0.0
+	var spin_speed: float = 10.5
+	var spin_dir: float = 1.0
+	var gait_phase: float = 0.0
+	var wing_phase: float = 0.0
+	var idle_clock: float = 0.0
+	var squash: Vector2 = Vector2.ONE
+	var tilt_rad: float = 0.0
+	var hop_px: float = 0.0
+	var last_pos: Vector2 = Vector2.INF
+	var vel: Vector2 = Vector2.ZERO
+	var blink_timer: float = 0.0
+	var next_blink: float = 2.6
+	var wing_tint: Color = Color.WHITE
+	var paw_tint: Color = Color("#4a3a36")
+	var body_tint: Color = Color.WHITE
+	var auto_face_velocity: bool = true
+	var prefer_side_pivot: bool = false
+
+	var _squash_vel: Vector2 = Vector2.ZERO
+	var _yaw_override_this_step: bool = false
+
+	func _init(sp_id: String = "player_baby", start_facing: float = 1.0) -> void:
+		species_id = sp_id
+		facing_sign = 1.0 if start_facing >= 0.0 else -1.0
+		yaw = 0.42 * facing_sign
+		target_yaw = 0.42 * facing_sign
+		idle_clock = randf() * TAU
+		gait_phase = randf() * TAU
+		wing_phase = randf() * TAU
+		next_blink = randf_range(1.8, 4.4)
+		apply_species_palette(sp_id)
+
+	func apply_species_palette(sp_id: String) -> void:
+		species_id = sp_id
+		var cols: Dictionary = TurnRig.resolve_species_colors(sp_id)
+		var wing_v: Variant = cols.get("wing", Color.WHITE)
+		var paw_v: Variant = cols.get("paw", Color("#4a3a36"))
+		wing_tint = wing_v as Color if wing_v is Color else Color.WHITE
+		paw_tint = paw_v as Color if paw_v is Color else Color("#4a3a36")
+		body_tint = Color.WHITE
+
+	static func resolve_species_colors(sp_id: String) -> Dictionary:
+		var key: String = sp_id
+		if not SPECIES_PALETTES.has(key) and SPECIES_ASSET_ALIASES.has(key):
+			key = str(SPECIES_ASSET_ALIASES[key])
+		if SPECIES_PALETTES.has(key):
+			var raw_v: Variant = SPECIES_PALETTES[key]
+			if raw_v is Array:
+				var arr: Array = raw_v as Array
+				if arr.size() >= 6:
+					return {
+						"fur": Color(str(arr[0])),
+						"fur_hi": Color(str(arr[1])),
+						"fur_sh": Color(str(arr[2])),
+						"outline": Color(str(arr[3])),
+						"wing": Color(str(arr[4])),
+						"paw": Color(str(arr[5])),
+					}
+		var ml: MainLoop = Engine.get_main_loop()
+		if ml is SceneTree:
+			var tree: SceneTree = ml as SceneTree
+			if tree.root != null and tree.root.has_node("DataRegistry"):
+				var reg: Node = tree.root.get_node("DataRegistry")
+				if reg != null and reg.has_method("get_popushok"):
+					var info_v: Variant = reg.call("get_popushok", sp_id)
+					if info_v is Dictionary:
+						var info: Dictionary = info_v as Dictionary
+						var pal_v: Variant = info.get("palette", {})
+						if pal_v is Dictionary and not (pal_v as Dictionary).is_empty():
+							var pal: Dictionary = pal_v as Dictionary
+							var fur_c := Color(str(pal.get("fur_mid", "#d8d4de")))
+							var hi_c := Color(str(pal.get("fur_hi", "#f4f2f8")))
+							var sh_c := Color(str(pal.get("fur_sh", "#a8a2b2")))
+							var ol_c := Color(str(pal.get("outline", "#3a3444")))
+							var wl_c := Color(str(pal.get("wing_lt", "#e2deec")))
+							return {
+								"fur": fur_c,
+								"fur_hi": hi_c,
+								"fur_sh": sh_c,
+								"outline": ol_c,
+								"wing": wl_c.lightened(0.12),
+								"paw": sh_c.darkened(0.28),
+							}
+		return {
+			"fur": Color("#c8c2d0"),
+			"fur_hi": Color("#ebe7f2"),
+			"fur_sh": Color("#948da0"),
+			"outline": Color("#383242"),
+			"wing": Color("#e0dce8"),
+			"paw": Color("#4a3a36"),
+		}
+
+	func set_facing(dir_x: float, angle_rad: float = 0.56, turn_via_back: bool = false) -> void:
+		var new_sign: float = 1.0 if dir_x >= 0.0 else -1.0
+		var reversed: bool = (new_sign * facing_sign) < 0.0
+		facing_sign = new_sign
+		var mag: float = clampf(absf(angle_rad), 0.0, PI)
+		target_yaw = wrapf(mag * new_sign, -PI, PI)
+		_yaw_override_this_step = true
+		if reversed:
+			trigger_hop_squash(0.88, 1.13)
+			if turn_via_back and spin_remaining <= 0.01:
+				var cur_y: float = wrapf(yaw, -PI, PI)
+				var short_d: float = angle_difference(cur_y, target_yaw)
+				var long_d: float = (short_d - TAU) if short_d > 0.0 else (short_d + TAU)
+				spin_dir = 1.0 if long_d >= 0.0 else -1.0
+				spin_remaining = absf(long_d)
+				spin_speed = maxf(spin_speed, 11.0)
+
+	func set_yaw_direct(angle_rad: float) -> void:
+		var wrapped: float = wrapf(angle_rad, -PI, PI)
+		yaw = wrapped
+		target_yaw = wrapped
+		spin_remaining = 0.0
+		if absf(sin(wrapped)) > 0.02:
+			facing_sign = 1.0 if sin(wrapped) >= 0.0 else -1.0
+		_yaw_override_this_step = true
+
+	func trigger_spin(turns: float = 1.0, dir: float = 1.0, speed_rad: float = 11.5) -> void:
+		var clean_turns: float = maxf(0.25, absf(turns))
+		spin_dir = 1.0 if dir >= 0.0 else -1.0
+		spin_speed = maxf(2.5, absf(speed_rad))
+		spin_remaining = clean_turns * TAU
+		trigger_hop_squash(0.84, 1.18)
+
+	func trigger_hop_squash(sx: float = 0.86, sy: float = 1.16) -> void:
+		squash = Vector2(clampf(sx, 0.65, 1.45), clampf(sy, 0.65, 1.45))
+		_squash_vel = Vector2.ZERO
+
+	func is_spinning() -> bool:
+		return spin_remaining > 0.001
+
+	func step(delta: float, cur_pos: Vector2 = Vector2.INF, mode: String = "idle", speed_hint: float = -1.0) -> void:
+		var dt: float = clampf(delta, 0.0, 0.1)
+		if dt <= 0.0:
+			return
+
+		idle_clock += dt
+
+		# 1. Derive smooth velocity from world/canvas position when provided
+		var has_pos: bool = cur_pos != Vector2.INF and cur_pos.is_finite()
+		if has_pos:
+			if last_pos != Vector2.INF and last_pos.is_finite() and dt > 0.0001:
+				var dp: Vector2 = cur_pos - last_pos
+				if dp.length_squared() <= 67600.0:  # Ignore sudden teleports > 260 px
+					var inst_vel: Vector2 = dp / dt
+					vel = vel.lerp(inst_vel, clampf(dt * 14.0, 0.0, 1.0))
+				else:
+					vel = Vector2.ZERO
+			last_pos = cur_pos
+		else:
+			if speed_hint >= 0.0:
+				vel.x = lerpf(vel.x, facing_sign * speed_hint, clampf(dt * 8.0, 0.0, 1.0))
+				vel.y = lerpf(vel.y, 0.0, clampf(dt * 8.0, 0.0, 1.0))
+			else:
+				vel = vel.lerp(Vector2.ZERO, clampf(dt * 8.0, 0.0, 1.0))
+
+		var move_speed: float = speed_hint if speed_hint >= 0.0 else vel.length()
+
+		# 2. Auto-derive 3D facing yaw from horizontal velocity unless explicitly overridden
+		if has_pos and auto_face_velocity and not _yaw_override_this_step and spin_remaining <= 0.001:
+			if absf(vel.x) > 8.0:
+				var new_sign: float = 1.0 if vel.x >= 0.0 else -1.0
+				var base_ang: float = 0.56
+				if prefer_side_pivot:
+					base_ang = 0.72
+				elif mode == "run" or mode == "skate" or mode == "fly" or move_speed > 95.0:
+					base_ang = 0.66
+				if new_sign * facing_sign < 0.0:
+					trigger_hop_squash(0.89, 1.12)
+				facing_sign = new_sign
+				target_yaw = base_ang * new_sign
+		_yaw_override_this_step = false
+
+		# 3. Advance continuous 3D yaw or active 360-degree spin
+		if spin_remaining > 0.001:
+			var end_ease: float = clampf(spin_remaining / 0.55, 0.35, 1.0)
+			var ang_step: float = minf(spin_remaining, spin_speed * end_ease * dt)
+			yaw = wrapf(yaw + spin_dir * ang_step, -PI, PI)
+			spin_remaining = maxf(0.0, spin_remaining - ang_step)
+			if spin_remaining <= 0.001:
+				spin_remaining = 0.0
+				squash = Vector2(maxf(squash.x, 1.09), minf(squash.y, 0.91))
+		elif mode == "tumble":
+			yaw = wrapf(yaw + facing_sign * 9.2 * dt, -PI, PI)
+		else:
+			var diff: float = angle_difference(yaw, target_yaw)
+			if absf(diff) <= 0.002:
+				yaw = wrapf(target_yaw, -PI, PI)
+			else:
+				yaw = wrapf(yaw + diff * clampf(dt * 10.5, 0.0, 1.0), -PI, PI)
+
+		# 4. Advance gait, wing flap, bouncy hop arc, and velocity-banking tilt by mode
+		var target_hop: float = 0.0
+		var target_tilt: float = 0.0
+		match mode:
+			"walk":
+				var wm: float = clampf(move_speed / 65.0, 0.75, 1.8) if move_speed > 1.0 else 1.0
+				gait_phase = fmod(gait_phase + dt * 8.6 * wm, TAU * 16.0)
+				wing_phase = fmod(wing_phase + dt * 7.5, TAU * 16.0)
+				target_hop = absf(sin(gait_phase)) * 4.2
+				target_tilt = clampf(vel.x * 0.0014, -0.14, 0.14) + sin(gait_phase) * 0.055
+			"run":
+				var rm: float = clampf(move_speed / 110.0, 0.85, 2.0) if move_speed > 1.0 else 1.2
+				gait_phase = fmod(gait_phase + dt * 13.0 * rm, TAU * 16.0)
+				wing_phase = fmod(wing_phase + dt * 11.8, TAU * 16.0)
+				target_hop = absf(sin(gait_phase)) * 6.5
+				target_tilt = clampf(vel.x * 0.0019, -0.22, 0.22) + sin(gait_phase) * 0.072
+			"skate":
+				var sm: float = clampf(move_speed / 95.0, 0.80, 1.85) if move_speed > 1.0 else 1.0
+				gait_phase = fmod(gait_phase + dt * 6.2 * sm, TAU * 16.0)
+				wing_phase = fmod(wing_phase + dt * 10.6, TAU * 16.0)
+				var spin_lift: float = sin(clampf(spin_remaining / TAU, 0.0, 1.0) * PI) * 7.0 if spin_remaining > 0.001 else 0.0
+				target_hop = absf(sin(gait_phase)) * 2.8 + spin_lift
+				target_tilt = clampf(vel.x * 0.0023, -0.24, 0.24) + sin(gait_phase) * 0.085
+			"fly":
+				gait_phase = fmod(gait_phase + dt * 5.0, TAU * 16.0)
+				wing_phase = fmod(wing_phase + dt * 17.8, TAU * 16.0)
+				target_hop = sin(idle_clock * 4.2) * 3.8
+				target_tilt = clampf(vel.x * 0.0019 + vel.y * 0.0007 * facing_sign, -0.24, 0.24)
+			"hop":
+				gait_phase = fmod(gait_phase + dt * 9.5, TAU * 16.0)
+				wing_phase = fmod(wing_phase + dt * 15.5, TAU * 16.0)
+				target_hop = absf(sin(gait_phase)) * 10.5
+				target_tilt = clampf(vel.x * 0.0015, -0.18, 0.18) + sin(gait_phase) * 0.06
+			"sing":
+				gait_phase = fmod(gait_phase + dt * 6.8, TAU * 16.0)
+				wing_phase = fmod(wing_phase + dt * 9.8, TAU * 16.0)
+				target_hop = absf(sin(gait_phase)) * 5.0
+				target_tilt = sin(gait_phase * 0.5) * 0.11
+			"dangle":
+				gait_phase = fmod(gait_phase + dt * 11.5, TAU * 16.0)
+				wing_phase = fmod(wing_phase + dt * 13.5, TAU * 16.0)
+				target_hop = sin(idle_clock * 3.4) * 2.5
+				target_tilt = sin(idle_clock * 2.6) * 0.13
+			"tumble":
+				gait_phase = fmod(gait_phase + dt * 12.2, TAU * 16.0)
+				wing_phase = fmod(wing_phase + dt * 18.0, TAU * 16.0)
+				target_hop = absf(sin(gait_phase)) * 6.0
+				target_tilt = sin(idle_clock * 9.0) * 0.24
+			_:
+				gait_phase = fmod(gait_phase + dt * 2.2, TAU * 16.0)
+				wing_phase = fmod(wing_phase + dt * 4.2, TAU * 16.0)
+				target_hop = 0.0
+				target_tilt = sin(idle_clock * 1.85) * 0.028
+
+		hop_px = lerpf(hop_px, target_hop, clampf(dt * 16.0, 0.0, 1.0))
+		tilt_rad = lerpf(tilt_rad, target_tilt, clampf(dt * 10.0, 0.0, 1.0))
+
+		# 5. Elastic spring-damped squash-and-stretch recovery (sub-stepped for stability)
+		var sub_n: int = 2 if dt > 0.025 else 1
+		var sub_dt: float = dt / float(sub_n)
+		for _s: int in range(sub_n):
+			var accel: Vector2 = (Vector2.ONE - squash) * 165.0 - _squash_vel * 18.0
+			_squash_vel += accel * sub_dt
+			squash += _squash_vel * sub_dt
+		squash.x = clampf(squash.x, 0.65, 1.45)
+		squash.y = clampf(squash.y, 0.65, 1.45)
+
+		# 6. Natural periodic blinking
+		if blink_timer > 0.0:
+			blink_timer = maxf(0.0, blink_timer - dt)
+		else:
+			next_blink -= dt
+			if next_blink <= 0.0:
+				blink_timer = 0.15
+				next_blink = randf_range(2.3, 4.9)
+
+
+# ==============================================================================
+# CACHED ASSET LOADER & SPECIES COLOR LOOKUP
+# ==============================================================================
+static func clear_cache() -> void:
+	_tex_cache.clear()
+	_wing_cache_ready = false
+	_wing_cache.clear()
+
+
+static func load_turn3d_texture(filename: String) -> Texture2D:
+	if filename.is_empty():
+		return null
+	var full_path: String = filename if filename.begins_with("res://") else ("%s%s" % [TURN3D_DIR, filename])
+	if _tex_cache.has(full_path):
+		var cached: Variant = _tex_cache[full_path]
+		return cached as Texture2D if cached is Texture2D else null
+	var tex: Texture2D = null
+	if ResourceLoader.exists(full_path):
+		var loaded: Variant = load(full_path)
+		if loaded is Texture2D:
+			tex = loaded as Texture2D
+	if tex == null:
+		var abs_path: String = ProjectSettings.globalize_path(full_path)
+		if FileAccess.file_exists(abs_path):
+			var img: Image = Image.load_from_file(abs_path)
+			if img != null and not img.is_empty():
+				tex = ImageTexture.create_from_image(img)
+	_tex_cache[full_path] = tex
+	return tex
+
+
+static func _resolve_multi_angle_tex(species_id: String, suffix: String) -> Dictionary:
+	var sp: String = species_id.strip_edges()
+	if not sp.is_empty():
+		var direct: Texture2D = load_turn3d_texture("%s_%s.png" % [sp, suffix])
+		if direct != null:
+			return {"tex": direct, "is_generic": false}
+		if SPECIES_ASSET_ALIASES.has(sp):
+			var alias_v: Variant = SPECIES_ASSET_ALIASES[sp]
+			var alias_id: String = str(alias_v)
+			var aliased: Texture2D = load_turn3d_texture("%s_%s.png" % [alias_id, suffix])
+			if aliased != null:
+				return {"tex": aliased, "is_generic": false}
+	var generic_tex: Texture2D = load_turn3d_texture("generic_%s.png" % suffix)
+	return {"tex": generic_tex, "is_generic": generic_tex != null}
+
+
+static func get_side_texture(species_id: String) -> Dictionary:
+	return _resolve_multi_angle_tex(species_id, "side")
+
+
+static func get_back_texture(species_id: String) -> Dictionary:
+	return _resolve_multi_angle_tex(species_id, "back")
+
+
+static func get_wing_textures() -> Array[Texture2D]:
+	if not _wing_cache_ready:
+		_wing_cache_ready = true
+		_wing_cache.clear()
+		for idx: int in range(3):
+			var wt: Texture2D = load_turn3d_texture("wing_flap_%d.png" % idx)
+			if wt != null:
+				_wing_cache.append(wt)
+	return _wing_cache
+
+
+static func get_species_colors(species_id: String) -> Dictionary:
+	return TurnRig.resolve_species_colors(species_id)
+
+
+# ==============================================================================
+# TYPED OPTIONS EXTRACTORS (STRICT GODOT 4.7.2 TYPING)
+# ==============================================================================
+static func _opt_bool(opts: Dictionary, key: String, default_val: bool) -> bool:
+	if not opts.has(key):
+		return default_val
+	var v: Variant = opts[key]
+	if v is bool:
+		return v as bool
+	return default_val
+
+
+static func _opt_float(opts: Dictionary, key: String, default_val: float) -> float:
+	if not opts.has(key):
+		return default_val
+	var v: Variant = opts[key]
+	if v is float:
+		return v as float
+	if v is int:
+		return float(v as int)
+	return default_val
+
+
+static func _opt_int(opts: Dictionary, key: String, default_val: int) -> int:
+	if not opts.has(key):
+		return default_val
+	var v: Variant = opts[key]
+	if v is int:
+		return v as int
+	if v is float:
+		return int(v as float)
+	return default_val
+
+
+static func _opt_color(opts: Dictionary, key: String, default_val: Color) -> Color:
+	if not opts.has(key):
+		return default_val
+	var v: Variant = opts[key]
+	if v is Color:
+		return v as Color
+	if v is String:
+		return Color(v as String)
+	return default_val
+
+
+static func _opt_tex(opts: Dictionary, key: String) -> Texture2D:
+	if not opts.has(key):
+		return null
+	var v: Variant = opts[key]
+	return v as Texture2D if v is Texture2D else null
+
+
+static func _opt_rect(opts: Dictionary, key: String) -> Rect2:
+	if not opts.has(key):
+		return Rect2()
+	var v: Variant = opts[key]
+	return v as Rect2 if v is Rect2 else Rect2()
+
+
+static func _default_wings_for_mode(mode: String) -> bool:
+	return (
+		mode == "fly"
+		or mode == "sing"
+		or mode == "hop"
+		or mode == "run"
+		or mode == "skate"
+		or mode == "dangle"
+		or mode == "tumble"
+	)
+
+
+static func _default_paws_for_mode(mode: String) -> bool:
+	return (
+		mode == "walk"
+		or mode == "run"
+		or mode == "skate"
+		or mode == "dangle"
+		or mode == "hop"
+	)
+
+
+# ==============================================================================
+# GROUNDED DYNAMIC SHADOW
+# ==============================================================================
+static func _draw_grounded_shadow(
+	ci: CanvasItem,
+	pos: Vector2,
+	half_w: float,
+	half_h: float,
+	altitude_px: float,
+	shadow_col: Color
+) -> void:
+	var h_above: float = maxf(0.0, altitude_px)
+	var scale_f: float = clampf(1.0 - h_above * 0.0085, 0.42, 1.0)
+	var rx: float = maxf(4.0, half_w * scale_f)
+	var ry: float = maxf(1.8, half_h * scale_f)
+	var a_mul: float = clampf(scale_f, 0.35, 1.0)
+
+	var outer_col := Color(shadow_col.r, shadow_col.g, shadow_col.b, shadow_col.a * 0.48 * a_mul)
+	var inner_col := Color(shadow_col.r, shadow_col.g, shadow_col.b, shadow_col.a * a_mul)
+
+	ci.draw_set_transform(Vector2(roundf(pos.x), roundf(pos.y)), 0.0, Vector2(1.0, ry / rx))
+	ci.draw_circle(Vector2.ZERO, rx, outer_col)
+	ci.draw_circle(Vector2.ZERO, rx * 0.68, inner_col)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# ==============================================================================
+# VOLUMETRIC SPHERICAL VERTICAL-SLICE RENDERER
+# ==============================================================================
+static func _draw_spherical_slices(
+	ci: CanvasItem,
+	tex: Texture2D,
+	src_base: Rect2,
+	pivot: Vector2,
+	draw_w: float,
+	draw_h: float,
+	rot_rad: float,
+	turn_phi: float,
+	flip_x: bool,
+	flip_y: bool,
+	slices: int,
+	modulate: Color
+) -> void:
+	if tex == null or draw_w <= 0.5 or draw_h <= 0.5 or src_base.size.x <= 0.0 or src_base.size.y <= 0.0:
+		return
+
+	var n_slices: int = clampi(slices, 4, 24)
+	var flip_x_sign: float = -1.0 if flip_x else 1.0
+	var flip_y_sign: float = -1.0 if flip_y else 1.0
+	var half_w: float = draw_w * 0.5
+	var eff_phi: float = clampf(turn_phi * flip_x_sign, -0.49, 0.49)
+
+	var min_s: float = sin(-SPHERE_HALF_SPAN + eff_phi)
+	var max_s: float = sin(SPHERE_HALF_SPAN + eff_phi)
+	var span_s: float = maxf(0.001, max_s - min_s)
+	var light_x: float = LIGHT_DIR_X * flip_x_sign
+
+	ci.draw_set_transform(
+		Vector2(roundf(pivot.x), roundf(pivot.y)),
+		rot_rad,
+		Vector2(flip_x_sign, flip_y_sign)
+	)
+
+	for i: int in range(n_slices):
+		var u0: float = float(i) / float(n_slices)
+		var u1: float = float(i + 1) / float(n_slices)
+		var phi0: float = (u0 - 0.5) * (SPHERE_HALF_SPAN * 2.0) + eff_phi
+		var phi1: float = (u1 - 0.5) * (SPHERE_HALF_SPAN * 2.0) + eff_phi
+		var mid_phi: float = (phi0 + phi1) * 0.5
+
+		var t0: float = (sin(phi0) - min_s) / span_s
+		var t1: float = (sin(phi1) - min_s) / span_s
+		var x0: float = lerpf(-half_w, half_w, t0)
+		var x1: float = lerpf(-half_w, half_w, t1)
+		var w_slice: float = (x1 - x0) + (0.38 if i < n_slices - 1 else 0.0)
+		if w_slice <= 0.05:
+			continue
+
+		# Subtle 3D spherical vertical bulge toward center + tapering at curving limb
+		var cos_mid: float = maxf(0.0, cos(mid_phi))
+		var h_scale: float = 0.955 + 0.055 * cos_mid
+		var h_slice: float = draw_h * h_scale
+		var y_top: float = -h_slice * 0.5
+
+		# Lambertian 3D rim lighting across the curved sphere surface
+		var ndotl: float = clampf(sin(mid_phi) * light_x + cos_mid * LIGHT_DIR_Z, 0.0, 1.0)
+		var shade: float = 0.81 + 0.21 * ndotl
+		var slice_col := Color(
+			clampf(modulate.r * shade, 0.0, 1.15),
+			clampf(modulate.g * shade, 0.0, 1.15),
+			clampf(modulate.b * shade, 0.0, 1.15),
+			modulate.a
+		)
+
+		var src := Rect2(
+			src_base.position.x + u0 * src_base.size.x,
+			src_base.position.y,
+			(u1 - u0) * src_base.size.x,
+			src_base.size.y
+		)
+		var dst := Rect2(x0, y_top, w_slice, h_slice)
+		ci.draw_texture_rect_region(tex, dst, src, slice_col)
+
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# ==============================================================================
+# PROCEDURAL FALLBACKS (WHEN TURN3D SIDE/BACK/WING TEXTURES ARE NOT YET ON DISK)
+# ==============================================================================
+static func _draw_procedural_back_dome(
+	ci: CanvasItem,
+	pivot: Vector2,
+	draw_w: float,
+	draw_h: float,
+	rot_rad: float,
+	back_phi: float,
+	flip_y: bool,
+	sp_cols: Dictionary,
+	modulate: Color,
+	idle_clock: float
+) -> void:
+	var fur_v: Variant = sp_cols.get("fur", Color("#c8c2d0"))
+	var hi_v: Variant = sp_cols.get("fur_hi", Color("#ebe7f2"))
+	var sh_v: Variant = sp_cols.get("fur_sh", Color("#948da0"))
+	var ol_v: Variant = sp_cols.get("outline", Color("#383242"))
+	var fur_c: Color = (fur_v as Color if fur_v is Color else Color("#c8c2d0")) * modulate
+	var hi_c: Color = (hi_v as Color if hi_v is Color else Color("#ebe7f2")) * modulate
+	var sh_c: Color = (sh_v as Color if sh_v is Color else Color("#948da0")) * modulate
+	var ol_c: Color = (ol_v as Color if ol_v is Color else Color("#383242")) * modulate
+
+	var rx: float = draw_w * 0.43
+	var ry: float = draw_h * 0.41
+	var shift_x: float = sin(back_phi) * rx * 0.28
+	var wag: float = sin(idle_clock * 7.5) * rx * 0.10
+
+	ci.draw_set_transform(
+		Vector2(roundf(pivot.x), roundf(pivot.y)),
+		rot_rad,
+		Vector2(1.0, -1.0 if flip_y else 1.0)
+	)
+
+	# Back of twin cat/fox-like fluffy ears peeking above dome
+	for side: float in [-1.0, 1.0]:
+		var ex: float = side * rx * 0.56 - shift_x * 0.35
+		var ey: float = -ry * 0.72
+		var ear_ol := PackedVector2Array([
+			Vector2(ex - rx * 0.24, ey + ry * 0.26),
+			Vector2(ex + side * rx * 0.06, ey - ry * 0.34),
+			Vector2(ex + rx * 0.24, ey + ry * 0.24),
+		])
+		var ear_in := PackedVector2Array([
+			Vector2(ex - rx * 0.16, ey + ry * 0.22),
+			Vector2(ex + side * rx * 0.05, ey - ry * 0.22),
+			Vector2(ex + rx * 0.16, ey + ry * 0.20),
+		])
+		ci.draw_colored_polygon(ear_ol, ol_c)
+		ci.draw_colored_polygon(ear_in, fur_c)
+
+	# Plump spherical back fur dome (outline -> shadow -> mid fur -> soft upper highlight)
+	ci.draw_circle(Vector2(0.0, ry * 0.06), maxf(rx, ry) * 0.94, ol_c)
+	ci.draw_circle(Vector2(0.0, ry * 0.06), maxf(rx, ry) * 0.86, sh_c)
+	ci.draw_circle(Vector2(-shift_x * 0.25, -ry * 0.02), maxf(rx, ry) * 0.78, fur_c)
+	ci.draw_circle(Vector2(-rx * 0.18 - shift_x * 0.30, -ry * 0.22), maxf(rx, ry) * 0.44, hi_c)
+
+	# Cute fluffy wagging back tail puff
+	var tail_c := Vector2(shift_x * 0.55 + wag, ry * 0.48)
+	ci.draw_circle(tail_c, rx * 0.30, ol_c)
+	ci.draw_circle(tail_c, rx * 0.23, fur_c)
+	ci.draw_circle(tail_c + Vector2(-rx * 0.06, -ry * 0.06), rx * 0.12, hi_c)
+
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+static func _draw_procedural_side_tail_accent(
+	ci: CanvasItem,
+	pivot: Vector2,
+	draw_w: float,
+	draw_h: float,
+	rot_rad: float,
+	facing_right: bool,
+	flip_y: bool,
+	sp_cols: Dictionary,
+	modulate: Color,
+	idle_clock: float
+) -> void:
+	var fur_v: Variant = sp_cols.get("fur", Color("#c8c2d0"))
+	var hi_v: Variant = sp_cols.get("fur_hi", Color("#ebe7f2"))
+	var ol_v: Variant = sp_cols.get("outline", Color("#383242"))
+	var fur_c: Color = (fur_v as Color if fur_v is Color else Color("#c8c2d0")) * modulate
+	var hi_c: Color = (hi_v as Color if hi_v is Color else Color("#ebe7f2")) * modulate
+	var ol_c: Color = (ol_v as Color if ol_v is Color else Color("#383242")) * modulate
+
+	var back_dir: float = -1.0 if facing_right else 1.0
+	var bob: float = sin(idle_clock * 6.5) * draw_h * 0.04
+	var tail_pos := Vector2(back_dir * draw_w * 0.44, draw_h * 0.16 + bob)
+	var r: float = maxf(3.0, draw_w * 0.15)
+
+	ci.draw_set_transform(
+		Vector2(roundf(pivot.x), roundf(pivot.y)),
+		rot_rad,
+		Vector2(1.0, -1.0 if flip_y else 1.0)
+	)
+	ci.draw_circle(tail_pos, r * 1.18, ol_c)
+	ci.draw_circle(tail_pos, r * 0.90, fur_c)
+	ci.draw_circle(tail_pos + Vector2(0.0, -r * 0.25), r * 0.45, hi_c)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# ==============================================================================
+# 3D DEPTH-SORTED ARTICULATED WINGS
+# ==============================================================================
+static func _draw_single_wing(
+	ci: CanvasItem,
+	pivot: Vector2,
+	body_rot: float,
+	anchor_local: Vector2,
+	outward_scale_x: float,
+	flap_sin: float,
+	flap_amp: float,
+	wing_size: Vector2,
+	wing_textures: Array[Texture2D],
+	wing_col: Color,
+	outline_col: Color,
+	flip_y: bool
+) -> void:
+	var flip_y_sign: float = -1.0 if flip_y else 1.0
+	var ca: float = cos(body_rot)
+	var sa: float = sin(body_rot)
+	var ly: float = anchor_local.y * flip_y_sign
+	var world_anchor: Vector2 = pivot + Vector2(
+		anchor_local.x * ca - ly * sa,
+		anchor_local.x * sa + ly * ca
+	)
+
+	var dir_sign: float = 1.0 if outward_scale_x >= 0.0 else -1.0
+	var sx_mag: float = clampf(absf(outward_scale_x), 0.45, 1.04)
+	var has_tex: bool = not wing_textures.is_empty()
+	# Wing PNG frames already draw upstroke/mid/downstroke angles, so apply a gentle
+	# extra pivot rotation instead of double-rotating wings vertically over the ears.
+	var rot_scale: float = 0.34 if has_tex else 1.0
+	var lift_scale: float = 0.09 if has_tex else 0.16
+	var flap_rot: float = -dir_sign * flap_sin * flap_amp * rot_scale * flip_y_sign
+	var flap_lift: float = -flap_sin * wing_size.y * lift_scale * flip_y_sign
+
+	ci.draw_set_transform(
+		Vector2(roundf(world_anchor.x), roundf(world_anchor.y + flap_lift)),
+		body_rot + flap_rot,
+		Vector2(dir_sign * sx_mag, flip_y_sign)
+	)
+
+	if has_tex:
+		var frame_idx: int = 0
+		if wing_textures.size() >= 3:
+			if flap_sin > 0.35:
+				frame_idx = 0
+			elif flap_sin < -0.35:
+				frame_idx = 2
+			else:
+				frame_idx = 1
+		else:
+			frame_idx = 0 if flap_sin >= 0.0 else (wing_textures.size() - 1)
+		var wt: Texture2D = wing_textures[frame_idx]
+		# Anchor wing root pivot (4, 11 of 24x22) squarely onto the shoulder contour
+		var dst := Rect2(-wing_size.x * 0.22, -wing_size.y * 0.50, wing_size.x, wing_size.y)
+		# Gently brighten neutral-grey wing sprites so white & pastel species stay luminous
+		var lum: float = wing_col.r * 0.299 + wing_col.g * 0.587 + wing_col.b * 0.114
+		var boost: float = lerpf(1.02, 1.20, clampf((lum - 0.35) / 0.55, 0.0, 1.0))
+		var tex_col := Color(
+			clampf(wing_col.r * boost, 0.0, 1.24),
+			clampf(wing_col.g * boost, 0.0, 1.24),
+			clampf(wing_col.b * boost, 0.0, 1.24),
+			wing_col.a
+		)
+		ci.draw_texture_rect(wt, dst, false, tex_col)
+	else:
+		# Crisp procedural feathered pixel-art wing fallback (3 layered plumes + warm outline)
+		var w: float = wing_size.x
+		var h: float = wing_size.y
+		var tip_y: float = -h * (0.28 + flap_sin * 0.24)
+		var ol_pts := PackedVector2Array([
+			Vector2(-w * 0.06, -h * 0.18),
+			Vector2(w * 0.58, tip_y - h * 0.24),
+			Vector2(w * 0.96, tip_y + h * 0.04),
+			Vector2(w * 0.80, tip_y + h * 0.34),
+			Vector2(w * 0.52, h * 0.28),
+			Vector2(-w * 0.06, h * 0.22),
+		])
+		var fill_pts := PackedVector2Array([
+			Vector2(0.0, -h * 0.12),
+			Vector2(w * 0.54, tip_y - h * 0.16),
+			Vector2(w * 0.86, tip_y + h * 0.05),
+			Vector2(w * 0.72, tip_y + h * 0.26),
+			Vector2(w * 0.46, h * 0.20),
+			Vector2(0.0, h * 0.15),
+		])
+		var hi_pts := PackedVector2Array([
+			Vector2(w * 0.08, -h * 0.08),
+			Vector2(w * 0.50, tip_y - h * 0.10),
+			Vector2(w * 0.74, tip_y + h * 0.04),
+			Vector2(w * 0.40, tip_y + h * 0.12),
+		])
+		ci.draw_colored_polygon(ol_pts, outline_col)
+		ci.draw_colored_polygon(fill_pts, wing_col)
+		var hi_col := Color(
+			minf(1.0, wing_col.r * 1.14),
+			minf(1.0, wing_col.g * 1.14),
+			minf(1.0, wing_col.b * 1.14),
+			wing_col.a
+		)
+		ci.draw_colored_polygon(hi_pts, hi_col)
+
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+static func _compute_wing_descriptors(
+	y_ang: float,
+	draw_w: float,
+	draw_h: float,
+	rig: TurnRig,
+	mode: String
+) -> Array[Dictionary]:
+	var c: float = cos(y_ang)
+	var s: float = sin(y_ang)
+	# Match actual fluffy shoulder contour inside 58x54 sprites (zero floating gap!)
+	var rx: float = draw_w * 0.245
+	var anchor_y: float = draw_h * 0.145
+
+	var flap_amp: float = 0.24
+	if mode == "fly":
+		flap_amp = 0.52
+	elif mode == "tumble" or mode == "hop":
+		flap_amp = 0.42
+	elif mode == "dangle":
+		flap_amp = 0.38
+	elif mode == "run" or mode == "skate":
+		flap_amp = 0.30
+	elif mode == "sing":
+		flap_amp = 0.26
+	elif mode == "walk":
+		flap_amp = 0.16
+	else:
+		flap_amp = 0.10
+
+	var out: Array[Dictionary] = []
+	for side_idx: int in range(2):
+		var sx0: float = -1.0 if side_idx == 0 else 1.0
+		var sz0: float = -0.14
+		# 3D spherical rotation: x' = x*cos(y) + z*sin(y), z' = -x*sin(y) + z*cos(y)
+		var ax: float = (sx0 * c + sz0 * s) * rx
+		var depth_z: float = -sx0 * s + sz0 * c
+		# Outward + slightly trailing wing direction vector (sx0, -0.50)
+		var tip_x: float = sx0 * c - 0.50 * s
+		if absf(tip_x) < 0.10:
+			tip_x = sx0 * 0.46
+		var phase_off: float = 0.0 if side_idx == 0 else 0.14
+		var flap_val: float = sin(rig.wing_phase + phase_off)
+		out.append({
+			"anchor": Vector2(ax, anchor_y),
+			"depth": depth_z,
+			"outward_x": tip_x,
+			"flap_sin": flap_val,
+			"flap_amp": flap_amp,
+		})
+	return out
+
+
+# ==============================================================================
+# ANIMATED STEPPING / SKATING / KICKING PIXEL PAWS
+# ==============================================================================
+static func _compute_paw_descriptors(
+	y_ang: float,
+	draw_w: float,
+	draw_h: float,
+	rig: TurnRig,
+	mode: String
+) -> Array[Dictionary]:
+	var c: float = cos(y_ang)
+	var s: float = sin(y_ang)
+	# Snug against Popushok lower foot hem (y ~= 48-50 of 54px sprite) so paws never float detached
+	var base_y: float = draw_h * 0.425
+	var stride_axis_x: float = clampf(s * 1.15, -1.0, 1.0)
+	if absf(stride_axis_x) < 0.28:
+		stride_axis_x = rig.facing_sign * 0.35
+
+	var paws: Array[Dictionary] = []
+	for side_idx: int in range(2):
+		var sx0: float = -1.0 if side_idx == 0 else 1.0
+		var phase: float = rig.gait_phase + (0.0 if side_idx == 0 else PI)
+		var swing: float = sin(phase)
+		var lift: float = maxf(0.0, cos(phase))
+
+		var stride_x: float = 0.0
+		var offset_y: float = 0.0
+		match mode:
+			"walk":
+				stride_x = swing * draw_w * 0.11 * stride_axis_x
+				offset_y = -lift * draw_h * 0.050
+			"run":
+				stride_x = swing * draw_w * 0.16 * stride_axis_x
+				offset_y = -lift * draw_h * 0.075
+			"skate":
+				stride_x = swing * draw_w * 0.14 * stride_axis_x
+				offset_y = -lift * draw_h * 0.036 + draw_h * 0.015
+			"dangle":
+				stride_x = sx0 * draw_w * 0.03 + swing * draw_w * 0.085
+				offset_y = draw_h * 0.032 + sin(phase) * draw_h * 0.055
+			"hop":
+				var tuck: float = clampf(rig.hop_px / 10.0, 0.0, 1.0)
+				stride_x = swing * draw_w * 0.07 * stride_axis_x
+				offset_y = -tuck * draw_h * 0.052
+			_:
+				stride_x = swing * draw_w * 0.035
+				offset_y = -lift * draw_h * 0.018
+
+		var px: float = sx0 * c * draw_w * 0.16 + stride_x
+		var py: float = base_y + offset_y
+		var depth_z: float = -sx0 * s
+		paws.append({"pos": Vector2(px, py), "depth": depth_z})
+	return paws
+
+
+static func _draw_pixel_paws_pass(
+	ci: CanvasItem,
+	pivot: Vector2,
+	body_rot: float,
+	draw_w: float,
+	draw_h: float,
+	rig: TurnRig,
+	mode: String,
+	flip_y: bool,
+	modulate: Color,
+	paws: Array[Dictionary],
+	draw_far_pass: bool
+) -> void:
+	var flip_y_sign: float = -1.0 if flip_y else 1.0
+	# Dainty, proportional rounded pixel paw pads (capped so large closeups never get blocky boots)
+	var paw_rx: float = clampf(draw_w * 0.058, 2.2, 5.6)
+	var paw_ry: float = clampf(draw_h * 0.040, 1.7, 3.8)
+	var paw_fill_base: Color = rig.paw_tint * modulate
+	var paw_ol_base: Color = rig.paw_tint.darkened(0.48) * modulate
+	var paw_hi_base: Color = rig.paw_tint.lightened(0.28) * modulate
+
+	var drew_any: bool = false
+	for pd: Dictionary in paws:
+		var depth: float = float(pd["depth"])
+		var is_far: bool = depth < -0.10
+		if is_far != draw_far_pass:
+			continue
+		if not drew_any:
+			drew_any = true
+			ci.draw_set_transform(
+				Vector2(roundf(pivot.x), roundf(pivot.y)),
+				body_rot,
+				Vector2(1.0, flip_y_sign)
+			)
+		var pos_v: Variant = pd["pos"]
+		var pp: Vector2 = pos_v as Vector2
+		var dim: float = 0.84 if is_far else 1.0
+		var ol_c := Color(paw_ol_base.r * dim, paw_ol_base.g * dim, paw_ol_base.b * dim, paw_ol_base.a)
+		var fl_c := Color(paw_fill_base.r * dim, paw_fill_base.g * dim, paw_fill_base.b * dim, paw_fill_base.a)
+		var hi_c := Color(paw_hi_base.r * dim, paw_hi_base.g * dim, paw_hi_base.b * dim, paw_hi_base.a)
+
+		var x_l: float = floorf(pp.x - paw_rx)
+		var y_t: float = floorf(pp.y - paw_ry)
+		var w_px: float = maxf(4.0, roundf(paw_rx * 2.0))
+		var h_px: float = maxf(3.0, roundf(paw_ry * 2.0))
+		# Soft rounded pixel paw pad: chamfered dark outline + plump fill + tiny top sheen
+		ci.draw_rect(Rect2(x_l + 1.0, y_t, w_px - 2.0, h_px), ol_c)
+		ci.draw_rect(Rect2(x_l, y_t + 1.0, w_px, maxf(1.0, h_px - 2.0)), ol_c)
+		ci.draw_rect(Rect2(x_l + 1.0, y_t + 1.0, maxf(2.0, w_px - 2.0), maxf(1.0, h_px - 2.0)), fl_c)
+		if w_px >= 5.0:
+			ci.draw_rect(Rect2(x_l + 2.0, y_t + 1.0, maxf(1.0, w_px - 4.0), 1.0), hi_c)
+
+		# Sleek gleaming silver skate blade runner snugly underneath paws in skate mode
+		if mode == "skate" and not flip_y:
+			var blade_col := Color(0.90, 0.98, 1.0, 0.94 * modulate.a)
+			var blade_sh := Color(0.46, 0.68, 0.86, 0.86 * modulate.a)
+			ci.draw_rect(Rect2(x_l - 1.0, y_t + h_px, w_px + 2.0, 1.0), blade_col)
+			ci.draw_rect(Rect2(x_l, y_t + h_px + 1.0, w_px, 1.0), blade_sh)
+
+	if drew_any:
+		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# ==============================================================================
+# PUBLIC API 1: TRUE 3D VOLUMETRIC POPUSHOK RENDERER
+# ==============================================================================
+static func draw_popushok_3d(
+	ci: CanvasItem,
+	front_tex: Texture2D,
+	center: Vector2,
+	draw_size: Vector2,
+	rig: TurnRig,
+	mode: String = "idle",
+	opts: Dictionary = {}
+) -> void:
+	if ci == null:
+		return
+	var active_rig: TurnRig = rig if rig != null else TurnRig.new()
+
+	var modulate: Color = _opt_color(opts, "modulate", Color.WHITE) * active_rig.body_tint
+	var flip_y: bool = _opt_bool(opts, "flip_y", false)
+	var extra_rot: float = _opt_float(opts, "extra_rot", 0.0)
+	var slices: int = _opt_int(opts, "slices", 10)
+	var is_talking: bool = _opt_bool(opts, "is_talking", false)
+	var draw_wings: bool = _opt_bool(opts, "draw_wings", _default_wings_for_mode(mode))
+	var draw_paws: bool = _opt_bool(opts, "draw_paws", _default_paws_for_mode(mode))
+	var draw_shadow: bool = _opt_bool(opts, "draw_shadow", not flip_y)
+	var altitude_px: float = _opt_float(opts, "altitude_px", 0.0)
+	var shadow_y_off: float = _opt_float(opts, "shadow_y_offset", draw_size.y * 0.44)
+	var shadow_col: Color = _opt_color(opts, "shadow_color", Color(0.08, 0.06, 0.14, 0.28 * modulate.a))
+
+	# Gentle organic breathing + optional talking bounce
+	var breath: float = 1.0 + 0.022 * sin(active_rig.idle_clock * 2.8)
+	var talk_bounce_y: float = 0.0
+	var talk_sq_y: float = 1.0
+	if is_talking:
+		var tp: float = absf(sin(active_rig.idle_clock * 11.5))
+		talk_bounce_y = -tp * 2.4
+		talk_sq_y = 1.0 + tp * 0.045
+
+	var eff_sx: float = active_rig.squash.x * breath
+	var eff_sy: float = active_rig.squash.y * (2.0 - breath) * talk_sq_y
+	var draw_w: float = maxf(4.0, draw_size.x * eff_sx)
+	var draw_h: float = maxf(4.0, draw_size.y * eff_sy)
+	var hop_dir: float = 1.0 if flip_y else -1.0
+	var body_pivot: Vector2 = center + Vector2(0.0, hop_dir * active_rig.hop_px + (talk_bounce_y if not flip_y else -talk_bounce_y))
+	var body_rot: float = (active_rig.tilt_rad + extra_rot) * (-1.0 if flip_y else 1.0)
+
+	# 1. Grounded dynamic contact shadow (never drawn on upside-down ice reflections)
+	if draw_shadow and not flip_y:
+		var shadow_pos := Vector2(center.x, center.y + shadow_y_off + altitude_px)
+		_draw_grounded_shadow(ci, shadow_pos, draw_size.x * 0.38, draw_size.y * 0.11, active_rig.hop_px + altitude_px, shadow_col)
+
+	# 2. Angle hemisphere classification
+	var y_ang: float = wrapf(active_rig.yaw, -PI, PI)
+	var c: float = cos(y_ang)
+	var s: float = sin(y_ang)
+	var sp_cols: Dictionary = get_species_colors(active_rig.species_id)
+	var species_fur_v: Variant = sp_cols.get("fur", Color("#d6d0de"))
+	var species_hi_v: Variant = sp_cols.get("fur_hi", Color("#f2eef8"))
+	var base_fur: Color = species_fur_v as Color if species_fur_v is Color else Color("#d6d0de")
+	var base_hi: Color = species_hi_v as Color if species_hi_v is Color else Color("#f2eef8")
+	var generic_tint: Color = _opt_color(opts, "show_back_tint", base_fur.lerp(base_hi, 0.32))
+
+	# Optional source sub-rect on front_tex (supports 4-frame species strips cleanly too)
+	var custom_src: Rect2 = _opt_rect(opts, "src_rect")
+	var opt_hframes: int = _opt_int(opts, "hframes", 1)
+	var opt_frame_idx: int = _opt_int(opts, "frame_idx", 0)
+
+	# 3. Prepare 3D depth-sorted wing descriptors
+	var wing_descs: Array[Dictionary] = []
+	var wing_textures: Array[Texture2D] = []
+	var wing_sz := Vector2(draw_w * 0.34, draw_h * 0.29)
+	var wing_base_col: Color = active_rig.wing_tint * modulate
+	var ol_v: Variant = sp_cols.get("outline", Color("#322c3a"))
+	var wing_ol_col: Color = (ol_v as Color if ol_v is Color else Color("#322c3a")) * modulate
+	if draw_wings:
+		wing_descs = _compute_wing_descriptors(y_ang, draw_w, draw_h, active_rig, mode)
+		wing_textures = get_wing_textures()
+		# Draw FAR wings (depth < 0) BEHIND the body
+		for wd: Dictionary in wing_descs:
+			if float(wd["depth"]) < 0.0:
+				var far_col := Color(
+					wing_base_col.r * 0.87,
+					wing_base_col.g * 0.87,
+					wing_base_col.b * 0.89,
+					wing_base_col.a
+				)
+				_draw_single_wing(
+					ci,
+					body_pivot,
+					body_rot,
+					wd["anchor"] as Vector2,
+					float(wd["outward_x"]),
+					float(wd["flap_sin"]),
+					float(wd["flap_amp"]),
+					wing_sz,
+					wing_textures,
+					far_col,
+					wing_ol_col,
+					flip_y
+				)
+
+	# 4. Prepare depth-sorted stepping/kicking paws and draw FAR paw behind lower hem
+	var paw_descs: Array[Dictionary] = []
+	if draw_paws:
+		paw_descs = _compute_paw_descriptors(y_ang, draw_w, draw_h, active_rig, mode)
+		_draw_pixel_paws_pass(ci, body_pivot, body_rot, draw_w, draw_h, active_rig, mode, flip_y, modulate, paw_descs, true)
+
+	# 5. Volumetric 3D body rendering across Front / Side Profile / Fluffy Back hemispheres
+	if c >= FRONT_COS_MIN:
+		# FRONT HEMISPHERE (curved 10-slice sphere; eyes & face glide smoothly across sphere)
+		var active_front: Texture2D = front_tex
+		var blink_tex: Texture2D = _opt_tex(opts, "blink_tex")
+		var talk_tex: Texture2D = _opt_tex(opts, "talk_tex")
+		if is_talking and talk_tex != null and fmod(active_rig.idle_clock * 4.8, 1.0) < 0.52:
+			active_front = talk_tex
+		elif active_rig.blink_timer > 0.0 and blink_tex != null:
+			active_front = blink_tex
+
+		if active_front != null:
+			var src_f: Rect2 = _resolve_tex_src_rect(active_front, custom_src, opt_hframes, opt_frame_idx)
+			var turn_phi: float = clampf(y_ang, -1.35, 1.35) * 0.36
+			var front_blend: float = clampf((c - FRONT_COS_MIN) / (1.0 - FRONT_COS_MIN), 0.0, 1.0)
+			var w_front: float = draw_w * lerpf(0.86, 1.0, front_blend)
+			_draw_spherical_slices(
+				ci,
+				active_front,
+				src_f,
+				body_pivot,
+				w_front,
+				draw_h,
+				body_rot,
+				turn_phi,
+				false,
+				flip_y,
+				slices,
+				modulate
+			)
+		else:
+			_draw_procedural_back_dome(ci, body_pivot, draw_w, draw_h, body_rot, y_ang * 0.36, flip_y, sp_cols, modulate, active_rig.idle_clock)
+
+	elif c > BACK_COS_MAX:
+		# SIDE PROFILE TRANSITION BAND (around +/-90 deg): plump chubby side profile, NEVER a 0px sliver
+		var side_tex: Texture2D = _opt_tex(opts, "side_tex")
+		var side_is_generic: bool = false
+		if side_tex == null:
+			var side_info: Dictionary = get_side_texture(active_rig.species_id)
+			var st_v: Variant = side_info.get("tex", null)
+			side_tex = st_v as Texture2D if st_v is Texture2D else null
+			side_is_generic = bool(side_info.get("is_generic", false))
+
+		var facing_right: bool = s >= 0.0
+		var side_center_t: float = 1.0 - clampf(absf(c) / maxf(FRONT_COS_MIN, absf(BACK_COS_MAX)), 0.0, 1.0)
+		var w_side: float = draw_w * lerpf(0.84, 0.93, side_center_t)
+		var side_turn_phi: float = (-c if facing_right else c) * 0.65
+
+		if side_tex != null:
+			var side_mod: Color = (modulate * generic_tint) if side_is_generic else modulate
+			var side_src := Rect2(0.0, 0.0, float(side_tex.get_width()), float(side_tex.get_height()))
+			_draw_spherical_slices(
+				ci,
+				side_tex,
+				side_src,
+				body_pivot,
+				w_side,
+				draw_h,
+				body_rot,
+				side_turn_phi,
+				not facing_right,
+				flip_y,
+				slices,
+				side_mod
+			)
+		else:
+			# Graceful procedural + curved fallback when turn3d/*_side.png is not yet available
+			_draw_procedural_side_tail_accent(ci, body_pivot, w_side, draw_h, body_rot, facing_right, flip_y, sp_cols, modulate, active_rig.idle_clock)
+			if front_tex != null:
+				var src_s: Rect2 = _resolve_tex_src_rect(front_tex, custom_src, opt_hframes, opt_frame_idx)
+				var fallback_phi: float = 0.46 if facing_right else -0.46
+				var warm_side_mod := Color(modulate.r * 0.96, modulate.g * 0.95, modulate.b * 0.97, modulate.a)
+				_draw_spherical_slices(
+					ci,
+					front_tex,
+					src_s,
+					body_pivot,
+					w_side,
+					draw_h,
+					body_rot,
+					fallback_phi,
+					false,
+					flip_y,
+					slices,
+					warm_side_mod
+				)
+			else:
+				_draw_procedural_back_dome(ci, body_pivot, w_side, draw_h, body_rot, side_turn_phi, flip_y, sp_cols, modulate, active_rig.idle_clock)
+
+	else:
+		# BACK HEMISPHERE (around +/-180 deg): fluffy back view, wagging tail & back of ears/crown
+		var back_tex: Texture2D = _opt_tex(opts, "back_tex")
+		var back_is_generic: bool = false
+		if back_tex == null:
+			var back_info: Dictionary = get_back_texture(active_rig.species_id)
+			var bt_v: Variant = back_info.get("tex", null)
+			back_tex = bt_v as Texture2D if bt_v is Texture2D else null
+			back_is_generic = bool(back_info.get("is_generic", false))
+
+		var back_ang: float = wrapf(y_ang - PI, -PI, PI)
+		var back_phi: float = clampf(back_ang, -1.35, 1.35) * 0.36
+		var back_blend: float = clampf((-c - absf(BACK_COS_MAX)) / (1.0 - absf(BACK_COS_MAX)), 0.0, 1.0)
+		var w_back: float = draw_w * lerpf(0.86, 0.98, back_blend)
+
+		if back_tex != null:
+			var back_mod: Color = (modulate * generic_tint) if back_is_generic else modulate
+			var back_src := Rect2(0.0, 0.0, float(back_tex.get_width()), float(back_tex.get_height()))
+			_draw_spherical_slices(
+				ci,
+				back_tex,
+				back_src,
+				body_pivot,
+				w_back,
+				draw_h,
+				body_rot,
+				back_phi,
+				false,
+				flip_y,
+				slices,
+				back_mod
+			)
+		else:
+			# Graceful fallback: softly darkened silhouette base + plump species fur back dome
+			# so eyes are NEVER seen backwards even before turn3d/*_back.png assets exist.
+			if front_tex != null:
+				var src_b: Rect2 = _resolve_tex_src_rect(front_tex, custom_src, opt_hframes, opt_frame_idx)
+				var sil_mod := Color(modulate.r * 0.72, modulate.g * 0.70, modulate.b * 0.76, modulate.a)
+				_draw_spherical_slices(
+					ci,
+					front_tex,
+					src_b,
+					body_pivot,
+					w_back,
+					draw_h,
+					body_rot,
+					back_phi,
+					false,
+					flip_y,
+					slices,
+					sil_mod
+				)
+			_draw_procedural_back_dome(ci, body_pivot, w_back, draw_h, body_rot, back_phi, flip_y, sp_cols, modulate, active_rig.idle_clock)
+
+	# 6. Draw NEAR paws at lower hem and NEAR wings (depth >= 0) IN FRONT of the body
+	if draw_paws and not paw_descs.is_empty():
+		_draw_pixel_paws_pass(ci, body_pivot, body_rot, draw_w, draw_h, active_rig, mode, flip_y, modulate, paw_descs, false)
+	if draw_wings:
+		for wd: Dictionary in wing_descs:
+			if float(wd["depth"]) >= 0.0:
+				_draw_single_wing(
+					ci,
+					body_pivot,
+					body_rot,
+					wd["anchor"] as Vector2,
+					float(wd["outward_x"]),
+					float(wd["flap_sin"]),
+					float(wd["flap_amp"]),
+					wing_sz,
+					wing_textures,
+					wing_base_col,
+					wing_ol_col,
+					flip_y
+				)
+
+
+static func _resolve_tex_src_rect(tex: Texture2D, custom_src: Rect2, hframes: int, frame_idx: int) -> Rect2:
+	if custom_src.size.x > 0.0 and custom_src.size.y > 0.0:
+		return custom_src
+	var tw: float = float(tex.get_width())
+	var th: float = float(tex.get_height())
+	if hframes > 1:
+		var fw: float = tw / float(hframes)
+		var fi: int = posmod(frame_idx, hframes)
+		return Rect2(float(fi) * fw, 0.0, fw, th)
+	return Rect2(0.0, 0.0, tw, th)
+
+
+# ==============================================================================
+# PUBLIC API 2: HUMANOID 3D CYLINDRICAL SHEET ACTOR RENDERER (LARN / OTSI / SWAMP MASTER)
+# ==============================================================================
+static func draw_sheet_actor_3d(
+	ci: CanvasItem,
+	sheet: Texture2D,
+	col_idx: int,
+	row_idx: int,
+	cols: int,
+	rows: int,
+	center: Vector2,
+	draw_size: Vector2,
+	rig: TurnRig,
+	opts: Dictionary = {}
+) -> void:
+	if ci == null or sheet == null:
+		return
+	var active_rig: TurnRig = rig if rig != null else TurnRig.new("otsi", 1.0)
+
+	var c_cnt: int = maxi(1, cols)
+	var r_cnt: int = maxi(1, rows)
+	var fw: float = float(sheet.get_width()) / float(c_cnt)
+	var fh: float = float(sheet.get_height()) / float(r_cnt)
+	var crop_bottom_ratio: float = clampf(_opt_float(opts, "crop_bottom_ratio", 0.0), 0.0, 0.85)
+	var keep_ratio: float = clampf(1.0 - crop_bottom_ratio, 0.15, 1.0)
+	var keep_h: float = fh * keep_ratio
+
+	var src := Rect2(
+		float(posmod(col_idx, c_cnt)) * fw,
+		float(clampi(row_idx, 0, r_cnt - 1)) * fh,
+		fw,
+		keep_h
+	)
+
+	var modulate: Color = _opt_color(opts, "modulate", Color.WHITE) * active_rig.body_tint
+	var flip_y: bool = _opt_bool(opts, "flip_y", false)
+	var extra_rot: float = _opt_float(opts, "extra_rot", 0.0)
+	var slices: int = clampi(_opt_int(opts, "slices", 6), 1, 16)
+	var default_faces_right: bool = _opt_bool(opts, "default_faces_right", true)
+	var draw_shadow: bool = _opt_bool(opts, "draw_shadow", (not flip_y) and crop_bottom_ratio <= 0.05)
+	var altitude_px: float = _opt_float(opts, "altitude_px", 0.0)
+	var shadow_y_off: float = _opt_float(opts, "shadow_y_offset", draw_size.y * 0.44)
+	var shadow_col: Color = _opt_color(opts, "shadow_color", Color(0.09, 0.05, 0.04, 0.34 * modulate.a))
+
+	# Smooth 3D cylindrical turn scaling (dips gracefully to min thickness 0.24, never 0px snap)
+	var y_ang: float = wrapf(active_rig.yaw, -PI, PI)
+	var s_val: float = sin(y_ang)
+	var c_val: float = cos(y_ang)
+
+	var sx_mag: float = 1.0
+	var mid_shade: float = 1.0
+	var turn_stretch_y: float = 1.0
+	var face_sign: float = active_rig.facing_sign
+
+	var standing_dead_front: bool = absf(active_rig.target_yaw) < 0.12 and active_rig.spin_remaining <= 0.001
+	if not standing_dead_front:
+		var ref_s: float = clampf(absf(sin(active_rig.target_yaw)), 0.32, 0.52)
+		var turn_t: float = clampf(absf(s_val) / ref_s, 0.0, 1.0)
+		sx_mag = lerpf(0.24, 1.0, pow(turn_t, 0.72))
+		mid_shade = lerpf(0.84, 1.0, turn_t)
+		turn_stretch_y = 1.0 + (1.0 - turn_t) * 0.055
+		if absf(s_val) > 0.005:
+			face_sign = 1.0 if s_val >= 0.0 else -1.0
+	if c_val < -0.35:
+		mid_shade *= lerpf(1.0, 0.82, clampf((-c_val - 0.35) / 0.65, 0.0, 1.0))
+
+	var sprite_flip_x: bool = (face_sign < 0.0) if default_faces_right else (face_sign >= 0.0)
+
+	# Lively breathing + elastic squash-stretch + hop
+	var breath: float = 1.0 + 0.018 * sin(active_rig.idle_clock * 2.6)
+	var draw_w: float = maxf(4.0, draw_size.x * active_rig.squash.x * breath * sx_mag)
+	var full_h: float = maxf(4.0, draw_size.y * active_rig.squash.y * (2.0 - breath) * turn_stretch_y)
+	var visible_h: float = full_h * keep_ratio
+
+	# Preserve top-aligned crop positioning matching PuhflixOverlay._draw_sheet_cell (-fh*0.5 .. -fh*0.5+keep_h)
+	var hop_dir: float = 1.0 if flip_y else -1.0
+	var pivot := Vector2(center.x, center.y + hop_dir * active_rig.hop_px)
+	var rot_rad: float = (active_rig.tilt_rad * 0.65 + extra_rot) * (-1.0 if flip_y else 1.0)
+
+	if draw_shadow and not flip_y:
+		var shadow_pos := Vector2(center.x, center.y + shadow_y_off + altitude_px)
+		_draw_grounded_shadow(ci, shadow_pos, draw_size.x * 0.36 * lerpf(0.70, 1.0, sx_mag), draw_size.y * 0.10, active_rig.hop_px + altitude_px, shadow_col)
+
+	var flip_x_sign: float = -1.0 if sprite_flip_x else 1.0
+	var flip_y_sign: float = -1.0 if flip_y else 1.0
+	var top_y: float = -full_h * 0.5
+	var base_mod := Color(
+		modulate.r * mid_shade,
+		modulate.g * mid_shade,
+		modulate.b * mid_shade,
+		modulate.a
+	)
+
+	ci.draw_set_transform(
+		Vector2(roundf(pivot.x), roundf(pivot.y)),
+		rot_rad,
+		Vector2(flip_x_sign, flip_y_sign)
+	)
+
+	if slices <= 1:
+		ci.draw_texture_rect_region(sheet, Rect2(-draw_w * 0.5, top_y, draw_w, visible_h), src, base_mod)
+	else:
+		# Subtle cylindrical vertical strips for gentle 3D volume shading across torso/cloak
+		var half_w: float = draw_w * 0.5
+		var cyl_span: float = 0.82
+		var min_s: float = sin(-cyl_span)
+		var max_s: float = sin(cyl_span)
+		var span_s: float = maxf(0.001, max_s - min_s)
+		var light_x: float = LIGHT_DIR_X * flip_x_sign
+
+		for i: int in range(slices):
+			var u0: float = float(i) / float(slices)
+			var u1: float = float(i + 1) / float(slices)
+			var a0: float = (u0 - 0.5) * (cyl_span * 2.0)
+			var a1: float = (u1 - 0.5) * (cyl_span * 2.0)
+			var mid_a: float = (a0 + a1) * 0.5
+
+			var x0: float = lerpf(-half_w, half_w, (sin(a0) - min_s) / span_s)
+			var x1: float = lerpf(-half_w, half_w, (sin(a1) - min_s) / span_s)
+			var w_sl: float = (x1 - x0) + (0.35 if i < slices - 1 else 0.0)
+			if w_sl <= 0.05:
+				continue
+
+			var ndotl: float = clampf(sin(mid_a) * light_x + cos(mid_a) * LIGHT_DIR_Z, 0.0, 1.0)
+			var shade: float = 0.87 + 0.14 * ndotl
+			var sl_col := Color(
+				clampf(base_mod.r * shade, 0.0, 1.12),
+				clampf(base_mod.g * shade, 0.0, 1.12),
+				clampf(base_mod.b * shade, 0.0, 1.12),
+				base_mod.a
+			)
+			var sl_src := Rect2(
+				src.position.x + u0 * src.size.x,
+				src.position.y,
+				(u1 - u0) * src.size.x,
+				src.size.y
+			)
+			ci.draw_texture_rect_region(sheet, Rect2(x0, top_y, w_sl, visible_h), sl_src, sl_col)
+
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

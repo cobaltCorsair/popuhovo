@@ -61,9 +61,20 @@ const TEX_ACTOR_LARN_ANIM: Texture2D = preload("res://assets/original/sprites/sp
 const TEX_ACTOR_OTSI_ANIM: Texture2D = preload("res://assets/original/sprites/species/otsi_anim_sheet.png")
 const TEX_ACTOR_SWAMP: Texture2D = preload("res://assets/original/sprites/species/swamp_master_48x64.png")
 const TEX_ACTOR_GNEZDYUH: Texture2D = preload("res://assets/original/ui/portrait_gnezdyuh.png")
+const TEX_ACTOR_GNEZDYUH_BLINK: Texture2D = preload("res://assets/original/ui/portrait_gnezdyuh_blink.png")
+const TEX_ACTOR_GNEZDYUH_TALK: Texture2D = preload("res://assets/original/ui/portrait_gnezdyuh_talk.png")
 const TEX_ACTOR_SNEZHIK: Texture2D = preload("res://assets/original/ui/portrait_snezhik.png")
+const TEX_ACTOR_SNEZHIK_BLINK: Texture2D = preload("res://assets/original/ui/portrait_snezhik_blink.png")
+const TEX_ACTOR_SNEZHIK_TALK: Texture2D = preload("res://assets/original/ui/portrait_snezhik_talk.png")
 const TEX_ACTOR_STRAWBERRY: Texture2D = preload("res://assets/original/ui/portrait_strawberry_popuh.png")
+const TEX_ACTOR_STRAWBERRY_BLINK: Texture2D = preload("res://assets/original/ui/portrait_strawberry_popuh_blink.png")
+const TEX_ACTOR_STRAWBERRY_TALK: Texture2D = preload("res://assets/original/ui/portrait_strawberry_popuh_talk.png")
 const TEX_ACTOR_PLAYER: Texture2D = preload("res://assets/original/ui/portrait_player_baby.png")
+const TEX_ACTOR_PLAYER_BLINK: Texture2D = preload("res://assets/original/ui/portrait_player_baby_blink.png")
+const TEX_ACTOR_PLAYER_TALK: Texture2D = preload("res://assets/original/ui/portrait_player_baby_talk.png")
+const TEX_ACTOR_PLAYER_GOLD: Texture2D = preload("res://assets/original/ui/portrait_player_gold.png")
+const TEX_ACTOR_PLAYER_GOLD_BLINK: Texture2D = preload("res://assets/original/ui/portrait_player_gold_blink.png")
+const TEX_ACTOR_PLAYER_GOLD_TALK: Texture2D = preload("res://assets/original/ui/portrait_player_gold_talk.png")
 
 # Native Popuhovo Carved Wood, Parchment & Birch-Scroll UI Textures
 const TEX_CELL_NORMAL: Texture2D = preload("res://assets/original/ui/cal_cell_normal.png")
@@ -724,19 +735,277 @@ class PuhPixPinsOverlay extends Control:
 ## Live Animated 16-bit Theater Stage with velvet curtains, toggleable spotlights,
 ## 5 swaying singing talking flowers, animated canon actors across 4 acts, and finale confetti!
 class LiveTheaterStageCanvas extends Control:
+	const STAGE_REF_ORIGIN := Vector2(430.0, 200.0)
+
 	var spotlight_index: int = 0
 	var selected_play_id: String = "play_otsi_larn_4acts"
 	var is_playing: bool = false
 	var current_act: int = 0
 	var act_progress: float = 0.0
 
+	# Persistent volumetric 3D animation rigs for every theater cast member
+	var rig_otsi: Popushok3DAnimator.TurnRig
+	var rig_larn: Popushok3DAnimator.TurnRig
+	var rig_swamp: Popushok3DAnimator.TurnRig
+	var rig_gnezdyuh: Popushok3DAnimator.TurnRig
+	var rig_snezhik: Popushok3DAnimator.TurnRig
+	var rig_strawberry: Popushok3DAnimator.TurnRig
+	var rig_player: Popushok3DAnimator.TurnRig
+
 	var _clock: float = 0.0
+	var _act_t: float = 0.0
 	var _confetti: Array[Dictionary] = []
+
+	var _last_play_id: String = ""
+	var _last_is_playing: bool = false
+	var _last_act: int = -1
+	var _player_is_gold: bool = false
+	var _player_species_synced: bool = false
+
+	# One-shot beat triggers within each act
+	var _cue_a_fired: bool = false
+	var _cue_b_fired: bool = false
+	var _cue_c_fired: bool = false
+
+	# Stepped actor offsets (relative to stage cx & base_y) and animation state
+	var _otsi_off: Vector2 = Vector2(-84.0, -40.0)
+	var _otsi_alt: float = 0.0
+	var _otsi_row: int = 0
+	var _otsi_frame: int = 0
+	var _otsi_mode: String = "idle"
+
+	var _larn_off: Vector2 = Vector2(84.0, -41.0)
+	var _larn_alt: float = 0.0
+	var _larn_row: int = 0
+	var _larn_frame: int = 0
+	var _larn_mode: String = "idle"
+
+	var _gnez_off: Vector2 = Vector2(-88.0, -30.0)
+	var _gnez_alt: float = 0.0
+	var _gnez_mode: String = "idle"
+	var _gnez_talking: bool = false
+
+	var _swamp_off: Vector2 = Vector2(88.0, -38.0)
+	var _swamp_alt: float = 0.0
+	var _swamp_frame: int = 0
+	var _swamp_mode: String = "idle"
+
+	var _player_off: Vector2 = Vector2(0.0, -24.0)
+	var _player_alt: float = 0.0
+	var _player_mode: String = "idle"
+	var _player_talking: bool = false
+
+	var _snezh_off: Vector2 = Vector2(0.0, -30.0)
+	var _snezh_alt: float = 0.0
+	var _snezh_mode: String = "idle"
+	var _snezh_talking: bool = false
+
+	var _straw_off: Vector2 = Vector2(-124.0, -24.0)
+	var _straw_alt: float = 0.0
+	var _straw_mode: String = "idle"
+	var _straw_talking: bool = false
 
 	func _init() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		clip_contents = true
+		rig_otsi = Popushok3DAnimator.TurnRig.new("otsi", 1.0)
+		rig_larn = Popushok3DAnimator.TurnRig.new("larn", -1.0)
+		rig_swamp = Popushok3DAnimator.TurnRig.new("swamp_master", -1.0)
+		rig_gnezdyuh = Popushok3DAnimator.TurnRig.new("gnezdyuh", 1.0)
+		rig_snezhik = Popushok3DAnimator.TurnRig.new("snezhik", 1.0)
+		rig_strawberry = Popushok3DAnimator.TurnRig.new("strawberry_popuh", 1.0)
+		rig_player = Popushok3DAnimator.TurnRig.new("player_baby", 1.0)
+		var all_rigs: Array[Popushok3DAnimator.TurnRig] = [
+			rig_otsi,
+			rig_larn,
+			rig_swamp,
+			rig_gnezdyuh,
+			rig_snezhik,
+			rig_strawberry,
+			rig_player,
+		]
+		for r: Popushok3DAnimator.TurnRig in all_rigs:
+			r.auto_face_velocity = false
+		_on_scene_state_changed()
+
+	func _sync_player_rig_species() -> void:
+		var gold: bool = FluffSystem.is_gold_crown()
+		if (not _player_species_synced) or (gold != _player_is_gold):
+			_player_species_synced = true
+			_player_is_gold = gold
+			if rig_player != null:
+				rig_player.apply_species_palette("player_gold" if gold else "player_baby")
+
+	func _clear_all_rig_motion() -> void:
+		var all_rigs: Array[Popushok3DAnimator.TurnRig] = [
+			rig_otsi,
+			rig_larn,
+			rig_swamp,
+			rig_gnezdyuh,
+			rig_snezhik,
+			rig_strawberry,
+			rig_player,
+		]
+		for r: Popushok3DAnimator.TurnRig in all_rigs:
+			if r != null:
+				r.last_pos = Vector2.INF
+				r.vel = Vector2.ZERO
+				r.spin_remaining = 0.0
+
+	func _on_scene_state_changed() -> void:
+		var play_changed: bool = (selected_play_id != _last_play_id)
+		var play_started: bool = (not _last_is_playing and is_playing)
+		var play_ended: bool = (_last_is_playing and not is_playing)
+
+		_last_play_id = selected_play_id
+		_last_is_playing = is_playing
+		_last_act = current_act
+		_act_t = 0.0
+		_cue_a_fired = false
+		_cue_b_fired = false
+		_cue_c_fired = false
+
+		if play_changed or play_started or play_ended:
+			_clear_all_rig_motion()
+
+		match selected_play_id:
+			"play_gnezdyuh_dome":
+				if not is_playing:
+					_gnez_off = Vector2(-88.0, -30.0)
+					_gnez_alt = 0.0
+					_gnez_mode = "walk"
+					_gnez_talking = false
+					_player_off = Vector2(0.0, -24.0)
+					_player_alt = 0.0
+					_player_mode = "walk"
+					_player_talking = false
+					_swamp_off = Vector2(88.0, -38.0)
+					_swamp_alt = 0.0
+					_swamp_mode = "idle"
+					rig_gnezdyuh.set_facing(1.0, 0.56)
+					rig_player.set_facing(1.0, 0.34)
+					rig_swamp.set_facing(-1.0, 0.52)
+					if play_changed:
+						rig_gnezdyuh.trigger_hop_squash(0.88, 1.13)
+						rig_player.trigger_hop_squash(0.86, 1.16)
+				else:
+					match current_act:
+						0:
+							_gnez_off = Vector2(-94.0, -30.0)
+							_player_off = Vector2(18.0, -24.0)
+							_swamp_off = Vector2(92.0, -38.0)
+							rig_gnezdyuh.set_facing(1.0, 1.46)
+							rig_gnezdyuh.trigger_hop_squash(0.84, 1.18)
+							rig_player.set_facing(-1.0, 1.48)
+							rig_player.trigger_hop_squash(0.84, 1.18)
+							rig_swamp.set_facing(-1.0, 0.56)
+						1:
+							rig_swamp.set_facing(-1.0, 0.60)
+							rig_swamp.trigger_hop_squash(0.88, 1.14)
+							rig_gnezdyuh.set_facing(1.0, 1.46)
+							rig_gnezdyuh.trigger_hop_squash(0.86, 1.15)
+							rig_player.set_facing(1.0, 1.48)
+							rig_player.trigger_hop_squash(0.84, 1.18)
+						2:
+							rig_gnezdyuh.set_facing(1.0, 1.44)
+							rig_gnezdyuh.trigger_hop_squash(0.82, 1.22)
+							rig_player.set_facing(-1.0, 1.44)
+							rig_player.trigger_hop_squash(0.80, 1.24)
+							rig_swamp.set_facing(-1.0, 0.54)
+							rig_swamp.trigger_hop_squash(0.88, 1.14)
+						3:
+							rig_gnezdyuh.trigger_spin(1.0, 1.0, 9.2)
+							rig_player.trigger_spin(1.0, -1.0, 10.2)
+							rig_swamp.set_facing(1.0, 0.46)
+							rig_swamp.trigger_hop_squash(0.84, 1.18)
+			"play_super_snezh":
+				if not is_playing:
+					_snezh_off = Vector2(0.0, -30.0)
+					_snezh_alt = 4.0
+					_snezh_mode = "fly"
+					_snezh_talking = false
+					_straw_off = Vector2(-124.0, -24.0)
+					_straw_alt = 0.0
+					_straw_mode = "sing"
+					_straw_talking = false
+					_player_off = Vector2(124.0, -24.0)
+					_player_alt = 0.0
+					_player_mode = "sing"
+					_player_talking = false
+					rig_snezhik.set_facing(1.0, 0.58)
+					rig_strawberry.set_facing(1.0, 1.38)
+					rig_player.set_facing(-1.0, 1.38)
+					if play_changed:
+						rig_snezhik.trigger_hop_squash(0.85, 1.17)
+				else:
+					match current_act:
+						0:
+							_snezh_off = Vector2(0.0, -30.0)
+							_straw_off = Vector2(-124.0, -24.0)
+							_player_off = Vector2(124.0, -24.0)
+							rig_snezhik.trigger_spin(1.0, 1.0, 8.8)
+							rig_strawberry.set_facing(1.0, 1.44)
+							rig_strawberry.trigger_hop_squash(0.86, 1.16)
+							rig_player.set_facing(-1.0, 1.44)
+							rig_player.trigger_hop_squash(0.86, 1.16)
+						1:
+							rig_snezhik.trigger_spin(2.0, 1.0, 8.8)
+							rig_strawberry.set_facing(1.0, 1.46)
+							rig_strawberry.trigger_hop_squash(0.84, 1.18)
+							rig_player.set_facing(-1.0, 1.46)
+							rig_player.trigger_hop_squash(0.84, 1.18)
+						2:
+							rig_snezhik.spin_remaining = 0.0
+							rig_snezhik.set_facing(-1.0, 1.38)
+							rig_snezhik.trigger_hop_squash(1.16, 0.86)
+							rig_strawberry.set_facing(1.0, 1.48)
+							rig_strawberry.trigger_hop_squash(0.86, 1.15)
+							rig_player.set_facing(-1.0, 1.48)
+							rig_player.trigger_hop_squash(0.86, 1.15)
+						3:
+							rig_snezhik.trigger_spin(1.0, 1.0, 8.6)
+							rig_strawberry.trigger_spin(1.0, 1.0, 9.6)
+							rig_player.trigger_spin(1.0, -1.0, 9.6)
+			_:
+				if not is_playing:
+					_otsi_off = Vector2(-84.0, -40.0)
+					_otsi_alt = 0.0
+					_otsi_row = 0
+					_otsi_frame = 0
+					_otsi_mode = "idle"
+					_larn_off = Vector2(84.0, -41.0)
+					_larn_alt = 0.0
+					_larn_row = 0
+					_larn_frame = 0
+					_larn_mode = "idle"
+					rig_otsi.set_facing(1.0, 0.52)
+					rig_larn.set_facing(-1.0, 0.52)
+					if play_changed:
+						rig_otsi.trigger_hop_squash(0.89, 1.12)
+						rig_larn.trigger_hop_squash(0.89, 1.12)
+				else:
+					match current_act:
+						0:
+							_otsi_off = Vector2(-42.0, -40.0)
+							_larn_off = Vector2(82.0, -41.0)
+							rig_otsi.set_facing(-1.0, 0.62)
+							rig_otsi.trigger_hop_squash(0.84, 1.18)
+							rig_larn.set_facing(-1.0, 0.58)
+							rig_larn.trigger_hop_squash(0.86, 1.16)
+						1:
+							rig_otsi.set_facing(1.0, 0.56)
+							rig_otsi.trigger_hop_squash(0.88, 1.14)
+							rig_larn.set_facing(-1.0, 0.56)
+							rig_larn.trigger_hop_squash(0.90, 1.12)
+						2:
+							rig_otsi.set_facing(-1.0, 0.62)
+							rig_otsi.trigger_hop_squash(0.84, 1.18)
+							rig_larn.set_facing(-1.0, 0.58)
+							rig_larn.trigger_hop_squash(0.84, 1.18)
+						3:
+							rig_otsi.trigger_spin(1.0, 1.0, 9.2)
+							rig_larn.trigger_spin(1.0, -1.0, 9.2)
 
 	func trigger_finale_confetti() -> void:
 		var w := maxf(size.x, 860.0)
@@ -765,6 +1034,8 @@ class LiveTheaterStageCanvas extends Control:
 		if not is_visible_in_tree():
 			return
 		_clock += delta
+		_sync_player_rig_species()
+		_step_stage_choreography(delta)
 		for i in range(_confetti.size() - 1, -1, -1):
 			var cf: Dictionary = _confetti[i]
 			cf["life"] = float(cf["life"]) + delta
@@ -776,6 +1047,425 @@ class LiveTheaterStageCanvas extends Control:
 				var sway := sin(_clock * 6.0 + float(cf["phase"])) * 24.0
 				cf["pos"] = p + Vector2(v.x + sway, v.y) * delta
 		queue_redraw()
+
+	func _step_stage_choreography(delta: float) -> void:
+		if selected_play_id != _last_play_id or is_playing != _last_is_playing or current_act != _last_act:
+			_on_scene_state_changed()
+		_act_t += delta
+		var t: float = _clock
+
+		match selected_play_id:
+			"play_gnezdyuh_dome":
+				_step_play_warm_dome(delta, t)
+			"play_super_snezh":
+				_step_play_super_snezh(delta, t)
+			_:
+				_step_play_otsi_larn(delta, t)
+
+	func _step_play_otsi_larn(delta: float, t: float) -> void:
+		if is_playing:
+			match current_act:
+				0:
+					# Act I: Otsi runs joyfully around his braid in smooth 3D turns; Larn claps/sways tracking Otsi!
+					var o_ang: float = _act_t * 4.4
+					if _act_t < 1.15:
+						_otsi_off = Vector2(-72.0 + cos(o_ang) * 36.0, -40.0 + sin(o_ang) * 3.0)
+						_otsi_alt = absf(sin(_act_t * 10.5)) * 4.0
+						_otsi_row = 1
+						_otsi_frame = int(floor(t * 7.2)) % 4
+						_otsi_mode = "run"
+						var tan_x: float = -sin(o_ang)
+						if absf(tan_x) > 0.08:
+							rig_otsi.set_facing(tan_x, 0.62)
+					else:
+						if not _cue_a_fired:
+							_cue_a_fired = true
+							rig_otsi.trigger_hop_squash(0.84, 1.18)
+						_otsi_off = _otsi_off.lerp(Vector2(-68.0, -40.0), clampf(delta * 9.0, 0.0, 1.0))
+						_otsi_alt = 0.0
+						_otsi_row = 3
+						_otsi_frame = 0 if _act_t < 1.35 else 2
+						_otsi_mode = "hop"
+						rig_otsi.set_facing(1.0, 0.50)
+
+					var l_sway: float = sin(_act_t * 3.8) * 14.0
+					_larn_off = Vector2(82.0 + l_sway, -41.0)
+					_larn_alt = 0.0
+					if _act_t < 0.72:
+						_larn_row = 1
+						_larn_frame = int(floor(t * 6.0)) % 4
+						_larn_mode = "hop"
+						rig_larn.set_facing(-1.0, 0.60)
+					elif _act_t < 1.12:
+						if not _cue_b_fired:
+							_cue_b_fired = true
+							rig_larn.trigger_hop_squash(0.85, 1.16)
+						_larn_row = 2
+						_larn_frame = 1 if _act_t < 0.90 else 2
+						_larn_mode = "sing"
+						rig_larn.set_facing(1.0, 0.44)
+					else:
+						if not _cue_c_fired:
+							_cue_c_fired = true
+							rig_larn.trigger_hop_squash(0.86, 1.15)
+						_larn_row = 2
+						_larn_frame = 2 if _act_t < 1.34 else 3
+						_larn_mode = "hop"
+						rig_larn.set_facing(-1.0, 0.56)
+				1:
+					# Act II: Confession — Otsi presents sweet berry pie, Larn reads glowing chronicle beneath hearts!
+					var u: float = clampf(_act_t / 0.42, 0.0, 1.0)
+					var eu: float = u * u * (3.0 - 2.0 * u)
+					_otsi_off = Vector2(lerpf(-76.0, -46.0, eu), -40.0)
+					_larn_off = Vector2(lerpf(82.0, 46.0, eu), -41.0)
+					_otsi_alt = 0.0
+					_larn_alt = 0.0
+					_otsi_row = 2
+					_otsi_frame = int(floor(t * 2.4)) % 4
+					_larn_row = 3
+					_larn_frame = int(floor(t * 2.0)) % 4
+					_otsi_mode = "sing"
+					_larn_mode = "sing"
+					if _act_t < 1.05:
+						rig_otsi.set_facing(1.0, 0.56)
+						rig_larn.set_facing(-1.0, 0.56)
+					else:
+						if not _cue_a_fired:
+							_cue_a_fired = true
+							rig_otsi.trigger_hop_squash(0.88, 1.13)
+							rig_larn.trigger_hop_squash(0.90, 1.11)
+						rig_otsi.set_facing(1.0, 0.42)
+						rig_larn.set_facing(-1.0, 0.42)
+				2:
+					# Act III: Dramatic intrigue — smooth cylindrical turn away & earnest frost-magic defense!
+					var u2: float = clampf(_act_t / 0.38, 0.0, 1.0)
+					var eu2: float = u2 * u2 * (3.0 - 2.0 * u2)
+					_otsi_off = Vector2(lerpf(-52.0, -96.0, eu2), -40.0)
+					_otsi_alt = 0.0
+					_otsi_row = 3
+					_otsi_frame = 0 if fmod(t, 1.2) < 0.62 else 1
+					_otsi_mode = "hop" if _act_t < 0.55 else "idle"
+					if _act_t < 1.08:
+						rig_otsi.set_facing(-1.0, 0.64)
+					else:
+						if not _cue_a_fired:
+							_cue_a_fired = true
+							rig_otsi.trigger_hop_squash(0.88, 1.14)
+						rig_otsi.set_facing(1.0, 0.52)
+
+					_larn_off = Vector2(lerpf(62.0, 54.0, eu2) + sin(t * 9.0) * 2.5, -42.0)
+					_larn_alt = 0.0
+					var frost_seq: Array[int] = [1, 2, 3, 2]
+					_larn_row = 2
+					_larn_frame = frost_seq[int(floor(t * 3.0)) % 4]
+					_larn_mode = "hop"
+					if _act_t > 0.55 and _act_t < 0.96:
+						rig_larn.set_facing(1.0, 0.44)
+					else:
+						rig_larn.set_facing(-1.0, 0.58)
+				3:
+					# Act IV: Shadow dance waltz with synchronized 360-degree 3D spins & grand courtly bow!
+					if _act_t < 1.02:
+						var sw: float = sin(_act_t * 4.4)
+						_otsi_off = Vector2(-46.0 + sw * 26.0, -42.0)
+						_larn_off = Vector2(46.0 - sw * 26.0, -43.0)
+						_otsi_alt = absf(sin(_act_t * 6.5)) * 5.0
+						_larn_alt = absf(cos(_act_t * 6.5)) * 5.0
+						_otsi_row = 1
+						_otsi_frame = int(floor(t * 6.4)) % 4
+						_larn_row = 1
+						_larn_frame = int(floor(t * 6.0)) % 4
+						_otsi_mode = "run"
+						_larn_mode = "run"
+						if not rig_otsi.is_spinning():
+							rig_otsi.set_facing(cos(_act_t * 4.4), 0.58)
+						if not rig_larn.is_spinning():
+							rig_larn.set_facing(-cos(_act_t * 4.4), 0.58)
+					else:
+						if not _cue_a_fired:
+							_cue_a_fired = true
+							rig_otsi.set_facing(1.0, 0.44)
+							rig_larn.set_facing(-1.0, 0.44)
+							rig_otsi.trigger_hop_squash(1.10, 0.90)
+							rig_larn.trigger_hop_squash(1.10, 0.90)
+						_otsi_off = _otsi_off.lerp(Vector2(-48.0, -40.0), clampf(delta * 10.0, 0.0, 1.0))
+						_larn_off = _larn_off.lerp(Vector2(48.0, -41.0), clampf(delta * 10.0, 0.0, 1.0))
+						_otsi_alt = 0.0
+						_larn_alt = 0.0
+						_otsi_row = 3
+						_otsi_frame = 2 if _act_t < 1.28 else 3
+						_larn_row = 2
+						_larn_frame = 2 if _act_t < 1.30 else 3
+						_otsi_mode = "sing"
+						_larn_mode = "sing"
+		else:
+			# Lively curtain-ready idle preview with smooth cylindrical glances
+			_otsi_off = Vector2(-84.0 + sin(t * 1.1) * 4.0, -40.0)
+			_larn_off = Vector2(84.0 - sin(t * 1.1) * 4.0, -41.0)
+			_otsi_alt = 0.0
+			_larn_alt = 0.0
+			_otsi_row = 0
+			_otsi_frame = int(floor(t * 2.0)) % 4
+			_larn_row = 0
+			_larn_frame = int(floor(t * 1.8 + 1.0)) % 4
+			_otsi_mode = "idle"
+			_larn_mode = "idle"
+			var glance_o: float = 1.0 if sin(t * 0.85) >= -0.45 else -1.0
+			var glance_l: float = -1.0 if sin(t * 0.85 + 1.4) >= -0.45 else 1.0
+			rig_otsi.set_facing(glance_o, 0.50)
+			rig_larn.set_facing(glance_l, 0.50)
+
+		rig_otsi.step(delta, STAGE_REF_ORIGIN + Vector2(_otsi_off.x, _otsi_off.y - _otsi_alt), _otsi_mode)
+		rig_larn.step(delta, STAGE_REF_ORIGIN + Vector2(_larn_off.x, _larn_off.y - _larn_alt), _larn_mode)
+
+	func _step_play_warm_dome(delta: float, t: float) -> void:
+		if is_playing:
+			match current_act:
+				0:
+					# Act I: Northern breeze — Player runs in Left Side Profile under Gnezdyuh's cozy wing!
+					var u: float = clampf(_act_t / 0.65, 0.0, 1.0)
+					var eu: float = u * u * (3.0 - 2.0 * u)
+					_gnez_off = Vector2(lerpf(-94.0, -58.0, eu), -30.0)
+					_gnez_alt = 0.0
+					_gnez_mode = "walk" if u < 0.95 else "sing"
+					_gnez_talking = u >= 0.65
+					rig_gnezdyuh.set_facing(1.0, 1.46 if _act_t < 1.05 else 0.42)
+
+					_player_off = Vector2(lerpf(18.0, -14.0, eu), -24.0)
+					_player_alt = 0.0
+					_player_mode = "run" if u < 0.85 else "hop"
+					_player_talking = u >= 0.75
+					rig_player.set_facing(-1.0, 1.48 if _act_t < 0.98 else 0.36)
+
+					_swamp_off = Vector2(92.0 + sin(t * 2.2) * 3.0, -38.0)
+					_swamp_alt = 0.0
+					_swamp_mode = "walk"
+					_swamp_frame = int(floor(t * 4.5)) % 4
+					rig_swamp.set_facing(-1.0, 0.56)
+				1:
+					# Act II: Swamp Master brings steaming lunar-moss coffee; Popushki turn Side Profile right!
+					var u1: float = clampf(_act_t / 0.58, 0.0, 1.0)
+					var eu1: float = u1 * u1 * (3.0 - 2.0 * u1)
+					_swamp_off = Vector2(lerpf(96.0, 66.0, eu1), -38.0)
+					_swamp_alt = 0.0
+					_swamp_mode = "walk" if u1 < 0.92 else "sing"
+					_swamp_frame = int(floor(t * 5.6)) % 4
+					rig_swamp.set_facing(-1.0, 0.58)
+
+					_gnez_off = Vector2(lerpf(-66.0, -76.0, eu1), -30.0)
+					_gnez_alt = 0.0
+					_gnez_mode = "hop"
+					_gnez_talking = true
+					rig_gnezdyuh.set_facing(1.0, 1.46)
+
+					_player_off = Vector2(lerpf(-14.0, -10.0, eu1), -24.0)
+					_player_alt = 0.0
+					_player_mode = "hop"
+					_player_talking = true
+					rig_player.set_facing(1.0, 1.48 if _act_t < 1.12 else 0.44)
+				2:
+					# Act III: Lifting the Warm Dome! Gnezdyuh & Player soar upward in "fly" mode singing!
+					var lift_u: float = clampf(_act_t / 0.60, 0.0, 1.0)
+					var lift_e: float = lift_u * lift_u * (3.0 - 2.0 * lift_u)
+					_gnez_off = Vector2(-74.0 + sin(_act_t * 3.2) * 8.0, -30.0)
+					_gnez_alt = lerpf(2.0, 14.0, lift_e) + sin(t * 6.5) * 3.5
+					_gnez_mode = "fly"
+					_gnez_talking = true
+					rig_gnezdyuh.set_facing(1.0, 1.44 if _act_t < 0.72 else 0.34)
+
+					_player_off = Vector2(sin(_act_t * 3.8) * 10.0, -24.0)
+					_player_alt = lerpf(4.0, 20.0, lift_e) + sin(t * 7.2 + 0.8) * 4.0
+					_player_mode = "fly"
+					_player_talking = true
+					if _act_t < 0.52:
+						rig_player.set_facing(-1.0, 1.46)
+					elif _act_t < 1.02:
+						rig_player.set_facing(1.0, 1.46)
+					else:
+						rig_player.set_facing(1.0, 0.28)
+
+					_swamp_off = Vector2(82.0, -38.0)
+					_swamp_alt = 0.0
+					_swamp_mode = "sing"
+					_swamp_frame = int(floor(t * 5.2)) % 4
+					rig_swamp.set_facing(-1.0 if _act_t < 0.90 else 1.0, 0.50)
+				3:
+					# Act IV: Grand Warm Dome Tea Finale — joyful 360-degree 3D spins!
+					if _act_t >= 0.78 and not _cue_a_fired:
+						_cue_a_fired = true
+						rig_player.trigger_spin(1.0, 1.0, 10.0)
+						rig_gnezdyuh.trigger_hop_squash(0.84, 1.18)
+						rig_swamp.set_facing(-1.0, 0.54)
+					_gnez_off = Vector2(-84.0 + sin(_act_t * 3.0) * 6.0, -30.0)
+					_gnez_alt = absf(sin(t * 5.2)) * 5.0
+					_gnez_mode = "sing"
+					_gnez_talking = true
+					if not rig_gnezdyuh.is_spinning():
+						rig_gnezdyuh.set_facing(1.0, 0.44 if _act_t > 0.95 else 1.44)
+
+					_player_off = Vector2(sin(_act_t * 4.0) * 12.0, -24.0)
+					_player_alt = absf(sin(t * 6.0 + 0.5)) * 7.0
+					_player_mode = "hop"
+					_player_talking = true
+					if not rig_player.is_spinning():
+						rig_player.set_facing(1.0, 0.30)
+
+					_swamp_off = Vector2(86.0, -38.0)
+					_swamp_alt = 0.0
+					_swamp_mode = "hop"
+					_swamp_frame = int(floor(t * 5.8)) % 4
+		else:
+			# Warm Dome idle preview: lively walking/patting and sweeping cleanly through Side Profile!
+			_gnez_off = Vector2(-88.0 + sin(t * 1.4) * 8.0, -30.0)
+			_gnez_alt = 0.0
+			_gnez_mode = "walk"
+			_gnez_talking = false
+			rig_gnezdyuh.set_facing(1.0, 1.44 if sin(t * 0.95) >= 0.0 else 0.32)
+
+			var p_glide: float = sin(t * 1.25)
+			_player_off = Vector2(p_glide * 14.0, -24.0)
+			_player_alt = 0.0
+			_player_mode = "walk"
+			_player_talking = false
+			var p_dir: float = cos(t * 1.25)
+			if absf(p_dir) > 0.35:
+				rig_player.set_facing(p_dir, 1.46)
+			else:
+				rig_player.set_facing(1.0 if p_glide >= 0.0 else -1.0, 0.25)
+
+			_swamp_off = Vector2(88.0, -38.0)
+			_swamp_alt = 0.0
+			_swamp_mode = "idle"
+			_swamp_frame = int(floor(t * 2.4)) % 4
+			rig_swamp.set_facing(-1.0 if sin(t * 0.72) >= -0.45 else 1.0, 0.50)
+
+		rig_gnezdyuh.step(delta, STAGE_REF_ORIGIN + Vector2(_gnez_off.x, _gnez_off.y - _gnez_alt), _gnez_mode)
+		rig_swamp.step(delta, STAGE_REF_ORIGIN + Vector2(_swamp_off.x, _swamp_off.y - _swamp_alt), _swamp_mode)
+		rig_player.step(delta, STAGE_REF_ORIGIN + Vector2(_player_off.x, _player_off.y - _player_alt), _player_mode)
+
+	func _step_play_super_snezh(delta: float, t: float) -> void:
+		if is_playing:
+			match current_act:
+				0:
+					# Act I: Snezhinka dons her heroic crimson cape — 360 reveal spin into heroic takeoff!
+					_snezh_off = Vector2(sin(_act_t * 3.0) * 24.0, -30.0)
+					var soar_u: float = clampf((_act_t - 0.55) / 0.65, 0.0, 1.0)
+					_snezh_alt = lerpf(2.0, 18.0, soar_u * soar_u) + absf(sin(t * 5.0)) * 3.0
+					_snezh_mode = "fly"
+					_snezh_talking = _act_t >= 0.65
+					if not rig_snezhik.is_spinning():
+						rig_snezhik.set_facing(1.0, 1.42)
+
+					_straw_off = Vector2(-124.0, -24.0)
+					_straw_alt = 0.0
+					_straw_mode = "sing"
+					_straw_talking = true
+					rig_strawberry.set_facing(1.0, 1.44 if _act_t < 1.10 else 0.42)
+
+					_player_off = Vector2(124.0, -24.0)
+					_player_alt = 0.0
+					_player_mode = "hop"
+					_player_talking = true
+					rig_player.set_facing(-1.0, 1.44 if _act_t < 1.10 else 0.42)
+				1:
+					# Act II (spin_act): REAL volumetric 360-degree superhero flight & dizzy spin!
+					if not rig_snezhik.is_spinning():
+						rig_snezhik.trigger_spin(1.0, 1.0, 8.8)
+					_snezh_off = Vector2(sin(_act_t * 5.8) * 44.0, -30.0)
+					_snezh_alt = 22.0 + sin(_act_t * 8.5) * 9.0
+					_snezh_mode = "fly"
+					_snezh_talking = true
+
+					# Strawberry & Player cheer, hop & turn smoothly in 3D watching Super-Snezh zoom overhead!
+					_straw_off = Vector2(-124.0 + sin(t * 4.0) * 5.0, -24.0)
+					_straw_alt = 0.0
+					_straw_mode = "hop"
+					_straw_talking = true
+					var st_angle: float = 1.46 if _snezh_off.x > -20.0 else 0.36
+					rig_strawberry.set_facing(1.0, st_angle)
+
+					_player_off = Vector2(124.0 - sin(t * 4.2) * 5.0, -24.0)
+					_player_alt = 0.0
+					_player_mode = "hop"
+					_player_talking = true
+					var pl_angle: float = 1.46 if _snezh_off.x < 20.0 else 0.36
+					rig_player.set_facing(-1.0, pl_angle)
+				2:
+					# Act III: Friends laugh and patter inward to untangle the superhero cape knot!
+					var land_u: float = clampf(_act_t / 0.48, 0.0, 1.0)
+					var land_e: float = land_u * land_u * (3.0 - 2.0 * land_u)
+					_snezh_off = Vector2(sin(_act_t * 3.4) * 10.0, -30.0)
+					_snezh_alt = lerpf(18.0, 0.0, land_e)
+					_snezh_mode = "hop" if _act_t < 0.65 else "sing"
+					_snezh_talking = true
+					if _act_t < 0.72:
+						rig_snezhik.set_facing(-1.0, 1.38)
+					else:
+						rig_snezhik.set_facing(1.0, 0.34)
+
+					var help_u: float = clampf(_act_t / 0.62, 0.0, 1.0)
+					var help_e: float = help_u * help_u * (3.0 - 2.0 * help_u)
+					_straw_off = Vector2(lerpf(-124.0, -72.0, help_e), -24.0)
+					_straw_alt = 0.0
+					_straw_mode = "walk" if help_u < 0.92 else "sing"
+					_straw_talking = true
+					rig_strawberry.set_facing(1.0, 1.46)
+
+					_player_off = Vector2(lerpf(124.0, 72.0, help_e), -24.0)
+					_player_alt = 0.0
+					_player_mode = "walk" if help_u < 0.92 else "sing"
+					_player_talking = true
+					rig_player.set_facing(-1.0, 1.46)
+				3:
+					# Act IV: Victory Finale & Golden Meringue Medal — 360-degree victory twirls!
+					_snezh_off = Vector2(sin(_act_t * 2.8) * 18.0, -30.0)
+					_snezh_alt = 12.0 + absf(sin(t * 5.2)) * 6.0
+					_snezh_mode = "fly"
+					_snezh_talking = true
+					if not rig_snezhik.is_spinning():
+						rig_snezhik.set_facing(1.0, 0.54)
+
+					_straw_off = _straw_off.lerp(Vector2(-114.0, -24.0), clampf(delta * 5.0, 0.0, 1.0))
+					_straw_alt = absf(sin(t * 5.8)) * 5.0
+					_straw_mode = "sing"
+					_straw_talking = true
+					if not rig_strawberry.is_spinning():
+						rig_strawberry.set_facing(1.0, 0.42)
+
+					_player_off = _player_off.lerp(Vector2(114.0, -24.0), clampf(delta * 5.0, 0.0, 1.0))
+					_player_alt = absf(sin(t * 5.8 + 0.9)) * 5.0
+					_player_mode = "sing"
+					_player_talking = true
+					if not rig_player.is_spinning():
+						rig_player.set_facing(-1.0, 0.42)
+		else:
+			# Super-Snezh idle preview: smooth cape-fluttering glide with Side Profile turns!
+			var glide_x: float = sin(t * 1.9) * 34.0
+			var glide_dx: float = cos(t * 1.9)
+			_snezh_off = Vector2(glide_x, -30.0)
+			_snezh_alt = 4.0 + absf(sin(t * 3.0)) * 4.0
+			_snezh_mode = "fly"
+			_snezh_talking = false
+			if absf(glide_dx) > 0.25:
+				rig_snezhik.set_facing(glide_dx, 1.38)
+			else:
+				rig_snezhik.set_facing(1.0 if glide_x >= 0.0 else -1.0, 0.36)
+
+			_straw_off = Vector2(-124.0, -24.0)
+			_straw_alt = 0.0
+			_straw_mode = "sing"
+			_straw_talking = false
+			rig_strawberry.set_facing(1.0, 1.40 if glide_x > -6.0 else 0.40)
+
+			_player_off = Vector2(124.0, -24.0)
+			_player_alt = 0.0
+			_player_mode = "sing"
+			_player_talking = false
+			rig_player.set_facing(-1.0, 1.40 if glide_x < 6.0 else 0.40)
+
+		rig_snezhik.step(delta, STAGE_REF_ORIGIN + Vector2(_snezh_off.x, _snezh_off.y - _snezh_alt), _snezh_mode)
+		rig_strawberry.step(delta, STAGE_REF_ORIGIN + Vector2(_straw_off.x, _straw_off.y - _straw_alt), _straw_mode)
+		rig_player.step(delta, STAGE_REF_ORIGIN + Vector2(_player_off.x, _player_off.y - _player_alt), _player_mode)
 
 	func _draw() -> void:
 		var w := size.x
@@ -869,208 +1559,376 @@ class LiveTheaterStageCanvas extends Control:
 			draw_rect(Rect2(p.x, p.y, float(cf["w"]), float(cf["h"])), col)
 
 	func _draw_stage_actors(w: float, base_y: float) -> void:
-		var cx := w * 0.5
-		var t := _clock
+		if selected_play_id != _last_play_id or is_playing != _last_is_playing or current_act != _last_act:
+			_on_scene_state_changed()
+		var cx: float = w * 0.5
+		var t: float = _clock
+		var p_front: Texture2D = TEX_ACTOR_PLAYER_GOLD if _player_is_gold else TEX_ACTOR_PLAYER
+		var p_blink: Texture2D = TEX_ACTOR_PLAYER_GOLD_BLINK if _player_is_gold else TEX_ACTOR_PLAYER_BLINK
+		var p_talk: Texture2D = TEX_ACTOR_PLAYER_GOLD_TALK if _player_is_gold else TEX_ACTOR_PLAYER_TALK
 
 		match selected_play_id:
 			"play_gnezdyuh_dome":
-				var dome_glow := is_playing and current_act >= 2
+				if is_playing and current_act == 0:
+					# Soft northern wind streaks gliding behind the cast in Act I
+					for wi in range(4):
+						var wp: float = fmod(t * 0.95 + float(wi) * 0.27, 1.0)
+						var wx: float = cx + 150.0 - wp * 300.0
+						var wy: float = base_y - 24.0 - float(wi) * 18.0 + sin(wp * TAU) * 4.0
+						var wa: float = sin(wp * PI) * 0.34
+						draw_line(Vector2(wx, wy), Vector2(wx + 28.0, wy + 2.0), Color(0.76, 0.92, 1.0, wa), 2.0)
+
+				var dome_glow: bool = is_playing and current_act >= 2
 				if dome_glow:
-					var r := 118.0 + sin(t * 4.0) * 6.0
+					var dome_scale: float = clampf(_act_t / 0.55, 0.35, 1.0) if current_act == 2 else 1.0
+					var r: float = (118.0 + sin(t * 4.0) * 6.0) * dome_scale
 					draw_arc(Vector2(cx, base_y + 4.0), r, PI, TAU, 36, Color("#ffd864"), 3.2)
-					draw_circle(Vector2(cx, base_y - 30.0), 92.0, Color(1.0, 0.88, 0.48, 0.14))
-				var g_hop := absf(sin(t * 4.5)) * (10.0 if is_playing else 3.0)
-				_draw_actor_sprite(TEX_ACTOR_GNEZDYUH, Vector2(cx - 88.0, base_y - 30.0 - g_hop), Vector2(68.0, 62.0))
-				var s_bob := sin(t * 3.0) * 3.5
-				_draw_actor_sprite(TEX_ACTOR_SWAMP, Vector2(cx + 88.0, base_y - 38.0 + s_bob), Vector2(60.0, 80.0))
-				var p_hop := absf(sin(t * 5.8 + 0.7)) * (12.0 if is_playing else 4.0)
-				_draw_actor_sprite(TEX_ACTOR_PLAYER, Vector2(cx, base_y - 24.0 - p_hop), Vector2(54.0, 50.0))
+					draw_circle(Vector2(cx, base_y - 30.0), 92.0 * dome_scale, Color(1.0, 0.88, 0.48, 0.14 * dome_scale))
+
+				var gnez_pos := Vector2(cx + _gnez_off.x, base_y + _gnez_off.y - _gnez_alt)
+				var swamp_pos := Vector2(cx + _swamp_off.x, base_y + _swamp_off.y - _swamp_alt)
+				var player_pos := Vector2(cx + _player_off.x, base_y + _player_off.y - _player_alt)
+
+				Popushok3DAnimator.draw_popushok_3d(
+					self,
+					TEX_ACTOR_GNEZDYUH,
+					gnez_pos,
+					Vector2(66.0, 56.0),
+					rig_gnezdyuh,
+					_gnez_mode,
+					{
+						"draw_wings": true,
+						"draw_paws": true,
+						"draw_shadow": true,
+						"altitude_px": _gnez_alt,
+						"shadow_y_offset": 56.0 * 0.44,
+						"is_talking": _gnez_talking,
+						"blink_tex": TEX_ACTOR_GNEZDYUH_BLINK,
+						"talk_tex": TEX_ACTOR_GNEZDYUH_TALK,
+						"slices": 10,
+					}
+				)
+				Popushok3DAnimator.draw_sheet_actor_3d(
+					self,
+					TEX_ACTOR_SWAMP,
+					_swamp_frame,
+					0,
+					4,
+					1,
+					swamp_pos,
+					Vector2(60.0, 80.0),
+					rig_swamp,
+					{
+						"default_faces_right": true,
+						"draw_shadow": true,
+						"altitude_px": _swamp_alt,
+						"slices": 6,
+					}
+				)
+				Popushok3DAnimator.draw_popushok_3d(
+					self,
+					p_front,
+					player_pos,
+					Vector2(54.0, 50.0),
+					rig_player,
+					_player_mode,
+					{
+						"draw_wings": true,
+						"draw_paws": true,
+						"draw_shadow": true,
+						"altitude_px": _player_alt,
+						"shadow_y_offset": 50.0 * 0.44,
+						"is_talking": _player_talking,
+						"blink_tex": p_blink,
+						"talk_tex": p_talk,
+						"slices": 10,
+					}
+				)
 				if is_playing and current_act == 1:
 					# Steaming magical coffee cup prop between them
 					draw_rect(Rect2(cx + 22.0, base_y - 16.0, 12.0, 12.0), Color("#f6ecda"))
 					draw_rect(Rect2(cx + 24.0, base_y - 14.0, 8.0, 3.0), Color("#5c3018"))
+					for si in range(3):
+						var sp: float = fmod(t * 0.9 + float(si) * 0.33, 1.0)
+						var sx: float = floorf(cx + 27.0 + sin(sp * TAU + float(si)) * 3.0)
+						var sy: float = floorf(base_y - 18.0 - sp * 16.0)
+						draw_rect(Rect2(sx, sy, 2.0, 2.0), Color(1.0, 0.97, 0.88, sin(sp * PI) * 0.80))
+
 			"play_super_snezh":
-				var spin_act := is_playing and current_act == 1
-				var sn_x := cx + (sin(t * 9.0) * 26.0 if spin_act else sin(t * 2.2) * 34.0)
-				var sn_y := base_y - 30.0 - (absf(sin(t * 7.5)) * 16.0 if is_playing else absf(sin(t * 3.0)) * 5.0)
-				# Fluttering heroic crimson superhero capelet behind Snezhinka!
-				var cape_wave := sin(t * 10.0) * 8.0
-				draw_colored_polygon(PackedVector2Array([
-					Vector2(sn_x - 10.0, sn_y - 6.0),
-					Vector2(sn_x - 42.0, sn_y + 12.0 + cape_wave),
-					Vector2(sn_x - 32.0, sn_y + 24.0 - cape_wave * 0.5),
-					Vector2(sn_x + 4.0, sn_y + 12.0),
-				]), Color("#cc2436"))
-				if spin_act:
-					# Silly tangled twig prop!
-					draw_line(Vector2(sn_x - 38.0, sn_y + 12.0), Vector2(sn_x - 56.0, sn_y + 26.0), Color("#59371b"), 3.0)
-					draw_circle(Vector2(sn_x - 52.0, sn_y + 20.0), 4.0, Color("#499249"))
-				_draw_actor_sprite(TEX_ACTOR_SNEZHIK, Vector2(sn_x, sn_y), Vector2(64.0, 58.0))
-				_draw_actor_sprite(TEX_ACTOR_STRAWBERRY, Vector2(cx - 124.0, base_y - 24.0 - absf(sin(t * 4.2)) * 6.0), Vector2(54.0, 50.0))
-				_draw_actor_sprite(TEX_ACTOR_PLAYER, Vector2(cx + 124.0, base_y - 24.0 - absf(sin(t * 4.8 + 1.0)) * 6.0), Vector2(54.0, 50.0))
-				# Golden meringue medal / pie in Act 4
-				if is_playing and current_act == 3:
-					draw_circle(Vector2(cx, base_y - 68.0 + sin(t * 5.0) * 4.0), 11.0, Color("#ffd852"))
-					draw_circle(Vector2(cx, base_y - 68.0 + sin(t * 5.0) * 4.0), 7.0, Color("#fff5c2"))
-			_:
-				# Default / Canon Feature: «Опера об Оци и Ларне (4 акта)»!
-				var otsi_x := cx - 84.0
-				var larn_x := cx + 84.0
-				var otsi_y := base_y - 40.0
-				var larn_y := base_y - 41.0
-				var otsi_row: int = 0
-				var otsi_frame: int = 0
-				var otsi_flip: bool = false
-				var larn_row: int = 0
-				var larn_frame: int = 0
-				var larn_flip: bool = false
-				if is_playing:
-					match current_act:
-						0:
-							# Act 1: Otsi joyfully circles his braid (walk + braid flourish), Larn steps & sparkles!
-							var o_cyc := fmod(t, 2.4)
-							var o_ang := t * 3.6
-							otsi_x = cx - 72.0 + cos(o_ang) * 34.0
-							otsi_y = base_y - 40.0 - absf(sin(t * 6.0)) * 7.0
-							if o_cyc < 1.65:
-								otsi_row = 1
-								otsi_frame = int(floor(t * 6.2)) % 4
-								otsi_flip = -sin(o_ang) < 0.0
-							else:
-								otsi_row = 3
-								otsi_frame = 0 if o_cyc < 2.05 else 2
-								otsi_flip = false
-							var l_cyc := fmod(t, 2.8)
-							if l_cyc < 1.35:
-								var l_ang := t * 3.2
-								larn_x = cx + 82.0 + sin(l_ang) * 18.0
-								larn_y = base_y - 42.0 - absf(sin(t * 6.4)) * 6.0
-								larn_row = 1
-								larn_frame = int(floor(t * 5.8)) % 4
-								larn_flip = cos(l_ang) < 0.0
-							else:
-								larn_x = cx + 82.0
-								larn_y = base_y - 41.0 - absf(sin(t * 4.0)) * 3.0
-								larn_row = 2
-								larn_frame = mini(3, int(floor((l_cyc - 1.35) / 0.36)))
-								larn_flip = false
-								if larn_frame == 2:
-									draw_circle(Vector2(larn_x - 12.0, larn_y - 8.0), 16.0, Color(0.56, 0.90, 1.0, 0.24))
-						1:
-							# Act 2: Otsi presents sweet berry pie, Larn reads glowing chronicle & smiles tenderly beneath hearts!
-							otsi_x = cx - 46.0
-							larn_x = cx + 46.0
-							otsi_row = 2
-							otsi_frame = int(floor(t * 1.8)) % 4
-							otsi_flip = false
-							larn_row = 3
-							larn_frame = int(floor(t * 1.4)) % 4
-							larn_flip = false
-							draw_circle(Vector2(larn_x + 8.0, larn_y - 4.0), 14.0, Color(0.64, 0.88, 1.0, 0.16 + 0.06 * sin(t * 3.8)))
-							for hi in range(5):
-								var hp := fmod(t * 0.9 + float(hi) * 0.21, 1.0)
-								var hx := cx + sin(hp * TAU + float(hi)) * 34.0
-								var hy := base_y - 28.0 - hp * 76.0
-								var hc := Color(0.98, 0.36, 0.52, 1.0 - hp)
-								draw_circle(Vector2(hx - 3.0, hy), 3.2, hc)
-								draw_circle(Vector2(hx + 3.0, hy), 3.2, hc)
-								draw_colored_polygon(PackedVector2Array([
-									Vector2(hx - 6.0, hy + 1.0),
-									Vector2(hx + 6.0, hy + 1.0),
-									Vector2(hx, hy + 8.0),
-								]), hc)
-						2:
-							# Act 3: Dramatic intrigue — Otsi turns with braid toss, Larn gestures earnestly with frost magic!
-							otsi_x = cx - 96.0
-							otsi_row = 3
-							otsi_frame = 0 if fmod(t, 1.5) < 0.78 else 1
-							otsi_flip = true
-							larn_x = cx + 56.0 + sin(t * 10.0) * 2.5
-							larn_y = base_y - 42.0 - absf(sin(t * 5.5)) * 7.0
-							var frost_seq: Array[int] = [1, 2, 3, 2]
-							larn_row = 2
-							larn_frame = frost_seq[int(floor(t * 2.6)) % 4]
-							larn_flip = false
-							draw_circle(Vector2(larn_x - 10.0, larn_y - 8.0), 15.0 + sin(t * 8.0) * 3.0, Color(0.52, 0.88, 1.0, 0.22))
-							draw_rect(Rect2(larn_x + 34.0, larn_y - 34.0, 4.0, 14.0), Color("#ffd852"))
-							draw_rect(Rect2(larn_x + 34.0, larn_y - 16.0, 4.0, 4.0), Color("#ffd852"))
-						3:
-							# Act 4: Grand finale dance & flourishes!
-							var fin_cyc := fmod(t, 3.2)
-							# Dancing silhouettes behind them
-							draw_circle(Vector2(cx - 110.0, base_y - 30.0), 18.0, Color(0.14, 0.08, 0.24, 0.45))
-							draw_circle(Vector2(cx + 110.0, base_y - 30.0), 18.0, Color(0.14, 0.08, 0.24, 0.45))
-							if fin_cyc < 1.8:
-								var sw := sin(t * 3.6)
-								var dsw := cos(t * 3.6)
-								otsi_x = cx - 48.0 + sw * 28.0
-								larn_x = cx + 48.0 - sw * 28.0
-								otsi_y = base_y - 42.0 - absf(sin(t * 6.0)) * 9.0
-								larn_y = base_y - 43.0 - absf(cos(t * 6.0)) * 9.0
-								otsi_row = 1
-								otsi_frame = int(floor(t * 6.2)) % 4
-								otsi_flip = dsw < 0.0
-								larn_row = 1
-								larn_frame = int(floor(t * 5.8)) % 4
-								larn_flip = (-dsw) < 0.0
-							else:
-								otsi_x = cx - 48.0
-								larn_x = cx + 48.0
-								otsi_y = base_y - 40.0
-								larn_y = base_y - 41.0
-								otsi_row = 3
-								otsi_frame = 2 if fin_cyc < 2.55 else 3
-								otsi_flip = false
-								larn_row = 2
-								larn_frame = 2 if fin_cyc < 2.60 else 3
-								larn_flip = false
-								draw_circle(Vector2(larn_x - 10.0, larn_y - 10.0), 18.0, Color(0.58, 0.92, 1.0, 0.24))
+				var spin_act: bool = is_playing and current_act == 1
+				var snezh_pos := Vector2(cx + _snezh_off.x, base_y + _snezh_off.y - _snezh_alt)
+				var straw_pos := Vector2(cx + _straw_off.x, base_y + _straw_off.y - _straw_alt)
+				var player_pos := Vector2(cx + _player_off.x, base_y + _player_off.y - _player_alt)
+
+				var snezh_on_top: bool = is_playing and (current_act == 1 or current_act == 3)
+				if snezh_on_top:
+					_draw_super_snezh_audience(straw_pos, player_pos, p_front, p_blink, p_talk)
+					_draw_super_snezh_hero(snezh_pos, spin_act)
 				else:
-					otsi_y -= absf(sin(t * 2.4)) * 3.0
-					larn_y -= absf(sin(t * 2.4 + 1.2)) * 3.0
-					otsi_row = 0
-					otsi_frame = int(floor(t * 2.0)) % 4
-					larn_row = 0
-					larn_frame = int(floor(t * 1.8 + 1.0)) % 4
+					_draw_super_snezh_hero(snezh_pos, spin_act)
+					_draw_super_snezh_audience(straw_pos, player_pos, p_front, p_blink, p_talk)
 
-				_draw_anim_sheet_actor(TEX_ACTOR_OTSI_ANIM, Vector2(otsi_x, otsi_y), Vector2(62.0, 82.0), otsi_row, otsi_frame, otsi_flip)
-				_draw_anim_sheet_actor(TEX_ACTOR_LARN_ANIM, Vector2(larn_x, larn_y), Vector2(62.0, 82.0), larn_row, larn_frame, larn_flip)
+				# Golden meringue medal / pie in Act IV
+				if is_playing and current_act == 3:
+					var medal_c := Vector2(cx, base_y - 72.0 + sin(t * 5.0) * 4.0)
+					draw_circle(medal_c, 15.0, Color(1.0, 0.90, 0.44, 0.24))
+					draw_circle(medal_c, 11.0, Color("#ffd852"))
+					draw_circle(medal_c, 7.0, Color("#fff5c2"))
+					for gi in range(4):
+						var gang: float = t * 2.4 + float(gi) * (PI * 0.5)
+						var gp: Vector2 = medal_c + Vector2(cos(gang) * 16.0, sin(gang) * 16.0)
+						draw_rect(Rect2(floorf(gp.x) - 1.0, floorf(gp.y) - 1.0, 2.0, 2.0), Color("#fffbe0"))
 
-	func _draw_anim_sheet_actor(tex: Texture2D, center_pos: Vector2, draw_sz: Vector2, row_idx: int, frame_idx: int, flip_h: bool = false) -> void:
-		if tex == null:
-			return
-		# Grounded oval stage floor contact shadow
-		draw_set_transform(Vector2(center_pos.x, center_pos.y + draw_sz.y * 0.44), 0.0, Vector2(1.0, 0.28))
-		draw_circle(Vector2.ZERO, draw_sz.x * 0.36, Color(0.10, 0.05, 0.03, 0.38))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		var cols: int = 4
-		var rows: int = 4
-		var fw: float = float(tex.get_width()) / float(cols)
-		var fh: float = float(tex.get_height()) / float(rows)
-		var col: int = posmod(frame_idx, cols)
-		var row: int = clampi(row_idx, 0, rows - 1)
-		var src := Rect2(float(col) * fw, float(row) * fh, fw, fh)
-		draw_set_transform(center_pos, 0.0, Vector2(-1.0 if flip_h else 1.0, 1.0))
-		draw_texture_rect_region(tex, Rect2(-draw_sz * 0.5, draw_sz), src)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			_:
+				# Default / Canon Feature: Opera of Otsi and Larn (4 Acts) with true 3D cylindrical turns!
+				var otsi_pos := Vector2(cx + _otsi_off.x, base_y + _otsi_off.y - _otsi_alt)
+				var larn_pos := Vector2(cx + _larn_off.x, base_y + _larn_off.y - _larn_alt)
 
-	func _draw_actor_sprite(tex: Texture2D, center_pos: Vector2, draw_sz: Vector2) -> void:
-		if tex == null:
-			return
-		# Oval stage floor contact shadow
-		draw_set_transform(Vector2(center_pos.x, center_pos.y + draw_sz.y * 0.44), 0.0, Vector2(1.0, 0.28))
-		draw_circle(Vector2.ZERO, draw_sz.x * 0.36, Color(0.10, 0.05, 0.03, 0.38))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		var r := Rect2(center_pos - draw_sz * 0.5, draw_sz)
-		var tw: float = float(tex.get_width())
-		var th: float = float(tex.get_height())
-		if tw > th * 1.4 and th > 0.0:
-			var frames: int = maxi(1, int(roundf(tw / (th * 0.75))))
-			var fw: float = tw / float(frames)
-			var fi: int = int(floor(_clock * (5.5 if is_playing else 2.2))) % frames
-			draw_texture_rect_region(tex, r, Rect2(float(fi) * fw, 0.0, fw, th))
+				if is_playing and current_act == 3:
+					# Dancing shadow silhouettes swaying behind the waltzing pair
+					var sh_sway: float = sin(t * 4.2) * 8.0
+					var sh_hop: float = absf(sin(t * 5.2)) * 5.0
+					draw_circle(Vector2(cx - 110.0 + sh_sway, base_y - 30.0 - sh_hop), 18.0, Color(0.14, 0.08, 0.24, 0.45))
+					draw_circle(Vector2(cx + 110.0 - sh_sway, base_y - 30.0 - sh_hop), 18.0, Color(0.14, 0.08, 0.24, 0.45))
+
+				if is_playing and current_act == 0 and _larn_row == 2 and _larn_frame == 2:
+					draw_circle(Vector2(larn_pos.x - 12.0, larn_pos.y - 8.0), 16.0, Color(0.56, 0.90, 1.0, 0.24))
+				elif is_playing and current_act == 1:
+					draw_circle(Vector2(larn_pos.x + 8.0, larn_pos.y - 4.0), 14.0, Color(0.64, 0.88, 1.0, 0.16 + 0.06 * sin(t * 3.8)))
+				elif is_playing and current_act == 2:
+					draw_circle(Vector2(larn_pos.x - 10.0, larn_pos.y - 8.0), 15.0 + sin(t * 8.0) * 3.0, Color(0.52, 0.88, 1.0, 0.22))
+				elif is_playing and current_act == 3 and _act_t >= 1.02:
+					draw_circle(Vector2(larn_pos.x - 10.0, larn_pos.y - 10.0), 18.0, Color(0.58, 0.92, 1.0, 0.24))
+
+				Popushok3DAnimator.draw_sheet_actor_3d(
+					self,
+					TEX_ACTOR_OTSI_ANIM,
+					_otsi_frame,
+					_otsi_row,
+					4,
+					4,
+					otsi_pos,
+					Vector2(62.0, 82.0),
+					rig_otsi,
+					{
+						"default_faces_right": true,
+						"draw_shadow": true,
+						"altitude_px": _otsi_alt,
+						"slices": 6,
+					}
+				)
+				Popushok3DAnimator.draw_sheet_actor_3d(
+					self,
+					TEX_ACTOR_LARN_ANIM,
+					_larn_frame,
+					_larn_row,
+					4,
+					4,
+					larn_pos,
+					Vector2(62.0, 82.0),
+					rig_larn,
+					{
+						"default_faces_right": true,
+						"draw_shadow": true,
+						"altitude_px": _larn_alt,
+						"slices": 6,
+					}
+				)
+
+				# Foreground expressive FX props for Opera acts
+				if is_playing and current_act == 1:
+					for hi in range(5):
+						var hp: float = fmod(t * 0.9 + float(hi) * 0.21, 1.0)
+						var hx: float = cx + sin(hp * TAU + float(hi)) * 34.0
+						var hy: float = base_y - 28.0 - hp * 76.0
+						var hc := Color(0.98, 0.36, 0.52, 1.0 - hp)
+						draw_circle(Vector2(hx - 3.0, hy), 3.2, hc)
+						draw_circle(Vector2(hx + 3.0, hy), 3.2, hc)
+						draw_colored_polygon(PackedVector2Array([
+							Vector2(hx - 6.0, hy + 1.0),
+							Vector2(hx + 6.0, hy + 1.0),
+							Vector2(hx, hy + 8.0),
+						]), hc)
+				elif is_playing and current_act == 2:
+					draw_rect(Rect2(larn_pos.x + 34.0, larn_pos.y - 34.0 - rig_larn.hop_px, 4.0, 14.0), Color("#ffd852"))
+					draw_rect(Rect2(larn_pos.x + 34.0, larn_pos.y - 16.0 - rig_larn.hop_px, 4.0, 4.0), Color("#ffd852"))
+
+	func _draw_super_snezh_audience(
+		straw_pos: Vector2,
+		player_pos: Vector2,
+		p_front: Texture2D,
+		p_blink: Texture2D,
+		p_talk: Texture2D
+	) -> void:
+		Popushok3DAnimator.draw_popushok_3d(
+			self,
+			TEX_ACTOR_STRAWBERRY,
+			straw_pos,
+			Vector2(54.0, 50.0),
+			rig_strawberry,
+			_straw_mode,
+			{
+				"draw_wings": true,
+				"draw_paws": true,
+				"draw_shadow": true,
+				"altitude_px": _straw_alt,
+				"shadow_y_offset": 50.0 * 0.44,
+				"is_talking": _straw_talking,
+				"blink_tex": TEX_ACTOR_STRAWBERRY_BLINK,
+				"talk_tex": TEX_ACTOR_STRAWBERRY_TALK,
+				"slices": 10,
+			}
+		)
+		Popushok3DAnimator.draw_popushok_3d(
+			self,
+			p_front,
+			player_pos,
+			Vector2(54.0, 50.0),
+			rig_player,
+			_player_mode,
+			{
+				"draw_wings": true,
+				"draw_paws": true,
+				"draw_shadow": true,
+				"altitude_px": _player_alt,
+				"shadow_y_offset": 50.0 * 0.44,
+				"is_talking": _player_talking,
+				"blink_tex": p_blink,
+				"talk_tex": p_talk,
+				"slices": 10,
+			}
+		)
+
+	func _draw_super_snezh_hero(snezh_pos: Vector2, tangled_twig: bool) -> void:
+		var sn_talk_y: float = -absf(sin(rig_snezhik.idle_clock * 11.5)) * 2.4 if _snezh_talking else 0.0
+		var sn_body_pivot := Vector2(snezh_pos.x, snezh_pos.y - rig_snezhik.hop_px + sn_talk_y)
+		var cape_in_front: bool = cos(wrapf(rig_snezhik.yaw, -PI, PI)) < -0.15
+
+		if not cape_in_front:
+			_draw_snezh_hero_cape(sn_body_pivot, rig_snezhik, false, tangled_twig)
+
+		Popushok3DAnimator.draw_popushok_3d(
+			self,
+			TEX_ACTOR_SNEZHIK,
+			snezh_pos,
+			Vector2(64.0, 58.0),
+			rig_snezhik,
+			_snezh_mode,
+			{
+				"draw_wings": true,
+				"draw_paws": true,
+				"draw_shadow": true,
+				"altitude_px": _snezh_alt,
+				"shadow_y_offset": 58.0 * 0.44,
+				"is_talking": _snezh_talking,
+				"blink_tex": TEX_ACTOR_SNEZHIK_BLINK,
+				"talk_tex": TEX_ACTOR_SNEZHIK_TALK,
+				"slices": 10,
+			}
+		)
+
+		if cape_in_front:
+			_draw_snezh_hero_cape(sn_body_pivot, rig_snezhik, true, tangled_twig)
+
+	func _draw_snezh_hero_cape(
+		body_pivot: Vector2,
+		rig: Popushok3DAnimator.TurnRig,
+		draw_in_front: bool,
+		tangled_twig: bool
+	) -> void:
+		var y_ang: float = wrapf(rig.yaw, -PI, PI)
+		var c: float = cos(y_ang)
+		var s: float = sin(y_ang)
+		var wave: float = sin(_clock * 11.5) * 6.5
+		var wave2: float = cos(_clock * 9.0) * 3.5
+
+		var cape_dark := Color("#8c1424")
+		var cape_main := Color("#cc2436")
+		var cape_hi := Color("#e84254")
+		var clasp_gold := Color("#ffd65c")
+
+		draw_set_transform(Vector2(roundf(body_pivot.x), roundf(body_pivot.y)), rig.tilt_rad, Vector2.ONE)
+
+		if not draw_in_front:
+			# Facing front or side: crimson cape billows dynamically BEHIND Snezhinka's body
+			var idle_bias: float = -rig.facing_sign * 0.78
+			var side_blend: float = clampf(absf(s) * 1.35, 0.0, 1.0)
+			var trail_x: float = lerpf(idle_bias, -s * 1.08, side_blend)
+			var cape_shift: float = trail_x * lerpf(24.0, 34.0, side_blend)
+			var trailing_left: bool = trail_x < 0.0
+
+			var sh_l := Vector2(-10.0, -7.0)
+			var sh_r := Vector2(10.0, -7.0)
+			var hem_r := Vector2(cape_shift + 16.0, 21.0 + (wave * 0.65 if not trailing_left else -wave * 0.35))
+			var hem_l := Vector2(cape_shift - 16.0, 21.0 + (wave * 0.65 if trailing_left else -wave * 0.35))
+
+			draw_colored_polygon(PackedVector2Array([
+				sh_l + Vector2(-1.5, 1.5),
+				sh_r + Vector2(1.5, 1.5),
+				hem_r + Vector2(2.0, 2.0),
+				hem_l + Vector2(-2.0, 2.0),
+			]), cape_dark)
+			draw_colored_polygon(PackedVector2Array([sh_l, sh_r, hem_r, hem_l]), cape_main)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(-4.5, -6.0),
+				Vector2(4.5, -6.0),
+				Vector2(cape_shift + 6.0, 19.0 + wave2 * 0.35),
+				Vector2(cape_shift - 6.0, 19.0 - wave2 * 0.35),
+			]), cape_hi)
+
+			if tangled_twig:
+				var twig_dir: float = -1.0 if trailing_left else 1.0
+				var twig_pt: Vector2 = hem_l if trailing_left else hem_r
+				var twig_end := twig_pt + Vector2(twig_dir * 18.0, 10.0 - wave * 0.3)
+				var twig_mid := twig_pt.lerp(twig_end, 0.55)
+				draw_line(twig_pt, twig_end, Color("#59371b"), 3.0)
+				draw_line(twig_mid, twig_mid + Vector2(twig_dir * 4.0, -7.0), Color("#59371b"), 2.0)
+				draw_circle(twig_end - Vector2(twig_dir * 3.0, 3.0), 4.0, Color("#499249"))
+				draw_circle(twig_mid + Vector2(twig_dir * 5.0, -8.0), 3.0, Color("#74bd5c"))
 		else:
-			draw_texture_rect(tex, r, false)
+			# Turned showing fluffy back (cos(yaw) < -0.15): crimson cape drapes IN FRONT across her back!
+			var back_t: float = clampf((-c - 0.15) / 0.85, 0.0, 1.0)
+			var back_shift: float = -s * 8.0
+			var top_hw: float = lerpf(8.5, 12.5, back_t)
+			var bot_hw: float = lerpf(13.0, 19.5, back_t)
+			var sway_hem: float = wave * 0.80 - s * 12.0
+
+			var col_l := Vector2(back_shift - top_hw, -3.0)
+			var col_r := Vector2(back_shift + top_hw, -3.0)
+			var hem_r := Vector2(back_shift + bot_hw + sway_hem, 23.0 + wave2 * 0.6)
+			var hem_m := Vector2(back_shift + sway_hem * 0.85, 27.0 - wave * 0.35)
+			var hem_l := Vector2(back_shift - bot_hw + sway_hem, 23.0 - wave2 * 0.6)
+
+			draw_colored_polygon(PackedVector2Array([
+				col_l + Vector2(-1.5, -1.0),
+				col_r + Vector2(1.5, -1.0),
+				hem_r + Vector2(2.0, 2.0),
+				hem_m + Vector2(0.0, 2.0),
+				hem_l + Vector2(-2.0, 2.0),
+			]), cape_dark)
+			draw_colored_polygon(PackedVector2Array([col_l, col_r, hem_r, hem_m, hem_l]), cape_main)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(back_shift - top_hw * 0.38, -2.0),
+				Vector2(back_shift + top_hw * 0.38, -2.0),
+				Vector2(back_shift + bot_hw * 0.34 + sway_hem * 0.85, 23.0 - wave * 0.2),
+				Vector2(back_shift - bot_hw * 0.34 + sway_hem * 0.85, 23.0 - wave * 0.2),
+			]), cape_hi)
+
+			# Golden heroic collar tie across her snowy nape
+			draw_line(col_l + Vector2(0.0, -0.5), col_r + Vector2(0.0, -0.5), clasp_gold, 2.5)
+			draw_circle(Vector2(back_shift, -3.5), 2.6, clasp_gold)
+
+			if tangled_twig:
+				var twig_dir: float = 1.0 if sway_hem >= 0.0 else -1.0
+				var twig_pt: Vector2 = hem_r if twig_dir >= 0.0 else hem_l
+				var twig_end := twig_pt + Vector2(twig_dir * 17.0, 10.0 - wave * 0.25)
+				var twig_mid := twig_pt.lerp(twig_end, 0.55)
+				draw_line(twig_pt, twig_end, Color("#59371b"), 3.0)
+				draw_line(twig_mid, twig_mid + Vector2(twig_dir * 3.0, -7.0), Color("#59371b"), 2.0)
+				draw_circle(twig_end - Vector2(twig_dir * 3.0, 3.0), 4.0, Color("#499249"))
+				draw_circle(twig_mid + Vector2(twig_dir * 4.0, -8.0), 3.0, Color("#74bd5c"))
+
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	func _draw_singing_flower(base_pos: Vector2, idx: int) -> void:
 		if TEX_THEATER_FLOWERS.is_empty():
