@@ -231,21 +231,32 @@ class ActionFxOverlay extends Node2D:
 				_draw_pixel_heart(Vector2(0.0, head_y - 2.0 - progress * 7.0), Color(1.0, 0.54, 0.70, fade))
 				_draw_sparkle(Vector2(-9.0, base_y - 4.0), 1.0, Color(1.0, 0.94, 0.60, fade))
 				_draw_sparkle(Vector2(9.0, base_y - 4.0), 1.0, Color(1.0, 0.94, 0.60, fade))
+			"skate_spin":
+				# Shimmering winter ice-crystal ring & snowflakes around figure-skating pirouette
+				var ring_r := 7.0 + progress * 8.0
+				for i in range(6):
+					var ang := elapsed * 10.5 + float(i) * TAU / 6.0
+					var sx := cos(ang) * ring_r
+					var sy := base_y + 2.0 + sin(ang) * (ring_r * 0.45) - progress * 6.0
+					var scol := Color(0.68, 0.94, 1.0, 0.95 * fade) if i % 2 == 0 else Color(1.0, 1.0, 1.0, 0.95 * fade)
+					_draw_sparkle(Vector2(sx, sy), 2.0 if i % 2 == 0 else 1.0, scol)
+				_draw_sparkle(Vector2(0.0, head_y - 3.0 - sin(progress * PI) * 4.0), 2.0, Color(0.84, 0.98, 1.0, fade))
 
 
 class WardrobeVisualOverlay extends Node2D:
 	var head_id: String = ""
 	var neck_id: String = ""
 	var face_id: String = ""
+	var paws_id: String = ""
 	var frame_idx: int = 0
 	var is_sleeping_pose: bool = false
 	var clock: float = 0.0
 	var flip_h: bool = false
 
 	func _draw() -> void:
-		if head_id.is_empty() and neck_id.is_empty() and face_id.is_empty():
+		if head_id.is_empty() and neck_id.is_empty() and face_id.is_empty() and paws_id.is_empty():
 			return
-		WardrobeArt.draw_sprite_overlay(self, head_id, neck_id, face_id, frame_idx, is_sleeping_pose, clock, flip_h)
+		WardrobeArt.draw_sprite_overlay(self, head_id, neck_id, face_id, frame_idx, is_sleeping_pose, clock, flip_h, paws_id)
 
 
 class BirthdayCrownOverlay extends Node2D:
@@ -1086,15 +1097,17 @@ func refresh_player_wardrobe() -> void:
 	var head_id := str(eq.get("head", ""))
 	var neck_id := str(eq.get("neck", ""))
 	var face_id := str(eq.get("face", ""))
+	var paws_id := str(eq.get("paws", ""))
 	var aura_id := str(eq.get("aura", ""))
 	_wardrobe_overlay.head_id = head_id
 	_wardrobe_overlay.neck_id = neck_id
 	_wardrobe_overlay.face_id = face_id
+	_wardrobe_overlay.paws_id = paws_id
 	if _body != null:
 		_wardrobe_overlay.flip_h = _body.flip_h
 		_wardrobe_overlay.scale = _body.scale
 		_wardrobe_overlay.rotation = _body.rotation
-	_wardrobe_overlay.visible = not (head_id.is_empty() and neck_id.is_empty() and face_id.is_empty())
+	_wardrobe_overlay.visible = not (head_id.is_empty() and neck_id.is_empty() and face_id.is_empty() and paws_id.is_empty())
 	_wardrobe_overlay.queue_redraw()
 	if _wardrobe_aura != null:
 		var acfg: Dictionary = WardrobeArt.get_aura_config(aura_id)
@@ -1500,6 +1513,18 @@ func _process(delta: float) -> void:
 				sx_mul = 1.0 - hop * 0.06
 				sy_mul = 1.0 + hop * 0.08
 				override_frame = 3
+			"skate_spin":
+				# Graceful 360-degree horizontal figure-skating pirouette spin with mid-spin flip & lift!
+				var lift := sin(p * PI)
+				dy_off = -lift * 5.0
+				rot = sin(p * TAU) * 0.14
+				sx_mul = maxf(0.18, absf(cos(p * TAU)))
+				sy_mul = 1.0 + lift * 0.10
+				override_frame = 3 if lift > 0.35 else 2
+				var spin_half := 1 if (p >= 0.25 and p < 0.75) else 0
+				if spin_half != _action_flip_stage:
+					_action_flip_stage = spin_half
+					set_facing(-_action_dir if spin_half == 1 else _action_dir)
 
 		if _action_fx != null:
 			_action_fx.visible = true

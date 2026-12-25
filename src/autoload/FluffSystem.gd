@@ -536,7 +536,7 @@ var order_cursor: int = 0
 var groomed_wild_popushki: Array[String] = []
 var unlocked_nest_decor: Array[String] = []
 var placed_nest_decor: Array[String] = []
-var equipped_wardrobe: Dictionary = {"head": "", "neck": "", "face": "", "aura": ""}
+var equipped_wardrobe: Dictionary = {"head": "", "neck": "", "face": "", "paws": "", "aura": ""}
 var unlocked_wardrobe: Array[String] = []
 var minigame_best_scores: Dictionary = {}
 var caught_moths: Array[String] = []
@@ -688,6 +688,18 @@ var daily_news_events: Array[String] = []
 var orchestra_custom_anthem: Array = []
 var orchestra_performances: int = 0
 
+# ── Living Popushok Biology & Seasonal Care State ──
+const BELLYACHE_MAX_SEC: float = 45.0
+const FLUFF_STRESS_MAX_SEC: float = 50.0
+
+var bellyache_timer: float = 0.0
+var fluff_stress_timer: float = 0.0
+var _weather_paw_accum: float = 0.0
+var _footwear_warmth_accum: float = 0.0
+var _biology_broadcast_accum: float = 0.0
+var _last_bellyache_active: bool = false
+var _last_fluff_stress_active: bool = false
+
 var _was_trepuh: bool = false
 var _sandbox_buff_broadcast_accum: float = 0.0
 var _suppress_ach_check: bool = false
@@ -730,6 +742,8 @@ func _ready() -> void:
 	EventBus.day_changed.connect(func(_d: int, _s: String, _t: int, _y: int) -> void: sync_calendar_today(true))
 	EventBus.day_changed.connect(_on_endless_day_changed)
 	EventBus.year_ended.connect(_on_endless_year_ended)
+	EventBus.season_changed.connect(func(_s: String) -> void: _emit_biology_status_changed())
+	EventBus.weather_changed.connect(func(_w: String) -> void: _emit_biology_status_changed())
 	if garden_plots.is_empty():
 		garden_plots = _default_garden_plots()
 	if year_stats.is_empty():
@@ -781,13 +795,17 @@ func _process(delta: float) -> void:
 	var is_flying := false
 	var is_moving := false
 	var is_sleeping_now := false
+	var is_indoor_now := false
 	for p in get_tree().get_nodes_in_group("player"):
 		if p != null and p is Node2D and (p as Node2D).is_visible_in_tree():
 			is_flying = bool(p.get("is_flying"))
 			is_sleeping_now = bool(p.get("is_napping")) or bool(p.get("is_in_bed"))
+			is_indoor_now = bool(p.get("indoor_mode"))
 			if p is CharacterBody2D and (p as CharacterBody2D).velocity.length() > 5.0:
 				is_moving = true
 			break
+
+	_tick_living_biology(delta, is_flying, is_moving, is_sleeping_now, is_indoor_now, in_snow)
 
 	hunger = maxf(0.0, hunger - 0.42 * rest_mult * (1.22 if is_flying else 1.0) * (1.15 if in_snow else 1.0) * delta)
 	groom = maxf(0.0, groom - 0.35 * rest_mult * (1.35 if in_bramble else 1.0) * delta)
@@ -912,15 +930,31 @@ func apply_moss_nap_tick(delta: float, on_soft_moss: bool) -> void:
 		var steps := int(floor(_nap_fluff_accum))
 		_nap_fluff_accum -= float(steps)
 		change_fluffiness(steps)
+	if on_soft_moss and (bellyache_timer > 0.0 or fluff_stress_timer > 0.0):
+		var prev_b := bellyache_timer > 0.0
+		var prev_s := fluff_stress_timer > 0.0
+		bellyache_timer = maxf(0.0, bellyache_timer - delta * 4.0)
+		fluff_stress_timer = maxf(0.0, fluff_stress_timer - delta * 4.0)
+		if (prev_b and bellyache_timer <= 0.0) or (prev_s and fluff_stress_timer <= 0.0):
+			_emit_biology_status_changed()
 
 
 func finish_moss_nap(on_soft_moss: bool, damp_zone: bool) -> void:
 	_nap_fluff_accum = 0.0
 	if on_soft_moss:
+		var had_ailment := bellyache_timer > 0.0 or fluff_stress_timer > 0.0
+		bellyache_timer = 0.0
+		fluff_stress_timer = 0.0
+		_weather_paw_accum = 0.0
+		if had_ailment:
+			_emit_biology_status_changed()
 		if energy >= 80.0:
 			well_rested_timer = maxf(well_rested_timer, 75.0)
 			EventBus.well_rested_changed.emit(true, well_rested_timer)
-		EventBus.toast_message.emit(DataRegistry.loc("TOAST_NAP_MOSS_DONE"))
+		if had_ailment:
+			EventBus.toast_message.emit("Мягкий мох успокоил животик и разгладил пух — снова легко и уютно!")
+		else:
+			EventBus.toast_message.emit(DataRegistry.loc("TOAST_NAP_MOSS_DONE"))
 	else:
 		if damp_zone:
 			cleanliness = maxf(0.0, cleanliness - 6.0)
@@ -931,6 +965,8 @@ func finish_moss_nap(on_soft_moss: bool, damp_zone: bool) -> void:
 func apply_thorn_nap_fail() -> void:
 	cleanliness = maxf(0.0, cleanliness - 12.0)
 	change_fluffiness(-10)
+	fluff_stress_timer = clampf(maxf(fluff_stress_timer, 30.0), 0.0, FLUFF_STRESS_MAX_SEC)
+	_emit_biology_status_changed()
 	_emit_needs()
 	EventBus.toast_message.emit(DataRegistry.loc("TOAST_SLEEP_THORNS"))
 
@@ -941,6 +977,12 @@ func is_well_rested() -> bool:
 
 func apply_sleep_rest() -> void:
 	fruit_streak = 0
+	var had_ailment := bellyache_timer > 0.0 or fluff_stress_timer > 0.0
+	bellyache_timer = 0.0
+	fluff_stress_timer = 0.0
+	_weather_paw_accum = 0.0
+	if had_ailment:
+		_emit_biology_status_changed()
 	var cozy := get_nest_cozy_score()
 	var bonus_sec := float(get_nest_rest_bonus_sec())
 	groom = 100.0
@@ -953,6 +995,177 @@ func apply_sleep_rest() -> void:
 	_emit_needs()
 	award_crown_milestone("first_sleep", 2)
 	EventBus.well_rested_changed.emit(true, well_rested_timer)
+
+
+func _emit_biology_status_changed() -> void:
+	_last_bellyache_active = bellyache_timer > 0.0
+	_last_fluff_stress_active = fluff_stress_timer > 0.0
+	if EventBus.has_signal("biology_status_changed"):
+		EventBus.emit_signal("biology_status_changed")
+
+
+func has_seasonal_footwear_protection(season_id: String = "", weather_id: String = "") -> bool:
+	var sid := season_id if not season_id.is_empty() else TimeSystem.season_id
+	var wid := weather_id if not weather_id.is_empty() else TimeSystem.weather_id
+	var paws_id := get_equipped_wardrobe("paws")
+	if paws_id.is_empty():
+		return false
+	if sid == "winter":
+		return paws_id in ["paws_knit_mittens", "paws_fluff_warmers"]
+	if sid == "autumn" or wid == "mushroom_rain":
+		return paws_id in ["paws_rain_boots", "paws_birch_lapti"]
+	return true
+
+
+func get_popushok_weight_grams() -> int:
+	var base_g: int = 290 if TimeSystem.season_id == "winter" else 240
+	if hunger >= 75.0:
+		base_g += 5
+	return clampi(base_g, 200, 300)
+
+
+func cure_biology_status(kind: String = "all") -> bool:
+	var changed := false
+	if kind in ["all", "bellyache"] and bellyache_timer > 0.0:
+		bellyache_timer = 0.0
+		changed = true
+	if kind in ["all", "fluff_stress"] and fluff_stress_timer > 0.0:
+		fluff_stress_timer = 0.0
+		_weather_paw_accum = 0.0
+		changed = true
+	if changed:
+		_emit_biology_status_changed()
+	return changed
+
+
+func get_active_biology_statuses() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if bellyache_timer > 0.0:
+		out.append({
+			"id": "bellyache",
+			"label": "Болит животик",
+			"hint": "Съедено 3 ягодки подряд! Полежи на мягком мхе или выпей травяного чая Такаши.",
+			"icon_path": "res://assets/original/icons/icon_status_bellyache.png",
+			"remaining_sec": bellyache_timer,
+			"is_positive": false,
+		})
+	if fluff_stress_timer > 0.0:
+		out.append({
+			"id": "fluff_stress",
+			"label": "Пухстресс",
+			"hint": "Пушок взъерошился от слякоти или колючек. Расчешись [R], надень обувку или выпей чаю!",
+			"icon_path": "res://assets/original/icons/icon_status_fluffstress.png",
+			"remaining_sec": fluff_stress_timer,
+			"is_positive": false,
+		})
+	var paws_id := get_equipped_wardrobe("paws")
+	var sid := TimeSystem.season_id
+	var wid := TimeSystem.weather_id
+	if not paws_id.is_empty() and has_seasonal_footwear_protection(sid, wid) and (sid in ["autumn", "winter"] or wid == "mushroom_rain"):
+		var wd := DataRegistry.get_wardrobe_item(paws_id)
+		var paws_name := DataRegistry.loc(str(wd.get("name_key", paws_id)))
+		out.append({
+			"id": "footwear_cozy",
+			"label": "Тёплые лапки",
+			"hint": "%s надёжно берегут пух от сырости и мороза!" % paws_name,
+			"icon_path": "res://assets/original/icons/icon_%s.png" % paws_id,
+			"remaining_sec": 0.0,
+			"is_positive": true,
+		})
+	if sid == "winter":
+		out.append({
+			"id": "winter_fluff",
+			"label": "Зимний пух (%d г)" % get_popushok_weight_grams(),
+			"hint": "Зимний пуховый запас +50 г бережёт тепло при −1…−3 °C!",
+			"icon_path": "res://assets/original/icons/icon_status_winter_fluff.png",
+			"remaining_sec": 0.0,
+			"is_positive": true,
+		})
+	return out
+
+
+func is_raw_fruit_item(item_id: String, item_def: Dictionary = {}) -> bool:
+	var def := item_def if not item_def.is_empty() else DataRegistry.get_item(item_id)
+	if bool(def.get("is_fruit", false)):
+		return true
+	return item_id in [
+		"strawberry", "blueberry", "cloudberry", "raspberry",
+		"lingonberry", "gooseberry", "cranberry", "currant",
+		"frost_cranberry", "southern_peach", "moss_berry",
+	]
+
+
+func is_soothing_infusion_item(item_id: String, _item_def: Dictionary = {}) -> bool:
+	if item_id in [
+		"meadow_tea", "tummy_broth", "aurora_tea", "deep_medicinal_root",
+		"herbal_tea", "mint_tea", "chamomile_tea", "berry_tea",
+		"warm_cocoa", "pumpkin_soup",
+	]:
+		return true
+	return (
+		item_id.contains("tea")
+		or item_id.contains("broth")
+		or item_id.contains("soup")
+		or item_id.contains("cocoa")
+		or item_id.contains("herbal")
+		or item_id.contains("infusion")
+	)
+
+
+func _tick_living_biology(delta: float, is_flying: bool, is_moving: bool, is_sleeping_now: bool, is_indoor_now: bool, in_snow: bool) -> void:
+	var changed := false
+	if bellyache_timer > 0.0:
+		bellyache_timer = maxf(0.0, bellyache_timer - delta)
+		if bellyache_timer <= 0.0:
+			changed = true
+	if fluff_stress_timer > 0.0:
+		fluff_stress_timer = maxf(0.0, fluff_stress_timer - delta)
+		if fluff_stress_timer <= 0.0:
+			changed = true
+
+	var cur_season := "winter" if in_snow else TimeSystem.season_id
+	var cur_weather := TimeSystem.weather_id
+	var is_slush_or_frost := (cur_weather == "mushroom_rain") or (cur_season == "winter")
+	if not is_indoor_now and not is_flying and not is_sleeping_now and is_slush_or_frost:
+		var paws_id := get_equipped_wardrobe("paws")
+		if has_seasonal_footwear_protection(cur_season, cur_weather):
+			_weather_paw_accum = maxf(0.0, _weather_paw_accum - delta * 2.5)
+			_footwear_warmth_accum += delta
+			if _footwear_warmth_accum >= 18.0:
+				_footwear_warmth_accum = 0.0
+				if fluffiness < 100:
+					change_fluffiness(1)
+				if fluff_stress_timer > 0.0:
+					fluff_stress_timer = maxf(0.0, fluff_stress_timer - 6.0)
+					changed = true
+		else:
+			_footwear_warmth_accum = 0.0
+			# Any footwear grants partial damp protection (0.45x); barefoot accumulates full weather dampness
+			var paw_rate := 0.45 if not paws_id.is_empty() else (1.12 if is_moving else 0.92)
+			_weather_paw_accum += delta * paw_rate
+			if _weather_paw_accum >= 25.0:
+				_weather_paw_accum = 0.0
+				fluff_stress_timer = clampf(maxf(fluff_stress_timer, 35.0), 0.0, FLUFF_STRESS_MAX_SEC)
+				change_fluffiness(-3)
+				changed = true
+				if cur_season == "winter" and cur_weather != "mushroom_rain":
+					EventBus.toast_message.emit("Лапки замёрзли на морозе (−2 °C) — небольшой пухстресс! Надень варюжки или пуховые налапники в салоне, или отдохни на мхе.")
+				else:
+					EventBus.toast_message.emit("Лапки промокли в слякоть — небольшой пухстресс! Надень сапожки или варюжки в салоне, или отдохни на мхе.")
+	else:
+		_weather_paw_accum = maxf(0.0, _weather_paw_accum - delta * 2.0)
+		_footwear_warmth_accum = 0.0
+
+	var now_b := bellyache_timer > 0.0
+	var now_s := fluff_stress_timer > 0.0
+	if changed or now_b != _last_bellyache_active or now_s != _last_fluff_stress_active:
+		_biology_broadcast_accum = 0.0
+		_emit_biology_status_changed()
+	elif now_b or now_s:
+		_biology_broadcast_accum += delta
+		if _biology_broadcast_accum >= 1.0:
+			_biology_broadcast_accum = 0.0
+			_emit_biology_status_changed()
 
 
 func is_trepuh_state() -> bool:
@@ -990,6 +1203,10 @@ func perform_self_groom() -> bool:
 	if _groom_cooldown > 0.0:
 		return false
 	_groom_cooldown = 3.0
+	var eased_stress := fluff_stress_timer > 0.0
+	if eased_stress:
+		fluff_stress_timer = maxf(0.0, fluff_stress_timer - 22.0)
+		_emit_biology_status_changed()
 	if is_trepuh_state():
 		restore_groom(14.0)
 		change_fluffiness(4)
@@ -997,7 +1214,10 @@ func perform_self_groom() -> bool:
 	else:
 		restore_groom(34.0)
 		change_fluffiness(10)
-		EventBus.toast_message.emit(DataRegistry.loc("TOAST_GROOM_SELF"))
+		if eased_stress and fluff_stress_timer <= 0.0:
+			EventBus.toast_message.emit("Уютное вычёсывание сняло пухстресс — пушок снова мягкий!")
+		else:
+			EventBus.toast_message.emit(DataRegistry.loc("TOAST_GROOM_SELF"))
 	mark_arc_flag("arc1_groomed")
 	return true
 
@@ -1354,7 +1574,8 @@ func use_item(item_id: String) -> bool:
 		return false
 
 	inventory[item_id] = int(inventory[item_id]) - 1
-	var is_fruit := bool(item_def.get("is_fruit", false))
+	var is_fruit := is_raw_fruit_item(item_id, item_def)
+	var is_soothing_tea := is_soothing_infusion_item(item_id, item_def)
 	var item_name := DataRegistry.loc(str(item_def.get("name_key", item_id)))
 
 	if bool(item_def.get("is_mystery_bundle", false)):
@@ -1367,16 +1588,13 @@ func use_item(item_id: String) -> bool:
 	if is_fruit:
 		fruit_streak += 1
 		if fruit_streak >= 3:
-			if is_well_rested():
-				fruit_streak = 0
-				restore_hunger(20.0)
-				change_fluffiness(10)
-				EventBus.toast_message.emit(DataRegistry.loc("TOAST_RESTED_TUMMY_SAFE"))
-			else:
-				# Canon rule: 3 fruits in a row -> tummy ache + fluffiness dip
-				restore_hunger(8.0)
-				change_fluffiness(-30)
-				EventBus.toast_message.emit(DataRegistry.loc("TOAST_TUMMY_ACHE"))
+			# Canon biology rule: 3 raw fruits in a row -> gentle bellyache (45s) + fluffiness -4
+			bellyache_timer = BELLYACHE_MAX_SEC
+			fruit_streak = 0
+			restore_hunger(8.0)
+			change_fluffiness(-4)
+			_emit_biology_status_changed()
+			EventBus.toast_message.emit("Ой-ой, 3 ягодки подряд — заболел животик! Полежи на мягком мхе или выпей травяного чая Такаши.")
 		else:
 			restore_hunger(float(item_def.get("hunger", 26.0)))
 			restore_energy(float(item_def.get("energy", 6.0)))
@@ -1386,7 +1604,8 @@ func use_item(item_id: String) -> bool:
 			change_fluffiness(delta)
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_ATE_BERRY"))
 	else:
-		if bool(item_def.get("resets_streak", false)) or bool(item_def.get("is_pea", false)):
+		var is_warm_dish := str(item_def.get("category", "")) == "dish" or bool(item_def.get("resets_streak", false)) or is_soothing_tea
+		if is_warm_dish or bool(item_def.get("is_pea", false)):
 			fruit_streak = 0
 		var hg := float(item_def.get("hunger", 0.0))
 		var eg := float(item_def.get("energy", 0.0))
@@ -1406,11 +1625,28 @@ func use_item(item_id: String) -> bool:
 		if delta != 0:
 			change_fluffiness(delta)
 		var cured := bool(item_def.get("cures_trepuh", false))
-		if cured:
+		var cured_biology_toast := false
+		if is_soothing_tea:
+			var had_ailment := bellyache_timer > 0.0 or fluff_stress_timer > 0.0
+			bellyache_timer = 0.0
+			fluff_stress_timer = 0.0
+			_weather_paw_accum = 0.0
+			if had_ailment:
+				change_fluffiness(6)
+				_emit_biology_status_changed()
+				cured_biology_toast = true
+		elif cured:
 			fruit_streak = 0
 			cleanliness = maxf(cleanliness, 80.0)
 			if fluffiness < 75:
 				change_fluffiness(75 - fluffiness)
+			if fluff_stress_timer > 0.0:
+				fluff_stress_timer = 0.0
+				_weather_paw_accum = 0.0
+				_emit_biology_status_changed()
+		elif is_warm_dish and bellyache_timer > 0.0:
+			bellyache_timer = maxf(0.0, bellyache_timer - 15.0)
+			_emit_biology_status_changed()
 		var wr := float(item_def.get("well_rested_sec", 0.0))
 		if wr > 0.0:
 			well_rested_timer = maxf(well_rested_timer, wr)
@@ -1432,7 +1668,9 @@ func use_item(item_id: String) -> bool:
 			elif sb_id == "prickly_hair":
 				EventBus.toast_message.emit(DataRegistry.loc("TOAST_SANDBOX_PRICKLY"))
 				emitted_sb_toast = true
-		if cured:
+		if cured_biology_toast:
+			EventBus.toast_message.emit("Тёплый отвар согрел животик — снова легко и пушисто!")
+		elif cured:
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_CURED_TREPUH") % item_name)
 		elif emitted_sb_toast:
 			pass
@@ -3059,9 +3297,40 @@ func is_wardrobe_unlocked(item_id: String) -> bool:
 		return completed_orders_count >= int(rule.substr(7))
 	if rule.begins_with("groomed:"):
 		return get_groomed_wild_count() >= int(rule.substr(8))
+	if rule.begins_with("buttons:"):
+		return unlocked_wardrobe.has(item_id)
 	if rule.begins_with("item:"):
 		return int(inventory.get(rule.substr(5), 0)) > 0
 	return false
+
+
+func get_wardrobe_button_cost(item_id: String) -> int:
+	var wd := DataRegistry.get_wardrobe_item(item_id)
+	if wd.is_empty():
+		return 0
+	var explicit_cost := int(wd.get("button_cost", 0))
+	if explicit_cost > 0:
+		return explicit_cost
+	var rule := str(wd.get("unlock", ""))
+	if rule.begins_with("buttons:"):
+		return maxi(0, int(rule.substr(8)))
+	return 0
+
+
+func purchase_wardrobe_item(item_id: String) -> bool:
+	if is_wardrobe_unlocked(item_id):
+		return true
+	var cost := get_wardrobe_button_cost(item_id)
+	if cost <= 0:
+		return false
+	if not spend_rainbow_buttons(cost):
+		EventBus.toast_message.emit("Нужно %d радужные пуговки, чтобы открыть эту обувку!" % cost)
+		return false
+	unlock_wardrobe_item(item_id)
+	var wd := DataRegistry.get_wardrobe_item(item_id)
+	var item_name := DataRegistry.loc(str(wd.get("name_key", item_id)))
+	EventBus.toast_message.emit("✨ Новая обувка для лапок: %s!" % item_name)
+	return true
 
 
 func unlock_wardrobe_item(item_id: String) -> bool:
@@ -3081,6 +3350,8 @@ func _normalize_wardrobe_slot(slot: String) -> String:
 			return "head"
 		"accessory":
 			return "neck"
+		"shoes", "boots", "footwear":
+			return "paws"
 	return slot
 
 
@@ -3091,7 +3362,7 @@ func get_equipped_wardrobe(slot: String) -> String:
 
 func set_equipped_wardrobe(slot: String, item_id: String) -> bool:
 	var norm_slot: String = _normalize_wardrobe_slot(slot)
-	if not norm_slot in ["head", "neck", "face", "aura"]:
+	if not norm_slot in ["head", "neck", "face", "paws", "aura"]:
 		return false
 	if not item_id.is_empty():
 		var wd: Dictionary = DataRegistry.get_wardrobe_item(item_id)
@@ -3105,17 +3376,20 @@ func set_equipped_wardrobe(slot: String, item_id: String) -> bool:
 		if award_crown_milestone("salon_style", 3):
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_WARDROBE_STYLE_MILESTONE"))
 	EventBus.wardrobe_changed.emit()
+	if norm_slot == "paws":
+		_emit_biology_status_changed()
 	return true
 
 
 func clear_wardrobe() -> void:
-	equipped_wardrobe = {"head": "", "neck": "", "face": "", "aura": ""}
+	equipped_wardrobe = {"head": "", "neck": "", "face": "", "paws": "", "aura": ""}
 	EventBus.wardrobe_changed.emit()
+	_emit_biology_status_changed()
 
 
 func randomize_wardrobe() -> void:
 	var any_picked := false
-	for slot in ["head", "neck", "face", "aura"]:
+	for slot in ["head", "neck", "face", "paws", "aura"]:
 		var choices: Array[String] = []
 		for wd: Dictionary in DataRegistry.get_wardrobe_for_slot(slot):
 			var wid := str(wd.get("id", ""))
@@ -3134,6 +3408,7 @@ func randomize_wardrobe() -> void:
 	if any_picked and award_crown_milestone("salon_style", 3):
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_WARDROBE_STYLE_MILESTONE"))
 	EventBus.wardrobe_changed.emit()
+	_emit_biology_status_changed()
 
 
 func get_unlocked_wardrobe_count() -> int:
@@ -3146,6 +3421,10 @@ func get_unlocked_wardrobe_count() -> int:
 
 func wash_self() -> void:
 	fruit_streak = 0
+	if fluff_stress_timer > 0.0:
+		fluff_stress_timer = 0.0
+		_weather_paw_accum = 0.0
+		_emit_biology_status_changed()
 	cleanliness = 100.0
 	groom = maxf(groom, 85.0)
 	_emit_needs()
@@ -4309,7 +4588,7 @@ func submit_fashion_magazine_entry() -> Dictionary:
 			"headline": "Сегодняшний выпуск Журнала мод уже в печати! Загляни завтра.",
 		}
 	var score: int = 80
-	for slot_key in ["head", "neck", "face", "aura"]:
+	for slot_key in ["head", "neck", "face", "paws", "aura"]:
 		if not str(equipped_wardrobe.get(slot_key, "")).is_empty():
 			score += 4
 	if fluffiness >= 80:
@@ -5312,8 +5591,15 @@ func reset_for_new_game() -> void:
 	groomed_wild_popushki.clear()
 	unlocked_nest_decor.clear()
 	placed_nest_decor.clear()
-	equipped_wardrobe = {"head": "", "neck": "", "face": "", "aura": ""}
+	equipped_wardrobe = {"head": "", "neck": "", "face": "", "paws": "", "aura": ""}
 	unlocked_wardrobe.clear()
+	bellyache_timer = 0.0
+	fluff_stress_timer = 0.0
+	_weather_paw_accum = 0.0
+	_footwear_warmth_accum = 0.0
+	_biology_broadcast_accum = 0.0
+	_last_bellyache_active = false
+	_last_fluff_stress_active = false
 	minigame_best_scores.clear()
 	caught_moths.clear()
 	caught_water_treasures.clear()
@@ -5494,6 +5780,7 @@ func _broadcast() -> void:
 	EventBus.lore_progress_changed.emit()
 	EventBus.letters_updated.emit()
 	EventBus.human_edge_changed.emit()
+	_emit_biology_status_changed()
 	_emit_needs()
 
 
@@ -5501,6 +5788,8 @@ func export_state() -> Dictionary:
 	return {
 		"fluffiness": fluffiness,
 		"fruit_streak": fruit_streak,
+		"bellyache_timer": bellyache_timer,
+		"fluff_stress_timer": fluff_stress_timer,
 		"crown_progress": crown_progress,
 		"hunger": hunger,
 		"groom": groom,
@@ -5668,6 +5957,10 @@ func import_state(data: Dictionary) -> void:
 	_suppress_ach_check = true
 	fluffiness = int(data.get("fluffiness", 85))
 	fruit_streak = int(data.get("fruit_streak", 0))
+	bellyache_timer = clampf(float(data.get("bellyache_timer", 0.0)), 0.0, BELLYACHE_MAX_SEC)
+	fluff_stress_timer = clampf(float(data.get("fluff_stress_timer", 0.0)), 0.0, FLUFF_STRESS_MAX_SEC)
+	_weather_paw_accum = 0.0
+	_footwear_warmth_accum = 0.0
 	crown_progress = int(data.get("crown_progress", 5))
 	hunger = clampf(float(data.get("hunger", 85.0)), 0.0, 100.0)
 	groom = clampf(float(data.get("groom", 85.0)), 0.0, 100.0)
@@ -5733,10 +6026,10 @@ func import_state(data: Dictionary) -> void:
 			if not unlocked_nest_decor.has(pd):
 				unlocked_nest_decor.append(pd)
 			placed_nest_decor.append(pd)
-	equipped_wardrobe = {"head": "", "neck": "", "face": "", "aura": ""}
+	equipped_wardrobe = {"head": "", "neck": "", "face": "", "paws": "", "aura": ""}
 	var saved_eq: Variant = data.get("equipped_wardrobe", {})
 	if typeof(saved_eq) == TYPE_DICTIONARY:
-		for slot_key in ["head", "neck", "face", "aura"]:
+		for slot_key in ["head", "neck", "face", "paws", "aura"]:
 			var eq_id := str((saved_eq as Dictionary).get(slot_key, ""))
 			if eq_id.is_empty():
 				equipped_wardrobe[slot_key] = ""

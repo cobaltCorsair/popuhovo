@@ -290,6 +290,48 @@
       "desc_key": "WARDROBE_SCHOOL_BERET_DESC",
       "lock_key": "WARDROBE_LOCK_SCHOOL_HONOR",
       "unlock": "milestone:school_honor_roll"
+    },
+    {
+      "id": "paws_birch_lapti",
+      "slot": "paws",
+      "category": "footwear",
+      "name_key": "Берестяные лапти",
+      "desc_key": "Плетёные берестяные лапоточки с льняными завязками. Берегут пух от осенней сырости и оставляют узорные следы.",
+      "lock_key": "Доступно с самого начала",
+      "unlock": "starter",
+      "seasons": ["autumn", "spring"]
+    },
+    {
+      "id": "paws_rain_boots",
+      "slot": "paws",
+      "category": "footwear",
+      "name_key": "Сапожки от слякоти",
+      "desc_key": "Янтарные сапожки с латунной пряжкой — надёжно защищают лапки и пух от грибного дождя и осенней слякоти.",
+      "lock_key": "Доступно с самого начала",
+      "unlock": "starter",
+      "seasons": ["autumn", "spring"]
+    },
+    {
+      "id": "paws_knit_mittens",
+      "slot": "paws",
+      "category": "footwear",
+      "name_key": "Вязаные варюжки",
+      "desc_key": "Тёплые алые варюжки на лапки с зимним узором — греют в мороз (−1…−3 °C) и берегут пушистость.",
+      "lock_key": "Купить в Салоне за 2 радужные пуговки",
+      "unlock": "buttons:2",
+      "button_cost": 2,
+      "seasons": ["winter", "autumn"]
+    },
+    {
+      "id": "paws_fluff_warmers",
+      "slot": "paws",
+      "category": "footwear",
+      "name_key": "Пуховые налапники",
+      "desc_key": "Пышные белоснежные налапники с золотой оторочкой — высшая зимняя защита для +50 г пухового запаса!",
+      "lock_key": "Купить в Салоне за 2 радужные пуговки",
+      "unlock": "buttons:2",
+      "button_cost": 2,
+      "seasons": ["winter"]
     }
   ]
 }

@@ -2,13 +2,14 @@ class_name SalonWardrobeModal
 extends Control
 
 ## Cozy Salon «Пухмух» Wardrobe & Customization modal with live AnimatedPopushokPortrait
-## mirror stage, 4 accessory slot tabs, ledger summary, and grid-aligned cards.
+## mirror stage, 5 accessory slot tabs (including Seasonal Footwear), ledger summary, and grid-aligned cards.
 
-const SLOT_ORDER: Array[String] = ["head", "neck", "face", "aura"]
+const SLOT_ORDER: Array[String] = ["head", "neck", "face", "paws", "aura"]
 const SLOT_KEYS: Dictionary = {
 	"head": "SALON_SLOT_HEAD",
 	"neck": "SALON_SLOT_NECK",
 	"face": "SALON_SLOT_FACE",
+	"paws": "SALON_SLOT_PAWS",
 	"aura": "SALON_SLOT_AURA",
 }
 
@@ -106,6 +107,10 @@ func _ready() -> void:
 	_build_ui()
 	EventBus.salon_wardrobe_requested.connect(_open_salon)
 	EventBus.wardrobe_changed.connect(_on_wardrobe_changed)
+	EventBus.rainbow_buttons_changed.connect(func(_amt: int) -> void:
+		if visible:
+			_refresh_items_grid()
+	)
 	EventBus.fluffiness_changed.connect(func(_v: int, _t: bool) -> void:
 		if visible:
 			_refresh_mirror_portrait()
@@ -238,16 +243,16 @@ func _build_ui() -> void:
 	summary_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	summary_grid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	summary_grid.add_theme_constant_override("h_separation", 8)
-	summary_grid.add_theme_constant_override("v_separation", 4)
+	summary_grid.add_theme_constant_override("v_separation", 2)
 	summary_card.add_child(summary_grid)
 
 	_slot_value_lbls.clear()
 	for slot_id in SLOT_ORDER:
-		var k_lbl := PopuhovoTheme.make_label(DataRegistry.loc(str(SLOT_KEYS[slot_id])), 14, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+		var k_lbl := PopuhovoTheme.make_label(_get_slot_label(slot_id), 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 		k_lbl.custom_minimum_size = Vector2(72, 0)
 		summary_grid.add_child(k_lbl)
 
-		var v_lbl := PopuhovoTheme.make_label("—", 14, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_RIGHT)
+		var v_lbl := PopuhovoTheme.make_label("—", 13, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_RIGHT)
 		v_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		summary_grid.add_child(v_lbl)
@@ -293,12 +298,12 @@ func _build_ui() -> void:
 
 	var slot_bar := HBoxContainer.new()
 	slot_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slot_bar.add_theme_constant_override("separation", 8)
+	slot_bar.add_theme_constant_override("separation", 6)
 	right_col.add_child(slot_bar)
 
 	for slot_id in SLOT_ORDER:
 		var sid: String = slot_id
-		var sbtn := _make_slot_tab_btn(DataRegistry.loc(str(SLOT_KEYS[sid])))
+		var sbtn := _make_slot_tab_btn(_get_slot_label(sid))
 		sbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sbtn.pressed.connect(func() -> void: _switch_slot(sid))
 		slot_bar.add_child(sbtn)
@@ -320,27 +325,36 @@ func _build_ui() -> void:
 	_refresh_all()
 
 
+func _get_slot_label(slot_id: String) -> String:
+	var key := str(SLOT_KEYS.get(slot_id, slot_id))
+	var loc_val := DataRegistry.loc(key)
+	if loc_val == "SALON_SLOT_PAWS":
+		return "Лапки"
+	return loc_val
+
+
 func _make_slot_tab_btn(label_text: String) -> Button:
 	var btn := Button.new()
 	btn.text = label_text
-	btn.custom_minimum_size = Vector2(96, 40)
+	btn.custom_minimum_size = Vector2(72, 38)
+	btn.clip_text = false
 	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.add_theme_font_override("font", PopuhovoTheme.get_bold_font())
-	btn.add_theme_font_size_override("font_size", 15)
+	btn.add_theme_font_size_override("font_size", 13)
 	btn.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
 	btn.add_theme_color_override("font_hover_color", Color(0.08, 0.03, 0.01, 1.0))
 	btn.add_theme_color_override("font_pressed_color", PopuhovoTheme.INK_DARK)
 	btn.add_theme_color_override("font_outline_color", Color(1.0, 0.96, 0.86, 0.45))
 	btn.add_theme_constant_override("outline_size", 1)
-	btn.add_theme_stylebox_override("normal", PopuhovoTheme.make_button_style("ui_btn_compact_normal.png", 14, 9, true))
-	btn.add_theme_stylebox_override("hover", PopuhovoTheme.make_button_style("ui_btn_compact_hover.png", 14, 9, true))
-	var p_style := PopuhovoTheme.make_button_style("ui_btn_compact_pressed.png", 14, 9, true)
+	btn.add_theme_stylebox_override("normal", PopuhovoTheme.make_button_style("ui_btn_compact_normal.png", 8, 8, true))
+	btn.add_theme_stylebox_override("hover", PopuhovoTheme.make_button_style("ui_btn_compact_hover.png", 8, 8, true))
+	var p_style := PopuhovoTheme.make_button_style("ui_btn_compact_pressed.png", 8, 8, true)
 	p_style.content_margin_top += 1
-	p_style.content_margin_bottom = maxf(8.0, p_style.content_margin_bottom - 1.0)
+	p_style.content_margin_bottom = maxf(7.0, p_style.content_margin_bottom - 1.0)
 	btn.add_theme_stylebox_override("pressed", p_style)
-	btn.add_theme_stylebox_override("disabled", PopuhovoTheme.make_button_style("ui_btn_compact_disabled.png", 14, 9, true))
+	btn.add_theme_stylebox_override("disabled", PopuhovoTheme.make_button_style("ui_btn_compact_disabled.png", 8, 8, true))
 	btn.pressed.connect(func() -> void: AudioSystem.play_ui_click())
 	return btn
 
@@ -408,7 +422,7 @@ func _refresh_slot_tabs() -> void:
 		for wd: Dictionary in slot_items:
 			if FluffSystem.is_wardrobe_unlocked(str(wd.get("id", ""))):
 				unlocked_cnt += 1
-		var base_name: String = DataRegistry.loc(str(SLOT_KEYS[slot_id]))
+		var base_name: String = _get_slot_label(slot_id)
 		btn.text = "%s %d/%d" % [base_name, unlocked_cnt, slot_items.size()]
 		btn.modulate = Color(1.0, 0.96, 0.78, 1.0) if slot_id == _active_slot else Color(0.88, 0.84, 0.80, 0.90)
 
@@ -577,14 +591,16 @@ func _refresh_items_grid() -> void:
 		n_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		title_col.add_child(n_lbl)
 
-		var status_txt: String = "✓ Надето" if equipped else ("Доступно" if unlocked else "🔒 Закрыто")
-		var status_col: Color = Color("256b34") if equipped else (Color("8a5a2b") if unlocked else PopuhovoTheme.INK_MUTED)
+		var btn_cost: int = FluffSystem.get_wardrobe_button_cost(wid)
+		var can_buy: bool = (not unlocked) and btn_cost > 0 and FluffSystem.rainbow_buttons >= btn_cost
+		var status_txt: String = "✓ Надето" if equipped else ("Доступно" if unlocked else (("🔘 %d пуговки" % btn_cost) if btn_cost > 0 else "🔒 Закрыто"))
+		var status_col: Color = Color("256b34") if equipped else (Color("8a5a2b") if (unlocked or can_buy) else PopuhovoTheme.INK_MUTED)
 		var st_lbl := PopuhovoTheme.make_label(status_txt, 12, status_col, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 		st_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		title_col.add_child(st_lbl)
 
 		# 2. Full-Width Body Description
-		var desc_key: String = str(wd.get("desc_key", "")) if unlocked else str(wd.get("lock_key", ""))
+		var desc_key: String = str(wd.get("desc_key", "")) if (unlocked or btn_cost > 0) else str(wd.get("lock_key", ""))
 		var d_lbl := PopuhovoTheme.make_label(DataRegistry.loc(desc_key), 14, PopuhovoTheme.INK_MUTED)
 		d_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		d_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -597,15 +613,23 @@ func _refresh_items_grid() -> void:
 		btn_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		vcol.add_child(btn_wrap)
 
+		var btn_label: String = DataRegistry.loc("SALON_UNEQUIP" if equipped else "SALON_EQUIP") if unlocked else (("Купить (%d 🔘)" % btn_cost) if btn_cost > 0 else "Закрыто")
 		var btn := PopuhovoTheme.make_button(
-			DataRegistry.loc("SALON_UNEQUIP" if equipped else "SALON_EQUIP") if unlocked else "Закрыто",
+			btn_label,
 			"",
 			14,
-			Vector2(158, 40),
+			Vector2(168, 40),
 			24
 		)
-		btn.disabled = not unlocked
+		btn.disabled = (not unlocked) and (not can_buy)
 		btn.pressed.connect(func() -> void:
+			if not unlocked:
+				if FluffSystem.purchase_wardrobe_item(wid):
+					FluffSystem.set_equipped_wardrobe(_active_slot, wid)
+					AudioSystem.play_chirp("player_baby")
+					if _mirror_portrait != null:
+						_mirror_portrait.trigger_react(0.65)
+				return
 			var next_id: String = "" if equipped else wid
 			FluffSystem.set_equipped_wardrobe(_active_slot, next_id)
 			if _mirror_portrait != null and not next_id.is_empty():

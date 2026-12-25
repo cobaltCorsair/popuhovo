@@ -2245,14 +2245,11 @@ func _build_ui() -> void:
 
 	# Bottom quick-launch strip for canonical adventure mini-events
 	var extra_row := HBoxContainer.new()
-	extra_row.add_theme_constant_override("separation", 8)
+	extra_row.add_theme_constant_override("separation", 6)
 	extra_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	root_vbox.add_child(extra_row)
 
-	var extra_lbl := PopuhovoTheme.make_label("Особые приключения Попухово:", 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
-	extra_row.add_child(extra_lbl)
-
-	var belyash_btn := _make_compact_btn("★ Испытание беляшами!", null, 12, Vector2(178, 32), 10)
+	var belyash_btn := _make_compact_btn("★ Беляши", null, 12, Vector2(106, 32), 9)
 	belyash_btn.tooltip_text = "Донеси горячую корзинку беляшей до площади, не поддавшись соблазну!"
 	belyash_btn.pressed.connect(func() -> void:
 		_close_modal()
@@ -2260,7 +2257,23 @@ func _build_ui() -> void:
 	)
 	extra_row.add_child(belyash_btn)
 
-	var pea_btn := _make_compact_btn("★ Гороховый переполох", null, 12, Vector2(172, 32), 10)
+	var wash_btn := _make_compact_btn("★ Отмой трепуха!", null, 12, Vector2(144, 32), 9)
+	wash_btn.tooltip_text = "Поймай чумазого проказника, намыль пенкой, вычеши гребнем, высуши и угости пирогом!"
+	wash_btn.pressed.connect(func() -> void:
+		_close_modal()
+		EventBus.wash_trepuh_requested.emit()
+	)
+	extra_row.add_child(wash_btn)
+
+	var dark_btn := _make_compact_btn("★ На тёмной стороне!", null, 12, Vector2(162, 32), 9)
+	dark_btn.tooltip_text = "Шуточная глава глазами вредного трепуха: стащи ягодки и увернись от мыльных пузырей!"
+	dark_btn.pressed.connect(func() -> void:
+		_close_modal()
+		EventBus.dark_side_trepuh_requested.emit()
+	)
+	extra_row.add_child(dark_btn)
+
+	var pea_btn := _make_compact_btn("★ Гороховый переполох", null, 12, Vector2(166, 32), 9)
 	pea_btn.tooltip_text = "Успокой 5 расшумевшихся малышей на площади до прихода Хозяина Болот!"
 	pea_btn.pressed.connect(func() -> void:
 		_close_modal()
@@ -2268,7 +2281,7 @@ func _build_ui() -> void:
 	)
 	extra_row.add_child(pea_btn)
 
-	var orch_btn := _make_compact_btn("♪ Оркестр Попухово", null, 12, Vector2(158, 32), 10)
+	var orch_btn := _make_compact_btn("♪ Оркестр", null, 12, Vector2(106, 32), 9)
 	orch_btn.tooltip_text = "Музыкальная полянка и хор из 5 попушков"
 	orch_btn.pressed.connect(func() -> void:
 		_close_modal()

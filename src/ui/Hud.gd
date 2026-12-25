@@ -75,6 +75,9 @@ var _flight_btn: Button
 var _sandbox_btn: Button
 var _sandbox_buff_pill: PanelContainer
 var _sandbox_buff_lbl: Label
+var _bio_status_row: HBoxContainer
+var _bio_tex_cache: Dictionary = {}
+var _bio_tick_accum: float = 0.0
 var _slot_panels: Array[PanelContainer] = []
 var _slot_icons: Array[TextureRect] = []
 var _slot_counts: Array[Label] = []
@@ -128,6 +131,9 @@ func _ready() -> void:
 	EventBus.festival_changed.connect(_on_hud_festival_changed)
 	EventBus.well_rested_changed.connect(_on_well_rested_changed)
 	EventBus.sandbox_buff_changed.connect(_on_sandbox_buff_changed)
+	if EventBus.has_signal("biology_status_changed"):
+		EventBus.connect("biology_status_changed", _refresh_biology_statuses)
+	EventBus.wardrobe_changed.connect(_refresh_biology_statuses)
 	EventBus.interact_prompt_changed.connect(_on_prompt_changed)
 	EventBus.toast_message.connect(_on_toast)
 	EventBus.dialogue_requested.connect(_on_dialogue_requested)
@@ -1167,7 +1173,16 @@ func _build_ui() -> void:
 	_toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toast_panel.add_child(_toast_label)
 
-	# 5. Subtle Active Sandbox Buff Pill (below hero card)
+	# 5. Compact Living Biology & Seasonal Footwear Status Row (below quest card)
+	_bio_status_row = HBoxContainer.new()
+	_bio_status_row.name = "BiologyStatusRow"
+	_bio_status_row.visible = false
+	_bio_status_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bio_status_row.position = Vector2(10, 236)
+	_bio_status_row.add_theme_constant_override("separation", 5)
+	add_child(_bio_status_row)
+
+	# 6. Subtle Active Sandbox Buff Pill (below hero/biology cards)
 	_sandbox_buff_pill = PanelContainer.new()
 	_sandbox_buff_pill.visible = false
 	_sandbox_buff_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1526,6 +1541,7 @@ func _refresh() -> void:
 	_on_needs_changed(int(round(FluffSystem.hunger)), int(round(FluffSystem.groom)), int(round(FluffSystem.cleanliness)), int(round(FluffSystem.energy)))
 	_on_well_rested_changed(FluffSystem.is_well_rested(), FluffSystem.well_rested_timer)
 	_refresh_story_objective()
+	_refresh_biology_statuses()
 
 
 func _on_needs_changed(h: int, g: int, c: int, e: int) -> void:
@@ -1653,8 +1669,111 @@ func _sync_quest_pill_pos() -> void:
 	_quest_panel.position = Vector2(_hero_wrap.position.x, roundf(bottom_y + 6.0))
 	_quest_panel.custom_minimum_size = Vector2(wrap_w, 0.0)
 	_quest_panel.size.x = wrap_w
+	var next_y: float = _quest_panel.position.y + maxf(54.0, _quest_panel.size.y) + 6.0
+	if _bio_status_row != null and _bio_status_row.visible:
+		_bio_status_row.position = Vector2(_hero_wrap.position.x, roundf(next_y))
+		next_y += maxf(28.0, _bio_status_row.get_combined_minimum_size().y) + 5.0
 	if _sandbox_buff_pill != null and _sandbox_buff_pill.visible:
-		_sandbox_buff_pill.position = Vector2(_hero_wrap.position.x, _quest_panel.position.y + maxf(54.0, _quest_panel.size.y) + 6.0)
+		_sandbox_buff_pill.position = Vector2(_hero_wrap.position.x, roundf(next_y))
+
+
+func _load_bio_icon(path: String) -> Texture2D:
+	if path.is_empty():
+		return null
+	if _bio_tex_cache.has(path):
+		return _bio_tex_cache[path] as Texture2D
+	if ResourceLoader.exists(path):
+		var t: Texture2D = load(path) as Texture2D
+		if t != null:
+			_bio_tex_cache[path] = t
+			return t
+	var abs_p: String = ProjectSettings.globalize_path(path)
+	if FileAccess.file_exists(abs_p):
+		var img := Image.new()
+		if img.load(abs_p) == OK and not img.is_empty():
+			var itex := ImageTexture.create_from_image(img)
+			_bio_tex_cache[path] = itex
+			return itex
+	return null
+
+
+func _refresh_biology_statuses() -> void:
+	if _bio_status_row == null:
+		return
+	for ch in _bio_status_row.get_children():
+		ch.queue_free()
+	if not FluffSystem.has_method("get_active_biology_statuses"):
+		_bio_status_row.visible = false
+		return
+	var raw_list: Variant = FluffSystem.call("get_active_biology_statuses")
+	var statuses: Array = raw_list as Array if typeof(raw_list) == TYPE_ARRAY else []
+	if statuses.is_empty():
+		_bio_status_row.visible = false
+		_sync_quest_pill_pos()
+		return
+	for entry_v: Variant in statuses:
+		if not (entry_v is Dictionary):
+			continue
+		var st := entry_v as Dictionary
+		var st_id: String = str(st.get("id", ""))
+		var label_txt: String = str(st.get("label", ""))
+		var hint_txt: String = str(st.get("hint", label_txt))
+		var icon_path: String = str(st.get("icon_path", ""))
+		var is_pos: bool = bool(st.get("is_positive", true))
+		var rem_sec: float = float(st.get("remaining_sec", 0.0))
+
+		var pill := PanelContainer.new()
+		pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		pill.mouse_filter = Control.MOUSE_FILTER_PASS
+		pill.tooltip_text = hint_txt
+		var sb := StyleBoxFlat.new()
+		if not is_pos:
+			sb.bg_color = Color("#4d1e24", 0.92) if st_id == "bellyache" else Color("#362b42", 0.92)
+			sb.border_color = Color("#eb8888", 0.92) if st_id == "bellyache" else Color("#b6a2d8", 0.92)
+		elif st_id == "winter_fluff":
+			sb.bg_color = Color("#1d354c", 0.90)
+			sb.border_color = Color("#88d8f6", 0.88)
+		else:
+			sb.bg_color = Color("#2e2012", 0.90)
+			sb.border_color = Color("#d8ac5a", 0.88)
+		sb.set_border_width_all(1)
+		sb.set_corner_radius_all(6)
+		sb.content_margin_left = 6
+		sb.content_margin_right = 8
+		sb.content_margin_top = 3
+		sb.content_margin_bottom = 3
+		pill.add_theme_stylebox_override("panel", sb)
+
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 5)
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pill.add_child(row)
+
+		var tex: Texture2D = _load_bio_icon(icon_path)
+		if tex != null:
+			var ico := TextureRect.new()
+			ico.texture = tex
+			ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			ico.custom_minimum_size = Vector2(18, 18)
+			ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			row.add_child(ico)
+
+		var disp_txt: String = "%s (%dс)" % [label_txt, int(ceil(rem_sec))] if (not is_pos and rem_sec > 0.5) else label_txt
+		var txt_col: Color = Color("#ffd0d0") if (not is_pos and st_id == "bellyache") else (Color("#e4d6ff") if not is_pos else (Color("#cdefff") if st_id == "winter_fluff" else PopuhovoTheme.GOLD_ACCENT))
+		var lbl := PopuhovoTheme.make_label(disp_txt, 11, txt_col, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+		lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.03, 0.01, 0.90))
+		lbl.add_theme_constant_override("outline_size", 1)
+		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(lbl)
+
+		_bio_status_row.add_child(pill)
+
+	_bio_status_row.visible = _bio_status_row.get_child_count() > 0
+	_sync_quest_pill_pos()
 
 
 func _on_well_rested_changed(is_active: bool, remaining_sec: float) -> void:
@@ -2033,6 +2152,13 @@ func _process(delta: float) -> void:
 		var p_s: float = 0.88 + 0.20 * (0.5 + 0.5 * sin(_gazette_pulse_t * 3.6))
 		_gazette_dot.scale = Vector2(p_s, p_s)
 		_gazette_dot.modulate.a = 0.78 + 0.22 * (0.5 + 0.5 * sin(_gazette_pulse_t * 3.6))
+	if FluffSystem.bellyache_timer > 0.0 or FluffSystem.fluff_stress_timer > 0.0:
+		_bio_tick_accum += delta
+		if _bio_tick_accum >= 1.0:
+			_bio_tick_accum = 0.0
+			_refresh_biology_statuses()
+	else:
+		_bio_tick_accum = 0.0
 
 
 func _set_dock_icon_size(btn: Button, px: int) -> void:
@@ -2074,12 +2200,14 @@ func _on_hud_trepuh_washed(_id: String) -> void:
 
 func _on_hud_weather_changed(_w: String) -> void:
 	_sync_weather_btn()
+	_refresh_biology_statuses()
 
 
 func _on_hud_season_changed(_s: String) -> void:
 	_sync_season_btn()
 	_sync_calendar_btn()
 	_sync_mail_btn()
+	_refresh_biology_statuses()
 
 
 func _on_hud_day_changed(_d: int, _s: String, _t: int, _y: int) -> void:

@@ -55,6 +55,7 @@ func _init() -> void:
 	add_child(_tex)
 	_wardrobe_layer = PortraitWardrobeLayer.new()
 	_wardrobe_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wardrobe_layer.clip_contents = false
 	_wardrobe_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_wardrobe_layer)
 	_clock = randf() * 4.0
@@ -83,7 +84,13 @@ func refresh_wardrobe() -> void:
 		return
 	var is_player_sp := _species_id in ["player_baby", "player_gold", "trepuh_state"]
 	_wardrobe_layer.active = show_player_wardrobe and is_player_sp
-	_wardrobe_layer.equipped = FluffSystem.equipped_wardrobe.duplicate() if _wardrobe_layer.active else {}
+	if _wardrobe_layer.active:
+		var eq_copy: Dictionary = FluffSystem.equipped_wardrobe.duplicate()
+		if not eq_copy.has("paws"):
+			eq_copy["paws"] = ""
+		_wardrobe_layer.equipped = eq_copy
+	else:
+		_wardrobe_layer.equipped = {}
 	_wardrobe_layer.pixel_scale_val = float(pixel_scale)
 	_wardrobe_layer.x_offset_px = 3.0 if _species_id == "trepuh_state" else 0.0
 	if _frame_size != Vector2.ZERO:

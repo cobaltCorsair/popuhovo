@@ -40,6 +40,11 @@ const PAPERDOLL_TEXTURES: Dictionary = {
 	"flower_freckles": preload("res://assets/original/wardrobe/pd_flower_freckles.png"),
 	"leaf_glasses": preload("res://assets/original/wardrobe/pd_leaf_glasses.png"),
 	"masquerade_mask": preload("res://assets/original/wardrobe/pd_masquerade_mask.png"),
+	# Paws / Seasonal Footwear (4) — exact 1:1 native 70x74 paperdoll layers locked to Popushok's front paws
+	"paws_rain_boots": preload("res://assets/original/wardrobe/paws_rain_boots.png"),
+	"paws_knit_mittens": preload("res://assets/original/wardrobe/paws_knit_mittens.png"),
+	"paws_fluff_warmers": preload("res://assets/original/wardrobe/paws_fluff_warmers.png"),
+	"paws_birch_lapti": preload("res://assets/original/wardrobe/paws_birch_lapti.png"),
 }
 
 const WARDROBE_TEXTURES: Dictionary = {
@@ -71,6 +76,11 @@ const WARDROBE_TEXTURES: Dictionary = {
 	"flower_freckles": preload("res://assets/original/wardrobe/flower_freckles.png"),
 	"leaf_glasses": preload("res://assets/original/wardrobe/leaf_glasses.png"),
 	"masquerade_mask": preload("res://assets/original/wardrobe/masquerade_mask.png"),
+	# Paws / Seasonal Footwear (4) — crisp 32x32 Salon & UI icons
+	"paws_rain_boots": preload("res://assets/original/icons/icon_paws_rain_boots.png"),
+	"paws_knit_mittens": preload("res://assets/original/icons/icon_paws_knit_mittens.png"),
+	"paws_fluff_warmers": preload("res://assets/original/icons/icon_paws_fluff_warmers.png"),
+	"paws_birch_lapti": preload("res://assets/original/icons/icon_paws_birch_lapti.png"),
 	# Aura (8)
 	"meadow_pollen": preload("res://assets/original/wardrobe/meadow_pollen.png"),
 	"rainbow_bubbles_aura": preload("res://assets/original/wardrobe/rainbow_bubbles_aura.png"),
@@ -235,6 +245,69 @@ static func _draw_sprite_piece(
 	ci.draw_texture_rect(tex, dst, false, modulate)
 
 
+static func _paw_frame_dy(frame_idx: int) -> float:
+	match frame_idx:
+		2:
+			return -2.0
+		3:
+			return -1.0
+		_:
+			return 0.0
+
+
+static func _draw_sprite_paws(ci: CanvasItem, paws_id: String, frame_idx: int) -> void:
+	if paws_id.is_empty():
+		return
+	var ol: Color
+	var hi: Color
+	var mid: Color
+	var sole: Color
+	var acc: Color
+	match paws_id:
+		"paws_rain_boots":
+			ol = Color("#3c200e")
+			hi = Color("#ffe66e")
+			mid = Color("#eea824")
+			sole = Color("#6e3e1e")
+			acc = Color("#fff4a8")
+		"paws_knit_mittens":
+			ol = Color("#471624")
+			hi = Color("#fff9ee")
+			mid = Color("#e23e54")
+			sole = Color("#eddac2")
+			acc = Color("#ff8294")
+		"paws_fluff_warmers":
+			ol = Color("#4c5d80")
+			hi = Color("#ffffff")
+			mid = Color("#e8f3ff")
+			sole = Color("#e4c49a")
+			acc = Color("#f0be38")
+		"paws_birch_lapti":
+			ol = Color("#4a2c14")
+			hi = Color("#fff5dc")
+			mid = Color("#dca962")
+			sole = Color("#a86e34")
+			acc = Color("#f8e2ac")
+		_:
+			return
+
+	# Exact integer 1:1 world-pixel boots locked onto popushok_base_32x32 front paws (rel_x -5..-2 & 0..+3, rel_y +7..+10)
+	var dy: float = _paw_frame_dy(frame_idx)
+	var y0: float = 7.0 + dy
+	for lx in [-5.0, 0.0]:
+		# Left & right 1px outlines + bottom sole outline
+		ci.draw_rect(Rect2(lx - 1.0, y0, 1.0, 4.0), ol)
+		ci.draw_rect(Rect2(lx + 4.0, y0, 1.0, 4.0), ol)
+		ci.draw_rect(Rect2(lx, y0 + 3.0, 4.0, 1.0), ol)
+		# Cuff, vamp, and sole rows
+		ci.draw_rect(Rect2(lx, y0, 4.0, 1.0), hi)
+		ci.draw_rect(Rect2(lx, y0 + 1.0, 4.0, 1.0), mid)
+		ci.draw_rect(Rect2(lx, y0 + 2.0, 4.0, 1.0), sole)
+		# Outer-side micro-accent (buckle / pom-pom / gold trim / birch weave glint)
+		var acc_x: float = lx if lx < 0.0 else (lx + 3.0)
+		ci.draw_rect(Rect2(acc_x, y0 + 1.0, 1.0, 1.0), acc)
+
+
 static func draw_sprite_overlay(
 	ci: CanvasItem,
 	head_id: String,
@@ -243,12 +316,17 @@ static func draw_sprite_overlay(
 	frame_idx: int,
 	is_sleeping: bool,
 	clock: float,
-	flip_h: bool = false
+	flip_h: bool = false,
+	paws_id: String = ""
 ) -> void:
 	var dy: float = (4.0 if frame_idx == 1 else 5.0) if is_sleeping else _frame_dy(frame_idx)
 
 	if flip_h:
 		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1.0, 1.0))
+
+	# 0. Seasonal Footwear on front paws (hidden while curled up sleeping)
+	if not is_sleeping and not paws_id.is_empty():
+		_draw_sprite_paws(ci, paws_id, frame_idx)
 
 	# 1. Neckwear (sits snugly below nose/smile)
 	_draw_sprite_piece(ci, neck_id, dy)
@@ -555,6 +633,7 @@ static func draw_portrait_overlay(
 	var head_id: String = str(equipped.get("head", ""))
 	var neck_id: String = str(equipped.get("neck", ""))
 	var face_id: String = str(equipped.get("face", ""))
+	var paws_id: String = str(equipped.get("paws", ""))
 	var aura_id: String = str(equipped.get("aura", ""))
 
 	var s: float = maxf(1.0, pixel_scale)
@@ -564,17 +643,20 @@ static func draw_portrait_overlay(
 	# 1. Bespoke animated fairytale aura
 	_draw_portrait_aura(ci, aura_id, ox, oy, s, clock)
 
-	# 2. Neckwear
+	# 2. Seasonal Footwear (underneath long scarves/mantles so cloaks drape naturally)
+	_draw_portrait_piece(ci, paws_id, ox, oy, s)
+
+	# 3. Neckwear
 	_draw_portrait_piece(ci, neck_id, ox, oy, s)
 
-	# 3. Facewear
+	# 4. Facewear
 	if not face_id.is_empty():
 		var face_mod: Color = Color.WHITE
 		if face_id == "star_blush":
 			face_mod = Color(1.0, 1.0, 1.0, 0.88 + 0.12 * sin(clock * 4.5))
 		_draw_portrait_piece(ci, face_id, ox, oy, s, face_mod)
 
-	# 4. Headwear
+	# 5. Headwear
 	_draw_portrait_piece(ci, head_id, ox, oy, s)
 
 
@@ -609,6 +691,7 @@ static func draw_medallion_overlay(
 	var head_id: String = str(equipped.get("head", ""))
 	var neck_id: String = str(equipped.get("neck", ""))
 	var face_id: String = str(equipped.get("face", ""))
+	var paws_id: String = str(equipped.get("paws", ""))
 	var aura_id: String = str(equipped.get("aura", ""))
 
 	var aura: Dictionary = get_aura_config(aura_id)
@@ -626,6 +709,7 @@ static func draw_medallion_overlay(
 	var sx: float = 22.0 / PORTRAIT_BASE_W
 	var sy: float = 22.0 / PORTRAIT_BASE_H
 
+	_draw_medallion_piece(ci, paws_id, origin, sx, sy)
 	_draw_medallion_piece(ci, neck_id, origin, sx, sy)
 	if not face_id.is_empty():
 		var face_mod: Color = Color.WHITE

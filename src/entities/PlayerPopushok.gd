@@ -6,6 +6,113 @@ extends CharacterBody2D
 const MOVE_SPEED := 68.0
 const FLY_SPEED := 94.0
 const PUFF_HEAR_RADIUS := 76.0
+const PAWPRINT_STEP_PX := 13.0
+
+
+class PawPrintTrail extends Node2D:
+	const MAX_PRINTS: int = 48
+	const PRINT_LIFETIME: float = 5.5
+
+	var _prints: Array[Dictionary] = []
+
+	func _init() -> void:
+		top_level = true
+		z_index = -2
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func add_print(world_pos: Vector2, paws_id: String, surface_kind: String, dir_vec: Vector2, is_left: bool) -> void:
+		var perp := Vector2(-dir_vec.y, dir_vec.x).normalized()
+		if perp.length_squared() < 0.01:
+			perp = Vector2(0.0, 1.0)
+		var side_sign := -1.0 if is_left else 1.0
+		var stamp_pos := world_pos + perp * (side_sign * 2.2)
+		_prints.append({
+			"pos": stamp_pos,
+			"paws_id": paws_id,
+			"surface": surface_kind,
+			"dir": dir_vec.normalized() if dir_vec.length_squared() > 0.01 else Vector2.RIGHT,
+			"age": 0.0,
+		})
+		while _prints.size() > MAX_PRINTS:
+			_prints.pop_front()
+		queue_redraw()
+
+	func clear_prints() -> void:
+		if not _prints.is_empty():
+			_prints.clear()
+			queue_redraw()
+
+	func _process(delta: float) -> void:
+		if _prints.is_empty():
+			return
+		var i := _prints.size() - 1
+		while i >= 0:
+			var entry: Dictionary = _prints[i]
+			var next_age: float = float(entry["age"]) + delta
+			if next_age >= PRINT_LIFETIME:
+				_prints.remove_at(i)
+			else:
+				entry["age"] = next_age
+			i -= 1
+		queue_redraw()
+
+	func _px(x: float, y: float, w: float, h: float, col: Color) -> void:
+		draw_rect(Rect2(floorf(x), floorf(y), w, h), col)
+
+	func _draw() -> void:
+		for entry: Dictionary in _prints:
+			var p: Vector2 = entry["pos"]
+			var paws_id: String = str(entry["paws_id"])
+			var surface: String = str(entry["surface"])
+			var age: float = float(entry["age"])
+			var fade: float = clampf(1.0 - (age / PRINT_LIFETIME), 0.0, 1.0)
+			fade = fade * fade
+
+			if surface == "ice":
+				var d: Vector2 = entry["dir"]
+				var blade_col := Color(0.84, 0.96, 1.0, 0.56 * fade)
+				var glint_col := Color(1.0, 1.0, 1.0, 0.42 * fade)
+				draw_line(p - d * 3.5, p + d * 3.5, blade_col, 1.0)
+				_px(p.x, p.y, 1.0, 1.0, glint_col)
+				continue
+
+			var main_col: Color
+			var rim_col: Color
+			if surface == "snow":
+				main_col = Color(0.50, 0.72, 0.90, 0.68 * fade)
+				rim_col = Color(0.92, 0.98, 1.0, 0.48 * fade)
+			else:
+				main_col = Color(0.38, 0.27, 0.18, 0.54 * fade)
+				rim_col = Color(0.56, 0.43, 0.30, 0.36 * fade)
+
+			match paws_id:
+				"paws_rain_boots":
+					# Crisp rubber rain-boot tread rectangle with two sole ribs
+					_px(p.x - 2.0, p.y - 2.0, 4.0, 4.0, main_col)
+					_px(p.x - 2.0, p.y - 1.0, 4.0, 1.0, rim_col)
+					_px(p.x - 2.0, p.y + 1.0, 4.0, 1.0, rim_col)
+				"paws_knit_mittens", "paws_fluff_warmers":
+					# Cozy plump oval winter bootie impression
+					_px(p.x - 2.0, p.y - 1.0, 4.0, 3.0, main_col)
+					_px(p.x - 1.0, p.y - 2.0, 2.0, 5.0, main_col)
+					_px(p.x - 1.0, p.y - 1.0, 2.0, 1.0, rim_col)
+				"paws_birch_lapti":
+					# Traditional crisscross woven birch lapti diamond tread
+					_px(p.x - 2.0, p.y - 1.0, 4.0, 3.0, main_col)
+					_px(p.x - 1.0, p.y - 2.0, 2.0, 1.0, main_col)
+					_px(p.x - 1.0, p.y - 1.0, 1.0, 1.0, rim_col)
+					_px(p.x + 1.0, p.y - 1.0, 1.0, 1.0, rim_col)
+					_px(p.x, p.y, 1.0, 1.0, rim_col)
+					_px(p.x - 1.0, p.y + 1.0, 1.0, 1.0, rim_col)
+					_px(p.x + 1.0, p.y + 1.0, 1.0, 1.0, rim_col)
+				_:
+					# Adorable tiny bare Popushok paw: heel pad + 3 little toe dots
+					_px(p.x - 1.0, p.y, 2.0, 2.0, main_col)
+					_px(p.x - 2.0, p.y - 2.0, 1.0, 1.0, main_col)
+					_px(p.x, p.y - 2.0, 1.0, 1.0, main_col)
+					_px(p.x + 1.0, p.y - 1.0, 1.0, 1.0, main_col)
+					_px(p.x, p.y, 1.0, 1.0, rim_col)
+
 
 var visual: PopushokVisual
 var dialogue_open: bool = false
@@ -15,6 +122,17 @@ var is_animating_action: bool = false
 var indoor_mode: bool = false
 var is_flying: bool = false
 var is_napping: bool = false
+var ice_skating_mode: bool = false:
+	set(val):
+		if ice_skating_mode == val:
+			return
+		ice_skating_mode = val
+		if val:
+			_ice_velocity = velocity
+		else:
+			_ice_velocity = Vector2.ZERO
+var _ice_velocity: Vector2 = Vector2.ZERO
+var _skate_spin_timer: float = 0.0
 var _nap_on_moss: bool = false
 var _nap_timer: float = 0.0
 var _nearby_interactables: Array[Node] = []
@@ -22,6 +140,11 @@ var _rested_aura: CPUParticles2D
 var _nap_zzz_particles: CPUParticles2D
 var _fizz_bubble_particles: CPUParticles2D
 var _speed_spark_particles: CPUParticles2D
+var _pawprint_trail: PawPrintTrail
+var _last_print_pos: Vector2 = Vector2.INF
+var _print_step_accum: float = 0.0
+var _print_left_foot: bool = true
+var _biology_bubble_cd: float = 6.0
 var _col_shape: CollisionShape2D
 
 
@@ -125,6 +248,10 @@ func _ready() -> void:
 	_speed_spark_particles.emitting = FluffSystem.sandbox_buff_id == "speed_cookie"
 	add_child(_speed_spark_particles)
 
+	_pawprint_trail = PawPrintTrail.new()
+	add_child(_pawprint_trail)
+	_last_print_pos = global_position
+
 
 func _on_sandbox_buff_changed(buff_id: String, _rem: float) -> void:
 	if _fizz_bubble_particles != null:
@@ -170,6 +297,9 @@ func _physics_process(delta: float) -> void:
 		set_flying(false, true)
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_TIRED_LANDED"))
 
+	_skate_spin_timer = maxf(0.0, _skate_spin_timer - delta)
+	_biology_bubble_cd = maxf(0.0, _biology_bubble_cd - delta)
+
 	var input_vec := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var base_spd := FLY_SPEED if is_flying else MOVE_SPEED
 	var spd := base_spd
@@ -183,13 +313,101 @@ func _physics_process(delta: float) -> void:
 		spd *= 0.88
 	elif FluffSystem.is_well_rested():
 		spd *= 1.22
+	if FluffSystem.bellyache_timer > 0.0 and not is_flying:
+		spd *= 0.82
 	if FluffSystem.sandbox_buff_id == "speed_cookie":
 		spd *= 1.35
-	velocity = input_vec * spd
-	visual.is_moving = input_vec.length() > 0.05
-	visual.set_facing(input_vec.x)
-	move_and_slide()
+
+	var prev_pos := global_position
+	if ice_skating_mode and not is_flying:
+		var target_vel := input_vec * (spd * 1.22)
+		_ice_velocity = _ice_velocity.lerp(target_vel, clampf(3.2 * delta, 0.0, 1.0))
+		if input_vec.length_squared() < 0.01 and _ice_velocity.length() < 2.0:
+			_ice_velocity = Vector2.ZERO
+		velocity = _ice_velocity
+		visual.is_moving = _ice_velocity.length() > 6.0
+		if absf(input_vec.x) > 0.05:
+			visual.set_facing(input_vec.x)
+		elif absf(_ice_velocity.x) > 8.0 and _skate_spin_timer <= 0.0:
+			visual.set_facing(_ice_velocity.x)
+		move_and_slide()
+		if get_slide_collision_count() > 0:
+			_ice_velocity = velocity
+	else:
+		_ice_velocity = Vector2.ZERO
+		velocity = input_vec * spd
+		visual.is_moving = input_vec.length() > 0.05
+		visual.set_facing(input_vec.x)
+		move_and_slide()
+
+	_update_seasonal_pawprints(prev_pos)
+	_update_biology_feedback()
 	_refresh_prompt()
+
+
+func _get_pawprint_surface() -> String:
+	if indoor_mode or is_flying:
+		return ""
+	if ice_skating_mode:
+		return "ice"
+	if TimeSystem.season_id == "winter":
+		return "snow"
+	var root := get_tree().root
+	if root != null and root.get_node_or_null("Main/SnowPeaksScene") != null:
+		return "snow"
+	if TimeSystem.season_id == "autumn" or TimeSystem.weather_id == "mushroom_rain":
+		return "mud"
+	return ""
+
+
+func _update_seasonal_pawprints(prev_pos: Vector2) -> void:
+	if _pawprint_trail == null:
+		return
+	var step_vec := global_position - prev_pos
+	var dist := step_vec.length()
+	if dist > 80.0:
+		_pawprint_trail.clear_prints()
+		_print_step_accum = 0.0
+		_last_print_pos = global_position
+		return
+	var surface := _get_pawprint_surface()
+	if surface.is_empty():
+		_print_step_accum = 0.0
+		return
+	_print_step_accum += dist
+	var stride := 9.0 if surface == "ice" else PAWPRINT_STEP_PX
+	if _print_step_accum >= stride:
+		_print_step_accum = fmod(_print_step_accum, stride)
+		_print_left_foot = not _print_left_foot
+		var paws_id := FluffSystem.get_equipped_wardrobe("paws")
+		_pawprint_trail.add_print(global_position + Vector2(0.0, 1.0), paws_id, surface, step_vec, _print_left_foot)
+		_last_print_pos = global_position
+
+
+func _update_biology_feedback() -> void:
+	if _biology_bubble_cd > 0.0 or visual == null or visual.is_speech_visible():
+		return
+	if FluffSystem.bellyache_timer > 0.0:
+		_biology_bubble_cd = randf_range(14.0, 20.0)
+		visual.show_speech("Ур-р... зря я съел три ягодки подряд...", 2.4)
+		AudioSystem.play_chirp("trepuh_state")
+	elif FluffSystem.fluff_stress_timer > 0.0:
+		_biology_bubble_cd = randf_range(16.0, 22.0)
+		visual.show_speech("Фух... хочется чая или мягкого мха!", 2.3)
+
+
+func trigger_skate_spin() -> void:
+	if dialogue_open or ui_locked or is_in_bed or is_animating_action or is_napping or is_flying or visual == null:
+		return
+	if _skate_spin_timer > 0.12:
+		return
+	_skate_spin_timer = 0.55
+	var boost_dir := _ice_velocity.normalized() if _ice_velocity.length() > 8.0 else Vector2(-1.0 if visual._body != null and visual._body.flip_h else 1.0, 0.0)
+	_ice_velocity += boost_dir * 26.0
+	visual.play_action("skate_spin", 0.55)
+	visual.trigger_puff("✨ Пируэт!")
+	AudioSystem.play_chirp("snezhik")
+	EventBus.popushok_puffed.emit(global_position, "player_baby")
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -204,7 +422,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event.is_action_pressed("puff"):
 		get_viewport().set_input_as_handled()
-		_do_puff()
+		if ice_skating_mode and not is_flying:
+			trigger_skate_spin()
+		else:
+			_do_puff()
 	elif event.is_action_pressed("groom"):
 		get_viewport().set_input_as_handled()
 		do_groom()
@@ -278,11 +499,15 @@ func _on_flight_unlocked() -> void:
 		set_flying(true, true)
 
 
-func _on_item_eaten(_item_id: String) -> void:
+func _on_item_eaten(item_id: String) -> void:
 	if visual == null or is_in_bed or is_animating_action:
 		return
-	if FluffSystem.fruit_streak >= 3 and not FluffSystem.is_well_rested():
+	if FluffSystem.bellyache_timer >= FluffSystem.BELLYACHE_MAX_SEC - 1.5:
 		visual.play_action("tummy_ache", 1.15)
+		visual.show_speech("Ур-р... зря я съел три ягодки подряд...", 2.4)
+		_biology_bubble_cd = 15.0
+	elif FluffSystem.is_soothing_infusion_item(item_id):
+		visual.play_action("drink_tea", 1.05)
 	else:
 		visual.play_action("eat", 1.0)
 

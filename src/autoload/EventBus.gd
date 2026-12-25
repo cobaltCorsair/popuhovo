@@ -226,6 +226,12 @@ signal pea_chaos_completed(rescued_count: int)
 signal otsi_epilogue_unlocked()
 @warning_ignore("unused_signal")
 signal human_edge_changed()
+@warning_ignore("unused_signal")
+signal wash_trepuh_requested()
+@warning_ignore("unused_signal")
+signal dark_side_trepuh_requested()
+@warning_ignore("unused_signal")
+signal biology_status_changed()
 
 
 func _enter_tree() -> void:

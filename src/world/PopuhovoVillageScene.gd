@@ -167,6 +167,8 @@ var _social_director: VillageSocialDirectorScript
 var _dynamic_companion_node: NpcPopushok
 var _puhpix_clue_nodes: Array[PuhPixClueInteractable] = []
 var _human_altar_gift_node: HumanAltarGiftInteractable
+var _pond_bodies: Array[StaticBody2D] = []
+var _winter_pond_rink: Node2D
 var _winter_ice_rink_node: WinterIceRinkNode
 var _ice_rink_interactable: IceRinkInteractable
 
@@ -2964,6 +2966,7 @@ func _spawn_ponds(map_data: Dictionary) -> void:
 			col.rotation = PI * 0.5
 		body.add_child(col)
 		add_child(body)
+		_pond_bodies.append(body)
 		_add_static_light(Vector2(px, py), maxf(rx, ry) * 1.1, 0.72, Vector4(0.56, 0.90, 1.0, 1.0))
 
 
@@ -3560,19 +3563,15 @@ func _spawn_canon_lore_world_spots() -> void:
 	_ysort.add_child(human_gift)
 	_human_altar_gift_node = human_gift
 
-	# 3. Winter-only Ice-Skating Rink over Magic Pond & interactive skates marker
-	var rink := WinterIceRinkNode.new()
-	rink.name = "WinterIceRink"
-	rink.position = WINTER_ICE_RINK_POS
-	add_child(rink)
-	_winter_ice_rink_node = rink
-
-	var skates := IceRinkInteractable.new()
-	skates.name = "IceRinkInteractable"
-	skates.owner_village = self
-	skates.position = ICE_RINK_INTERACT_POS
-	_ysort.add_child(skates)
-	_ice_rink_interactable = skates
+	# 3. Interactive 16-bit Winter Frozen Pond Ice-Skating Rink, Skating Villagers & Star-Ring Challenge
+	var rink_script: GDScript = load("res://src/world/WinterPondRinkController.gd") as GDScript
+	if rink_script != null:
+		var rink_ctrl: Node2D = rink_script.new() as Node2D
+		if rink_ctrl != null:
+			rink_ctrl.name = "WinterPondRinkController"
+			add_child(rink_ctrl)
+			rink_ctrl.call("setup", self, _ysort, _pond_bodies, ICE_RINK_INTERACT_POS, Vector2(1436.0, 558.0))
+			_winter_pond_rink = rink_ctrl
 
 
 func _spawn_player(map_data: Dictionary) -> void:
@@ -4348,7 +4347,16 @@ func _update_lighting_shader() -> void:
 		var hg_light: Dictionary = _human_altar_gift_node.get_dynamic_light()
 		if not hg_light.is_empty():
 			_append_dynamic_lights(candidates, focus, [hg_light])
-	if _ice_rink_interactable != null and is_instance_valid(_ice_rink_interactable):
+	if _winter_pond_rink != null and is_instance_valid(_winter_pond_rink) and _winter_pond_rink.has_method("get_dynamic_lights"):
+		var rink_lights_raw: Variant = _winter_pond_rink.call("get_dynamic_lights")
+		if typeof(rink_lights_raw) == TYPE_ARRAY:
+			var rink_lights: Array[Dictionary] = []
+			for rl: Variant in rink_lights_raw as Array:
+				if rl is Dictionary:
+					rink_lights.append(rl as Dictionary)
+			if not rink_lights.is_empty():
+				_append_dynamic_lights(candidates, focus, rink_lights)
+	elif _ice_rink_interactable != null and is_instance_valid(_ice_rink_interactable):
 		var ice_light: Dictionary = _ice_rink_interactable.get_dynamic_light()
 		if not ice_light.is_empty():
 			_append_dynamic_lights(candidates, focus, [ice_light])
