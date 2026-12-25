@@ -26,11 +26,11 @@ var _portrait: AnimatedPopushokPortrait
 var _hero_card: PanelContainer
 var _fluff_title: Label
 var _fluff_label: Label
-var _fluff_bar: ProgressBar
+var _fluff_bar: RoyalVitalGauge
 var _crown_icon: TextureRect
 var _crown_title: Label
 var _crown_label: Label
-var _crown_bar: ProgressBar
+var _crown_bar: RoyalVitalGauge
 var _satiety_label: Label
 var _satiety_pill: PanelContainer
 var _pips: Array[TextureRect] = []
@@ -185,26 +185,37 @@ func _build_ui() -> void:
 	_hero_wrap.size = Vector2(392, 170)
 	add_child(_hero_wrap)
 
-	# 1a. Right-extending Carved Birch Vital Plaque (tucked seamlessly behind left Hero Medallion)
+	# 1a. Right-extending Sculpted Royal Walnut & Antique-Brass Vital Plaque (tucked seamlessly behind left Hero Medallion)
 	_hero_card = PanelContainer.new()
 	_hero_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_hero_card.position = Vector2(74, 12)
-	_hero_card.custom_minimum_size = Vector2(318, 104)
-	_hero_card.size = Vector2(318, 104)
-	var card_style := PopuhovoTheme.make_birch_box(12, 8)
-	card_style.content_margin_left = 74
-	card_style.content_margin_right = 26
-	card_style.content_margin_top = 21
-	card_style.content_margin_bottom = 20
+	_hero_card.position = Vector2(70, 9)
+	_hero_card.custom_minimum_size = Vector2(322, 114)
+	_hero_card.size = Vector2(322, 114)
+	var card_style := StyleBoxTexture.new()
+	card_style.texture = load("%sui_vital_plaque.png" % PopuhovoTheme.UI_DIR)
+	card_style.content_margin_left = 72
+	card_style.content_margin_right = 24
+	card_style.content_margin_top = 17
+	card_style.content_margin_bottom = 17
 	_hero_card.add_theme_stylebox_override("panel", card_style)
 	_hero_wrap.add_child(_hero_card)
 
 	var bars_col := VBoxContainer.new()
-	bars_col.add_theme_constant_override("separation", 3)
+	bars_col.add_theme_constant_override("separation", 6)
 	bars_col.alignment = BoxContainer.ALIGNMENT_CENTER
 	_hero_card.add_child(bars_col)
 
-	# Fluffiness group
+	var pct_pill_sb := StyleBoxFlat.new()
+	pct_pill_sb.bg_color = Color(0.14, 0.07, 0.03, 0.92)
+	pct_pill_sb.border_color = Color(0.84, 0.65, 0.30, 0.90)
+	pct_pill_sb.set_border_width_all(1)
+	pct_pill_sb.set_corner_radius_all(4)
+	pct_pill_sb.content_margin_left = 6
+	pct_pill_sb.content_margin_right = 6
+	pct_pill_sb.content_margin_top = 0
+	pct_pill_sb.content_margin_bottom = 0
+
+	# Fluffiness chamber
 	var fluff_group := VBoxContainer.new()
 	fluff_group.add_theme_constant_override("separation", 2)
 	bars_col.add_child(fluff_group)
@@ -215,15 +226,17 @@ func _build_ui() -> void:
 	fluff_group.add_child(fluff_head)
 
 	var f_ico := TextureRect.new()
-	f_ico.texture = load("%sicon_hud_fluff.png" % PopuhovoTheme.UI_DIR)
+	f_ico.texture = load("%sicon_vital_fluff.png" % PopuhovoTheme.UI_DIR)
 	f_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	f_ico.custom_minimum_size = Vector2(18, 18)
+	f_ico.custom_minimum_size = Vector2(20, 20)
 	f_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	f_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	fluff_head.add_child(f_ico)
 
-	_fluff_title = PopuhovoTheme.make_label(DataRegistry.loc("HUD_FLUFF"), 14, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_fluff_title = PopuhovoTheme.make_label(DataRegistry.loc("HUD_FLUFF"), 13, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_fluff_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_fluff_title.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.01, 0.96))
+	_fluff_title.add_theme_constant_override("outline_size", 2)
 	fluff_head.add_child(_fluff_title)
 
 	_rested_wrap = HBoxContainer.new()
@@ -242,30 +255,35 @@ func _build_ui() -> void:
 	rested_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rested_wrap.add_child(rested_ico)
 
-	_rested_label = PopuhovoTheme.make_label("", 11, Color(0.62, 0.34, 0.06, 1.0), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	_rested_label = PopuhovoTheme.make_label("", 11, Color(1.0, 0.88, 0.50, 1.0), HORIZONTAL_ALIGNMENT_RIGHT, true)
+	_rested_label.add_theme_color_override("font_outline_color", Color(0.12, 0.05, 0.02, 0.95))
+	_rested_label.add_theme_constant_override("outline_size", 2)
 	_rested_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rested_wrap.add_child(_rested_label)
 
-	_fluff_label = PopuhovoTheme.make_label("85%", 14, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
-	fluff_head.add_child(_fluff_label)
+	var fluff_val_pill := PanelContainer.new()
+	fluff_val_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fluff_val_pill.add_theme_stylebox_override("panel", pct_pill_sb)
+	fluff_head.add_child(fluff_val_pill)
 
-	_fluff_bar = ProgressBar.new()
-	_fluff_bar.custom_minimum_size = Vector2(208, 12)
-	_fluff_bar.max_value = 100
-	_fluff_bar.show_percentage = false
-	_fluff_bar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var f_styles := PopuhovoTheme.make_hud_bar_styles("ui_hud_bar_fluff.png")
-	_fluff_bar.add_theme_stylebox_override("background", f_styles["bg"])
-	_fluff_bar.add_theme_stylebox_override("fill", f_styles["fill"])
+	_fluff_label = PopuhovoTheme.make_label("85%", 12, Color(1.0, 0.86, 0.90, 1.0), HORIZONTAL_ALIGNMENT_RIGHT, true)
+	_fluff_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fluff_val_pill.add_child(_fluff_label)
+
+	_fluff_bar = RoyalVitalGauge.new()
+	_fluff_bar.custom_minimum_size = Vector2(226, 18)
+	_fluff_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_fluff_bar.set_mode("fluff")
+	_fluff_bar.set_value_instant(85.0)
 	fluff_group.add_child(_fluff_bar)
 
-	# Crown group (clickable -> opens Royal Charter tab in Journal)
+	# Crown chamber (clickable -> opens Royal Charter tab in Journal)
 	var crown_group := VBoxContainer.new()
 	crown_group.add_theme_constant_override("separation", 2)
 	crown_group.mouse_filter = Control.MOUSE_FILTER_STOP
 	crown_group.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	crown_group.tooltip_text = "Открыть Королевскую грамоту"
-	crown_group.mouse_entered.connect(func() -> void: crown_group.modulate = Color(1.06, 1.03, 0.96, 1.0))
+	crown_group.mouse_entered.connect(func() -> void: crown_group.modulate = Color(1.08, 1.04, 0.94, 1.0))
 	crown_group.mouse_exited.connect(func() -> void: crown_group.modulate = Color.WHITE)
 	crown_group.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and not _dialogue_open:
@@ -281,32 +299,36 @@ func _build_ui() -> void:
 	crown_group.add_child(crown_head)
 
 	_crown_icon = TextureRect.new()
-	_crown_icon.texture = load("%sicon_hud_crown_grey.png" % PopuhovoTheme.UI_DIR)
+	_crown_icon.texture = load("%sicon_vital_crown_silver.png" % PopuhovoTheme.UI_DIR)
 	_crown_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_crown_icon.custom_minimum_size = Vector2(18, 18)
+	_crown_icon.custom_minimum_size = Vector2(20, 20)
 	_crown_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_crown_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_crown_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	crown_head.add_child(_crown_icon)
 
-	_crown_title = PopuhovoTheme.make_label(DataRegistry.loc("HUD_CROWN"), 14, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_crown_title = PopuhovoTheme.make_label(DataRegistry.loc("HUD_CROWN"), 13, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_crown_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_crown_title.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.01, 0.96))
+	_crown_title.add_theme_constant_override("outline_size", 2)
 	_crown_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	crown_head.add_child(_crown_title)
 
-	_crown_label = PopuhovoTheme.make_label("10%", 14, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
-	_crown_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	crown_head.add_child(_crown_label)
+	var crown_val_pill := PanelContainer.new()
+	crown_val_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	crown_val_pill.add_theme_stylebox_override("panel", pct_pill_sb)
+	crown_head.add_child(crown_val_pill)
 
-	_crown_bar = ProgressBar.new()
-	_crown_bar.custom_minimum_size = Vector2(208, 12)
-	_crown_bar.max_value = 100
-	_crown_bar.show_percentage = false
-	_crown_bar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_crown_label = PopuhovoTheme.make_label("8%", 12, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_RIGHT, true)
+	_crown_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	crown_val_pill.add_child(_crown_label)
+
+	_crown_bar = RoyalVitalGauge.new()
+	_crown_bar.custom_minimum_size = Vector2(226, 18)
+	_crown_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_crown_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var c_styles := PopuhovoTheme.make_hud_bar_styles("ui_hud_bar_crown.png")
-	_crown_bar.add_theme_stylebox_override("background", c_styles["bg"])
-	_crown_bar.add_theme_stylebox_override("fill", c_styles["fill"])
+	_crown_bar.set_mode("crown_silver")
+	_crown_bar.set_value_instant(8.0)
 	crown_group.add_child(_crown_bar)
 
 	# 1b. Left Overlapping Royal Hero Portrait Medallion (enlarged 140x128 so ears, crown, wings, tail & tall hats never clip)
@@ -1885,33 +1907,31 @@ func _refresh() -> void:
 	else:
 		PopuhovoTheme.update_popushok_portrait(_portrait, "player_baby", "crown_gold" if is_gold else "crown_grey")
 
-	# Update fluffiness label, color & bar fill
+	# Update fluffiness label, color & live crystal gauge
 	_fluff_label.text = "%d%%" % FluffSystem.fluffiness
-	var fluff_col := PopuhovoTheme.WARN_TEXT if is_trepuh else PopuhovoTheme.INK_DARK
+	var fluff_title_col := Color(1.0, 0.56, 0.44, 1.0) if is_trepuh else PopuhovoTheme.CREAM_LIGHT
+	var fluff_val_col := Color(1.0, 0.62, 0.46, 1.0) if is_trepuh else Color(1.0, 0.86, 0.90, 1.0)
 	if _fluff_title != null:
-		_fluff_title.add_theme_color_override("font_color", fluff_col)
-	_fluff_label.add_theme_color_override("font_color", fluff_col)
-	_fluff_bar.value = FluffSystem.fluffiness
-	var f_fill := PopuhovoTheme.make_hud_bar_styles("ui_hud_bar_warn.png" if is_trepuh else "ui_hud_bar_fluff.png")
-	_fluff_bar.add_theme_stylebox_override("fill", f_fill["fill"])
+		_fluff_title.add_theme_color_override("font_color", fluff_title_col)
+	_fluff_label.add_theme_color_override("font_color", fluff_val_col)
+	_fluff_bar.value = float(FluffSystem.fluffiness)
+	_fluff_bar.set_mode("warn" if is_trepuh else "fluff")
 
-	# Update crown + Prestige Stars (Pillar 5)
+	# Update crown + Prestige Stars & live crystal gauge
 	var prestige_lvl: int = FluffSystem.crown_prestige_level
 	var crown_gold_visual: bool = is_gold or prestige_lvl >= 1
-	_crown_icon.texture = load("%s%s" % [PopuhovoTheme.UI_DIR, "icon_hud_crown_gold.png" if crown_gold_visual else "icon_hud_crown_grey.png"])
+	_crown_icon.texture = load("%s%s" % [PopuhovoTheme.UI_DIR, "icon_vital_crown_gold.png" if crown_gold_visual else "icon_vital_crown_silver.png"])
 	if _crown_title != null:
 		if prestige_lvl >= 1:
 			_crown_title.text = "Корона %s ★" % FluffSystem.get_crown_roman_numeral()
-			_crown_title.add_theme_color_override("font_color", Color(0.76, 0.48, 0.04, 1.0))
-			_crown_title.add_theme_color_override("font_outline_color", Color(1.0, 0.94, 0.62, 0.78))
-			_crown_title.add_theme_constant_override("outline_size", 1)
+			_crown_title.add_theme_color_override("font_color", Color(1.0, 0.91, 0.46, 1.0))
 		else:
 			_crown_title.text = DataRegistry.loc("HUD_CROWN")
-			_crown_title.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
-			_crown_title.add_theme_constant_override("outline_size", 0)
+			_crown_title.add_theme_color_override("font_color", Color(1.0, 0.93, 0.60, 1.0) if crown_gold_visual else PopuhovoTheme.CREAM_LIGHT)
 	_crown_label.text = "%d%% ★" % FluffSystem.crown_progress if crown_gold_visual else "%d%%" % FluffSystem.crown_progress
-	_crown_label.add_theme_color_override("font_color", Color(0.64, 0.38, 0.04, 1.0) if crown_gold_visual else PopuhovoTheme.INK_DARK)
-	_crown_bar.value = FluffSystem.crown_progress
+	_crown_label.add_theme_color_override("font_color", Color(1.0, 0.93, 0.46, 1.0) if crown_gold_visual else PopuhovoTheme.GOLD_ACCENT)
+	_crown_bar.value = float(FluffSystem.crown_progress)
+	_crown_bar.set_mode("crown_gold" if crown_gold_visual else "crown_silver")
 
 	# Update 3-fruit streak pips, warning tint & hover tooltip
 	var streak := clampi(FluffSystem.fruit_streak, 0, 3)
@@ -2931,3 +2951,132 @@ class SkyClockDialOverlay:
 		draw_circle(c, 3.6, Color(0.14, 0.06, 0.02, 0.95))
 		draw_circle(c, 2.4, Color(0.96, 0.78, 0.34, 1.0))
 		draw_circle(c + Vector2(-0.5, -0.5), 1.1, Color(0.86, 0.20, 0.18, 1.0))
+
+
+class RoyalVitalGauge:
+	extends Control
+
+	var value: float = 85.0
+	var _display_val: float = 85.0
+	var _mode: String = "fluff"
+	var _t: float = 0.0
+	var _frame_tex: Texture2D
+
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_frame_tex = load("%sui_vital_gauge_frame.png" % PopuhovoTheme.UI_DIR)
+
+	func set_mode(m: String) -> void:
+		if _mode != m:
+			_mode = m
+			queue_redraw()
+
+	func set_value_instant(v: float) -> void:
+		value = clampf(v, 0.0, 100.0)
+		_display_val = value
+		queue_redraw()
+
+	func _process(delta: float) -> void:
+		_t += delta
+		var target := clampf(value, 0.0, 100.0)
+		if absf(_display_val - target) > 0.05:
+			_display_val = lerpf(_display_val, target, clampf(delta * 8.5, 0.0, 1.0))
+		else:
+			_display_val = target
+		queue_redraw()
+
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		var inner_x := 8.0
+		var inner_y := 5.0
+		var inner_w := maxf(4.0, w - 16.0)
+		var inner_h := maxf(4.0, h - 10.0)
+
+		# 1. Deep velvet-espresso recessed glass trough
+		draw_rect(Rect2(inner_x, inner_y, inner_w, inner_h), Color(0.12, 0.05, 0.03, 1.0))
+		draw_rect(Rect2(inner_x, inner_y, inner_w, 2.0), Color(0.07, 0.03, 0.01, 0.92))
+		draw_rect(Rect2(inner_x, inner_y + inner_h - 1.0, inner_w, 1.0), Color(0.24, 0.13, 0.07, 0.80))
+
+		# Subtle engraved quarter-segment tick grooves inside empty trough
+		for q in [0.25, 0.50, 0.75]:
+			var qx := floorf(inner_x + inner_w * float(q))
+			draw_line(Vector2(qx, inner_y + 1.0), Vector2(qx, inner_y + inner_h - 1.0), Color(0.32, 0.19, 0.10, 0.45), 1.0)
+
+		# 2. Live 16-bit Multi-Band Crystal Fill
+		var frac := clampf(_display_val / 100.0, 0.0, 1.0)
+		var fill_w := floorf(inner_w * frac)
+		if fill_w >= 2.0:
+			var c_spec: Color
+			var c_hi: Color
+			var c_core: Color
+			var c_deep: Color
+			var c_tip: Color
+			var pulse_spd: float = 2.4
+			match _mode:
+				"warn":
+					var wp := 0.5 + 0.5 * sin(_t * 6.0)
+					c_spec = Color(1.0, 0.88, 0.68, 1.0)
+					c_hi = Color(1.0, 0.54 + 0.18 * wp, 0.28, 1.0)
+					c_core = Color(0.88, 0.24 + 0.10 * wp, 0.16, 1.0)
+					c_deep = Color(0.56, 0.10, 0.08, 1.0)
+					c_tip = Color(1.0, 0.92, 0.64, 1.0)
+					pulse_spd = 4.6
+				"crown_gold":
+					c_spec = Color(1.0, 0.99, 0.84, 1.0)
+					c_hi = Color(1.0, 0.88, 0.34, 1.0)
+					c_core = Color(0.92, 0.64, 0.12, 1.0)
+					c_deep = Color(0.62, 0.36, 0.06, 1.0)
+					c_tip = Color(1.0, 0.99, 0.82, 1.0)
+					pulse_spd = 3.2
+				"crown_silver":
+					c_spec = Color(1.0, 0.95, 0.72, 1.0)
+					c_hi = Color(0.99, 0.78, 0.30, 1.0)
+					c_core = Color(0.86, 0.54, 0.14, 1.0)
+					c_deep = Color(0.56, 0.30, 0.07, 1.0)
+					c_tip = Color(1.0, 0.94, 0.68, 1.0)
+				_:
+					# "fluff": lush radiant rose-berry & cream fluff crystal
+					c_spec = Color(1.0, 0.91, 0.94, 1.0)
+					c_hi = Color(1.0, 0.66, 0.75, 1.0)
+					c_core = Color(0.91, 0.42, 0.54, 1.0)
+					c_deep = Color(0.64, 0.21, 0.33, 1.0)
+					c_tip = Color(1.0, 0.95, 0.96, 1.0)
+
+			# Core + bottom depth + glossy top highlight bands
+			draw_rect(Rect2(inner_x, inner_y, fill_w, inner_h), c_core)
+			draw_rect(Rect2(inner_x, inner_y, fill_w, 3.0), c_hi)
+			draw_rect(Rect2(inner_x, inner_y + 1.0, fill_w, 1.0), c_spec)
+			draw_rect(Rect2(inner_x, inner_y + inner_h - 2.0, fill_w, 2.0), c_deep)
+
+			# Subtle diagonal moving crystal sheen wave
+			var sheen_x := fmod(_t * 42.0 * (pulse_spd / 2.4), inner_w + 48.0) - 24.0
+			for sx in range(int(maxf(0.0, sheen_x)), int(minf(fill_w, sheen_x + 14.0))):
+				var dist_c := absf(float(sx) - (sheen_x + 7.0)) / 7.0
+				var sa := (1.0 - dist_c) * 0.34
+				draw_rect(Rect2(inner_x + float(sx), inner_y, 1.0, inner_h - 1.0), Color(1.0, 0.98, 0.88, sa))
+
+			# Subtle jewel-cut segment glints over filled portion at 25/50/75%
+			for q in [0.25, 0.50, 0.75]:
+				var qx := floorf(inner_x + inner_w * float(q))
+				if qx < inner_x + fill_w - 2.0:
+					draw_line(Vector2(qx, inner_y), Vector2(qx, inner_y + inner_h), Color(0.28, 0.12, 0.06, 0.32), 1.0)
+					draw_line(Vector2(qx + 1.0, inner_y), Vector2(qx + 1.0, inner_y + 3.0), Color(1.0, 0.97, 0.88, 0.35), 1.0)
+
+			# Twinkling tiny motes drifting along the glowing fill
+			for mi in range(3):
+				var mx := fmod(float(mi) * 63.0 + _t * (12.0 + float(mi) * 4.0), maxf(8.0, fill_w - 4.0))
+				var my := inner_y + 2.0 + float((mi * 3) % int(maxf(3.0, inner_h - 3.0)))
+				var ma := 0.35 + 0.55 * (0.5 + 0.5 * sin(_t * 4.8 + float(mi) * 2.1))
+				draw_rect(Rect2(floorf(inner_x + mx), floorf(my), 2.0, 2.0), Color(1.0, 0.98, 0.90, ma))
+
+			# Luminous crystal edge highlight bead at exact fill tip
+			if fill_w < inner_w - 1.0:
+				var tip_x := inner_x + fill_w - 2.0
+				draw_rect(Rect2(tip_x, inner_y, 2.0, inner_h), c_tip)
+				draw_rect(Rect2(tip_x + 2.0, inner_y, 1.0, inner_h), Color(0.10, 0.04, 0.02, 0.70))
+
+		# 3. Sculpted Antique-Brass Finial Bezel Frame drawn crisply on top
+		if _frame_tex != null:
+			draw_texture_rect(_frame_tex, Rect2(Vector2.ZERO, size), false)
