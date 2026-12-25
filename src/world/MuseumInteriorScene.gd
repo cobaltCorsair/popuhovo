@@ -47,11 +47,11 @@ const RELICS_CENTER: Vector2 = Vector2(112.0, 240.0)
 const TROPHIES_CENTER: Vector2 = Vector2(428.0, 240.0)
 
 const EXHIBIT_ICON_FALLBACKS: Dictionary = {
-	"moon_moth": "res://assets/original/ui/icon_action_sleep.png",
-	"amber_firefly": "res://assets/original/icons/treasure_star_dust.png",
-	"berry_moth": "res://assets/original/icons/berry_strawberry.png",
-	"frost_moth": "res://assets/original/icons/forage_ice_crystal.png",
-	"marsh_lantern_fly": "res://assets/original/icons/treasure_rain_shroom.png",
+	"moon_moth": "res://assets/original/ui/moth_luna_moth.png",
+	"amber_firefly": "res://assets/original/ui/moth_amber_firefly.png",
+	"berry_moth": "res://assets/original/ui/moth_berry_moth.png",
+	"frost_moth": "res://assets/original/ui/moth_crystal_moth.png",
+	"marsh_lantern_fly": "res://assets/original/ui/moth_marsh_wisp_moth.png",
 	"river_pearl": "res://assets/original/icons/river_pearl.png",
 	"rainbow_pebble": "res://assets/original/icons/rainbow_pebble.png",
 	"sea_shell_pearl": "res://assets/original/icons/icon_sea_shell_pearl.png",

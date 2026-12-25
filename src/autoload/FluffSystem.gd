@@ -7196,11 +7196,11 @@ func get_museum_catalog() -> Dictionary:
 			"perk_title": "Магнит ягод",
 			"perk_desc": "Ягодки и пуговки притягиваются издалека, а комбо держится дольше!",
 			"entries": [
-				{"id": "moon_moth", "source": "moth", "title": "Лунный мотылёк", "color": "#b8e6ff", "icon": "res://assets/original/ui/icon_action_sleep.png"},
-				{"id": "amber_firefly", "source": "moth", "title": "Янтарный светлячок", "color": "#ffd868", "icon": "res://assets/original/icons/treasure_star_dust.png"},
-				{"id": "berry_moth", "source": "moth", "title": "Ягодная бражница", "color": "#ff88a8", "icon": "res://assets/original/icons/berry_strawberry.png"},
-				{"id": "frost_moth", "source": "moth", "title": "Снежная моль-звёздочка", "color": "#94e8ff", "icon": "res://assets/original/icons/forage_ice_crystal.png"},
-				{"id": "marsh_lantern_fly", "source": "moth", "title": "Болотный фонарщик", "color": "#88f09c", "icon": "res://assets/original/icons/treasure_rain_shroom.png"},
+				{"id": "moon_moth", "source": "moth", "title": "Лунный мотылёк", "color": "#b8e6ff", "icon": "res://assets/original/ui/moth_luna_moth.png"},
+				{"id": "amber_firefly", "source": "moth", "title": "Янтарный светлячок", "color": "#ffd868", "icon": "res://assets/original/ui/moth_amber_firefly.png"},
+				{"id": "berry_moth", "source": "moth", "title": "Ягодная бражница", "color": "#ff88a8", "icon": "res://assets/original/ui/moth_berry_moth.png"},
+				{"id": "frost_moth", "source": "moth", "title": "Снежная моль-звёздочка", "color": "#94e8ff", "icon": "res://assets/original/ui/moth_crystal_moth.png"},
+				{"id": "marsh_lantern_fly", "source": "moth", "title": "Болотный фонарщик", "color": "#88f09c", "icon": "res://assets/original/ui/moth_marsh_wisp_moth.png"},
 			],
 		},
 		"aquarium": {

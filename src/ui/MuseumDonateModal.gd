@@ -1,31 +1,43 @@
 class_name MuseumDonateModal
 extends Control
 
-## «Каталог Зала Чудес» — Royal Storybook Museum Collection & Donation Modal.
+## «Каталог Зала Чудес» — Illustrated 16-bit Royal Storybook Museum Encyclopedia & Donation Modal.
 ## Connects to EventBus.museum_donate_requested -> open_modal() and EventBus.museum_updated -> _refresh().
-## Displays 4 Exhibition Wing tabs, passive Wing Perk progress banners, one-click
-## «Подарить всё новое!» golden action with celebration banner, and a crisp 5-card showcase grid.
+## Features 4 illustrated Wing tabs with real 16-bit emblems, baroque gold Wing Crest Banner,
+## hand-painted 9-slice showcase frames, custom arched wing vignettes, genuine 56x46 / 32x32 16-bit
+## specimen artwork, Curator Larn's lore notes & finding hints, and sculpted gilded CTA seals.
 
-const PANEL_SIZE: Vector2 = Vector2(920.0, 600.0)
+const PANEL_SIZE: Vector2 = Vector2(968.0, 620.0)
 const WING_ORDER: Array[String] = ["terrarium", "aquarium", "relics", "trophies"]
+
 const WING_TAB_LABELS: Dictionary = {
 	"terrarium": "Террариум",
 	"aquarium": "Аквариум",
 	"relics": "Самоцветы",
 	"trophies": "Награды",
 }
-const WING_HINT_TEXTS: Dictionary = {
-	"terrarium": "Лови мотыльков и светлячков на опушках!",
-	"aquarium": "Ищи на Хрустальном берегу и у пруда!",
-	"relics": "Добывай в Бесконечных Корневых Норах!",
-	"trophies": "Зарабатывай на праздниках, в школе и пекарне!",
+
+const WING_TAB_ICONS: Dictionary = {
+	"terrarium": "res://assets/original/ui/moth_luna_moth.png",
+	"aquarium": "res://assets/original/icons/icon_sea_shell_pearl.png",
+	"relics": "res://assets/original/icons/icon_amethyst_gem.png",
+	"trophies": "res://assets/original/icons/icon_star_trophy.png",
 }
-const EXHIBIT_ICON_FALLBACKS: Dictionary = {
-	"moon_moth": "res://assets/original/ui/icon_action_sleep.png",
-	"amber_firefly": "res://assets/original/icons/treasure_star_dust.png",
-	"berry_moth": "res://assets/original/icons/berry_strawberry.png",
-	"frost_moth": "res://assets/original/icons/forage_ice_crystal.png",
-	"marsh_lantern_fly": "res://assets/original/icons/treasure_rain_shroom.png",
+
+const WING_VIGNETTE_PATHS: Dictionary = {
+	"terrarium": "res://assets/original/ui/museum_vignette_terrarium.png",
+	"aquarium": "res://assets/original/ui/museum_vignette_aquarium.png",
+	"relics": "res://assets/original/ui/museum_vignette_relics.png",
+	"trophies": "res://assets/original/ui/museum_vignette_trophies.png",
+	"locked": "res://assets/original/ui/museum_vignette_locked.png",
+}
+
+const EXHIBIT_ICON_PATHS: Dictionary = {
+	"moon_moth": "res://assets/original/ui/moth_luna_moth.png",
+	"amber_firefly": "res://assets/original/ui/moth_amber_firefly.png",
+	"berry_moth": "res://assets/original/ui/moth_berry_moth.png",
+	"frost_moth": "res://assets/original/ui/moth_crystal_moth.png",
+	"marsh_lantern_fly": "res://assets/original/ui/moth_marsh_wisp_moth.png",
 	"river_pearl": "res://assets/original/icons/river_pearl.png",
 	"rainbow_pebble": "res://assets/original/icons/rainbow_pebble.png",
 	"sea_shell_pearl": "res://assets/original/icons/icon_sea_shell_pearl.png",
@@ -43,8 +55,129 @@ const EXHIBIT_ICON_FALLBACKS: Dictionary = {
 	"golden_honeyberry": "res://assets/original/icons/crop_golden_honeyberry.png",
 }
 
+## Curator Larn's curated encyclopedia notes, specimen tags & exact finding guides for all 20 exhibits
+const EXHIBIT_META: Dictionary = {
+	# ── Wing 1: Terrarium ──
+	"moon_moth": {
+		"tag": "Ночной вид · Редкий",
+		"lore": "Сыплет серебристой пыльцой под луной и дремлет на ивовых ветках.",
+		"hint": "Лови сачком на опушках Попухово вечером или при лунном свете.",
+	},
+	"amber_firefly": {
+		"tag": "Огонёк заката",
+		"lore": "Согревает купол оранжереи мягким медовым светом в сумерках.",
+		"hint": "Порхает у пруда и ягодных кустов ближе к вечеру.",
+	},
+	"berry_moth": {
+		"tag": "Ягодный вид",
+		"lore": "Пахнет спелой земляникой — с её крылышек летят золотые искорки.",
+		"hint": "Ищи возле садика Гнездюха и клубничных полян в тёплую погоду.",
+	},
+	"frost_moth": {
+		"tag": "Хрустальный вид",
+		"lore": "Гранёные крылышки звенят, как крошечные льдинки на ветру.",
+		"hint": "Встречается на Снежных Пиках и в морозные вечера.",
+	},
+	"marsh_lantern_fly": {
+		"tag": "Болотный дух",
+		"lore": "Манит путников изумрудным светом над туманными кочками.",
+		"hint": "Ищи на Магических болотах у фонариков Хозяина болот.",
+	},
+	# ── Wing 2: Aquarium ──
+	"river_pearl": {
+		"tag": "Речной перламутр",
+		"lore": "Хранит в себе тёплое сияние рассвета над Тихим прудом.",
+		"hint": "Вылавливается удочкой в деревенском пруду Попухово.",
+	},
+	"rainbow_pebble": {
+		"tag": "Камень-призма",
+		"lore": "Переливается всеми цветами радуги, стоит воде коснуться его.",
+		"hint": "Находится на мелководье у пруда и Хрустального берега.",
+	},
+	"sea_shell_pearl": {
+		"tag": "Дар моря",
+		"lore": "Если приложить ушко, слышен далёкий шёпот морского грота.",
+		"hint": "Ищи на Хрустальном берегу и в Морском гроте.",
+	},
+	"sea_kelp": {
+		"tag": "Живой росток",
+		"lore": "Мягко светится бирюзой и служит укрытием для рыбок в аквариуме.",
+		"hint": "Добывается при рыбалке на Хрустальном берегу.",
+	},
+	"ice_crystal": {
+		"tag": "Полярная грань",
+		"lore": "Не тает даже в тёплой воде — личный дар земель Ларна.",
+		"hint": "Ищи на Снежных Пиках или в ледяных ручьях.",
+	},
+	# ── Wing 3: Relics ──
+	"amethyst_gem": {
+		"tag": "Кристалл глубин",
+		"lore": "Фиолетовые друзы поют тихую мелодию под землёй.",
+		"hint": "Добывай в Бесконечных Корневых Норах под Попухово.",
+	},
+	"rock_crystal": {
+		"tag": "Чистый кварц",
+		"lore": "Прозрачный как слеза — усиливает свет музейных фонарей.",
+		"hint": "Ищи в каменных жилах подземелья под деревней.",
+	},
+	"garnet_gem": {
+		"tag": "Огненный камень",
+		"lore": "Тёплый алый самоцвет, сверкающий словно уголёк в печи.",
+		"hint": "Скрывается на глубоких ярусах Корневых Нор.",
+	},
+	"star_dust": {
+		"tag": "Небесная крошка",
+		"lore": "Осыпается с падающих звёзд и тихо звенит в лапках.",
+		"hint": "Собирай во время Звездопада и из упавших метеоритов.",
+	},
+	"deep_relic_lantern": {
+		"tag": "Древняя реликвия",
+		"lore": "Старинный светильник первопопухов, горящий столетиями.",
+		"hint": "Находится в сокровищницах Бесконечных Корневых Нор.",
+	},
+	# ── Wing 4: Trophies ──
+	"berry_pie": {
+		"tag": "Кулинарный приз",
+		"lore": "Румяный шедевр пекарни в дупле с ароматом лесных ягод.",
+		"hint": "Испеки в пекарне или получи в награду на празднике.",
+	},
+	"belyash_hot": {
+		"tag": "Легенда дупла",
+		"lore": "Тот самый хрустящий беляш, от которого дрожит любой клювик!",
+		"hint": "Заработай в испытании беляшами или у пекарни Гнездюха.",
+	},
+	"puhtestat_diploma": {
+		"tag": "Диплом с отличием",
+		"lore": "Почётная грамота Попушколы за блестящие знания и пушистость.",
+		"hint": "Пройди уроки и экзамен в Попушколе Попухово.",
+	},
+	"theater_playbill": {
+		"tag": "Памятная афиша",
+		"lore": "Подписана труппой Театра Попухово после громкой премьеры.",
+		"hint": "Участвуй в постановке Театра Попухово.",
+	},
+	"golden_honeyberry": {
+		"tag": "Редкий урожай",
+		"lore": "Янтарная ягода с медовым блеском — гордость садоводов.",
+		"hint": "Вырасти в теплице или найди в заветных кустах Попухово.",
+	},
+}
+
 const TEX_STAR_TROPHY: Texture2D = preload("res://assets/original/icons/icon_star_trophy.png")
 const TEX_RAINBOW_BTN: Texture2D = preload("res://assets/original/icons/icon_rainbow_button.png")
+const TEX_CROWN_GOLD: Texture2D = preload("res://assets/original/ui/icon_vital_crown_gold.png")
+const TEX_CELL_NORMAL: Texture2D = preload("res://assets/original/ui/cal_cell_normal.png")
+const TEX_CELL_TODAY: Texture2D = preload("res://assets/original/ui/cal_cell_today.png")
+const TEX_CELL_FESTIVAL: Texture2D = preload("res://assets/original/ui/cal_cell_festival.png")
+const TEX_TAB_ACTIVE: Texture2D = preload("res://assets/original/ui/almanac_trophy_bg.png")
+const TEX_MEDALLION_BG: Texture2D = preload("res://assets/original/ui/ui_hero_medallion_bg.png")
+const TEX_MEDALLION_FRAME: Texture2D = preload("res://assets/original/ui/ui_hero_medallion_frame.png")
+
+const PATH_WING_BANNER_BG: String = "res://assets/original/ui/museum_wing_banner_bg.png"
+const PATH_BTN_GOLD_NORMAL: String = "res://assets/original/ui/museum_btn_gold_normal.png"
+const PATH_BTN_GOLD_HOVER: String = "res://assets/original/ui/museum_btn_gold_hover.png"
+const PATH_BADGE_IN_HALL: String = "res://assets/original/ui/museum_badge_in_hall.png"
+const PATH_BADGE_LOCKED: String = "res://assets/original/ui/museum_badge_locked.png"
 
 var _panel: PanelContainer
 var _total_progress_lbl: Label
@@ -53,6 +186,7 @@ var _celebration_banner: PanelContainer
 var _celebration_lbl: Label
 var _tab_buttons: Dictionary = {}  # wing_id -> Button
 
+var _wing_emblem_icon: TextureRect
 var _wing_title_lbl: Label
 var _wing_subtitle_lbl: Label
 var _perk_banner: PanelContainer
@@ -66,7 +200,7 @@ var _cards_scroll: ScrollContainer
 var _cards_grid: GridContainer
 
 var _active_wing_id: String = "terrarium"
-var _moth_tex_cache: Dictionary = {}  # entry_id -> Texture2D
+var _tex_cache: Dictionary = {}
 
 
 static func _load_texture_safe(path: String) -> Texture2D:
@@ -84,89 +218,77 @@ static func _load_texture_safe(path: String) -> Texture2D:
 	return null
 
 
-func _make_pixel_moth_texture(entry_id: String, color_hex: String) -> Texture2D:
-	if _moth_tex_cache.has(entry_id):
-		return _moth_tex_cache[entry_id] as Texture2D
-	var img := Image.create(24, 24, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0.0, 0.0, 0.0, 0.0))
-	var base: Color = Color(color_hex)
-	var hi: Color = base.lightened(0.42)
-	var dk: Color = base.darkened(0.32)
-	var ol := Color("#2B1A20")
-	var body_c := Color("#FFF6D2")
+func _get_cached_tex(path: String) -> Texture2D:
+	if _tex_cache.has(path):
+		return _tex_cache[path] as Texture2D
+	var t: Texture2D = _load_texture_safe(path)
+	if t != null:
+		_tex_cache[path] = t
+	return t
 
-	# Symmetric 16-bit pixel-art glowing moth / firefly silhouette
-	var wing_pixels: Array[Vector2i] = [
-		Vector2i(4, 7), Vector2i(5, 6), Vector2i(6, 6), Vector2i(7, 6), Vector2i(8, 7), Vector2i(9, 8), Vector2i(10, 9),
-		Vector2i(3, 8), Vector2i(4, 8), Vector2i(5, 7), Vector2i(6, 7), Vector2i(7, 7), Vector2i(8, 8), Vector2i(9, 9),
-		Vector2i(3, 9), Vector2i(4, 9), Vector2i(5, 8), Vector2i(6, 8), Vector2i(7, 8), Vector2i(8, 9), Vector2i(9, 10),
-		Vector2i(4, 10), Vector2i(5, 9), Vector2i(6, 9), Vector2i(7, 9), Vector2i(8, 10), Vector2i(9, 11), Vector2i(10, 11),
-		Vector2i(5, 10), Vector2i(6, 10), Vector2i(7, 10), Vector2i(8, 11),
-		Vector2i(6, 12), Vector2i(7, 12), Vector2i(8, 12), Vector2i(9, 12), Vector2i(10, 12),
-		Vector2i(5, 13), Vector2i(6, 13), Vector2i(7, 13), Vector2i(8, 13), Vector2i(9, 13),
-		Vector2i(6, 14), Vector2i(7, 14), Vector2i(8, 14), Vector2i(9, 14),
-		Vector2i(7, 15), Vector2i(8, 15),
-	]
-	# Outline pass
-	for pt: Vector2i in wing_pixels:
-		for mir_x: int in [pt.x, 23 - pt.x]:
-			for ox in range(-1, 2):
-				for oy in range(-1, 2):
-					var nx: int = clampi(mir_x + ox, 0, 23)
-					var ny: int = clampi(pt.y + oy, 0, 23)
-					if img.get_pixel(nx, ny).a < 0.1:
-						img.set_pixel(nx, ny, ol)
-	# Wing fill + shimmer highlight
-	for pt: Vector2i in wing_pixels:
-		var col: Color = base
-		if pt.y <= 7 or pt.x <= 5:
-			col = hi
-		elif pt.y >= 13:
-			col = dk
-		img.set_pixel(pt.x, pt.y, col)
-		img.set_pixel(23 - pt.x, pt.y, col)
-	# Iridescent eye-spots on upper wings
-	for spot: Vector2i in [Vector2i(6, 8), Vector2i(7, 8), Vector2i(6, 9)]:
-		img.set_pixel(spot.x, spot.y, Color("#FFFDF4"))
-		img.set_pixel(23 - spot.x, spot.y, Color("#FFFDF4"))
-	# Thorax, glowing firefly tail & delicate antennae
-	for by in range(7, 17):
-		img.set_pixel(11, by, body_c if by >= 13 else ol)
-		img.set_pixel(12, by, body_c if by >= 13 else ol)
-	for by in range(8, 13):
-		img.set_pixel(11, by, Color("#5A3E36"))
-		img.set_pixel(12, by, Color("#7A584A"))
-	# Antennae
-	img.set_pixel(10, 6, ol)
-	img.set_pixel(9, 5, ol)
-	img.set_pixel(8, 4, hi)
-	img.set_pixel(13, 6, ol)
-	img.set_pixel(14, 5, ol)
-	img.set_pixel(15, 4, hi)
 
-	var tex: Texture2D = ImageTexture.create_from_image(img)
-	_moth_tex_cache[entry_id] = tex
-	return tex
+func _make_9slice(tex: Texture2D, ml: int, mr: int, mt: int, mb: int, cl: int, cr: int, ct: int, cb: int) -> StyleBoxTexture:
+	var s := StyleBoxTexture.new()
+	s.texture = tex
+	s.texture_margin_left = ml
+	s.texture_margin_right = mr
+	s.texture_margin_top = mt
+	s.texture_margin_bottom = mb
+	s.content_margin_left = cl
+	s.content_margin_right = cr
+	s.content_margin_top = ct
+	s.content_margin_bottom = cb
+	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	return s
+
+
+func _make_card_frame_style(kind: String) -> StyleBoxTexture:
+	var tex: Texture2D = TEX_CELL_NORMAL
+	if kind == "donated":
+		tex = TEX_CELL_FESTIVAL
+	elif kind == "ready":
+		tex = TEX_CELL_TODAY
+	return _make_9slice(tex, 26, 26, 26, 26, 15, 15, 12, 12)
+
+
+func _style_gilded_button(btn: Button, font_size: int = 14, min_sz: Vector2 = Vector2(140.0, 38.0)) -> void:
+	btn.custom_minimum_size = min_sz
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	btn.add_theme_font_override("font", PopuhovoTheme.get_bold_font())
+	btn.add_theme_font_size_override("font_size", font_size)
+	btn.add_theme_color_override("font_color", Color("#2D1404"))
+	btn.add_theme_color_override("font_hover_color", Color("#1C0B02"))
+	btn.add_theme_color_override("font_pressed_color", Color("#2D1404"))
+	btn.add_theme_color_override("font_outline_color", Color(1.0, 0.97, 0.78, 0.70))
+	btn.add_theme_constant_override("outline_size", 1)
+
+	var t_norm: Texture2D = _get_cached_tex(PATH_BTN_GOLD_NORMAL)
+	var t_hov: Texture2D = _get_cached_tex(PATH_BTN_GOLD_HOVER)
+	if t_norm != null:
+		btn.add_theme_stylebox_override("normal", _make_9slice(t_norm, 10, 10, 8, 8, 10, 10, 5, 5))
+		btn.add_theme_stylebox_override("pressed", _make_9slice(t_norm, 10, 10, 8, 8, 10, 10, 6, 4))
+	if t_hov != null:
+		btn.add_theme_stylebox_override("hover", _make_9slice(t_hov, 10, 10, 8, 8, 10, 10, 5, 5))
 
 
 func _resolve_entry_icon(entry: Dictionary) -> Texture2D:
 	var eid: String = str(entry.get("id", ""))
-	var src: String = str(entry.get("source", "item"))
-	if src == "moth":
-		return _make_pixel_moth_texture(eid, str(entry.get("color", "#ffe87a")))
+	var mapped_path: String = str(EXHIBIT_ICON_PATHS.get(eid, ""))
+	if not mapped_path.is_empty():
+		var t_map: Texture2D = _get_cached_tex(mapped_path)
+		if t_map != null:
+			return t_map
 	var item_def: Dictionary = DataRegistry.get_item(eid)
 	var item_icon: String = str(item_def.get("icon", ""))
 	if not item_icon.is_empty():
-		var t_item: Texture2D = _load_texture_safe(item_icon)
+		var t_item: Texture2D = _get_cached_tex(item_icon)
 		if t_item != null:
 			return t_item
-	var fb_path: String = str(EXHIBIT_ICON_FALLBACKS.get(eid, ""))
-	if not fb_path.is_empty():
-		var t_fb: Texture2D = _load_texture_safe(fb_path)
-		if t_fb != null:
-			return t_fb
 	var cat_path: String = str(entry.get("icon", ""))
-	var t_cat: Texture2D = _load_texture_safe(cat_path)
+	var t_cat: Texture2D = _get_cached_tex(cat_path)
 	if t_cat != null:
 		return t_cat
 	return TEX_STAR_TROPHY
@@ -206,7 +328,6 @@ func open_modal() -> void:
 		AudioSystem.play_page_turn()
 		if _celebration_banner != null:
 			_celebration_banner.visible = false
-		# Smart initial tab: jump straight to the first wing that has a donatable item!
 		var donatable: Array[Dictionary] = FluffSystem.get_museum_donatable_entries()
 		if not donatable.is_empty():
 			var first_wing: String = str(donatable[0].get("wing_id", "terrarium"))
@@ -248,54 +369,22 @@ func _sync_panel_size() -> void:
 	if _panel == null:
 		return
 	var vp: Vector2 = get_viewport_rect().size
-	var target_w: float = minf(PANEL_SIZE.x, maxf(760.0, vp.x - 44.0))
-	var target_h: float = minf(PANEL_SIZE.y, maxf(500.0, vp.y - 40.0))
+	var target_w: float = minf(PANEL_SIZE.x, maxf(780.0, vp.x - 40.0))
+	var target_h: float = minf(PANEL_SIZE.y, maxf(520.0, vp.y - 36.0))
 	_panel.custom_minimum_size = Vector2(target_w, target_h)
 	_panel.size = Vector2(target_w, target_h)
 	if _cards_grid != null:
-		_cards_grid.columns = 5 if target_w >= 840.0 else 3
+		_cards_grid.columns = 5 if target_w >= 860.0 else 3
 
 
 # ==============================================================================
 # UI CONSTRUCTION
 # ==============================================================================
 
-func _make_golden_button_style(bg_col: Color, border_col: Color, pad_x: int = 16, pad_y: int = 8) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg_col
-	sb.border_color = border_col
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(8)
-	sb.content_margin_left = pad_x
-	sb.content_margin_right = pad_x
-	sb.content_margin_top = pad_y
-	sb.content_margin_bottom = pad_y
-	return sb
-
-
-func _style_golden_cta_button(btn: Button, font_size: int = 15, min_sz: Vector2 = Vector2(140.0, 42.0)) -> void:
-	btn.custom_minimum_size = min_sz
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	btn.add_theme_font_override("font", PopuhovoTheme.get_bold_font())
-	btn.add_theme_font_size_override("font_size", font_size)
-	btn.add_theme_color_override("font_color", Color("#2D1404"))
-	btn.add_theme_color_override("font_hover_color", Color("#1C0B02"))
-	btn.add_theme_color_override("font_pressed_color", Color("#2D1404"))
-	btn.add_theme_color_override("font_outline_color", Color(1.0, 0.97, 0.78, 0.65))
-	btn.add_theme_constant_override("outline_size", 1)
-	btn.add_theme_stylebox_override("normal", _make_golden_button_style(Color("#F6C94A"), Color("#8C5514"), 14, 7))
-	btn.add_theme_stylebox_override("hover", _make_golden_button_style(Color("#FFE06A"), Color("#A66818"), 14, 7))
-	btn.add_theme_stylebox_override("pressed", _make_golden_button_style(Color("#DDA832"), Color("#784610"), 14, 8))
-	btn.add_theme_stylebox_override("disabled", _make_golden_button_style(Color("#C9B996"), Color("#8A7B5E"), 14, 7))
-
-
 func _build_ui() -> void:
-	# Warm royal dusk scrim — click outside panel closes modal cleanly
 	var scrim := ColorRect.new()
 	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	scrim.color = Color(0.08, 0.04, 0.04, 0.68)
+	scrim.color = Color(0.08, 0.04, 0.04, 0.70)
 	scrim.mouse_filter = Control.MOUSE_FILTER_STOP
 	scrim.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton:
@@ -310,21 +399,20 @@ func _build_ui() -> void:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 
-	# Main Centered Storybook Modal (~920x600)
 	_panel = PanelContainer.new()
 	_panel.custom_minimum_size = PANEL_SIZE
 	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_panel.add_theme_stylebox_override("panel", PopuhovoTheme.make_journal_box(30, 24))
+	_panel.add_theme_stylebox_override("panel", PopuhovoTheme.make_journal_box(26, 20))
 	center.add_child(_panel)
 
 	var root_vbox := VBoxContainer.new()
 	root_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root_vbox.add_theme_constant_override("separation", 10)
+	root_vbox.add_theme_constant_override("separation", 9)
 	_panel.add_child(root_vbox)
 
-	# ── 1. Header Bar ──
+	# ── 1. Royal Header Bar ──
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 10)
 	root_vbox.add_child(header)
@@ -340,7 +428,7 @@ func _build_ui() -> void:
 
 	var title_lbl := PopuhovoTheme.make_label(
 		"Зал Чудес Попухово · Коллекция",
-		21,
+		20,
 		PopuhovoTheme.INK_DARK,
 		HORIZONTAL_ALIGNMENT_LEFT,
 		true,
@@ -349,10 +437,9 @@ func _build_ui() -> void:
 	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title_lbl)
 
-	# Total progress darkwood counter pill
 	var prog_box := PanelContainer.new()
 	prog_box.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	prog_box.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(12, 6))
+	prog_box.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(12, 5))
 	header.add_child(prog_box)
 
 	_total_progress_lbl = PopuhovoTheme.make_label(
@@ -365,32 +452,24 @@ func _build_ui() -> void:
 	)
 	prog_box.add_child(_total_progress_lbl)
 
-	# Prominent Golden «Подарить всё новое! (+N)» button
 	_donate_all_btn = Button.new()
-	_donate_all_btn.text = "★ Подарить всё новое! (+0)"
-	_style_golden_cta_button(_donate_all_btn, 14, Vector2(214.0, 40.0))
+	_donate_all_btn.text = "★ Подарить всё (+0)"
+	_style_gilded_button(_donate_all_btn, 14, Vector2(188.0, 38.0))
 	_donate_all_btn.visible = false
 	_donate_all_btn.pressed.connect(_on_donate_all_pressed)
 	header.add_child(_donate_all_btn)
 
-	# Close [Esc] button
-	var close_btn: Button = PopuhovoTheme.make_button("Закрыть [Esc]", "", 14, Vector2(118.0, 40.0), 16, false)
+	var close_btn: Button = PopuhovoTheme.make_button("Закрыть [Esc]", "", 14, Vector2(116.0, 38.0), 14, false)
 	close_btn.pressed.connect(close_modal)
 	header.add_child(close_btn)
 
 	# ── 2. Celebration Banner (revealed after donating!) ──
 	_celebration_banner = PanelContainer.new()
 	_celebration_banner.visible = false
-	var cel_sb := StyleBoxFlat.new()
-	cel_sb.bg_color = Color("#245938")
-	cel_sb.border_color = Color("#F8CF54")
-	cel_sb.set_border_width_all(2)
-	cel_sb.set_corner_radius_all(8)
-	cel_sb.content_margin_left = 14
-	cel_sb.content_margin_right = 14
-	cel_sb.content_margin_top = 7
-	cel_sb.content_margin_bottom = 7
-	_celebration_banner.add_theme_stylebox_override("panel", cel_sb)
+	_celebration_banner.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var t_cel: Texture2D = _get_cached_tex(PATH_BADGE_IN_HALL)
+	if t_cel != null:
+		_celebration_banner.add_theme_stylebox_override("panel", _make_9slice(t_cel, 10, 10, 8, 8, 14, 14, 7, 7))
 	root_vbox.add_child(_celebration_banner)
 
 	var cel_row := HBoxContainer.new()
@@ -400,17 +479,17 @@ func _build_ui() -> void:
 	var cel_ico := TextureRect.new()
 	cel_ico.texture = TEX_RAINBOW_BTN
 	cel_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	cel_ico.custom_minimum_size = Vector2(22.0, 22.0)
+	cel_ico.custom_minimum_size = Vector2(20.0, 20.0)
 	cel_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	cel_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	cel_row.add_child(cel_ico)
 
-	_celebration_lbl = PopuhovoTheme.make_label("", 15, Color("#FFF9DF"), HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_celebration_lbl = PopuhovoTheme.make_label("", 14, Color("#FFF9DF"), HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	_celebration_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_celebration_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cel_row.add_child(_celebration_lbl)
 
-	# ── 3. 4 Wing Tabs Row ──
+	# ── 3. 4 Illustrated Wing Tabs Row (with real 16-bit wing icons!) ──
 	var tabs_row := HBoxContainer.new()
 	tabs_row.add_theme_constant_override("separation", 8)
 	root_vbox.add_child(tabs_row)
@@ -419,13 +498,17 @@ func _build_ui() -> void:
 	for wid: String in WING_ORDER:
 		var tbtn := Button.new()
 		tbtn.text = "%s (0/5)" % str(WING_TAB_LABELS.get(wid, wid))
+		tbtn.icon = _get_cached_tex(str(WING_TAB_ICONS.get(wid, "")))
+		tbtn.expand_icon = true
+		tbtn.add_theme_constant_override("icon_max_width", 22)
+		tbtn.add_theme_constant_override("h_separation", 6)
 		tbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tbtn.custom_minimum_size = Vector2(150.0, 40.0)
 		tbtn.focus_mode = Control.FOCUS_NONE
 		tbtn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		tbtn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		tbtn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		tbtn.add_theme_font_override("font", PopuhovoTheme.get_bold_font())
-		tbtn.add_theme_font_size_override("font_size", 15)
+		tbtn.add_theme_font_size_override("font_size", 14)
 		var captured_wid: String = wid
 		tbtn.pressed.connect(func() -> void:
 			AudioSystem.play_ui_click()
@@ -435,32 +518,73 @@ func _build_ui() -> void:
 		tabs_row.add_child(tbtn)
 		_tab_buttons[wid] = tbtn
 
-	# ── 4. Wing Perk Banner ──
+	# ── 4. Royal Velvet & Gold Wing Crest Banner ──
 	_perk_banner = PanelContainer.new()
 	_perk_banner.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_perk_banner.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(16, 10))
+	var t_wb: Texture2D = _get_cached_tex(PATH_WING_BANNER_BG)
+	if t_wb != null:
+		_perk_banner.add_theme_stylebox_override("panel", _make_9slice(t_wb, 18, 18, 16, 16, 16, 16, 10, 10))
+	else:
+		_perk_banner.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(16, 10))
 	root_vbox.add_child(_perk_banner)
 
 	var perk_hbox := HBoxContainer.new()
 	perk_hbox.add_theme_constant_override("separation", 14)
 	_perk_banner.add_child(perk_hbox)
 
+	# Left circular gilded Wing Emblem Medallion (transparent cutout frame OVER glowing icon!)
+	var med_holder := Control.new()
+	med_holder.custom_minimum_size = Vector2(60.0, 56.0)
+	med_holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	med_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	perk_hbox.add_child(med_holder)
+
+	var med_bg := TextureRect.new()
+	med_bg.texture = TEX_MEDALLION_BG
+	med_bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	med_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	med_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	med_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	med_bg.modulate = Color(0.45, 0.34, 0.42, 0.92)
+	med_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	med_holder.add_child(med_bg)
+
+	_wing_emblem_icon = TextureRect.new()
+	_wing_emblem_icon.texture = _get_cached_tex(str(WING_TAB_ICONS.get("terrarium", "")))
+	_wing_emblem_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_wing_emblem_icon.position = Vector2(12.0, 10.0)
+	_wing_emblem_icon.size = Vector2(36.0, 36.0)
+	_wing_emblem_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_wing_emblem_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_wing_emblem_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	med_holder.add_child(_wing_emblem_icon)
+
+	var med_frame := TextureRect.new()
+	med_frame.texture = TEX_MEDALLION_FRAME
+	med_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	med_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	med_frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	med_frame.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	med_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	med_holder.add_child(med_frame)
+
 	var wing_info_col := VBoxContainer.new()
 	wing_info_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	wing_info_col.add_theme_constant_override("separation", 2)
+	wing_info_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	wing_info_col.add_theme_constant_override("separation", 3)
 	perk_hbox.add_child(wing_info_col)
 
 	var title_line := HBoxContainer.new()
 	title_line.add_theme_constant_override("separation", 10)
 	wing_info_col.add_child(title_line)
 
-	_wing_title_lbl = PopuhovoTheme.make_label("Светлячковый террариум", 17, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_LEFT, true, false)
+	_wing_title_lbl = PopuhovoTheme.make_label("Светлячковый террариум", 17, Color("#FFF7DE"), HORIZONTAL_ALIGNMENT_LEFT, true, false)
 	title_line.add_child(_wing_title_lbl)
 
-	_perk_pips_lbl = PopuhovoTheme.make_label("★ ★ ★ · ·", 15, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_perk_pips_lbl = PopuhovoTheme.make_label("★ ★ ★ ☆ ☆", 16, Color("#FFD85C"), HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	title_line.add_child(_perk_pips_lbl)
 
-	_wing_subtitle_lbl = PopuhovoTheme.make_label("", 13, Color("#DFCBA8"), HORIZONTAL_ALIGNMENT_LEFT, false, false)
+	_wing_subtitle_lbl = PopuhovoTheme.make_label("", 12, Color("#E5D0AC"), HORIZONTAL_ALIGNMENT_LEFT, false, false)
 	_wing_subtitle_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	wing_info_col.add_child(_wing_subtitle_lbl)
 
@@ -468,32 +592,33 @@ func _build_ui() -> void:
 	perk_line.add_theme_constant_override("separation", 6)
 	wing_info_col.add_child(perk_line)
 
-	_perk_title_lbl = PopuhovoTheme.make_label("✦ Бонус зала:", 14, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_perk_title_lbl = PopuhovoTheme.make_label("✦ Бонус:", 12, Color("#FFD966"), HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	perk_line.add_child(_perk_title_lbl)
 
-	_perk_desc_lbl = PopuhovoTheme.make_label("", 13, Color("#FFF4D8"), HORIZONTAL_ALIGNMENT_LEFT, false, false)
+	_perk_desc_lbl = PopuhovoTheme.make_label("", 12, Color("#FFF7E0"), HORIZONTAL_ALIGNMENT_LEFT, false, false)
 	_perk_desc_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_perk_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	perk_line.add_child(_perk_desc_lbl)
 
-	# Right-side glowing Perk Active / Progress Badge
+	# Right-side Sculpted Perk Status Seal
 	_perk_status_badge = PanelContainer.new()
 	_perk_status_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_perk_status_badge.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	perk_hbox.add_child(_perk_status_badge)
 
 	_perk_status_lbl = PopuhovoTheme.make_label(
-		"Сдай ещё 3 экспоната для бонуса!",
+		"★ БОНУС АКТИВЕН!",
 		13,
-		Color("#FFF8DF"),
+		Color("#2D1404"),
 		HORIZONTAL_ALIGNMENT_CENTER,
 		false,
 		true
 	)
-	_perk_status_lbl.custom_minimum_size = Vector2(216.0, 0.0)
+	_perk_status_lbl.custom_minimum_size = Vector2(172.0, 0.0)
 	_perk_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_perk_status_badge.add_child(_perk_status_lbl)
 
-	# ── 5. 5-Card Exhibit Showcase Grid ──
+	# ── 5. 5-Card Illustrated Museum Showcase Grid ──
 	_cards_scroll = ScrollContainer.new()
 	_cards_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_cards_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -505,9 +630,9 @@ func _build_ui() -> void:
 	grid_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	grid_margin.mouse_filter = Control.MOUSE_FILTER_PASS
-	grid_margin.add_theme_constant_override("margin_right", 6)
+	grid_margin.add_theme_constant_override("margin_right", 4)
 	grid_margin.add_theme_constant_override("margin_top", 2)
-	grid_margin.add_theme_constant_override("margin_bottom", 4)
+	grid_margin.add_theme_constant_override("margin_bottom", 2)
 	_cards_scroll.add_child(grid_margin)
 
 	_cards_grid = GridContainer.new()
@@ -547,7 +672,7 @@ func _refresh() -> void:
 	var don_lookup: Dictionary = _build_donatable_lookup()
 	var don_total: int = int(don_lookup.get("__total__", 0))
 
-	# 1. Update header total progress & Donate All button
+	# 1. Header totals & Donate All CTA
 	if _total_progress_lbl != null:
 		if d_tot >= t_tot and t_tot > 0:
 			_total_progress_lbl.text = "★ %d / %d экспонатов!" % [d_tot, t_tot]
@@ -559,9 +684,14 @@ func _refresh() -> void:
 	if _donate_all_btn != null:
 		_donate_all_btn.visible = don_total > 0
 		if don_total > 0:
-			_donate_all_btn.text = "★ Подарить всё новое! (+%d)" % don_total
+			_donate_all_btn.text = "★ Подарить всё (+%d)" % don_total
 
-	# 2. Update 4 Wing Tabs styling & counts
+	# 2. 4 Wing Tabs (textured carved parchment & crimson velvet!)
+	var active_sb: StyleBoxTexture = _make_9slice(TEX_TAB_ACTIVE, 20, 20, 12, 12, 14, 12, 6, 6)
+	var pill_norm: StyleBoxTexture = PopuhovoTheme.make_hud_pill_style("ui_hud_pill_normal.png", 12, 6)
+	var pill_hov: StyleBoxTexture = PopuhovoTheme.make_hud_pill_style("ui_hud_pill_hover.png", 12, 6)
+	var pill_prs: StyleBoxTexture = PopuhovoTheme.make_hud_pill_style("ui_hud_pill_pressed.png", 12, 6)
+
 	for wid: String in WING_ORDER:
 		var btn_v: Variant = _tab_buttons.get(wid, null)
 		if not (btn_v is Button):
@@ -577,20 +707,24 @@ func _refresh() -> void:
 
 		var is_active: bool = (wid == _active_wing_id)
 		if is_active:
-			btn.add_theme_color_override("font_color", Color("#FFF8E0"))
-			btn.add_theme_color_override("font_hover_color", Color("#FFFDF0"))
-			btn.add_theme_stylebox_override("normal", _make_golden_button_style(Color("#6A2838"), Color("#F4C84E"), 10, 7))
-			btn.add_theme_stylebox_override("hover", _make_golden_button_style(Color("#7D3144"), Color("#FFE074"), 10, 7))
-			btn.add_theme_stylebox_override("pressed", _make_golden_button_style(Color("#561E2C"), Color("#E6B84C"), 10, 7))
+			btn.add_theme_color_override("font_color", Color("#FFF8DC"))
+			btn.add_theme_color_override("font_hover_color", Color("#FFFFFF"))
+			btn.add_theme_color_override("font_pressed_color", Color("#FFF8DC"))
+			btn.add_theme_color_override("font_outline_color", Color(0.22, 0.06, 0.08, 0.85))
+			btn.add_theme_constant_override("outline_size", 2)
+			btn.add_theme_stylebox_override("normal", active_sb)
+			btn.add_theme_stylebox_override("hover", active_sb)
+			btn.add_theme_stylebox_override("pressed", active_sb)
 		else:
-			var border_c: Color = Color("#D8A638") if w_ready > 0 else Color("#A8875B")
-			btn.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
+			btn.add_theme_color_override("font_color", Color("#6A320C") if w_ready > 0 else PopuhovoTheme.INK_DARK)
 			btn.add_theme_color_override("font_hover_color", Color("#261004"))
-			btn.add_theme_stylebox_override("normal", _make_golden_button_style(Color("#F0DFBD"), border_c, 10, 7))
-			btn.add_theme_stylebox_override("hover", _make_golden_button_style(Color("#FAF0D6"), Color("#C99634"), 10, 7))
-			btn.add_theme_stylebox_override("pressed", _make_golden_button_style(Color("#E2CE9E"), border_c, 10, 7))
+			btn.add_theme_color_override("font_pressed_color", PopuhovoTheme.INK_DARK)
+			btn.add_theme_constant_override("outline_size", 0)
+			btn.add_theme_stylebox_override("normal", pill_norm)
+			btn.add_theme_stylebox_override("hover", pill_hov)
+			btn.add_theme_stylebox_override("pressed", pill_prs)
 
-	# 3. Update active Wing Perk Banner
+	# 3. Wing Crest Banner
 	var wdef: Dictionary = cat.get(_active_wing_id, {}) as Dictionary
 	var wprog: Dictionary = FluffSystem.get_museum_wing_progress(_active_wing_id)
 	var cur_d: int = int(wprog.get("donated", 0))
@@ -599,6 +733,8 @@ func _refresh() -> void:
 	var perk_title: String = str(wprog.get("perk_title", ""))
 	var perk_desc: String = str(wprog.get("perk_desc", ""))
 
+	if _wing_emblem_icon != null:
+		_wing_emblem_icon.texture = _get_cached_tex(str(WING_TAB_ICONS.get(_active_wing_id, "")))
 	if _wing_title_lbl != null:
 		_wing_title_lbl.text = str(wdef.get("title", _active_wing_id))
 	if _wing_subtitle_lbl != null:
@@ -612,28 +748,24 @@ func _refresh() -> void:
 		for pi in range(cur_t):
 			if pi > 0:
 				pips += " "
-			pips += "★" if pi < cur_d else "·"
+			pips += "★" if pi < cur_d else "☆"
 		_perk_pips_lbl.text = pips
 
 	if _perk_status_badge != null and _perk_status_lbl != null:
 		if perk_unlocked:
 			_perk_status_lbl.text = "★ БОНУС АКТИВЕН!"
-			_perk_status_lbl.add_theme_color_override("font_color", Color("#2E1604"))
-			_perk_status_badge.add_theme_stylebox_override(
-				"panel",
-				_make_golden_button_style(Color("#F9D252"), Color("#FFF4B8"), 12, 8)
-			)
+			_perk_status_lbl.add_theme_color_override("font_color", Color("#2D1404"))
+			var t_gold: Texture2D = _get_cached_tex(PATH_BTN_GOLD_NORMAL)
+			if t_gold != null:
+				_perk_status_badge.add_theme_stylebox_override("panel", _make_9slice(t_gold, 10, 10, 8, 8, 12, 12, 8, 8))
 		else:
 			var remain: int = maxi(1, 3 - cur_d)
 			var noun: String = "экспонат" if remain == 1 else "экспоната"
-			_perk_status_lbl.text = "Сдай ещё %d %s для бонуса!" % [remain, noun]
-			_perk_status_lbl.add_theme_color_override("font_color", Color("#F6E6C6"))
-			_perk_status_badge.add_theme_stylebox_override(
-				"panel",
-				_make_golden_button_style(Color("#4E2C1B"), Color("#A67D46"), 12, 8)
-			)
+			_perk_status_lbl.text = "Ещё %d %s до бонуса (%d/3)" % [remain, noun, cur_d]
+			_perk_status_lbl.add_theme_color_override("font_color", Color("#F8E8C8"))
+			_perk_status_badge.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(12, 7))
 
-	# 4. Rebuild 5-Card Exhibit Grid
+	# 4. Rebuild 5 Illustrated Museum Specimen Cards
 	_rebuild_exhibit_cards(wdef, don_lookup)
 
 
@@ -644,7 +776,10 @@ func _rebuild_exhibit_cards(wdef: Dictionary, don_lookup: Dictionary) -> void:
 		ch.queue_free()
 
 	var raw_entries: Array = wdef.get("entries", []) as Array
-	var wing_hint: String = str(WING_HINT_TEXTS.get(_active_wing_id, "Ищи сокровища в мире Попухово!"))
+	var vig_active: Texture2D = _get_cached_tex(str(WING_VIGNETTE_PATHS.get(_active_wing_id, "")))
+	var vig_locked: Texture2D = _get_cached_tex(str(WING_VIGNETTE_PATHS.get("locked", "")))
+	var tex_in_hall: Texture2D = _get_cached_tex(PATH_BADGE_IN_HALL)
+	var tex_locked_btn: Texture2D = _get_cached_tex(PATH_BADGE_LOCKED)
 
 	for e_v in raw_entries:
 		if typeof(e_v) != TYPE_DICTIONARY:
@@ -652,128 +787,237 @@ func _rebuild_exhibit_cards(wdef: Dictionary, don_lookup: Dictionary) -> void:
 		var entry: Dictionary = e_v as Dictionary
 		var eid: String = str(entry.get("id", ""))
 		var etitle: String = str(entry.get("title", eid))
-		var ecolor: Color = Color(str(entry.get("color", "#f4d068")))
+		var is_moth: bool = (str(entry.get("source", "")) == "moth")
 		var is_donated: bool = FluffSystem.is_museum_entry_donated(_active_wing_id, eid)
 		var is_donatable: bool = bool(don_lookup.get("%s:%s" % [_active_wing_id, eid], false))
+		var meta: Dictionary = EXHIBIT_META.get(eid, {}) as Dictionary
+		var tag_txt: String = str(meta.get("tag", "Редкий экспонат"))
+		var lore_txt: String = str(meta.get("lore", "Ценное сокровище коллекции Зала Чудес Попухово."))
+		var hint_txt: String = str(meta.get("hint", "Ищи сокровища в мире Попухово!"))
 
+		# Hand-painted 9-slice Storybook Card Frame (cal_cell_festival / today / normal!)
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		card.custom_minimum_size = Vector2(148.0, 268.0)
+		card.custom_minimum_size = Vector2(160.0, 312.0)
+		card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		card.mouse_filter = Control.MOUSE_FILTER_PASS
-
-		var csb := StyleBoxFlat.new()
-		if is_donated:
-			csb.bg_color = Color("#FCF4DC")
-			csb.border_color = Color("#D8A638")
-		elif is_donatable:
-			csb.bg_color = Color("#FFF7DC")
-			csb.border_color = Color("#E89E28")
-		else:
-			csb.bg_color = Color("#EADAC0")
-			csb.border_color = Color("#B59872")
-		csb.set_border_width_all(2)
-		csb.set_corner_radius_all(10)
-		csb.content_margin_left = 8
-		csb.content_margin_right = 8
-		csb.content_margin_top = 10
-		csb.content_margin_bottom = 10
-		card.add_theme_stylebox_override("panel", csb)
+		var frame_kind: String = "donated" if is_donated else ("ready" if is_donatable else "locked")
+		card.add_theme_stylebox_override("panel", _make_card_frame_style(frame_kind))
 		_cards_grid.add_child(card)
 
 		var cvbox := VBoxContainer.new()
 		cvbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cvbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		cvbox.add_theme_constant_override("separation", 8)
+		cvbox.add_theme_constant_override("separation", 6)
 		cvbox.mouse_filter = Control.MOUSE_FILTER_PASS
 		card.add_child(cvbox)
 
-		# Top state ribbon pill
-		var top_tag_txt: String = "✓ В ЗАЛЕ" if is_donated else ("★ ГОТОВ К СДАЧЕ" if is_donatable else "· НЕ НАЙДЕНО")
-		var top_tag_col: Color = Color("#246E3E") if is_donated else (Color("#9E540C") if is_donatable else PopuhovoTheme.INK_MUTED)
-		var top_lbl := PopuhovoTheme.make_label(top_tag_txt, 11, top_tag_col, HORIZONTAL_ALIGNMENT_CENTER, false, true)
-		top_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cvbox.add_child(top_lbl)
-
-		# Framed Pixel-Art Exhibit Icon Medallion
-		var ico_center := CenterContainer.new()
-		ico_center.mouse_filter = Control.MOUSE_FILTER_PASS
-		cvbox.add_child(ico_center)
-
-		var ico_frame := PanelContainer.new()
-		ico_frame.custom_minimum_size = Vector2(72.0, 72.0)
-		ico_frame.mouse_filter = Control.MOUSE_FILTER_PASS
-		var isb := StyleBoxFlat.new()
+		# ── Top Status Ribbon Pill ──
+		var ribbon := PanelContainer.new()
+		ribbon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		ribbon.mouse_filter = Control.MOUSE_FILTER_PASS
+		var rsb := StyleBoxFlat.new()
 		if is_donated:
-			isb.bg_color = Color(ecolor.r * 0.24 + 0.16, ecolor.g * 0.24 + 0.14, ecolor.b * 0.24 + 0.12, 1.0)
-			isb.border_color = Color("#E8BA46")
+			rsb.bg_color = Color("#24683C")
+			rsb.border_color = Color("#E6BE52")
 		elif is_donatable:
-			isb.bg_color = Color("#543118")
-			isb.border_color = Color("#F5C444")
+			rsb.bg_color = Color("#A8580C")
+			rsb.border_color = Color("#FFE070")
 		else:
-			isb.bg_color = Color("#C8B392")
-			isb.border_color = Color("#9B8260")
-		isb.set_border_width_all(2)
-		isb.set_corner_radius_all(12)
-		isb.content_margin_left = 8
-		isb.content_margin_right = 8
-		isb.content_margin_top = 8
-		isb.content_margin_bottom = 8
-		ico_frame.add_theme_stylebox_override("panel", isb)
-		ico_center.add_child(ico_frame)
+			rsb.bg_color = Color("#C9B799")
+			rsb.border_color = Color("#9B8464")
+		rsb.set_border_width_all(1)
+		rsb.set_corner_radius_all(5)
+		rsb.content_margin_left = 8
+		rsb.content_margin_right = 8
+		rsb.content_margin_top = 1
+		rsb.content_margin_bottom = 2
+		ribbon.add_theme_stylebox_override("panel", rsb)
+		cvbox.add_child(ribbon)
+
+		var top_txt: String = "✓ В ЗАЛЕ" if is_donated else ("★ ГОТОВ К СДАЧЕ" if is_donatable else "НЕ НАЙДЕНО")
+		var top_col: Color = Color("#FFF9E2") if (is_donated or is_donatable) else Color("#5A4632")
+		var top_lbl := PopuhovoTheme.make_label(top_txt, 10, top_col, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+		top_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ribbon.add_child(top_lbl)
+
+		# ── Large 16-bit Arched Wing Showcase Vignette + Crisp Specimen Art! ──
+		var vig_center := CenterContainer.new()
+		vig_center.mouse_filter = Control.MOUSE_FILTER_PASS
+		cvbox.add_child(vig_center)
+
+		var vig_box := Control.new()
+		vig_box.custom_minimum_size = Vector2(126.0, 90.0)
+		vig_box.mouse_filter = Control.MOUSE_FILTER_PASS
+		vig_center.add_child(vig_box)
+
+		var vig_bg := TextureRect.new()
+		vig_bg.texture = vig_active if (is_donated or is_donatable) else vig_locked
+		vig_bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		vig_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		vig_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		vig_bg.stretch_mode = TextureRect.STRETCH_SCALE
+		vig_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vig_box.add_child(vig_bg)
+
+		var ico_center := CenterContainer.new()
+		ico_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		ico_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vig_box.add_child(ico_center)
 
 		var ico_rect := TextureRect.new()
 		ico_rect.texture = _resolve_entry_icon(entry)
 		ico_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		ico_rect.custom_minimum_size = Vector2(48.0, 48.0)
+		ico_rect.custom_minimum_size = Vector2(76.0, 62.0) if is_moth else Vector2(60.0, 60.0)
 		ico_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ico_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ico_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if not is_donated and not is_donatable:
-			ico_rect.modulate = Color(0.24, 0.18, 0.14, 0.50)
-		ico_frame.add_child(ico_rect)
+			ico_rect.modulate = Color(0.24, 0.17, 0.12, 0.56)
+		ico_center.add_child(ico_rect)
 
-		# Exhibit Title
+		# Subtle "?" mystery badge on unfound vignettes
+		if not is_donated and not is_donatable:
+			var q_lbl := PopuhovoTheme.make_label("?", 13, Color("#5A4128"), HORIZONTAL_ALIGNMENT_RIGHT, true, false)
+			q_lbl.position = Vector2(96.0, 10.0)
+			q_lbl.custom_minimum_size = Vector2(18.0, 18.0)
+			q_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			vig_box.add_child(q_lbl)
+
+		# ── Specimen Title & Category Tag ──
+		var title_block := VBoxContainer.new()
+		title_block.add_theme_constant_override("separation", 1)
+		title_block.mouse_filter = Control.MOUSE_FILTER_PASS
+		cvbox.add_child(title_block)
+
 		var name_lbl := PopuhovoTheme.make_label(
 			etitle,
-			14,
-			PopuhovoTheme.INK_DARK if (is_donated or is_donatable) else PopuhovoTheme.INK_MUTED,
+			13,
+			PopuhovoTheme.INK_DARK if (is_donated or is_donatable) else Color("#6B5540"),
 			HORIZONTAL_ALIGNMENT_CENTER,
 			false,
 			true
 		)
 		name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		name_lbl.custom_minimum_size = Vector2(0.0, 40.0)
+		name_lbl.custom_minimum_size = Vector2(0.0, 34.0)
+		name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cvbox.add_child(name_lbl)
+		title_block.add_child(name_lbl)
 
-		# Flexible spacer to pin bottom action block cleanly
-		var spacer := Control.new()
-		spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		spacer.mouse_filter = Control.MOUSE_FILTER_PASS
-		cvbox.add_child(spacer)
+		var tag_lbl := PopuhovoTheme.make_label(
+			"✦ %s" % tag_txt,
+			10,
+			Color("#8E5D20") if (is_donated or is_donatable) else Color("#8A7358"),
+			HORIZONTAL_ALIGNMENT_CENTER,
+			false,
+			false
+		)
+		tag_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		title_block.add_child(tag_lbl)
 
-		# Bottom Status / Donate Action Block
+		# ── Curator Larn's Illustrated Encyclopedia Note / Where-to-Find Inset ──
+		var note_box := PanelContainer.new()
+		note_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		note_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		note_box.mouse_filter = Control.MOUSE_FILTER_PASS
+		var nsb := StyleBoxFlat.new()
+		if is_donated or is_donatable:
+			nsb.bg_color = Color("#F5E7C4")
+			nsb.border_color = Color("#CCA86C")
+		else:
+			nsb.bg_color = Color("#E7D8BA")
+			nsb.border_color = Color("#BBA27A")
+		nsb.set_border_width_all(1)
+		nsb.set_corner_radius_all(6)
+		nsb.content_margin_left = 7
+		nsb.content_margin_right = 7
+		nsb.content_margin_top = 6
+		nsb.content_margin_bottom = 6
+		note_box.add_theme_stylebox_override("panel", nsb)
+		cvbox.add_child(note_box)
+
+		var note_vbox := VBoxContainer.new()
+		note_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		note_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		note_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+		note_vbox.add_theme_constant_override("separation", 2)
+		note_vbox.mouse_filter = Control.MOUSE_FILTER_PASS
+		note_box.add_child(note_vbox)
+
+		if is_donated or is_donatable:
+			var note_hdr := PopuhovoTheme.make_label(
+				"Заметка Ларна:",
+				10,
+				Color("#845322"),
+				HORIZONTAL_ALIGNMENT_CENTER,
+				false,
+				true
+			)
+			note_hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			note_vbox.add_child(note_hdr)
+
+			var lore_lbl := PopuhovoTheme.make_label(
+				lore_txt,
+				11,
+				Color("#462A14"),
+				HORIZONTAL_ALIGNMENT_CENTER,
+				false,
+				false
+			)
+			lore_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			lore_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			note_vbox.add_child(lore_lbl)
+		else:
+			var hint_hdr := PopuhovoTheme.make_label(
+				"Где искать:",
+				10,
+				Color("#7A5834"),
+				HORIZONTAL_ALIGNMENT_CENTER,
+				false,
+				true
+			)
+			hint_hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			note_vbox.add_child(hint_hdr)
+
+			var hint_lbl := PopuhovoTheme.make_label(
+				hint_txt,
+				11,
+				Color("#543D26"),
+				HORIZONTAL_ALIGNMENT_CENTER,
+				false,
+				false
+			)
+			hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			hint_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			note_vbox.add_child(hint_lbl)
+
+		# ── Sculpted Bottom Action Button / Golden Seal ──
 		if is_donated:
 			var done_panel := PanelContainer.new()
-			done_panel.add_theme_stylebox_override(
-				"panel",
-				_make_golden_button_style(Color("#2B7D48"), Color("#E6BE52"), 8, 8)
-			)
+			done_panel.custom_minimum_size = Vector2(0.0, 34.0)
+			done_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			if tex_in_hall != null:
+				done_panel.add_theme_stylebox_override("panel", _make_9slice(tex_in_hall, 10, 10, 8, 8, 6, 6, 5, 5))
 			var done_lbl := PopuhovoTheme.make_label(
-				"✓ В зале!",
-				14,
+				"✓ В Зале Чудес",
+				12,
 				Color("#FFFDF2"),
 				HORIZONTAL_ALIGNMENT_CENTER,
 				false,
 				true
 			)
+			done_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			done_panel.add_child(done_lbl)
 			cvbox.add_child(done_panel)
 		elif is_donatable:
 			var donate_btn := Button.new()
-			donate_btn.text = "Подарить!\n(+5 пуговок)"
-			_style_golden_cta_button(donate_btn, 13, Vector2(0.0, 48.0))
+			donate_btn.text = "Подарить · +5"
+			donate_btn.icon = TEX_RAINBOW_BTN
+			donate_btn.expand_icon = true
+			donate_btn.add_theme_constant_override("icon_max_width", 16)
+			donate_btn.add_theme_constant_override("h_separation", 5)
+			_style_gilded_button(donate_btn, 12, Vector2(0.0, 36.0))
 			donate_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			var cap_wing: String = _active_wing_id
 			var cap_eid: String = eid
@@ -783,23 +1027,40 @@ func _rebuild_exhibit_cards(wdef: Dictionary, don_lookup: Dictionary) -> void:
 			)
 			cvbox.add_child(donate_btn)
 		else:
-			var locked_panel := PanelContainer.new()
-			locked_panel.add_theme_stylebox_override(
-				"panel",
-				_make_golden_button_style(Color("#DDD0B4"), Color("#B49E7C"), 6, 6)
-			)
-			var locked_lbl := PopuhovoTheme.make_label(
-				"Ещё не найдено — ищи в мире!",
-				11,
-				PopuhovoTheme.INK_MUTED,
-				HORIZONTAL_ALIGNMENT_CENTER,
-				false,
-				false
-			)
-			locked_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			locked_lbl.tooltip_text = wing_hint
-			locked_panel.add_child(locked_lbl)
-			cvbox.add_child(locked_panel)
+			var lock_panel := PanelContainer.new()
+			lock_panel.custom_minimum_size = Vector2(0.0, 34.0)
+			lock_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			if tex_locked_btn != null:
+				lock_panel.add_theme_stylebox_override("panel", _make_9slice(tex_locked_btn, 10, 10, 8, 8, 6, 6, 5, 5))
+			var rew_row := HBoxContainer.new()
+			rew_row.alignment = BoxContainer.ALIGNMENT_CENTER
+			rew_row.add_theme_constant_override("separation", 4)
+			rew_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			lock_panel.add_child(rew_row)
+
+			var r_lbl := PopuhovoTheme.make_label("Награда: +5", 11, Color("#4A321C"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+			r_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			rew_row.add_child(r_lbl)
+
+			var b_ico := TextureRect.new()
+			b_ico.texture = TEX_RAINBOW_BTN
+			b_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			b_ico.custom_minimum_size = Vector2(14.0, 14.0)
+			b_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			b_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			b_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			rew_row.add_child(b_ico)
+
+			var c_ico := TextureRect.new()
+			c_ico.texture = TEX_CROWN_GOLD
+			c_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			c_ico.custom_minimum_size = Vector2(14.0, 14.0)
+			c_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			c_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			c_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			rew_row.add_child(c_ico)
+
+			cvbox.add_child(lock_panel)
 
 	PopuhovoTheme.set_scroll_children_pass(_cards_grid)
 
