@@ -3663,9 +3663,11 @@ func _clamp_cam_pan(pan: Vector2) -> Vector2:
 class MuseumPortalInteractable extends Node2D:
 	var owner_village: PopuhovoVillageScene
 	var _t: float = 0.0
+	var _tex: Texture2D
 
 	func _ready() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_tex = load("res://assets/original/props/mw7_museum_arch.png")
 		var area := Area2D.new()
 		area.collision_layer = 4
 		area.collision_mask = 0
@@ -3695,27 +3697,25 @@ class MuseumPortalInteractable extends Node2D:
 		EventBus.museum_enter_requested.emit(ret_p)
 
 	func _draw() -> void:
-		draw_circle(Vector2(0.0, 2.0), 17.0, Color(0.08, 0.05, 0.03, 0.28))
-		draw_rect(Rect2(-16.0, -26.0, 32.0, 28.0), Color(0.24, 0.14, 0.07, 1.0))
-		draw_rect(Rect2(-14.0, -24.0, 28.0, 25.0), Color(0.46, 0.28, 0.14, 1.0))
-		draw_rect(Rect2(-9.0, -18.0, 18.0, 19.0), Color(0.18, 0.10, 0.06, 1.0))
-		draw_rect(Rect2(-7.0, -16.0, 14.0, 17.0), Color(0.95, 0.78, 0.36, 0.28 + 0.10 * sin(_t * 2.6)))
-		draw_rect(Rect2(-18.0, -29.0, 36.0, 4.0), Color(0.84, 0.64, 0.24, 1.0))
-		draw_rect(Rect2(-11.0, -33.0, 22.0, 4.0), Color(0.96, 0.80, 0.34, 1.0))
-		var pulse := 0.75 + 0.25 * sin(_t * 3.8)
-		draw_circle(Vector2(0.0, -38.0), 4.0 * pulse, Color(1.0, 0.92, 0.46, 0.96))
+		draw_circle(Vector2(0.0, 2.0), 22.0, Color(0.08, 0.05, 0.03, 0.25))
+		var glow_p: float = 0.78 + 0.22 * sin(_t * 2.6)
+		draw_circle(Vector2(0.0, -34.0), 16.0, Color(1.0, 0.86, 0.42, 0.16 * glow_p))
+		if _tex != null:
+			draw_texture_rect(_tex, Rect2(-28.0, -58.0, 56.0, 60.0), false)
 		if FluffSystem.get_museum_donatable_entries().size() > 0:
-			var by := -48.0 + sin(_t * 4.2) * 2.5
-			draw_circle(Vector2(0.0, by), 5.0, Color(1.0, 0.84, 0.24, 0.95))
-			draw_circle(Vector2(0.0, by), 2.5, Color(1.0, 0.98, 0.82, 1.0))
+			var by := -64.0 + sin(_t * 4.2) * 2.2
+			draw_circle(Vector2(0.0, by), 5.0, Color(1.0, 0.86, 0.28, 0.90))
+			draw_circle(Vector2(0.0, by), 2.4, Color(1.0, 0.98, 0.84, 1.0))
 
 
 class FlockBellInteractable extends Node2D:
 	var owner_village: PopuhovoVillageScene
 	var _t: float = 0.0
+	var _tex: Texture2D
 
 	func _ready() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_tex = load("res://assets/original/props/mw7_flock_bell_post.png")
 		var area := Area2D.new()
 		area.collision_layer = 4
 		area.collision_mask = 0
@@ -3740,14 +3740,10 @@ class FlockBellInteractable extends Node2D:
 		EventBus.companion_flock_requested.emit()
 
 	func _draw() -> void:
-		draw_circle(Vector2(0.0, 2.0), 10.0, Color(0.08, 0.05, 0.03, 0.25))
-		draw_rect(Rect2(-3.0, -24.0, 6.0, 26.0), Color(0.36, 0.20, 0.10, 1.0))
-		draw_rect(Rect2(-11.0, -23.0, 22.0, 4.0), Color(0.52, 0.30, 0.14, 1.0))
-		var sw := sin(_t * 2.8) * 1.4
-		draw_rect(Rect2(-9.0 + sw, -19.0, 6.0, 7.0), Color(0.96, 0.78, 0.28, 1.0))
-		draw_rect(Rect2(3.0 - sw, -19.0, 6.0, 7.0), Color(0.96, 0.78, 0.28, 1.0))
-		draw_rect(Rect2(-7.0 + sw, -12.0, 2.0, 2.0), Color(1.0, 0.95, 0.70, 1.0))
-		draw_rect(Rect2(5.0 - sw, -12.0, 2.0, 2.0), Color(1.0, 0.95, 0.70, 1.0))
+		if _tex != null:
+			draw_texture_rect(_tex, Rect2(-18.0, -44.0, 36.0, 46.0), false)
+		var gp: float = 0.5 + 0.5 * sin(_t * 3.2)
+		draw_circle(Vector2(0.0, -28.0), 8.0, Color(1.0, 0.90, 0.48, 0.12 * gp))
 
 
 func _setup_mega_wave_7_directors() -> void:
@@ -3791,7 +3787,7 @@ func _setup_mega_wave_7_directors() -> void:
 		var mus_portal := MuseumPortalInteractable.new()
 		mus_portal.name = "MuseumPortalArch"
 		mus_portal.owner_village = self
-		mus_portal.position = Vector2(636.0, 412.0)
+		mus_portal.position = Vector2(704.0, 404.0)
 		_ysort.add_child(mus_portal)
 
 		var flock_bell := FlockBellInteractable.new()

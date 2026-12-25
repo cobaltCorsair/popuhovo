@@ -1186,8 +1186,21 @@ func _make_oval_ring(center: Vector2, rx: float, ry: float, segments: int, tilt:
 	return pts
 
 
-# --- Draw 1: Flight Wind Ring Chains ---
+# --- Draw 1: Flight Wind Ring Chains (Shaded 16-bit Woven Willow & Antique-Gold Hoop Sprites!) ---
+var _tex_ring_start: Texture2D = null
+var _tex_ring_active: Texture2D = null
+var _tex_treasure_chest: Texture2D = null
+
+func _ensure_adv_textures() -> void:
+	if _tex_ring_start != null:
+		return
+	_tex_ring_start = load("res://assets/original/props/mw7_wind_ring_start.png")
+	_tex_ring_active = load("res://assets/original/props/mw7_wind_ring_active.png")
+	_tex_treasure_chest = load("res://assets/original/props/mw7_treasure_chest.png")
+
+
 func _draw_wind_rings(p: Node2D) -> void:
+	_ensure_adv_textures()
 	if not _ring_available:
 		return
 	var pts: Array[Vector2] = _get_current_route_points()
@@ -1216,69 +1229,37 @@ func _draw_wind_rings(p: Node2D) -> void:
 				_px(mpos.x - 1.0, mpos.y, 3.0, 1.0, mcol)
 				_px(mpos.x, mpos.y - 1.0, 1.0, 3.0, Color(1.0, 0.98, 0.86, 0.48 * env))
 
-		# Subtle ghost preview of the ring AFTER the current one so player plans their arc
-		if _ring_index + 1 < pts.size():
+		if _ring_index + 1 < pts.size() and _tex_ring_active != null:
 			var next_pos: Vector2 = pts[_ring_index + 1]
-			var next_c: Vector2 = next_pos + Vector2(0.0, -18.0 + sin(_clock * 2.6 + 1.1) * 2.5)
-			var ghost_ring: PackedVector2Array = _make_oval_ring(next_c, 15.0, 9.0, 18)
-			draw_polyline(ghost_ring, Color(0.62, 0.96, 0.84, 0.24), 1.5, false)
-			_draw_pixel_oval(next_pos + Vector2(0.0, 2.0), 11.0, 3.5, Color(0.08, 0.20, 0.12, 0.14))
+			var next_c: Vector2 = next_pos + Vector2(0.0, -18.0 + sin(_clock * 2.6 + 1.1) * 2.2)
+			draw_texture_rect(_tex_ring_active, Rect2(next_c.x - 22.0, next_c.y - 18.0, 44.0, 36.0), false, Color(1.0, 1.0, 1.0, 0.30))
 
 	# Ground shadow beneath the active ring
-	var hover_bob: float = sin(_clock * 3.1) * 3.2
+	var hover_bob: float = sin(_clock * 3.1) * 3.0
 	var center: Vector2 = active_pos + Vector2(0.0, -19.0 + hover_bob)
 	var shadow_scale: float = 1.0 - (hover_bob * 0.025)
-	_draw_pixel_oval(active_pos + Vector2(0.0, 3.0), 16.0 * shadow_scale, 5.2 * shadow_scale, Color(0.07, 0.18, 0.08, 0.28 * fade))
+	_draw_pixel_oval(active_pos + Vector2(0.0, 3.0), 17.0 * shadow_scale, 5.0 * shadow_scale, Color(0.07, 0.16, 0.08, 0.26 * fade))
 
-	# Spinning 3D perspective wobble for the brass-and-wind oval hoop
-	var rx: float = (18.5 if not _ring_chain_active else 20.0) * (0.86 + 0.14 * cos(_clock * 2.4))
-	var ry: float = 11.5 if not _ring_chain_active else 12.2
-	var tilt: float = sin(_clock * 1.9) * 0.14
+	# Subtle warm wind glow behind the shaded sprite hoop
+	var aura_col: Color = Color(1.0, 0.90, 0.44, 0.14 * fade) if not _ring_chain_active else Color(0.56, 0.98, 0.84, 0.16 * fade)
+	draw_circle(center, 20.0, aura_col)
 
-	# Soft wind aura glow inside hoop
-	var aura_col: Color = Color(0.46, 0.96, 0.78, 0.16 * fade) if not _ring_chain_active else Color(1.0, 0.88, 0.36, 0.18 * fade)
-	draw_circle(center, 18.0, aura_col)
+	# Shaded 16-bit Woven Gold & Emerald Wing Hoop Sprite (with gentle 3D turn shimmer!)
+	var ring_tex: Texture2D = _tex_ring_active if _ring_chain_active else _tex_ring_start
+	var wobble_x: float = 0.90 + 0.10 * cos(_clock * 2.4)
+	var rw: float = 52.0 * wobble_x
+	var rh: float = 42.0
+	if ring_tex != null:
+		draw_texture_rect(ring_tex, Rect2(center.x - rw * 0.5, center.y - rh * 0.5, rw, rh), false, Color(1.0, 1.0, 1.0, fade))
 
-	# Swirling emerald wind ribbons inside the brass hoop
-	var inner_ring: PackedVector2Array = _make_oval_ring(center, rx - 3.2, ry - 2.6, 22, tilt)
-	var wind_col: Color = Color(0.42, 0.96, 0.78, 0.84 * fade) if not _ring_chain_active else Color(0.58, 1.0, 0.86, 0.92 * fade)
-	draw_polyline(inner_ring, wind_col, 2.0, false)
-
-	# Crisp pixel-art dark bronze outline -> golden brass rim -> bright specular top highlight
-	var outer_ring: PackedVector2Array = _make_oval_ring(center, rx + 1.4, ry + 1.4, 24, tilt)
-	var main_ring: PackedVector2Array = _make_oval_ring(center, rx, ry, 24, tilt)
-	var hi_ring: PackedVector2Array = _make_oval_ring(center + Vector2(0.0, -1.0), rx - 1.2, ry - 1.0, 24, tilt)
-	draw_polyline(outer_ring, Color(0.32, 0.18, 0.05, 0.90 * fade), 4.0, false)
-	draw_polyline(main_ring, Color(0.98, 0.80, 0.24, 0.98 * fade), 2.4, false)
-	draw_polyline(hi_ring, Color(1.0, 0.96, 0.72, 0.78 * fade), 1.0, false)
-
-	# Tiny ornamental emerald wing-gems at left and right sides of the hoop
-	var ct: float = cos(tilt)
-	var st: float = sin(tilt)
-	for side: float in [-1.0, 1.0]:
-		var gx: float = center.x + side * rx * ct
-		var gy: float = center.y + side * rx * st
-		_px(gx - 2.0, gy - 2.0, 4.0, 4.0, Color(0.24, 0.14, 0.04, 0.92 * fade))
-		_px(gx - 1.0, gy - 1.0, 2.0, 2.0, Color(0.46, 0.98, 0.78, 0.98 * fade))
-
-	# Start Ring crest (tiny glowing golden-emerald wind-crown above top rim)
-	if not _ring_chain_active:
-		var cy_top: float = center.y - ry - 6.0
-		_px(center.x - 4.0, cy_top, 9.0, 2.0, Color(0.36, 0.20, 0.06, 0.92 * fade))
-		_px(center.x - 3.0, cy_top - 2.0, 2.0, 3.0, Color(1.0, 0.86, 0.32, 0.96 * fade))
-		_px(center.x, cy_top - 4.0, 2.0, 5.0, Color(0.50, 0.98, 0.80, 0.98 * fade))
-		_px(center.x + 3.0, cy_top - 2.0, 2.0, 3.0, Color(1.0, 0.86, 0.32, 0.96 * fade))
-
-	# Animated spinning sparkles orbiting the hoop
-	for i: int in range(5):
-		var a: float = _clock * 2.8 + float(i) * (TAU / 5.0)
-		var lx: float = cos(a) * (rx + 3.0)
-		var ly: float = sin(a) * (ry + 2.5)
-		var sp_pos: Vector2 = center + Vector2(lx * ct - ly * st, lx * st + ly * ct)
-		var scol: Color = Color(1.0, 0.95, 0.56, 0.94 * fade) if i % 2 == 0 else Color(0.58, 1.0, 0.86, 0.92 * fade)
+	# Delicate twinkling sparkles orbiting the hoop
+	for i: int in range(4):
+		var a: float = _clock * 2.6 + float(i) * (TAU / 4.0)
+		var sp_pos: Vector2 = center + Vector2(cos(a) * (rw * 0.46), sin(a) * 15.0)
+		var scol: Color = Color(1.0, 0.96, 0.62, 0.90 * fade) if i % 2 == 0 else Color(0.64, 1.0, 0.88, 0.88 * fade)
 		_draw_four_point_sparkle(sp_pos, 2.0 if i % 2 == 0 else 1.0, scol)
 
-	# Visual countdown bar right underneath when chain is active (6 pips + timer strip)
+	# Visual countdown bar & progress pips right underneath when chain is active
 	if _ring_chain_active:
 		var bar_w: float = 28.0
 		var bx: float = floorf(center.x - bar_w * 0.5)
@@ -1287,10 +1268,9 @@ func _draw_wind_rings(p: Node2D) -> void:
 		var fill_col: Color = Color(0.50, 0.96, 0.78, 0.96) if ratio > 0.35 else Color(1.0, 0.56, 0.34, 0.98)
 		_px(bx - 1.0, by - 1.0, bar_w + 2.0, 5.0, Color(0.18, 0.10, 0.04, 0.88))
 		_px(bx, by, maxf(1.0, floorf(bar_w * ratio)), 3.0, fill_col)
-		# Progress pips (1..6) above the ring
 		var pip_total_w: float = float(pts.size()) * 5.0 - 1.0
 		var px0: float = floorf(center.x - pip_total_w * 0.5)
-		var py0: float = floorf(center.y - ry - 8.0)
+		var py0: float = floorf(center.y - 24.0)
 		for idx: int in range(pts.size()):
 			var done: bool = idx < _ring_index
 			var cur: bool = idx == _ring_index
@@ -1604,35 +1584,13 @@ func _draw_chest_bursts() -> void:
 				var r_end: Vector2 = Vector2(cx, cy - 4.0) + Vector2(cos(ang), sin(ang)) * (18.0 + open_t * 14.0)
 				draw_line(Vector2(cx, cy - 4.0), r_end, ray_col, 2.0, false)
 
-		# 16-bit Golden Chest base
-		var col_out := Color(0.24, 0.12, 0.03, fade)
-		var col_wood := Color(0.62, 0.34, 0.12, fade)
-		var col_gold := Color(0.99, 0.82, 0.24, fade)
-		var col_hi := Color(1.0, 0.97, 0.72, fade)
-		var col_gem: Color = Color(0.42, 0.96, 0.78, fade) if theme == "wind" else Color(0.92, 0.38, 0.78, fade)
-
-		# Chest box body
-		_px(cx - 10.0, cy - 3.0, 20.0, 11.0, col_out)
-		_px(cx - 9.0, cy - 2.0, 18.0, 9.0, col_wood)
-		# Golden brass corner trims & vertical straps
-		_px(cx - 9.0, cy - 2.0, 18.0, 2.0, col_gold)
-		_px(cx - 9.0, cy + 5.0, 18.0, 2.0, col_gold)
-		_px(cx - 7.0, cy - 2.0, 2.0, 9.0, col_gold)
-		_px(cx + 5.0, cy - 2.0, 2.0, 9.0, col_gold)
-		# Glowing gold treasure heap visible inside when lid opens
-		if open_t > 0.05:
-			_px(cx - 7.0, cy - 4.0, 14.0, 3.0, col_gold)
-			_px(cx - 4.0, cy - 5.0, 8.0, 2.0, col_hi)
-		# Popping chest lid (slides upward & tilts open)
-		var lid_lift: float = floorf(open_t * 6.0)
-		_px(cx - 10.0, cy - 8.0 - lid_lift, 20.0, 6.0, col_out)
-		_px(cx - 9.0, cy - 7.0 - lid_lift, 18.0, 4.0, col_wood)
-		_px(cx - 9.0, cy - 7.0 - lid_lift, 18.0, 1.0, col_hi)
-		_px(cx - 7.0, cy - 7.0 - lid_lift, 2.0, 4.0, col_gold)
-		_px(cx + 5.0, cy - 7.0 - lid_lift, 2.0, 4.0, col_gold)
-		# Center jewel clasp
-		_px(cx - 2.0, cy - 2.0, 4.0, 4.0, col_out)
-		_px(cx - 1.0, cy - 1.0, 2.0, 2.0, col_gem)
+		# Shaded 16-bit Golden Magpie Treasure Chest Sprite!
+		_ensure_adv_textures()
+		if _tex_treasure_chest != null:
+			var sc: float = 1.0 + 0.14 * sin(pop_t * PI)
+			var cw: float = 34.0 * sc
+			var ch_h: float = 30.0 * sc
+			draw_texture_rect(_tex_treasure_chest, Rect2(cx - cw * 0.5, cy - ch_h * 0.65, cw, ch_h), false, Color(1.0, 1.0, 1.0, fade))
 
 
 # --- Draw Particle Bursts & Shockwaves ---
