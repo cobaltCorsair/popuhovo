@@ -1,13 +1,20 @@
 class_name CompanionFlockModal
 extends Control
 
-## «Пушистая стайка · Друзья-помощники» — Cozy royal modal for choosing up to 2
+## «Пушистая стайка · Друзья-помощники» — Cozy 16-bit royal modal for choosing up to 2
 ## active world companions, inspecting their live superpowers & friendship hearts,
-## and viewing the combined active flock bonuses.
+## and viewing the combined active flock bonuses in a crisp, zero-overflow 3x2 grid.
 
-const BASE_MODAL_SIZE := Vector2(920.0, 600.0)
-const ICON_CROWN_GOLD := "res://assets/original/ui/icon_crown_gold.png"
+const BASE_MODAL_SIZE := Vector2(952.0, 616.0)
+const ICON_CROWN_GOLD := "res://assets/original/ui/icon_vital_crown_gold.png"
 const ICON_STAR_TROPHY := "res://assets/original/icons/icon_star_trophy.png"
+const PATH_MIDNIGHT_PORTRAIT := "res://assets/original/ui/turn3d/midnight_popuh_front34.png"
+const PATH_BTN_GOLD_NORMAL := "res://assets/original/ui/museum_btn_gold_normal.png"
+const PATH_BTN_GOLD_HOVER := "res://assets/original/ui/museum_btn_gold_hover.png"
+const PATH_WING_BANNER_BG := "res://assets/original/ui/museum_wing_banner_bg.png"
+
+const TEX_CELL_NORMAL: Texture2D = preload("res://assets/original/ui/cal_cell_normal.png")
+const TEX_CELL_FESTIVAL: Texture2D = preload("res://assets/original/ui/cal_cell_festival.png")
 
 const SHORT_BONUS_LABELS: Dictionary = {
 	"snezhik": "Ледяной перезвон и замедление горошин",
@@ -26,10 +33,40 @@ var _bonus_summary_lbl: Label
 var _grid_scroll: ScrollContainer
 var _cards_grid: GridContainer
 var _card_entries: Dictionary = {}  # species_id -> Dictionary of card widget refs
+var _tex_cache: Dictionary = {}
 
 
 func _init() -> void:
 	name = "CompanionFlockModal"
+
+
+func _get_cached_tex(path: String) -> Texture2D:
+	if _tex_cache.has(path):
+		return _tex_cache[path] as Texture2D
+	if path.is_empty():
+		return null
+	if ResourceLoader.exists(path):
+		var res: Resource = load(path)
+		if res is Texture2D:
+			_tex_cache[path] = res as Texture2D
+			return res as Texture2D
+	return null
+
+
+func _make_9slice(tex: Texture2D, ml: int, mr: int, mt: int, mb: int, cl: int, cr: int, ct: int, cb: int) -> StyleBoxTexture:
+	var s := StyleBoxTexture.new()
+	s.texture = tex
+	s.texture_margin_left = ml
+	s.texture_margin_right = mr
+	s.texture_margin_top = mt
+	s.texture_margin_bottom = mb
+	s.content_margin_left = cl
+	s.content_margin_right = cr
+	s.content_margin_top = ct
+	s.content_margin_bottom = cb
+	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	return s
 
 
 func _ready() -> void:
@@ -135,9 +172,10 @@ func _sync_layout() -> void:
 	var vp_size: Vector2 = get_viewport_rect().size
 	if vp_size.x <= 0.0 or vp_size.y <= 0.0:
 		return
-	var target_w: float = minf(BASE_MODAL_SIZE.x, maxf(760.0, vp_size.x - 36.0))
-	var target_h: float = minf(BASE_MODAL_SIZE.y, maxf(480.0, vp_size.y - 36.0))
+	var target_w: float = minf(BASE_MODAL_SIZE.x, maxf(780.0, vp_size.x - 36.0))
+	var target_h: float = minf(BASE_MODAL_SIZE.y, maxf(520.0, vp_size.y - 36.0))
 	_book.custom_minimum_size = Vector2(target_w, target_h)
+	_book.size = Vector2(target_w, target_h)
 
 
 func _on_scrim_gui_input(event: InputEvent) -> void:
@@ -189,7 +227,7 @@ func _build_ui() -> void:
 	_scrim = ColorRect.new()
 	_scrim.name = "BackdropScrim"
 	_scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_scrim.color = Color(0.05, 0.03, 0.015, 0.56)
+	_scrim.color = Color(0.06, 0.035, 0.02, 0.64)
 	_scrim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_scrim.gui_input.connect(_on_scrim_gui_input)
 	add_child(_scrim)
@@ -204,13 +242,13 @@ func _build_ui() -> void:
 	_book.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_book.custom_minimum_size = BASE_MODAL_SIZE
 	_book.mouse_filter = Control.MOUSE_FILTER_STOP
-	_book.add_theme_stylebox_override("panel", PopuhovoTheme.make_journal_box(30, 24))
+	_book.add_theme_stylebox_override("panel", PopuhovoTheme.make_journal_box(26, 20))
 	center.add_child(_book)
 
 	var root_vbox := VBoxContainer.new()
 	root_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root_vbox.add_theme_constant_override("separation", 8)
+	root_vbox.add_theme_constant_override("separation", 9)
 	_book.add_child(root_vbox)
 
 	# --- HEADER ROW ---
@@ -221,12 +259,11 @@ func _build_ui() -> void:
 
 	var crest_ico := TextureRect.new()
 	crest_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	crest_ico.custom_minimum_size = Vector2(32.0, 32.0)
+	crest_ico.custom_minimum_size = Vector2(30.0, 30.0)
 	crest_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	crest_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	crest_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	if ResourceLoader.exists(ICON_CROWN_GOLD):
-		crest_ico.texture = load(ICON_CROWN_GOLD) as Texture2D
+	crest_ico.texture = _get_cached_tex(ICON_CROWN_GOLD)
 	header_row.add_child(crest_ico)
 
 	var title_col := VBoxContainer.new()
@@ -236,7 +273,7 @@ func _build_ui() -> void:
 
 	var title_lbl: Label = PopuhovoTheme.make_label(
 		"«Пушистая стайка Попухово»",
-		23,
+		21,
 		PopuhovoTheme.INK_DARK,
 		HORIZONTAL_ALIGNMENT_LEFT,
 		true
@@ -245,7 +282,7 @@ func _build_ui() -> void:
 
 	var sub_lbl: Label = PopuhovoTheme.make_label(
 		"Друзья-помощники следуют рядом в 3D и сразу дарят свои суперсилы",
-		13,
+		12,
 		PopuhovoTheme.INK_MUTED,
 		HORIZONTAL_ALIGNMENT_LEFT,
 		false
@@ -254,12 +291,13 @@ func _build_ui() -> void:
 
 	_flock_badge_panel = PanelContainer.new()
 	_flock_badge_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_flock_badge_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_flock_badge_panel.add_theme_stylebox_override("panel", _make_badge_style(false))
 	header_row.add_child(_flock_badge_panel)
 
 	_flock_badge_lbl = PopuhovoTheme.make_label(
 		"★ В стайке: 0 / 2",
-		15,
+		14,
 		PopuhovoTheme.CREAM_LIGHT,
 		HORIZONTAL_ALIGNMENT_CENTER,
 		false,
@@ -267,16 +305,20 @@ func _build_ui() -> void:
 	)
 	_flock_badge_panel.add_child(_flock_badge_lbl)
 
-	var close_btn: Button = PopuhovoTheme.make_button("Закрыть [Esc]", "", 14, Vector2(128.0, 40.0), 16)
+	var close_btn: Button = PopuhovoTheme.make_button("Закрыть [Esc]", "", 14, Vector2(120.0, 38.0), 14, false)
 	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close_btn.pressed.connect(close_modal)
 	header_row.add_child(close_btn)
 
-	# --- LIVE COMBINED BONUS SUMMARY STRIP ---
+	# --- LIVE COMBINED BONUS SUMMARY STRIP (royal velvet & gold 9-slice!) ---
 	var summary_bar := PanelContainer.new()
 	summary_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	summary_bar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	summary_bar.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(14, 7))
+	var t_wb: Texture2D = _get_cached_tex(PATH_WING_BANNER_BG)
+	if t_wb != null:
+		summary_bar.add_theme_stylebox_override("panel", _make_9slice(t_wb, 18, 18, 14, 14, 14, 14, 8, 8))
+	else:
+		summary_bar.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(14, 7))
 	root_vbox.add_child(summary_bar)
 
 	var sum_row := HBoxContainer.new()
@@ -290,14 +332,13 @@ func _build_ui() -> void:
 	sum_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	sum_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	sum_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	if ResourceLoader.exists(ICON_STAR_TROPHY):
-		sum_ico.texture = load(ICON_STAR_TROPHY) as Texture2D
+	sum_ico.texture = _get_cached_tex(ICON_STAR_TROPHY)
 	sum_row.add_child(sum_ico)
 
 	_bonus_summary_lbl = PopuhovoTheme.make_label(
 		"Стайка отдыхает — позови до 2 пушистых друзей!",
-		14,
-		PopuhovoTheme.GOLD_ACCENT,
+		13,
+		Color("#FFE070"),
 		HORIZONTAL_ALIGNMENT_LEFT,
 		false,
 		true
@@ -306,12 +347,22 @@ func _build_ui() -> void:
 	_bonus_summary_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sum_row.add_child(_bonus_summary_lbl)
 
-	# --- 3x2 GRID OF ALL 6 COMPANION POWER CARDS ---
+	# --- 3x2 GRID OF ALL 6 COMPANION POWER CARDS (fits cleanly with ZERO cut-off!) ---
 	_grid_scroll = ScrollContainer.new()
 	_grid_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_grid_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_grid_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	PopuhovoTheme.style_scroll_container(_grid_scroll, 6)
 	root_vbox.add_child(_grid_scroll)
+
+	var grid_margin := MarginContainer.new()
+	grid_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	grid_margin.mouse_filter = Control.MOUSE_FILTER_PASS
+	grid_margin.add_theme_constant_override("margin_right", 2)
+	grid_margin.add_theme_constant_override("margin_top", 2)
+	grid_margin.add_theme_constant_override("margin_bottom", 2)
+	_grid_scroll.add_child(grid_margin)
 
 	_cards_grid = GridContainer.new()
 	_cards_grid.columns = 3
@@ -319,50 +370,39 @@ func _build_ui() -> void:
 	_cards_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_cards_grid.add_theme_constant_override("h_separation", 10)
 	_cards_grid.add_theme_constant_override("v_separation", 10)
-	PopuhovoTheme.add_scroll_child(_grid_scroll, _cards_grid, 8)
+	_cards_grid.mouse_filter = Control.MOUSE_FILTER_PASS
+	grid_margin.add_child(_cards_grid)
 
 	_build_companion_cards()
 	PopuhovoTheme.set_scroll_children_pass(_cards_grid)
 	_refresh()
 
 
-func _make_badge_style(is_full_or_active: bool) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.42, 0.25, 0.08, 0.96) if is_full_or_active else Color(0.24, 0.16, 0.10, 0.92)
-	sb.border_color = Color(0.99, 0.84, 0.36, 0.98) if is_full_or_active else Color(0.66, 0.52, 0.34, 0.85)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(8)
-	sb.content_margin_left = 12
-	sb.content_margin_right = 12
-	sb.content_margin_top = 6
-	sb.content_margin_bottom = 6
-	return sb
+func _make_badge_style(is_active: bool) -> StyleBox:
+	if is_active:
+		var t_gold: Texture2D = _get_cached_tex(PATH_BTN_GOLD_NORMAL)
+		if t_gold != null:
+			return _make_9slice(t_gold, 10, 10, 8, 8, 14, 14, 6, 6)
+	return PopuhovoTheme.make_wood_box(14, 6)
 
 
-func _make_card_birch_style(active: bool, aura_col: Color) -> StyleBoxTexture:
-	var sb: StyleBoxTexture = PopuhovoTheme.make_birch_card_box(22, 18)
-	sb.content_margin_left = 20
-	sb.content_margin_right = 20
-	sb.content_margin_top = 16
-	sb.content_margin_bottom = 16
-	if active:
-		sb.modulate_color = Color(
-			lerpf(1.04, aura_col.r * 0.22 + 0.88, 0.45),
-			lerpf(1.01, aura_col.g * 0.20 + 0.88, 0.45),
-			lerpf(0.92, aura_col.b * 0.18 + 0.84, 0.35),
-			1.0
-		)
-	else:
-		sb.modulate_color = Color.WHITE
-	return sb
+func _make_card_frame_style(active: bool) -> StyleBoxTexture:
+	# Clean 9-slice storybook frame with strict 18px/14px inner padding so children NEVER touch borders!
+	var tex: Texture2D = TEX_CELL_FESTIVAL if active else TEX_CELL_NORMAL
+	return _make_9slice(tex, 26, 26, 26, 26, 18, 18, 14, 14)
 
 
 func _make_aura_frame_style(aura_col: Color, active: bool) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(aura_col.r, aura_col.g, aura_col.b, 0.34 if active else 0.18)
-	sb.border_color = Color(1.0, 0.86, 0.36, 1.0) if active else Color(aura_col.r * 0.82, aura_col.g * 0.82, aura_col.b * 0.82, 0.90)
-	sb.set_border_width_all(3 if active else 2)
-	sb.set_corner_radius_all(10)
+	sb.bg_color = Color(
+		lerpf(0.95, aura_col.r, 0.34 if active else 0.22),
+		lerpf(0.91, aura_col.g, 0.34 if active else 0.22),
+		lerpf(0.82, aura_col.b, 0.34 if active else 0.22),
+		1.0
+	)
+	sb.border_color = Color("#DFA938") if active else Color("#AE8D5E")
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(8)
 	sb.content_margin_left = 3
 	sb.content_margin_right = 3
 	sb.content_margin_top = 3
@@ -373,25 +413,28 @@ func _make_aura_frame_style(aura_col: Color, active: bool) -> StyleBoxFlat:
 func _make_power_banner_style(aura_col: Color, active: bool) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(
-		lerpf(0.97, aura_col.r, 0.26 if active else 0.15),
-		lerpf(0.93, aura_col.g, 0.26 if active else 0.15),
-		lerpf(0.84, aura_col.b, 0.26 if active else 0.15),
-		0.95
+		lerpf(0.97, aura_col.r, 0.22 if active else 0.13),
+		lerpf(0.93, aura_col.g, 0.22 if active else 0.13),
+		lerpf(0.84, aura_col.b, 0.22 if active else 0.13),
+		0.96
 	)
-	sb.border_color = Color(aura_col.r * 0.72, aura_col.g * 0.72, aura_col.b * 0.72, 0.95 if active else 0.65)
+	sb.border_color = Color(aura_col.r * 0.68, aura_col.g * 0.68, aura_col.b * 0.68, 0.90 if active else 0.60)
 	sb.border_width_left = 4
 	sb.border_width_top = 1
 	sb.border_width_right = 1
 	sb.border_width_bottom = 1
 	sb.set_corner_radius_all(6)
-	sb.content_margin_left = 8
-	sb.content_margin_right = 7
+	sb.content_margin_left = 9
+	sb.content_margin_right = 8
 	sb.content_margin_top = 5
 	sb.content_margin_bottom = 5
 	return sb
 
 
-func _make_active_toggle_style(hover: bool) -> StyleBoxFlat:
+func _make_active_toggle_style(hover: bool) -> StyleBox:
+	var tex: Texture2D = _get_cached_tex(PATH_BTN_GOLD_HOVER if hover else PATH_BTN_GOLD_NORMAL)
+	if tex != null:
+		return _make_9slice(tex, 10, 10, 8, 8, 10, 10, 5, 5)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(1.0, 0.86, 0.36, 1.0) if hover else Color(0.95, 0.76, 0.24, 1.0)
 	sb.border_color = Color(0.46, 0.26, 0.04, 1.0)
@@ -399,55 +442,50 @@ func _make_active_toggle_style(hover: bool) -> StyleBoxFlat:
 	sb.set_corner_radius_all(7)
 	sb.content_margin_left = 10
 	sb.content_margin_right = 10
-	sb.content_margin_top = 6
-	sb.content_margin_bottom = 6
+	sb.content_margin_top = 5
+	sb.content_margin_bottom = 5
 	return sb
 
 
 func _build_companion_portrait(cid: String) -> Dictionary:
 	var holder := Control.new()
-	holder.custom_minimum_size = Vector2(76.0, 62.0)
+	holder.custom_minimum_size = Vector2(62.0, 56.0)
 	holder.clip_contents = true
 	holder.mouse_filter = Control.MOUSE_FILTER_PASS
 
-	if PopuhovoTheme.PORTRAIT_MAP.has(cid):
-		var wrap := CenterContainer.new()
-		wrap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		wrap.mouse_filter = Control.MOUSE_FILTER_PASS
-		holder.add_child(wrap)
+	var wrap := CenterContainer.new()
+	wrap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	wrap.mouse_filter = Control.MOUSE_FILTER_PASS
+	holder.add_child(wrap)
 
+	if PopuhovoTheme.PORTRAIT_MAP.has(cid):
 		var anim_p: AnimatedPopushokPortrait = PopuhovoTheme.make_popushok_portrait(cid, "", 1, true)
 		anim_p.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		anim_p.custom_minimum_size = Vector2(56.0, 54.0)
 		wrap.add_child(anim_p)
 		return {"root": holder, "anim_portrait": anim_p, "visual": null}
 
-	# Live crisp 2x PopushokVisual for species without a static portrait file (e.g. midnight_popuh)
-	var anchor := Node2D.new()
-	anchor.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	anchor.position = Vector2(38.0, 52.0)
-	anchor.scale = Vector2(2.0, 2.0)
-	holder.add_child(anchor)
+	# Crisp hand-painted 16-bit sprite portrait for Midnight Popuh (matches all other 5 companions!)
+	var mid_tex: Texture2D = _get_cached_tex(PATH_MIDNIGHT_PORTRAIT)
+	if mid_tex != null:
+		var spr_rect := TextureRect.new()
+		spr_rect.texture = mid_tex
+		spr_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		spr_rect.custom_minimum_size = Vector2(54.0, 54.0)
+		spr_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		spr_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		spr_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		wrap.add_child(spr_rect)
+		holder.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		holder.gui_input.connect(func(ev: InputEvent) -> void:
+			if ev is InputEventMouseButton:
+				var mb: InputEventMouseButton = ev as InputEventMouseButton
+				if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+					AudioSystem.play_chirp(cid)
+		)
+		return {"root": holder, "anim_portrait": null, "visual": null}
 
-	var vis := PopushokVisual.new()
-	vis.species_id = cid
-	vis.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	anchor.add_child(vis)
-	vis.scale = Vector2.ONE
-	var amb_v: Variant = vis.get("_ambient_fx")
-	if amb_v is CPUParticles2D:
-		(amb_v as CPUParticles2D).emitting = false
-
-	holder.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	holder.gui_input.connect(func(ev: InputEvent) -> void:
-		if ev is InputEventMouseButton:
-			var mb: InputEventMouseButton = ev as InputEventMouseButton
-			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-				if is_instance_valid(vis) and vis.is_node_ready():
-					vis.trigger_puff("")
-					vis.play_action("greet", 0.55)
-				AudioSystem.play_chirp(cid)
-	)
-	return {"root": holder, "anim_portrait": null, "visual": vis}
+	return {"root": holder, "anim_portrait": null, "visual": null}
 
 
 func _build_companion_cards() -> void:
@@ -473,24 +511,28 @@ func _build_companion_cards() -> void:
 		card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		card.custom_minimum_size = Vector2(252.0, 204.0)
-		card.add_theme_stylebox_override("panel", _make_card_birch_style(false, aura_col))
+		card.custom_minimum_size = Vector2(260.0, 212.0)
+		card.mouse_filter = Control.MOUSE_FILTER_PASS
+		card.add_theme_stylebox_override("panel", _make_card_frame_style(false))
 		_cards_grid.add_child(card)
 
 		var card_vbox := VBoxContainer.new()
 		card_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		card_vbox.add_theme_constant_override("separation", 6)
+		card_vbox.mouse_filter = Control.MOUSE_FILTER_PASS
 		card.add_child(card_vbox)
 
-		# Top row: aura portrait frame + name/role/hearts
+		# Top row: framed companion portrait + name / role / hearts & active pill
 		var top_row := HBoxContainer.new()
 		top_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		top_row.add_theme_constant_override("separation", 8)
+		top_row.add_theme_constant_override("separation", 9)
+		top_row.mouse_filter = Control.MOUSE_FILTER_PASS
 		card_vbox.add_child(top_row)
 
 		var aura_frame := PanelContainer.new()
 		aura_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		aura_frame.mouse_filter = Control.MOUSE_FILTER_PASS
 		aura_frame.add_theme_stylebox_override("panel", _make_aura_frame_style(aura_col, false))
 		top_row.add_child(aura_frame)
 
@@ -503,93 +545,120 @@ func _build_companion_cards() -> void:
 		info_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		info_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		info_col.add_theme_constant_override("separation", 2)
+		info_col.mouse_filter = Control.MOUSE_FILTER_PASS
 		top_row.add_child(info_col)
 
 		var name_lbl: Label = PopuhovoTheme.make_label(
 			cname,
-			16,
+			15,
 			PopuhovoTheme.INK_DARK,
 			HORIZONTAL_ALIGNMENT_LEFT,
 			true
 		)
 		name_lbl.clip_text = true
+		name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		info_col.add_child(name_lbl)
 
 		var role_lbl: Label = PopuhovoTheme.make_label(
 			crole,
-			12,
+			11,
 			PopuhovoTheme.INK_MUTED,
 			HORIZONTAL_ALIGNMENT_LEFT,
 			false
 		)
 		role_lbl.clip_text = true
+		role_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		info_col.add_child(role_lbl)
 
 		var status_row := HBoxContainer.new()
 		status_row.add_theme_constant_override("separation", 6)
+		status_row.mouse_filter = Control.MOUSE_FILTER_PASS
 		info_col.add_child(status_row)
 
 		var hearts_lbl: Label = PopuhovoTheme.make_label(
 			"♥ 0",
-			13,
+			12,
 			Color(0.76, 0.16, 0.28, 1.0),
 			HORIZONTAL_ALIGNMENT_LEFT,
 			false,
 			true
 		)
+		hearts_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		status_row.add_child(hearts_lbl)
+
+		var active_pill := PanelContainer.new()
+		active_pill.visible = false
+		active_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ap_sb := StyleBoxFlat.new()
+		ap_sb.bg_color = Color("#24683C")
+		ap_sb.border_color = Color("#E8C050")
+		ap_sb.set_border_width_all(1)
+		ap_sb.set_corner_radius_all(4)
+		ap_sb.content_margin_left = 6
+		ap_sb.content_margin_right = 6
+		ap_sb.content_margin_top = 1
+		ap_sb.content_margin_bottom = 1
+		active_pill.add_theme_stylebox_override("panel", ap_sb)
+		status_row.add_child(active_pill)
 
 		var active_tag: Label = PopuhovoTheme.make_label(
 			"✓ В стайке",
-			11,
-			Color(0.46, 0.26, 0.02, 1.0),
-			HORIZONTAL_ALIGNMENT_LEFT,
+			10,
+			Color("#FFF9DF"),
+			HORIZONTAL_ALIGNMENT_CENTER,
 			false,
 			true
 		)
-		active_tag.visible = false
-		status_row.add_child(active_tag)
+		active_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		active_pill.add_child(active_tag)
 
-		# Glowing Power Banner
+		# Power Description Inset (strictly inside the card borders!)
 		var power_banner := PanelContainer.new()
 		power_banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		power_banner.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		power_banner.mouse_filter = Control.MOUSE_FILTER_PASS
 		power_banner.add_theme_stylebox_override("panel", _make_power_banner_style(aura_col, false))
 		card_vbox.add_child(power_banner)
 
 		var p_vbox := VBoxContainer.new()
 		p_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		p_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		p_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
 		p_vbox.add_theme_constant_override("separation", 2)
+		p_vbox.mouse_filter = Control.MOUSE_FILTER_PASS
 		power_banner.add_child(p_vbox)
 
 		var p_title_lbl: Label = PopuhovoTheme.make_label(
 			"★ %s" % ptitle,
-			13,
-			Color(0.18, 0.10, 0.04, 1.0),
+			12,
+			Color(0.20, 0.11, 0.04, 1.0),
 			HORIZONTAL_ALIGNMENT_LEFT,
 			false,
 			true
 		)
 		p_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		p_title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		p_vbox.add_child(p_title_lbl)
 
 		var p_desc_lbl: Label = PopuhovoTheme.make_label(
 			pdesc,
 			11,
-			PopuhovoTheme.INK_MUTED,
+			Color(0.32, 0.21, 0.11, 1.0),
 			HORIZONTAL_ALIGNMENT_LEFT,
 			false
 		)
 		p_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		p_desc_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		p_vbox.add_child(p_desc_lbl)
 
-		# Toggle Button
+		# Compact Toggle Button (cleanly framed inside bottom margin!)
 		var toggle_btn: Button = PopuhovoTheme.make_button(
 			"Позвать в стайку",
 			"",
-			13,
-			Vector2(120.0, 36.0),
-			14
+			12,
+			Vector2(120.0, 34.0),
+			12,
+			true
 		)
 		toggle_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var cid_captured: String = cid
@@ -601,7 +670,7 @@ func _build_companion_cards() -> void:
 			"aura_frame": aura_frame,
 			"power_banner": power_banner,
 			"hearts_lbl": hearts_lbl,
-			"active_tag": active_tag,
+			"active_pill": active_pill,
 			"toggle_btn": toggle_btn,
 			"aura_color": aura_col,
 			"anim_portrait": port_bundle.get("anim_portrait", null),
@@ -656,7 +725,7 @@ func _refresh() -> void:
 		_flock_badge_lbl.text = "★ В стайке: %d / %d" % [flock.size(), max_sz]
 		_flock_badge_lbl.add_theme_color_override(
 			"font_color",
-			PopuhovoTheme.GOLD_ACCENT if not flock.is_empty() else PopuhovoTheme.CREAM_LIGHT
+			Color("#2D1404") if not flock.is_empty() else PopuhovoTheme.CREAM_LIGHT
 		)
 	if _flock_badge_panel != null:
 		_flock_badge_panel.add_theme_stylebox_override("panel", _make_badge_style(not flock.is_empty()))
@@ -665,14 +734,14 @@ func _refresh() -> void:
 	if _bonus_summary_lbl != null:
 		if flock.is_empty():
 			_bonus_summary_lbl.text = "Стайка отдыхает — выбери до %d друзей, чтобы их суперсилы заработали в Попухово!" % max_sz
-			_bonus_summary_lbl.add_theme_color_override("font_color", PopuhovoTheme.CREAM_LIGHT)
+			_bonus_summary_lbl.add_theme_color_override("font_color", Color("#F4E4C4"))
 		else:
 			var parts: Array[String] = []
 			for cid: String in flock:
 				var short_txt: String = str(SHORT_BONUS_LABELS.get(cid, cid))
 				parts.append(short_txt)
 			_bonus_summary_lbl.text = "✦ Активно: %s" % " · ".join(parts)
-			_bonus_summary_lbl.add_theme_color_override("font_color", PopuhovoTheme.GOLD_ACCENT)
+			_bonus_summary_lbl.add_theme_color_override("font_color", Color("#FFE070"))
 
 	# Update every card's active styling, hearts count, and toggle button
 	for cid_key in _card_entries.keys():
@@ -683,7 +752,7 @@ func _refresh() -> void:
 
 		var card: PanelContainer = entry.get("card", null) as PanelContainer
 		if card != null:
-			card.add_theme_stylebox_override("panel", _make_card_birch_style(is_active, aura_col))
+			card.add_theme_stylebox_override("panel", _make_card_frame_style(is_active))
 
 		var aura_frame: PanelContainer = entry.get("aura_frame", null) as PanelContainer
 		if aura_frame != null:
@@ -698,19 +767,23 @@ func _refresh() -> void:
 		if hearts_lbl != null:
 			hearts_lbl.text = "♥ %d" % hearts_val
 
-		var active_tag: Label = entry.get("active_tag", null) as Label
-		if active_tag != null:
-			active_tag.visible = is_active
+		var active_pill: PanelContainer = entry.get("active_pill", null) as PanelContainer
+		if active_pill != null:
+			active_pill.visible = is_active
 
 		var btn: Button = entry.get("toggle_btn", null) as Button
 		if btn != null:
 			if is_active:
-				btn.text = "★ В стайке! (Убрать)"
+				btn.text = "★ В стайке (Убрать)"
+				btn.add_theme_color_override("font_color", Color("#2D1404"))
+				btn.add_theme_color_override("font_hover_color", Color("#1C0B02"))
 				btn.add_theme_stylebox_override("normal", _make_active_toggle_style(false))
 				btn.add_theme_stylebox_override("hover", _make_active_toggle_style(true))
 				btn.add_theme_stylebox_override("pressed", _make_active_toggle_style(false))
 			else:
 				btn.text = "Позвать в стайку"
+				btn.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
+				btn.add_theme_color_override("font_hover_color", Color("#261004"))
 				var def_n: Variant = entry.get("default_normal", null)
 				var def_h: Variant = entry.get("default_hover", null)
 				var def_p: Variant = entry.get("default_pressed", null)
