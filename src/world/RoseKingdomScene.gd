@@ -2,21 +2,27 @@ class_name RoseKingdomScene
 extends Node2D
 
 ## «Северное Королевство Альтаира — Замок из розового камня» (Часть III Летописи).
-## Walkable royal northern courtyard (640x400) featuring Prince Altair's 4-stage finale
-## questline, Snezhinka's Memory Crystal vision, the East Ice Crown Forge Altar,
-## a strolling Northern Snezhik guest, pastel aurora shafts, gentle snowfall,
-## and a built-in storybook dialogue card.
+## Walkable royal northern hall (640x360 world, 1280x720 2x art) featuring Prince Altair's
+## 4-stage finale questline, bespoke Memory Crystal of Snezhinka, East Ice Crown Forge Altar
+## with floating forged Ice Crown relic, ornate Y-sorted golden candelabras, walk-under
+## carved rose-quartz south archway overlay, strolling Northern Snezhik guest, pastel aurora
+## shafts, gentle snowfall, and a built-in storybook dialogue card.
 
 signal exit_requested()
 
 const ROOM_W: float = 640.0
-const ROOM_H: float = 400.0
+const ROOM_H: float = 360.0
 const MAX_LIGHTS: int = 32
-const INTERACT_RANGE: float = 54.0
+const INTERACT_RANGE: float = 52.0
 
 const PLAYER_SCRIPT_PATH: String = "res://src/entities/PlayerPopushok.gd"
 const PATH_BG: String = "res://assets/original/interior/rose_castle_altair_bg.png"
+const PATH_ARCH_FG: String = "res://assets/original/interior/rose_castle_arch_overlay.png"
 const PATH_ALTAIR_NPC: String = "res://assets/original/props/mw8_altair_npc.png"
+const PATH_CRYSTAL_PROP: String = "res://assets/original/props/mw8_rose_memory_crystal.png"
+const PATH_ALTAR_PROP: String = "res://assets/original/props/mw8_rose_crown_altar.png"
+const PATH_ICE_CROWN_RELIC: String = "res://assets/original/props/mw8_rose_ice_crown_relic.png"
+const PATH_CANDELABRA_PROP: String = "res://assets/original/props/mw8_rose_candelabra.png"
 const PATH_SNEZHIK_FRONT_ALT: String = "res://assets/original/sprites/turn3d/snezhik_front34.png"
 const PATH_SNEZHIK_FRONT: String = "res://assets/original/ui/turn3d/snezhik_front34.png"
 const PATH_SNEZHIK_SIDE: String = "res://assets/original/ui/turn3d/snezhik_side.png"
@@ -33,18 +39,26 @@ const PATH_ICON_CROWN_GOLD: String = "res://assets/original/ui/icon_vital_crown_
 const PATH_ICON_RAINBOW_BTN: String = "res://assets/original/icons/icon_rainbow_button.png"
 const PATH_MAP_VISION: String = "res://assets/original/ui/map_rose_kingdom_illustrated.png"
 
-const PLAYER_SPAWN_POS: Vector2 = Vector2(320.0, 316.0)
+const PLAYER_SPAWN_POS: Vector2 = Vector2(320.0, 254.0)
 const ALTAIR_POS: Vector2 = Vector2(320.0, 146.0)
-const MEMORY_CRYSTAL_POS: Vector2 = Vector2(136.0, 212.0)
-const ICE_CROWN_ALTAR_POS: Vector2 = Vector2(504.0, 212.0)
-const SOUTH_ARCH_POS: Vector2 = Vector2(320.0, 368.0)
-const SNEZHIK_SPAWN_POS: Vector2 = Vector2(260.0, 256.0)
+const MEMORY_CRYSTAL_POS: Vector2 = Vector2(149.0, 224.0)
+const ICE_CROWN_ALTAR_POS: Vector2 = Vector2(491.0, 226.0)
+const SOUTH_ARCH_POS: Vector2 = Vector2(320.0, 314.0)
+const SNEZHIK_SPAWN_POS: Vector2 = Vector2(266.0, 224.0)
 
-const WEST_CRYSTAL_TIP: Vector2 = Vector2(136.0, 174.0)
-const EAST_ALTAR_CREST: Vector2 = Vector2(504.0, 178.0)
-const LEFT_CANDELABRA_POS: Vector2 = Vector2(218.0, 117.0)
-const RIGHT_CANDELABRA_POS: Vector2 = Vector2(421.0, 117.0)
-const NORTH_WINDOW_XS: Array[float] = [140.0, 320.0, 500.0]
+const WEST_CRYSTAL_TIP: Vector2 = Vector2(149.0, 174.0)
+const EAST_ALTAR_CREST: Vector2 = Vector2(491.0, 190.0)
+const LEFT_CANDELABRA_POS: Vector2 = Vector2(260.0, 142.0)
+const RIGHT_CANDELABRA_POS: Vector2 = Vector2(380.0, 142.0)
+const NORTH_WINDOW_XS: Array[float] = [149.0, 320.0, 491.0]
+const WALL_SCONCE_POSITIONS: Array[Vector2] = [
+	Vector2(104.0, 84.0),
+	Vector2(195.0, 84.0),
+	Vector2(275.0, 84.0),
+	Vector2(365.0, 84.0),
+	Vector2(445.0, 84.0),
+	Vector2(536.0, 84.0),
+]
 
 const ALTAIR_REPEAT_STORIES: Array[Dictionary] = [
 	{
@@ -198,7 +212,7 @@ class RoseCastleBackdrop extends Node2D:
 	var _bg_sprite: Sprite2D
 
 	func _init() -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 	func _ready() -> void:
 		_bg_sprite = Sprite2D.new()
@@ -206,82 +220,126 @@ class RoseCastleBackdrop extends Node2D:
 		_bg_sprite.texture = bg_texture
 		_bg_sprite.centered = false
 		_bg_sprite.position = Vector2.ZERO
-		_bg_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		if bg_texture != null:
+			var sz: Vector2 = bg_texture.get_size()
+			if sz.x > 0.0 and sz.y > 0.0:
+				_bg_sprite.scale = Vector2(ROOM_W / sz.x, ROOM_H / sz.y)
+		_bg_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		add_child(_bg_sprite)
 
 	func _draw() -> void:
-		# Deep northern rose-twilight surround beyond the 640x400 courtyard
-		draw_rect(Rect2(-480.0, -360.0, ROOM_W + 960.0, ROOM_H + 720.0), Color("#1A1022"))
+		# Seamless northern twilight plum surround beyond the 640x360 palace hall
+		draw_rect(Rect2(-480.0, -360.0, ROOM_W + 960.0, ROOM_H + 720.0), Color("#2F2234"))
 		if _bg_sprite == null or _bg_sprite.texture == null:
 			draw_rect(Rect2(0.0, 0.0, ROOM_W, ROOM_H), Color("#B88EA8"))
 
 
 class RoseDaisAuraLayer extends Node2D:
-	## Floor-level luminous crystal, altar, mosaic, and south-archway glows drawn beneath characters.
+	## Tasteful, soft floor-level luminous halos hugging the sculpted octagonal marble daises
+	## and a gentle golden south-archway threshold invitation (no harsh flat vector rings).
 	var clock: float = 0.0
 
 	func _init() -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+
+	func _draw_soft_glow(center: Vector2, radius: float, col: Color, steps: int = 5) -> void:
+		for i in range(steps):
+			var t: float = float(i + 1) / float(steps)
+			var r: float = radius * t
+			var a: float = col.a * (1.0 - t * 0.72) / float(steps) * 2.1
+			draw_circle(center, r, Color(col.r, col.g, col.b, a))
 
 	func _draw() -> void:
 		var stage: int = FluffSystem.rose_kingdom_stage
 		var has_crown: bool = FluffSystem.has_ice_crown or stage >= 3
 
-		# 1. West Dais: Pulsing frost-blue aura around Snezhinka's Memory Crystal
-		var west_center := Vector2(136.0, 208.0)
-		var w_pulse: float = 0.5 + 0.5 * sin(clock * 2.4)
-		var w_boost: float = 1.25 if stage == 1 else (1.10 if stage >= 2 else 0.85)
-		draw_circle(west_center, 44.0 + w_pulse * 4.0, Color(0.54, 0.90, 1.0, (0.11 + 0.06 * w_pulse) * w_boost))
-		draw_arc(west_center, 34.0 + w_pulse * 3.0, 0.0, TAU, 28, Color(0.76, 0.96, 1.0, (0.28 + 0.16 * w_pulse) * w_boost), 1.2)
+		# 1. West Octagonal Frost-Marble Dais soft glacial radiance
+		var west_center := Vector2(149.0, 214.0)
+		var w_pulse: float = 0.5 + 0.5 * sin(clock * 2.1)
+		var w_boost: float = 1.25 if stage == 1 else (1.08 if stage >= 2 else 0.78)
+		_draw_soft_glow(west_center, 36.0 + w_pulse * 3.0, Color(0.56, 0.92, 1.0, (0.09 + 0.04 * w_pulse) * w_boost), 4)
 		if stage >= 2:
-			# Awakened rose-quartz memory glow blended with northern ice
-			draw_circle(west_center, 26.0 + w_pulse * 3.0, Color(1.0, 0.72, 0.88, 0.14 + 0.07 * w_pulse))
+			_draw_soft_glow(west_center, 22.0 + w_pulse * 2.0, Color(1.0, 0.76, 0.90, 0.09 + 0.04 * w_pulse), 3)
 
-		# 2. East Dais: Pulsing rose-gold & frost-diamond aura around Ice Crown Forge Altar
-		var east_center := Vector2(504.0, 218.0)
-		var e_pulse: float = 0.5 + 0.5 * sin(clock * 2.6 + 1.1)
+		# 2. East Octagonal Rose-Marble Dais soft golden / crystalline radiance
+		var east_center := Vector2(491.0, 216.0)
+		var e_pulse: float = 0.5 + 0.5 * sin(clock * 2.3 + 1.1)
 		var e_ready: bool = stage == 2 and not has_crown
-		var e_boost: float = 1.35 if e_ready else (1.25 if has_crown else 0.75)
-		var e_col: Color = Color(0.68, 0.94, 1.0, 1.0) if has_crown else Color(1.0, 0.80, 0.44, 1.0)
-		draw_circle(east_center, 45.0 + e_pulse * 4.5, Color(e_col.r, e_col.g, e_col.b, (0.10 + 0.06 * e_pulse) * e_boost))
-		draw_arc(east_center, 36.0 + e_pulse * 3.0, 0.0, TAU, 28, Color(1.0, 0.86, 0.52, (0.24 + 0.18 * e_pulse) * e_boost), 1.3)
-		if has_crown:
-			draw_arc(east_center, 25.0 - e_pulse * 2.0, 0.0, TAU, 24, Color(0.72, 0.96, 1.0, 0.34 + 0.14 * e_pulse), 1.1)
+		var e_boost: float = 1.32 if e_ready else (1.18 if has_crown else 0.70)
+		var e_col: Color = Color(0.66, 0.94, 1.0, 1.0) if has_crown else Color(1.0, 0.84, 0.48, 1.0)
+		_draw_soft_glow(east_center, 38.0 + e_pulse * 3.5, Color(e_col.r, e_col.g, e_col.b, (0.09 + 0.04 * e_pulse) * e_boost), 4)
 
-		# 3. Subtle central rose-quartz sunburst mosaic shimmer
+		# 3. Delicate Rose-Compass floor shimmer at hall center
 		var m_pulse: float = 0.5 + 0.5 * sin(clock * 1.4)
-		draw_arc(Vector2(320.0, 248.0), 66.0, 0.0, TAU, 36, Color(1.0, 0.86, 0.94, 0.12 + 0.07 * m_pulse), 1.0)
+		_draw_soft_glow(Vector2(320.0, 222.0), 42.0, Color(1.0, 0.88, 0.94, 0.05 + 0.03 * m_pulse), 3)
 
-		# 4. South Archway soft golden threshold invitation & downward chevron
-		var arch_p: float = 0.5 + 0.5 * sin(clock * 3.0)
-		draw_rect(Rect2(280.0, 362.0, 80.0, 28.0), Color(1.0, 0.86, 0.52, 0.08 + 0.06 * arch_p))
-		var cy: float = floorf(374.0 + sin(clock * 3.6) * 2.0)
-		var chev_col := Color(1.0, 0.93, 0.68, 0.62 + 0.28 * arch_p)
-		draw_rect(Rect2(315.0, cy, 2.0, 2.0), chev_col)
-		draw_rect(Rect2(323.0, cy, 2.0, 2.0), chev_col)
-		draw_rect(Rect2(317.0, cy + 2.0, 2.0, 2.0), chev_col)
-		draw_rect(Rect2(321.0, cy + 2.0, 2.0, 2.0), chev_col)
-		draw_rect(Rect2(319.0, cy + 4.0, 2.0, 2.0), chev_col)
+		# 4. South Archway subtle golden threshold shimmer & tiny downward chevron on carpet
+		var arch_p: float = 0.5 + 0.5 * sin(clock * 2.8)
+		_draw_soft_glow(Vector2(320.0, 306.0), 22.0, Color(1.0, 0.88, 0.56, 0.08 + 0.04 * arch_p), 3)
+		var cy: float = floorf(301.0 + sin(clock * 3.4) * 1.6)
+		var chev_col := Color(1.0, 0.94, 0.72, 0.54 + 0.28 * arch_p)
+		draw_rect(Rect2(316.0, cy, 2.0, 2.0), chev_col)
+		draw_rect(Rect2(322.0, cy, 2.0, 2.0), chev_col)
+		draw_rect(Rect2(318.0, cy + 2.0, 4.0, 2.0), chev_col)
+		draw_rect(Rect2(319.0, cy + 4.0, 2.0, 1.5), chev_col)
+
+
+class RoyalCandelabraProp extends Node2D:
+	## Ornate Y-sorted Baroque antique-gold palace floor candelabra flanking Prince Altair.
+	var prop_texture: Texture2D
+	var phase: float = 0.0
+	var _clock: float = 0.0
+
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+
+	func _ready() -> void:
+		var shadow := GroundShadowOval.new()
+		shadow.rx = 11.0
+		shadow.ry = 3.5
+		shadow.alpha = 0.26
+		add_child(shadow)
+
+		var sp := Sprite2D.new()
+		sp.texture = prop_texture
+		sp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		sp.scale = Vector2(0.45, 0.45)
+		sp.position = Vector2(0.0, -28.0)
+		add_child(sp)
+
+	func _process(delta: float) -> void:
+		_clock += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		var flick: float = 0.84 + 0.16 * sin(_clock * 6.8 + phase)
+		# Soft warm candlelight aura centered on the 3 lit taper flames
+		draw_circle(Vector2(0.0, -49.0), 17.0, Color(1.0, 0.84, 0.42, 0.12 * flick))
+		draw_circle(Vector2(0.0, -50.0), 8.5, Color(1.0, 0.93, 0.64, 0.18 * flick))
+		var tips: Array[Vector2] = [Vector2(-7.0, -49.0), Vector2(0.0, -54.0), Vector2(7.0, -49.0)]
+		for idx in range(tips.size()):
+			var tp: Vector2 = tips[idx]
+			var tf: float = 0.80 + 0.20 * sin(_clock * 8.4 + float(idx) * 1.3 + phase)
+			draw_circle(tp, 3.8, Color(1.0, 0.96, 0.72, 0.26 * tf))
 
 
 class RoseAtmosphereLayer extends Node2D:
-	## Northern atmospheric magic: pastel aurora light-shafts across the north stained-glass
-	## windows, golden candelabra flame glows, pulsing crystal & crown glints, and drifting snow.
+	## Northern atmospheric magic: pastel aurora light-shafts across the 3 gothic stained-glass
+	## windows, soft flickering wall-sconce halos, pulsing crystal & crown glints, and snowfall.
 	var clock: float = 0.0
 	var _flakes: Array[Dictionary] = []
 
 	func _init() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		# Deterministic gentle snowflake field spanning the 640x400 courtyard
-		for i in range(36):
+		for i in range(34):
 			var fi: float = float(i)
 			_flakes.append({
-				"x": fmod(fi * 47.3 + 19.0, ROOM_W - 16.0) + 8.0,
-				"y": fmod(fi * 31.7 + 11.0, ROOM_H - 12.0),
-				"vy": 11.0 + fmod(fi * 3.7, 13.0),
-				"vx": -4.0 + fmod(fi * 2.9, 8.0),
-				"sway": 3.0 + fmod(fi * 2.3, 6.0),
-				"freq": 0.9 + fmod(fi * 0.41, 1.3),
+				"x": fmod(fi * 47.3 + 19.0, ROOM_W - 24.0) + 12.0,
+				"y": fmod(fi * 31.7 + 11.0, ROOM_H - 16.0),
+				"vy": 9.5 + fmod(fi * 3.5, 11.5),
+				"vx": -3.5 + fmod(fi * 2.7, 7.0),
+				"sway": 2.8 + fmod(fi * 2.1, 5.2),
+				"freq": 0.9 + fmod(fi * 0.41, 1.25),
 				"phase": fi * 1.13,
 				"kind": i % 3,
 			})
@@ -300,110 +358,73 @@ class RoseAtmosphereLayer extends Node2D:
 		var stage: int = FluffSystem.rose_kingdom_stage
 		var has_crown: bool = FluffSystem.has_ice_crown or stage >= 3
 		var is_night: bool = TimeSystem.is_night()
-		var aurora_mult: float = 1.22 if is_night else 0.96
+		var aurora_mult: float = 1.18 if is_night else 0.92
 
-		# 1. Gentle pastel aurora light-shafts shimmering across the 3 north stained-glass windows
+		# 1. Gentle pastel aurora light-shafts slanting from the 3 gothic lancet windows
 		var shaft_colors: Array[Color] = [
-			Color(0.60, 0.94, 1.0, 0.13 * aurora_mult),
-			Color(1.0, 0.74, 0.90, 0.13 * aurora_mult),
-			Color(0.76, 0.80, 1.0, 0.12 * aurora_mult),
+			Color(0.60, 0.95, 1.0, 0.095 * aurora_mult),
+			Color(1.0, 0.76, 0.92, 0.095 * aurora_mult),
+			Color(0.76, 0.82, 1.0, 0.090 * aurora_mult),
 		]
 		for wi in range(NORTH_WINDOW_XS.size()):
 			var wx: float = NORTH_WINDOW_XS[wi]
 			var fwi: float = float(wi)
-			var sway: float = sin(clock * 0.85 + fwi * 1.4) * 5.0
-			var pulse: float = 0.78 + 0.22 * sin(clock * 1.65 + fwi * 1.9)
+			var sway: float = sin(clock * 0.82 + fwi * 1.4) * 4.5
+			var pulse: float = 0.78 + 0.22 * sin(clock * 1.55 + fwi * 1.9)
 			var base_c: Color = shaft_colors[wi % shaft_colors.size()]
 			var c_win := Color(base_c.r, base_c.g, base_c.b, base_c.a * pulse)
 
-			# Shimmering aurora veil inside the arched stained-glass window itself
-			var arch_ribbon := PackedVector2Array([
-				Vector2(wx - 21.0, 28.0),
-				Vector2(wx + 21.0, 28.0),
-				Vector2(wx + 22.0, 104.0),
-				Vector2(wx - 22.0, 104.0),
-			])
-			draw_colored_polygon(arch_ribbon, Color(base_c.r, base_c.g, base_c.b, 0.14 * pulse * aurora_mult))
-
-			# Diagonal light-shaft spilling gracefully onto the rose-stone courtyard
 			var shaft := PackedVector2Array([
-				Vector2(wx - 20.0, 88.0),
-				Vector2(wx + 20.0, 88.0),
-				Vector2(wx + 44.0 + sway, 224.0),
-				Vector2(wx - 32.0 + sway, 224.0),
+				Vector2(wx - 17.0, 96.0),
+				Vector2(wx + 17.0, 96.0),
+				Vector2(wx + 36.0 + sway, 198.0),
+				Vector2(wx - 24.0 + sway, 198.0),
 			])
 			draw_colored_polygon(shaft, c_win)
 
-			# Secondary pastel inner aurora streak drifting smoothly inside each shaft
-			var streak_x: float = wx + sin(clock * 1.2 + fwi * 2.2) * 10.0
+			var streak_x: float = wx + sin(clock * 1.15 + fwi * 2.1) * 7.0
 			var inner := PackedVector2Array([
-				Vector2(streak_x - 7.0, 56.0),
-				Vector2(streak_x + 7.0, 56.0),
-				Vector2(streak_x + 18.0 + sway * 0.6, 200.0),
-				Vector2(streak_x - 10.0 + sway * 0.6, 200.0),
+				Vector2(streak_x - 5.5, 62.0),
+				Vector2(streak_x + 5.5, 62.0),
+				Vector2(streak_x + 14.0 + sway * 0.5, 178.0),
+				Vector2(streak_x - 8.0 + sway * 0.5, 178.0),
 			])
 			var c_alt: Color = shaft_colors[(wi + 1) % shaft_colors.size()]
-			draw_colored_polygon(inner, Color(c_alt.r, c_alt.g, c_alt.b, 0.10 * pulse * aurora_mult))
+			draw_colored_polygon(inner, Color(c_alt.r, c_alt.g, c_alt.b, 0.075 * pulse * aurora_mult))
 
-		# North center hanging crystal gentle shimmer
-		var nc_p: float = 0.5 + 0.5 * sin(clock * 3.4)
-		draw_circle(Vector2(320.0, 108.0), 9.0 + nc_p * 2.0, Color(0.64, 0.95, 1.0, 0.18 + 0.12 * nc_p))
-		_draw_sparkle_cross(Vector2(320.0, 108.0), 2.0, Color(0.92, 0.99, 1.0, 0.55 + 0.40 * nc_p))
+		# 2. Warm flickering candlelight halos on all 6 golden wall sconces
+		for si in range(WALL_SCONCE_POSITIONS.size()):
+			var sp: Vector2 = WALL_SCONCE_POSITIONS[si]
+			var sf: float = 0.84 + 0.16 * sin(clock * 6.4 + float(si) * 1.7)
+			draw_circle(sp, 14.0, Color(1.0, 0.82, 0.38, 0.10 * sf))
+			draw_circle(sp, 6.5, Color(1.0, 0.93, 0.62, 0.18 * sf))
 
-		# 2. Subtle golden flame glows on the two standing candelabras
-		var cand_centers: Array[Vector2] = [LEFT_CANDELABRA_POS, RIGHT_CANDELABRA_POS]
-		for ci in range(cand_centers.size()):
-			var cc: Vector2 = cand_centers[ci]
-			var flick: float = 0.84 + 0.16 * sin(clock * 6.8 + float(ci) * 2.3)
-			draw_circle(cc, 22.0, Color(1.0, 0.82, 0.36, 0.13 * flick))
-			draw_circle(cc, 11.0, Color(1.0, 0.92, 0.58, 0.20 * flick))
-			# Individual 3 candle-tip mini halos
-			for tip_dx: float in [-8.0, 0.0, 8.0]:
-				var tf: float = 0.80 + 0.20 * sin(clock * 8.4 + tip_dx * 0.7 + float(ci))
-				var tip_pos := Vector2(cc.x + tip_dx, cc.y - 2.0 if absf(tip_dx) < 1.0 else cc.y + 1.0)
-				draw_circle(tip_pos, 4.2, Color(1.0, 0.95, 0.66, 0.28 * tf))
-				_px(tip_pos.x, tip_pos.y - 1.0, 1.0, 2.0, Color(1.0, 0.98, 0.82, 0.82 * tf))
-
-		# 3. Pulsing crystal aura & orbiting glints on the West Memory Crystal
-		var cp: float = 0.5 + 0.5 * sin(clock * 3.1)
-		draw_circle(WEST_CRYSTAL_TIP, 18.0 + cp * 3.0, Color(0.56, 0.92, 1.0, 0.18 + 0.12 * cp))
-		draw_circle(WEST_CRYSTAL_TIP, 8.0 + cp * 1.5, Color(0.86, 0.98, 1.0, 0.24 + 0.14 * cp))
+		# 3. Orbiting glacial sparkles around the West Memory Crystal spire
+		var cp: float = 0.5 + 0.5 * sin(clock * 3.0)
+		draw_circle(WEST_CRYSTAL_TIP, 15.0 + cp * 2.5, Color(0.58, 0.94, 1.0, 0.13 + 0.08 * cp))
 		for gi in range(4):
-			var ang: float = clock * 1.45 + float(gi) * (TAU * 0.25)
-			var gx: float = WEST_CRYSTAL_TIP.x + cos(ang) * 14.0
-			var gy: float = WEST_CRYSTAL_TIP.y + sin(ang) * 7.5
-			var ga: float = 0.48 + 0.48 * sin(clock * 4.2 + float(gi) * 1.6)
-			var gcol: Color = Color(1.0, 0.84, 0.94, ga) if (stage >= 2 and gi % 2 == 1) else Color(0.82, 0.98, 1.0, ga)
+			var ang: float = clock * 1.35 + float(gi) * (TAU * 0.25)
+			var gx: float = WEST_CRYSTAL_TIP.x + cos(ang) * 15.0
+			var gy: float = WEST_CRYSTAL_TIP.y + sin(ang) * 8.0
+			var ga: float = 0.46 + 0.48 * sin(clock * 4.0 + float(gi) * 1.6)
+			var gcol: Color = Color(1.0, 0.84, 0.94, ga) if (stage >= 2 and gi % 2 == 1) else Color(0.84, 0.98, 1.0, ga)
 			_draw_sparkle_cross(Vector2(gx, gy), 2.0 if gi % 2 == 0 else 1.0, gcol)
 
-		# 4. Pulsing rose-gold & Ice Crown aura on the East Altar
-		var ap: float = 0.5 + 0.5 * sin(clock * 2.9 + 0.9)
-		var altar_col: Color = Color(0.68, 0.95, 1.0, 1.0) if has_crown else Color(1.0, 0.82, 0.42, 1.0)
-		draw_circle(EAST_ALTAR_CREST, 16.0 + ap * 3.0, Color(altar_col.r, altar_col.g, altar_col.b, 0.15 + 0.11 * ap))
+		# 4. East Ice Crown Forge Altar shimmer sparkles
+		var ap: float = 0.5 + 0.5 * sin(clock * 2.8 + 0.9)
+		var altar_col: Color = Color(0.68, 0.95, 1.0, 1.0) if has_crown else Color(1.0, 0.84, 0.44, 1.0)
+		draw_circle(EAST_ALTAR_CREST, 14.0 + ap * 2.5, Color(altar_col.r, altar_col.g, altar_col.b, 0.12 + 0.08 * ap))
 		if stage == 2 and not has_crown:
-			# Inviting forge shimmer sparkles
-			for si in range(4):
-				var sa: float = -clock * 1.6 + float(si) * (TAU * 0.25)
-				var sx: float = EAST_ALTAR_CREST.x + cos(sa) * 13.0
-				var sy: float = EAST_ALTAR_CREST.y + sin(sa) * 7.0
-				_draw_sparkle_cross(Vector2(sx, sy), 2.0, Color(1.0, 0.92, 0.56, 0.55 + 0.40 * ap))
+			for ki in range(4):
+				var sa: float = -clock * 1.55 + float(ki) * (TAU * 0.25)
+				var sx: float = EAST_ALTAR_CREST.x + cos(sa) * 15.0
+				var sy: float = EAST_ALTAR_CREST.y + sin(sa) * 7.5
+				_draw_sparkle_cross(Vector2(sx, sy), 2.0, Color(1.0, 0.93, 0.58, 0.55 + 0.38 * ap))
 		elif has_crown:
-			# Hovering crystalline Ice Crown of the North gleaming over the East Altar!
-			var cy_crown: float = floorf(EAST_ALTAR_CREST.y - 12.0 + sin(clock * 2.6) * 2.2)
-			var cx_crown: float = floorf(EAST_ALTAR_CREST.x)
-			draw_circle(Vector2(cx_crown, cy_crown), 11.0 + ap * 2.0, Color(0.66, 0.95, 1.0, 0.26 + 0.14 * ap))
-			# Crisp 16-bit miniature crown silhouette (ice-blue & gold trim)
-			_px(cx_crown - 6.0, cy_crown + 1.0, 12.0, 3.0, Color("#F5CE5E"))
-			_px(cx_crown - 5.0, cy_crown - 2.0, 2.0, 3.0, Color("#8CE8FF"))
-			_px(cx_crown - 1.0, cy_crown - 4.0, 2.0, 5.0, Color("#C6F8FF"))
-			_px(cx_crown + 3.0, cy_crown - 2.0, 2.0, 3.0, Color("#8CE8FF"))
-			_px(cx_crown - 1.0, cy_crown - 5.0, 2.0, 1.0, Color("#FFFFFF"))
-			_px(cx_crown - 3.0, cy_crown + 2.0, 2.0, 1.0, Color("#FF9ED2"))
-			_px(cx_crown + 1.0, cy_crown + 2.0, 2.0, 1.0, Color("#FF9ED2"))
-			_draw_sparkle_cross(Vector2(cx_crown - 9.0, cy_crown - 4.0), 1.0, Color(1.0, 0.98, 0.82, 0.60 + 0.35 * ap))
-			_draw_sparkle_cross(Vector2(cx_crown + 9.0, cy_crown - 2.0), 1.0, Color(0.76, 0.98, 1.0, 0.60 + 0.35 * (1.0 - ap)))
+			_draw_sparkle_cross(Vector2(EAST_ALTAR_CREST.x - 13.0, EAST_ALTAR_CREST.y - 10.0), 1.0, Color(1.0, 0.98, 0.84, 0.62 + 0.34 * ap))
+			_draw_sparkle_cross(Vector2(EAST_ALTAR_CREST.x + 13.0, EAST_ALTAR_CREST.y - 8.0), 1.0, Color(0.76, 0.98, 1.0, 0.62 + 0.34 * (1.0 - ap)))
 
-		# 5. Softly falling snowflakes drifting across the rose-quartz courtyard
+		# 5. Softly drifting northern frostflakes across the rose-quartz hall
 		for fl: Dictionary in _flakes:
 			var bx: float = float(fl["x"])
 			var by: float = float(fl["y"])
@@ -414,20 +435,17 @@ class RoseAtmosphereLayer extends Node2D:
 			var ph: float = float(fl["phase"])
 			var kind: int = int(fl["kind"])
 
-			var fy: float = fmod(by + clock * vy, ROOM_H - 8.0) + 4.0
-			var fx: float = fposmod(bx + clock * vx + sin(clock * freq + ph) * sway, ROOM_W - 12.0) + 6.0
-			var edge_fade: float = clampf(minf(fy / 28.0, (ROOM_H - fy) / 28.0), 0.15, 1.0)
+			var fy: float = fmod(by + clock * vy, ROOM_H - 12.0) + 6.0
+			var fx: float = fposmod(bx + clock * vx + sin(clock * freq + ph) * sway, ROOM_W - 20.0) + 10.0
+			var edge_fade: float = clampf(minf(fy / 24.0, (ROOM_H - fy) / 24.0), 0.15, 1.0)
 			var tw: float = 0.68 + 0.32 * sin(clock * 2.8 + ph)
 
 			if kind == 0:
-				var c0 := Color(0.96, 0.99, 1.0, 0.78 * edge_fade * tw)
-				_px(fx, fy, 2.0, 2.0, c0)
+				_px(fx, fy, 1.5, 1.5, Color(0.96, 0.99, 1.0, 0.72 * edge_fade * tw))
 			elif kind == 1:
-				var c1 := Color(0.84, 0.96, 1.0, 0.70 * edge_fade * tw)
-				_draw_sparkle_cross(Vector2(fx, fy), 1.0, c1)
+				_draw_sparkle_cross(Vector2(fx, fy), 1.0, Color(0.84, 0.96, 1.0, 0.64 * edge_fade * tw))
 			else:
-				var c2 := Color(1.0, 0.90, 0.96, 0.68 * edge_fade * tw)
-				_px(fx, fy, 1.5, 1.5, c2)
+				_px(fx, fy, 1.5, 1.5, Color(1.0, 0.90, 0.96, 0.62 * edge_fade * tw))
 
 
 class FloatingReactionFx extends Node2D:
@@ -493,42 +511,40 @@ class PrinceAltairNpc extends Node2D:
 		_sprite = Sprite2D.new()
 		_sprite.texture = npc_texture
 		_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		_sprite.scale = Vector2(0.62, 0.62)
-		_sprite.position = Vector2(0.0, -25.0)
+		_sprite.scale = Vector2(0.58, 0.58)
+		_sprite.position = Vector2(0.0, -23.0)
 		add_child(_sprite)
 
-		# Rose-petal & frost-sparkle aura drifting softly around Prince Altair
 		var rose_petals := CPUParticles2D.new()
-		rose_petals.position = Vector2(0.0, -24.0)
-		rose_petals.amount = 7
+		rose_petals.position = Vector2(0.0, -22.0)
+		rose_petals.amount = 6
 		rose_petals.lifetime = 2.6
 		rose_petals.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
-		rose_petals.emission_sphere_radius = 16.0
+		rose_petals.emission_sphere_radius = 15.0
 		rose_petals.gravity = Vector2(1.5, -4.5)
 		rose_petals.initial_velocity_min = 2.0
-		rose_petals.initial_velocity_max = 6.0
-		rose_petals.scale_amount_min = 1.2
-		rose_petals.scale_amount_max = 2.1
-		rose_petals.color = Color(1.0, 0.68, 0.84, 0.78)
+		rose_petals.initial_velocity_max = 5.5
+		rose_petals.scale_amount_min = 1.1
+		rose_petals.scale_amount_max = 1.9
+		rose_petals.color = Color(1.0, 0.70, 0.86, 0.75)
 		add_child(rose_petals)
 
 		var frost_sparkles := CPUParticles2D.new()
-		frost_sparkles.position = Vector2(0.0, -22.0)
-		frost_sparkles.amount = 6
+		frost_sparkles.position = Vector2(0.0, -20.0)
+		frost_sparkles.amount = 5
 		frost_sparkles.lifetime = 2.2
 		frost_sparkles.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
-		frost_sparkles.emission_sphere_radius = 15.0
-		frost_sparkles.gravity = Vector2(-1.0, -6.0)
+		frost_sparkles.emission_sphere_radius = 14.0
+		frost_sparkles.gravity = Vector2(-1.0, -5.5)
 		frost_sparkles.scale_amount_min = 0.9
-		frost_sparkles.scale_amount_max = 1.7
-		frost_sparkles.color = Color(0.76, 0.96, 1.0, 0.82)
+		frost_sparkles.scale_amount_max = 1.6
+		frost_sparkles.color = Color(0.76, 0.96, 1.0, 0.80)
 		add_child(frost_sparkles)
 
-		# Crisp scaled nameplate «Принц Альтаир»
 		_nameplate = PanelContainer.new()
 		_nameplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_nameplate.z_index = 6
-		_nameplate.scale = Vector2(0.46, 0.46)
+		_nameplate.scale = Vector2(0.45, 0.45)
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color(0.24, 0.10, 0.18, 0.92)
 		sb.border_color = Color("#F0C866")
@@ -546,15 +562,14 @@ class PrinceAltairNpc extends Node2D:
 		add_child(_nameplate)
 		var nsz: Vector2 = _nameplate.get_combined_minimum_size()
 		_nameplate.size = nsz
-		_nameplate.position = Vector2(-nsz.x * 0.23, -55.0)
+		_nameplate.position = Vector2(-nsz.x * 0.225, -56.0)
 
-		# Interaction Area2D (18 player sensor + 36 radius = 54 px exact range)
 		var area := Area2D.new()
 		area.collision_layer = 4
 		area.collision_mask = 0
 		var col := CollisionShape2D.new()
 		var shape := CircleShape2D.new()
-		shape.radius = 36.0
+		shape.radius = 34.0
 		col.shape = shape
 		area.add_child(col)
 		add_child(area)
@@ -562,7 +577,7 @@ class PrinceAltairNpc extends Node2D:
 	func _process(delta: float) -> void:
 		_clock += delta
 		if _sprite != null:
-			_sprite.position.y = -25.0 + sin(_clock * 2.2) * 1.1
+			_sprite.position.y = -23.0 + sin(_clock * 2.2) * 1.0
 			if owner_scene != null:
 				var pl_v: Variant = owner_scene.get("player")
 				if pl_v is Node2D and is_instance_valid(pl_v as Node2D):
@@ -573,15 +588,12 @@ class PrinceAltairNpc extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
-		var pulse: float = 0.5 + 0.5 * sin(_clock * 2.8)
-		draw_circle(Vector2(0.0, -22.0), 22.0 + pulse * 2.5, Color(1.0, 0.76, 0.90, 0.11 + 0.06 * pulse))
-		draw_circle(Vector2(0.0, -24.0), 15.0 + pulse * 1.5, Color(0.72, 0.94, 1.0, 0.09 + 0.05 * pulse))
-
-		# Subtle floating golden quest star above nameplate when Altair has a milestone beat
+		var pulse: float = 0.5 + 0.5 * sin(_clock * 2.6)
+		draw_circle(Vector2(0.0, -20.0), 19.0 + pulse * 2.0, Color(1.0, 0.78, 0.90, 0.08 + 0.04 * pulse))
 		var stage: int = FluffSystem.rose_kingdom_stage
 		if stage == 0 or stage == 3:
-			var sy: float = floorf(-62.0 + sin(_clock * 4.0) * 2.0)
-			draw_circle(Vector2(0.0, sy), 5.5, Color(1.0, 0.88, 0.42, 0.28 + 0.14 * pulse))
+			var sy: float = floorf(-63.0 + sin(_clock * 4.0) * 1.8)
+			draw_circle(Vector2(0.0, sy), 5.0, Color(1.0, 0.88, 0.42, 0.28 + 0.14 * pulse))
 			draw_rect(Rect2(-1.0, sy - 3.0, 2.0, 7.0), Color("#FFE97D"))
 			draw_rect(Rect2(-3.0, sy - 1.0, 7.0, 2.0), Color("#FFE97D"))
 			draw_rect(Rect2(-1.0, sy - 1.0, 2.0, 2.0), Color("#FFFFFF"))
@@ -603,7 +615,7 @@ class PrinceAltairNpc extends Node2D:
 		return "Поговорить с Альтаиром"
 
 	func get_prompt_offset() -> Vector2:
-		return Vector2(0.0, -72.0)
+		return Vector2(0.0, -70.0)
 
 	func interact(p: Node) -> void:
 		if owner_scene != null and owner_scene.has_method("interact_with_altair"):
@@ -611,33 +623,48 @@ class PrinceAltairNpc extends Node2D:
 
 
 class MemoryCrystalLandmark extends Node2D:
-	## West Dais: «Кристалл Памяти Снежинки» at Vector2(136, 212).
+	## West Octagonal Frost-Marble Dais: bespoke 16-bit «Кристалл Памяти Снежинки».
 	var owner_scene: Node2D
+	var crystal_texture: Texture2D
+	var _sprite: Sprite2D
 	var _clock: float = 0.0
 	var _nameplate: PanelContainer
 
 	func _init() -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 	func _ready() -> void:
+		var shadow := GroundShadowOval.new()
+		shadow.rx = 16.0
+		shadow.ry = 5.0
+		shadow.alpha = 0.26
+		add_child(shadow)
+
+		_sprite = Sprite2D.new()
+		_sprite.texture = crystal_texture
+		_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		_sprite.scale = Vector2(0.54, 0.54)
+		_sprite.position = Vector2(0.0, -32.0)
+		add_child(_sprite)
+
 		var motes := CPUParticles2D.new()
-		motes.position = Vector2(0.0, -34.0)
-		motes.amount = 10
+		motes.position = Vector2(0.0, -46.0)
+		motes.amount = 9
 		motes.lifetime = 2.0
 		motes.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
-		motes.emission_sphere_radius = 14.0
-		motes.gravity = Vector2(0.0, -8.0)
-		motes.scale_amount_min = 1.0
-		motes.scale_amount_max = 1.9
-		motes.color = Color(0.72, 0.96, 1.0, 0.85)
+		motes.emission_sphere_radius = 13.0
+		motes.gravity = Vector2(0.0, -7.5)
+		motes.scale_amount_min = 0.9
+		motes.scale_amount_max = 1.7
+		motes.color = Color(0.74, 0.96, 1.0, 0.84)
 		add_child(motes)
 
 		_nameplate = PanelContainer.new()
 		_nameplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_nameplate.z_index = 5
-		_nameplate.scale = Vector2(0.44, 0.44)
+		_nameplate.scale = Vector2(0.43, 0.43)
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.11, 0.20, 0.30, 0.88)
+		sb.bg_color = Color(0.11, 0.20, 0.30, 0.90)
 		sb.border_color = Color("#8CE6FF")
 		sb.set_border_width_all(2)
 		sb.set_corner_radius_all(5)
@@ -653,7 +680,7 @@ class MemoryCrystalLandmark extends Node2D:
 		add_child(_nameplate)
 		var nsz: Vector2 = _nameplate.get_combined_minimum_size()
 		_nameplate.size = nsz
-		_nameplate.position = Vector2(-nsz.x * 0.22, -62.0)
+		_nameplate.position = Vector2(-nsz.x * 0.215, -75.0)
 
 		var area := Area2D.new()
 		area.collision_layer = 4
@@ -667,13 +694,17 @@ class MemoryCrystalLandmark extends Node2D:
 
 	func _process(delta: float) -> void:
 		_clock += delta
+		if _sprite != null:
+			# Subtle breath of northern magic shimmer
+			var glow: float = 0.98 + 0.04 * sin(_clock * 2.5)
+			_sprite.modulate = Color(glow, glow, 1.0, 1.0)
 		queue_redraw()
 
 	func _draw() -> void:
 		if FluffSystem.rose_kingdom_stage == 1:
 			var p: float = 0.5 + 0.5 * sin(_clock * 4.2)
-			var sy: float = floorf(-69.0 + sin(_clock * 3.8) * 2.0)
-			draw_circle(Vector2(0.0, sy), 5.5, Color(0.56, 0.94, 1.0, 0.30 + 0.16 * p))
+			var sy: float = floorf(-82.0 + sin(_clock * 3.8) * 1.8)
+			draw_circle(Vector2(0.0, sy), 5.0, Color(0.56, 0.94, 1.0, 0.30 + 0.16 * p))
 			draw_rect(Rect2(-1.0, sy - 3.0, 2.0, 7.0), Color("#B8F6FF"))
 			draw_rect(Rect2(-3.0, sy - 1.0, 7.0, 2.0), Color("#B8F6FF"))
 			draw_rect(Rect2(-1.0, sy - 1.0, 2.0, 2.0), Color("#FFFFFF"))
@@ -687,7 +718,7 @@ class MemoryCrystalLandmark extends Node2D:
 		return "Кристалл Памяти"
 
 	func get_prompt_offset() -> Vector2:
-		return Vector2(0.0, -76.0)
+		return Vector2(0.0, -88.0)
 
 	func interact(p: Node) -> void:
 		if owner_scene != null and owner_scene.has_method("interact_with_memory_crystal"):
@@ -695,32 +726,58 @@ class MemoryCrystalLandmark extends Node2D:
 
 
 class IceCrownAltarLandmark extends Node2D:
-	## East Dais: «Алтарь Ледяной Короны» at Vector2(504, 212).
+	## East Octagonal Rose-Marble Dais: bespoke 16-bit «Алтарь Ледяной Короны»
+	## plus floating crystalline Ice Crown relic once forged!
 	var owner_scene: Node2D
+	var altar_texture: Texture2D
+	var crown_texture: Texture2D
+	var _altar_sprite: Sprite2D
+	var _crown_sprite: Sprite2D
 	var _clock: float = 0.0
 	var _nameplate: PanelContainer
 	var _forge_motes: CPUParticles2D
 
 	func _init() -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 	func _ready() -> void:
+		var shadow := GroundShadowOval.new()
+		shadow.rx = 26.0
+		shadow.ry = 6.5
+		shadow.alpha = 0.25
+		add_child(shadow)
+
+		_altar_sprite = Sprite2D.new()
+		_altar_sprite.texture = altar_texture
+		_altar_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		_altar_sprite.scale = Vector2(0.50, 0.50)
+		_altar_sprite.position = Vector2(0.0, -23.0)
+		add_child(_altar_sprite)
+
+		_crown_sprite = Sprite2D.new()
+		_crown_sprite.texture = crown_texture
+		_crown_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		_crown_sprite.scale = Vector2(0.42, 0.42)
+		_crown_sprite.position = Vector2(0.0, -45.0)
+		_crown_sprite.visible = false
+		add_child(_crown_sprite)
+
 		_forge_motes = CPUParticles2D.new()
-		_forge_motes.position = Vector2(0.0, -30.0)
-		_forge_motes.amount = 10
+		_forge_motes.position = Vector2(0.0, -36.0)
+		_forge_motes.amount = 9
 		_forge_motes.lifetime = 2.1
 		_forge_motes.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
 		_forge_motes.emission_sphere_radius = 15.0
-		_forge_motes.gravity = Vector2(0.0, -7.0)
-		_forge_motes.scale_amount_min = 1.0
-		_forge_motes.scale_amount_max = 1.9
-		_forge_motes.color = Color(1.0, 0.88, 0.52, 0.86)
+		_forge_motes.gravity = Vector2(0.0, -6.5)
+		_forge_motes.scale_amount_min = 0.9
+		_forge_motes.scale_amount_max = 1.7
+		_forge_motes.color = Color(1.0, 0.88, 0.52, 0.84)
 		add_child(_forge_motes)
 
 		_nameplate = PanelContainer.new()
 		_nameplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_nameplate.z_index = 5
-		_nameplate.scale = Vector2(0.44, 0.44)
+		_nameplate.scale = Vector2(0.43, 0.43)
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color(0.28, 0.13, 0.14, 0.90)
 		sb.border_color = Color("#F2C65C")
@@ -738,29 +795,38 @@ class IceCrownAltarLandmark extends Node2D:
 		add_child(_nameplate)
 		var nsz: Vector2 = _nameplate.get_combined_minimum_size()
 		_nameplate.size = nsz
-		_nameplate.position = Vector2(-nsz.x * 0.22, -62.0)
+		_nameplate.position = Vector2(-nsz.x * 0.215, -67.0)
 
 		var area := Area2D.new()
 		area.collision_layer = 4
 		area.collision_mask = 0
 		var col := CollisionShape2D.new()
 		var shape := CircleShape2D.new()
-		shape.radius = 36.0
+		shape.radius = 38.0
 		col.shape = shape
 		area.add_child(col)
 		add_child(area)
 
 	func _process(delta: float) -> void:
 		_clock += delta
+		var has_crown: bool = FluffSystem.has_ice_crown or FluffSystem.rose_kingdom_stage >= 3
 		if _forge_motes != null:
 			_forge_motes.emitting = FluffSystem.rose_kingdom_stage >= 2
+		if _crown_sprite != null:
+			_crown_sprite.visible = has_crown
+			if has_crown:
+				_crown_sprite.position.y = -46.0 + sin(_clock * 2.6) * 2.2
 		queue_redraw()
 
 	func _draw() -> void:
-		if FluffSystem.rose_kingdom_stage == 2 and not FluffSystem.has_ice_crown:
+		var has_crown: bool = FluffSystem.has_ice_crown or FluffSystem.rose_kingdom_stage >= 3
+		if has_crown:
+			var gp: float = 0.5 + 0.5 * sin(_clock * 2.8)
+			draw_circle(Vector2(0.0, -46.0), 15.0 + gp * 2.0, Color(0.68, 0.96, 1.0, 0.16 + 0.09 * gp))
+		if FluffSystem.rose_kingdom_stage == 2 and not has_crown:
 			var p: float = 0.5 + 0.5 * sin(_clock * 4.4)
-			var sy: float = floorf(-69.0 + sin(_clock * 3.9) * 2.0)
-			draw_circle(Vector2(0.0, sy), 5.5, Color(1.0, 0.86, 0.42, 0.34 + 0.16 * p))
+			var sy: float = floorf(-74.0 + sin(_clock * 3.9) * 1.8)
+			draw_circle(Vector2(0.0, sy), 5.0, Color(1.0, 0.86, 0.42, 0.34 + 0.16 * p))
 			draw_rect(Rect2(-1.0, sy - 3.0, 2.0, 7.0), Color("#FFF08A"))
 			draw_rect(Rect2(-3.0, sy - 1.0, 7.0, 2.0), Color("#FFF08A"))
 			draw_rect(Rect2(-1.0, sy - 1.0, 2.0, 2.0), Color("#FFFFFF"))
@@ -768,8 +834,6 @@ class IceCrownAltarLandmark extends Node2D:
 	func get_prompt() -> String:
 		if FluffSystem.rose_kingdom_stage >= 2 and not FluffSystem.has_ice_crown:
 			return "[E] Выковать Ледяную Корону Севера ★"
-		if FluffSystem.has_ice_crown or FluffSystem.rose_kingdom_stage >= 3:
-			return "[E] Осмотреть Алтарь Ледяной Короны"
 		return "[E] Осмотреть Алтарь Ледяной Короны"
 
 	func get_floating_label() -> String:
@@ -778,7 +842,7 @@ class IceCrownAltarLandmark extends Node2D:
 		return "Алтарь Короны"
 
 	func get_prompt_offset() -> Vector2:
-		return Vector2(0.0, -76.0)
+		return Vector2(0.0, -80.0)
 
 	func interact(p: Node) -> void:
 		if owner_scene != null and owner_scene.has_method("interact_with_crown_altar"):
@@ -786,18 +850,19 @@ class IceCrownAltarLandmark extends Node2D:
 
 
 class NorthernSnezhikGuest extends Node2D:
-	## Charming frosty Snezhik companion strolling around the central sunlit mosaic plaza.
+	## Charming frosty Snezhik companion strolling around the inlaid central Rose-Compass mosaic.
 	var owner_scene: Node2D
 	var tex_front: Texture2D
 	var tex_side: Texture2D
 	var tex_back: Texture2D
 	var _sprite: Sprite2D
 	var _waypoints: Array[Vector2] = [
-		Vector2(256.0, 252.0),
-		Vector2(278.0, 294.0),
-		Vector2(368.0, 292.0),
-		Vector2(384.0, 244.0),
-		Vector2(320.0, 206.0),
+		Vector2(266.0, 224.0),
+		Vector2(286.0, 248.0),
+		Vector2(354.0, 248.0),
+		Vector2(374.0, 222.0),
+		Vector2(352.0, 192.0),
+		Vector2(288.0, 192.0),
 	]
 	var _wp_idx: int = 1
 	var _pause_timer: float = 1.6
@@ -840,7 +905,7 @@ class NorthernSnezhikGuest extends Node2D:
 		area.collision_mask = 0
 		var col := CollisionShape2D.new()
 		var shape := CircleShape2D.new()
-		shape.radius = 36.0
+		shape.radius = 34.0
 		col.shape = shape
 		area.add_child(col)
 		add_child(area)
@@ -859,7 +924,7 @@ class NorthernSnezhikGuest extends Node2D:
 		var bob_y: float = 0.0
 
 		if not paused_by_ui and dist > 2.5 and _happy_jump <= 0.0:
-			var step_speed: float = 22.0
+			var step_speed: float = 20.0
 			position += to_target.normalized() * minf(dist, step_speed * delta)
 			bob_y = -absf(sin(_hop_clock * 7.0)) * 2.2
 			if _sprite != null:
@@ -911,7 +976,7 @@ class NorthernSnezhikGuest extends Node2D:
 		return "Северный Снежик"
 
 	func get_prompt_offset() -> Vector2:
-		return Vector2(0.0, -34.0)
+		return Vector2(0.0, -32.0)
 
 	func interact(p: Node) -> void:
 		if _interact_cd > 0.0:
@@ -922,7 +987,7 @@ class NorthernSnezhikGuest extends Node2D:
 
 
 class SouthArchExitLandmark extends Node2D:
-	## South Exit Archway at Vector2(320, 368) returning cleanly to Popuhovo.
+	## South Exit Archway at Vector2(320, 314) returning cleanly to Popuhovo.
 	var owner_scene: Node2D
 
 	func _ready() -> void:
@@ -931,7 +996,7 @@ class SouthArchExitLandmark extends Node2D:
 		area.collision_mask = 0
 		var col := CollisionShape2D.new()
 		var shape := CircleShape2D.new()
-		shape.radius = 36.0
+		shape.radius = 28.0
 		col.shape = shape
 		area.add_child(col)
 		add_child(area)
@@ -943,7 +1008,7 @@ class SouthArchExitLandmark extends Node2D:
 		return "В Попухово"
 
 	func get_prompt_offset() -> Vector2:
-		return Vector2(0.0, -32.0)
+		return Vector2(0.0, -44.0)
 
 	func interact(p: Node) -> void:
 		if p != null and p.has_method("play_interaction_emote"):
@@ -1006,6 +1071,19 @@ func _ready() -> void:
 	_ysort.y_sort_enabled = true
 	add_child(_ysort)
 
+	# Carved Rose-Quartz South Archway Foreground Overlay (z_index = 8 ABOVE PlayerPopushok)
+	var arch_tex: Texture2D = _get_tex(PATH_ARCH_FG)
+	if arch_tex != null:
+		var arch_fg := Sprite2D.new()
+		arch_fg.name = "RoseArchForeground"
+		arch_fg.texture = arch_tex
+		arch_fg.centered = false
+		arch_fg.position = Vector2(234.0, 262.0)
+		arch_fg.scale = Vector2(0.5, 0.5)
+		arch_fg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		arch_fg.z_index = 8
+		add_child(arch_fg)
+
 	_atmosphere = RoseAtmosphereLayer.new()
 	_atmosphere.name = "RoseAtmosphereLayer"
 	_atmosphere.z_index = 12
@@ -1033,7 +1111,7 @@ func _ready() -> void:
 
 	var st: int = clampi(FluffSystem.rose_kingdom_stage, 0, 4)
 	if st == 0:
-		EventBus.toast_message.emit("Северное Королевство Альтаира · Подойди к Принцу Альтаиру у северных окон!")
+		EventBus.toast_message.emit("Северное Королевство Альтаира · Подойди к Принцу Альтаиру на северном подиуме!")
 	elif st == 1:
 		EventBus.toast_message.emit("Замок из Розового Камня · Коснись Кристалла Памяти Снежинки на западном подиуме!")
 	elif st == 2:
@@ -1067,8 +1145,8 @@ func _exit_tree() -> void:
 # ==============================================================================
 
 func _build_room_collisions() -> void:
-	# Layer 9 (bits 1 + 8) keeps walking & any motion cleanly inside (24..616, 126..378)
-	# with the south exit archway cleanly open between x=278..362 at y=378.
+	# Layer 9 (bits 1 + 8) frames the walkable palace interior cleanly within (48..592, 134..304)
+	# with the south exit archway cleanly open between x=294..346 and flanked by solid stone piers.
 	var bounds := StaticBody2D.new()
 	bounds.name = "RoseKingdomBounds"
 	bounds.collision_layer = 9
@@ -1076,24 +1154,30 @@ func _build_room_collisions() -> void:
 	add_child(bounds)
 
 	var wall_rects: Array[Rect2] = [
-		# Perimeter walls framing walkable interior (24..616, 126..378)
-		Rect2(0.0, 0.0, ROOM_W, 126.0),        # North wall
-		Rect2(0.0, 126.0, 24.0, 274.0),        # West wall
-		Rect2(616.0, 126.0, 24.0, 274.0),      # East wall
-		Rect2(24.0, 378.0, 254.0, 22.0),       # South-West wall (up to x=278)
-		Rect2(362.0, 378.0, 254.0, 22.0),      # South-East wall (from x=362)
-		Rect2(278.0, 394.0, 84.0, 16.0),       # South doorway outer backstop
-		# Compact solid footprints for central props (still easily reachable within 54 px!)
+		# North walls (outer wings end at y=140, raised central dais allows walking up to y=132)
+		Rect2(0.0, 0.0, 240.0, 140.0),         # NW wall
+		Rect2(400.0, 0.0, 240.0, 140.0),       # NE wall
+		Rect2(240.0, 0.0, 160.0, 132.0),       # North center dais back wall
+		# West & East perimeter walls
+		Rect2(0.0, 132.0, 48.0, 228.0),        # West wall
+		Rect2(592.0, 132.0, 48.0, 228.0),      # East wall
+		# South walls & carved archway wing piers leaving x=294..346 open to walk UNDER the arch
+		Rect2(48.0, 304.0, 190.0, 56.0),       # SW main wall
+		Rect2(402.0, 304.0, 190.0, 56.0),      # SE main wall
+		Rect2(238.0, 274.0, 56.0, 74.0),       # Left carved archway stone pier
+		Rect2(346.0, 274.0, 56.0, 74.0),       # Right carved archway stone pier
+		Rect2(292.0, 336.0, 56.0, 24.0),       # South exit steps backstop
+		# Compact solid footprints for royal props (easily reachable from every side!)
 		Rect2(310.0, 138.0, 20.0, 12.0),       # Prince Altair stand base
-		Rect2(124.0, 194.0, 24.0, 18.0),       # West Memory Crystal stone pedestal base
-		Rect2(486.0, 196.0, 36.0, 22.0),       # East Ice Crown Altar base
-		Rect2(210.0, 152.0, 16.0, 12.0),       # Left candelabra base
-		Rect2(414.0, 152.0, 16.0, 12.0),       # Right candelabra base
-		# Four corner potted lilac planters
-		Rect2(24.0, 154.0, 44.0, 26.0),        # NW lilac planter
-		Rect2(572.0, 154.0, 44.0, 26.0),       # NE lilac planter
-		Rect2(24.0, 278.0, 44.0, 26.0),        # SW lilac planter
-		Rect2(572.0, 278.0, 44.0, 26.0),       # SE lilac planter
+		Rect2(134.0, 210.0, 30.0, 18.0),       # West Memory Crystal chalice base
+		Rect2(464.0, 206.0, 54.0, 22.0),       # East Ice Crown Altar base
+		Rect2(252.0, 136.0, 16.0, 10.0),       # Left royal candelabra base
+		Rect2(372.0, 136.0, 16.0, 10.0),       # Right royal candelabra base
+		# Four corner sculpted marble lilac-and-rose urns
+		Rect2(46.0, 132.0, 36.0, 26.0),        # NW marble urn
+		Rect2(558.0, 132.0, 36.0, 26.0),       # NE marble urn
+		Rect2(46.0, 276.0, 36.0, 30.0),        # SW marble urn
+		Rect2(558.0, 276.0, 36.0, 30.0),       # SE marble urn
 	]
 	for r: Rect2 in wall_rects:
 		var col := CollisionShape2D.new()
@@ -1107,6 +1191,23 @@ func _build_room_collisions() -> void:
 func _build_landmarks() -> void:
 	_landmarks.clear()
 
+	# Two ornate Y-sorted Baroque gold candelabras flanking Prince Altair on the North Dais
+	var cand_tex: Texture2D = _get_tex(PATH_CANDELABRA_PROP)
+	if cand_tex != null:
+		var left_cand := RoyalCandelabraProp.new()
+		left_cand.name = "LeftRoyalCandelabra"
+		left_cand.prop_texture = cand_tex
+		left_cand.phase = 0.0
+		left_cand.position = LEFT_CANDELABRA_POS
+		_ysort.add_child(left_cand)
+
+		var right_cand := RoyalCandelabraProp.new()
+		right_cand.name = "RightRoyalCandelabra"
+		right_cand.prop_texture = cand_tex
+		right_cand.phase = 2.3
+		right_cand.position = RIGHT_CANDELABRA_POS
+		_ysort.add_child(right_cand)
+
 	_altair_npc = PrinceAltairNpc.new()
 	_altair_npc.name = "PrinceAltairNpc"
 	_altair_npc.owner_scene = self
@@ -1118,6 +1219,7 @@ func _build_landmarks() -> void:
 	_crystal_landmark = MemoryCrystalLandmark.new()
 	_crystal_landmark.name = "MemoryCrystalLandmark"
 	_crystal_landmark.owner_scene = self
+	_crystal_landmark.crystal_texture = _get_tex(PATH_CRYSTAL_PROP)
 	_crystal_landmark.position = MEMORY_CRYSTAL_POS
 	_ysort.add_child(_crystal_landmark)
 	_landmarks.append(_crystal_landmark)
@@ -1125,6 +1227,8 @@ func _build_landmarks() -> void:
 	_altar_landmark = IceCrownAltarLandmark.new()
 	_altar_landmark.name = "IceCrownAltarLandmark"
 	_altar_landmark.owner_scene = self
+	_altar_landmark.altar_texture = _get_tex(PATH_ALTAR_PROP)
+	_altar_landmark.crown_texture = _get_tex(PATH_ICE_CROWN_RELIC)
 	_altar_landmark.position = ICE_CROWN_ALTAR_POS
 	_ysort.add_child(_altar_landmark)
 	_landmarks.append(_altar_landmark)
@@ -1234,18 +1338,21 @@ func _build_top_stage_banner() -> void:
 	_hud_layer.layer = 9
 	add_child(_hud_layer)
 
+	# Sleek compact badge sitting cleanly in the top-center corridor (x ~ 485..795, y = 66..98):
+	# below any temporary HUD toast (y 12..60), well above Prince Altair's nameplate (y ~ 180),
+	# and cleanly clear of both the left vitals dock and right clock dock.
 	var top_bar := CenterContainer.new()
 	top_bar.anchor_left = 0.0
 	top_bar.anchor_right = 1.0
 	top_bar.anchor_top = 0.0
 	top_bar.anchor_bottom = 0.0
-	top_bar.offset_top = 68.0
-	top_bar.offset_bottom = 110.0
+	top_bar.offset_top = 78.0
+	top_bar.offset_bottom = 112.0
 	top_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud_layer.add_child(top_bar)
 
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 6)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_bar.add_child(row)
@@ -1253,19 +1360,19 @@ func _build_top_stage_banner() -> void:
 	_stage_banner_panel = PanelContainer.new()
 	_stage_banner_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.23, 0.11, 0.18, 0.92)
+	sb.bg_color = Color(0.22, 0.11, 0.18, 0.92)
 	sb.border_color = Color("#E8BF5A")
 	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(9)
-	sb.content_margin_left = 11
-	sb.content_margin_right = 12
-	sb.content_margin_top = 5
-	sb.content_margin_bottom = 5
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 9
+	sb.content_margin_right = 10
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 4
 	_stage_banner_panel.add_theme_stylebox_override("panel", sb)
 	row.add_child(_stage_banner_panel)
 
 	var b_hbox := HBoxContainer.new()
-	b_hbox.add_theme_constant_override("separation", 7)
+	b_hbox.add_theme_constant_override("separation", 6)
 	b_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	b_hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stage_banner_panel.add_child(b_hbox)
@@ -1273,22 +1380,21 @@ func _build_top_stage_banner() -> void:
 	_stage_banner_icon = TextureRect.new()
 	_stage_banner_icon.texture = _get_tex(PATH_ICON_ICE_CRYSTAL)
 	_stage_banner_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_stage_banner_icon.custom_minimum_size = Vector2(18.0, 18.0)
+	_stage_banner_icon.custom_minimum_size = Vector2(16.0, 16.0)
 	_stage_banner_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_stage_banner_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_stage_banner_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b_hbox.add_child(_stage_banner_icon)
 
-	_stage_banner_lbl = PopuhovoTheme.make_label("Замок из Розового Камня · Этап 0/4", 13, Color("#FFF4DE"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	_stage_banner_lbl = PopuhovoTheme.make_label("Розовый Замок · Этап 0/4", 12, Color("#FFF4DE"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
 	_stage_banner_lbl.add_theme_color_override("font_outline_color", Color(0.14, 0.05, 0.09, 0.94))
 	_stage_banner_lbl.add_theme_constant_override("outline_size", 2)
 	_stage_banner_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b_hbox.add_child(_stage_banner_lbl)
 
-	# Compact gilded «В Попухово» return pill neatly beside the stage badge
 	_return_pill_btn = Button.new()
 	_return_pill_btn.text = "В Попухово"
-	_style_gilded_button(_return_pill_btn, 12, Vector2(106.0, 30.0))
+	_style_gilded_button(_return_pill_btn, 11, Vector2(94.0, 28.0))
 	_return_pill_btn.pressed.connect(request_exit_to_popuhovo)
 	row.add_child(_return_pill_btn)
 
@@ -1309,10 +1415,10 @@ func _style_gilded_button(btn: Button, font_size: int = 15, min_sz: Vector2 = Ve
 	var t_norm: Texture2D = _get_tex(PATH_BTN_GOLD_NORMAL)
 	var t_hov: Texture2D = _get_tex(PATH_BTN_GOLD_HOVER)
 	if t_norm != null:
-		btn.add_theme_stylebox_override("normal", _make_9slice(t_norm, 10, 10, 8, 8, 12, 12, 5, 5))
-		btn.add_theme_stylebox_override("pressed", _make_9slice(t_norm, 10, 10, 8, 8, 12, 12, 6, 4))
+		btn.add_theme_stylebox_override("normal", _make_9slice(t_norm, 10, 10, 8, 8, 10, 10, 4, 4))
+		btn.add_theme_stylebox_override("pressed", _make_9slice(t_norm, 10, 10, 8, 8, 10, 10, 5, 3))
 	if t_hov != null:
-		btn.add_theme_stylebox_override("hover", _make_9slice(t_hov, 10, 10, 8, 8, 12, 12, 5, 5))
+		btn.add_theme_stylebox_override("hover", _make_9slice(t_hov, 10, 10, 8, 8, 10, 10, 4, 4))
 
 
 func _build_story_dialogue_card() -> void:
@@ -1348,7 +1454,6 @@ func _build_story_dialogue_card() -> void:
 	main_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	_dialogue_card.add_child(main_hbox)
 
-	# Left column: 1:1 Framed Portrait inside ui_flock_portrait_frame_gold.png
 	var portrait_col := VBoxContainer.new()
 	portrait_col.alignment = BoxContainer.ALIGNMENT_CENTER
 	portrait_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1381,13 +1486,12 @@ func _build_story_dialogue_card() -> void:
 	portrait_holder.add_child(portrait_bg)
 
 	_dlg_portrait_rect = TextureRect.new()
-	_dlg_portrait_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_dlg_portrait_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_dlg_portrait_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_dlg_portrait_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_dlg_portrait_rect.custom_minimum_size = Vector2(104.0, 104.0)
 	portrait_bg.add_child(_dlg_portrait_rect)
 
-	# Right column: Speaker header, optional illustrated vision strip, prose, reward & gilded button
 	var text_col := VBoxContainer.new()
 	text_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text_col.add_theme_constant_override("separation", 10)
@@ -1418,7 +1522,6 @@ func _build_story_dialogue_card() -> void:
 	_dlg_subtitle_lbl = PopuhovoTheme.make_label("Замок из Розового Камня", 12, Color("#5E3522"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
 	sub_pill.add_child(_dlg_subtitle_lbl)
 
-	# Optional illustrated vision banner (shown for Snezhinka's Memory Crystal vision)
 	_dlg_vision_frame = PanelContainer.new()
 	_dlg_vision_frame.visible = false
 	var vsb := StyleBoxFlat.new()
@@ -1446,7 +1549,6 @@ func _build_story_dialogue_card() -> void:
 	_dlg_body_lbl.add_theme_constant_override("line_spacing", 4)
 	text_col.add_child(_dlg_body_lbl)
 
-	# Optional golden milestone / reward callout ribbon
 	_dlg_reward_panel = PanelContainer.new()
 	_dlg_reward_panel.visible = false
 	var rsb := StyleBoxFlat.new()
@@ -1478,7 +1580,6 @@ func _build_story_dialogue_card() -> void:
 	_dlg_reward_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r_hbox.add_child(_dlg_reward_lbl)
 
-	# Footer: page counter + gilded Continue / Close button
 	var foot_row := HBoxContainer.new()
 	foot_row.add_theme_constant_override("separation", 12)
 	foot_row.alignment = BoxContainer.ALIGNMENT_END
@@ -1591,10 +1692,10 @@ func _refresh_stage_banner() -> void:
 	var st: int = clampi(FluffSystem.rose_kingdom_stage, 0, 4)
 	if _stage_banner_lbl != null:
 		if st >= 4:
-			_stage_banner_lbl.text = "Замок из Розового Камня · Этап 4/4 ★"
+			_stage_banner_lbl.text = "Розовый Замок · Этап 4/4 ★"
 			_stage_banner_lbl.add_theme_color_override("font_color", Color("#FFE88A"))
 		else:
-			_stage_banner_lbl.text = "Замок из Розового Камня · Этап %d/4" % st
+			_stage_banner_lbl.text = "Розовый Замок · Этап %d/4" % st
 			_stage_banner_lbl.add_theme_color_override("font_color", Color("#FFF4DE"))
 	if _stage_banner_icon != null:
 		var ico_path: String = PATH_ICON_CROWN_GOLD if (FluffSystem.has_ice_crown or st >= 3) else PATH_ICON_ICE_CRYSTAL
@@ -1646,7 +1747,7 @@ func interact_with_altair(p: Node) -> void:
 				"speaker": "Принц Альтаир",
 				"subtitle": "Путь к Западному Подиуму · Этап 1/4",
 				"portrait": PATH_PORTRAIT_ALTAIR,
-				"text": "«Кристалл Памяти Снежинки тихо светится на западном лазурном подиуме слева от мозаики. Подойди к нему и нажми [E], чтобы пробудить тёплое воспоминание о том, как Снежинка появилась на свет под нашим полярным сиянием».",
+				"text": "«Кристалл Памяти Снежинки тихо светится на западном мраморном подиуме слева от розовой мозаики. Подойди к нему и нажми [E], чтобы пробудить тёплое воспоминание о том, как Снежинка появилась на свет под нашим полярным сиянием».",
 				"button": "Пойду к кристаллу",
 			},
 		]
@@ -1721,7 +1822,7 @@ func interact_with_memory_crystal(p: Node) -> void:
 
 	AudioSystem.play_flute_melody([659.25, 783.99, 987.77, 1046.5], 0.14)
 	_spawn_sparkle_burst(WEST_CRYSTAL_TIP, Color(0.68, 0.96, 1.0, 0.98), 26)
-	_spawn_sparkle_burst(MEMORY_CRYSTAL_POS + Vector2(0.0, -14.0), Color(1.0, 0.78, 0.92, 0.92), 16)
+	_spawn_sparkle_burst(MEMORY_CRYSTAL_POS + Vector2(0.0, -18.0), Color(1.0, 0.78, 0.92, 0.92), 16)
 
 	var was_before_stage2: bool = FluffSystem.rose_kingdom_stage < 2
 	var reward_line: String = "Память пробуждена (Этап 2/4)! +8 радужных пуговок · Алтарь Короны пробудился!" if was_before_stage2 else "Кристалл тихо поёт колыбельную полярного сияния."
@@ -1771,7 +1872,7 @@ func interact_with_crown_altar(p: Node) -> void:
 				"speaker": "Алтарь Ледяной Короны",
 				"subtitle": "Зачарованный покой",
 				"portrait": PATH_PORTRAIT_ALTAIR,
-				"text": "Розово-золотой алтарь мягко дремлет под тонким слоем инея. Чтобы разбудить его хрустальное пламя, сперва поприветствуй Принца Альтаира у северных окон и коснись Кристалла Памяти Снежинки на западном подиуме.",
+				"text": "Розово-золотой алтарь мягко дремлет под тонким слоем инея. Чтобы разбудить его хрустальное пламя, сперва поприветствуй Принца Альтаира на северном подиуме и коснись Кристалла Памяти Снежинки на западном подиуме.",
 				"button": "Понятно",
 			},
 		]
@@ -1801,7 +1902,6 @@ func interact_with_crown_altar(p: Node) -> void:
 		)
 		return
 
-	# Already forged (stage 3 or 4)
 	AudioSystem.play_story_chime()
 	_spawn_sparkle_burst(EAST_ALTAR_CREST, Color(0.76, 0.96, 1.0, 0.95), 18)
 	var after_text: String = ""
@@ -1909,9 +2009,9 @@ func _apply_zoom(target_zoom: float) -> void:
 	if _cam == null:
 		return
 	var vp_size: Vector2 = get_viewport_rect().size
-	var min_z: float = 1.65
+	var min_z: float = 1.80
 	if vp_size.x > 0.0 and vp_size.y > 0.0:
-		min_z = clampf(minf(vp_size.x / ROOM_W, vp_size.y / ROOM_H), 1.5, 2.2)
+		min_z = clampf(minf(vp_size.x / ROOM_W, vp_size.y / ROOM_H), 1.6, 2.2)
 	_zoom_level = clampf(target_zoom, min_z, 3.2)
 	_cam.zoom = Vector2(_zoom_level, _zoom_level)
 	_update_camera_position(1.0)
@@ -1976,19 +2076,19 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _try_click_interact(world_pos: Vector2) -> bool:
-	if Rect2(294.0, 96.0, 52.0, 62.0).has_point(world_pos):
+	if Rect2(294.0, 94.0, 52.0, 62.0).has_point(world_pos):
 		interact_with_altair(player)
 		return true
-	if Rect2(98.0, 154.0, 76.0, 80.0).has_point(world_pos):
+	if Rect2(118.0, 158.0, 62.0, 74.0).has_point(world_pos):
 		interact_with_memory_crystal(player)
 		return true
-	if Rect2(464.0, 166.0, 80.0, 78.0).has_point(world_pos):
+	if Rect2(456.0, 168.0, 72.0, 66.0).has_point(world_pos):
 		interact_with_crown_altar(player)
 		return true
 	if _snezhik_guest != null and world_pos.distance_to(_snezhik_guest.global_position + Vector2(0.0, -10.0)) <= 24.0:
 		interact_with_snezhik_guest(player)
 		return true
-	if Rect2(276.0, 354.0, 88.0, 44.0).has_point(world_pos):
+	if Rect2(288.0, 276.0, 64.0, 58.0).has_point(world_pos):
 		request_exit_to_popuhovo()
 		return true
 	return false
@@ -2025,9 +2125,9 @@ func _update_floating_prompt() -> void:
 	_world_prompt_panel.size = psz
 
 	var offset: Vector2 = best.call("get_prompt_offset") as Vector2 if best.has_method("get_prompt_offset") else Vector2(0.0, -40.0)
-	var bob: float = sin(_clock * 4.2) * 1.6
+	var bob: float = sin(_clock * 4.2) * 1.4
 	var px: float = clampf(best.global_position.x - psz.x * 0.23, 8.0, ROOM_W - psz.x * 0.46 - 8.0)
-	var py: float = clampf(best.global_position.y + offset.y + bob, 14.0, ROOM_H - 22.0)
+	var py: float = clampf(best.global_position.y + offset.y + bob, 14.0, ROOM_H - 24.0)
 	_world_prompt_panel.position = Vector2(px, py)
 	_world_prompt_panel.visible = true
 
@@ -2037,7 +2137,7 @@ func _check_south_doorway_walkout() -> void:
 		return
 	if player == null or not is_instance_valid(player):
 		return
-	if absf(player.position.x - 320.0) <= 42.0 and player.position.y >= 371.0:
+	if absf(player.position.x - 320.0) <= 30.0 and player.position.y >= 318.0:
 		request_exit_to_popuhovo()
 
 
@@ -2068,7 +2168,7 @@ func _update_lighting() -> void:
 	if _light_mat == null:
 		return
 	var is_night: bool = TimeSystem.is_night()
-	var night_mix: float = 0.12 if is_night else 0.0
+	var night_mix: float = 0.10 if is_night else 0.0
 	var virtual_res: Vector2 = get_viewport_rect().size / maxf(0.5, _zoom_level)
 	_light_mat.set_shader_parameter("u_virtual_res", virtual_res)
 	_light_mat.set_shader_parameter("u_night_mix", night_mix)
@@ -2083,15 +2183,15 @@ func _update_lighting() -> void:
 	var altar_gold := Vector4(0.76, 0.96, 1.0, 1.0) if FluffSystem.has_ice_crown else Vector4(1.0, 0.86, 0.56, 1.0)
 
 	var lights: Array[Array] = [
-		[Vector2(140.0, 74.0), 115.0, 0.86 * aura_pulse, aurora_cyan],
-		[Vector2(320.0, 74.0), 130.0, 0.92 * aura_pulse, aurora_rose],
-		[Vector2(500.0, 74.0), 115.0, 0.86 * aura_pulse, aurora_cyan],
-		[LEFT_CANDELABRA_POS, 92.0, 0.90 * flick, warm_flame],
-		[RIGHT_CANDELABRA_POS, 92.0, 0.90 * flick, warm_flame],
-		[WEST_CRYSTAL_TIP, 118.0, 0.94 * aura_pulse, aurora_cyan],
-		[EAST_ALTAR_CREST, 116.0, 0.92 * aura_pulse, altar_gold],
-		[Vector2(320.0, 248.0), 165.0, 0.78, aurora_rose],
-		[SOUTH_ARCH_POS, 95.0, 0.80, warm_flame],
+		[Vector2(149.0, 74.0), 110.0, 0.85 * aura_pulse, aurora_cyan],
+		[Vector2(320.0, 74.0), 125.0, 0.90 * aura_pulse, aurora_rose],
+		[Vector2(491.0, 74.0), 110.0, 0.85 * aura_pulse, aurora_cyan],
+		[LEFT_CANDELABRA_POS + Vector2(0.0, -48.0), 86.0, 0.88 * flick, warm_flame],
+		[RIGHT_CANDELABRA_POS + Vector2(0.0, -48.0), 86.0, 0.88 * flick, warm_flame],
+		[WEST_CRYSTAL_TIP, 114.0, 0.92 * aura_pulse, aurora_cyan],
+		[EAST_ALTAR_CREST, 112.0, 0.90 * aura_pulse, altar_gold],
+		[Vector2(320.0, 222.0), 150.0, 0.72, aurora_rose],
+		[SOUTH_ARCH_POS, 88.0, 0.76, warm_flame],
 	]
 
 	var pos_rad: Array[Vector4] = []
