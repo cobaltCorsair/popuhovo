@@ -71,6 +71,11 @@ var _fair_btn: Button
 var _upgrades_btn: Button
 var _museum_btn: Button
 var _flock_btn: Button
+var _menu_toggle_btn: Button
+var _menu_toggle_dot: Panel
+var _menu_drawer: PanelContainer
+var _menu_drawer_open: bool = false
+var _menu_drawer_tween: Tween
 
 var _prompt_panel: PanelContainer
 var _prompt_key_badge: PanelContainer
@@ -541,8 +546,8 @@ func _build_ui() -> void:
 	_clock_card.offset_left = -472.0
 	_clock_card.offset_right = -10.0
 	_clock_card.offset_top = 8.0
-	_clock_card.offset_bottom = 256.0
-	_clock_card.custom_minimum_size = Vector2(462, 248)
+	_clock_card.offset_bottom = 158.0
+	_clock_card.custom_minimum_size = Vector2(462, 150)
 	add_child(_clock_card)
 
 	# 2a. Left Carved Birch Time, Weather & Season Plaque (tucked seamlessly behind right Celestial Medallion)
@@ -742,12 +747,12 @@ func _build_ui() -> void:
 	)
 	_sky_medallion_wrap.add_child(_day_btn)
 
-	# 2c. Bottom Storybook Quick-Action Dock: Journal [J] · Gazette [N] · Postbox · Album · Photo [P]
+	# 2c. Compact Always-Visible Quick Bar directly below Clock Plaque: Дневник · Почта · Пуговки · Меню ▾
 	var dock_row := HBoxContainer.new()
 	dock_row.position = Vector2(0, 114)
 	dock_row.size = Vector2(462, 34)
 	dock_row.custom_minimum_size = Vector2(462, 34)
-	dock_row.add_theme_constant_override("separation", 4)
+	dock_row.add_theme_constant_override("separation", 5)
 	dock_row.alignment = BoxContainer.ALIGNMENT_END
 	_clock_card.add_child(dock_row)
 
@@ -755,58 +760,21 @@ func _build_ui() -> void:
 		_clean_hud_text(DataRegistry.loc("HUD_BTN_JOURNAL")),
 		"%sicon_hud_journal.png" % PopuhovoTheme.UI_DIR,
 		12,
-		Vector2(86, 34),
+		Vector2(114, 34),
 		false,
 		6
 	)
 	_set_dock_icon_size(journal_btn, 18)
 	journal_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	journal_btn.tooltip_text = "Дневник Попухово [J / Tab]"
-	journal_btn.pressed.connect(_on_journal_btn_pressed)
+	journal_btn.pressed.connect(func() -> void:
+		set_menu_drawer_open(false)
+		_on_journal_btn_pressed()
+	)
 	dock_row.add_child(journal_btn)
 
-	var gazette_wrap := Control.new()
-	gazette_wrap.custom_minimum_size = Vector2(88, 34)
-	gazette_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	gazette_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dock_row.add_child(gazette_wrap)
-
-	_gazette_btn = PopuhovoTheme.make_hud_pill_button(
-		"Вестник",
-		"res://assets/original/icons/icon_puh_gazette.png",
-		12,
-		Vector2(88, 34),
-		false,
-		6
-	)
-	_set_dock_icon_size(_gazette_btn, 18)
-	_gazette_btn.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_gazette_btn.tooltip_text = "Вестник Попухово, поручения дня, Детский сад и Летопись [N]"
-	_gazette_btn.pressed.connect(_on_gazette_btn_pressed)
-	gazette_wrap.add_child(_gazette_btn)
-
-	_gazette_dot = Panel.new()
-	_gazette_dot.anchor_left = 1.0
-	_gazette_dot.anchor_right = 1.0
-	_gazette_dot.anchor_top = 0.0
-	_gazette_dot.anchor_bottom = 0.0
-	_gazette_dot.offset_left = -9.0
-	_gazette_dot.offset_right = 3.0
-	_gazette_dot.offset_top = -3.0
-	_gazette_dot.offset_bottom = 9.0
-	_gazette_dot.pivot_offset = Vector2(6.0, 6.0)
-	_gazette_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_gazette_dot.visible = false
-	var dot_sb := StyleBoxFlat.new()
-	dot_sb.bg_color = Color("#f06434")
-	dot_sb.border_color = Color("#fff1a8")
-	dot_sb.set_border_width_all(2)
-	dot_sb.set_corner_radius_all(6)
-	_gazette_dot.add_theme_stylebox_override("panel", dot_sb)
-	gazette_wrap.add_child(_gazette_dot)
-
 	var mail_wrap := Control.new()
-	mail_wrap.custom_minimum_size = Vector2(74, 34)
+	mail_wrap.custom_minimum_size = Vector2(100, 34)
 	mail_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mail_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dock_row.add_child(mail_wrap)
@@ -815,14 +783,17 @@ func _build_ui() -> void:
 		_clean_hud_text(DataRegistry.loc("JOURNAL_BTN_POSTBOX")),
 		"%sicon_hud_mail.png" % PopuhovoTheme.UI_DIR,
 		12,
-		Vector2(74, 34),
+		Vector2(100, 34),
 		false,
 		6
 	)
 	_set_dock_icon_size(_mail_btn, 18)
 	_mail_btn.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_mail_btn.tooltip_text = "Открытки Гнездо-почты"
-	_mail_btn.pressed.connect(_on_mail_btn_pressed)
+	_mail_btn.pressed.connect(func() -> void:
+		set_menu_drawer_open(false)
+		_on_mail_btn_pressed()
+	)
 	mail_wrap.add_child(_mail_btn)
 
 	_mail_badge_wrap = Control.new()
@@ -854,48 +825,112 @@ func _build_ui() -> void:
 	_mail_badge_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_mail_badge_wrap.add_child(_mail_badge_label)
 
-	var album_btn := PopuhovoTheme.make_hud_pill_button(
-		_clean_hud_text(DataRegistry.loc("HUD_BTN_ALBUM")),
-		"%sicon_hud_album.png" % PopuhovoTheme.UI_DIR,
-		12,
-		Vector2(80, 34),
-		false,
-		6
+	_buttons_pill = PopuhovoTheme.make_hud_pill_button(
+		"0",
+		"res://assets/original/icons/icon_rainbow_button.png",
+		13,
+		Vector2(86, 34),
+		true,
+		7,
+		false
 	)
-	_set_dock_icon_size(album_btn, 18)
-	album_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	album_btn.tooltip_text = "Альбом достижений и коллекций"
-	album_btn.pressed.connect(_on_album_btn_pressed)
-	dock_row.add_child(album_btn)
-
-	var photo_btn := PopuhovoTheme.make_hud_pill_button(
-		_clean_hud_text(DataRegistry.loc("HUD_BTN_PHOTO")),
-		"%sicon_hud_camera.png" % PopuhovoTheme.UI_DIR,
-		12,
-		Vector2(66, 34),
-		false,
-		6
+	_set_dock_icon_size(_buttons_pill, 18)
+	if _buttons_pill.has_meta("pill_label"):
+		var rb_lbl_var: Variant = _buttons_pill.get_meta("pill_label")
+		if rb_lbl_var is Label:
+			var rb_lbl := rb_lbl_var as Label
+			rb_lbl.add_theme_color_override("font_color", PopuhovoTheme.GOLD_ACCENT)
+			rb_lbl.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.01, 0.94))
+			rb_lbl.add_theme_constant_override("outline_size", 1)
+	_buttons_pill.tooltip_text = "Радужные пуговки · Открыть Вестник Попухово [N]"
+	_buttons_pill.pressed.connect(func() -> void:
+		set_menu_drawer_open(false)
+		_on_gazette_btn_pressed()
 	)
-	_set_dock_icon_size(photo_btn, 18)
-	photo_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	photo_btn.tooltip_text = "Сказочный фоторежим [P]"
-	photo_btn.pressed.connect(_on_photo_btn_pressed)
-	dock_row.add_child(photo_btn)
+	dock_row.add_child(_buttons_pill)
 
-	# 2d. Calendar Pill + Lore Chronicles Pill + Rainbow Buttons Mini-Pill Row directly below dock_row
-	var cal_row := HBoxContainer.new()
-	cal_row.position = Vector2(0, 152)
-	cal_row.size = Vector2(462, 30)
-	cal_row.custom_minimum_size = Vector2(462, 30)
-	cal_row.add_theme_constant_override("separation", 4)
-	cal_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_clock_card.add_child(cal_row)
+	var menu_wrap := Control.new()
+	menu_wrap.custom_minimum_size = Vector2(142, 34)
+	menu_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	menu_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dock_row.add_child(menu_wrap)
 
+	_menu_toggle_btn = PopuhovoTheme.make_hud_pill_button(
+		"Разделы ▾",
+		"res://assets/original/icons/icon_larn_storybook.png",
+		12,
+		Vector2(142, 34),
+		true,
+		7,
+		false
+	)
+	_set_dock_icon_size(_menu_toggle_btn, 16)
+	_menu_toggle_btn.set_anchors_preset(Control.PRESET_FULL_RECT)
+	if _menu_toggle_btn.has_meta("pill_label"):
+		var mt_lbl_var: Variant = _menu_toggle_btn.get_meta("pill_label")
+		if mt_lbl_var is Label:
+			var mt_lbl := mt_lbl_var as Label
+			mt_lbl.add_theme_color_override("font_color", PopuhovoTheme.GOLD_ACCENT)
+			mt_lbl.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.01, 0.94))
+			mt_lbl.add_theme_constant_override("outline_size", 1)
+	_menu_toggle_btn.tooltip_text = "Раскрыть или свернуть панель разделов и занятий Попухово"
+	_menu_toggle_btn.pressed.connect(_on_menu_toggle_pressed)
+	menu_wrap.add_child(_menu_toggle_btn)
+
+	_menu_toggle_dot = Panel.new()
+	_menu_toggle_dot.anchor_left = 1.0
+	_menu_toggle_dot.anchor_right = 1.0
+	_menu_toggle_dot.anchor_top = 0.0
+	_menu_toggle_dot.anchor_bottom = 0.0
+	_menu_toggle_dot.offset_left = -9.0
+	_menu_toggle_dot.offset_right = 3.0
+	_menu_toggle_dot.offset_top = -3.0
+	_menu_toggle_dot.offset_bottom = 9.0
+	_menu_toggle_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_menu_toggle_dot.visible = false
+	var mdot_sb := StyleBoxFlat.new()
+	mdot_sb.bg_color = Color("#f2b632")
+	mdot_sb.border_color = Color("#fff6c8")
+	mdot_sb.set_border_width_all(2)
+	mdot_sb.set_corner_radius_all(6)
+	_menu_toggle_dot.add_theme_stylebox_override("panel", mdot_sb)
+	menu_wrap.add_child(_menu_toggle_dot)
+
+	# 2d. Collapsible 16-bit Storybook Dropdown Drawer (collapsed by default to keep screen open!)
+	_menu_drawer = PanelContainer.new()
+	_menu_drawer.name = "TopRightMenuDrawer"
+	_menu_drawer.position = Vector2(0, 152)
+	_menu_drawer.size = Vector2(462, 154)
+	_menu_drawer.custom_minimum_size = Vector2(462, 0)
+	_menu_drawer.visible = false
+	_menu_drawer.modulate.a = 0.0
+	_menu_drawer.mouse_filter = Control.MOUSE_FILTER_STOP
+	var drawer_sb := StyleBoxFlat.new()
+	drawer_sb.bg_color = Color(0.18, 0.10, 0.06, 0.94)
+	drawer_sb.border_color = Color("#D4A84B")
+	drawer_sb.set_border_width_all(2)
+	drawer_sb.set_corner_radius_all(10)
+	drawer_sb.content_margin_left = 8
+	drawer_sb.content_margin_right = 8
+	drawer_sb.content_margin_top = 8
+	drawer_sb.content_margin_bottom = 8
+	drawer_sb.shadow_color = Color(0.04, 0.02, 0.01, 0.55)
+	drawer_sb.shadow_size = 6
+	drawer_sb.shadow_offset = Vector2(0, 3)
+	_menu_drawer.add_theme_stylebox_override("panel", drawer_sb)
+	_clock_card.add_child(_menu_drawer)
+
+	var drawer_vbox := VBoxContainer.new()
+	drawer_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	drawer_vbox.add_theme_constant_override("separation", 5)
+	_menu_drawer.add_child(drawer_vbox)
+
+	# Drawer Top Strip: Full-width Calendar & Upcoming Event Pill (plenty of room, zero ellipsis clipping!)
 	_calendar_btn = PopuhovoTheme.make_hud_pill_button(
 		"",
 		"",
 		12,
-		Vector2(254, 30),
+		Vector2(444, 28),
 		true,
 		8,
 		false
@@ -909,65 +944,126 @@ func _build_ui() -> void:
 			cal_lbl.clip_text = true
 			cal_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			cal_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	_calendar_btn.pressed.connect(_on_calendar_btn_pressed)
-	cal_row.add_child(_calendar_btn)
+	_calendar_btn.pressed.connect(func() -> void:
+		set_menu_drawer_open(false)
+		_on_calendar_btn_pressed()
+	)
+	drawer_vbox.add_child(_calendar_btn)
+
+	# Drawer Row 1: Вестник · Альбом · Фото · Хроники [L]
+	var row_core := HBoxContainer.new()
+	row_core.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row_core.custom_minimum_size = Vector2(0, 30)
+	row_core.add_theme_constant_override("separation", 4)
+	drawer_vbox.add_child(row_core)
+
+	var gazette_wrap := Control.new()
+	gazette_wrap.custom_minimum_size = Vector2(102, 30)
+	gazette_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gazette_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row_core.add_child(gazette_wrap)
+
+	_gazette_btn = PopuhovoTheme.make_hud_pill_button(
+		"Вестник",
+		"res://assets/original/icons/icon_puh_gazette.png",
+		11,
+		Vector2(102, 30),
+		false,
+		6
+	)
+	_set_dock_icon_size(_gazette_btn, 16)
+	_gazette_btn.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_gazette_btn.tooltip_text = "Вестник Попухово, поручения дня, Детский сад и Летопись [N]"
+	_gazette_btn.pressed.connect(func() -> void:
+		set_menu_drawer_open(false)
+		_on_gazette_btn_pressed()
+	)
+	gazette_wrap.add_child(_gazette_btn)
+
+	_gazette_dot = Panel.new()
+	_gazette_dot.anchor_left = 1.0
+	_gazette_dot.anchor_right = 1.0
+	_gazette_dot.anchor_top = 0.0
+	_gazette_dot.anchor_bottom = 0.0
+	_gazette_dot.offset_left = -9.0
+	_gazette_dot.offset_right = 3.0
+	_gazette_dot.offset_top = -3.0
+	_gazette_dot.offset_bottom = 9.0
+	_gazette_dot.pivot_offset = Vector2(6.0, 6.0)
+	_gazette_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_gazette_dot.visible = false
+	var dot_sb := StyleBoxFlat.new()
+	dot_sb.bg_color = Color("#f06434")
+	dot_sb.border_color = Color("#fff1a8")
+	dot_sb.set_border_width_all(2)
+	dot_sb.set_corner_radius_all(6)
+	_gazette_dot.add_theme_stylebox_override("panel", dot_sb)
+	gazette_wrap.add_child(_gazette_dot)
+
+	var album_btn := PopuhovoTheme.make_hud_pill_button(
+		_clean_hud_text(DataRegistry.loc("HUD_BTN_ALBUM")),
+		"%sicon_hud_album.png" % PopuhovoTheme.UI_DIR,
+		11,
+		Vector2(100, 30),
+		false,
+		6
+	)
+	_set_dock_icon_size(album_btn, 16)
+	album_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	album_btn.tooltip_text = "Альбом достижений и коллекций"
+	album_btn.pressed.connect(func() -> void:
+		set_menu_drawer_open(false)
+		_on_album_btn_pressed()
+	)
+	row_core.add_child(album_btn)
+
+	var photo_btn := PopuhovoTheme.make_hud_pill_button(
+		_clean_hud_text(DataRegistry.loc("HUD_BTN_PHOTO")),
+		"%sicon_hud_camera.png" % PopuhovoTheme.UI_DIR,
+		11,
+		Vector2(92, 30),
+		false,
+		6
+	)
+	_set_dock_icon_size(photo_btn, 16)
+	photo_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	photo_btn.tooltip_text = "Сказочный фоторежим [P]"
+	photo_btn.pressed.connect(func() -> void:
+		set_menu_drawer_open(false)
+		_on_photo_btn_pressed()
+	)
+	row_core.add_child(photo_btn)
 
 	_lore_btn = PopuhovoTheme.make_hud_pill_button(
 		"Хроники [L]",
 		"res://assets/original/icons/icon_larn_storybook.png",
-		12,
-		Vector2(122, 30),
-		true,
-		7,
-		false
+		11,
+		Vector2(118, 30),
+		false,
+		6
 	)
 	_set_dock_icon_size(_lore_btn, 16)
-	if _lore_btn.has_meta("pill_label"):
-		var lore_lbl_var: Variant = _lore_btn.get_meta("pill_label")
-		if lore_lbl_var is Label:
-			var lore_lbl: Label = lore_lbl_var as Label
-			lore_lbl.add_theme_color_override("font_color", PopuhovoTheme.CREAM_LIGHT)
-			lore_lbl.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.01, 0.94))
-			lore_lbl.add_theme_constant_override("outline_size", 1)
+	_lore_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lore_btn.tooltip_text = "Хроники Попухово: Пух-Пикс, Театр, Библиотека Ларна и Журнал мод [L]"
-	_lore_btn.pressed.connect(_on_lore_btn_pressed)
-	cal_row.add_child(_lore_btn)
-
-	_buttons_pill = PopuhovoTheme.make_hud_pill_button(
-		"0",
-		"res://assets/original/icons/icon_rainbow_button.png",
-		13,
-		Vector2(72, 30),
-		true,
-		7,
-		false
+	_lore_btn.pressed.connect(func() -> void:
+		set_menu_drawer_open(false)
+		_on_lore_btn_pressed()
 	)
-	_set_dock_icon_size(_buttons_pill, 18)
-	if _buttons_pill.has_meta("pill_label"):
-		var rb_lbl_var: Variant = _buttons_pill.get_meta("pill_label")
-		if rb_lbl_var is Label:
-			var rb_lbl := rb_lbl_var as Label
-			rb_lbl.add_theme_color_override("font_color", PopuhovoTheme.GOLD_ACCENT)
-			rb_lbl.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.01, 0.94))
-			rb_lbl.add_theme_constant_override("outline_size", 1)
-	_buttons_pill.tooltip_text = "Радужные пуговки · Нажми, чтобы открыть Вестник Попухово [N]"
-	_buttons_pill.pressed.connect(_on_gazette_btn_pressed)
-	cal_row.add_child(_buttons_pill)
+	row_core.add_child(_lore_btn)
 
-	# 2e. Compact Mega-Wave 7 Quick-Ribbon: Ярмарка · Развитие · Зал Чудес · Стайка
+	# Drawer Row 2: Ярмарка · Развитие · Зал Чудес · Стайка
 	var mw7_row := HBoxContainer.new()
-	mw7_row.position = Vector2(0, 186)
-	mw7_row.size = Vector2(462, 28)
-	mw7_row.custom_minimum_size = Vector2(462, 28)
+	mw7_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mw7_row.custom_minimum_size = Vector2(0, 28)
 	mw7_row.add_theme_constant_override("separation", 4)
 	mw7_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_clock_card.add_child(mw7_row)
+	drawer_vbox.add_child(mw7_row)
 
 	_fair_btn = PopuhovoTheme.make_hud_pill_button(
 		"Ярмарка",
 		"res://assets/original/icons/dish_berry_pie.png",
 		11,
-		Vector2(106, 28),
+		Vector2(96, 28),
 		true,
 		6,
 		false
@@ -975,14 +1071,17 @@ func _build_ui() -> void:
 	_set_dock_icon_size(_fair_btn, 15)
 	_fair_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_fair_btn.tooltip_text = "Утренняя пух-ярмарка у Пекарни Гнездюха (45с, чаевые и пуговки)"
-	_fair_btn.pressed.connect(func() -> void: EventBus.morning_fair_requested.emit())
+	_fair_btn.pressed.connect(func() -> void:
+		set_menu_drawer_open(false)
+		EventBus.morning_fair_requested.emit()
+	)
 	mw7_row.add_child(_fair_btn)
 
 	_upgrades_btn = PopuhovoTheme.make_hud_pill_button(
 		"Развитие",
 		"%sicon_hud_crown_gold.png" % PopuhovoTheme.UI_DIR,
 		11,
-		Vector2(110, 28),
+		Vector2(104, 28),
 		true,
 		6,
 		false
@@ -990,14 +1089,17 @@ func _build_ui() -> void:
 	_set_dock_icon_size(_upgrades_btn, 15)
 	_upgrades_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_upgrades_btn.tooltip_text = "Прокачка зданий деревни Попухово (Пекарня, Пруд, Оранжерея, Площадь)"
-	_upgrades_btn.pressed.connect(func() -> void: EventBus.village_upgrades_requested.emit())
+	_upgrades_btn.pressed.connect(func() -> void:
+		set_menu_drawer_open(false)
+		EventBus.village_upgrades_requested.emit()
+	)
 	mw7_row.add_child(_upgrades_btn)
 
 	_museum_btn = PopuhovoTheme.make_hud_pill_button(
 		"Зал Чудес",
 		"res://assets/original/icons/treasure_star_dust.png",
 		11,
-		Vector2(114, 28),
+		Vector2(108, 28),
 		true,
 		6,
 		false
@@ -1005,14 +1107,17 @@ func _build_ui() -> void:
 	_set_dock_icon_size(_museum_btn, 15)
 	_museum_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_museum_btn.tooltip_text = "Зал Чудес Попухово — коллекция и пассивные бонусы (вход в зал — у башни в деревне!)"
-	_museum_btn.pressed.connect(func() -> void: EventBus.museum_donate_requested.emit())
+	_museum_btn.pressed.connect(func() -> void:
+		set_menu_drawer_open(false)
+		EventBus.museum_donate_requested.emit()
+	)
 	mw7_row.add_child(_museum_btn)
 
 	_flock_btn = PopuhovoTheme.make_hud_pill_button(
 		"Стайка 0/2",
 		"%sicon_action_puff.png" % PopuhovoTheme.UI_DIR,
 		11,
-		Vector2(114, 28),
+		Vector2(108, 28),
 		true,
 		6,
 		false
@@ -1020,34 +1125,25 @@ func _build_ui() -> void:
 	_set_dock_icon_size(_flock_btn, 15)
 	_flock_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_flock_btn.tooltip_text = "Пушистая стайка — позови до 2 друзей с супер-способностями!"
-	_flock_btn.pressed.connect(func() -> void: EventBus.companion_flock_requested.emit())
+	_flock_btn.pressed.connect(func() -> void:
+		set_menu_drawer_open(false)
+		EventBus.companion_flock_requested.emit()
+	)
 	mw7_row.add_child(_flock_btn)
 
-	for qb in [_fair_btn, _upgrades_btn, _museum_btn, _flock_btn]:
-		if qb != null and qb.has_meta("pill_label"):
-			var ql_v: Variant = qb.get_meta("pill_label")
-			if ql_v is Label:
-				var ql := ql_v as Label
-				ql.add_theme_color_override("font_color", PopuhovoTheme.CREAM_LIGHT)
-				ql.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.01, 0.94))
-				ql.add_theme_constant_override("outline_size", 1)
-
-	_sync_mw7_quick_bar()
-
-	# 2f. Compact Mega-Wave 8 Quick-Ribbon: Дон · Шалости · Сирень ♥ · Розовый Замок
+	# Drawer Row 3: Дон · Шалости · Сирень ♥ · Розовый Замок
 	var mw8_row := HBoxContainer.new()
-	mw8_row.position = Vector2(0, 218)
-	mw8_row.size = Vector2(462, 28)
-	mw8_row.custom_minimum_size = Vector2(462, 28)
+	mw8_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mw8_row.custom_minimum_size = Vector2(0, 28)
 	mw8_row.add_theme_constant_override("separation", 4)
 	mw8_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_clock_card.add_child(mw8_row)
+	drawer_vbox.add_child(mw8_row)
 
 	var don_btn := PopuhovoTheme.make_hud_pill_button(
 		"Дон",
 		"res://assets/original/icons/icon_deep_relic_musicbox.png",
 		11,
-		Vector2(92, 28),
+		Vector2(86, 28),
 		true,
 		6,
 		false
@@ -1055,14 +1151,17 @@ func _build_ui() -> void:
 	_set_dock_icon_size(don_btn, 15)
 	don_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	don_btn.tooltip_text = "Мастерская Дона: музыкальная шкатулка, тыквенный паровозик, мельница и мыльная ловушка"
-	don_btn.pressed.connect(func() -> void: EventBus.don_workshop_requested.emit())
+	don_btn.pressed.connect(func() -> void:
+		set_menu_drawer_open(false)
+		EventBus.don_workshop_requested.emit()
+	)
 	mw8_row.add_child(don_btn)
 
 	var mischief_btn := PopuhovoTheme.make_hud_pill_button(
 		"Шалости",
 		"res://assets/original/icons/dish_berry_jam.png",
 		11,
-		Vector2(106, 28),
+		Vector2(100, 28),
 		true,
 		6,
 		false
@@ -1070,14 +1169,17 @@ func _build_ui() -> void:
 	_set_dock_icon_size(mischief_btn, 15)
 	mischief_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mischief_btn.tooltip_text = "Озорные происшествия: спаси попушка из банки с вареньем и поймай с люстры!"
-	mischief_btn.pressed.connect(func() -> void: EventBus.mischief_event_requested.emit(""))
+	mischief_btn.pressed.connect(func() -> void:
+		set_menu_drawer_open(false)
+		EventBus.mischief_event_requested.emit("")
+	)
 	mw8_row.add_child(mischief_btn)
 
 	var lilac_btn := PopuhovoTheme.make_hud_pill_button(
 		"Сирень ♥",
 		"res://assets/original/icons/heart_candied_berry.png",
 		11,
-		Vector2(108, 28),
+		Vector2(104, 28),
 		true,
 		6,
 		false
@@ -1085,14 +1187,17 @@ func _build_ui() -> void:
 	_set_dock_icon_size(lilac_btn, 15)
 	lilac_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lilac_btn.tooltip_text = "Свидания в сирени для 4 канонических пар Попухово"
-	lilac_btn.pressed.connect(func() -> void: EventBus.lilac_date_requested.emit(""))
+	lilac_btn.pressed.connect(func() -> void:
+		set_menu_drawer_open(false)
+		EventBus.lilac_date_requested.emit("")
+	)
 	mw8_row.add_child(lilac_btn)
 
 	var rose_btn := PopuhovoTheme.make_hud_pill_button(
 		"Розовый Замок",
 		"res://assets/original/icons/clue_snowflake.png",
 		11,
-		Vector2(138, 28),
+		Vector2(130, 28),
 		true,
 		6,
 		false
@@ -1100,17 +1205,20 @@ func _build_ui() -> void:
 	_set_dock_icon_size(rose_btn, 15)
 	rose_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rose_btn.tooltip_text = "Северное Королевство Альтаира — Замок из розового камня"
-	rose_btn.pressed.connect(func() -> void: EventBus.rose_kingdom_travel_requested.emit())
+	rose_btn.pressed.connect(func() -> void:
+		set_menu_drawer_open(false)
+		EventBus.rose_kingdom_travel_requested.emit()
+	)
 	mw8_row.add_child(rose_btn)
 
-	for qb8 in [don_btn, mischief_btn, lilac_btn, rose_btn]:
-		if qb8 != null and qb8.has_meta("pill_label"):
-			var ql8_v: Variant = qb8.get_meta("pill_label")
-			if ql8_v is Label:
-				var ql8 := ql8_v as Label
-				ql8.add_theme_color_override("font_color", PopuhovoTheme.CREAM_LIGHT)
-				ql8.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.01, 0.94))
-				ql8.add_theme_constant_override("outline_size", 1)
+	for qb in [_fair_btn, _upgrades_btn, _museum_btn, _flock_btn, don_btn, mischief_btn, lilac_btn, rose_btn]:
+		if qb != null and qb.has_meta("pill_label"):
+			var ql_v: Variant = qb.get_meta("pill_label")
+			if ql_v is Label:
+				var ql := ql_v as Label
+				ql.add_theme_color_override("font_color", PopuhovoTheme.CREAM_LIGHT)
+				ql.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.01, 0.94))
+				ql.add_theme_constant_override("outline_size", 1)
 
 	_sync_weather_btn()
 	_sync_season_btn()
@@ -2859,12 +2967,77 @@ func _on_hud_mailbox_requested() -> void:
 func _on_hud_ui_modal_changed(is_blocking: bool) -> void:
 	_ui_locked = is_blocking
 	if is_blocking:
+		set_menu_drawer_open(false, true)
 		for i in range(_slot_hovered.size()):
 			_slot_hovered[i] = false
 			_apply_slot_hover_visual(i)
 	_sync_mail_btn()
 	_sync_gazette_and_buttons()
 	_sync_mw7_quick_bar()
+
+
+func _on_menu_toggle_pressed() -> void:
+	AudioSystem.play_ui_click()
+	set_menu_drawer_open(not _menu_drawer_open, false)
+
+
+func set_menu_drawer_open(open: bool, instant: bool = false) -> void:
+	_menu_drawer_open = open
+	if _menu_toggle_btn != null:
+		var lbl: String = "Свернуть ▴" if open else "Разделы ▾"
+		PopuhovoTheme.set_hud_pill_content(_menu_toggle_btn, lbl, "res://assets/original/icons/icon_larn_storybook.png")
+		if _menu_toggle_btn.has_meta("pill_label"):
+			var mt_v: Variant = _menu_toggle_btn.get_meta("pill_label")
+			if mt_v is Label:
+				var mt_l := mt_v as Label
+				mt_l.add_theme_color_override("font_color", PopuhovoTheme.GOLD_ACCENT)
+				mt_l.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.01, 0.94))
+				mt_l.add_theme_constant_override("outline_size", 1)
+	if _menu_drawer == null:
+		return
+	if _menu_drawer_tween != null and is_instance_valid(_menu_drawer_tween):
+		_menu_drawer_tween.kill()
+	if _clock_card != null:
+		_clock_card.offset_bottom = 312.0 if open else 158.0
+	if instant:
+		_menu_drawer.visible = open
+		_menu_drawer.modulate.a = 1.0 if open else 0.0
+		_menu_drawer.position = Vector2(0.0, 152.0 if open else 142.0)
+		_sync_menu_toggle_dot()
+		return
+	if open:
+		_menu_drawer.visible = true
+		_menu_drawer.position = Vector2(0.0, 142.0)
+		_menu_drawer.modulate.a = 0.0
+		_menu_drawer_tween = create_tween()
+		_menu_drawer_tween.set_parallel(true)
+		_menu_drawer_tween.tween_property(_menu_drawer, "position:y", 152.0, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_menu_drawer_tween.tween_property(_menu_drawer, "modulate:a", 1.0, 0.15)
+	else:
+		_menu_drawer_tween = create_tween()
+		_menu_drawer_tween.set_parallel(true)
+		_menu_drawer_tween.tween_property(_menu_drawer, "position:y", 142.0, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		_menu_drawer_tween.tween_property(_menu_drawer, "modulate:a", 0.0, 0.12)
+		_menu_drawer_tween.chain().tween_callback(func() -> void:
+			if _menu_drawer != null and not _menu_drawer_open:
+				_menu_drawer.visible = false
+		)
+	_sync_menu_toggle_dot()
+
+
+func _sync_menu_toggle_dot() -> void:
+	if _menu_toggle_dot == null:
+		return
+	if _menu_drawer_open:
+		_menu_toggle_dot.visible = false
+		return
+	var has_alert: bool = _has_gazette_attention() or FluffSystem.get_museum_donatable_entries().size() > 0
+	if not has_alert:
+		for bid in ["bakery", "pond", "greenhouse", "plaza"]:
+			if FluffSystem.can_upgrade_village_building(bid):
+				has_alert = true
+				break
+	_menu_toggle_dot.visible = has_alert
 
 
 func _on_hud_game_reset() -> void:
@@ -2977,6 +3150,7 @@ func _sync_mw7_quick_bar() -> void:
 				can_any = true
 				break
 		PopuhovoTheme.set_hud_pill_content(_upgrades_btn, "Развитие ★" if can_any else "Развитие", "%sicon_hud_crown_gold.png" % PopuhovoTheme.UI_DIR)
+	_sync_menu_toggle_dot()
 
 
 func _has_gazette_attention() -> bool:
@@ -3005,6 +3179,7 @@ func _sync_gazette_and_buttons() -> void:
 	if _gazette_btn != null:
 		var att_note: String = "\n★ Есть невыполненные поручения или малыш ждёт заботы!" if (_gazette_dot != null and _gazette_dot.visible) else ""
 		_gazette_btn.tooltip_text = "Вестник Попухово, поручения дня, Детский сад и Летопись [N]%s" % att_note
+	_sync_menu_toggle_dot()
 
 
 class SkyClockDialOverlay:
