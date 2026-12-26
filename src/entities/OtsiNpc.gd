@@ -228,6 +228,24 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if EventBus.dialogue_requested.is_connected(_on_dialogue_requested):
+		EventBus.dialogue_requested.disconnect(_on_dialogue_requested)
+	if EventBus.dialogue_closed.is_connected(_on_dialogue_closed):
+		EventBus.dialogue_closed.disconnect(_on_dialogue_closed)
+	if EventBus.ui_modal_changed.is_connected(_on_ui_modal_changed):
+		EventBus.ui_modal_changed.disconnect(_on_ui_modal_changed)
+	if EventBus.otsi_braid_perch_requested.is_connected(_on_braid_perch_requested):
+		EventBus.otsi_braid_perch_requested.disconnect(_on_braid_perch_requested)
+	if EventBus.coronation_state_changed.is_connected(_on_coronation_state_changed):
+		EventBus.coronation_state_changed.disconnect(_on_coronation_state_changed)
+	if EventBus.vn_choice_made.is_connected(_on_vn_choice_made):
+		EventBus.vn_choice_made.disconnect(_on_vn_choice_made)
+	if EventBus.otsi_epilogue_unlocked.is_connected(_on_otsi_epilogue_unlocked):
+		EventBus.otsi_epilogue_unlocked.disconnect(_on_otsi_epilogue_unlocked)
+	if EventBus.game_loaded.is_connected(_on_game_loaded):
+		EventBus.game_loaded.disconnect(_on_game_loaded)
+	if EventBus.new_game_started.is_connected(_on_new_game_started):
+		EventBus.new_game_started.disconnect(_on_new_game_started)
 	_restore_perched_player()
 
 

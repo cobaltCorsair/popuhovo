@@ -607,6 +607,7 @@ func _build_left_teacher_panel() -> void:
 	# Golden-wood frame around 96x96 teacher portrait
 	var frame := PanelContainer.new()
 	frame.custom_minimum_size = Vector2(98.0, 98.0)
+	frame.clip_contents = true
 	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var f_sb := StyleBoxFlat.new()
@@ -633,7 +634,7 @@ func _build_left_teacher_panel() -> void:
 	_portrait_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	frame_stack.add_child(_portrait_tex)
 
-	_portrait_fallback = PopuhovoTheme.make_popushok_portrait("mint_popuh", "", 2, false)
+	_portrait_fallback = PopuhovoTheme.make_popushok_portrait("mint_popuh", "", 1, false)
 	_portrait_fallback.visible = false
 	frame_stack.add_child(_portrait_fallback)
 
@@ -750,7 +751,7 @@ func _build_right_lesson_panel() -> void:
 	quiz_v.add_theme_constant_override("separation", 8)
 	quiz_box.add_child(quiz_v)
 
-	_progress_lbl = PopuhovoTheme.make_label("Вопрос 1 из 2 · клавиши 1 / 2 / 3", 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_progress_lbl = PopuhovoTheme.make_label("Вопрос 1 из 2 · [1] / [2] / [3]", 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	quiz_v.add_child(_progress_lbl)
 
 	_question_lbl = PopuhovoTheme.make_label("", 17, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)

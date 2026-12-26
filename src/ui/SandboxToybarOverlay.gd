@@ -45,7 +45,7 @@ const SECRET_MELODIES: Array[Dictionary] = [
 	{
 		"id": "sun_song",
 		"title": "Песнь солнца",
-		"icon": "☀",
+		"icon": "★",
 		"hint": "1-3-5-8",
 		"notes": [0, 2, 4, 7],
 		"desc": "Солнечное кольцо цветов и радужные лепестки",
@@ -61,7 +61,7 @@ const SECRET_MELODIES: Array[Dictionary] = [
 	{
 		"id": "firefly_dance",
 		"title": "Танец светлячков",
-		"icon": "✨",
+		"icon": "✦",
 		"hint": "3-5-6-8",
 		"notes": [2, 4, 5, 7],
 		"desc": "Закружит 14 золотисто-бирюзовых светлячков",
@@ -134,8 +134,6 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_ui()
 
-	if EventBus.has_signal("toggle_sandbox"):
-		EventBus.connect("toggle_sandbox", toggle_bar)
 	EventBus.flute_requested.connect(_on_flute_requested)
 	EventBus.ui_modal_changed.connect(_on_ui_modal_changed)
 	EventBus.dialogue_requested.connect(_on_dialogue_requested)
@@ -272,7 +270,7 @@ func play_note(idx: int) -> void:
 		EventBus.flute_played.emit(player_pos, idx, freq, melody_title)
 		_recent_notes.clear()
 		if _flute_status_lbl != null:
-			_flute_status_lbl.text = "✨ %s!" % melody_title
+			_flute_status_lbl.text = "✦ %s!" % melody_title
 			_flute_status_lbl.add_theme_color_override("font_color", PopuhovoTheme.GOLD_ACCENT)
 		_refresh_melody_legend()
 	else:
@@ -507,7 +505,7 @@ func _build_ui() -> void:
 	guest_vbox.add_child(g_actions)
 
 	var preset_larn_otsi := PopuhovoTheme.make_hud_pill_button(
-		"✨ Позвать Ларна и Оци",
+		"✦ Позвать Ларна и Оци",
 		"",
 		13,
 		Vector2(214, 36),
@@ -522,7 +520,7 @@ func _build_ui() -> void:
 	g_actions.add_child(preset_larn_otsi)
 
 	_guest_invite_btn = PopuhovoTheme.make_hud_pill_button(
-		"☕ Позвать на чаепитие!",
+		"Позвать на чаепитие!",
 		ICON_TEA_SET,
 		13,
 		Vector2(252, 36),
@@ -610,7 +608,7 @@ func _build_ui() -> void:
 	head_row.add_child(spacer)
 
 	_flute_status_lbl = PopuhovoTheme.make_label(
-		"Клавиши 1–8",
+		"[1]–[8]",
 		13,
 		PopuhovoTheme.CREAM_LIGHT,
 		HORIZONTAL_ALIGNMENT_RIGHT,
@@ -711,7 +709,7 @@ func _build_ui() -> void:
 	bar_hbox.add_child(picnic_btn)
 
 	_guests_btn = _make_toybar_button(
-		"☕ Гости",
+		"Гости",
 		ICON_TEA_SET,
 		"Выбрать до 3 друзей (включая Ларна, Оци и Хозяина болот!) и позвать на чаепитие",
 		114.0
@@ -841,7 +839,7 @@ func _make_flute_key_button(idx: int) -> Button:
 	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn.focus_mode = Control.FOCUS_NONE
-	btn.tooltip_text = "%s (клавиша %d)" % [FLUTE_NOTES[idx], idx + 1]
+	btn.tooltip_text = "%s [%d]" % [FLUTE_NOTES[idx], idx + 1]
 	btn.add_theme_stylebox_override("normal", _make_flute_key_style(base_bg, Color(0.46, 0.28, 0.14, 0.95), false))
 	btn.add_theme_stylebox_override("hover", _make_flute_key_style(hover_bg, Color(0.86, 0.62, 0.20, 1.0), false))
 	btn.add_theme_stylebox_override("pressed", _make_flute_key_style(press_bg, Color(0.98, 0.78, 0.24, 1.0), true))
@@ -1178,7 +1176,7 @@ func _sync_guest_picker_footer() -> void:
 		_guest_count_lbl.add_theme_color_override("font_color", PopuhovoTheme.GOLD_ACCENT if cnt > 0 else PopuhovoTheme.CREAM_LIGHT)
 	if _guest_invite_btn != null:
 		_guest_invite_btn.disabled = (cnt == 0)
-		var txt := "☕ Позвать на чаепитие!" if cnt == 0 else "☕ Позвать на чаепитие! (%d)" % cnt
+		var txt := "Позвать на чаепитие!" if cnt == 0 else "Позвать на чаепитие! (%d)" % cnt
 		PopuhovoTheme.set_hud_pill_content(_guest_invite_btn, txt)
 		_guest_invite_btn.modulate = Color(1.0, 1.0, 1.0, 1.0) if cnt > 0 else Color(0.75, 0.70, 0.64, 0.75)
 

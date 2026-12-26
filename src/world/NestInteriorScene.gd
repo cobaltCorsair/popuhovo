@@ -19,6 +19,11 @@ const RECT_GROUND_ROOM_SPRITES: Array[String] = [
 ]
 const MAX_LIGHTS := 32
 const TEX_STAR_TROPHY: Texture2D = preload("res://assets/original/icons/icon_star_trophy.png")
+const TEX_NEST_TREAT_TABLE: Texture2D = preload("res://assets/original/props/mw12_nest_treat_table.png")
+const TEX_TROPHY_PEDESTAL: Texture2D = preload("res://assets/original/props/mw12_trophy_pedestal.png")
+const TEX_CAKE_HONEY_BERRY: Texture2D = preload("res://assets/original/props/mw11_cake_honey_berry.png")
+const TEX_CAKE_ROYAL_CHOCO: Texture2D = preload("res://assets/original/props/mw11_cake_royal_choco.png")
+const TEX_CAKE_BERRY_CREAM: Texture2D = preload("res://assets/original/props/mw11_cake_berry_cream.png")
 const TEX_NEST_GUEST_TEA: Texture2D = preload("res://assets/original/icons/icon_nest_guest_tea.png")
 const TEX_GUEST_LARN_ANIM: Texture2D = preload("res://assets/original/sprites/species/larn_anim_sheet.png")
 const TEX_GUEST_OTSI_ANIM: Texture2D = preload("res://assets/original/sprites/species/otsi_anim_sheet.png")
@@ -2033,6 +2038,7 @@ class NestGuestNpc extends StaticBody2D:
 class AnnualTrophyPedestal extends Node2D:
 	var owner_scene: NestInteriorScene = null
 	var _t: float = 0.0
+	var _pedestal_spr: Sprite2D = null
 	var _trophy_spr: Sprite2D = null
 
 	func _ready() -> void:
@@ -2040,20 +2046,31 @@ class AnnualTrophyPedestal extends Node2D:
 
 		var shadow := PropShadowOval.new()
 		shadow.position = Vector2(0.0, -1.0)
-		shadow.rx = 10.0
-		shadow.ry = 3.8
+		shadow.rx = 13.5
+		shadow.ry = 4.5
 		shadow.z_index = -1
 		add_child(shadow)
+
+		_pedestal_spr = Sprite2D.new()
+		_pedestal_spr.texture = TEX_TROPHY_PEDESTAL
+		_pedestal_spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		if TEX_TROPHY_PEDESTAL != null:
+			_pedestal_spr.scale = Vector2(
+				26.0 / maxf(1.0, float(TEX_TROPHY_PEDESTAL.get_width())),
+				42.0 / maxf(1.0, float(TEX_TROPHY_PEDESTAL.get_height()))
+			)
+		_pedestal_spr.position = Vector2(0.0, -21.0)
+		add_child(_pedestal_spr)
 
 		_trophy_spr = Sprite2D.new()
 		_trophy_spr.texture = TEX_STAR_TROPHY
 		_trophy_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		_trophy_spr.scale = Vector2(0.58, 0.58)
-		_trophy_spr.position = Vector2(0.0, -18.0)
+		_trophy_spr.position = Vector2(0.0, -45.0)
 		add_child(_trophy_spr)
 
 		var glint := CPUParticles2D.new()
-		glint.position = Vector2(0.0, -20.0)
+		glint.position = Vector2(0.0, -47.0)
 		glint.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
 		glint.emission_sphere_radius = 8.0
 		glint.amount = 5
@@ -2080,27 +2097,11 @@ class AnnualTrophyPedestal extends Node2D:
 	func _process(delta: float) -> void:
 		_t += delta
 		if _trophy_spr != null:
-			_trophy_spr.position.y = -18.0 + sin(_t * 2.4) * 0.65
+			_trophy_spr.position.y = -45.0 + sin(_t * 2.4) * 0.65
 		queue_redraw()
 
 	func _draw() -> void:
-		# Ornate pixel-art carved oak pedestal with crimson-gold velvet trim
-		var ol := Color("#2B160C")
-		var oak_dk := Color("#6E4121")
-		var oak_md := Color("#9A6134")
-		var oak_lt := Color("#C98B4E")
-		var gold := Color("#F4C444")
-		var velvet := Color("#9B2335")
-		draw_rect(Rect2(-9.0, -3.0, 18.0, 3.0), ol)
-		draw_rect(Rect2(-8.0, -2.0, 16.0, 2.0), oak_dk)
-		draw_rect(Rect2(-7.0, -10.0, 14.0, 8.0), ol)
-		draw_rect(Rect2(-6.0, -9.0, 12.0, 7.0), oak_md)
-		draw_rect(Rect2(-5.0, -9.0, 3.0, 7.0), oak_lt)
-		draw_rect(Rect2(-8.0, -12.0, 16.0, 3.0), ol)
-		draw_rect(Rect2(-7.0, -11.0, 14.0, 2.0), gold)
-		draw_rect(Rect2(-6.0, -11.0, 12.0, 1.0), velvet)
-
-		# Sparkling 4-point star glint around the golden trophy cup
+		# Sparkling 4-point star glint around the golden trophy cup atop the velvet cushion
 		for i in range(2):
 			var fi: float = float(i)
 			var p: float = fmod(_t * 0.8 + fi * 0.48, 1.0)
@@ -2108,7 +2109,7 @@ class AnnualTrophyPedestal extends Node2D:
 			if a <= 0.16:
 				continue
 			var cx: float = floorf(-7.0 + fi * 14.0)
-			var cy: float = floorf(-23.0 - fi * 3.0)
+			var cy: float = floorf(-49.0 - fi * 3.0)
 			var scol := Color(1.0, 0.95, 0.56, a * 0.94)
 			draw_rect(Rect2(cx, cy - 2.0, 1.0, 5.0), scol)
 			draw_rect(Rect2(cx - 2.0, cy, 5.0, 1.0), scol)
@@ -2125,7 +2126,7 @@ class AnnualTrophyPedestal extends Node2D:
 			p.play_interaction_emote("greet", 0.95, global_position)
 		AudioSystem.play_celebrate_chord()
 		if owner_scene != null:
-			owner_scene._spawn_burst(global_position + Vector2(0.0, -20.0), Color(1.0, 0.90, 0.44, 0.98))
+			owner_scene._spawn_burst(global_position + Vector2(0.0, -44.0), Color(1.0, 0.90, 0.44, 0.98))
 		EventBus.endless_hub_requested.emit(2)
 
 
@@ -2200,7 +2201,9 @@ class NestTreatTableDisplay extends Node2D:
 	var _custom_spec: Dictionary = {}
 	var _t: float = 0.0
 	var _interact_cd: float = 0.0
+	var _table_spr: Sprite2D = null
 	var _dish_spr: Sprite2D = null
+	var _cake_spr: Sprite2D = null
 	var _sparkle_fx: CPUParticles2D = null
 	var _pill_badge: TreatPillBadge = null
 	var _area: Area2D = null
@@ -2211,20 +2214,37 @@ class NestTreatTableDisplay extends Node2D:
 
 		var shadow := PropShadowOval.new()
 		shadow.position = Vector2(0.0, -1.0)
-		shadow.rx = 11.5
-		shadow.ry = 4.0
+		shadow.rx = 16.0
+		shadow.ry = 5.0
 		shadow.z_index = -1
 		add_child(shadow)
+
+		_table_spr = Sprite2D.new()
+		_table_spr.texture = TEX_NEST_TREAT_TABLE
+		_table_spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		if TEX_NEST_TREAT_TABLE != null:
+			_table_spr.scale = Vector2(
+				44.0 / maxf(1.0, float(TEX_NEST_TREAT_TABLE.get_width())),
+				44.0 / maxf(1.0, float(TEX_NEST_TREAT_TABLE.get_height()))
+			)
+		_table_spr.position = Vector2(0.0, -22.0)
+		add_child(_table_spr)
 
 		_dish_spr = Sprite2D.new()
 		_dish_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		_dish_spr.scale = Vector2(0.58, 0.58)
-		_dish_spr.position = Vector2(0.0, -21.0)
+		_dish_spr.position = Vector2(0.0, -34.0)
 		_dish_spr.visible = false
 		add_child(_dish_spr)
 
+		_cake_spr = Sprite2D.new()
+		_cake_spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		_cake_spr.position = Vector2(0.0, -39.0)
+		_cake_spr.visible = false
+		add_child(_cake_spr)
+
 		_sparkle_fx = CPUParticles2D.new()
-		_sparkle_fx.position = Vector2(0.0, -22.0)
+		_sparkle_fx.position = Vector2(0.0, -40.0)
 		_sparkle_fx.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
 		_sparkle_fx.emission_sphere_radius = 9.0
 		_sparkle_fx.amount = 6
@@ -2239,7 +2259,7 @@ class NestTreatTableDisplay extends Node2D:
 		add_child(_sparkle_fx)
 
 		_pill_badge = TreatPillBadge.new()
-		_pill_badge.position = Vector2(0.0, -34.0)
+		_pill_badge.position = Vector2(0.0, -56.0)
 		_pill_badge.z_index = 35
 		add_child(_pill_badge)
 
@@ -2248,13 +2268,23 @@ class NestTreatTableDisplay extends Node2D:
 		_area.collision_mask = 0
 		var col := CollisionShape2D.new()
 		var shape := CircleShape2D.new()
-		shape.radius = 17.5
+		shape.radius = 19.5
 		col.shape = shape
 		col.position = Vector2(0.0, 2.0)
 		_area.add_child(col)
 		add_child(_area)
 
 		refresh_from_state()
+
+	func _resolve_custom_cake_texture() -> Texture2D:
+		var sid: String = str(_custom_spec.get("sponge", "honey"))
+		match sid:
+			"chocolate":
+				return TEX_CAKE_ROYAL_CHOCO
+			"berry":
+				return TEX_CAKE_BERRY_CREAM
+			_:
+				return TEX_CAKE_HONEY_BERRY
 
 	func refresh_from_state() -> void:
 		var treat: Dictionary = FluffSystem.nest_treat_table
@@ -2267,6 +2297,8 @@ class NestTreatTableDisplay extends Node2D:
 			_custom_spec = {}
 			if _dish_spr != null:
 				_dish_spr.visible = false
+			if _cake_spr != null:
+				_cake_spr.visible = false
 			if _sparkle_fx != null:
 				_sparkle_fx.emitting = false
 			if _area != null:
@@ -2289,11 +2321,24 @@ class NestTreatTableDisplay extends Node2D:
 		var spec_v: Variant = treat.get("custom_spec", {})
 		_custom_spec = (spec_v as Dictionary).duplicate(true) if typeof(spec_v) == TYPE_DICTIONARY else {}
 
-		if _dish_spr != null:
-			if _item_id == "custom_royal_cake":
+		if _item_id == "custom_royal_cake":
+			if _dish_spr != null:
 				_dish_spr.visible = false
 				_dish_spr.texture = null
-			else:
+			if _cake_spr != null:
+				var ctex: Texture2D = _resolve_custom_cake_texture()
+				_cake_spr.texture = ctex
+				if ctex != null:
+					_cake_spr.scale = Vector2(
+						26.0 / maxf(1.0, float(ctex.get_width())),
+						26.0 / maxf(1.0, float(ctex.get_height()))
+					)
+				_cake_spr.visible = (ctex != null)
+		else:
+			if _cake_spr != null:
+				_cake_spr.visible = false
+				_cake_spr.texture = null
+			if _dish_spr != null:
 				var icon_path: String = str(idef.get("icon", ""))
 				if icon_path.is_empty():
 					icon_path = str(treat.get("icon", ""))
@@ -2332,7 +2377,7 @@ class NestTreatTableDisplay extends Node2D:
 				show_pill = owner_scene.player.global_position.distance_to(global_position) <= 46.0
 			var target_a: float = 1.0 if show_pill else 0.0
 			_pill_badge.badge_alpha = move_toward(_pill_badge.badge_alpha, target_a, delta * 5.2)
-			_pill_badge.position.y = -34.0 + sin(_t * 2.6) * 0.9
+			_pill_badge.position.y = -56.0 + sin(_t * 2.6) * 0.9
 			_pill_badge.queue_redraw()
 
 		queue_redraw()
@@ -2352,141 +2397,19 @@ class NestTreatTableDisplay extends Node2D:
 			return [base_c, base_c.lightened(0.24), base_c.darkened(0.26)]
 		return [Color("#E5A852"), Color("#F8CF82"), Color("#B67628")]
 
-	func _resolve_cream_palette() -> Array[Color]:
-		var cid: String = str(_custom_spec.get("cream", "vanilla"))
-		match cid:
-			"strawberry":
-				return [Color("#FFB8CE"), Color("#FFE2EC"), Color("#DD82A0")]
-			"snow":
-				return [Color("#DDF6FF"), Color("#FFFFFF"), Color("#A3D8EE")]
-			"vanilla":
-				return [Color("#FFF6DF"), Color("#FFFFFF"), Color("#E5D1A8")]
-		var hex: String = str(_custom_spec.get("cream_color", ""))
-		if not hex.is_empty():
-			var base_c: Color = Color.from_string(hex, Color("#FFF6DF"))
-			return [base_c, base_c.lightened(0.22), base_c.darkened(0.18)]
-		return [Color("#FFF6DF"), Color("#FFFFFF"), Color("#E5D1A8")]
-
-	func _draw_custom_royal_cake() -> void:
-		var sp_pal: Array[Color] = _resolve_sponge_palette()
-		var cr_pal: Array[Color] = _resolve_cream_palette()
-		var sp_base: Color = sp_pal[0]
-		var sp_hi: Color = sp_pal[1]
-		var sp_sh: Color = sp_pal[2]
-		var cr_base: Color = cr_pal[0]
-		var cr_hi: Color = cr_pal[1]
-		var cr_sh: Color = cr_pal[2]
-		var ol := Color("#2B160C")
-
-		# Soft shadow right beneath the cake on the lace doily
-		draw_rect(Rect2(-7.0, -14.0, 14.0, 1.0), Color(0.22, 0.12, 0.06, 0.34))
-
-		# Outer dark chocolate pixel outline for crisp 16-bit silhouette
-		draw_rect(Rect2(-7.0, -24.0, 14.0, 10.0), ol)
-		draw_rect(Rect2(-6.0, -25.0, 12.0, 1.0), ol)
-
-		# Bottom sponge tier
-		draw_rect(Rect2(-6.0, -17.0, 12.0, 3.0), sp_base)
-		draw_rect(Rect2(-6.0, -17.0, 3.0, 3.0), sp_hi)
-		draw_rect(Rect2(4.0, -17.0, 2.0, 3.0), sp_sh)
-
-		# Middle cream filling band
-		draw_rect(Rect2(-6.0, -19.0, 12.0, 2.0), cr_base)
-		draw_rect(Rect2(-6.0, -19.0, 4.0, 1.0), cr_hi)
-		draw_rect(Rect2(3.0, -18.0, 3.0, 1.0), cr_sh)
-
-		# Upper sponge tier
-		draw_rect(Rect2(-6.0, -22.0, 12.0, 3.0), sp_base)
-		draw_rect(Rect2(-6.0, -22.0, 3.0, 3.0), sp_hi)
-		draw_rect(Rect2(4.0, -22.0, 2.0, 3.0), sp_sh)
-		draw_rect(Rect2(-2.0, -20.0, 1.0, 1.0), sp_sh)
-		draw_rect(Rect2(2.0, -16.0, 1.0, 1.0), sp_sh)
-
-		# Lush frosting top & scalloped drips
-		draw_rect(Rect2(-6.0, -24.0, 12.0, 2.0), cr_base)
-		draw_rect(Rect2(-5.0, -24.0, 8.0, 1.0), cr_hi)
-		draw_rect(Rect2(-5.0, -22.0, 2.0, 2.0), cr_base)
-		draw_rect(Rect2(-1.0, -22.0, 2.0, 1.0), cr_base)
-		draw_rect(Rect2(3.0, -22.0, 2.0, 2.0), cr_sh)
-		draw_rect(Rect2(-4.0, -22.0, 1.0, 1.0), cr_hi)
-
-		# Topper matching custom_spec["topping"]
-		var topping_id: String = str(_custom_spec.get("topping", "strawberry"))
-		if topping_id == "crown":
-			# Miniature gleaming 3-prong golden royal crown
-			var cr_ol := Color("#5C310C")
-			var gold := Color("#F4C444")
-			var gold_hi := Color("#FFF6A8")
-			var ruby := Color("#E2385A")
-			draw_rect(Rect2(-5.0, -28.0, 10.0, 4.0), cr_ol)
-			draw_rect(Rect2(-4.0, -27.0, 8.0, 2.0), gold)
-			draw_rect(Rect2(-4.0, -28.0, 2.0, 1.0), gold_hi)
-			draw_rect(Rect2(-1.0, -29.0, 2.0, 2.0), gold_hi)
-			draw_rect(Rect2(2.0, -28.0, 2.0, 1.0), gold)
-			draw_rect(Rect2(-1.0, -26.0, 2.0, 1.0), ruby)
-		elif topping_id == "cloudberry":
-			# Plump amber-gold Nordic cloudberries
-			for bx: float in [-4.0, 0.0, 4.0]:
-				var by: float = -27.0 if bx == 0.0 else -26.0
-				draw_rect(Rect2(bx - 1.0, by, 3.0, 2.0), Color("#D87B16"))
-				draw_rect(Rect2(bx - 1.0, by, 2.0, 1.0), Color("#FFCB46"))
-				draw_rect(Rect2(bx, by, 1.0, 1.0), Color("#FFF2A8"))
-				draw_rect(Rect2(bx, by - 1.0, 1.0, 1.0), Color("#58A644"))
-		else:
-			# Fresh ruby strawberries with green calyx leaf
-			for bx: float in [-4.0, 0.0, 4.0]:
-				var by: float = -27.0 if bx == 0.0 else -26.0
-				draw_rect(Rect2(bx - 1.0, by, 3.0, 2.0), Color("#C9243E"))
-				draw_rect(Rect2(bx - 1.0, by, 2.0, 1.0), Color("#F04660"))
-				draw_rect(Rect2(bx - 1.0, by, 1.0, 1.0), Color("#FFA4B4"))
-				draw_rect(Rect2(bx, by - 1.0, 1.0, 1.0), Color("#4CA642"))
-
 	func _draw() -> void:
 		if not visible or _servings <= 0:
 			return
-		# Cozy carved honey-oak serving stand & scalloped lace cake-platter pedestal
-		var ol := Color("#2B160C")
-		var oak_dk := Color("#6E4121")
-		var oak_md := Color("#9A6134")
-		var oak_lt := Color("#CE8F4C")
-		var brass := Color("#E8BC4A")
-		var doily := Color("#FFF7E6")
-		var doily_sh := Color("#E2CEA8")
-
-		# Carved wooden pedestal feet & turned center leg
-		draw_rect(Rect2(-8.0, -3.0, 16.0, 3.0), ol)
-		draw_rect(Rect2(-7.0, -2.0, 14.0, 2.0), oak_dk)
-		draw_rect(Rect2(-5.0, -2.0, 4.0, 1.0), oak_md)
-		draw_rect(Rect2(-4.0, -11.0, 8.0, 8.0), ol)
-		draw_rect(Rect2(-3.0, -10.0, 6.0, 7.0), oak_md)
-		draw_rect(Rect2(-2.0, -10.0, 2.0, 7.0), oak_lt)
-
-		# Round oak platter tabletop with brass trim & scalloped ivory doily
-		draw_rect(Rect2(-11.0, -15.0, 22.0, 5.0), ol)
-		draw_rect(Rect2(-10.0, -14.0, 20.0, 3.0), oak_md)
-		draw_rect(Rect2(-9.0, -14.0, 18.0, 1.0), oak_lt)
-		draw_rect(Rect2(-10.0, -12.0, 20.0, 1.0), oak_dk)
-		draw_rect(Rect2(-9.0, -15.0, 18.0, 2.0), doily)
-		draw_rect(Rect2(-8.0, -14.0, 16.0, 1.0), doily_sh)
-		# Delicate scalloped lace trim & tiny gold rim glints
-		for lx: float in [-8.0, -4.0, 0.0, 4.0, 7.0]:
-			draw_rect(Rect2(lx, -13.0, 2.0, 1.0), doily)
-		draw_rect(Rect2(-10.0, -14.0, 1.0, 1.0), brass)
-		draw_rect(Rect2(9.0, -14.0, 1.0, 1.0), brass)
-
-		# Subtle tasty crumbs on the doily once a slice has been nibbled
-		if _servings < _max_servings:
-			draw_rect(Rect2(-8.0, -14.0, 1.0, 1.0), Color("#D89640"))
-			draw_rect(Rect2(7.0, -14.0, 1.0, 1.0), Color("#C67C32"))
-			draw_rect(Rect2(5.0, -13.0, 1.0, 1.0), Color("#E6B05C"))
-
 		# Subtle warm golden aura behind 3-star culinary masterpieces
 		if _stars >= 3:
 			var halo_a: float = 0.12 + 0.07 * sin(_t * 3.0)
-			draw_circle(Vector2(0.0, -21.0), 11.5, Color(1.0, 0.90, 0.42, halo_a))
+			draw_circle(Vector2(0.0, -38.0), 14.0, Color(1.0, 0.90, 0.42, halo_a))
 
-		if _item_id == "custom_royal_cake":
-			_draw_custom_royal_cake()
+		# Subtle tasty crumbs on the lace doily once a slice has been nibbled
+		if _servings < _max_servings:
+			draw_rect(Rect2(-9.0, -30.0, 1.5, 1.5), Color("#D89640"))
+			draw_rect(Rect2(8.0, -31.0, 1.5, 1.5), Color("#C67C32"))
+			draw_rect(Rect2(6.0, -28.0, 1.5, 1.5), Color("#E6B05C"))
 
 		# Gentle aroma steam curls (or cool frosty shimmer for ice cream / sundae)
 		var is_chilled: bool = _item_id.contains("icecream") or _item_id.contains("sundae")
@@ -2498,7 +2421,7 @@ class NestTreatTableDisplay extends Node2D:
 			if a <= 0.08:
 				continue
 			var sx: float = floorf(-4.0 + fk * 4.0 + sin(p * TAU + fk * 1.4) * 1.8)
-			var sy: float = floorf(-25.0 - p * 9.0)
+			var sy: float = floorf(-47.0 - p * 9.0)
 			var st_col := Color(0.82, 0.96, 1.0, a) if is_chilled else Color(1.0, 0.97, 0.88, a)
 			draw_rect(Rect2(sx, sy, 1.0, 2.0), st_col)
 			draw_rect(Rect2(sx + 1.0, sy - 1.0, 1.0, 1.0), Color(st_col.r, st_col.g, st_col.b, a * 0.65))
@@ -2511,8 +2434,8 @@ class NestTreatTableDisplay extends Node2D:
 			var ga: float = sin(gp * PI)
 			if ga <= 0.16:
 				continue
-			var gx: float = floorf(-8.0 + fg * 8.0 + sin(_t * 1.8 + fg) * 1.5)
-			var gy: float = floorf(-27.0 - (fg * 2.5) + cos(_t * 2.2 + fg) * 1.2)
+			var gx: float = floorf(-9.0 + fg * 9.0 + sin(_t * 1.8 + fg) * 1.5)
+			var gy: float = floorf(-48.0 - (fg * 2.5) + cos(_t * 2.2 + fg) * 1.2)
 			var gcol := Color(1.0, 0.93, 0.44, ga * 0.95) if _stars >= 3 else Color(1.0, 0.97, 0.76, ga * 0.80)
 			draw_rect(Rect2(gx, gy - 1.0, 1.0, 3.0), gcol)
 			draw_rect(Rect2(gx - 1.0, gy, 3.0, 1.0), gcol)
@@ -3283,7 +3206,7 @@ func _build_room_bounds(room_shape: String = "round") -> void:
 	if _room_bounds == null or not is_instance_valid(_room_bounds):
 		_room_bounds = StaticBody2D.new()
 		_room_bounds.name = "RoomBounds"
-		_room_bounds.collision_layer = 1
+		_room_bounds.collision_layer = 9
 		_room_bounds.collision_mask = 0
 		add_child(_room_bounds)
 	else:

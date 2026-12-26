@@ -118,6 +118,16 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if EventBus.dialogue_requested.is_connected(_on_dialogue_requested):
+		EventBus.dialogue_requested.disconnect(_on_dialogue_requested)
+	if EventBus.dialogue_closed.is_connected(_on_dialogue_closed):
+		EventBus.dialogue_closed.disconnect(_on_dialogue_closed)
+	if EventBus.ui_modal_changed.is_connected(_on_ui_modal_changed):
+		EventBus.ui_modal_changed.disconnect(_on_ui_modal_changed)
+	if EventBus.swamp_master_perch_requested.is_connected(_on_perch_requested):
+		EventBus.swamp_master_perch_requested.disconnect(_on_perch_requested)
+	if EventBus.vn_choice_made.is_connected(_on_vn_choice_made):
+		EventBus.vn_choice_made.disconnect(_on_vn_choice_made)
 	_restore_perched_player()
 
 
@@ -288,7 +298,7 @@ func _on_perch_requested() -> void:
 	FluffSystem._unlock_swamp_lore("antler_nests")
 	FluffSystem.award_crown_milestone("swamp_antler_perch", 2)
 	FluffSystem.check_achievements()
-	EventBus.toast_message.emit("🦌 Малыш уютно устроился в тёплых рогах Хозяина Болот! (+15 энергии, +10 пушистости)")
+	EventBus.toast_message.emit("★ Малыш уютно устроился в тёплых рогах Хозяина Болот! (+15 энергии, +10 пушистости)")
 
 	await get_tree().create_timer(2.2).timeout
 	if not is_instance_valid(self):

@@ -467,7 +467,7 @@ func _build_ui() -> void:
 
 	_history_btn = Button.new()
 	_history_btn.text = "История [H]"
-	_history_btn.tooltip_text = "Открыть журнал реплик этой беседы (клавиша H)"
+	_history_btn.tooltip_text = "Открыть журнал реплик этой беседы [H]"
 	_history_btn.custom_minimum_size = Vector2(114, 30)
 	_history_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_history_btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -519,7 +519,7 @@ func _build_ui() -> void:
 	tray_hdr.mouse_filter = Control.MOUSE_FILTER_PASS
 	tray_vbox.add_child(tray_hdr)
 
-	_gift_tray_title_lbl = PopuhovoTheme.make_label("🍓 Угостить", 13, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_gift_tray_title_lbl = PopuhovoTheme.make_label("♥ Угостить", 13, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	_gift_tray_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_gift_tray_title_lbl.add_theme_color_override("font_outline_color", Color(0.14, 0.06, 0.02, 0.92))
 	_gift_tray_title_lbl.add_theme_constant_override("outline_size", 1)
@@ -994,7 +994,7 @@ func _on_dialogue_requested(dialogue_id: String, npc_ref: Node) -> void:
 					_active_order_id = oid
 					var req_def := DataRegistry.get_item(str(ord.get("item_id", "")))
 					var req_name := DataRegistry.loc(str(req_def.get("name_key", "")))
-					_order_btn.text = "📦 Отдать: %s" % req_name
+					_order_btn.text = "◆ Отдать: %s" % req_name
 					_order_btn.visible = true
 
 	_show_current_line()
@@ -1249,7 +1249,7 @@ func _refresh_care_button() -> void:
 		var cdef := DataRegistry.get_item(cid)
 		var cname := DataRegistry.loc(str(cdef.get("name_key", cid)))
 		_care_btn.disabled = false
-		_care_btn.text = "✨ %s" % cname
+		_care_btn.text = "✦ %s" % cname
 		_care_btn.tooltip_text = "Применить %s для ухода за пухом" % cname
 	else:
 		_care_btn.disabled = false
@@ -1290,7 +1290,7 @@ func _populate_care_tray() -> void:
 		return
 	_clear_gift_grid()
 	if _gift_tray_title_lbl != null:
-		_gift_tray_title_lbl.text = "✨ Уход за пухом"
+		_gift_tray_title_lbl.text = "✦ Уход за пухом"
 	if _gift_page_lbl != null:
 		_gift_page_lbl.visible = false
 	if _gift_prev_btn != null:
@@ -2246,7 +2246,7 @@ func _refresh_vn_story_button(dialogue_id: String, npc_ref: Node) -> void:
 		_vn_story_btn.visible = true
 	elif not any_ep.is_empty():
 		_pending_vn_episode_id = str(any_ep.get("id", ""))
-		_vn_story_btn.text = "↺ Беседа по душам"
+		_vn_story_btn.text = "▶ Беседа по душам"
 		_vn_story_btn.tooltip_text = "Переиграть сюжетную беседу: %s" % str(any_ep.get("title", ""))
 		_vn_story_btn.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
 		_vn_story_btn.add_theme_constant_override("outline_size", 0)

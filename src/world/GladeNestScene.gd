@@ -168,6 +168,13 @@ func _ready() -> void:
 	_on_time_updated(TimeSystem.hour_48, TimeSystem.get_phase(), TimeSystem.is_night())
 
 
+func _exit_tree() -> void:
+	if EventBus.time_updated.is_connected(_on_time_updated):
+		EventBus.time_updated.disconnect(_on_time_updated)
+	if EventBus.trepuh_washed.is_connected(_on_trepuh_washed):
+		EventBus.trepuh_washed.disconnect(_on_trepuh_washed)
+
+
 func _build_meadow_ground() -> void:
 	var ts := TileSet.new()
 	ts.tile_size = Vector2i(16, 16)

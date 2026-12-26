@@ -126,11 +126,43 @@ class CastleShadowLayer extends Node2D:
 
 class TravelBackArch extends Node2D:
 	func _ready() -> void:
+		var arch_tex: Texture2D = load(ARCH_TEX) as Texture2D
 		var spr := Sprite2D.new()
-		spr.texture = load(ARCH_TEX)
+		spr.texture = arch_tex
 		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		spr.position = Vector2(0.0, -34.0)
 		add_child(spr)
+
+		# Foreground walk-under upper Gothic arch header (top ~42% height, z_index = 8)
+		if arch_tex != null:
+			var tw: float = float(arch_tex.get_width())
+			var th: float = float(arch_tex.get_height())
+			var header_h: float = roundf(th * 0.42)
+			var header := Sprite2D.new()
+			header.name = "ArchHeaderOverlay"
+			header.texture = arch_tex
+			header.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			header.centered = false
+			header.region_enabled = true
+			header.region_rect = Rect2(0.0, 0.0, tw, header_h)
+			header.position = Vector2(-tw * 0.5, -34.0 - th * 0.5)
+			header.z_as_relative = false
+			header.z_index = 8
+			add_child(header)
+
+		# Twin side-pillar colliders leaving the central doorway wide open
+		var pillars := StaticBody2D.new()
+		pillars.name = "ArchPillarColliders"
+		pillars.collision_layer = 1
+		pillars.collision_mask = 0
+		for px: float in [-29.0, 29.0]:
+			var pcol := CollisionShape2D.new()
+			var psh := RectangleShape2D.new()
+			psh.size = Vector2(14.0, 14.0)
+			pcol.shape = psh
+			pcol.position = Vector2(px, -6.0)
+			pillars.add_child(pcol)
+		add_child(pillars)
 
 		var glints := CPUParticles2D.new()
 		glints.position = Vector2(0.0, -32.0)
@@ -616,8 +648,8 @@ func _ready() -> void:
 	if overlay != null:
 		_light_mat = overlay.material as ShaderMaterial
 
-	EventBus.ui_modal_changed.connect(func(b: bool) -> void: _ui_locked = b)
-	EventBus.zoom_delta_requested.connect(func(d: float) -> void: _apply_zoom(_zoom_level + d))
+	EventBus.ui_modal_changed.connect(_on_ui_modal_changed)
+	EventBus.zoom_delta_requested.connect(_on_zoom_delta_requested)
 	EventBus.time_updated.connect(_on_time_updated)
 
 	_on_time_updated(TimeSystem.hour_48, TimeSystem.get_phase(), TimeSystem.is_night())
@@ -626,7 +658,21 @@ func _ready() -> void:
 	EventBus.toast_message.emit(DataRegistry.loc("ZONE_DRAGON_CASTLE"))
 
 
+func _on_ui_modal_changed(is_blocking: bool) -> void:
+	_ui_locked = is_blocking
+
+
+func _on_zoom_delta_requested(delta: float) -> void:
+	_apply_zoom(_zoom_level + delta)
+
+
 func _exit_tree() -> void:
+	if EventBus.ui_modal_changed.is_connected(_on_ui_modal_changed):
+		EventBus.ui_modal_changed.disconnect(_on_ui_modal_changed)
+	if EventBus.zoom_delta_requested.is_connected(_on_zoom_delta_requested):
+		EventBus.zoom_delta_requested.disconnect(_on_zoom_delta_requested)
+	if EventBus.time_updated.is_connected(_on_time_updated):
+		EventBus.time_updated.disconnect(_on_time_updated)
 	var vp := get_viewport()
 	if vp != null and vp.size_changed.is_connected(_on_viewport_size_changed):
 		vp.size_changed.disconnect(_on_viewport_size_changed)
@@ -652,6 +698,21 @@ func _build_architecture() -> void:
 	hall_bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	hall_bg.z_index = -25
 	add_child(hall_bg)
+
+	# Foreground walk-under Gothic stone arch header over East Balcony passage (x: 434..474, y: 162..246)
+	if hall_tex != null:
+		var arch_fg := Sprite2D.new()
+		arch_fg.name = "EastBalconyArchHeaderOverlay"
+		arch_fg.texture = hall_tex
+		arch_fg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		arch_fg.centered = false
+		arch_fg.region_enabled = true
+		arch_fg.region_rect = Rect2(868.0, 324.0, 80.0, 168.0)
+		arch_fg.position = Vector2(434.0, 162.0)
+		arch_fg.scale = hall_bg.scale
+		arch_fg.z_as_relative = false
+		arch_fg.z_index = 8
+		add_child(arch_fg)
 
 	_twinkle_layer = StarTwinkleLayer.new()
 	_twinkle_layer.name = "StarTwinkleLayer"

@@ -8,7 +8,6 @@ extends CanvasLayer
 const BASE_MODAL_SIZE := Vector2(900.0, 580.0)
 const STAGE_CANVAS_SIZE := Vector2(528.0, 264.0)
 
-const PATH_PARCHMENT_9SLICE := "res://assets/original/ui/ui_panel_parchment_9slice.png"
 const PATH_WING_BANNER_BG := "res://assets/original/ui/museum_wing_banner_bg.png"
 const PATH_BTN_GOLD_NORMAL := "res://assets/original/ui/museum_btn_gold_normal.png"
 const PATH_BTN_GOLD_HOVER := "res://assets/original/ui/museum_btn_gold_hover.png"
@@ -26,6 +25,7 @@ const PATH_SPRITE_STRAWBERRY := "res://assets/original/ui/turn3d/strawberry_popu
 const PATH_SPRITE_SOLAR := "res://assets/original/ui/turn3d/solar_popuh_front34.png"
 const PATH_PROP_CHANDELIER := "res://assets/original/interior/prop_castle_chandelier.png"
 const PATH_PROP_CUSHION := "res://assets/original/interior/furn_cat_cushion.png"
+const TEX_PROP_JAM_JAR: Texture2D = preload("res://assets/original/props/mw12_mischief_jam_jar.png")
 
 const EVENT_JAM := "jam_jar"
 const EVENT_COFFEE := "coffee_chandelier"
@@ -273,7 +273,7 @@ class MischiefStageCanvas extends Control:
 	func spawn_oil_drops() -> void:
 		var w: float = maxf(size.x, STAGE_CANVAS_SIZE.x)
 		var h: float = maxf(size.y, STAGE_CANVAS_SIZE.y)
-		var neck := Vector2(w * 0.5, h * 0.52)
+		var neck := Vector2(w * 0.5, h * 0.54)
 		for i in range(10):
 			particles.append({
 				"pos": neck + Vector2(randf_range(-28.0, 28.0), randf_range(-34.0, -14.0)),
@@ -448,83 +448,88 @@ class MischiefStageCanvas extends Control:
 		var fire_pulse: float = 0.5 + 0.5 * sin(clock * 6.5)
 		_draw_ellipse_fill(Vector2(w * 0.831, h * 0.861), 13.0 + fire_pulse * 4.0, 9.0 + fire_pulse * 2.0, Color(1.0, 0.65, 0.22, 0.16 + fire_pulse * 0.08))
 
-		# Jar geometry centered right on the oval braided rug
+		# Hero 16-bit strawberry jam jar centered on the oval braided rug (~112x144px)
 		var cx: float = w * 0.50
-		var jar_base_y: float = h * 0.885
+		var jar_base_y: float = h * 0.945
 		var wobble_dx: float = sin(jar_wobble_t) * 7.5 * jar_wobble
-		var jx: float = cx + wobble_dx
-		var jar_w: float = 96.0
-		var jar_h: float = 104.0
+		var wob_rot: float = sin(jar_wobble_t) * 0.055 * jar_wobble
+		var jx: float = (cx - 18.0) if completed else (cx + wobble_dx)
+		var jar_w: float = 112.0
+		var jar_h: float = 144.0
 		var jar_top_y: float = jar_base_y - jar_h
-		var neck_w: float = 70.0
-		var neck_y: float = jar_top_y - 12.0
+		var lid_bob: float = sin(clock * 5.2) * (1.8 if not completed else 0.0)
+		var squash_x: float = 1.0 + (sin(clock * 5.2) * 0.018 if not completed else 0.0)
+		var squash_y: float = 1.0 - (sin(clock * 5.2) * 0.018 if not completed else 0.0)
 
-		# Soft grounded shadow on the braided rug
-		_draw_ellipse_fill(Vector2(jx, jar_base_y + 3.0), 52.0, 10.0, Color(0.16, 0.05, 0.04, 0.30))
+		# Soft grounded contact shadow beneath the glass jar
+		_draw_ellipse_fill(Vector2(jx, jar_base_y - 2.0), 50.0, 9.0, Color(0.16, 0.05, 0.04, 0.36))
 
-		# Back wall of glass jar
-		draw_rect(Rect2(jx - jar_w * 0.5, jar_top_y + 10.0, jar_w, jar_h - 14.0), Color(0.76, 0.90, 0.96, 0.38))
-		draw_rect(Rect2(jx - neck_w * 0.5, neck_y, neck_w, 16.0), Color(0.78, 0.92, 0.98, 0.42))
+		# Subtle warm golden oil-sheen aura around the jar when oiled
+		if not completed and oil_level > 0.16:
+			var oil_a: float = clampf((oil_level - 0.12) * 0.52, 0.0, 0.36)
+			var oil_pulse: float = 0.85 + 0.15 * sin(clock * 5.8)
+			_draw_ellipse_fill(Vector2(jx, jar_top_y + 42.0), 56.0 * oil_pulse, 22.0 * oil_pulse, Color(1.0, 0.86, 0.32, oil_a))
 
-		# Rich raspberry-berry jam pool inside bottom half of jar
-		var jam_h: float = 48.0
-		draw_rect(Rect2(jx - jar_w * 0.5 + 5.0, jar_base_y - jam_h, jar_w - 10.0, jam_h - 5.0), Color(0.74, 0.11, 0.28, 0.84))
-		draw_rect(Rect2(jx - jar_w * 0.5 + 8.0, jar_base_y - jam_h, jar_w - 16.0, 8.0), Color(0.92, 0.28, 0.46, 0.78))
-		# Berry seeds inside jam
-		for s_off: Vector2 in [Vector2(-24.0, -18.0), Vector2(-6.0, -30.0), Vector2(18.0, -22.0), Vector2(28.0, -12.0), Vector2(-14.0, -10.0)]:
-			draw_rect(Rect2(jx + s_off.x, jar_base_y + s_off.y, 3.0, 2.0), Color(0.98, 0.72, 0.78, 0.78))
+		# Chubby Strawberry Popushok peeking mischievously out of the jam jar (before jar draw)
+		var wiggle_x: float = sin(clock * 6.8) * (2.6 if not completed else 0.0)
+		var wiggle_y: float = absf(sin(clock * 5.2)) * 2.4
+		var pop_lift: float = rescue_progress * 18.0
+		if not completed and tex_strawberry != null:
+			var spr_w: float = 78.0
+			var spr_h: float = 66.0
+			var spr_x: float = jx + wiggle_x - spr_w * 0.5
+			var spr_y: float = jar_top_y - 44.0 - pop_lift - wiggle_y
+			draw_texture_rect(tex_strawberry, Rect2(floorf(spr_x), floorf(spr_y), spr_w, spr_h), false)
+			# Sticky raspberry glaze droplets on cheeks
+			draw_rect(Rect2(floorf(jx - 16.0 + wiggle_x), floorf(spr_y + 38.0), 5.0, 3.0), Color("#d62858", 0.90))
+			draw_rect(Rect2(floorf(jx + 11.0 + wiggle_x), floorf(spr_y + 39.0), 6.0, 3.0), Color("#e63d6a", 0.90))
 
-		# Chubby Strawberry Popushok adorably wedged inside (or cheerfully popped out!)
-		if tex_strawberry != null:
-			var spr_w: float = 82.0
-			var spr_h: float = 70.0
-			var wiggle_x: float = sin(clock * 6.8) * (2.6 if not completed else 0.0)
-			var wiggle_y: float = absf(sin(clock * 5.2)) * 2.5
-			var pop_lift: float = rescue_progress * 44.0
-			if completed:
+		# 16-bit gleaming glass strawberry jam jar with gingham lid & strawberry parchment tag
+		if TEX_PROP_JAM_JAR != null:
+			var pivot_p := Vector2(floorf(jx), floorf(jar_base_y))
+			draw_set_transform(pivot_p, wob_rot, Vector2(squash_x, squash_y))
+			draw_texture_rect(
+				TEX_PROP_JAM_JAR,
+				Rect2(floorf(-jar_w * 0.5), floorf(-jar_h + lid_bob), jar_w, jar_h),
+				false
+			)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+		# Interactive shimmer cues: golden oil-sheen sparkles & berry-glass twinkle
+		if not completed:
+			if oil_level > 0.16:
+				var oil_glint: float = clampf((oil_level - 0.12) * 1.05, 0.0, 0.95)
+				var gl_y: float = jar_top_y + 38.0 + lid_bob
+				_draw_sparkle(Vector2(jx - 38.0, gl_y + sin(clock * 4.5) * 3.0), 4.0 + oil_level * 2.0, Color(1.0, 0.90, 0.36, oil_glint))
+				_draw_sparkle(Vector2(jx + 38.0, gl_y - 2.0 + cos(clock * 4.2) * 3.0), 3.5 + oil_level * 2.0, Color(1.0, 0.92, 0.48, oil_glint))
+			var tw_a: float = 0.42 + 0.42 * sin(clock * 4.8) + rescue_progress * 0.16
+			_draw_sparkle(Vector2(jx - 32.0, jar_top_y + 84.0 + lid_bob), 3.5 + rescue_progress * 2.5, Color(1.0, 0.96, 0.88, clampf(tw_a, 0.0, 1.0)))
+			_draw_sparkle(Vector2(jx - 18.0, jar_top_y + 114.0 + lid_bob), 3.0 + rescue_progress * 2.0, Color(1.0, 0.86, 0.92, clampf(0.38 + 0.42 * cos(clock * 5.3), 0.0, 1.0)))
+
+			# Cute wiggling paws clutching the top rim of the gingham lid!
+			if tex_strawberry != null:
+				var paw_bob: float = sin(clock * 9.5) * 2.5
+				var paw_y: float = jar_top_y + 7.0 + lid_bob
+				_draw_ellipse_fill(Vector2(jx - 21.0 + wiggle_x * 0.5, paw_y + paw_bob), 7.5, 5.0, Color("#7a556a", 0.85))
+				_draw_ellipse_fill(Vector2(jx - 21.0 + wiggle_x * 0.5, paw_y + paw_bob), 6.2, 3.8, Color("#ffeef4"))
+				_draw_ellipse_fill(Vector2(jx + 21.0 + wiggle_x * 0.5, paw_y - paw_bob), 7.5, 5.0, Color("#7a556a", 0.85))
+				_draw_ellipse_fill(Vector2(jx + 21.0 + wiggle_x * 0.5, paw_y - paw_bob), 6.2, 3.8, Color("#ffeef4"))
+		else:
+			# Celebratory sparkles on the rescued jar + joyful hopping Strawberry Popushok beside it!
+			var sp_a: float = 0.55 + 0.40 * sin(clock * 5.6)
+			_draw_sparkle(Vector2(jx - 32.0, jar_top_y + 78.0), 4.5, Color(1.0, 0.95, 0.72, sp_a))
+			_draw_sparkle(Vector2(jx + 28.0, jar_top_y + 52.0), 4.0, Color(1.0, 0.86, 0.94, 0.55 + 0.40 * cos(clock * 5.0)))
+			if tex_strawberry != null:
+				var spr_w_c: float = 82.0
+				var spr_h_c: float = 70.0
 				var hop: float = absf(sin(pop_celebrate_t * 5.4)) * 18.0
-				var spr_x: float = cx + 78.0 - spr_w * 0.5
-				var spr_y: float = jar_base_y - spr_h - hop
-				_draw_ellipse_fill(Vector2(cx + 78.0, jar_base_y + 2.0), 30.0, 7.0, Color(0.18, 0.07, 0.06, 0.30))
-				draw_texture_rect(tex_strawberry, Rect2(floorf(spr_x), floorf(spr_y), spr_w, spr_h), false)
+				var pop_cx: float = cx + 84.0
+				var spr_x_c: float = pop_cx - spr_w_c * 0.5
+				var spr_y_c: float = jar_base_y - spr_h_c - hop
+				_draw_ellipse_fill(Vector2(pop_cx, jar_base_y - 1.0), 30.0, 7.0, Color(0.18, 0.07, 0.06, 0.30))
+				draw_texture_rect(tex_strawberry, Rect2(floorf(spr_x_c), floorf(spr_y_c), spr_w_c, spr_h_c), false)
 				# Cute raspberry smudge on nose!
-				draw_rect(Rect2(floorf(cx + 76.0), floorf(spr_y + 34.0), 5.0, 4.0), Color("#d92b5a"))
-			else:
-				var spr_x: float = jx + wiggle_x - spr_w * 0.5
-				var spr_y: float = jar_top_y + 12.0 - pop_lift - wiggle_y
-				draw_texture_rect(tex_strawberry, Rect2(floorf(spr_x), floorf(spr_y), spr_w, spr_h), false)
-				# Sticky raspberry glaze droplets on cheeks & rim
-				draw_rect(Rect2(floorf(jx - 18.0 + wiggle_x), floorf(spr_y + 42.0), 6.0, 4.0), Color("#d62858", 0.90))
-				draw_rect(Rect2(floorf(jx + 12.0 + wiggle_x), floorf(spr_y + 44.0), 7.0, 4.0), Color("#e63d6a", 0.90))
-				# Cute wiggling paws poking near the glass neck!
-				var paw_bob: float = sin(clock * 9.5) * 3.0
-				_draw_ellipse_fill(Vector2(jx - 26.0, neck_y + 4.0 + paw_bob), 7.0, 5.0, Color("#ffeef4"))
-				draw_rect(Rect2(floorf(jx - 32.0), floorf(neck_y + 2.0 + paw_bob), 12.0, 2.0), Color("#7a556a", 0.65))
-				_draw_ellipse_fill(Vector2(jx + 26.0, neck_y + 4.0 - paw_bob), 7.0, 5.0, Color("#ffeef4"))
-				draw_rect(Rect2(floorf(jx + 20.0), floorf(neck_y + 2.0 - paw_bob), 12.0, 2.0), Color("#7a556a", 0.65))
-
-		# Front translucent glass sheen + jar outlines
-		draw_rect(Rect2(jx - jar_w * 0.5, jar_top_y + 10.0, jar_w, jar_h - 14.0), Color(0.84, 0.96, 1.0, 0.22))
-		# Thick outer glass outline
-		draw_rect(Rect2(jx - jar_w * 0.5, jar_top_y + 10.0, jar_w, jar_h - 12.0), Color(0.24, 0.34, 0.44, 0.92), false, 3.0)
-		draw_rect(Rect2(jx - jar_w * 0.5 + 3.0, jar_top_y + 13.0, jar_w - 6.0, jar_h - 18.0), Color(0.92, 0.98, 1.0, 0.62), false, 1.5)
-		# Glass neck collar
-		draw_rect(Rect2(jx - neck_w * 0.5 - 4.0, neck_y, neck_w + 8.0, 12.0), Color(0.88, 0.97, 1.0, 0.68))
-		draw_rect(Rect2(jx - neck_w * 0.5 - 4.0, neck_y, neck_w + 8.0, 12.0), Color(0.24, 0.34, 0.44, 0.94), false, 2.5)
-		# Golden warm oil sheen ring on jar neck (brightens as oil_level rises!)
-		if oil_level > 0.16:
-			var oil_a: float = clampf((oil_level - 0.12) * 0.95, 0.0, 0.88)
-			draw_rect(Rect2(jx - neck_w * 0.5 - 2.0, neck_y + 9.0, neck_w + 4.0, 5.0), Color(1.0, 0.84, 0.26, oil_a))
-			draw_rect(Rect2(jx - neck_w * 0.5 + 6.0, neck_y + 14.0, 5.0, 8.0 + oil_level * 8.0), Color(1.0, 0.82, 0.22, oil_a * 0.85))
-			draw_rect(Rect2(jx + neck_w * 0.5 - 12.0, neck_y + 14.0, 4.0, 6.0 + oil_level * 7.0), Color(1.0, 0.82, 0.22, oil_a * 0.85))
-		# Glass diagonal specular highlights
-		draw_rect(Rect2(jx - jar_w * 0.5 + 9.0, jar_top_y + 18.0, 7.0, 56.0), Color(1.0, 1.0, 1.0, 0.42))
-		draw_rect(Rect2(jx - jar_w * 0.5 + 19.0, jar_top_y + 22.0, 3.0, 26.0), Color(1.0, 1.0, 1.0, 0.28))
-		# Cute cream jar label on lower front
-		draw_rect(Rect2(jx - 26.0, jar_base_y - 36.0, 52.0, 22.0), Color("#fff5db", 0.94))
-		draw_rect(Rect2(jx - 26.0, jar_base_y - 36.0, 52.0, 22.0), Color("#b33056", 0.95), false, 2.0)
-		draw_rect(Rect2(jx - 16.0, jar_base_y - 29.0, 32.0, 3.0), Color("#d93662", 0.85))
-		draw_rect(Rect2(jx - 11.0, jar_base_y - 22.0, 22.0, 3.0), Color("#8c4a32", 0.72))
+				draw_rect(Rect2(floorf(pop_cx - 2.0), floorf(spr_y_c + 34.0), 5.0, 4.0), Color("#d92b5a"))
 
 		# Rhythmic "Soft Moment" timing track at top of stage while playing
 		if not completed:
@@ -725,9 +730,6 @@ func _make_9slice(tex: Texture2D, ml: int, mr: int, mt: int, mb: int, cl: int, c
 
 
 func _make_outer_panel_style() -> StyleBox:
-	var p_tex: Texture2D = _get_cached_tex(PATH_PARCHMENT_9SLICE)
-	if p_tex != null:
-		return _make_9slice(p_tex, 24, 24, 24, 24, 28, 28, 22, 22)
 	return PopuhovoTheme.make_journal_box(26, 20)
 
 

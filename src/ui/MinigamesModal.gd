@@ -541,7 +541,7 @@ class CrispStageTextLayer extends Control:
 					draw_string(bold_font, Vector2(w * 0.17 + 1.0, banner_y - 3.0), "Театральная сцена «Пухраоке»", HORIZONTAL_ALIGNMENT_CENTER, w * 0.66, 20, Color(0.06, 0.03, 0.04, 0.85))
 					draw_string(bold_font, Vector2(w * 0.17, banner_y - 4.0), "Театральная сцена «Пухраоке»", HORIZONTAL_ALIGNMENT_CENTER, w * 0.66, 20, Color(1.0, 0.93, 0.62, 1.0))
 					if body_font != null:
-						draw_string(body_font, Vector2(w * 0.17, banner_y + 24.0), "Нажмите «▶ Старт», ловите нотки клавишами 1–4 / A–F или кликом!", HORIZONTAL_ALIGNMENT_CENTER, w * 0.66, 15, Color(0.98, 0.94, 0.86, 0.96))
+						draw_string(body_font, Vector2(w * 0.17, banner_y + 24.0), "Нажмите «▶ Старт», ловите нотки [1]–[4] или нажатием!", HORIZONTAL_ALIGNMENT_CENTER, w * 0.66, 15, Color(0.98, 0.94, 0.86, 0.96))
 		elif mode == "pond":
 			var pd := owner_stage as MothPondCanvas
 			for pp in pd.popups:
@@ -565,7 +565,7 @@ class CrispStageTextLayer extends Control:
 				draw_string(bold_font, Vector2(w * 0.17 + 1.0, by - 1.0), "Ловля завершена! Очки: %d" % pd.score, HORIZONTAL_ALIGNMENT_CENTER, w * 0.66, 21, Color(0.06, 0.03, 0.04, 0.85))
 				draw_string(bold_font, Vector2(w * 0.17, by - 2.0), "Ловля завершена! Очки: %d" % pd.score, HORIZONTAL_ALIGNMENT_CENTER, w * 0.66, 21, Color(0.98, 0.95, 0.76, 1.0))
 				if body_font != null:
-					draw_string(body_font, Vector2(w * 0.17, by + 24.0), "Нажмите «↻ Сыграть ещё», чтобы поймать редких мотыльков!", HORIZONTAL_ALIGNMENT_CENTER, w * 0.66, 15, Color(0.84, 0.96, 0.94, 0.96))
+					draw_string(body_font, Vector2(w * 0.17, by + 24.0), "Нажмите «✦ Сыграть ещё», чтобы поймать редких мотыльков!", HORIZONTAL_ALIGNMENT_CENTER, w * 0.66, 15, Color(0.84, 0.96, 0.94, 0.96))
 
 
 class PuhraokeStageCanvas extends Control:
@@ -2247,6 +2247,7 @@ var _puhovik_finished: bool = false
 var _puhovik_finish_grace: float = 0.0
 var _puhovik_last_label_idx: int = -1
 var _puhovik_last_finished: bool = false
+var _opening_via_api: bool = false
 
 
 func _ready() -> void:
@@ -2254,6 +2255,9 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_ui()
+	_switch_mode(MODE_ORDER[0])
+	if not visibility_changed.is_connected(_on_visibility_changed):
+		visibility_changed.connect(_on_visibility_changed)
 	EventBus.minigame_requested.connect(_open_game)
 	EventBus.water_treasure_caught.connect(func(_tid: String) -> void:
 		if visible and _active_mode == "water_fishing":
@@ -2270,6 +2274,18 @@ func _ready() -> void:
 			if visible and _active_mode == "school_quiz":
 				_refresh_quiz_course_pills()
 		)
+
+
+func _on_visibility_changed() -> void:
+	if not visible:
+		return
+	var target: String = _active_mode if MODE_ORDER.has(_active_mode) else MODE_ORDER[0]
+	for mid: String in MODE_ORDER:
+		var cont: Control = _mode_containers.get(mid, null) as Control
+		if cont != null:
+			cont.visible = (mid == target)
+	if not _opening_via_api:
+		_switch_mode(target)
 
 
 func open_mode(game_id: String) -> void:
@@ -2292,7 +2308,10 @@ func _open_game(game_id: String) -> void:
 		target = "puhovik_stack"
 	elif not MODE_ORDER.has(game_id):
 		target = "puhraoke"
+	_opening_via_api = true
+	_active_mode = target
 	visible = true
+	_opening_via_api = false
 	AudioSystem.play_page_turn()
 	_switch_mode(target)
 	PopuhovoTheme.sync_modal_lock(get_parent())
@@ -2433,6 +2452,11 @@ func _build_ui() -> void:
 	var puhovik_box := _build_puhovik_panel()
 	body_stack.add_child(puhovik_box)
 	_mode_containers["puhovik_stack"] = puhovik_box
+
+	for mid: String in MODE_ORDER:
+		var cont: Control = _mode_containers.get(mid, null) as Control
+		if cont != null:
+			cont.visible = (mid == MODE_ORDER[0])
 
 	# Bottom quick-launch strip for canonical adventure mini-events
 	var extra_row := HBoxContainer.new()
@@ -2653,7 +2677,7 @@ func _start_puhraoke_round() -> void:
 		_puh_stage.trigger_audience_dance_twirl(0.06, 1.0)
 		_puh_stage.queue_redraw()
 	if _puh_start_btn != null:
-		_puh_start_btn.text = "↻ Заново"
+		_puh_start_btn.text = "✦ Заново"
 	AudioSystem.play_chirp("player_baby")
 	_refresh_puhraoke_hud()
 
@@ -2764,7 +2788,7 @@ func _finish_puhraoke_round() -> void:
 			_puh_stage.trigger_audience_dance_twirl(0.065, 1.0)
 		_puh_stage.queue_redraw()
 	if _puh_start_btn != null:
-		_puh_start_btn.text = "↻ Сыграть ещё"
+		_puh_start_btn.text = "✦ Сыграть ещё"
 	FluffSystem.record_minigame_score("puhraoke", _puh_score)
 	if _puh_score >= 8:
 		AudioSystem.play_celebrate_chord()
@@ -3066,7 +3090,7 @@ func _build_quiz_panel() -> VBoxContainer:
 	_quiz_next_btn.pressed.connect(_advance_quiz)
 	foot.add_child(_quiz_next_btn)
 
-	_quiz_replay_btn = PopuhovoTheme.make_button("↻ Новый урок", "", 14, Vector2(184, 40), 22)
+	_quiz_replay_btn = PopuhovoTheme.make_button("✦ Новый урок", "", 14, Vector2(184, 40), 22)
 	_quiz_replay_btn.pressed.connect(_start_quiz_round)
 	foot.add_child(_quiz_replay_btn)
 
@@ -3169,7 +3193,7 @@ func _start_quiz_round() -> void:
 		else:
 			_quiz_footer_hint_lbl.text = "%s · 4–5/5 «Мух!», 3/5 «Пух!», 0–2/5 «Фух!»" % teacher_full
 	if _quiz_replay_btn != null:
-		_quiz_replay_btn.text = "↻ Новый экзамен" if _quiz_course_id == "course_exam" else "↻ Новый урок"
+		_quiz_replay_btn.text = "✦ Новый экзамен" if _quiz_course_id == "course_exam" else "✦ Новый урок"
 
 	_quiz_pool = _build_course_question_pool(_quiz_course_id)
 	_quiz_idx = 0
@@ -3341,7 +3365,7 @@ func _show_quiz_summary() -> void:
 			_quiz_explain_lbl.add_theme_color_override("font_color", Color(0.95, 0.98, 0.86, 0.98))
 			_quiz_explain_lbl.visible = true
 		if _quiz_replay_btn != null:
-			_quiz_replay_btn.text = "↻ Пройти ещё"
+			_quiz_replay_btn.text = "✦ Пройти ещё"
 		AudioSystem.play_celebrate_chord()
 		if _quiz_teacher_portrait != null:
 			_quiz_teacher_portrait.trigger_react(0.95)
@@ -3361,7 +3385,7 @@ func _show_quiz_summary() -> void:
 			_quiz_explain_lbl.add_theme_color_override("font_color", Color(0.90, 0.97, 0.88, 0.96))
 			_quiz_explain_lbl.visible = true
 		if _quiz_replay_btn != null:
-			_quiz_replay_btn.text = "↻ Улучшить оценку"
+			_quiz_replay_btn.text = "✦ Улучшить оценку"
 		AudioSystem.play_berry_pick()
 	else:
 		# 0-2 / 5: «Фух! — Ужасно! Идите на перепушение!!!»
@@ -3379,7 +3403,7 @@ func _show_quiz_summary() -> void:
 			_quiz_explain_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.78, 0.96))
 			_quiz_explain_lbl.visible = true
 		if _quiz_replay_btn != null:
-			_quiz_replay_btn.text = "↻ На перепушение!"
+			_quiz_replay_btn.text = "✦ На перепушение!"
 		AudioSystem.play_chirp("trepuh_state")
 
 	if _quiz_choice_grid != null:
@@ -3418,7 +3442,7 @@ func _build_moth_panel() -> VBoxContainer:
 	_moth_time_lbl.custom_minimum_size = Vector2(58, 0)
 	top_bar.add_child(_moth_time_lbl)
 
-	_moth_replay_btn = PopuhovoTheme.make_button("↻ Сыграть ещё", "", 14, Vector2(174, 40), 28)
+	_moth_replay_btn = PopuhovoTheme.make_button("✦ Сыграть ещё", "", 14, Vector2(174, 40), 28)
 	_moth_replay_btn.pressed.connect(_start_moth_round)
 	top_bar.add_child(_moth_replay_btn)
 
@@ -4263,7 +4287,7 @@ func _build_puhovik_panel() -> VBoxContainer:
 	_puhovik_buttons_lbl = PopuhovoTheme.make_label("Пуговок: 0", 14, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, false, true)
 	bp_row.add_child(_puhovik_buttons_lbl)
 
-	_puhovik_replay_btn = _make_compact_btn("↻ Сыграть ещё", null, 13, Vector2(138, 36), 12)
+	_puhovik_replay_btn = _make_compact_btn("✦ Сыграть ещё", null, 13, Vector2(138, 36), 12)
 	_puhovik_replay_btn.pressed.connect(_start_puhovik_round)
 	top_bar.add_child(_puhovik_replay_btn)
 
@@ -4383,7 +4407,7 @@ func _build_puhovik_panel() -> VBoxContainer:
 	var card_btn_center := CenterContainer.new()
 	res_col.add_child(card_btn_center)
 
-	var card_replay_btn := PopuhovoTheme.make_button("↻ Сыграть ещё", "", 15, Vector2(210, 42), 24)
+	var card_replay_btn := PopuhovoTheme.make_button("✦ Сыграть ещё", "", 15, Vector2(210, 42), 24)
 	card_replay_btn.pressed.connect(_start_puhovik_round)
 	card_btn_center.add_child(card_replay_btn)
 
@@ -4526,7 +4550,7 @@ func _refresh_puhovik_hud() -> void:
 			var cname: String = str(pal.get("name", "Пушистый попушок"))
 			_puhovik_next_lbl.text = "На облачке: %s · Ловите центр для «Идеально! Мух!»" % cname
 	if _puhovik_action_btn != null:
-		_puhovik_action_btn.text = "↻ Сыграть ещё [Space]" if _puhovik_finished else "Поставить попушка! [Space]"
+		_puhovik_action_btn.text = "✦ Сыграть ещё [Space]" if _puhovik_finished else "Поставить попушка! [Space]"
 
 
 func _process(delta: float) -> void:

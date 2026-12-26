@@ -11,8 +11,6 @@ extends Node2D
 
 const INTERACT_RADIUS: float = 58.0
 
-const PATH_PARCHMENT_9SLICE: String = "res://assets/original/ui/ui_panel_parchment_9slice.png"
-const PATH_CARD_FRAME_GOLD: String = "res://assets/original/ui/ui_card_frame_gold.png"
 const PATH_PORTRAIT_FRAME_GOLD: String = "res://assets/original/ui/ui_flock_portrait_frame_gold.png"
 const PATH_BTN_GOLD_NORMAL: String = "res://assets/original/ui/museum_btn_gold_normal.png"
 const PATH_BTN_GOLD_HOVER: String = "res://assets/original/ui/museum_btn_gold_hover.png"
@@ -740,12 +738,6 @@ func _build_villager_card_layer() -> void:
 
 
 func _make_card_parchment_style() -> StyleBox:
-	var t_parch: Texture2D = _get_cached_tex(PATH_PARCHMENT_9SLICE)
-	if t_parch != null:
-		return _make_9slice(t_parch, 20, 20, 20, 20, 24, 24, 20, 20)
-	var t_gold: Texture2D = _get_cached_tex(PATH_CARD_FRAME_GOLD)
-	if t_gold != null:
-		return _make_9slice(t_gold, 20, 20, 20, 20, 24, 24, 20, 20)
 	return PopuhovoTheme.make_journal_box(24, 20)
 
 

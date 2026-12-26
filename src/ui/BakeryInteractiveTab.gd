@@ -1708,6 +1708,7 @@ func _build_hearth_result_view(parent: Control) -> void:
 
 	_res_dish_lbl = PopuhovoTheme.make_label("", 12, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	_res_dish_lbl.clip_text = true
+	_res_dish_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	info_vb.add_child(_res_dish_lbl)
 
 	_res_rewards_lbl = PopuhovoTheme.make_label("", 11, Color("#5f3715"), HORIZONTAL_ALIGNMENT_LEFT, false, false)
@@ -1772,6 +1773,7 @@ func _build_custom_cake_panel(parent: Control) -> void:
 
 	_berry_stock_lbl = PopuhovoTheme.make_label("", 11, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, false)
 	_berry_stock_lbl.clip_text = true
+	_berry_stock_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	flour_vb.add_child(_berry_stock_lbl)
 
 	# Royal Cake Summary Card (rich storybook recipe preview — fits strictly within 456px!)
@@ -1788,6 +1790,7 @@ func _build_custom_cake_panel(parent: Control) -> void:
 
 	_custom_name_lbl = PopuhovoTheme.make_label("", 13, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, true, true)
 	_custom_name_lbl.clip_text = true
+	_custom_name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	pv_vb.add_child(_custom_name_lbl)
 
 	var layers_pill := PanelContainer.new()

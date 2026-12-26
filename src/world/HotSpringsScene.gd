@@ -700,8 +700,8 @@ func _build_room_collisions() -> void:
 		Rect2(0.0, 0.0, 540.0, 88.0),      # North cedar wall (y >= 88)
 		Rect2(0.0, 88.0, 24.0, 252.0),     # West stone wall (x >= 24)
 		Rect2(516.0, 88.0, 24.0, 252.0),   # East stone wall (x <= 516)
-		Rect2(24.0, 318.0, 212.0, 22.0),   # South-West wall (x: 24..236, y <= 318)
-		Rect2(304.0, 318.0, 212.0, 22.0),  # South-East wall (x: 304..516, y <= 318)
+		Rect2(24.0, 314.0, 212.0, 26.0),   # South-West parapet wall (x: 24..236, y <= 314)
+		Rect2(304.0, 314.0, 212.0, 26.0),  # South-East parapet wall (x: 304..516, y <= 314)
 		Rect2(236.0, 328.0, 68.0, 14.0),   # South Exit outer stopper (allows crossing y > 316)
 	]
 	for r: Rect2 in wall_rects:
@@ -725,6 +725,39 @@ func _build_dryer_alcove() -> void:
 	_dryer_interact.position = DRYER_POS
 	add_child(_dryer_interact)
 
+	# Twin side-post StaticBody2D colliders framing the North «Пушистая сушилка» alcove
+	var post_body := StaticBody2D.new()
+	post_body.name = "DryerAlcoveSidePosts"
+	post_body.collision_layer = 1
+	post_body.collision_mask = 0
+	for post_r: Rect2 in [
+		Rect2(208.0, 92.0, 13.0, 30.0),
+		Rect2(319.0, 92.0, 13.0, 30.0),
+	]:
+		var pcol := CollisionShape2D.new()
+		var psh := RectangleShape2D.new()
+		psh.size = post_r.size
+		pcol.shape = psh
+		pcol.position = post_r.position + post_r.size * 0.5
+		post_body.add_child(pcol)
+	add_child(post_body)
+
+	# Foreground walk-under carved cedar lattice canopy overlay (hot_springs_bg.png is 1080x680 -> 0.5x scale)
+	var bg_tex: Texture2D = _backdrop.bg_tex if _backdrop != null else load_texture_safe(PATH_BG)
+	if bg_tex != null:
+		var canopy := Sprite2D.new()
+		canopy.name = "DryerAlcoveCanopyOverlay"
+		canopy.texture = bg_tex
+		canopy.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		canopy.centered = false
+		canopy.region_enabled = true
+		canopy.region_rect = Rect2(416.0, 28.0, 248.0, 72.0)
+		canopy.position = Vector2(208.0, 14.0)
+		canopy.scale = Vector2(0.5, 0.5)
+		canopy.z_as_relative = false
+		canopy.z_index = 8
+		add_child(canopy)
+
 
 func _build_exit_arch() -> void:
 	_exit_interact = BathhouseExitInteractable.new()
@@ -732,6 +765,26 @@ func _build_exit_arch() -> void:
 	_exit_interact.owner_scene = self
 	_exit_interact.position = EXIT_POS
 	add_child(_exit_interact)
+
+	# Foreground south-parapet flanking strips framing the open exit walkway (x: 248..292)
+	var bg_tex: Texture2D = _backdrop.bg_tex if _backdrop != null else load_texture_safe(PATH_BG)
+	if bg_tex != null:
+		for strip_spec: Array in [
+			["SouthParapetOverlayLeft", Rect2(0.0, 620.0, 496.0, 60.0), Vector2(0.0, 310.0)],
+			["SouthParapetOverlayRight", Rect2(584.0, 620.0, 496.0, 60.0), Vector2(292.0, 310.0)],
+		]:
+			var strip := Sprite2D.new()
+			strip.name = str(strip_spec[0])
+			strip.texture = bg_tex
+			strip.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			strip.centered = false
+			strip.region_enabled = true
+			strip.region_rect = strip_spec[1] as Rect2
+			strip.position = strip_spec[2] as Vector2
+			strip.scale = Vector2(0.5, 0.5)
+			strip.z_as_relative = false
+			strip.z_index = 8
+			add_child(strip)
 
 
 func _spawn_soaking_guests() -> void:

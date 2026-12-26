@@ -154,6 +154,17 @@ func _ready() -> void:
 	EventBus.vn_choice_made.connect(_on_vn_choice_made)
 
 
+func _exit_tree() -> void:
+	if EventBus.dialogue_requested.is_connected(_on_dialogue_requested):
+		EventBus.dialogue_requested.disconnect(_on_dialogue_requested)
+	if EventBus.dialogue_closed.is_connected(_on_dialogue_closed):
+		EventBus.dialogue_closed.disconnect(_on_dialogue_closed)
+	if EventBus.ui_modal_changed.is_connected(_on_ui_modal_changed):
+		EventBus.ui_modal_changed.disconnect(_on_ui_modal_changed)
+	if EventBus.vn_choice_made.is_connected(_on_vn_choice_made):
+		EventBus.vn_choice_made.disconnect(_on_vn_choice_made)
+
+
 func _build_speech_bubble() -> void:
 	_speech_bubble = SpeechBubbleOverlay.new()
 	_speech_bubble.z_index = 40

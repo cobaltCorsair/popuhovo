@@ -52,11 +52,41 @@ class MarshShadowLayer extends Node2D:
 
 class TravelBackArch extends Node2D:
 	func _ready() -> void:
+		var arch_tex: Texture2D = load(VILLAGE_DIR + "landmark_marsh_arch.png") as Texture2D
 		var spr := Sprite2D.new()
-		spr.texture = load(VILLAGE_DIR + "landmark_marsh_arch.png")
+		spr.texture = arch_tex
 		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		spr.position = Vector2(0.0, -34.0)
 		add_child(spr)
+
+		if arch_tex != null:
+			var tw: float = float(arch_tex.get_width())
+			var th: float = float(arch_tex.get_height())
+			var header_h: float = roundf(th * 0.42)
+			var header := Sprite2D.new()
+			header.name = "ArchHeaderOverlay"
+			header.texture = arch_tex
+			header.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			header.centered = false
+			header.region_enabled = true
+			header.region_rect = Rect2(0.0, 0.0, tw, header_h)
+			header.position = Vector2(-tw * 0.5, -34.0 - th * 0.5)
+			header.z_as_relative = false
+			header.z_index = 8
+			add_child(header)
+
+		var pillars := StaticBody2D.new()
+		pillars.name = "ArchPillarColliders"
+		pillars.collision_layer = 1
+		pillars.collision_mask = 0
+		for px: float in [-24.0, 24.0]:
+			var pcol := CollisionShape2D.new()
+			var psh := RectangleShape2D.new()
+			psh.size = Vector2(14.0, 12.0)
+			pcol.shape = psh
+			pcol.position = Vector2(px, -6.0)
+			pillars.add_child(pcol)
+		add_child(pillars)
 
 		var wisps := CPUParticles2D.new()
 		wisps.position = Vector2(0.0, -30.0)
@@ -198,6 +228,12 @@ class MarshDweller extends StaticBody2D:
 		EventBus.popushok_puffed.connect(_on_world_puff)
 		EventBus.wild_popushok_groomed.connect(_on_wild_groomed)
 
+	func _exit_tree() -> void:
+		if EventBus.popushok_puffed.is_connected(_on_world_puff):
+			EventBus.popushok_puffed.disconnect(_on_world_puff)
+		if EventBus.wild_popushok_groomed.is_connected(_on_wild_groomed):
+			EventBus.wild_popushok_groomed.disconnect(_on_wild_groomed)
+
 	func _process(delta: float) -> void:
 		var p_node := get_tree().get_first_node_in_group("player") as PlayerPopushok
 		if p_node != null and p_node.dialogue_open:
@@ -249,7 +285,7 @@ class MarshDweller extends StaticBody2D:
 		if visual != null:
 			visual.set_groomed_clean(true)
 			visual.play_action("groom", 1.35)
-			visual.trigger_puff("Пиии-мух! ✨")
+			visual.trigger_puff("Пиии-мух! ✦")
 
 	func _on_world_puff(origin: Vector2, _src_species: String) -> void:
 		if global_position.distance_to(origin) <= 96.0:
@@ -281,8 +317,8 @@ func _ready() -> void:
 	if overlay != null:
 		_light_mat = overlay.material as ShaderMaterial
 
-	EventBus.ui_modal_changed.connect(func(b: bool) -> void: _ui_locked = b)
-	EventBus.zoom_delta_requested.connect(func(d: float) -> void: _apply_zoom(_zoom_level + d))
+	EventBus.ui_modal_changed.connect(_on_ui_modal_changed)
+	EventBus.zoom_delta_requested.connect(_on_zoom_delta_requested)
 	EventBus.time_updated.connect(_on_time_updated)
 
 	_on_time_updated(TimeSystem.hour_48, TimeSystem.get_phase(), TimeSystem.is_night())
@@ -291,7 +327,21 @@ func _ready() -> void:
 	EventBus.toast_message.emit(DataRegistry.loc("ZONE_MAGIC_MARSHES"))
 
 
+func _on_ui_modal_changed(is_blocking: bool) -> void:
+	_ui_locked = is_blocking
+
+
+func _on_zoom_delta_requested(delta: float) -> void:
+	_apply_zoom(_zoom_level + delta)
+
+
 func _exit_tree() -> void:
+	if EventBus.ui_modal_changed.is_connected(_on_ui_modal_changed):
+		EventBus.ui_modal_changed.disconnect(_on_ui_modal_changed)
+	if EventBus.zoom_delta_requested.is_connected(_on_zoom_delta_requested):
+		EventBus.zoom_delta_requested.disconnect(_on_zoom_delta_requested)
+	if EventBus.time_updated.is_connected(_on_time_updated):
+		EventBus.time_updated.disconnect(_on_time_updated)
 	EventBus.interact_prompt_changed.emit("")
 
 
@@ -325,14 +375,29 @@ func _build_ground_and_waters() -> void:
 	overlay_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(overlay_spr)
 
+	var boardwalk_tex: Texture2D = load(VILLAGE_DIR + "prop_marsh_boardwalk.png") as Texture2D
 	var boardwalk_spr := Sprite2D.new()
 	boardwalk_spr.name = "MarshBoardwalk"
-	boardwalk_spr.texture = load(VILLAGE_DIR + "prop_marsh_boardwalk.png")
+	boardwalk_spr.texture = boardwalk_tex
 	boardwalk_spr.centered = false
 	boardwalk_spr.position = Vector2(328.0, 208.0)
 	boardwalk_spr.z_index = -17
 	boardwalk_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(boardwalk_spr)
+
+	# Foreground south wooden guardrail slice (bottom ~27% of 128x48) so player walks behind front railing
+	if boardwalk_tex != null:
+		var bw_rail := Sprite2D.new()
+		bw_rail.name = "MarshBoardwalkFrontRailOverlay"
+		bw_rail.texture = boardwalk_tex
+		bw_rail.centered = false
+		bw_rail.region_enabled = true
+		bw_rail.region_rect = Rect2(0.0, 35.0, float(boardwalk_tex.get_width()), float(boardwalk_tex.get_height()) - 35.0)
+		bw_rail.position = Vector2(328.0, 208.0 + 35.0)
+		bw_rail.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		bw_rail.z_as_relative = false
+		bw_rail.z_index = 8
+		add_child(bw_rail)
 
 	for rx_y in [
 		Vector2(378.0, 66.0), Vector2(384.0, 128.0), Vector2(394.0, 184.0),
@@ -381,7 +446,7 @@ func _build_bounds() -> void:
 	marsh_bounds.collision_mask = 0
 	var water_rects := [
 		Rect2(CHANNEL_X, 0.0, CHANNEL_W, 208.0),
-		Rect2(CHANNEL_X, 256.0, CHANNEL_W, MAP_H - 256.0),
+		Rect2(CHANNEL_X, 250.0, CHANNEL_W, MAP_H - 250.0),
 	]
 	for r: Rect2 in water_rects:
 		var col := CollisionShape2D.new()

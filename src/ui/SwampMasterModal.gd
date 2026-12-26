@@ -1110,7 +1110,7 @@ func _refresh_all() -> void:
 		badge_pill.add_theme_stylebox_override("panel", bp_sb)
 		top_r.add_child(badge_pill)
 
-		var badge_txt := "✓ Открыто" if unlocked else ("🔒 %s" % str(entry.get("hint", "")))
+		var badge_txt := "✓ Открыто" if unlocked else ("◆ %s" % str(entry.get("hint", "")))
 		var badge_lbl := _mk_lbl(badge_txt, 11, Color("#FFF9DF") if unlocked else PopuhovoTheme.INK_MUTED, true, HORIZONTAL_ALIGNMENT_CENTER)
 		badge_pill.add_child(badge_lbl)
 
@@ -1121,7 +1121,7 @@ func _refresh_all() -> void:
 		_lore_list_vbox.add_child(card)
 	PopuhovoTheme.set_scroll_children_pass(_lore_list_vbox)
 
-	var dome_str := "Тёплый купол активен ✨" if FluffSystem.is_swamp_dome_active() else "Купол пока спит"
+	var dome_str := "Тёплый купол активен ✦" if FluffSystem.is_swamp_dome_active() else "Купол пока спит"
 	_tub_status_lbl.text = "Пушистость: %d%% · Чистота: %d%%\n%s" % [
 		FluffSystem.fluffiness,
 		int(round(FluffSystem.cleanliness)),

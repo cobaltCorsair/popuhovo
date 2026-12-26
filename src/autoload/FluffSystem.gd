@@ -3649,7 +3649,7 @@ func purchase_wardrobe_item(item_id: String) -> bool:
 	unlock_wardrobe_item(item_id)
 	var wd := DataRegistry.get_wardrobe_item(item_id)
 	var item_name := DataRegistry.loc(str(wd.get("name_key", item_id)))
-	EventBus.toast_message.emit("✨ Новая обувка для лапок: %s!" % item_name)
+	EventBus.toast_message.emit("✦ Новая обувка для лапок: %s!" % item_name)
 	return true
 
 
@@ -3937,7 +3937,7 @@ func check_achievements() -> Array[String]:
 			award_crown_milestone("ach_" + aid, 1)
 			EventBus.achievement_unlocked.emit(aid)
 			var title := DataRegistry.loc(str(ad.get("title_key", ad.get("title", aid))))
-			EventBus.toast_message.emit("🏅 %s: %s!" % [DataRegistry.loc("TOAST_ACHIEVEMENT_UNLOCKED"), title])
+			EventBus.toast_message.emit("★ %s: %s!" % [DataRegistry.loc("TOAST_ACHIEVEMENT_UNLOCKED"), title])
 	return newly
 
 
@@ -4181,7 +4181,7 @@ func activate_swamp_wash_tub_and_dome() -> void:
 	_unlock_swamp_lore("warm_dome")
 	award_crown_milestone("swamp_wash_tub_first", 2)
 	check_achievements()
-	EventBus.toast_message.emit("🫧 Купание в волшебном корыте и Тёплый купол восстановили пушистость на 100%!")
+	EventBus.toast_message.emit("✦ Купание в волшебном корыте и Тёплый купол восстановили пушистость на 100%!")
 	_broadcast()
 
 
@@ -4194,7 +4194,7 @@ func gift_swamp_wooden_comb() -> bool:
 	add_villager_hearts("swamp_master", 1)
 	award_crown_milestone("swamp_comb_gift", 2)
 	check_achievements()
-	EventBus.toast_message.emit("🪵 Хозяин Болот принял деревянный гребешок для коллекции! (+2% Короны)")
+	EventBus.toast_message.emit("◆ Хозяин Болот принял деревянный гребешок для коллекции! (+2% Короны)")
 	_broadcast()
 	return true
 
@@ -4208,7 +4208,7 @@ func record_swamp_pea_win(round_num: int) -> void:
 	if swamp_pea_wins == 1:
 		add_villager_hearts("swamp_master", 1)
 	check_achievements()
-	EventBus.toast_message.emit("🫛 Горошек найден! Получено +2 Горошка и +1 Орешек (+1% Короны)")
+	EventBus.toast_message.emit("★ Горошек найден! Получено +2 Горошка и +1 Орешек (+1% Короны)")
 	_broadcast()
 
 
@@ -4225,7 +4225,7 @@ func claim_swamp_master_blessing() -> bool:
 	unlock_wardrobe_item("swamp_dome_aura")
 	award_crown_milestone("swamp_blessing", 5)
 	check_achievements()
-	EventBus.toast_message.emit("✨ Получено благословение «Тёплый купол»! Аура открыта в гардеробе (+5% Короны)")
+	EventBus.toast_message.emit("✦ Получено благословение «Тёплый купол»! Аура открыта в гардеробе (+5% Короны)")
 	_broadcast()
 	return true
 
@@ -4802,7 +4802,7 @@ func care_for_baby(action: String) -> Dictionary:
 		}
 
 	EventBus.baby_nursery_changed.emit()
-	var care_msg: String = "♥ %s %s! (%d/100 опыта, +8 пушёности)" % [bname, verb_text, care_xp]
+	var care_msg: String = "♥ %s %s! (%d/100 умений, +8 пушёности)" % [bname, verb_text, care_xp]
 	EventBus.toast_message.emit(care_msg)
 	return {
 		"ok": true,
@@ -8365,7 +8365,7 @@ func _check_winter_pantry_milestones() -> Array[Dictionary]:
 		add_villager_hearts("snezhik", 1)
 		add_villager_hearts("swamp_master", 1)
 		record_day_stat("hearts_gained", 3)
-		var msg100: String = "👑 Великий Зимний Запас (100%)! Попухово и 10 новичков переживут любую вьюгу! Открыт пир «Нового муха»!"
+		var msg100: String = "♛ Великий Зимний Запас (100%)! Попухово и 10 новичков переживут любую вьюгу! Открыт пир «Нового муха»!"
 		EventBus.toast_message.emit(msg100)
 		newly_unlocked.append({"tier": 100, "buttons": 25, "crown": 20, "toast": msg100})
 
@@ -8412,7 +8412,7 @@ func stock_winter_pantry_from_inventory(cat_id: String, item_id: String = "") ->
 	if newly_unlocked.is_empty():
 		var idef: Dictionary = DataRegistry.get_item(chosen_id)
 		var iname: String = DataRegistry.loc(str(idef.get("name_key", chosen_id)))
-		EventBus.toast_message.emit("🍯 В кладовую уложено: %s (%d/%d) · +4 пуг., +6 пух" % [iname, new_stock, WINTER_PANTRY_SHELF_GOAL])
+		EventBus.toast_message.emit("◆ В кладовую уложено: %s (%d/%d) · +4 пуг., +6 пух" % [iname, new_stock, WINTER_PANTRY_SHELF_GOAL])
 
 	return {
 		"ok": true,
@@ -8467,9 +8467,9 @@ func record_winter_canning(cat_id: String, stars: int, send_to_pantry: bool = tr
 		var pname: String = DataRegistry.loc(str(idef.get("name_key", prod_item_id)))
 		var qlabel: String = get_dish_quality_label(s)
 		if send_to_pantry:
-			EventBus.toast_message.emit("🏺 Заготовка в кладовую: %s (%s, +%d) · +%d пуг." % [pname, qlabel, units, btn])
+			EventBus.toast_message.emit("★ Заготовка в кладовую: %s (%s, +%d) · +%d пуг." % [pname, qlabel, units, btn])
 		else:
-			EventBus.toast_message.emit("🏺 Заготовлено в корзинку: %s (%s) · +%d пуг." % [pname, qlabel, btn])
+			EventBus.toast_message.emit("★ Заготовлено в корзинку: %s (%s) · +%d пуг." % [pname, qlabel, btn])
 
 	return {
 		"ok": true,
@@ -8529,7 +8529,7 @@ func claim_winter_pantry_ration() -> Dictionary:
 		change_fluffiness(24)
 		gift_item = "amber_berry_jam"
 		add_item(gift_item, 1, true)
-		msg = "🍯 Тёплый паёк из Зимней кладовой! +45 сытости, +24 пух и баночка варенья!"
+		msg = "♥ Тёплый паёк из Зимней кладовой! +45 сытости, +24 пух и баночка варенья!"
 
 	EventBus.toast_message.emit(msg)
 	_emit_needs()

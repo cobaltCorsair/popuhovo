@@ -34,9 +34,10 @@ const PATH_HEADER_PIE := "res://assets/original/icons/dish_berry_pie.png"
 const PATH_SKY_BG := "res://assets/original/ui/minigame_belyash_sky_bg.png"
 const PATH_HILLS_MID := "res://assets/original/ui/minigame_belyash_hills_mid.png"
 const PATH_BAKERY_OVEN := "res://assets/original/interior/prop_bakery_oven.png"
-const PATH_HEARTH_KETTLE := "res://assets/original/interior/prop_hearth_kettle.png"
 const PATH_BERRY_CRATES := "res://assets/original/interior/prop_fruit_berry_crates.png"
 const PATH_MIDNIGHT_FRONT := "res://assets/original/ui/darkside_midnight_patrol.png"
+const TEX_FAIR_SAMOVAR: Texture2D = preload("res://assets/original/props/mw12_fair_samovar.png")
+const TEX_FAIR_AWNING: Texture2D = preload("res://assets/original/props/mw12_fair_awning.png")
 
 const TREE_PATHS: Array[String] = [
 	"res://assets/placeholder/glade_nest/tree_blossom_elder.png",
@@ -52,7 +53,6 @@ const MENU_DISHES: Array[Dictionary] = [
 		"name": "Клубника свежая",
 		"short": "Клубника",
 		"icon": "res://assets/original/icons/berry_strawberry.png",
-		"alt_icon": "res://assets/original/items/item_strawberry.png",
 		"base_tips": 10,
 		"accent": Color("#f06c86"),
 	},
@@ -61,7 +61,6 @@ const MENU_DISHES: Array[Dictionary] = [
 		"name": "Луговой чай",
 		"short": "Луговой чай",
 		"icon": "res://assets/original/icons/craft_meadow_tea.png",
-		"alt_icon": "res://assets/original/items/item_meadow_tea.png",
 		"base_tips": 12,
 		"accent": Color("#78c98a"),
 	},
@@ -70,7 +69,6 @@ const MENU_DISHES: Array[Dictionary] = [
 		"name": "Тёплая булочка",
 		"short": "Булочка",
 		"icon": "res://assets/original/icons/dish_warm_bun.png",
-		"alt_icon": "res://assets/original/items/item_warm_bun.png",
 		"base_tips": 12,
 		"accent": Color("#e8a852"),
 	},
@@ -79,7 +77,6 @@ const MENU_DISHES: Array[Dictionary] = [
 		"name": "Ягодный пирог",
 		"short": "Ягод. пирог",
 		"icon": "res://assets/original/icons/dish_berry_pie.png",
-		"alt_icon": "res://assets/original/items/item_berry_pie.png",
 		"base_tips": 15,
 		"accent": Color("#c96ae0"),
 	},
@@ -88,7 +85,6 @@ const MENU_DISHES: Array[Dictionary] = [
 		"name": "Горячий беляш",
 		"short": "Беляш",
 		"icon": "res://assets/original/icons/item_belyash_hot.png",
-		"alt_icon": "res://assets/original/items/item_belyash_hot.png",
 		"base_tips": 16,
 		"accent": Color("#e6853c"),
 	},
@@ -97,7 +93,6 @@ const MENU_DISHES: Array[Dictionary] = [
 		"name": "Чай сияния",
 		"short": "Чай сияния",
 		"icon": "res://assets/original/icons/craft_aurora_tea.png",
-		"alt_icon": "res://assets/original/items/item_aurora_tea.png",
 		"base_tips": 18,
 		"accent": Color("#70d6f0"),
 	},
@@ -125,7 +120,7 @@ const VIP_GUESTS: Array[Dictionary] = [
 			"aurora_tea": "Кофе-чай с искрами сияния!",
 		},
 		"thanks": "Восхитительно! Аромат на всю поляну!",
-		"portrait": "res://assets/original/portraits/otsi_portrait.png",
+		"portrait": "res://assets/original/ui/portrait_otsi.png",
 		"fallback_portrait": "res://assets/original/ui/portrait_otsi.png",
 		"happy_portrait": "res://assets/original/ui/portrait_otsi_happy.png",
 		"blink_portrait": "res://assets/original/ui/portrait_otsi_blink.png",
@@ -144,7 +139,7 @@ const VIP_GUESTS: Array[Dictionary] = [
 			"aurora_tea": "Чай Северного сияния!",
 		},
 		"thanks": "Благороднейшее угощение! Благодарю!",
-		"portrait": "res://assets/original/portraits/larn_portrait.png",
+		"portrait": "res://assets/original/ui/portrait_larn.png",
 		"fallback_portrait": "res://assets/original/ui/portrait_larn.png",
 		"happy_portrait": "res://assets/original/ui/portrait_larn_happy.png",
 		"blink_portrait": "res://assets/original/ui/portrait_larn_blink.png",
@@ -162,7 +157,7 @@ const VIP_GUESTS: Array[Dictionary] = [
 			"belyash_hot": "Горячий беляш Гнездюха!",
 		},
 		"thanks": "Вот это жар и хруст! Щедрые чаевые!",
-		"portrait": "res://assets/original/portraits/swamp_master_portrait.png",
+		"portrait": "res://assets/original/ui/portrait_swamp_master.png",
 		"fallback_portrait": "res://assets/original/ui/portrait_swamp_master.png",
 		"happy_portrait": "res://assets/original/ui/portrait_swamp_master_happy.png",
 		"blink_portrait": "res://assets/original/ui/portrait_swamp_master_blink.png",
@@ -516,7 +511,7 @@ class MorningFairStageCanvas extends Control:
 		var lx: float = LANE_XS[clampi(lane_idx, 0, 2)]
 		var bw: float = 172.0
 		var bh: float = 68.0
-		return Rect2(lx - bw * 0.5, 56.0, bw, bh)
+		return Rect2(lx - bw * 0.5, 58.0, bw, bh)
 
 	func get_lane_hit_rect(lane_idx: int) -> Rect2:
 		var lx: float = LANE_XS[clampi(lane_idx, 0, 2)]
@@ -947,17 +942,17 @@ class MorningFairStageCanvas extends Control:
 				nx = -80.0
 			cl["x"] = nx
 
-		# Rising cozy samovar & oven steam puffs
+		# Rising cozy samovar teapot steam puffs
 		_steam_cd -= dt
 		if _steam_cd <= 0.0:
 			_steam_cd = 0.28
 			particles.append({
-				"x": 66.0 + randf_range(-8.0, 8.0),
-				"y": 152.0 + randf_range(-4.0, 4.0),
-				"vx": randf_range(-8.0, 12.0),
-				"vy": randf_range(-34.0, -20.0),
+				"x": 56.0 + randf_range(-5.0, 5.0),
+				"y": 124.0 + randf_range(-3.0, 3.0),
+				"vx": randf_range(-6.0, 10.0),
+				"vy": randf_range(-32.0, -18.0),
 				"col": Color(1.0, 0.97, 0.90, 0.72),
-				"sz": randf_range(5.0, 8.5),
+				"sz": randf_range(4.5, 7.5),
 				"age": 0.0,
 				"max_age": 1.35,
 				"kind": "steam",
@@ -1176,14 +1171,14 @@ class MorningFairStageCanvas extends Control:
 		# 5. Warm Carved Wooden Bakery Counter Foreground (with lane coasters + samovar + bell)
 		_draw_wooden_counter(w, h, shake_x, fever_on)
 
-		# 6. Thought Bubbles & Smooth Color-Shifting Patience Heart Bars
+		# 6. Red-and-Cream Striped 16-bit Market Awning Overhead + Glowing Paper Lanterns
+		_draw_awning_and_lanterns(w, fever_on)
+
+		# 7. Thought Bubbles & Smooth Color-Shifting Patience Heart Bars (crisp above awning)
 		for lane_i: int in range(3):
 			var c: Dictionary = lanes[lane_i]
 			if not c.is_empty() and str(c.get("state", "")) == "waiting":
 				_draw_thought_bubble(lane_i, c)
-
-		# 7. Red-and-Cream Striped Woven Awning Overhead + Glowing Hanging Lanterns
-		_draw_awning_and_lanterns(w, fever_on)
 
 		# 8. Particles (steam, hearts, star confetti, fever sparks)
 		_draw_particles()
@@ -1461,27 +1456,35 @@ class MorningFairStageCanvas extends Control:
 				if dtex != null:
 					draw_texture_rect(dtex, Rect2(lx - 15.0, slide_y - 2.0, 30.0, 30.0), false, Color(1.0, 1.0, 1.0, minf(1.0, st_rem * 2.2)))
 
-		# Left Corner of Counter: Gleaming Golden-Brass Steaming Samovar!
-		var sx: float = 66.0 + shake_x * 0.5
-		var sy: float = cy - 4.0
-		var kettle_tex: Texture2D = FairArt.load_tex(PATH_HEARTH_KETTLE)
-		# Brass tray & glowing samovar body
-		draw_rect(Rect2(sx - 28.0, sy - 2.0, 56.0, 6.0), Color("#7a461c"))
-		draw_rect(Rect2(sx - 26.0, sy - 4.0, 52.0, 4.0), Color("#d9a23c"))
-		# Hand-pixelled golden brass samovar silhouette
-		draw_rect(Rect2(sx - 12.0, sy - 10.0, 24.0, 6.0), Color("#b37820"))
-		draw_rect(Rect2(sx - 18.0, sy - 42.0, 36.0, 32.0), Color("#d99c2c"))
-		draw_rect(Rect2(sx - 15.0, sy - 40.0, 9.0, 28.0), Color("#ffe282", 0.85))
-		draw_rect(Rect2(sx + 9.0, sy - 40.0, 6.0, 28.0), Color("#945e16", 0.85))
-		draw_rect(Rect2(sx - 14.0, sy - 48.0, 28.0, 6.0), Color("#efc054"))
-		draw_rect(Rect2(sx - 6.0, sy - 56.0, 12.0, 8.0), Color("#b87c20"))
-		# Handles & tap spout
-		draw_rect(Rect2(sx - 24.0, sy - 34.0, 6.0, 14.0), Color("#8a5416"), false, 2.0)
-		draw_rect(Rect2(sx + 18.0, sy - 34.0, 6.0, 14.0), Color("#8a5416"), false, 2.0)
-		draw_rect(Rect2(sx - 3.0, sy - 22.0, 6.0, 8.0), Color("#63360e"))
-		draw_rect(Rect2(sx - 18.0, sy - 42.0, 36.0, 32.0), Color("#4a260a"), false, 1.5)
-		if kettle_tex != null:
-			draw_texture_rect(kettle_tex, Rect2(sx + 20.0, sy - 26.0, 26.0, 26.0), false)
+		# Left Corner of Counter: Ornate 16-bit Golden Brass Samovar on Tray with Steaming Teapot!
+		var sx: float = 74.0 + shake_x * 0.5
+		var base_y: float = cy + 8.0
+		var sam_w: float = 68.0
+		var sam_h: float = 110.0
+		# Soft grounded contact shadow beneath the brass tray
+		draw_set_transform(Vector2(sx, base_y - 2.0), 0.0, Vector2(1.0, 0.22))
+		draw_circle(Vector2.ZERO, 33.0, Color(0.14, 0.06, 0.02, 0.36))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		# Crisp 16-bit brass samovar & strawberry porcelain teapot
+		if TEX_FAIR_SAMOVAR != null:
+			draw_texture_rect(
+				TEX_FAIR_SAMOVAR,
+				Rect2(floorf(sx - sam_w * 0.5), floorf(base_y - sam_h), sam_w, sam_h),
+				false
+			)
+		# Subtle warm coal-vent glow pulse in the samovar firebox
+		var coal_a: float = 0.20 + 0.12 * sin(clock * 6.4) + (0.08 if fever_on else 0.0)
+		draw_circle(Vector2(sx, base_y - 24.0), 10.0, Color(1.0, 0.45, 0.14, coal_a))
+		# Gentle rising animated pixel steam curls above the porcelain teapot spout
+		var spout_origin := Vector2(sx - 18.0, base_y - sam_h + 15.0)
+		for curl_i: int in range(3):
+			var cp: float = fmod(clock * 0.52 + float(curl_i) * 0.333, 1.0)
+			var curl_x: float = spout_origin.x + sin(clock * 3.4 + float(curl_i) * 2.1 + cp * 4.5) * 4.5 - cp * 5.0
+			var curl_y: float = spout_origin.y - cp * 24.0
+			var curl_a: float = sin(cp * PI) * 0.62
+			var curl_sz: float = 3.0 + cp * 3.0
+			draw_rect(Rect2(floorf(curl_x - curl_sz * 0.5), floorf(curl_y - curl_sz * 0.5), floorf(curl_sz), floorf(curl_sz)), Color(1.0, 0.98, 0.92, curl_a))
+			draw_rect(Rect2(floorf(curl_x - curl_sz * 0.25 + 1.0), floorf(curl_y - curl_sz * 0.8), maxf(2.0, floorf(curl_sz * 0.6)), maxf(2.0, floorf(curl_sz * 0.6))), Color(1.0, 1.0, 0.96, curl_a * 0.72))
 
 		# Right Corner of Counter: Golden Service Bell (visibly jingles on start/serve!)
 		var bx: float = w - 66.0 + shake_x * 0.5
@@ -1571,45 +1574,38 @@ class MorningFairStageCanvas extends Control:
 		draw_rect(track, Color("#6b3f1c"), false, 1.0)
 
 	func _draw_awning_and_lanterns(w: float, fever_on: bool) -> void:
-		# Soft awning shadow over top sky
-		draw_rect(Rect2(0.0, 30.0, w, 8.0), Color(0.12, 0.05, 0.02, 0.24))
+		# Warm crimson valance backing & soft drop shadow so tiled awning canopies join seamlessly
+		draw_rect(Rect2(0.0, 0.0, w, 38.0), Color("#7a221e"))
+		draw_rect(Rect2(0.0, 38.0, w, 9.0), Color(0.12, 0.05, 0.02, 0.26))
 
-		# Red-and-cream striped woven bakery awning with scalloped fringe
-		var stripe_w: float = 36.5
-		var n_stripes: int = int(ceil(w / stripe_w))
-		for si: int in range(n_stripes):
-			var sx: float = floorf(float(si) * stripe_w)
-			var sw: float = minf(ceilf(stripe_w), w - sx)
-			var is_red: bool = (si % 2 == 0)
-			var base_c: Color = Color("#c83d36") if is_red else Color("#f7ebd0")
-			var hi_c: Color = Color("#e0564c") if is_red else Color("#fff8e8")
-			var sh_c: Color = Color("#8f2420") if is_red else Color("#d9c298")
-			draw_rect(Rect2(sx, 0.0, sw, 26.0), base_c)
-			draw_rect(Rect2(sx + 2.0, 2.0, maxf(1.0, sw - 4.0), 6.0), hi_c)
-			draw_rect(Rect2(sx, 22.0, sw, 4.0), sh_c)
-			# Scalloped bottom tab
-			var mid_x: float = sx + sw * 0.5
-			draw_circle(Vector2(mid_x, 26.0), sw * 0.46, base_c)
-			draw_arc(Vector2(mid_x, 26.0), sw * 0.46, 0.0, PI, 10, Color("#4a1b14", 0.72), 1.5)
+		var tile_count: int = 7
+		var seg_w: float = 136.0
+		var seg_h: float = 60.0
+		var top_y: float = -2.0
+		var step_x: float = (w - seg_w) / float(maxi(1, tile_count - 1))
+		var lantern_fracs: Array[Vector2] = [
+			Vector2(43.5 / 320.0, 171.0 / 195.0),
+			Vector2(160.0 / 320.0, 174.0 / 195.0),
+			Vector2(276.0 / 320.0, 171.0 / 195.0),
+		]
 
-		# Gold woven trim line across awning hem
-		draw_line(Vector2(0.0, 24.0), Vector2(w, 24.0), Color("#f2c856", 0.85), 2.0)
+		# Warm pulsing golden halos softly blooming behind each hanging paper lantern
+		for ti: int in range(tile_count):
+			var tx: float = floorf(float(ti) * step_x)
+			for li: int in range(lantern_fracs.size()):
+				var lf: Vector2 = lantern_fracs[li]
+				var lpos := Vector2(tx + lf.x * seg_w, top_y + lf.y * seg_h)
+				var phase_off: float = float(ti * 3 + li) * 0.9
+				var glow_r: float = (16.5 if fever_on else 12.5) + sin(clock * 4.8 + phase_off) * 2.0
+				draw_circle(lpos, glow_r, Color(1.0, 0.78, 0.30, 0.32 if fever_on else 0.20))
+				draw_circle(lpos, glow_r * 0.58, Color(1.0, 0.93, 0.62, 0.28 if fever_on else 0.16))
 
-		# 4 Warm Glowing Hanging Lanterns swaying gently beneath awning
-		var lantern_xs: Array[float] = [128.0, 342.0, 534.0, 748.0]
-		for li: int in range(lantern_xs.size()):
-			var lx: float = lantern_xs[li]
-			var sway: float = sin(clock * 2.1 + float(li) * 1.3) * 2.5
-			var ly: float = 42.0
-			draw_line(Vector2(lx, 26.0), Vector2(lx + sway, ly - 8.0), Color("#3d2210"), 2.0)
-			var lpos := Vector2(lx + sway, ly)
-			var glow_r: float = (26.0 if fever_on else 19.0) + sin(clock * 5.0 + float(li)) * 2.5
-			draw_circle(lpos, glow_r, Color(1.0, 0.78, 0.30, 0.30 if fever_on else 0.18))
-			draw_rect(Rect2(lpos.x - 6.0, lpos.y - 8.0, 12.0, 14.0), Color("#4a2410"))
-			draw_rect(Rect2(lpos.x - 4.0, lpos.y - 6.0, 8.0, 10.0), Color("#ffe47a"))
-			draw_rect(Rect2(lpos.x - 2.0, lpos.y - 4.0, 4.0, 6.0), Color("#fffbe0"))
-			draw_rect(Rect2(lpos.x - 7.0, lpos.y - 9.0, 14.0, 3.0), Color("#7a441a"))
-			draw_rect(Rect2(lpos.x - 5.0, lpos.y + 6.0, 10.0, 3.0), Color("#7a441a"))
+		# Tiled 16-bit scalloped red-and-cream market awning with wood cornice & paper lanterns
+		if TEX_FAIR_AWNING != null:
+			var awn_tint: Color = Color(1.05, 1.01, 0.92, 1.0) if fever_on else Color.WHITE
+			for ti: int in range(tile_count):
+				var tx: float = floorf(float(ti) * step_x)
+				draw_texture_rect(TEX_FAIR_AWNING, Rect2(tx, top_y, seg_w, seg_h), false, awn_tint)
 
 	func _draw_particles() -> void:
 		for p: Dictionary in particles:
@@ -2425,6 +2421,7 @@ func _build_ui() -> void:
 
 		var name_lbl: Label = PopuhovoTheme.make_label(dname, 12, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, false, true)
 		name_lbl.clip_text = true
+		name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		inner_vb.add_child(name_lbl)
 
@@ -2449,7 +2446,7 @@ func _build_ui() -> void:
 
 	# ── 5. Compact Bottom Hint Strip ──
 	_status_hint_lbl = PopuhovoTheme.make_label(
-		"Клавиши [1]–[6] или нажатие на гостя подают угощение мгновенно · Золотые карточки берут блюдо из корзинки за ×2 чаевые!",
+		"[1]–[6] или нажатие на гостя подают угощение мгновенно · Золотые карточки берут блюдо из корзинки за ×2 чаевые!",
 		12,
 		PopuhovoTheme.INK_MUTED,
 		HORIZONTAL_ALIGNMENT_CENTER,
@@ -2488,6 +2485,7 @@ func _make_perk_chip(text: String, active: bool) -> PanelContainer:
 	var col: Color = Color("#FFF9DF") if active else Color("#5A422B")
 	var lbl: Label = PopuhovoTheme.make_label(text, 11, col, HORIZONTAL_ALIGNMENT_CENTER, false, true)
 	lbl.clip_text = true
+	lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	pill.add_child(lbl)
 	return pill
 

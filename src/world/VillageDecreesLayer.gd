@@ -38,7 +38,7 @@ const DECREE_SPECS: Array[Dictionary] = [
 		"pos": Vector2(656.0, 564.0),
 		"title": "Столик блестящего обмена",
 		"subtitle": "Указ Совета · Сорочья брошка",
-		"toast": "✨ Столик блестящего обмена: пуговки, стекляшки и сорочьи находки блестят на солнышке! (+3 пушистости)",
+		"toast": "✦ Столик блестящего обмена: пуговки, стекляшки и сорочьи находки блестят на солнышке! (+3 пушистости)",
 		"tooltip_y": -34.0,
 		"interact_radius": 24.0,
 		"light_color": Color(1.00, 0.90, 0.56, 1.0),
@@ -61,7 +61,7 @@ const DECREE_SPECS: Array[Dictionary] = [
 		"pos": Vector2(906.0, 666.0),
 		"title": "Искристый насест для сороки",
 		"subtitle": "Указ Совета · Сорочья брошка",
-		"toast": "🐦 Подвески на насесте нежно позвякивают — сорока больше не тащит чужие брошки! (+3 пушистости)",
+		"toast": "★ Подвески на насесте нежно позвякивают — сорока больше не тащит чужие брошки! (+3 пушистости)",
 		"tooltip_y": -44.0,
 		"interact_radius": 22.0,
 		"light_color": Color(0.84, 0.94, 1.00, 1.0),
@@ -84,7 +84,7 @@ const DECREE_SPECS: Array[Dictionary] = [
 		"pos": Vector2(624.0, 582.0),
 		"title": "Сундучок находок",
 		"subtitle": "Указ Совета · Сорочья брошка",
-		"toast": "🧰 В Сундучке находок бережно хранятся потерянные ленточки, колокольчики и брошки! (+3 пушистости)",
+		"toast": "◆ В Сундучке находок бережно хранятся потерянные ленточки, колокольчики и брошки! (+3 пушистости)",
 		"tooltip_y": -30.0,
 		"interact_radius": 22.0,
 		"light_color": Color(1.00, 0.84, 0.44, 1.0),
@@ -109,7 +109,7 @@ const DECREE_SPECS: Array[Dictionary] = [
 		"pos": Vector2(934.0, 422.0),
 		"title": "Стенд Золотой Сковородки",
 		"subtitle": "Указ Совета · Сковородка пекарни",
-		"toast": "🍳 Золотая Сковородка сияет у Пня-пекарни — гордость всех деревенских кулинаров! (+3 пушистости)",
+		"toast": "★ Золотая Сковородка сияет у Пня-пекарни — гордость всех деревенских кулинаров! (+3 пушистости)",
 		"tooltip_y": -38.0,
 		"interact_radius": 22.0,
 		"light_color": Color(1.00, 0.88, 0.36, 1.0),
@@ -132,7 +132,7 @@ const DECREE_SPECS: Array[Dictionary] = [
 		"pos": Vector2(1038.0, 474.0),
 		"title": "Общая печка-скамейка",
 		"subtitle": "Указ Совета · Сковородка пекарни",
-		"toast": "🥞 Из общей печки у пекарни тянется тёплый аромат блинчиков и ягодного варенья! (+3 пушистости)",
+		"toast": "♥ Из общей печки у пекарни тянется тёплый аромат блинчиков и ягодного варенья! (+3 пушистости)",
 		"tooltip_y": -34.0,
 		"interact_radius": 24.0,
 		"light_color": Color(1.00, 0.68, 0.28, 1.0),
@@ -155,7 +155,7 @@ const DECREE_SPECS: Array[Dictionary] = [
 		"pos": Vector2(968.0, 496.0),
 		"title": "Доска рецептов пекарни",
 		"subtitle": "Указ Совета · Сковородка пекарни",
-		"toast": "📋 На доске вывешены секреты ягодных оладий и пирогов — печь может каждый! (+3 пушистости)",
+		"toast": "◆ На доске вывешены секреты ягодных оладий и пирогов — печь может каждый! (+3 пушистости)",
 		"tooltip_y": -38.0,
 		"interact_radius": 22.0,
 		"light_color": Color(1.00, 0.86, 0.52, 1.0),
@@ -179,7 +179,7 @@ const DECREE_SPECS: Array[Dictionary] = [
 		"pos": Vector2(154.0, 412.0),
 		"title": "Грядка дикой земляники",
 		"subtitle": "Указ Совета · Горошек у Барьера",
-		"toast": "🍓 Вместо шаловливого горошка у Барьера цветёт и алеет душистая дикая земляника! (+3 пушистости)",
+		"toast": "♥ Вместо шаловливого горошка у Барьера цветёт и алеет душистая дикая земляника! (+3 пушистости)",
 		"tooltip_y": -26.0,
 		"interact_radius": 26.0,
 		"light_color": Color(1.00, 0.72, 0.80, 1.0),
@@ -202,7 +202,7 @@ const DECREE_SPECS: Array[Dictionary] = [
 		"pos": Vector2(158.0, 504.0),
 		"title": "Знак «Осторожно: горошек!»",
 		"subtitle": "Указ Совета · Горошек у Барьера",
-		"toast": "⚠️ «Осторожно: горошек! После заката — не больше трёх стручков!» Малыши хихикают. (+3 пушистости)",
+		"toast": "◆ «Осторожно: горошек! После заката — не больше трёх стручков!» Малыши хихикают. (+3 пушистости)",
 		"tooltip_y": -38.0,
 		"interact_radius": 22.0,
 		"light_color": Color(1.00, 0.86, 0.46, 1.0),
@@ -225,7 +225,7 @@ const DECREE_SPECS: Array[Dictionary] = [
 		"pos": Vector2(114.0, 398.0),
 		"title": "Рунный фонарь Барьера",
 		"subtitle": "Указ Совета · Горошек у Барьера",
-		"toast": "🔮 Рунный фонарь мягко гудит и бережёт тишину Барьера даже в самые озорные вечера! (+3 пушистости)",
+		"toast": "✦ Рунный фонарь мягко гудит и бережёт тишину Барьера даже в самые озорные вечера! (+3 пушистости)",
 		"tooltip_y": -44.0,
 		"interact_radius": 24.0,
 		"light_color": Color(0.56, 0.94, 1.00, 1.0),
@@ -250,7 +250,7 @@ const DECREE_SPECS: Array[Dictionary] = [
 		"pos": Vector2(738.0, 636.0),
 		"title": "Тёплый фонарный навес",
 		"subtitle": "Указ Совета · Ведущий Пухстеваля",
-		"toast": "🏮 Под тёплым фонарным навесом на площади уютно кружить и петь даже в сумерках! (+3 пушистости)",
+		"toast": "✦ Под тёплым фонарным навесом на площади уютно кружить и петь даже в сумерках! (+3 пушистости)",
 		"tooltip_y": -54.0,
 		"interact_radius": 28.0,
 		"light_color": Color(1.00, 0.80, 0.42, 1.0),
@@ -270,10 +270,10 @@ const DECREE_SPECS: Array[Dictionary] = [
 		"prop_id": "case4_confetti_arch",
 		"case_index": 4,
 		"choice_index": 1,
-		"pos": Vector2(952.0, 534.0),
+		"pos": Vector2(912.0, 618.0),
 		"title": "Арка флажков и конфетти",
 		"subtitle": "Указ Совета · Ведущий Пухстеваля",
-		"toast": "🎉 Разноцветные флажки трепещут на ветру и осыпают прохожих искорками праздника! (+3 пушистости)",
+		"toast": "★ Разноцветные флажки трепещут на ветру и осыпают прохожих искорками праздника! (+3 пушистости)",
 		"tooltip_y": -54.0,
 		"interact_radius": 26.0,
 		"light_color": Color(1.00, 0.78, 0.86, 1.0),
@@ -296,7 +296,7 @@ const DECREE_SPECS: Array[Dictionary] = [
 		"pos": Vector2(834.0, 686.0),
 		"title": "Трибуна летописца",
 		"subtitle": "Указ Совета · Ведущий Пухстеваля",
-		"toast": "📜 С Трибуны летописца на площади читают сказки, указы и стихи о подвигах Попухово! (+3 пушистости)",
+		"toast": "◆ С Трибуны летописца на площади читают сказки, указы и стихи о подвигах Попухово! (+3 пушистости)",
 		"tooltip_y": -44.0,
 		"interact_radius": 24.0,
 		"light_color": Color(1.00, 0.86, 0.44, 1.0),
@@ -321,7 +321,7 @@ const DECREE_SPECS: Array[Dictionary] = [
 		"pos": Vector2(1186.0, 826.0),
 		"title": "Грибные фонарики тропы",
 		"subtitle": "Указ Совета · Фонари у Терновника",
-		"toast": "🍄 Тёплые грибные фонарики мягко освещают всю юго-восточную тропу к Терновнику! (+3 пушистости)",
+		"toast": "✦ Тёплые грибные фонарики мягко освещают всю юго-восточную тропу к Терновнику! (+3 пушистости)",
 		"tooltip_y": -44.0,
 		"interact_radius": 26.0,
 		"light_color": Color(1.00, 0.78, 0.36, 1.0),
@@ -345,7 +345,7 @@ const DECREE_SPECS: Array[Dictionary] = [
 		"pos": Vector2(1262.0, 864.0),
 		"title": "Пост патруля Супер-Снежа",
 		"subtitle": "Указ Совета · Фонари у Терновника",
-		"toast": "🦸 Супер-Снеж на страже тропы! Колючки обходят этот знак стороной! (+3 пушистости)",
+		"toast": "★ Супер-Снеж на страже тропы! Колючки обходят этот знак стороной! (+3 пушистости)",
 		"tooltip_y": -44.0,
 		"interact_radius": 24.0,
 		"light_color": Color(0.60, 0.90, 1.00, 1.0),
@@ -368,7 +368,7 @@ const DECREE_SPECS: Array[Dictionary] = [
 		"pos": Vector2(1214.0, 916.0),
 		"title": "Звёздные камни-проводники",
 		"subtitle": "Указ Совета · Фонари у Терновника",
-		"toast": "🌟 Камни-проводники мерцают мягким звёздным светом, выводя путников прямо к дому! (+3 пушистости)",
+		"toast": "★ Камни-проводники мерцают мягким звёздным светом, выводя путников прямо к дому! (+3 пушистости)",
 		"tooltip_y": -32.0,
 		"interact_radius": 24.0,
 		"light_color": Color(0.76, 0.86, 1.00, 1.0),
@@ -394,7 +394,7 @@ const DECREE_SPECS: Array[Dictionary] = [
 		"pos": Vector2(382.0, 588.0),
 		"title": "Корзинка мягких подушек",
 		"subtitle": "Указ Совета · Ярмарка Пух-Пуха",
-		"toast": "🧺 Мягкие пуховые подушки у околицы — Древний Пух-Пух сам обожает на них дремать! (+3 пушистости)",
+		"toast": "♥ Мягкие пуховые подушки у околицы — Древний Пух-Пух сам обожает на них дремать! (+3 пушистости)",
 		"tooltip_y": -32.0,
 		"interact_radius": 24.0,
 		"light_color": Color(1.00, 0.88, 0.68, 1.0),
@@ -417,7 +417,7 @@ const DECREE_SPECS: Array[Dictionary] = [
 		"pos": Vector2(342.0, 560.0),
 		"title": "Гигантский клубок-отвлекалка",
 		"subtitle": "Указ Совета · Ярмарка Пух-Пуха",
-		"toast": "🧶 Огромный разноцветный клубок катается по полянке — устоять невозможно даже древним духам! (+3 пушистости)",
+		"toast": "✦ Огромный разноцветный клубок катается по полянке — устоять невозможно даже древним духам! (+3 пушистости)",
 		"tooltip_y": -36.0,
 		"interact_radius": 24.0,
 		"light_color": Color(1.00, 0.78, 0.62, 1.0),
@@ -440,7 +440,7 @@ const DECREE_SPECS: Array[Dictionary] = [
 		"pos": Vector2(414.0, 620.0),
 		"title": "Книга правил Хозяина Болот",
 		"subtitle": "Указ Совета · Ярмарка Пух-Пуха",
-		"toast": "📖 «Правило №1: пух беречь, чай делить, горошек на ночь не прятать!» — Хозяин Болот. (+3 пушистости)",
+		"toast": "◆ «Правило №1: пух беречь, чай делить, горошек на ночь не прятать!» — Хозяин Болот. (+3 пушистости)",
 		"tooltip_y": -44.0,
 		"interact_radius": 24.0,
 		"light_color": Color(0.62, 0.96, 0.76, 1.0),
@@ -597,6 +597,61 @@ class MicroLabelNode extends Node2D:
 		_para.draw(get_canvas_item(), Vector2(-sz.x * 0.5, -sz.y * 0.5), font_color)
 
 
+class ConfettiArchTopOverlay extends Node2D:
+	## Overhead bunting garland, finials & confetti drawn at z_index = 8 so the
+	## player walks cleanly UNDER case4_confetti_arch while pillars Y-sort.
+	var clock: float = 0.0
+	var phase: float = 0.0
+
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		z_index = 8
+
+	func _draw() -> void:
+		var flag_cols: Array[Color] = [
+			Color("#ff668c"), Color("#ffd84d"), Color("#56d6b4"),
+			Color("#66b4ff"), Color("#c884ff"),
+		]
+		# Top fluttering pennant flags & golden finials atop both pillars
+		for side: float in [-24.0, 24.0]:
+			var wave: float = roundf(sin(clock * 4.5 + phase + side * 0.1) * 1.5)
+			var dir: float = -1.0 if side < 0.0 else 1.0
+			var fcol: Color = Color("#ff668c") if side < 0.0 else Color("#56d6b4")
+			DecreePropNode.px(self, side + (dir * 2.0 if dir > 0.0 else -10.0), -45.0 + wave * 0.4, 9.0, 5.0, fcol)
+			DecreePropNode.px(self, side - 2.0, -48.0, 4.0, 4.0, Color("#ffe066"))
+
+		# Curved festive garland rope + 7 colorful triangular bunting flags overhead
+		var pts := PackedVector2Array()
+		for s: int in range(13):
+			var t: float = float(s) / 12.0
+			var x: float = lerpf(-24.0, 24.0, t)
+			var y: float = -41.0 + sin(t * PI) * 8.0
+			pts.append(Vector2(x, y))
+		draw_polyline(pts, Color("#4a2c16"), 1.6, false)
+
+		for i: int in range(7):
+			var t: float = (float(i) + 0.5) / 7.0
+			var x: float = lerpf(-21.0, 21.0, t)
+			var y: float = -41.0 + sin(t * PI) * 8.0
+			var flutter: float = sin(clock * 5.0 + float(i) * 0.9 + phase) * 1.2
+			var fpts := PackedVector2Array([
+				Vector2(x - 3.0, y),
+				Vector2(x + 3.0, y),
+				Vector2(x + flutter, y + 7.5),
+			])
+			draw_colored_polygon(fpts, flag_cols[i % flag_cols.size()])
+
+		# Continuous gentle drifting pixel confetti fluttering from the upper garland
+		for i: int in range(8):
+			var fi: float = float(i)
+			var p: float = fmod(clock * 0.42 + fi * 0.14 + phase, 1.0)
+			var cx: float = floorf(-18.0 + fi * 5.2 + sin(clock * 2.6 + fi * 1.7) * 4.0)
+			var cy: float = floorf(-36.0 + p * 34.0)
+			var a: float = sin(p * PI) * 0.90
+			var c: Color = flag_cols[i % flag_cols.size()]
+			DecreePropNode.px(self, cx, cy, 2.0, 2.0, Color(c.r, c.g, c.b, a))
+
+
 class DecreePropNode extends Node2D:
 	var owner_layer: VillageDecreesLayer
 	var spec: Dictionary = {}
@@ -606,6 +661,7 @@ class DecreePropNode extends Node2D:
 	var _area: Area2D
 	var _tooltip: TooltipPlaque
 	var _micro_label: MicroLabelNode
+	var _confetti_top_overlay: ConfettiArchTopOverlay
 	var _companions: Array[CompanionTrailPiece] = []
 	var _hovered: bool = false
 	var _player_near: bool = false
@@ -656,6 +712,11 @@ class DecreePropNode extends Node2D:
 			_micro_label.position = Vector2(0.0, -32.0)
 			_micro_label.set_caption("Правила Болот", Color(1.00, 0.93, 0.64, 0.96), 14)
 			add_child(_micro_label)
+		elif prop_id == "case4_confetti_arch":
+			_confetti_top_overlay = ConfettiArchTopOverlay.new()
+			_confetti_top_overlay.name = "ConfettiArchTopOverlay"
+			_confetti_top_overlay.phase = _phase
+			add_child(_confetti_top_overlay)
 
 		# Spawn companion pieces for multi-point SE trail decrees so each Y-sorts individually
 		var comp_raw: Variant = decree_spec.get("companion_offsets", [])
@@ -780,6 +841,9 @@ class DecreePropNode extends Node2D:
 			if is_instance_valid(comp):
 				comp.clock = clock
 				comp.queue_redraw()
+		if _confetti_top_overlay != null and is_instance_valid(_confetti_top_overlay):
+			_confetti_top_overlay.clock = clock
+			_confetti_top_overlay.queue_redraw()
 		queue_redraw()
 
 	func get_dynamic_lights() -> Array[Dictionary]:
@@ -1337,53 +1401,13 @@ class DecreePropNode extends Node2D:
 	func _draw_confetti_arch() -> void:
 		var ol := Color("#2e180c")
 		var wood := Color("#8c562c")
-		var flag_cols: Array[Color] = [
-			Color("#ff668c"), Color("#ffd84d"), Color("#56d6b4"),
-			Color("#66b4ff"), Color("#c884ff"),
-		]
-		# Twin festive flagpole pillars (walk-under!)
+		# Twin festive flagpole pillars (Y-sorted with player; upper garland & bunting
+		# live on _confetti_top_overlay at z_index = 8 so the player walks UNDER the arch!)
 		for side: float in [-24.0, 24.0]:
 			draw_shadow(self, Vector2(side, 0.0), 7.5, 2.8, 0.22)
 			px(self, side - 3.0, -45.0, 6.0, 46.0, ol)
 			px(self, side - 2.0, -44.0, 4.0, 44.0, wood)
 			px(self, side - 1.0, -44.0, 1.0, 44.0, Color("#be824c"))
-			# Fluttering top pennant flag
-			var wave: float = roundf(sin(clock * 4.5 + _phase + side * 0.1) * 1.5)
-			var dir: float = -1.0 if side < 0.0 else 1.0
-			var fcol: Color = Color("#ff668c") if side < 0.0 else Color("#56d6b4")
-			px(self, side + (dir * 2.0 if dir > 0.0 else -10.0), -45.0 + wave * 0.4, 9.0, 5.0, fcol)
-			px(self, side - 2.0, -48.0, 4.0, 4.0, Color("#ffe066"))
-
-		# Curved festive garland rope + 7 colorful triangular bunting flags
-		var pts := PackedVector2Array()
-		for s: int in range(13):
-			var t: float = float(s) / 12.0
-			var x: float = lerpf(-24.0, 24.0, t)
-			var y: float = -41.0 + sin(t * PI) * 8.0
-			pts.append(Vector2(x, y))
-		draw_polyline(pts, Color("#4a2c16"), 1.6, false)
-
-		for i: int in range(7):
-			var t: float = (float(i) + 0.5) / 7.0
-			var x: float = lerpf(-21.0, 21.0, t)
-			var y: float = -41.0 + sin(t * PI) * 8.0
-			var flutter: float = sin(clock * 5.0 + float(i) * 0.9 + _phase) * 1.2
-			var fpts := PackedVector2Array([
-				Vector2(x - 3.0, y),
-				Vector2(x + 3.0, y),
-				Vector2(x + flutter, y + 7.5),
-			])
-			draw_colored_polygon(fpts, flag_cols[i % flag_cols.size()])
-
-		# Continuous gentle drifting pixel confetti beneath the arch
-		for i: int in range(8):
-			var fi: float = float(i)
-			var p: float = fmod(clock * 0.42 + fi * 0.14 + _phase, 1.0)
-			var cx: float = floorf(-18.0 + fi * 5.2 + sin(clock * 2.6 + fi * 1.7) * 4.0)
-			var cy: float = floorf(-36.0 + p * 34.0)
-			var a: float = sin(p * PI) * 0.90
-			var c: Color = flag_cols[i % flag_cols.size()]
-			px(self, cx, cy, 2.0, 2.0, Color(c.r, c.g, c.b, a))
 
 	func _draw_chronicle_podium() -> void:
 		draw_shadow(self, Vector2(0.0, 0.0), 14.0, 4.5, 0.26)

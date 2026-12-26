@@ -72,11 +72,41 @@ class AuroraRibbonLayer extends Node2D:
 
 class TravelBackArch extends Node2D:
 	func _ready() -> void:
+		var arch_tex: Texture2D = load(VILLAGE_DIR + "landmark_frost_arch.png") as Texture2D
 		var spr := Sprite2D.new()
-		spr.texture = load(VILLAGE_DIR + "landmark_frost_arch.png")
+		spr.texture = arch_tex
 		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		spr.position = Vector2(0.0, -34.0)
 		add_child(spr)
+
+		if arch_tex != null:
+			var tw: float = float(arch_tex.get_width())
+			var th: float = float(arch_tex.get_height())
+			var header_h: float = roundf(th * 0.42)
+			var header := Sprite2D.new()
+			header.name = "ArchHeaderOverlay"
+			header.texture = arch_tex
+			header.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			header.centered = false
+			header.region_enabled = true
+			header.region_rect = Rect2(0.0, 0.0, tw, header_h)
+			header.position = Vector2(-tw * 0.5, -34.0 - th * 0.5)
+			header.z_as_relative = false
+			header.z_index = 8
+			add_child(header)
+
+		var pillars := StaticBody2D.new()
+		pillars.name = "ArchPillarColliders"
+		pillars.collision_layer = 1
+		pillars.collision_mask = 0
+		for px: float in [-22.0, 22.0]:
+			var pcol := CollisionShape2D.new()
+			var psh := RectangleShape2D.new()
+			psh.size = Vector2(10.0, 12.0)
+			pcol.shape = psh
+			pcol.position = Vector2(px, -6.0)
+			pillars.add_child(pcol)
+		add_child(pillars)
 
 		var glints := CPUParticles2D.new()
 		glints.position = Vector2(0.0, -30.0)
@@ -245,6 +275,10 @@ class SnowDweller extends StaticBody2D:
 		_pause_timer = 0.9 + fmod(_home_pos.x * 0.11 + _home_pos.y * 0.09, 2.0)
 		EventBus.popushok_puffed.connect(_on_world_puff)
 
+	func _exit_tree() -> void:
+		if EventBus.popushok_puffed.is_connected(_on_world_puff):
+			EventBus.popushok_puffed.disconnect(_on_world_puff)
+
 	func _process(delta: float) -> void:
 		var p_node := get_tree().get_first_node_in_group("player") as PlayerPopushok
 		if p_node != null and p_node.dialogue_open:
@@ -318,8 +352,8 @@ func _ready() -> void:
 	if overlay != null:
 		_light_mat = overlay.material as ShaderMaterial
 
-	EventBus.ui_modal_changed.connect(func(b: bool) -> void: _ui_locked = b)
-	EventBus.zoom_delta_requested.connect(func(d: float) -> void: _apply_zoom(_zoom_level + d))
+	EventBus.ui_modal_changed.connect(_on_ui_modal_changed)
+	EventBus.zoom_delta_requested.connect(_on_zoom_delta_requested)
 	EventBus.time_updated.connect(_on_time_updated)
 
 	_on_time_updated(TimeSystem.hour_48, TimeSystem.get_phase(), TimeSystem.is_night())
@@ -328,7 +362,21 @@ func _ready() -> void:
 	EventBus.toast_message.emit(DataRegistry.loc("ZONE_SNOW_PEAKS"))
 
 
+func _on_ui_modal_changed(is_blocking: bool) -> void:
+	_ui_locked = is_blocking
+
+
+func _on_zoom_delta_requested(delta: float) -> void:
+	_apply_zoom(_zoom_level + delta)
+
+
 func _exit_tree() -> void:
+	if EventBus.ui_modal_changed.is_connected(_on_ui_modal_changed):
+		EventBus.ui_modal_changed.disconnect(_on_ui_modal_changed)
+	if EventBus.zoom_delta_requested.is_connected(_on_zoom_delta_requested):
+		EventBus.zoom_delta_requested.disconnect(_on_zoom_delta_requested)
+	if EventBus.time_updated.is_connected(_on_time_updated):
+		EventBus.time_updated.disconnect(_on_time_updated)
 	EventBus.interact_prompt_changed.emit("")
 
 
@@ -377,14 +425,29 @@ func _build_ground_and_waters() -> void:
 	_aurora_layer.lit = _beacon_rewarded
 	add_child(_aurora_layer)
 
+	var bridge_tex: Texture2D = load(SNOW_DIR + "prop_frozen_bridge.png") as Texture2D
 	var bridge_spr := Sprite2D.new()
 	bridge_spr.name = "FrozenBridge"
-	bridge_spr.texture = load(SNOW_DIR + "prop_frozen_bridge.png")
+	bridge_spr.texture = bridge_tex
 	bridge_spr.centered = false
 	bridge_spr.position = Vector2(332.0, 200.0)
 	bridge_spr.z_index = -16
 	bridge_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(bridge_spr)
+
+	# Foreground south snow-capped guardrail slice (y=38..54 of 96x54) so player walks behind front railing
+	if bridge_tex != null:
+		var br_rail := Sprite2D.new()
+		br_rail.name = "FrozenBridgeFrontRailOverlay"
+		br_rail.texture = bridge_tex
+		br_rail.centered = false
+		br_rail.region_enabled = true
+		br_rail.region_rect = Rect2(0.0, 38.0, float(bridge_tex.get_width()), float(bridge_tex.get_height()) - 38.0)
+		br_rail.position = Vector2(332.0, 200.0 + 38.0)
+		br_rail.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		br_rail.z_as_relative = false
+		br_rail.z_index = 8
+		add_child(br_rail)
 
 	for rx_y in [
 		Vector2(376.0, 74.0), Vector2(382.0, 140.0), Vector2(384.0, 294.0),
@@ -433,7 +496,7 @@ func _build_bounds() -> void:
 	lake_bounds.collision_mask = 0
 	var water_rects := [
 		Rect2(LAKE_X, 0.0, LAKE_W, 204.0),
-		Rect2(LAKE_X, 250.0, LAKE_W, MAP_H - 250.0),
+		Rect2(LAKE_X, 244.0, LAKE_W, MAP_H - 244.0),
 	]
 	for r: Rect2 in water_rects:
 		var col := CollisionShape2D.new()
@@ -553,7 +616,7 @@ func _spawn_snow_entities() -> void:
 	for fspec in [
 		[Vector2(126.0, 276.0), "frost_cranberry"],
 		[Vector2(476.0, 326.0), "frost_cranberry"],
-		[Vector2(292.0, 152.0), "ice_crystal"],
+		[Vector2(320.0, 162.0), "ice_crystal"],
 		[Vector2(552.0, 150.0), "ice_crystal"],
 		[Vector2(144.0, 348.0), "cedar_cone"],
 		[Vector2(544.0, 304.0), "cedar_cone"],

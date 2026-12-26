@@ -1027,7 +1027,7 @@ func _finish_victory() -> void:
 	spawn_star_burst(Vector2(822.0, 588.0), 14)
 
 	if _tracker_label != null:
-		_tracker_label.text = "✨ Гороховый переполох улажен! Все 5 малышей успокоены и бегут к Гнездюху!"
+		_tracker_label.text = "✦ Гороховый переполох улажен! Все 5 малышей успокоены и бегут к Гнездюху!"
 		_tracker_label.add_theme_color_override("font_color", PopuhovoTheme.GOLD_ACCENT)
 	if _timer_fill != null:
 		_timer_fill.size.x = _timer_track_w - 2.0
@@ -1037,7 +1037,7 @@ func _finish_victory() -> void:
 	var reward_pods: int = int(win_res.get("pea_pods", 0))
 	var bonus_txt: String = " (+%d пуг., +%d сладкого горошка!)" % [reward_btns, reward_pods] if reward_btns > 0 else " (+15 пушистости!)"
 	EventBus.toast_message.emit(
-		"🦌 Хозяин Болот: «Ого, все 5 малышей уже мирно сопят у Гнездюха! Вот это крылышки, уголёк!»" + bonus_txt
+		"★ Хозяин Болот: «Ого, все 5 малышей уже мирно сопят у Гнездюха! Вот это крылышки, уголёк!»" + bonus_txt
 	)
 
 
@@ -1062,14 +1062,14 @@ func _finish_timeout() -> void:
 			spawn_heart_burst(baby.position + Vector2(0.0, -12.0), 4)
 
 	if _tracker_label != null:
-		_tracker_label.text = "☕ Хозяин Болот принёс ромашковый чай! Успокоено %d / %d — все малыши улыбаются!" % [
+		_tracker_label.text = "✦ Хозяин Болот принёс ромашковый чай! Успокоено %d / %d — все малыши улыбаются!" % [
 			_rescued_count,
 			BABY_SPECS.size(),
 		]
 		_tracker_label.add_theme_color_override("font_color", Color(1.00, 0.90, 0.62, 1.0))
 
 	EventBus.toast_message.emit(
-		"🦌 Хозяин Болот прибыл с чайником ромашкового чая! Успокоено %d из 5 — малыши уже хихикают и бегут спать (+%d пушистости)!" % [
+		"★ Хозяин Болот прибыл с чайником ромашкового чая! Успокоено %d из 5 — малыши уже хихикают и бегут спать (+%d пушистости)!" % [
 			_rescued_count,
 			partial_fluff,
 		]

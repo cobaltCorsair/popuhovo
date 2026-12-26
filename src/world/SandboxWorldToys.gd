@@ -253,12 +253,38 @@ func _ready() -> void:
 	EventBus.tea_party_invite_requested.connect(_on_tea_party_invite_requested)
 	EventBus.toy_spawn_requested.connect(_on_toy_spawn_requested)
 	EventBus.flute_played.connect(_on_flute_played)
-	EventBus.dialogue_requested.connect(func(_id: String, _npc: Node) -> void: _dialogue_open = true)
-	EventBus.dialogue_closed.connect(func() -> void: _dialogue_open = false)
-	EventBus.ui_modal_changed.connect(func(is_blocking: bool) -> void: _ui_modal_open = is_blocking)
+	EventBus.dialogue_requested.connect(_on_dialogue_requested)
+	EventBus.dialogue_closed.connect(_on_dialogue_closed)
+	EventBus.ui_modal_changed.connect(_on_ui_modal_changed)
+
+
+func _on_dialogue_requested(_id: String, _npc: Node) -> void:
+	_dialogue_open = true
+
+
+func _on_dialogue_closed() -> void:
+	_dialogue_open = false
+
+
+func _on_ui_modal_changed(is_blocking: bool) -> void:
+	_ui_modal_open = is_blocking
 
 
 func _exit_tree() -> void:
+	if EventBus.picnic_requested.is_connected(_on_picnic_requested):
+		EventBus.picnic_requested.disconnect(_on_picnic_requested)
+	if EventBus.tea_party_invite_requested.is_connected(_on_tea_party_invite_requested):
+		EventBus.tea_party_invite_requested.disconnect(_on_tea_party_invite_requested)
+	if EventBus.toy_spawn_requested.is_connected(_on_toy_spawn_requested):
+		EventBus.toy_spawn_requested.disconnect(_on_toy_spawn_requested)
+	if EventBus.flute_played.is_connected(_on_flute_played):
+		EventBus.flute_played.disconnect(_on_flute_played)
+	if EventBus.dialogue_requested.is_connected(_on_dialogue_requested):
+		EventBus.dialogue_requested.disconnect(_on_dialogue_requested)
+	if EventBus.dialogue_closed.is_connected(_on_dialogue_closed):
+		EventBus.dialogue_closed.disconnect(_on_dialogue_closed)
+	if EventBus.ui_modal_changed.is_connected(_on_ui_modal_changed):
+		EventBus.ui_modal_changed.disconnect(_on_ui_modal_changed)
 	_clear_spawned_tea_guests(false)
 
 
@@ -663,7 +689,7 @@ func _on_tea_party_invite_requested(species_ids: Array) -> void:
 			_spawned_tea_guests.append(guest)
 
 	AudioSystem.play_celebrate_chord()
-	EventBus.toast_message.emit("☕ На чаепитие прибыли гости: %s! Подойди к пледу и нажми [E]." % ", ".join(guest_names))
+	EventBus.toast_message.emit("★ На чаепитие прибыли гости: %s! Подойди к пледу и нажми [E]." % ", ".join(guest_names))
 
 
 func _get_tea_guest_arrival_chirp(species_id: String) -> String:
@@ -867,9 +893,9 @@ func _perform_picnic_feast(player: Node, blanket_pos: Vector2) -> void:
 			boosted_count += 1
 
 	if boosted_count > 0:
-		EventBus.toast_message.emit("☕ Уютное чаепитие! +14 сытость и энергия, +12 пушёность (+1♥ друзьям)")
+		EventBus.toast_message.emit("★ Уютное чаепитие! +14 сытость и энергия, +12 пушёность (+1♥ друзьям)")
 	else:
-		EventBus.toast_message.emit("☕ Уютное чаепитие на пледе! +14 сытость и энергия, +12 пушёность")
+		EventBus.toast_message.emit("★ Уютное чаепитие на пледе! +14 сытость и энергия, +12 пушёность")
 
 
 # ==============================================================================

@@ -1821,6 +1821,7 @@ func _build_ui() -> void:
 		bbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bbtn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		bbtn.clip_text = true
+		bbtn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		bbtn.expand_icon = true
 		var bico: Texture2D = _get_tex(str(bdef["icon"]))
 		if bico != null:
@@ -1968,6 +1969,7 @@ func _build_ui() -> void:
 	_pantry_shelf_lbl = PopuhovoTheme.make_label("Полка: 0 / 6", 11, INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, false)
 	_pantry_shelf_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_pantry_shelf_lbl.clip_text = true
+	_pantry_shelf_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	sum_r3.add_child(_pantry_shelf_lbl)
 	_pantry_ready_lbl = PopuhovoTheme.make_label("Кладовая: 0%", 11, Color("#2E6424"), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
 	sum_r3.add_child(_pantry_ready_lbl)
@@ -1994,6 +1996,7 @@ func _build_ui() -> void:
 	_serve_table_btn.size_flags_stretch_ratio = 0.88
 	_serve_table_btn.expand_icon = true
 	_serve_table_btn.clip_text = true
+	_serve_table_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var tbl_ico: Texture2D = _get_tex(PATH_ICON_NEST_TABLE)
 	if tbl_ico != null:
 		_serve_table_btn.icon = tbl_ico
@@ -2008,6 +2011,7 @@ func _build_ui() -> void:
 	_winter_pantry_btn.size_flags_stretch_ratio = 1.12
 	_winter_pantry_btn.expand_icon = true
 	_winter_pantry_btn.clip_text = true
+	_winter_pantry_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var wp_ico: Texture2D = _get_tex(PATH_ICON_WINTER_PANTRY)
 	if wp_ico != null:
 		_winter_pantry_btn.icon = wp_ico

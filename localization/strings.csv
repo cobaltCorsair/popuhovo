@@ -20,7 +20,7 @@ HUD_CROWN,Корона,Crown
 HUD_BERRIES,Ягоды,Berries
 HUD_DAY,День,Day
 HUD_NIGHT,Ночь,Night
-HUD_CONTROLS,WASD — идти | Space — Пи! | E — дело | 1 — ягода | N — ночь | M — звук | F5/F9 | Колесо/± — ближе/дальше,WASD move | Space Puff! | E interact | 1 eat | N night | M mute | F5/F9 | Wheel/± zoom
+HUD_CONTROLS,WASD — идти | Пробел — Пи! | E — действие | R — пушиться | F — взлёт | J — дневник,WASD — move | Space — Pi! | E — interact | R — puff up | F — fly | J — journal
 TOAST_MUTED,Звук выключен [M],Sound muted [M]
 TOAST_UNMUTED,Звук включён [M],Sound unmuted [M]
 PROMPT_TALK,[E] Поговорить,[E] Talk
@@ -366,7 +366,7 @@ TOAST_CROWN_TARNISH,"Ты совсем затрепушился — корона
 TOAST_TREPUH_COLLAPSE,"Совсем затрепушился и ослаб от колючек! Еле отряхнулся... (-5% Корона)","Overwhelmed and completely matted! Barely shook it off... (-5% Crown)"
 JOURNAL_TAB_CHAPTERS,Главы,Chapters
 JOURNAL_WATCH_MARSH_CUTSCENE,▶ Мультик: Волшебные болота,▶ Replay: Magic Marshes Story
-JOURNAL_CUTSCENE_LOCKED,🔒 Откроется в Главе IV,🔒 Unlocks in Chapter IV
+JOURNAL_CUTSCENE_LOCKED,◆ Откроется в Главе IV,◆ Unlocks in Chapter IV
 ARC_TITLE_1,Глава I · Первые крылышки (Обучение),Chapter I · First Wings (Tutorial)
 ARC_DESC_1,"Выйди из садика Гнездюха, освой заботу о пухе ([R], ягодки, ванночка), найди Снежинку в колючках и проводи её в садик.","Leave Gnezdyuh's nursery, learn fluff self-care ([R], berries, wash tub), rescue Snezhinka, and escort her safely back."
 ARC_TITLE_2,Глава II · Песнь Хрустального берега,Chapter II · Song of Crystal Shore
@@ -499,9 +499,9 @@ DLG_FIRE_CLEAN_1,"Ура-искра! Ты всё-таки отмыл нашег�
 DLG_FIRE_CLEAN_2,"Теперь у меня вдвое больше дел: в театре софиты зажечь, пироги подрумянить и налить Лечебному кружку мятного отвара!","Now I've got double the errands—lighting the theater stage, browning fresh pies, and brewing mint tea for the Healer!"
 JOURNAL_TAB_PASS,Грамота,Charter
 PASS_BTN_DEMO,▶ Переливы,▶ Demo
-PASS_BTN_PAUSE,⏸ Пауза,⏸ Pause
-PASS_BTN_FLIP,☾ Ночная сторона,☾ Night Flip
-PASS_BTN_DAY,☀ Дневная сторона,☀ Day View
+PASS_BTN_PAUSE,• Пауза,• Pause
+PASS_BTN_FLIP,✦ Ночная сторона,✦ Night Flip
+PASS_BTN_DAY,★ Дневная сторона,★ Day View
 PASS_HINT,"Води мышкой, тяни или жми стрелки ←→↑↓. Резкий наклон влево открывает ночную сторону Волшебных болот!","Hover, drag, or use arrow keys ←→↑↓. Tilt steeply left to reveal the Magic Marshes night face!"
 ITEM_MINT,Душистая мята,Wild Mint
 ITEM_CLOVER,Медовый клевер,Honey Clover
@@ -537,16 +537,16 @@ TOAST_CRAFTED_BONUS,★ С пылу с жару! +2 %s!,★ Freshly made bonus! 
 TOAST_USED_ITEM,Использовано: %s!,Used: %s!
 TOAST_CURED_TREPUH,%s смыл все репьи и вернул пушистость!,%s washed away every burr and restored full fluff!
 PROMPT_ORDER_BOARD,[E] Доска поручений у Почты,[E] Post Office Order Board
-DLG_BTN_GIFT,🎁 Угостить,🎁 Give Gift
-DLG_BTN_ORDER,📦 Отдать заказ,📦 Complete Order
+DLG_BTN_GIFT,♥ Угостить,♥ Give Gift
+DLG_BTN_ORDER,◆ Отдать заказ,◆ Complete Order
 TOAST_GIFT_LOVE,♥ %s в восторге от угощения! (+2 дружбы),♥ %s loved your gift! (+2 friendship)
 TOAST_GIFT_LIKE,♥ %s очень рад подарку! (+1 дружбы),♥ %s liked your gift! (+1 friendship)
 TOAST_BEST_FRIEND,★ Вы стали лучшими друзьями с жителем! (+3% Короны),★ Best friends forever! (+3% Crown)
 TOAST_ORDER_DONE,★ Поручение выполнено! +%d%% Короны,★ Order complete! +%d%% Crown
 PROMPT_TALK_OR_CARE,[E] Поговорить / Уход за пухом,[E] Talk / Groom Fluff
-DLG_BTN_CARE,✨ Уход за пухом,✨ Groom Fluff
-DLG_BTN_CARE_NEED,✨ Нужна чесалка,✨ Need Comb/Balm
-TOAST_WILD_GROOM_ONE,"✨ %s распушён и сияет! (+2%% Короны · %d/%d)","✨ %s is combed & glowing! (+2%% Crown · %d/%d)"
+DLG_BTN_CARE,✦ Уход за пухом,✦ Groom Fluff
+DLG_BTN_CARE_NEED,✦ Нужна чесалка,✦ Need Comb/Balm
+TOAST_WILD_GROOM_ONE,"✦ %s распушён и сияет! (+2%% Короны · %d/%d)","✦ %s is combed & glowing! (+2%% Crown · %d/%d)"
 TOAST_WILD_GROOM_ALL_7,"★ Все 7 попушков чащи и болот ухожены! (+5% Короны)","★ All 7 thicket & marsh Popushki groomed! (+5% Crown)"
 QUEST_WILD_GROOM_TITLE,Уход за попушками чащи и болот,Grooming Thicket & Marsh Popushki
 DLG_GROOM_REPLY_BRAMBLE_TREPUH,"Кхм!.. Ой... Колючки-то сами отвалились! И шёрстка за ушками больше не тянет... Ну, спасибо, коронованный! Пи-мух!","Hmph!.. Oh... The brambles fell right out! Even behind my ears feels light... Well, thank you, crowned one! Pi-mukh!"
@@ -590,8 +590,8 @@ TOAST_ADMIRE_SNOWGLOBE,"Ажурная снежинка медленно кру�
 TOAST_ADMIRE_RUBY_LANTERN,"Рубиновый фонарик Огонёчка согревает стены даже в холодную ночь (+8% пуш.)","Flamelet's ruby lantern warms the walls even on cold nights (+8% fluff)"
 TOAST_ADMIRE_WILD_WREATH,"Над дверью сияет венок благодарных попушков из Терновой чащи и Болот! (+8% пуш.)","The wreath from your thicket and marsh friends glows with pride! (+8% fluff)"
 TOAST_ADMIRE_DECOR_DEFAULT,"Как уютно в собственном Королевском гнёздышке! (+8% пуш.)","So cozy inside your very own Royal Nest! (+8% fluff)"
-TOAST_DECOR_PLACED,"✨ Украшение «%s» поставлено! (Уют: %d/%d ★)","✨ Placed '%s'! (Cozy: %d/%d ★)"
-TOAST_DECOR_UNLOCKED,"🎁 Открыт новый сувенир для гнёздышка: «%s»!","🎁 Unlocked new nest keepsake: '%s'!"
+TOAST_DECOR_PLACED,"✦ Украшение «%s» поставлено! (Уют: %d/%d ★)","✦ Placed '%s'! (Cozy: %d/%d ★)"
+TOAST_DECOR_UNLOCKED,"★ Открыт новый сувенир для гнёздышка: «%s»!","★ Unlocked new nest keepsake: '%s'!"
 TOAST_DECOR_FULL_8,"★ Королевское гнёздышко полностью обустроено! (+5% Короны)","★ Royal Nest is 100% decorated! (+5% Crown)"
 TOAST_SLEPT_COZY_BONUS,"★ Сон в уютном гнёздышке (Уют %d ★): бодрость продлена на +%d сек!","★ Slept in cozy nest (Cozy %d ★): Well-Rested extended by +%ds!"
 ZONE_SNOW_PEAKS,Северные Снежные вершины,Northern Snow Peaks
@@ -635,13 +635,13 @@ SALON_SLOT_HEAD,Ушки,Head
 SALON_SLOT_NECK,Шарфики,Neck
 SALON_SLOT_FACE,Глазки,Face
 SALON_SLOT_AURA,Аура,Aura
-SALON_BTN_RANDOM,🎲 Случайный,🎲 Randomize
-SALON_BTN_CLEAR,↺ Снять всё,↺ Clear All
-SALON_BTN_PUFF,✨ Попушиться,✨ Puff Up
-SALON_BTN_OPEN_FROM_PASS,✨ Гардероб,✨ Wardrobe
+SALON_BTN_RANDOM,✦ Случайный,✦ Randomize
+SALON_BTN_CLEAR,Снять всё,Clear All
+SALON_BTN_PUFF,✦ Попушиться,✦ Puff Up
+SALON_BTN_OPEN_FROM_PASS,✦ Гардероб,✦ Wardrobe
 SALON_EQUIP,Примерить,Equip
 SALON_UNEQUIP,Снять,Unequip
-SALON_LOCKED_PREFIX,🔒 ,🔒 
+SALON_LOCKED_PREFIX,◆ ,◆ 
 TOAST_WARDROBE_STYLE_MILESTONE,★ Модный образ в салоне «Пухмух»! (+3% Короны),★ Stylish makeover at Salon Puhmuh! (+3% Crown)
 WARDROBE_LOCK_STARTER,Доступно с самого начала,Available from start
 WARDROBE_LOCK_ARC_2,Откроется в Главе II (Хрустальный берег),Unlocks in Chapter II (Crystal Shore)
@@ -686,16 +686,16 @@ WARDROBE_FESTIVAL_GARLAND,Праздничная корона-гирлянда,F
 WARDROBE_FESTIVAL_GARLAND_DESC,Цветущие фонарики и золотые звёздочки Праздника Пухстеваля.,Glowing blossoms and golden stars from the Puhsteval Festival.
 WARDROBE_PUHRAOKE_STAR,Звёздная аура Пухраоке,Puhraoke Idol Glow
 WARDROBE_PUHRAOKE_STAR_DESC,Разноцветные нотки и софиты сопровождают звезду Театральной полянки.,Colorful music sparks swirling around a Puhraoke star.
-WEATHER_CLEAR,☀ Ясно,☀ Clear
-WEATHER_MUSHROOM_RAIN,🌧 Грибной дождь,🌧 Mushroom Rain
-WEATHER_MIST,🌫 Туман,🌫 Cozy Mist
-WEATHER_STARFALL,🌠 Звездопад,🌠 Starfall
+WEATHER_CLEAR,★ Ясно,★ Clear
+WEATHER_MUSHROOM_RAIN,• Грибной дождь,• Mushroom Rain
+WEATHER_MIST,· Туман,· Cozy Mist
+WEATHER_STARFALL,✦ Звездопад,✦ Starfall
 TOAST_WEATHER_MUSHROOM_RAIN,Над Попухово прошёл тёплый грибной дождик! (нажимай на иконку погоды чтобы менять),A warm mushroom drizzle arrived over Popuhovo!
 TOAST_WEATHER_MIST,Над лугом опустился мягкий сказочный туман.,A gentle fairytale mist settles across the glade.
 TOAST_WEATHER_STARFALL,Ночное небо Попухово расцвело тёплым звездопадом!,Warm shooting stars dance across Popuhovo's night sky!
 TOAST_WEATHER_CLEAR,Над Попухово снова сияет ясное небо!,Clear skies shine over Popuhovo once more!
-MAP_BTN_FAST_TRAVEL,✈ Перелететь сюда,✈ Fly Here
-JOURNAL_BTN_POSTBOX,✉ Почта,✉ Mail
+MAP_BTN_FAST_TRAVEL,→ Перелететь сюда,→ Fly Here
+JOURNAL_BTN_POSTBOX,◆ Почта,◆ Mail
 DLG_BTN_COMPANION_INVITE,♥ На прогулку,♥ Walk Together
 DLG_BTN_COMPANION_DISMISS,Отпустить,Rest Here
 TOAST_COMPANION_JOIN,♥ %s радостно побежал(а) за тобой хвостиком!,♥ %s happily joins you on your walk!
@@ -707,7 +707,7 @@ PROMPT_ALTAR_FESTIVAL,[E] Зажечь праздник «Пухстеваль»
 TOAST_PUHSTEVAL_ON,★ Начался Праздник «Пухстеваль»! На площадь слетелись гости со всех краёв! (+6% Короны),★ Puhsteval Festival has begun! Guests from all realms gathered! (+6% Crown)
 TOAST_PUHSTEVAL_OFF,Праздник «Пухстеваль» тихо угас под звон колокольчиков.,The Puhsteval Festival fades gently until next celebration.
 TOAST_GREENHOUSE_HARVEST,★ Урожай из Оранжереи собран! (+%d %s),★ Greenhouse harvest gathered! (+%d %s)
-TOAST_LETTER_CLAIMED,🎁 Подарок из открытки добавлен в корзинку!,🎁 Postcard gift added to your basket!
+TOAST_LETTER_CLAIMED,★ Подарок из открытки добавлен в корзинку!,★ Postcard gift added to your basket!
 TOAST_MINIGAME_MILESTONE,★ Мастерство! Получена награда к Короне (+3%%) и открыт сувенир!,★ Mastery achieved! +3%% Crown progress!
 CHAR_PLAYER,Юный Королевский попушочек,Young Royal Popushok
 DLG_FIRE_SPRING_START_1,"Пых-фрр!.. Беда в горах, малыш! После туманного дождика наш Тёплый источник к северо-востоку от деревни совсем остыл — погас его светящийся камень-уголёк!","Puff-frr!.. Trouble up northeast, little one! After the misty rain, the Warm Spring's glowing ember stone cooled right down!"
@@ -744,8 +744,8 @@ TOAST_ACHIEVEMENT_UNLOCKED,Достижение открыто,Achievement Unloc
 PROMPT_BAKE_FESTIVAL_PIE,[E] Испечь Главный пирог Пухстиваля,[E] Bake Grand Puhsteval Pie
 PROMPT_WARM_SPRING_STONE,[E] Отогреть камень Тёплого источника,[E] Rekindle Warm Spring Stone
 PROMPT_POND_SEARCH_BOOK,[E] Поискать «Книгу звёздного пуха»,[E] Search for Starry Fluff Book
-HUD_BTN_ALBUM,🏅 Альбом,🏅 Album
-HUD_BTN_PHOTO,📸 Фото,📸 Photo
+HUD_BTN_ALBUM,★ Альбом,★ Album
+HUD_BTN_PHOTO,✦ Фото,✦ Photo
 PAUSE_MIXER_TITLE,Громкость,Volume
 PAUSE_MIXER_MUSIC,Музыка,Music
 PAUSE_MIXER_AMBIENCE,Природа,Nature
@@ -844,14 +844,14 @@ PROMPT_YARD_SWING,[E] Покачаться на качелях (+пух и бо�
 PROMPT_YARD_BOUNCE,[E] Прыгнуть на гриб-батут!,[E] Bounce on mushroom trampoline!
 PROMPT_YARD_FEEDER,[E] Покормить лесных птичек у кормушки,[E] Feed forest birds at feeder
 PROMPT_PICNIC_JOIN,[E] Устроить чаепитие на пледе,[E] Have tea on the picnic blanket
-TOAST_SANDBOX_SPEED,"🔥 Огненный пряник! Крылышки носят пушочка как ветер (28 сек)!","🔥 Fire-Dash Cookie! Zooming like the wind for 28s!"
-TOAST_SANDBOX_FIZZ,"🫧 Шипучий лимонад! Вокруг попушочка закружились радужные пузырьки!","🫧 Fizzy Lemonade! Rainbow bubbles swirl around you!"
-TOAST_SANDBOX_PRICKLY,"🦔 Ой-ёй, колючая каша! Пух встал дыбом на 12 секунд — зато сытно!","🦔 Whoa, prickly porridge! Fluff stands on end for 12s!"
-TOAST_MYSTERY_OPEN,"🎁 В таинственном свёртке Шустрика нашлось: %s!","🎁 Inside Shustrik's mystery bundle you found: %s!"
-TOAST_RAIN_WATERED,"🌧️ Грибной дождик полил все грядки у Оранжереи!","🌧️ Mushroom rain watered all greenhouse beds!"
-TOAST_HYBRID_SPROUT,"✨ Чудо селекции! На грядке вырос редкий гибрид: %s!","✨ Botanical miracle! A rare hybrid sprouted: %s!"
-TOAST_GIANT_TROPHY,"🏆 Ого! Вместе с урожаем выросла Чемпионская тыква!","🏆 Amazing! A Giant Champion Pumpkin grew alongside your harvest!"
-TOAST_FLUTE_MELODY,"🎵 Волшебная мелодия «%s»! Вокруг распускаются цветы и подпевают друзья!","🎵 Magical melody \"%s\"! Flowers bloom and friends sing along!"
+TOAST_SANDBOX_SPEED,"✦ Огненный пряник! Крылышки носят пушочка как ветер (28 сек)!","✦ Fire-Dash Cookie! Zooming like the wind for 28s!"
+TOAST_SANDBOX_FIZZ,"✦ Шипучий лимонад! Вокруг попушочка закружились радужные пузырьки!","✦ Fizzy Lemonade! Rainbow bubbles swirl around you!"
+TOAST_SANDBOX_PRICKLY,"◆ Ой-ёй, колючая каша! Пух встал дыбом на 12 секунд — зато сытно!","◆ Whoa, prickly porridge! Fluff stands on end for 12s!"
+TOAST_MYSTERY_OPEN,"★ В таинственном свёртке Шустрика нашлось: %s!","★ Inside Shustrik's mystery bundle you found: %s!"
+TOAST_RAIN_WATERED,"✦ Грибной дождик полил все грядки у Оранжереи!","✦ Mushroom rain watered all greenhouse beds!"
+TOAST_HYBRID_SPROUT,"✦ Чудо селекции! На грядке вырос редкий гибрид: %s!","✦ Botanical miracle! A rare hybrid sprouted: %s!"
+TOAST_GIANT_TROPHY,"★ Ого! Вместе с урожаем выросла Чемпионская тыква!","★ Amazing! A Giant Champion Pumpkin grew alongside your harvest!"
+TOAST_FLUTE_MELODY,"♪ Волшебная мелодия «%s»! Вокруг распускаются цветы и подпевают друзья!","♪ Magical melody \"%s\"! Flowers bloom and friends sing along!"
 WARDROBE_LOCK_ARC_6,Откроется в Главе VI (Замок Дракона),Unlocks in Chapter VI (Dragon Castle)
 WARDROBE_LOCK_ORDERS_1,Выполни 1 поручение жителей,Complete 1 villager order
 WARDROBE_LOCK_GROOMED_1,Расчеши 1 дикого попушка,Groom 1 wild Popushok
@@ -930,8 +930,8 @@ ITEM_RIVER_PEARL,"Речная жемчужина","River Pearl"
 ITEM_RIVER_PEARL_DESC,"Переливчатая речная жемчужинка со дна тихого омута — драгоценный сувенир и любимый подарок жителей.","A lustrous pearl from quiet stream waters—a cherished keepsake and beloved gift for any villager."
 ITEM_RAINBOW_PEBBLE,"Радужный камушек","Rainbow Pebble"
 ITEM_RAINBOW_PEBBLE_DESC,"Гладкий искристый камушек со всеми цветами радуги — попушки дарят его на счастье и на праздники.","A smooth, shimmering rainbow stone that Popushki gift to friends for good luck and joyful holidays."
-HUD_CALENDAR_BTN,"📅 Календарь","📅 Calendar"
-HUD_BTN_CALENDAR,"📅 Календарь","📅 Calendar"
+HUD_CALENDAR_BTN,"◆ Календарь","◆ Calendar"
+HUD_BTN_CALENDAR,"◆ Календарь","◆ Calendar"
 PROMPT_GIFT_BOOTH,"[E] Лавка упаковки подарков","[E] Gift-Wrapping Booth"
 PROMPT_BIRTHDAY_TABLE,"[E] Именинный стол · Забрать торт!","[E] Birthday Table · Claim Cake!"
 PROMPT_FESTIVAL_PROP,"[E] Участвовать в празднике!","[E] Join Festival Activity!"

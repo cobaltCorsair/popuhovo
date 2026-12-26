@@ -29,8 +29,9 @@ class FloatingPickupLabel extends Node2D:
 		_lbl = PopuhovoTheme.make_label(label_text, 10 if is_bonus else 9, Color(1.0, 0.90, 0.42) if is_bonus else PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_CENTER, true)
 		_lbl.add_theme_color_override("font_outline_color", Color(0.14, 0.07, 0.03, 0.96))
 		_lbl.add_theme_constant_override("outline_size", 2)
-		_lbl.custom_minimum_size = Vector2(140, 18)
-		_lbl.position = Vector2(-70, -9)
+		_lbl.custom_minimum_size = Vector2(140.0, 18.0)
+		_lbl.size = Vector2(140.0, 18.0)
+		_lbl.position = Vector2(-70.0, -9.0)
 		add_child(_lbl)
 
 	func _process(delta: float) -> void:

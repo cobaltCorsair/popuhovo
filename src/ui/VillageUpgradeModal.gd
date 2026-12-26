@@ -730,6 +730,7 @@ func _create_building_card(bdef: Dictionary) -> PanelContainer:
 	)
 	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_lbl.clip_text = true
+	title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title_row.add_child(title_lbl)
 
@@ -818,7 +819,7 @@ func _create_building_card(bdef: Dictionary) -> PanelContainer:
 		seal_row.add_child(seal_col)
 
 		var seal_title: Label = PopuhovoTheme.make_label(
-			"★ Максимальный уровень! Деревня сияет!",
+			"★ Высший расцвет! Деревня сияет!",
 			13,
 			COL_GOLD_TEXT,
 			HORIZONTAL_ALIGNMENT_LEFT,

@@ -964,7 +964,7 @@ func _create_taster_card(taster: Dictionary) -> Dictionary:
 	stamp_pill.add_theme_stylebox_override("panel", _make_inset_box(Color("#f2e3c2"), Color("#c79b52"), 5, 1, 5))
 	name_row.add_child(stamp_pill)
 
-	var stamps_lbl: Label = PopuhovoTheme.make_label("🐾 0", 10, INK_WARM, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	var stamps_lbl: Label = PopuhovoTheme.make_label("★ 0", 10, INK_WARM, HORIZONTAL_ALIGNMENT_CENTER, false, true)
 	stamp_pill.add_child(stamps_lbl)
 
 	var sub_lbl: Label = PopuhovoTheme.make_label(
@@ -1063,12 +1063,16 @@ func _build_framed_portrait(portrait_path: String, size_px: float) -> Dictionary
 	_apply_portrait_framing(img, portrait_path)
 	clip.add_child(img)
 
-	var frame := TextureRect.new()
+	var frame := NinePatchRect.new()
 	frame.texture = _get_tex(PATH_PORTRAIT_FRAME_GOLD)
 	frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	frame.stretch_mode = TextureRect.STRETCH_SCALE
+	frame.patch_margin_left = 14
+	frame.patch_margin_right = 14
+	frame.patch_margin_top = 14
+	frame.patch_margin_bottom = 14
+	frame.axis_stretch_horizontal = NinePatchRect.AXIS_STRETCH_MODE_TILE
+	frame.axis_stretch_vertical = NinePatchRect.AXIS_STRETCH_MODE_TILE
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(frame)
 
@@ -1244,7 +1248,7 @@ func _refresh_tasting_tab() -> void:
 		_apply_portrait_framing(_reaction_portrait_img, r_port)
 		var tag: String = "♥♥ Любимое блюдо!" if r_fav else "♥ Вкусная дегустация!"
 		if r_new:
-			tag += " · Новый штампик 🐾"
+			tag += " · Новый штампик ★"
 		_reaction_title_lbl.text = "%s · %s" % [r_name, tag]
 		_reaction_title_lbl.add_theme_color_override("font_color", Color("#8a2346") if r_fav else PopuhovoTheme.INK_DARK)
 		_reaction_reward_pill.visible = true
@@ -1265,7 +1269,7 @@ func _refresh_tasting_tab() -> void:
 		var is_sel_fav: bool = favs.has(_selected_dish_id)
 		var stamped_sel: bool = int(FluffSystem.culinary_tastings.get("%s:%s" % [vid, _selected_dish_id], 0)) > 0
 
-		stamps_lbl.text = "🐾 %d" % stamps_cnt
+		stamps_lbl.text = "★ %d" % stamps_cnt
 		stamps_lbl.add_theme_color_override("font_color", Color("#8c4f05") if stamps_cnt > 0 else PopuhovoTheme.INK_MUTED)
 
 		var use_gold_card: bool = is_sel_fav or stamped_sel

@@ -1473,7 +1473,7 @@ func _build_order_card(parent: VBoxContainer) -> void:
 	hdr_row.add_child(_order_name_lbl)
 
 	_cycle_guest_btn = Button.new()
-	_cycle_guest_btn.text = "Другой ↻"
+	_cycle_guest_btn.text = "Другой →"
 	_style_parchment_pill(_cycle_guest_btn, 10, Vector2(72.0, 22.0))
 	_cycle_guest_btn.pressed.connect(_on_cycle_guest_pressed)
 	hdr_row.add_child(_cycle_guest_btn)
@@ -1492,6 +1492,7 @@ func _build_order_card(parent: VBoxContainer) -> void:
 
 	_match_pill_lbl = PopuhovoTheme.make_label("", 11, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, false, true)
 	_match_pill_lbl.clip_text = true
+	_match_pill_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_match_pill_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_match_pill_panel.add_child(_match_pill_lbl)
 
@@ -1623,6 +1624,7 @@ func _build_action_result_card(parent: VBoxContainer) -> void:
 
 	_result_title_lbl = PopuhovoTheme.make_label("", 12, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, false, true)
 	_result_title_lbl.clip_text = true
+	_result_title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_result_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rv.add_child(_result_title_lbl)
 

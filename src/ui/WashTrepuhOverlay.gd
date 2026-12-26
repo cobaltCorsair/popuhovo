@@ -2133,7 +2133,7 @@ func _build_ui() -> void:
 	res_btns.add_theme_constant_override("separation", 12)
 	res_vb.add_child(res_btns)
 
-	_result_replay_btn = _make_compact_btn("Отмыть ещё! ↺", Vector2(180, 38), 15)
+	_result_replay_btn = _make_compact_btn("Отмыть ещё!", Vector2(180, 38), 15)
 	_result_replay_btn.pressed.connect(_on_replay_pressed)
 	res_btns.add_child(_result_replay_btn)
 
@@ -2192,7 +2192,10 @@ func _build_ui() -> void:
 	)
 	_hint_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hint_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_hint_lbl.clip_text = true
+	_hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint_lbl.max_lines_visible = 2
+	_hint_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_hint_lbl.add_theme_constant_override("line_spacing", -2)
 	meter_row.add_child(_hint_lbl)
 
 	# Row B: Interactive Tactile Action Button + Restart Button + Keybind Guide
@@ -2205,7 +2208,7 @@ func _build_ui() -> void:
 	_action_btn.button_up.connect(_on_action_btn_up)
 	act_row.add_child(_action_btn)
 
-	_restart_btn = _make_compact_btn("Сначала ↺", Vector2(120, 36), 13)
+	_restart_btn = _make_compact_btn("← Заново", Vector2(120, 36), 13)
 	_restart_btn.pressed.connect(_on_replay_pressed)
 	act_row.add_child(_restart_btn)
 
@@ -2421,7 +2424,7 @@ func _refresh_bottom_hud() -> void:
 		_hint_lbl.text = "Проведи озорного трепуха через 5 уютных этапов банного ухода!"
 		return
 	if _stage.phase == "finished":
-		_action_btn.text = "Отмыть ещё! [Space] ↺"
+		_action_btn.text = "Отмыть ещё! [Space]"
 		_action_btn.disabled = false
 		_hint_lbl.text = "Попушок чистый, пушистый и сытый! Хочешь побить рекорд?"
 		return

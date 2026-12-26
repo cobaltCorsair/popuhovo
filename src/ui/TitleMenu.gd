@@ -304,7 +304,7 @@ func _refresh_save_preview() -> void:
 			wlayer.queue_redraw()
 
 	if _preview_title_lbl != null:
-		_preview_title_lbl.text = "👑 Коронованный попушочек" if is_coronated else "Сохранённый попушочек"
+		_preview_title_lbl.text = "★ Коронованный попушочек" if is_coronated else "Сохранённый попушочек"
 		_preview_title_lbl.add_theme_color_override(
 			"font_color", Color(0.54, 0.30, 0.04, 1.0) if is_coronated else PopuhovoTheme.INK_DARK
 		)

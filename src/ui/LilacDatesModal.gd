@@ -11,7 +11,6 @@ extends CanvasLayer
 const BASE_MODAL_SIZE := Vector2(920.0, 590.0)
 const STAGE_SIZE := Vector2(468.0, 174.0)
 
-const PATH_PARCHMENT_9SLICE := "res://assets/original/ui/ui_panel_parchment_9slice.png"
 const PATH_WING_BANNER_BG := "res://assets/original/ui/museum_wing_banner_bg.png"
 const PATH_BTN_GOLD_NORMAL := "res://assets/original/ui/museum_btn_gold_normal.png"
 const PATH_BTN_GOLD_HOVER := "res://assets/original/ui/museum_btn_gold_hover.png"
@@ -677,9 +676,6 @@ func _make_9slice(tex: Texture2D, ml: int, mr: int, mt: int, mb: int, cl: int, c
 
 
 func _make_outer_panel_style() -> StyleBox:
-	var p_tex: Texture2D = _get_cached_tex(PATH_PARCHMENT_9SLICE)
-	if p_tex != null:
-		return _make_9slice(p_tex, 24, 24, 24, 24, 28, 28, 22, 22)
 	return PopuhovoTheme.make_journal_box(26, 20)
 
 
@@ -1243,6 +1239,7 @@ func _build_partner_card(is_left: bool) -> Dictionary:
 	var name_lbl: Label = PopuhovoTheme.make_label("Имя", 14, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, true)
 	name_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	name_lbl.clip_text = true
+	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	vb.add_child(name_lbl)
 
 	var role_lbl: Label = PopuhovoTheme.make_label("Роль", 11, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER, false)

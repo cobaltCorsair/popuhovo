@@ -594,7 +594,7 @@ static func apply_bust_frame_theme(frame_root: Control, species_id: String) -> v
 		if ps.x <= 0.0:
 			ps = Vector2(136.0, 128.0)
 		var fit := minf(float(meta["fit_mul"]), minf((clip_rect.size.x + 2.0) / ps.x, clip_rect.size.y / ps.y))
-		fit = clampf(fit, 0.72, 1.0)
+		fit = clampf(fit, 0.56, 1.0)
 		portrait.scale = Vector2(fit, fit)
 		var scaled_w := ps.x * fit
 		var scaled_h := ps.y * fit
@@ -999,7 +999,30 @@ static func sync_modal_lock(ui_layer: Node) -> void:
 	var up_open := village_up != null and village_up.visible
 	var museum_open := museum_don != null and museum_don.visible
 	var flock_open := comp_flock != null and comp_flock.visible
-	var blocking := title_open or pause_open or journal_open or puhflix_open or cutscene_open or salon_open or mini_open or garden_open or post_open or album_open or calendar_open or photo_open or swamp_open or castle_open or trader_open or endless_open or lore_open or council_open or vestnik_open or school_open or belyash_open or orchestra_open or wash_open or dark_open or day_sum_open or fair_open or up_open or museum_open or flock_open
+	var standalone_open: bool = false
+	var scene_root: Node = ui_layer.get_parent()
+	if scene_root != null:
+		for modal_name: String in [
+			"CulinaryWorkshopModal",
+			"DonWorkshopModal",
+			"SpiritWitchModal",
+			"LilacDatesModal",
+			"MischiefEventsOverlay",
+		]:
+			var sibling: Node = scene_root.get_node_or_null(modal_name)
+			if sibling == null:
+				continue
+			if sibling.has_method("is_modal_open"):
+				if bool(sibling.call("is_modal_open")):
+					standalone_open = true
+					break
+			elif sibling is CanvasLayer and (sibling as CanvasLayer).visible:
+				standalone_open = true
+				break
+			elif sibling is CanvasItem and (sibling as CanvasItem).visible:
+				standalone_open = true
+				break
+	var blocking := title_open or pause_open or journal_open or puhflix_open or cutscene_open or salon_open or mini_open or garden_open or post_open or album_open or calendar_open or photo_open or swamp_open or castle_open or trader_open or endless_open or lore_open or council_open or vestnik_open or school_open or belyash_open or orchestra_open or wash_open or dark_open or day_sum_open or fair_open or up_open or museum_open or flock_open or standalone_open
 
 	if hud != null:
 		hud.visible = (not title_open) and (not photo_open) and (not day_sum_open)

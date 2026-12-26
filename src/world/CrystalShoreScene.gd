@@ -49,11 +49,41 @@ class ShoreShadowLayer extends Node2D:
 
 class TravelBackArch extends Node2D:
 	func _ready() -> void:
+		var arch_tex: Texture2D = load(VILLAGE_DIR + "landmark_crystal_arch.png") as Texture2D
 		var spr := Sprite2D.new()
-		spr.texture = load(VILLAGE_DIR + "landmark_crystal_arch.png")
+		spr.texture = arch_tex
 		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		spr.position = Vector2(0.0, -32.0)
 		add_child(spr)
+
+		if arch_tex != null:
+			var tw: float = float(arch_tex.get_width())
+			var th: float = float(arch_tex.get_height())
+			var header_h: float = roundf(th * 0.42)
+			var header := Sprite2D.new()
+			header.name = "ArchHeaderOverlay"
+			header.texture = arch_tex
+			header.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			header.centered = false
+			header.region_enabled = true
+			header.region_rect = Rect2(0.0, 0.0, tw, header_h)
+			header.position = Vector2(-tw * 0.5, -32.0 - th * 0.5)
+			header.z_as_relative = false
+			header.z_index = 8
+			add_child(header)
+
+		var pillars := StaticBody2D.new()
+		pillars.name = "ArchPillarColliders"
+		pillars.collision_layer = 1
+		pillars.collision_mask = 0
+		for px: float in [-24.0, 24.0]:
+			var pcol := CollisionShape2D.new()
+			var psh := RectangleShape2D.new()
+			psh.size = Vector2(12.0, 12.0)
+			pcol.shape = psh
+			pcol.position = Vector2(px, -6.0)
+			pillars.add_child(pcol)
+		add_child(pillars)
 
 		var area := Area2D.new()
 		area.collision_layer = 4
@@ -640,8 +670,8 @@ func _spawn_shore_entities() -> void:
 
 	for fspec in [
 		[Vector2(186, 178), "mint"],
-		[Vector2(316, 294), "mint"],
-		[Vector2(232, 148), "clover"],
+		[Vector2(270, 310), "mint"],
+		[Vector2(260, 164), "clover"],
 		[Vector2(372, 314), "bog_cotton"],
 	]:
 		var fnode := ForageNode.new()

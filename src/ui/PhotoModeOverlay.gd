@@ -1628,7 +1628,7 @@ func _build_ui() -> void:
 	row3.add_child(r3_sp)
 
 	var hint_lbl := PopuhovoTheme.make_label(
-		"ЛКМ — клеить/двигать · ПКМ — убрать · Колесо — размер",
+		"Нажми — клеить/двигать · Правый щелчок — убрать · Колесо — размер",
 		12,
 		PopuhovoTheme.INK_MUTED,
 		HORIZONTAL_ALIGNMENT_RIGHT,

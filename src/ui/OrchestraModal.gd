@@ -1582,6 +1582,7 @@ func _build_ui() -> void:
 	)
 	_song_desc_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_song_desc_lbl.clip_text = true
+	_song_desc_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	song_hdr.add_child(_song_desc_lbl)
 
 	var song_grid := GridContainer.new()

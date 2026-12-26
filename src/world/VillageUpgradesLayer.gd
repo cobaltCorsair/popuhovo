@@ -4,6 +4,10 @@ extends Node2D
 ## Persistent 16-bit pixel-art world evolution for Popuhovo Village landmarks,
 ## interactive Morning Fair Stall & Village Upgrade Blueprint Board props,
 ## passive Magic Pond restorative aura (Lv 2+), and upgrade celebration FX.
+## Mounted directly inside PopuhovoVillageScene._ysort with y_sort_enabled = true
+## and z_index = 0 so vertical props Y-sort naturally with the player & NPCs,
+## flat ground decals/flowerbeds stay at z_index = -1, and walk-under arches/garlands
+## render cleanly over the player at z_index = 8.
 
 const BAKERY_POS := Vector2(980.0, 434.0)
 const POND_SHORE_POS := Vector2(1318.0, 586.0)
@@ -11,8 +15,19 @@ const POND_CENTER_POS := Vector2(1375.0, 535.0)
 const GREENHOUSE_POS := Vector2(690.0, 960.0)
 const PLAZA_POS := Vector2(786.0, 510.0)
 
-const FAIR_STALL_POS := Vector2(1028.0, 424.0)
-const UPGRADE_BOARD_POS := Vector2(842.0, 542.0)
+const FAIR_STALL_POS := Vector2(1096.0, 442.0)
+const UPGRADE_BOARD_POS := Vector2(884.0, 494.0)
+
+const PLAZA_POST_OFFSETS: Array[Vector2] = [
+	Vector2(-38.0, 40.0),
+	Vector2(40.0, 40.0),
+]
+const PLAZA_PLANTER_OFFSETS: Array[Vector2] = [
+	Vector2(-40.0, 62.0),
+	Vector2(2.0, 56.0),
+	Vector2(40.0, 62.0),
+]
+const PLAZA_STATUE_OFFSET := Vector2(2.0, 36.0)
 
 const POND_HEAL_INTERVAL_SEC := 3.0
 const POND_SHORE_AURA_RADIUS := 148.0
@@ -27,11 +42,66 @@ var _plaza_lvl: int = 1
 
 var _fair_stall: FairStallInteractable
 var _upgrade_board: UpgradeBoardInteractable
+var _ground_layer: UpgradeGroundLayer
+var _plaza_garland_overlay: PlazaGarlandOverlay
+var _fx_overlay: UpgradeFxOverlay
+var _upgrade_prop_nodes: Array[Node2D] = []
 
 ## Active celebration bursts: each item is a Dictionary with {pos, confetti, stars, rings}
 var _celebrations: Array[Dictionary] = []
 ## Gentle floating water-heal sparkles spawned near player when Pond Lv 2+ heals
 var _heal_motes: Array[Dictionary] = []
+
+var _tex_bakery_sign: Texture2D = null
+var _tex_lantern_post: Texture2D = null
+var _tex_treat_stall: Texture2D = null
+var _tex_garland_seg: Texture2D = null
+var _tex_flowerbed: Texture2D = null
+var _tex_fountain: Texture2D = null
+var _tex_rose_arch: Texture2D = null
+var _tex_statue: Texture2D = null
+var _tex_beehive: Texture2D = null
+var _tex_pond_lotus: Texture2D = null
+var _tex_pond_lantern: Texture2D = null
+
+
+# ==============================================================================
+# SHARED PIXEL ART DRAWING HELPERS
+# ==============================================================================
+
+static func draw_px(ci: CanvasItem, x: float, y: float, w: float, h: float, col: Color) -> void:
+	ci.draw_rect(Rect2(roundf(x), roundf(y), w, h), col)
+
+
+static func draw_oval(ci: CanvasItem, center: Vector2, rx: float, ry: float, col: Color) -> void:
+	var pts := PackedVector2Array()
+	for i: int in range(18):
+		var a: float = float(i) * TAU / 18.0
+		pts.append(center + Vector2(cos(a) * rx, sin(a) * ry))
+	ci.draw_colored_polygon(pts, col)
+
+
+static func draw_oval_outline(ci: CanvasItem, center: Vector2, rx: float, ry: float, col: Color, width: float = 1.2) -> void:
+	var pts := PackedVector2Array()
+	for i: int in range(21):
+		var a: float = float(i) * TAU / 20.0
+		pts.append(center + Vector2(cos(a) * rx, sin(a) * ry))
+	ci.draw_polyline(pts, col, width)
+
+
+static func draw_star4(ci: CanvasItem, center: Vector2, r: float, col: Color) -> void:
+	var inner: float = r * 0.36
+	var pts := PackedVector2Array([
+		center + Vector2(0.0, -r),
+		center + Vector2(inner, -inner),
+		center + Vector2(r, 0.0),
+		center + Vector2(inner, inner),
+		center + Vector2(0.0, r),
+		center + Vector2(-inner, inner),
+		center + Vector2(-r, 0.0),
+		center + Vector2(-inner, -inner),
+	])
+	ci.draw_colored_polygon(pts, col)
 
 
 # ==============================================================================
@@ -75,7 +145,7 @@ class FairStallInteractable extends Node2D:
 		EventBus.morning_fair_requested.emit()
 
 	func _draw() -> void:
-		_draw_oval(Vector2(0.0, 2.0), 23.0, 6.5, Color(0.08, 0.05, 0.02, 0.28))
+		VillageUpgradesLayer.draw_oval(self, Vector2(0.0, 2.0), 23.0, 6.5, Color(0.08, 0.05, 0.02, 0.28))
 		if _tex != null:
 			draw_texture_rect(_tex, Rect2(-28.0, -54.0, 56.0, 56.0), false)
 		# Gentle warm steam wisps rising from the hot belyash & tea on the stall
@@ -85,31 +155,7 @@ class FairStallInteractable extends Node2D:
 			var sy: float = -24.0 - st * 12.0
 			draw_circle(Vector2(sx, sy), 1.4 + st * 0.8, Color(1.0, 0.97, 0.88, sin(st * PI) * 0.45))
 		var pulse: float = 0.45 + 0.45 * sin(_clock * 3.0)
-		_draw_star4(Vector2(14.0, -40.0 + sin(_clock * 2.5) * 1.2), 2.8, Color(1.0, 0.92, 0.48, pulse))
-
-	func _px(x: float, y: float, w: float, h: float, col: Color) -> void:
-		draw_rect(Rect2(roundf(x), roundf(y), w, h), col)
-
-	func _draw_oval(center: Vector2, rx: float, ry: float, col: Color) -> void:
-		var pts := PackedVector2Array()
-		for i: int in range(16):
-			var a: float = float(i) * TAU / 16.0
-			pts.append(center + Vector2(cos(a) * rx, sin(a) * ry))
-		draw_colored_polygon(pts, col)
-
-	func _draw_star4(center: Vector2, r: float, col: Color) -> void:
-		var inner: float = r * 0.36
-		var pts := PackedVector2Array([
-			center + Vector2(0.0, -r),
-			center + Vector2(inner, -inner),
-			center + Vector2(r, 0.0),
-			center + Vector2(inner, inner),
-			center + Vector2(0.0, r),
-			center + Vector2(-inner, inner),
-			center + Vector2(-r, 0.0),
-			center + Vector2(-inner, -inner),
-		])
-		draw_colored_polygon(pts, col)
+		VillageUpgradesLayer.draw_star4(self, Vector2(14.0, -40.0 + sin(_clock * 2.5) * 1.2), 2.8, Color(1.0, 0.92, 0.48, pulse))
 
 
 class UpgradeBoardInteractable extends Node2D:
@@ -155,32 +201,131 @@ class UpgradeBoardInteractable extends Node2D:
 			var pulse: float = 0.65 + 0.35 * sin(_clock * 4.5)
 			var sy: float = -51.0 + sin(_clock * 3.0) * 1.8
 			draw_circle(Vector2(0.0, sy), 6.0, Color(1.0, 0.86, 0.30, 0.24 * pulse))
-			_draw_star4(Vector2(0.0, sy), 4.0, Color(1.0, 0.92, 0.44, 0.96))
-			_draw_star4(Vector2(0.0, sy), 2.0, Color(1.0, 0.99, 0.88, 0.98))
+			VillageUpgradesLayer.draw_star4(self, Vector2(0.0, sy), 4.0, Color(1.0, 0.92, 0.44, 0.96))
+			VillageUpgradesLayer.draw_star4(self, Vector2(0.0, sy), 2.0, Color(1.0, 0.99, 0.88, 0.98))
 
-	func _px(x: float, y: float, w: float, h: float, col: Color) -> void:
-		draw_rect(Rect2(roundf(x), roundf(y), w, h), col)
 
-	func _draw_oval(center: Vector2, rx: float, ry: float, col: Color) -> void:
-		var pts := PackedVector2Array()
-		for i: int in range(16):
-			var a: float = float(i) * TAU / 16.0
-			pts.append(center + Vector2(cos(a) * rx, sin(a) * ry))
-		draw_colored_polygon(pts, col)
+# ==============================================================================
+# Y-SORTED VERTICAL UPGRADE PROPS & LAYERED OVERLAYS
+# ==============================================================================
 
-	func _draw_star4(center: Vector2, r: float, col: Color) -> void:
-		var inner: float = r * 0.38
-		var pts := PackedVector2Array([
-			center + Vector2(0.0, -r),
-			center + Vector2(inner, -inner),
-			center + Vector2(r, 0.0),
-			center + Vector2(inner, inner),
-			center + Vector2(0.0, r),
-			center + Vector2(-inner, inner),
-			center + Vector2(-r, 0.0),
-			center + Vector2(-inner, -inner),
-		])
-		draw_colored_polygon(pts, col)
+class UpgradeGroundLayer extends Node2D:
+	## Flat ground decals, pond lilies, floating lanterns, and wildflower planters
+	## drawn at z_index = -1 so they always stay cleanly beneath the player & NPCs.
+	var owner_layer: VillageUpgradesLayer
+
+	func _init() -> void:
+		name = "UpgradeGroundLayer"
+		z_index = -1
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _draw() -> void:
+		if owner_layer == null:
+			return
+		owner_layer._draw_ground_layer(self)
+
+
+class PlazaGarlandOverlay extends Node2D:
+	## Overhead festive bunting garlands strung between plaza lantern posts at z_index = 8
+	## so the player walks cleanly underneath.
+	var owner_layer: VillageUpgradesLayer
+
+	func _init() -> void:
+		name = "PlazaGarlandOverlay"
+		z_index = 8
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _draw() -> void:
+		if owner_layer == null:
+			return
+		owner_layer._draw_plaza_garlands(self)
+
+
+class UpgradeFxOverlay extends Node2D:
+	## Celebration bursts and pond restorative heal motes drawn cleanly above props & player.
+	var owner_layer: VillageUpgradesLayer
+
+	func _init() -> void:
+		name = "UpgradeFxOverlay"
+		z_index = 14
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _draw() -> void:
+		if owner_layer == null:
+			return
+		owner_layer._draw_heal_motes(self)
+		owner_layer._draw_celebrations(self)
+
+
+class UpgradeVerticalProp extends Node2D:
+	## Individual Y-sorted vertical village upgrade prop (lantern post, beehive,
+	## feast showcase stall, bakery sign/steam, crystal fountain, guardian statue).
+	var owner_layer: VillageUpgradesLayer
+	var prop_kind: String = ""
+	var phase_seed: float = 0.0
+	var size_override: Vector2 = Vector2.ZERO
+
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _draw() -> void:
+		if owner_layer == null:
+			return
+		owner_layer._draw_vertical_prop(self, prop_kind, phase_seed, size_override)
+
+
+class GreenhouseRoseArchProp extends Node2D:
+	## Y-sorted Greenhouse Rose Arch with a z_index = 8 cropped upper-arch overlay
+	## (region_enabled = true, top ~42% slice) so the player walks UNDER the rose arch!
+	var owner_layer: VillageUpgradesLayer
+	var _base_spr: Sprite2D
+	var _top_spr: Sprite2D
+
+	func _init() -> void:
+		name = "GreenhouseRoseArchProp"
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func setup(layer_ref: VillageUpgradesLayer, arch_tex: Texture2D) -> void:
+		owner_layer = layer_ref
+		if arch_tex == null:
+			return
+		var tex_w: float = maxf(1.0, float(arch_tex.get_width()))
+		var tex_h: float = maxf(1.0, float(arch_tex.get_height()))
+		var target_w: float = 48.0
+		var target_h: float = 48.0
+		var sx: float = target_w / tex_w
+		var sy: float = target_h / tex_h
+
+		_base_spr = Sprite2D.new()
+		_base_spr.name = "RoseArchBase"
+		_base_spr.texture = arch_tex
+		_base_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_base_spr.centered = false
+		_base_spr.position = Vector2(-target_w * 0.5, -target_h)
+		_base_spr.scale = Vector2(sx, sy)
+		add_child(_base_spr)
+
+		_top_spr = Sprite2D.new()
+		_top_spr.name = "RoseArchUpperOverlay"
+		_top_spr.texture = arch_tex
+		_top_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_top_spr.centered = false
+		_top_spr.region_enabled = true
+		_top_spr.region_rect = Rect2(0.0, 0.0, tex_w, roundf(tex_h * 0.42))
+		_top_spr.position = Vector2(-target_w * 0.5, -target_h)
+		_top_spr.scale = Vector2(sx, sy)
+		_top_spr.z_index = 8
+		add_child(_top_spr)
+
+	func _draw() -> void:
+		if owner_layer == null:
+			return
+		var clk: float = owner_layer._clock
+		for d: int in range(10):
+			var dt: float = fmod(clk * 0.85 + float(d) / 10.0, 1.0)
+			var sx: float = -42.0 + float(d) * 9.2
+			var sy: float = -28.0 - sin(dt * PI) * 14.0
+			draw_circle(Vector2(sx, sy), 1.4, Color(0.68, 0.96, 1.0, sin(dt * PI) * 0.78))
 
 
 # ==============================================================================
@@ -189,13 +334,17 @@ class UpgradeBoardInteractable extends Node2D:
 
 func _init() -> void:
 	name = "VillageUpgradesLayer"
-	z_index = 22
+	y_sort_enabled = true
+	z_index = 0
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
 func _ready() -> void:
-	z_index = 22
+	y_sort_enabled = true
+	z_index = 0
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_ensure_prop_textures()
+	_spawn_sublayers()
 	_spawn_interactive_props()
 	refresh_upgrades()
 
@@ -224,6 +373,21 @@ func _exit_tree() -> void:
 		EventBus.item_collected.disconnect(_on_item_collected)
 
 
+func _spawn_sublayers() -> void:
+	if _ground_layer == null or not is_instance_valid(_ground_layer):
+		_ground_layer = UpgradeGroundLayer.new()
+		_ground_layer.owner_layer = self
+		add_child(_ground_layer)
+	if _plaza_garland_overlay == null or not is_instance_valid(_plaza_garland_overlay):
+		_plaza_garland_overlay = PlazaGarlandOverlay.new()
+		_plaza_garland_overlay.owner_layer = self
+		add_child(_plaza_garland_overlay)
+	if _fx_overlay == null or not is_instance_valid(_fx_overlay):
+		_fx_overlay = UpgradeFxOverlay.new()
+		_fx_overlay.owner_layer = self
+		add_child(_fx_overlay)
+
+
 func _spawn_interactive_props() -> void:
 	if _fair_stall == null or not is_instance_valid(_fair_stall):
 		_fair_stall = FairStallInteractable.new()
@@ -233,6 +397,65 @@ func _spawn_interactive_props() -> void:
 		_upgrade_board = UpgradeBoardInteractable.new()
 		_upgrade_board.position = UPGRADE_BOARD_POS
 		add_child(_upgrade_board)
+
+
+func _clear_upgrade_prop_nodes() -> void:
+	for n: Node2D in _upgrade_prop_nodes:
+		if is_instance_valid(n):
+			if n.get_parent() != null:
+				n.get_parent().remove_child(n)
+			n.queue_free()
+	_upgrade_prop_nodes.clear()
+
+
+func _add_vertical_prop(node_name: String, prop_kind: String, world_pos: Vector2, phase_seed: float = 0.0, size_override: Vector2 = Vector2.ZERO) -> UpgradeVerticalProp:
+	var vp := UpgradeVerticalProp.new()
+	vp.name = node_name
+	vp.owner_layer = self
+	vp.prop_kind = prop_kind
+	vp.phase_seed = phase_seed
+	vp.size_override = size_override
+	vp.position = world_pos
+	add_child(vp)
+	_upgrade_prop_nodes.append(vp)
+	return vp
+
+
+func _rebuild_upgrade_props() -> void:
+	_ensure_prop_textures()
+	_clear_upgrade_prop_nodes()
+
+	# 1. Bakery vertical props
+	if _bakery_lvl >= 2:
+		_add_vertical_prop("BakerySignAndSteam", "bakery_sign_steam", BAKERY_POS + Vector2(0.0, 2.0))
+		_add_vertical_prop("BakeryLanternPost", "lantern_post", BAKERY_POS + Vector2(-38.0, 12.0), 0.0, Vector2(32.0, 44.0))
+	if _bakery_lvl >= 3:
+		_add_vertical_prop("BakeryTreatStall", "bakery_treat_stall", BAKERY_POS + Vector2(-40.0, 26.0))
+
+	# 2. Magic Pond Lv 3 Crystal Fountain (Y-sorted for winter pond skating)
+	if _pond_lvl >= 3:
+		_add_vertical_prop("PondCrystalFountain", "crystal_fountain", POND_CENTER_POS)
+
+	# 3. Greenhouse vertical props + walk-under Rose Arch
+	if _greenhouse_lvl >= 2:
+		var rose_arch := GreenhouseRoseArchProp.new()
+		rose_arch.position = GREENHOUSE_POS + Vector2(0.0, 36.0)
+		rose_arch.setup(self, _tex_rose_arch)
+		add_child(rose_arch)
+		_upgrade_prop_nodes.append(rose_arch)
+
+		_add_vertical_prop("GreenhouseLanternLeft", "lantern_post", GREENHOUSE_POS + Vector2(-50.0, 4.0), 0.7, Vector2(28.0, 40.0))
+		_add_vertical_prop("GreenhouseLanternRight", "lantern_post", GREENHOUSE_POS + Vector2(50.0, 4.0), 2.1, Vector2(28.0, 40.0))
+	if _greenhouse_lvl >= 3:
+		_add_vertical_prop("GreenhouseBeehive", "beehive", GREENHOUSE_POS + Vector2(68.0, -6.0))
+
+	# 4. Plaza vertical props (shifted south/outward, clear of Royal Nest door & neighboring stands!)
+	if _plaza_lvl >= 2:
+		for idx: int in range(PLAZA_POST_OFFSETS.size()):
+			var ppos: Vector2 = PLAZA_POS + PLAZA_POST_OFFSETS[idx]
+			_add_vertical_prop("PlazaLanternPost_%d" % idx, "lantern_post", ppos, ppos.x * 0.05, Vector2(32.0, 44.0))
+	if _plaza_lvl >= 3:
+		_add_vertical_prop("PlazaGuardianStatue", "guardian_statue", PLAZA_POS + PLAZA_STATUE_OFFSET)
 
 
 # ==============================================================================
@@ -246,8 +469,9 @@ func refresh_upgrades() -> void:
 	_plaza_lvl = FluffSystem.get_village_upgrade_level("plaza")
 	if _fair_stall != null and is_instance_valid(_fair_stall):
 		_fair_stall.bakery_level = _bakery_lvl
+	_rebuild_upgrade_props()
 	_sync_board_alert()
-	queue_redraw()
+	_redraw_sublayers()
 
 
 func get_landmark_position(building_id: String) -> Vector2:
@@ -259,7 +483,7 @@ func get_landmark_position(building_id: String) -> Vector2:
 		"greenhouse":
 			return GREENHOUSE_POS
 		"plaza":
-			return PLAZA_POS
+			return PLAZA_POS + PLAZA_STATUE_OFFSET
 	return PLAZA_POS
 
 
@@ -335,7 +559,7 @@ func get_dynamic_lights() -> Array[Dictionary]:
 		})
 	if _plaza_lvl >= 2:
 		lights.append({
-			"pos": PLAZA_POS + Vector2(0.0, 10.0),
+			"pos": PLAZA_POS + PLAZA_STATUE_OFFSET,
 			"radius": 96.0 if _plaza_lvl >= 3 else 74.0,
 			"color": Color(1.0, 0.88, 0.44, 1.0),
 			"strength": (0.88 if _plaza_lvl >= 3 else 0.68) * p1,
@@ -371,6 +595,18 @@ func _sync_board_alert() -> void:
 	_upgrade_board.has_available_upgrade = any_ready
 
 
+func _redraw_sublayers() -> void:
+	if _ground_layer != null and is_instance_valid(_ground_layer):
+		_ground_layer.queue_redraw()
+	if _plaza_garland_overlay != null and is_instance_valid(_plaza_garland_overlay):
+		_plaza_garland_overlay.queue_redraw()
+	if _fx_overlay != null and is_instance_valid(_fx_overlay):
+		_fx_overlay.queue_redraw()
+	for n: Node2D in _upgrade_prop_nodes:
+		if is_instance_valid(n):
+			n.queue_redraw()
+
+
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
@@ -378,7 +614,7 @@ func _process(delta: float) -> void:
 	_tick_pond_aura(delta)
 	_tick_celebrations(delta)
 	_tick_heal_motes(delta)
-	queue_redraw()
+	_redraw_sublayers()
 
 
 func _get_active_player() -> Node2D:
@@ -548,37 +784,8 @@ func _tick_heal_motes(delta: float) -> void:
 
 
 # ==============================================================================
-# MASTER RENDERING
+# TEXTURE LOADING
 # ==============================================================================
-
-func _draw() -> void:
-	if _bakery_lvl >= 2:
-		_draw_bakery_upgrades()
-	if _pond_lvl >= 2:
-		_draw_pond_upgrades()
-	if _greenhouse_lvl >= 2:
-		_draw_greenhouse_upgrades()
-	if _plaza_lvl >= 2:
-		_draw_plaza_upgrades()
-	_draw_heal_motes()
-	_draw_celebrations()
-
-
-# ------------------------------------------------------------------------------
-# 1. BAKERY UPGRADES (Vector2(980, 434)) — Uses Lush 16-bit Pixel Art Sprites!
-# ------------------------------------------------------------------------------
-
-var _tex_bakery_sign: Texture2D = null
-var _tex_lantern_post: Texture2D = null
-var _tex_treat_stall: Texture2D = null
-var _tex_garland_seg: Texture2D = null
-var _tex_flowerbed: Texture2D = null
-var _tex_fountain: Texture2D = null
-var _tex_rose_arch: Texture2D = null
-var _tex_statue: Texture2D = null
-var _tex_beehive: Texture2D = null
-var _tex_pond_lotus: Texture2D = null
-var _tex_pond_lantern: Texture2D = null
 
 func _ensure_prop_textures() -> void:
 	if _tex_bakery_sign != null:
@@ -596,250 +803,188 @@ func _ensure_prop_textures() -> void:
 	_tex_pond_lantern = load("res://assets/original/props/mw7_pond_lantern.png")
 
 
-func _draw_bakery_upgrades() -> void:
+# ==============================================================================
+# LAYERED RENDERING CALLBACKS
+# ==============================================================================
+
+func _draw_ground_layer(ci: CanvasItem) -> void:
 	_ensure_prop_textures()
-	var base: Vector2 = BAKERY_POS
-
-	# Lv 2+: Warm curling chimney steam puffs rising from bakery chimney
-	var chimney_top: Vector2 = base + Vector2(18.0, -90.0)
-	for i: int in range(6):
-		var t: float = fmod(_clock * 0.42 + float(i) / 6.0, 1.0)
-		var puff_pos: Vector2 = chimney_top + Vector2(
-			sin(t * 7.5 + float(i) * 1.1) * (4.0 + t * 8.0) + t * 5.0,
-			-t * 34.0
-		)
-		var rad: float = 2.4 + t * 4.0
-		var alpha: float = sin(t * PI) * 0.48
-		draw_circle(puff_pos, rad, Color(1.0, 0.96, 0.88, alpha))
-
-	# Lv 2+: Lush carved oak hanging pie sign swaying gently beside bakery entrance
-	if _tex_bakery_sign != null:
-		var sign_sway: float = sin(_clock * 2.1) * 0.9
-		draw_texture_rect(_tex_bakery_sign, Rect2(base.x - 44.0 + sign_sway, base.y - 44.0, 28.0, 25.0), false)
-
-	# Lv 2+: Real vine-wrapped double lantern post flanking bakery
-	if _tex_lantern_post != null:
-		var lpos: Vector2 = base + Vector2(-42.0, 6.0)
-		var pulse: float = 0.80 + 0.20 * sin(_clock * 3.6)
-		draw_circle(lpos + Vector2(0.0, -28.0), 18.0, Color(1.0, 0.82, 0.36, 0.14 * pulse))
-		draw_texture_rect(_tex_lantern_post, Rect2(lpos.x - 16.0, lpos.y - 42.0, 32.0, 44.0), false)
-
-	# Lv 3: Real sculpted tree-stump feast & golden samovar showcase table beside the bakery!
-	if _bakery_lvl >= 3 and _tex_treat_stall != null:
-		var sh: Vector2 = base + Vector2(-40.0, 26.0)
-		_draw_oval(sh + Vector2(0.0, 2.0), 22.0, 6.5, Color(0.08, 0.05, 0.02, 0.24))
-		draw_texture_rect(_tex_treat_stall, Rect2(sh.x - 24.0, sh.y - 36.0, 48.0, 42.0), false)
-		var gl_a: float = 0.55 + 0.45 * sin(_clock * 3.4)
-		_draw_star4(sh + Vector2(-6.0, -28.0), 2.8, Color(1.0, 0.95, 0.64, gl_a))
-		_draw_star4(sh + Vector2(10.0, -22.0), 2.2, Color(1.0, 0.92, 0.56, 1.0 - gl_a * 0.4))
-
-
-# ------------------------------------------------------------------------------
-# 2. MAGIC POND UPGRADES (Shore (1318, 586) & Center (1375, 535))
-# ------------------------------------------------------------------------------
-
-func _draw_pond_upgrades() -> void:
-	_ensure_prop_textures()
-	# Lv 2+: Gently bobbing shaded 16-bit blooming water lilies strictly inside the pond water
-	var lotus_offsets: Array[Vector2] = [
-		Vector2(-24.0, 20.0),
-		Vector2(30.0, 20.0),
-		Vector2(44.0, -8.0),
-		Vector2(8.0, 32.0),
-		Vector2(58.0, 12.0),
-	]
-	for i: int in range(lotus_offsets.size()):
-		var bob: float = sin(_clock * 2.0 + float(i) * 1.25) * 1.1
-		var lpos: Vector2 = POND_CENTER_POS + lotus_offsets[i] + Vector2(0.0, bob)
-		draw_arc(lpos + Vector2(0.0, 3.0), 8.5 + sin(_clock * 2.2 + float(i)) * 1.2, 0.0, TAU, 16, Color(0.76, 0.96, 1.0, 0.22), 1.0)
-		if _tex_pond_lotus != null:
-			draw_texture_rect(_tex_pond_lotus, Rect2(lpos.x - 10.0, lpos.y - 9.0, 20.0, 16.0), false)
-
-	# Lv 2+: Graceful floating paper lanterns strictly inside the pond water
-	var lantern_offsets: Array[Vector2] = [
-		Vector2(-12.0, 34.0),
-		Vector2(18.0, -20.0),
-		Vector2(48.0, 24.0),
-	]
-	for j: int in range(lantern_offsets.size()):
-		var drift_x: float = cos(_clock * 0.8 + float(j) * 1.7) * 2.4
-		var drift_y: float = sin(_clock * 1.4 + float(j) * 1.4) * 1.4
-		var fl: Vector2 = POND_CENTER_POS + lantern_offsets[j] + Vector2(drift_x, drift_y)
-		var flick: float = 0.80 + 0.20 * sin(_clock * 4.2 + float(j) * 1.9)
-		_draw_oval(fl + Vector2(0.0, 6.0), 8.0, 3.0, Color(1.0, 0.78, 0.34, 0.24 * flick))
-		draw_circle(fl + Vector2(0.0, -2.0), 9.0, Color(1.0, 0.84, 0.42, 0.16 * flick))
-		if _tex_pond_lantern != null:
-			draw_texture_rect(_tex_pond_lantern, Rect2(fl.x - 8.0, fl.y - 11.0, 16.0, 18.0), false)
-
-	# Lv 2+: Subtle restorative sparkle aura rising near pond shore & rim
-	for s: int in range(7):
-		var t: float = fmod(_clock * 0.45 + float(s) / 7.0, 1.0)
-		var anchor: Vector2 = POND_SHORE_POS if (s < 3) else POND_CENTER_POS
-		var ang: float = float(s) * 2.1 + _clock * 0.4
-		var sp_pos: Vector2 = anchor + Vector2(cos(ang) * 24.0, sin(ang) * 12.0 - t * 22.0)
-		var a: float = sin(t * PI) * 0.78
-		var col: Color = Color(0.68, 0.98, 1.0, a) if (s % 2 == 0) else Color(1.0, 0.92, 0.56, a)
-		_draw_star4(sp_pos, 2.4, col)
-
-	# Lv 3: Animated sparkling Crystal Fountain of Fluffiness in pond center!
-	if _pond_lvl >= 3:
-		_draw_crystal_fountain(POND_CENTER_POS)
-
-
-func _draw_crystal_fountain(c: Vector2) -> void:
-	_ensure_prop_textures()
-	# Expanding concentric ripple rings in the pond water
-	for r_idx: int in range(3):
-		var rt: float = fmod(_clock * 0.55 + float(r_idx) / 3.0, 1.0)
-		var rx: float = 20.0 + rt * 28.0
-		var ry: float = 10.0 + rt * 13.0
-		var ra: float = (1.0 - rt) * 0.44
-		_draw_oval_outline(c + Vector2(0.0, 6.0), rx, ry, Color(0.76, 0.97, 1.0, ra), 1.3)
-
-	var pulse: float = 0.78 + 0.22 * sin(_clock * 3.0)
-	draw_circle(c + Vector2(0.0, -14.0), 28.0, Color(0.56, 0.94, 1.0, 0.16 * pulse))
-	# Real hand-shaded 16-bit carved stone & crystal village fountain sprite!
-	if _tex_fountain != null:
-		draw_texture_rect(_tex_fountain, Rect2(c.x - 28.0, c.y - 36.0, 56.0, 50.0), false)
-
-	# Sparkling rainbow water droplets leaping gently from the crystal jet
-	var rainbow_cols: Array[Color] = [Color("#86f6ff"), Color("#ffe678"), Color("#ffa8ce"), Color("#a6f8bc")]
-	for drop_i: int in range(8):
-		var u: float = fmod(_clock * 1.25 + float(drop_i) / 8.0, 1.0)
-		var sgn: float = -1.0 if drop_i % 2 == 0 else 1.0
-		var span: float = 10.0 + float(drop_i % 3) * 4.0
-		var dp: Vector2 = c + Vector2(sgn * span * u, -30.0 - sin(u * PI) * 10.0 + u * 24.0)
-		draw_circle(dp, 1.6, rainbow_cols[drop_i % rainbow_cols.size()])
-	_draw_star4(c + Vector2(0.0, -34.0 + sin(_clock * 3.2) * 1.2), 3.6, Color(1.0, 0.98, 0.86, 0.92))
-
-
-# ------------------------------------------------------------------------------
-# 3. GREENHOUSE & BERRY GARDEN UPGRADES (Vector2(690, 960))
-# ------------------------------------------------------------------------------
-
-func _draw_greenhouse_upgrades() -> void:
-	_ensure_prop_textures()
-	var base: Vector2 = GREENHOUSE_POS
-
-	# Lv 2+: Rose-covered wooden garden arch & delicate dew sparkles over greenhouse beds!
-	if _tex_rose_arch != null:
-		draw_texture_rect(_tex_rose_arch, Rect2(base.x - 24.0, base.y - 12.0, 48.0, 48.0), false)
-	if _tex_lantern_post != null:
-		for sgn_f: float in [-1.0, 1.0]:
-			var tpos: Vector2 = base + Vector2(sgn_f * 50.0, 4.0)
-			draw_texture_rect(_tex_lantern_post, Rect2(tpos.x - 14.0, tpos.y - 38.0, 28.0, 40.0), false)
-	for d: int in range(10):
-		var dt: float = fmod(_clock * 0.85 + float(d) / 10.0, 1.0)
-		var sx: float = base.x - 42.0 + float(d) * 9.2
-		var sy: float = base.y + 8.0 - sin(dt * PI) * 14.0
-		draw_circle(Vector2(sx, sy), 1.4, Color(0.68, 0.96, 1.0, sin(dt * PI) * 0.78))
-
-	# Lv 3: Lush flowerbeds + coiled honey skep beehive with 4 animated pixel bees!
-	if _greenhouse_lvl >= 3:
-		if _tex_flowerbed != null:
-			draw_texture_rect(_tex_flowerbed, Rect2(base.x - 74.0, base.y + 6.0, 32.0, 24.0), false)
-			draw_texture_rect(_tex_flowerbed, Rect2(base.x + 42.0, base.y + 6.0, 32.0, 24.0), false)
-		var hive: Vector2 = base + Vector2(68.0, -6.0)
-		if _tex_beehive != null:
-			draw_texture_rect(_tex_beehive, Rect2(hive.x - 15.0, hive.y - 30.0, 30.0, 34.0), false)
-		for bee_i: int in range(4):
-			var t_b: float = _clock * (2.1 + float(bee_i) * 0.28) + float(bee_i) * 1.6
-			var bx: float = hive.x + cos(t_b) * (15.0 + float(bee_i % 2) * 7.0)
-			var by: float = hive.y - 16.0 + sin(t_b * 2.0) * 5.0 - sin(t_b) * 3.5
-			var wing_flap: float = 1.0 if (int(floor(_clock * 22.0 + float(bee_i))) % 2 == 0) else 0.0
-			_px(bx - 1.0, by - 2.5 - wing_flap, 2.0, 1.5, Color(0.92, 0.98, 1.0, 0.85))
-			_px(bx - 1.5, by - 1.0, 3.5, 2.0, Color("#ffd838"))
-			_px(bx - 0.5, by - 1.0, 1.0, 2.0, Color("#24180c"))
-
-
-# ------------------------------------------------------------------------------
-# 4. FESTIVAL PLAZA & WARM DOME UPGRADES (Vector2(786, 510)) — Real 16-bit Sprites!
-# ------------------------------------------------------------------------------
-
-func _draw_plaza_upgrades() -> void:
-	_ensure_prop_textures()
-	var c: Vector2 = PLAZA_POS
-
-	# Lv 2+: Real vine-wrapped double lantern posts + festive bunting garlands + wooden wildflower planters!
-	var posts: Array[Vector2] = [
-		c + Vector2(-72.0, 26.0),
-		c + Vector2(-24.0, 42.0),
-		c + Vector2(28.0, 42.0),
-	]
-	if _tex_garland_seg != null:
-		for seg: int in range(posts.size() - 1):
-			var a: Vector2 = posts[seg] + Vector2(0.0, -34.0)
-			var b: Vector2 = posts[seg + 1] + Vector2(0.0, -34.0)
-			var mid: Vector2 = (a + b) * 0.5
-			var span: float = maxf(34.0, a.distance_to(b))
-			draw_texture_rect(_tex_garland_seg, Rect2(mid.x - span * 0.5, mid.y - 6.0, span, 22.0), false)
-
-	if _tex_lantern_post != null:
-		for p: Vector2 in posts:
-			var pulse: float = 0.80 + 0.20 * sin(_clock * 3.4 + p.x * 0.05)
-			draw_circle(p + Vector2(0.0, -28.0), 16.0, Color(1.0, 0.84, 0.40, 0.14 * pulse))
-			draw_texture_rect(_tex_lantern_post, Rect2(p.x - 16.0, p.y - 42.0, 32.0, 44.0), false)
-
-	if _tex_flowerbed != null:
-		var planters: Array[Vector2] = [
-			c + Vector2(-54.0, 40.0),
-			c + Vector2(2.0, 52.0),
-			c + Vector2(88.0, 26.0),
+	# 1. Pond Lv 2+ water lilies, floating lanterns, shore sparkles & Lv 3 water ripples
+	if _pond_lvl >= 2:
+		var lotus_offsets: Array[Vector2] = [
+			Vector2(-24.0, 20.0),
+			Vector2(30.0, 20.0),
+			Vector2(44.0, -8.0),
+			Vector2(8.0, 32.0),
+			Vector2(58.0, 12.0),
 		]
-		for fp: Vector2 in planters:
-			draw_texture_rect(_tex_flowerbed, Rect2(fp.x - 15.0, fp.y - 18.0, 30.0, 22.0), false)
+		for i: int in range(lotus_offsets.size()):
+			var bob: float = sin(_clock * 2.0 + float(i) * 1.25) * 1.1
+			var lpos: Vector2 = POND_CENTER_POS + lotus_offsets[i] + Vector2(0.0, bob)
+			ci.draw_arc(lpos + Vector2(0.0, 3.0), 8.5 + sin(_clock * 2.2 + float(i)) * 1.2, 0.0, TAU, 16, Color(0.76, 0.96, 1.0, 0.22), 1.0)
+			if _tex_pond_lotus != null:
+				ci.draw_texture_rect(_tex_pond_lotus, Rect2(lpos.x - 10.0, lpos.y - 9.0, 20.0, 16.0), false)
 
-	# Lv 3: Real sculpted Mossy Stone Winged Popushok Guardian Statue + delicate Warm Dome radiance!
+		var lantern_offsets: Array[Vector2] = [
+			Vector2(-12.0, 34.0),
+			Vector2(18.0, -20.0),
+			Vector2(48.0, 24.0),
+		]
+		for j: int in range(lantern_offsets.size()):
+			var drift_x: float = cos(_clock * 0.8 + float(j) * 1.7) * 2.4
+			var drift_y: float = sin(_clock * 1.4 + float(j) * 1.4) * 1.4
+			var fl: Vector2 = POND_CENTER_POS + lantern_offsets[j] + Vector2(drift_x, drift_y)
+			var flick: float = 0.80 + 0.20 * sin(_clock * 4.2 + float(j) * 1.9)
+			draw_oval(ci, fl + Vector2(0.0, 6.0), 8.0, 3.0, Color(1.0, 0.78, 0.34, 0.24 * flick))
+			ci.draw_circle(fl + Vector2(0.0, -2.0), 9.0, Color(1.0, 0.84, 0.42, 0.16 * flick))
+			if _tex_pond_lantern != null:
+				ci.draw_texture_rect(_tex_pond_lantern, Rect2(fl.x - 8.0, fl.y - 11.0, 16.0, 18.0), false)
+
+		for s: int in range(7):
+			var t: float = fmod(_clock * 0.45 + float(s) / 7.0, 1.0)
+			var anchor: Vector2 = POND_SHORE_POS if (s < 3) else POND_CENTER_POS
+			var ang: float = float(s) * 2.1 + _clock * 0.4
+			var sp_pos: Vector2 = anchor + Vector2(cos(ang) * 24.0, sin(ang) * 12.0 - t * 22.0)
+			var a: float = sin(t * PI) * 0.78
+			var col: Color = Color(0.68, 0.98, 1.0, a) if (s % 2 == 0) else Color(1.0, 0.92, 0.56, a)
+			draw_star4(ci, sp_pos, 2.4, col)
+
+		if _pond_lvl >= 3:
+			for r_idx: int in range(3):
+				var rt: float = fmod(_clock * 0.55 + float(r_idx) / 3.0, 1.0)
+				var rx: float = 20.0 + rt * 28.0
+				var ry: float = 10.0 + rt * 13.0
+				var ra: float = (1.0 - rt) * 0.44
+				draw_oval_outline(ci, POND_CENTER_POS + Vector2(0.0, 6.0), rx, ry, Color(0.76, 0.97, 1.0, ra), 1.3)
+
+	# 2. Greenhouse Lv 3 flat flowerbeds (always z_index = -1 below player)
+	if _greenhouse_lvl >= 3 and _tex_flowerbed != null:
+		ci.draw_texture_rect(_tex_flowerbed, Rect2(GREENHOUSE_POS.x - 74.0, GREENHOUSE_POS.y + 6.0, 32.0, 24.0), false)
+		ci.draw_texture_rect(_tex_flowerbed, Rect2(GREENHOUSE_POS.x + 42.0, GREENHOUSE_POS.y + 6.0, 32.0, 24.0), false)
+
+	# 3. Plaza Lv 2+ flat wildflower planters (always z_index = -1 below player)
+	if _plaza_lvl >= 2 and _tex_flowerbed != null:
+		for off: Vector2 in PLAZA_PLANTER_OFFSETS:
+			var fp: Vector2 = PLAZA_POS + off
+			ci.draw_texture_rect(_tex_flowerbed, Rect2(fp.x - 15.0, fp.y - 18.0, 30.0, 22.0), false)
+
+	# 4. Plaza Lv 3 soft Warm Dome ground radiance beneath Guardian Statue
 	if _plaza_lvl >= 3:
-		_draw_warm_dome_beacon(c + Vector2(2.0, 16.0))
+		var breath: float = 0.80 + 0.20 * sin(_clock * 1.9)
+		var dome_center: Vector2 = PLAZA_POS + PLAZA_STATUE_OFFSET + Vector2(0.0, -18.0)
+		ci.draw_circle(dome_center, 66.0, Color(1.0, 0.88, 0.44, 0.045 * breath))
+		ci.draw_circle(dome_center, 44.0, Color(1.0, 0.92, 0.54, 0.065 * breath))
 
 
-func _draw_warm_dome_beacon(sp: Vector2) -> void:
+func _draw_plaza_garlands(ci: CanvasItem) -> void:
+	if _plaza_lvl < 2:
+		return
 	_ensure_prop_textures()
-	var breath: float = 0.80 + 0.20 * sin(_clock * 1.9)
+	if _tex_garland_seg == null or PLAZA_POST_OFFSETS.size() < 2:
+		return
+	for seg: int in range(PLAZA_POST_OFFSETS.size() - 1):
+		var a: Vector2 = PLAZA_POS + PLAZA_POST_OFFSETS[seg] + Vector2(0.0, -34.0)
+		var b: Vector2 = PLAZA_POS + PLAZA_POST_OFFSETS[seg + 1] + Vector2(0.0, -34.0)
+		var mid: Vector2 = (a + b) * 0.5
+		var span: float = maxf(34.0, a.distance_to(b))
+		ci.draw_texture_rect(_tex_garland_seg, Rect2(mid.x - span * 0.5, mid.y - 6.0, span, 22.0), false)
 
-	# Soft delicate golden Warm Dome aura arching gently over the plaza
-	var dome_center: Vector2 = sp + Vector2(0.0, -18.0)
-	draw_circle(dome_center, 66.0, Color(1.0, 0.88, 0.44, 0.045 * breath))
-	draw_circle(dome_center, 44.0, Color(1.0, 0.92, 0.54, 0.065 * breath))
-	draw_arc(dome_center + Vector2(0.0, 12.0), 58.0, PI + 0.12, TAU - 0.12, 24, Color(1.0, 0.90, 0.52, 0.20 * breath), 1.2)
 
-	# Real 16-bit Mossy Stone Winged Popushok Guardian Statue with Golden Crown!
-	_draw_oval(sp + Vector2(0.0, 3.0), 17.0, 5.5, Color(0.10, 0.06, 0.02, 0.28))
-	if _tex_statue != null:
-		draw_texture_rect(_tex_statue, Rect2(sp.x - 19.0, sp.y - 42.0, 38.0, 44.0), false)
+func _draw_vertical_prop(ci: CanvasItem, prop_kind: String, phase_seed: float, size_override: Vector2) -> void:
+	_ensure_prop_textures()
+	match prop_kind:
+		"bakery_sign_steam":
+			# Warm curling chimney steam puffs rising from bakery chimney
+			var chimney_top := Vector2(18.0, -92.0)
+			for i: int in range(6):
+				var t: float = fmod(_clock * 0.42 + float(i) / 6.0, 1.0)
+				var puff_pos: Vector2 = chimney_top + Vector2(
+					sin(t * 7.5 + float(i) * 1.1) * (4.0 + t * 8.0) + t * 5.0,
+					-t * 34.0
+				)
+				var rad: float = 2.4 + t * 4.0
+				var alpha: float = sin(t * PI) * 0.48
+				ci.draw_circle(puff_pos, rad, Color(1.0, 0.96, 0.88, alpha))
+			# Carved oak hanging pie sign swaying gently beside bakery entrance
+			if _tex_bakery_sign != null:
+				var sign_sway: float = sin(_clock * 2.1) * 0.9
+				ci.draw_texture_rect(_tex_bakery_sign, Rect2(-44.0 + sign_sway, -46.0, 28.0, 25.0), false)
 
-	# Twinkling starlight glint above the statue's golden crown
-	var crown_gl: Vector2 = sp + Vector2(0.0, -42.0 + sin(_clock * 2.8) * 1.2)
-	draw_circle(crown_gl, 8.0, Color(1.0, 0.90, 0.40, 0.20 * breath))
-	_draw_star4(crown_gl, 3.8, Color(1.0, 0.94, 0.52, 0.92))
-	_draw_star4(crown_gl, 1.8, Color(1.0, 1.0, 0.92, 0.98))
+		"lantern_post":
+			if _tex_lantern_post != null:
+				var sz: Vector2 = size_override if size_override != Vector2.ZERO else Vector2(32.0, 44.0)
+				var pulse: float = 0.80 + 0.20 * sin(_clock * 3.4 + phase_seed)
+				ci.draw_circle(Vector2(0.0, -sz.y * 0.64), 16.0, Color(1.0, 0.84, 0.40, 0.14 * pulse))
+				ci.draw_texture_rect(_tex_lantern_post, Rect2(-sz.x * 0.5, -sz.y + 2.0, sz.x, sz.y), false)
 
-	# Gently rising warm star motes floating upward inside the Warm Dome
-	for m_i: int in range(7):
-		var t: float = fmod(_clock * 0.26 + float(m_i) / 7.0, 1.0)
-		var mx: float = sp.x + sin(float(m_i) * 2.3 + _clock * 0.7) * 42.0
-		var my: float = sp.y + 4.0 - t * 56.0
-		var ma: float = sin(t * PI) * 0.78
-		var rad: float = 2.4 if (m_i % 2 == 0) else 1.7
-		_draw_star4(Vector2(mx, my), rad, Color(1.0, 0.92, 0.52, ma))
+		"bakery_treat_stall":
+			if _tex_treat_stall != null:
+				draw_oval(ci, Vector2(0.0, 2.0), 22.0, 6.5, Color(0.08, 0.05, 0.02, 0.24))
+				ci.draw_texture_rect(_tex_treat_stall, Rect2(-24.0, -36.0, 48.0, 42.0), false)
+				var gl_a: float = 0.55 + 0.45 * sin(_clock * 3.4)
+				draw_star4(ci, Vector2(-6.0, -28.0), 2.8, Color(1.0, 0.95, 0.64, gl_a))
+				draw_star4(ci, Vector2(10.0, -22.0), 2.2, Color(1.0, 0.92, 0.56, 1.0 - gl_a * 0.4))
+
+		"crystal_fountain":
+			var pulse: float = 0.78 + 0.22 * sin(_clock * 3.0)
+			ci.draw_circle(Vector2(0.0, -14.0), 28.0, Color(0.56, 0.94, 1.0, 0.16 * pulse))
+			if _tex_fountain != null:
+				ci.draw_texture_rect(_tex_fountain, Rect2(-28.0, -36.0, 56.0, 50.0), false)
+			var rainbow_cols: Array[Color] = [Color("#86f6ff"), Color("#ffe678"), Color("#ffa8ce"), Color("#a6f8bc")]
+			for drop_i: int in range(8):
+				var u: float = fmod(_clock * 1.25 + float(drop_i) / 8.0, 1.0)
+				var sgn: float = -1.0 if drop_i % 2 == 0 else 1.0
+				var span: float = 10.0 + float(drop_i % 3) * 4.0
+				var dp := Vector2(sgn * span * u, -30.0 - sin(u * PI) * 10.0 + u * 24.0)
+				ci.draw_circle(dp, 1.6, rainbow_cols[drop_i % rainbow_cols.size()])
+			draw_star4(ci, Vector2(0.0, -34.0 + sin(_clock * 3.2) * 1.2), 3.6, Color(1.0, 0.98, 0.86, 0.92))
+
+		"beehive":
+			if _tex_beehive != null:
+				ci.draw_texture_rect(_tex_beehive, Rect2(-15.0, -30.0, 30.0, 34.0), false)
+			for bee_i: int in range(4):
+				var t_b: float = _clock * (2.1 + float(bee_i) * 0.28) + float(bee_i) * 1.6
+				var bx: float = cos(t_b) * (15.0 + float(bee_i % 2) * 7.0)
+				var by: float = -16.0 + sin(t_b * 2.0) * 5.0 - sin(t_b) * 3.5
+				var wing_flap: float = 1.0 if (int(floor(_clock * 22.0 + float(bee_i))) % 2 == 0) else 0.0
+				draw_px(ci, bx - 1.0, by - 2.5 - wing_flap, 2.0, 1.5, Color(0.92, 0.98, 1.0, 0.85))
+				draw_px(ci, bx - 1.5, by - 1.0, 3.5, 2.0, Color("#ffd838"))
+				draw_px(ci, bx - 0.5, by - 1.0, 1.0, 2.0, Color("#24180c"))
+
+		"guardian_statue":
+			var breath: float = 0.80 + 0.20 * sin(_clock * 1.9)
+			ci.draw_arc(Vector2(0.0, -6.0), 58.0, PI + 0.12, TAU - 0.12, 24, Color(1.0, 0.90, 0.52, 0.20 * breath), 1.2)
+			draw_oval(ci, Vector2(0.0, 3.0), 17.0, 5.5, Color(0.10, 0.06, 0.02, 0.28))
+			if _tex_statue != null:
+				ci.draw_texture_rect(_tex_statue, Rect2(-19.0, -42.0, 38.0, 44.0), false)
+			var crown_gl := Vector2(0.0, -42.0 + sin(_clock * 2.8) * 1.2)
+			ci.draw_circle(crown_gl, 8.0, Color(1.0, 0.90, 0.40, 0.20 * breath))
+			draw_star4(ci, crown_gl, 3.8, Color(1.0, 0.94, 0.52, 0.92))
+			draw_star4(ci, crown_gl, 1.8, Color(1.0, 1.0, 0.92, 0.98))
+			for m_i: int in range(7):
+				var t: float = fmod(_clock * 0.26 + float(m_i) / 7.0, 1.0)
+				var mx: float = sin(float(m_i) * 2.3 + _clock * 0.7) * 42.0
+				var my: float = 4.0 - t * 56.0
+				var ma: float = sin(t * PI) * 0.78
+				var rad: float = 2.4 if (m_i % 2 == 0) else 1.7
+				draw_star4(ci, Vector2(mx, my), rad, Color(1.0, 0.92, 0.52, ma))
 
 
 # ------------------------------------------------------------------------------
 # CELEBRATION & HEAL FX DRAWING
 # ------------------------------------------------------------------------------
 
-func _draw_heal_motes() -> void:
+func _draw_heal_motes(ci: CanvasItem) -> void:
 	for m: Dictionary in _heal_motes:
 		var age: float = float(m.get("age", 0.0))
 		var life: float = maxf(0.1, float(m.get("life", 1.0)))
 		var alpha: float = sin((age / life) * PI)
 		var col: Color = m.get("col", Color.WHITE) as Color
 		col.a = alpha
-		_draw_star4(m.get("pos", Vector2.ZERO) as Vector2, 2.8, col)
+		draw_star4(ci, m.get("pos", Vector2.ZERO) as Vector2, 2.8, col)
 
 
-func _draw_celebrations() -> void:
+func _draw_celebrations(ci: CanvasItem) -> void:
 	for cel: Dictionary in _celebrations:
 		var rings: Array = cel.get("rings", []) as Array
 		for r_raw: Variant in rings:
@@ -851,7 +996,7 @@ func _draw_celebrations() -> void:
 			var rad: float = 8.0 + ease_t * float(r.get("max_r", 64.0))
 			var col: Color = r.get("col", Color(1.0, 0.88, 0.42, 1.0)) as Color
 			col.a = (1.0 - t) * 0.78
-			draw_arc(r.get("pos", Vector2.ZERO) as Vector2, rad, 0.0, TAU, 28, col, 2.4 * (1.0 - t * 0.5))
+			ci.draw_arc(r.get("pos", Vector2.ZERO) as Vector2, rad, 0.0, TAU, 28, col, 2.4 * (1.0 - t * 0.5))
 
 		var confetti: Array = cel.get("confetti", []) as Array
 		for c_raw: Variant in confetti:
@@ -865,7 +1010,7 @@ func _draw_celebrations() -> void:
 			col.a = clampf((1.0 - age / life) * 1.4, 0.0, 1.0)
 			var sz: float = float(c.get("sz", 3.0))
 			var flip_h: float = maxf(1.0, absf(cos(age * 10.0 + pos.x * 0.1)) * sz)
-			draw_rect(Rect2(roundf(pos.x), roundf(pos.y), sz, flip_h), col)
+			ci.draw_rect(Rect2(roundf(pos.x), roundf(pos.y), sz, flip_h), col)
 
 		var stars: Array = cel.get("stars", []) as Array
 		for s_raw: Variant in stars:
@@ -878,44 +1023,5 @@ func _draw_celebrations() -> void:
 			var alpha: float = sin(t * PI)
 			var pos: Vector2 = s.get("pos", Vector2.ZERO) as Vector2
 			var rad: float = float(s.get("radius", 3.6)) * (0.75 + 0.35 * sin(_clock * 8.0 + float(s.get("phase", 0.0))))
-			_draw_star4(pos, rad, Color(1.0, 0.90, 0.38, alpha))
-			_draw_star4(pos, rad * 0.48, Color(1.0, 0.99, 0.88, alpha))
-
-
-# ------------------------------------------------------------------------------
-# PIXEL ART DRAWING PRIMITIVES
-# ------------------------------------------------------------------------------
-
-func _px(x: float, y: float, w: float, h: float, col: Color) -> void:
-	draw_rect(Rect2(roundf(x), roundf(y), w, h), col)
-
-
-func _draw_oval(center: Vector2, rx: float, ry: float, col: Color) -> void:
-	var pts := PackedVector2Array()
-	for i: int in range(18):
-		var a: float = float(i) * TAU / 18.0
-		pts.append(center + Vector2(cos(a) * rx, sin(a) * ry))
-	draw_colored_polygon(pts, col)
-
-
-func _draw_oval_outline(center: Vector2, rx: float, ry: float, col: Color, width: float = 1.2) -> void:
-	var pts := PackedVector2Array()
-	for i: int in range(21):
-		var a: float = float(i) * TAU / 20.0
-		pts.append(center + Vector2(cos(a) * rx, sin(a) * ry))
-	draw_polyline(pts, col, width)
-
-
-func _draw_star4(center: Vector2, r: float, col: Color) -> void:
-	var inner: float = r * 0.36
-	var pts := PackedVector2Array([
-		center + Vector2(0.0, -r),
-		center + Vector2(inner, -inner),
-		center + Vector2(r, 0.0),
-		center + Vector2(inner, inner),
-		center + Vector2(0.0, r),
-		center + Vector2(-inner, inner),
-		center + Vector2(-r, 0.0),
-		center + Vector2(-inner, -inner),
-	])
-	draw_colored_polygon(pts, col)
+			draw_star4(ci, pos, rad, Color(1.0, 0.90, 0.38, alpha))
+			draw_star4(ci, pos, rad * 0.48, Color(1.0, 0.99, 0.88, alpha))

@@ -1175,7 +1175,7 @@ func _handle_canvas_left_click(world_pos: Vector2) -> void:
 				return
 			if FluffSystem.yard_decor_placements.size() >= YARD_LIMIT:
 				AudioSystem.play_ui_click()
-				_emit_throttled_toast("В Попухово уже максимум украшений (%d/%d)! Убери лишнее ПКМ." % [YARD_LIMIT, YARD_LIMIT])
+				_emit_throttled_toast("В Попухово уже максимум украшений (%d/%d)! Убери лишнее правым щелчком." % [YARD_LIMIT, YARD_LIMIT])
 				return
 			var placed_idx: int = FluffSystem.place_yard_decor(_selected_item_id, world_pos)
 			if placed_idx >= 0:
@@ -1190,7 +1190,7 @@ func _handle_canvas_left_click(world_pos: Vector2) -> void:
 			if _is_nest_furniture_id(_selected_item_id):
 				if FluffSystem.nest_furniture_placements.size() >= NEST_FURNITURE_LIMIT:
 					AudioSystem.play_ui_click()
-					_emit_throttled_toast("В гнёздышке уже максимум мебели (%d/%d)! Убери лишнее ПКМ." % [NEST_FURNITURE_LIMIT, NEST_FURNITURE_LIMIT])
+					_emit_throttled_toast("В гнёздышке уже максимум мебели (%d/%d)! Убери лишнее правым щелчком." % [NEST_FURNITURE_LIMIT, NEST_FURNITURE_LIMIT])
 					return
 				var placed_fidx: int = FluffSystem.place_nest_furniture(_selected_item_id, _get_interior_floor(), world_pos)
 				if placed_fidx >= 0:
@@ -1362,7 +1362,7 @@ func _build_ui() -> void:
 	_title_lbl.add_theme_constant_override("outline_size", 2)
 	text_col.add_child(_title_lbl)
 
-	_hint_lbl = PopuhovoTheme.make_label("Ставь украшения по всему Попухово · ЛКМ — поставить · ПКМ — убрать · [B]/[Esc] — готово", 12, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_LEFT, false, false)
+	_hint_lbl = PopuhovoTheme.make_label("Ставь украшения по всему Попухово · Нажми — поставить · Правый щелчок — убрать · [B]/[Esc] — готово", 12, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_LEFT, false, false)
 	_hint_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	text_col.add_child(_hint_lbl)
 
@@ -1449,12 +1449,12 @@ func _build_ui() -> void:
 	dock_hbox.add_child(tools_col)
 
 	_move_tool_btn = _make_tool_pill("Двигать")
-	_move_tool_btn.tooltip_text = "Переставить предмет: ЛКМ взять, ЛКМ поставить"
+	_move_tool_btn.tooltip_text = "Переставить предмет: нажми взять, нажми поставить"
 	_move_tool_btn.pressed.connect(func() -> void: _set_tool_mode("move"))
 	tools_col.add_child(_move_tool_btn)
 
 	_remove_tool_btn = _make_tool_pill("Убрать")
-	_remove_tool_btn.tooltip_text = "Убрать поставленный предмет (или ПКМ по предмету)"
+	_remove_tool_btn.tooltip_text = "Убрать поставленный предмет (или правый щелчок по предмету)"
 	_remove_tool_btn.pressed.connect(func() -> void: _set_tool_mode("remove"))
 	tools_col.add_child(_remove_tool_btn)
 
@@ -1720,15 +1720,15 @@ func _refresh_banner() -> void:
 
 	if _tool_mode == "move":
 		if _moving_yard_index >= 0 or _moving_interior_furn_index >= 0 or not _moving_interior_id.is_empty():
-			_hint_lbl.text = "ЛКМ — поставить на новое место · ПКМ — отменить перенос · [B]/[Esc] — готово"
+			_hint_lbl.text = "Нажми — поставить на новое место · Правый щелчок — отменить перенос · [B]/[Esc] — готово"
 		else:
-			_hint_lbl.text = "Выбери предмет на полянке или в комнате ЛКМ, чтобы передвинуть · [B]/[Esc] — готово"
+			_hint_lbl.text = "Нажми на предмет на полянке или в комнате, чтобы передвинуть · [B]/[Esc] — готово"
 	elif _tool_mode == "remove":
-		_hint_lbl.text = "Нажми ЛКМ по предмету, чтобы убрать · [B]/[Esc] — готово"
+		_hint_lbl.text = "Нажми на предмет, чтобы убрать · [B]/[Esc] — готово"
 	elif _zone_kind == "yard":
-		_hint_lbl.text = "Ставь украшения по всему Попухово · ЛКМ — поставить · ПКМ — убрать · [B]/[Esc] — готово"
+		_hint_lbl.text = "Ставь украшения по всему Попухово · Нажми — поставить · Правый щелчок — убрать · [B]/[Esc] — готово"
 	else:
-		_hint_lbl.text = "ЛКМ — поставить · ПКМ — убрать · [B]/[Esc] — готово"
+		_hint_lbl.text = "Нажми — поставить · Правый щелчок — убрать · [B]/[Esc] — готово"
 	call_deferred("_sync_layout")
 
 
@@ -1959,7 +1959,7 @@ func _create_palette_card(spec: Dictionary) -> Button:
 
 	var btn := Button.new()
 	btn.text = ""
-	btn.custom_minimum_size = Vector2(64.0, 74.0)
+	btn.custom_minimum_size = Vector2(78.0, 76.0)
 	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	btn.focus_mode = Control.FOCUS_NONE
@@ -2001,10 +2001,12 @@ func _create_palette_card(spec: Dictionary) -> Button:
 		true
 	)
 	name_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	name_lbl.clip_text = true
+	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_lbl.max_lines_visible = 2
-	name_lbl.custom_minimum_size = Vector2(56.0, 24.0)
+	name_lbl.custom_minimum_size = Vector2(72.0, 26.0)
 	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_child(name_lbl)
 

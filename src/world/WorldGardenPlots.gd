@@ -189,8 +189,8 @@ class GardenPlotBed extends Node2D:
 						AudioSystem.play_wash_splash()
 					if owner_plots != null:
 						owner_plots._spawn_water_splash(position + Vector2(0.0, -6.0))
-					ForageNode.spawn_floating_pickup(get_parent(), position + Vector2(0.0, -18.0), "💧 Полито!", false)
-					EventBus.toast_message.emit("💧 Грядка полита! Ростки потянулись к солнцу.")
+					ForageNode.spawn_floating_pickup(get_parent(), position + Vector2(0.0, -18.0), "✦ Полито!", false)
+					EventBus.toast_message.emit("✦ Грядка полита! Ростки потянулись к солнцу.")
 			else:
 				if player != null and player.has_method("play_interaction_emote"):
 					player.play_interaction_emote("peek", 0.65, global_position)
@@ -438,6 +438,13 @@ func _ready() -> void:
 	if not EventBus.game_loaded.is_connected(refresh_plots):
 		EventBus.game_loaded.connect(refresh_plots)
 	refresh_plots()
+
+
+func _exit_tree() -> void:
+	if EventBus.garden_changed.is_connected(refresh_plots):
+		EventBus.garden_changed.disconnect(refresh_plots)
+	if EventBus.game_loaded.is_connected(refresh_plots):
+		EventBus.game_loaded.disconnect(refresh_plots)
 
 
 func _spawn_beds() -> void:

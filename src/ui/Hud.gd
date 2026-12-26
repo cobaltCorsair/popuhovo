@@ -688,12 +688,12 @@ func _build_ui() -> void:
 	sky_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sky_medallion_wrap.add_child(sky_frame)
 
-	# Mini Sun/Moon [N] crest badge on the bottom rim of the Celestial Medallion
+	# Mini Sun/Moon crest badge on the bottom rim of the Celestial Medallion
 	var sky_crest := PanelContainer.new()
 	sky_crest.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	sky_crest.position = Vector2(35, 84)
-	sky_crest.custom_minimum_size = Vector2(41, 22)
-	sky_crest.size = Vector2(41, 22)
+	sky_crest.position = Vector2(41, 84)
+	sky_crest.custom_minimum_size = Vector2(29, 22)
+	sky_crest.size = Vector2(29, 22)
 	sky_crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sky_crest.add_theme_stylebox_override("panel", PopuhovoTheme.make_hud_pill_style("ui_hud_darkpill_normal.png", 5, 2))
 	_sky_medallion_wrap.add_child(sky_crest)
@@ -713,19 +713,13 @@ func _build_ui() -> void:
 	crest_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	crest_hbox.add_child(crest_ico)
 
-	var crest_lbl := PopuhovoTheme.make_label("N", 11, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_CENTER, false, true)
-	crest_lbl.add_theme_color_override("font_outline_color", Color(0.12, 0.05, 0.02, 0.95))
-	crest_lbl.add_theme_constant_override("outline_size", 2)
-	crest_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	crest_hbox.add_child(crest_lbl)
-
 	_day_btn = Button.new()
 	_day_btn.flat = true
 	_day_btn.position = Vector2.ZERO
 	_day_btn.size = Vector2(111, 108)
 	_day_btn.focus_mode = Control.FOCUS_NONE
 	_day_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_day_btn.tooltip_text = "Небесные часы · Сменить День / Ночь [N]"
+	_day_btn.tooltip_text = "Сменить День / Ночь"
 	var empty_sb := StyleBoxEmpty.new()
 	for st in ["normal", "hover", "pressed", "disabled", "focus"]:
 		_day_btn.add_theme_stylebox_override(st, empty_sb)
@@ -1410,10 +1404,10 @@ func _build_ui() -> void:
 
 	var puff_btn := _make_dock_action_btn(
 		DataRegistry.loc("HUD_BTN_PUFF"),
-		"Spc",
+		"Прб",
 		"%sicon_action_pi.png" % PopuhovoTheme.UI_DIR,
 		Vector2(66, 56),
-		"Пискнуть и позвать друзей [Space]"
+		"Пискнуть и позвать друзей [Пробел]"
 	)
 	puff_btn.pressed.connect(_trigger_player_puff)
 	actions_hbox.add_child(puff_btn)
@@ -2045,19 +2039,16 @@ func _on_sandbox_buff_changed(buff_id: String, remaining_sec: float) -> void:
 	var txt := ""
 	match buff_id:
 		"speed_cookie":
-			txt = "🔥 Ускорение · %dс" % sec
+			txt = "★ Ускорение · %dс" % sec
 		"fizz_bubbles":
-			txt = "🫧 Пузырьки · %dс" % sec
+			txt = "✦ Пузырьки · %dс" % sec
 		"prickly_hair":
-			txt = "🦔 Колючий пух · %dс" % sec
+			txt = "◆ Колючий пух · %dс" % sec
 		_:
-			txt = "✨ Чары · %dс" % sec
+			txt = "♥ Чары · %dс" % sec
 	_sandbox_buff_lbl.text = txt
-	if _quest_panel != null and _quest_panel.visible:
-		_sandbox_buff_pill.position = Vector2(10.0, _quest_panel.position.y + maxf(54.0, _quest_panel.size.y) + 6.0)
-	else:
-		_sandbox_buff_pill.position = Vector2(10.0, 182.0)
 	_sandbox_buff_pill.visible = true
+	_sync_left_status_pills_pos()
 
 
 func _is_travel_open() -> bool:
@@ -2381,12 +2372,23 @@ func _sync_quest_pill_pos() -> void:
 	_quest_panel.position = Vector2(_hero_wrap.position.x, roundf(bottom_y + 6.0))
 	_quest_panel.custom_minimum_size = Vector2(wrap_w, 0.0)
 	_quest_panel.size.x = wrap_w
-	var next_y: float = _quest_panel.position.y + maxf(54.0, _quest_panel.size.y) + 6.0
+	_sync_left_status_pills_pos()
+
+
+func _sync_left_status_pills_pos() -> void:
+	var base_x: float = _hero_wrap.position.x if _hero_wrap != null else 10.0
+	var next_y: float = 182.0
+	if _quest_panel != null and _quest_panel.visible:
+		next_y = _quest_panel.position.y + maxf(54.0, _quest_panel.size.y) + 6.0
+	elif _hero_wrap != null:
+		var wrap_h: float = maxf(_hero_wrap.size.y, _hero_wrap.custom_minimum_size.y)
+		next_y = _hero_wrap.position.y + wrap_h + 6.0
 	if _bio_status_row != null and _bio_status_row.visible:
-		_bio_status_row.position = Vector2(_hero_wrap.position.x, roundf(next_y))
-		next_y += maxf(28.0, _bio_status_row.get_combined_minimum_size().y) + 5.0
+		_bio_status_row.position = Vector2(base_x, roundf(next_y))
+		var bio_h: float = maxf(_bio_status_row.size.y, _bio_status_row.get_combined_minimum_size().y)
+		next_y += maxf(28.0, bio_h) + 5.0
 	if _sandbox_buff_pill != null and _sandbox_buff_pill.visible:
-		_sandbox_buff_pill.position = Vector2(_hero_wrap.position.x, roundf(next_y))
+		_sandbox_buff_pill.position = Vector2(base_x, roundf(next_y))
 
 
 func _load_bio_icon(path: String) -> Texture2D:
@@ -2807,7 +2809,7 @@ func _on_dialogue_closed() -> void:
 
 
 func _on_toast(text: String) -> void:
-	if text.is_empty() or _is_travel_open():
+	if text.is_empty() or _ui_locked or _is_travel_open():
 		return
 	_toast_label.text = text
 	_toast_panel.visible = true
@@ -2883,7 +2885,7 @@ func _process(delta: float) -> void:
 		_bottom_bar.visible = (not _dialogue_open) and (not traveling) and (not building)
 	if (traveling or building) and _prompt_panel != null:
 		_prompt_panel.visible = false
-	if traveling and _toast_panel != null and _toast_panel.visible:
+	if (traveling or _ui_locked) and _toast_panel != null and _toast_panel.visible:
 		_toast_panel.visible = false
 		_toast_timer = 0.0
 	var active_p := _get_active_player()
@@ -2994,6 +2996,9 @@ func _on_hud_ui_modal_changed(is_blocking: bool) -> void:
 	_ui_locked = is_blocking
 	if is_blocking:
 		set_menu_drawer_open(false, true)
+		if _toast_panel != null:
+			_toast_panel.visible = false
+		_toast_timer = 0.0
 		for i in range(_slot_hovered.size()):
 			_slot_hovered[i] = false
 			_apply_slot_hover_visual(i)

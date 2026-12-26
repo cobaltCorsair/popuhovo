@@ -445,9 +445,9 @@ func _add_ledger_item(parent: Control, pos: Vector2, icon_path: String, kicker: 
 	k_lbl.position = pos + Vector2(22, 0)
 	parent.add_child(k_lbl)
 
-	var v_lbl := PopuhovoTheme.make_label(value, 13, v_col, HORIZONTAL_ALIGNMENT_LEFT, true)
-	v_lbl.position = pos + Vector2(22, 13)
-	v_lbl.size = Vector2(102, 20)
+	var v_lbl := PopuhovoTheme.make_label(value, 12, v_col, HORIZONTAL_ALIGNMENT_LEFT, true)
+	v_lbl.position = pos + Vector2(20, 13)
+	v_lbl.size = Vector2(114, 20)
 	v_lbl.clip_text = true
 	v_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	parent.add_child(v_lbl)

@@ -921,12 +921,16 @@ func _build_keeper_card() -> PanelContainer:
 	img.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip.add_child(img)
 
-	var frame := TextureRect.new()
+	var frame := NinePatchRect.new()
 	frame.texture = _get_tex(PATH_PORTRAIT_FRAME_GOLD)
 	frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	frame.stretch_mode = TextureRect.STRETCH_SCALE
+	frame.patch_margin_left = 14
+	frame.patch_margin_right = 14
+	frame.patch_margin_top = 14
+	frame.patch_margin_bottom = 14
+	frame.axis_stretch_horizontal = NinePatchRect.AXIS_STRETCH_MODE_TILE
+	frame.axis_stretch_vertical = NinePatchRect.AXIS_STRETCH_MODE_TILE
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	port_root.add_child(frame)
 

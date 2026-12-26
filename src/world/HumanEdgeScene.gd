@@ -611,6 +611,7 @@ class FloatingWorldTag extends Node2D:
 		_lbl.add_theme_constant_override("outline_size", 6)
 		_lbl.add_theme_color_override("font_outline_color", Color(0.06, 0.10, 0.09, 0.96))
 		_lbl.custom_minimum_size = Vector2(340.0, 28.0)
+		_lbl.size = Vector2(340.0, 28.0)
 		_lbl.position = Vector2(-85.0, -17.0)
 		_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(_lbl)
@@ -656,6 +657,35 @@ class BarrierExitPortal extends Node2D:
 			spr.position = Vector2(0.0, -34.0)
 			spr.modulate = Color(0.90, 1.0, 0.96, 1.0)
 			add_child(spr)
+
+			var tw: float = float(arch_tex.get_width())
+			var th: float = float(arch_tex.get_height())
+			var header_h: float = roundf(th * 0.42)
+			var header := Sprite2D.new()
+			header.name = "ArchHeaderOverlay"
+			header.texture = arch_tex
+			header.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			header.centered = false
+			header.region_enabled = true
+			header.region_rect = Rect2(0.0, 0.0, tw, header_h)
+			header.position = Vector2(-tw * 0.5, -34.0 - th * 0.5)
+			header.modulate = Color(0.90, 1.0, 0.96, 1.0)
+			header.z_as_relative = false
+			header.z_index = 8
+			add_child(header)
+
+		var pillars := StaticBody2D.new()
+		pillars.name = "ArchPillarColliders"
+		pillars.collision_layer = 1
+		pillars.collision_mask = 0
+		for px: float in [-24.0, 24.0]:
+			var pcol := CollisionShape2D.new()
+			var psh := RectangleShape2D.new()
+			psh.size = Vector2(14.0, 12.0)
+			pcol.shape = psh
+			pcol.position = Vector2(px, -6.0)
+			pillars.add_child(pcol)
+		add_child(pillars)
 
 		var tag := FloatingWorldTag.new()
 		tag.tag_text = "Барьер Попухово [E]"

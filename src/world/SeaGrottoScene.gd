@@ -922,6 +922,24 @@ func _build_backdrop() -> void:
 	backdrop.z_index = -25
 	add_child(backdrop)
 
+	# Foreground walk-under coral-rock cave overhang slices at the West sunlit entrance (EXIT_PORTAL_POS = (76, 224))
+	for overhang_spec: Array in [
+		["WestCaveOverhangTop", Rect2(18.0, 150.0, 56.0, 30.0), Vector2(18.0, 150.0)],
+		["WestCaveOverhangLeft", Rect2(18.0, 180.0, 26.0, 32.0), Vector2(18.0, 180.0)],
+		["WestCaveOverhangRight", Rect2(64.0, 180.0, 20.0, 16.0), Vector2(64.0, 180.0)],
+	]:
+		var ov := Sprite2D.new()
+		ov.name = str(overhang_spec[0])
+		ov.texture = TEX_BACKDROP
+		ov.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ov.centered = false
+		ov.region_enabled = true
+		ov.region_rect = overhang_spec[1] as Rect2
+		ov.position = overhang_spec[2] as Vector2
+		ov.z_as_relative = false
+		ov.z_index = 8
+		add_child(ov)
+
 	_ambient_fx = SeaAmbientFxLayer.new()
 	_ambient_fx.name = "SeaAmbientFxLayer"
 	_ambient_fx.z_index = -20

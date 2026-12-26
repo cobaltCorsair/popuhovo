@@ -396,7 +396,7 @@ func _build_ui() -> void:
 	)
 	turn_row.add_child(turn_left_btn)
 
-	var turn_spin_btn := _make_turntable_btn("↻ Кругом", 84)
+	var turn_spin_btn := _make_turntable_btn("Кругом", 84)
 	turn_spin_btn.pressed.connect(func() -> void:
 		if _mirror_stage != null:
 			_mirror_stage.trigger_showroom_twirl(4.8)
@@ -783,7 +783,7 @@ func _refresh_items_grid() -> void:
 			lock_pill.add_theme_stylebox_override("panel", lp_sb)
 			sw_layer.add_child(lock_pill)
 
-			var lock_lbl := PopuhovoTheme.make_label("🔒", 10, Color(0.92, 0.90, 0.96, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
+			var lock_lbl := PopuhovoTheme.make_label("◆", 10, Color(0.92, 0.90, 0.96, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
 			lock_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			lock_pill.add_child(lock_lbl)
 
@@ -808,7 +808,7 @@ func _refresh_items_grid() -> void:
 
 		var btn_cost: int = FluffSystem.get_wardrobe_button_cost(wid)
 		var can_buy: bool = (not unlocked) and btn_cost > 0 and FluffSystem.rainbow_buttons >= btn_cost
-		var status_txt: String = "✓ Надето" if equipped else ("Доступно" if unlocked else (("🔘 %d пуговки" % btn_cost) if btn_cost > 0 else "🔒 Закрыто"))
+		var status_txt: String = "✓ Надето" if equipped else ("Доступно" if unlocked else (("%d пуг." % btn_cost) if btn_cost > 0 else "◆ Закрыто"))
 		var status_col: Color = Color("256b34") if equipped else (Color("8a5a2b") if (unlocked or can_buy) else PopuhovoTheme.INK_MUTED)
 		var st_lbl := PopuhovoTheme.make_label(status_txt, 12, status_col, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 		st_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
@@ -828,7 +828,7 @@ func _refresh_items_grid() -> void:
 		btn_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		vcol.add_child(btn_wrap)
 
-		var btn_label: String = DataRegistry.loc("SALON_UNEQUIP" if equipped else "SALON_EQUIP") if unlocked else (("Купить (%d 🔘)" % btn_cost) if btn_cost > 0 else "Закрыто")
+		var btn_label: String = DataRegistry.loc("SALON_UNEQUIP" if equipped else "SALON_EQUIP") if unlocked else (("Купить (%d пуг.)" % btn_cost) if btn_cost > 0 else "Закрыто")
 		var btn := PopuhovoTheme.make_button(
 			btn_label,
 			"",

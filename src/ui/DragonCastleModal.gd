@@ -11,10 +11,10 @@ const BASE_W := 1040.0
 const BASE_H := 688.0
 
 const TAB_TITLES: Array[String] = [
-	"🧺 Коса и Пироги",
-	"🥥 Трепухокос и Зеркальце",
-	"☕ Гонки под люстрой",
-	"📖 Сказки Ларна и Суд",
+	"♥ Коса и Пироги",
+	"✦ Трепухокос и Зеркальце",
+	"★ Гонки под люстрой",
+	"◆ Сказки Ларна и Суд",
 ]
 
 const ICON_PIE := "res://assets/original/icons/otsi_berry_pie.png"
@@ -89,10 +89,10 @@ class RacePlaqueTextLayer extends Control:
 		var sub_txt := "Лови сахарные звёзды (+10), облетай подвески (−5)!"
 		if rc._has_finished:
 			if rc._last_won:
-				title_txt = "🏆 Победа! Счёт: %d" % rc.score
+				title_txt = "★ Победа! Счёт: %d" % rc.score
 				sub_txt = "Ларн и Оци аплодируют! Можно побить рекорд."
 			else:
-				title_txt = "✨ Финиш! Счёт: %d / %d" % [rc.score, RACE_TARGET_SCORE]
+				title_txt = "✦ Финиш! Счёт: %d / %d" % [rc.score, RACE_TARGET_SCORE]
 				sub_txt = "Почти получилось! Попробуй ещё кружок!"
 		draw_string(fnt, Vector2(box_r.position.x + 12.0, box_r.position.y + 39.0), title_txt, HORIZONTAL_ALIGNMENT_CENTER, box_w - 24.0, 21, Color(1.0, 0.92, 0.62))
 		draw_string(PopuhovoTheme.get_body_font(), Vector2(box_r.position.x + 12.0, box_r.position.y + 72.0), sub_txt, HORIZONTAL_ALIGNMENT_CENTER, box_w - 24.0, 15, Color(0.98, 0.94, 0.86))
@@ -130,6 +130,8 @@ class ChandelierRaceCanvas extends Control:
 	var _player_tex_baby: Texture2D
 	var _player_tex_gold: Texture2D
 	var _player_tex_trepuh: Texture2D
+	var _crystal_tex: Texture2D
+	var _star_tex: Texture2D
 	var _plaque_layer: RacePlaqueTextLayer
 
 	func _ready() -> void:
@@ -147,6 +149,10 @@ class ChandelierRaceCanvas extends Control:
 			_player_tex_gold = load("res://assets/original/ui/portrait_player_gold.png")
 		if ResourceLoader.exists("res://assets/original/ui/portrait_trepuh.png"):
 			_player_tex_trepuh = load("res://assets/original/ui/portrait_trepuh.png")
+		if ResourceLoader.exists("res://assets/original/icons/forage_ice_crystal.png"):
+			_crystal_tex = load("res://assets/original/icons/forage_ice_crystal.png")
+		if ResourceLoader.exists("res://assets/original/icons/treasure_star_dust.png"):
+			_star_tex = load("res://assets/original/icons/treasure_star_dust.png")
 		_plaque_layer = RacePlaqueTextLayer.new()
 		_plaque_layer.owner_race = self
 		add_child(_plaque_layer)
@@ -346,39 +352,6 @@ class ChandelierRaceCanvas extends Control:
 				"r": randf_range(2.2, 4.4),
 			})
 
-	func _draw_star_poly(center: Vector2, outer_r: float, inner_r: float, rot: float, fill_col: Color, edge_col: Color) -> void:
-		var pts := PackedVector2Array()
-		for i in range(10):
-			var ang := rot + float(i) * (PI / 5.0) - PI * 0.5
-			var rad := outer_r if (i % 2 == 0) else inner_r
-			pts.append(center + Vector2(cos(ang), sin(ang)) * rad)
-		draw_colored_polygon(pts, fill_col)
-		pts.append(pts[0])
-		draw_polyline(pts, edge_col, 1.6, true)
-
-	func _draw_chandelier(cx: float, top_y: float, scale_v: float) -> void:
-		var sway := sin(_clock * 1.1 + cx * 0.01) * 3.0
-		var body_x := cx + sway
-		var body_y := top_y + 28.0 * scale_v
-		# Gold chain
-		draw_line(Vector2(cx, top_y), Vector2(body_x, body_y), Color(0.86, 0.68, 0.28, 0.9), 2.0)
-		# Soft warm glow halo
-		draw_circle(Vector2(body_x, body_y + 10.0 * scale_v), 48.0 * scale_v, Color(1.0, 0.84, 0.42, 0.14))
-		# Chandelier arms & candles
-		for side_v in [-1.0, -0.5, 0.0, 0.5, 1.0]:
-			var side := float(side_v)
-			var arm_x := body_x + side * 44.0 * scale_v
-			var arm_y := body_y + absf(side) * 8.0 * scale_v
-			draw_line(Vector2(body_x, body_y), Vector2(arm_x, arm_y), Color(0.92, 0.74, 0.32, 0.92), 2.0)
-			# Candle stick
-			draw_rect(Rect2(arm_x - 2.0, arm_y - 9.0 * scale_v, 4.0, 9.0 * scale_v), Color(1.0, 0.95, 0.84))
-			# Flickering flame
-			var fl := 0.85 + 0.15 * sin(_clock * 12.0 + side * 3.0)
-			draw_circle(Vector2(arm_x, arm_y - 12.0 * scale_v), 5.0 * scale_v * fl, Color(1.0, 0.80, 0.25, 0.45))
-			draw_circle(Vector2(arm_x, arm_y - 12.0 * scale_v), 2.6 * scale_v, Color(1.0, 0.96, 0.72))
-			# Hanging crystal drop
-			draw_circle(Vector2(arm_x, arm_y + 7.0 * scale_v), 3.0 * scale_v, Color(0.82, 0.95, 1.0, 0.82))
-
 	func _draw() -> void:
 		var w := size.x
 		var h := size.y
@@ -403,7 +376,7 @@ class ChandelierRaceCanvas extends Control:
 			var ma := 0.25 + 0.24 * sin(_clock * 2.5 + float(m) * 1.3)
 			draw_circle(Vector2(mx, my), 1.6 + float(m % 2), Color(1.0, 0.90, 0.56, ma))
 
-		# Swaying crystal pendants (obstacles)
+		# Swaying crystal pendants (obstacles) with 16-bit crystal texture & gilded chain
 		for pd in _pendants:
 			var px := float(pd["x"])
 			var from_top := bool(pd["from_top"])
@@ -411,33 +384,36 @@ class ChandelierRaceCanvas extends Control:
 			var sway := sin(_clock * 2.6 + float(pd["phase"])) * 11.0
 			var base_pt := Vector2(px, 0.0 if from_top else h)
 			var tip_pt := Vector2(px + sway, p_len if from_top else h - p_len)
+			var is_hit := bool(pd["hit"])
 			var cord_col := Color(0.86, 0.72, 0.36, 0.88)
 			draw_line(base_pt, tip_pt, cord_col, 2.5)
-			var p_col := Color(0.68, 0.90, 1.0, 0.92) if not bool(pd["hit"]) else Color(1.0, 0.76, 0.78, 0.65)
-			draw_circle(tip_pt, 22.0, Color(0.76, 0.94, 1.0, 0.26))
-			var diamond := PackedVector2Array([
-				tip_pt + Vector2(0.0, -18.0),
-				tip_pt + Vector2(12.0, 0.0),
-				tip_pt + Vector2(0.0, 18.0),
-				tip_pt + Vector2(-12.0, 0.0),
-			])
-			draw_colored_polygon(diamond, p_col)
-			diamond.append(diamond[0])
-			draw_polyline(diamond, Color(1.0, 1.0, 1.0, 0.92), 1.6, true)
+			var bead_y := tip_pt.y - 17.0 if from_top else tip_pt.y + 17.0
+			draw_circle(Vector2(tip_pt.x, bead_y), 3.6, Color(0.95, 0.78, 0.36, 0.96))
+			var halo_col := Color(1.0, 0.70, 0.74, 0.24) if is_hit else Color(0.66, 0.92, 1.0, 0.26)
+			draw_circle(tip_pt, 22.0, halo_col)
+			draw_circle(tip_pt, 13.0, Color(0.86, 0.97, 1.0, 0.22) if not is_hit else Color(1.0, 0.78, 0.80, 0.20))
+			if _crystal_tex != null:
+				var c_tint := Color(1.0, 0.72, 0.76, 0.72) if is_hit else Color(1.0, 1.0, 1.0, 0.98)
+				var cr := Rect2(floorf(tip_pt.x - 16.0), floorf(tip_pt.y - 18.0), 32.0, 36.0)
+				draw_texture_rect(_crystal_tex, cr, false, c_tint)
+			else:
+				draw_circle(tip_pt, 12.0, Color(0.68, 0.90, 1.0, 0.92))
+			var glint_a := 0.55 + 0.35 * sin(_clock * 5.0 + float(pd["phase"]))
+			draw_rect(Rect2(floorf(tip_pt.x - 5.0), floorf(tip_pt.y - 8.0), 3.0, 3.0), Color(1.0, 1.0, 1.0, glint_a))
 
-		# Golden sugar stars (collectibles)
+		# Golden sugar stars (collectibles) with 16-bit star texture & shimmer aura
 		for st in _stars:
 			var sx := float(st["x"])
 			var sy := float(st["y"]) + sin(_clock * 4.0 + float(st["phase"])) * 7.0
-			draw_circle(Vector2(sx, sy), 19.0, Color(1.0, 0.86, 0.30, 0.28))
-			_draw_star_poly(
-				Vector2(sx, sy),
-				13.5,
-				6.2,
-				_clock * 1.4 + float(st["phase"]),
-				Color(1.0, 0.92, 0.36),
-				Color(0.96, 0.62, 0.14)
-			)
+			var pulse := 1.0 + 0.08 * sin(_clock * 5.2 + float(st["phase"]))
+			draw_circle(Vector2(sx, sy), 20.0 * pulse, Color(1.0, 0.86, 0.30, 0.26))
+			draw_circle(Vector2(sx, sy), 12.0 * pulse, Color(1.0, 0.96, 0.68, 0.28))
+			if _star_tex != null:
+				var sz := roundf(28.0 * pulse)
+				var sr := Rect2(floorf(sx - sz * 0.5), floorf(sy - sz * 0.5), sz, sz)
+				draw_texture_rect(_star_tex, sr, false)
+			else:
+				draw_circle(Vector2(sx, sy), 10.0 * pulse, Color(1.0, 0.92, 0.36))
 
 		# Coffee sparkle trail
 		for tr in _trail:
@@ -779,7 +755,7 @@ func _build_tab_braid_and_pies(parent: Control) -> void:
 	var v1 := VBoxContainer.new()
 	v1.add_theme_constant_override("separation", 5)
 	c1.add_child(v1)
-	var c1_title := _mk_lbl("🎀 Прокатиться на косичке Оци", 15, PopuhovoTheme.INK_DARK, true, HORIZONTAL_ALIGNMENT_CENTER)
+	var c1_title := _mk_lbl("♥ Прокатиться на косичке Оци", 15, PopuhovoTheme.INK_DARK, true, HORIZONTAL_ALIGNMENT_CENTER)
 	c1_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v1.add_child(c1_title)
 
@@ -813,7 +789,7 @@ func _build_tab_braid_and_pies(parent: Control) -> void:
 	_braid_status_lbl = _mk_lbl("Катаний на косе: 0", 13, Color(0.46, 0.20, 0.14), true, HORIZONTAL_ALIGNMENT_CENTER)
 	v1.add_child(_braid_status_lbl)
 
-	_braid_btn = _mk_btn("🎀 На косичку Оци!", 14, 220.0, 36.0)
+	_braid_btn = _mk_btn("♥ На косичку Оци!", 14, 220.0, 36.0)
 	_braid_btn.pressed.connect(_on_braid_ride_pressed)
 	v1.add_child(_braid_btn)
 
@@ -826,7 +802,7 @@ func _build_tab_braid_and_pies(parent: Control) -> void:
 	var v2 := VBoxContainer.new()
 	v2.add_theme_constant_override("separation", 5)
 	c2.add_child(v2)
-	var c2_title := _mk_lbl("🥧 Ягодный пирог из корзинки", 15, PopuhovoTheme.INK_DARK, true, HORIZONTAL_ALIGNMENT_CENTER)
+	var c2_title := _mk_lbl("★ Ягодный пирог из корзинки", 15, PopuhovoTheme.INK_DARK, true, HORIZONTAL_ALIGNMENT_CENTER)
 	c2_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v2.add_child(c2_title)
 
@@ -851,7 +827,7 @@ func _build_tab_braid_and_pies(parent: Control) -> void:
 	_pie_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v2.add_child(_pie_status_lbl)
 
-	_pie_btn = _mk_btn("🥧 Попробовать пирог", 14, 220.0, 36.0)
+	_pie_btn = _mk_btn("★ Попробовать пирог", 14, 220.0, 36.0)
 	_pie_btn.pressed.connect(_on_taste_pie_pressed)
 	v2.add_child(_pie_btn)
 
@@ -864,7 +840,7 @@ func _build_tab_braid_and_pies(parent: Control) -> void:
 	var v3 := VBoxContainer.new()
 	v3.add_theme_constant_override("separation", 5)
 	c3.add_child(v3)
-	var c3_title := _mk_lbl("✨ Пуховка и банка варенья", 15, PopuhovoTheme.INK_DARK, true, HORIZONTAL_ALIGNMENT_CENTER)
+	var c3_title := _mk_lbl("✦ Пуховка и банка варенья", 15, PopuhovoTheme.INK_DARK, true, HORIZONTAL_ALIGNMENT_CENTER)
 	c3_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v3.add_child(c3_title)
 
@@ -896,7 +872,7 @@ func _build_tab_braid_and_pies(parent: Control) -> void:
 	sp3.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v3.add_child(sp3)
 
-	_compact_btn = _mk_btn("🪞 Заглянуть в пуховку", 14, 220.0, 36.0)
+	_compact_btn = _mk_btn("✦ Заглянуть в пуховку", 14, 220.0, 36.0)
 	_compact_btn.pressed.connect(_on_compact_peek_pressed)
 	v3.add_child(_compact_btn)
 
@@ -953,7 +929,7 @@ func _build_tab_braid_and_pies(parent: Control) -> void:
 	_epilogue_watch_btn.pressed.connect(_on_watch_otsi_epilogue_cutscene_pressed)
 	ep_actions.add_child(_epilogue_watch_btn)
 
-	_epilogue_replay_vn_btn = PopuhovoTheme.make_button("↺ Эпилог (эп. 11)", "", 12, Vector2(138.0, 36.0), 12, false)
+	_epilogue_replay_vn_btn = PopuhovoTheme.make_button("▶ Эпилог (эп. 11)", "", 12, Vector2(138.0, 36.0), 12, false)
 	_epilogue_replay_vn_btn.pressed.connect(_on_play_otsi_epilogue_vn_pressed)
 	ep_actions.add_child(_epilogue_replay_vn_btn)
 
@@ -975,7 +951,7 @@ func _build_tab_trepuhokos_and_mirror(parent: Control) -> void:
 	var lv := VBoxContainer.new()
 	lv.add_theme_constant_override("separation", 10)
 	left.add_child(lv)
-	lv.add_child(_mk_lbl("🥥 «Трепухокос» (южные фрукты Оци)", 19, PopuhovoTheme.INK_DARK, true))
+	lv.add_child(_mk_lbl("◆ «Трепухокос» (южные фрукты Оци)", 19, PopuhovoTheme.INK_DARK, true))
 
 	var icons_row := HBoxContainer.new()
 	icons_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1015,7 +991,7 @@ func _build_tab_trepuhokos_and_mirror(parent: Control) -> void:
 	_trep_stage_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lv.add_child(_trep_stage_lbl)
 
-	_trep_btn = _mk_btn("🫧 Намылить колючего «трепуха»", 15, 320.0, 44.0)
+	_trep_btn = _mk_btn("✦ Намылить колючего «трепуха»", 15, 320.0, 44.0)
 	_trep_btn.pressed.connect(_on_trepuhokos_wash_pressed)
 	lv.add_child(_trep_btn)
 
@@ -1027,7 +1003,7 @@ func _build_tab_trepuhokos_and_mirror(parent: Control) -> void:
 	var rv := VBoxContainer.new()
 	rv.add_theme_constant_override("separation", 7)
 	right.add_child(rv)
-	rv.add_child(_mk_lbl("🪞 Зеркальце связи Оци", 18, PopuhovoTheme.INK_DARK, true))
+	rv.add_child(_mk_lbl("✦ Зеркальце связи Оци", 18, PopuhovoTheme.INK_DARK, true))
 
 	var m_desc := _mk_lbl(
 		"Волшебное зеркальце соединяет замок прямо с площадью Попухово. Пора успокоить друзей — или узнать, не случился ли там переполох!",
@@ -1071,7 +1047,7 @@ func _build_tab_trepuhokos_and_mirror(parent: Control) -> void:
 	_mirror_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rv.add_child(_mirror_status_lbl)
 
-	_mirror_btn = _mk_btn("🪞 Позвонить в Попухово", 15, 320.0, 44.0)
+	_mirror_btn = _mk_btn("✦ Позвонить в Попухово", 15, 320.0, 44.0)
 	_mirror_btn.pressed.connect(_on_mirror_call_pressed)
 	rv.add_child(_mirror_btn)
 
@@ -1087,7 +1063,7 @@ func _build_tab_coffee_race(parent: Control) -> void:
 	var top_bar := HBoxContainer.new()
 	top_bar.add_theme_constant_override("separation", 12)
 	page.add_child(top_bar)
-	top_bar.add_child(_mk_lbl("☕ Гонки под люстрой · Кофейный полёт", 19, PopuhovoTheme.INK_DARK, true))
+	top_bar.add_child(_mk_lbl("★ Гонки под люстрой · Кофейный полёт", 19, PopuhovoTheme.INK_DARK, true))
 	_race_score_lbl = _mk_lbl("Счёт: 0", 16, Color(0.56, 0.22, 0.14), true, HORIZONTAL_ALIGNMENT_RIGHT)
 	_race_score_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_bar.add_child(_race_score_lbl)
@@ -1134,7 +1110,7 @@ func _build_tab_coffee_race(parent: Control) -> void:
 	_race_result_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bottom_row.add_child(_race_result_lbl)
 
-	_race_start_btn = _mk_btn("☕ Старт гонки!", 14, 206.0, 40.0)
+	_race_start_btn = _mk_btn("▶ Старт гонки!", 14, 206.0, 40.0)
 	_race_start_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_race_start_btn.pressed.connect(_on_start_race_pressed)
 	bottom_row.add_child(_race_start_btn)
@@ -1157,7 +1133,7 @@ func _build_tab_stories_and_trial(parent: Control) -> void:
 
 	var s_hdr := HBoxContainer.new()
 	left_col.add_child(s_hdr)
-	s_hdr.add_child(_mk_lbl("📚 Книжная полка Ларна", 18, PopuhovoTheme.INK_DARK, true))
+	s_hdr.add_child(_mk_lbl("◆ Книжная полка Ларна", 18, PopuhovoTheme.INK_DARK, true))
 	_story_progress_lbl = _mk_lbl("Прочитано: 0 / 4", 14, Color(0.28, 0.22, 0.48), true, HORIZONTAL_ALIGNMENT_RIGHT)
 	_story_progress_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s_hdr.add_child(_story_progress_lbl)
@@ -1215,14 +1191,14 @@ func _build_tab_stories_and_trial(parent: Control) -> void:
 	var fv := VBoxContainer.new()
 	fv.add_theme_constant_override("separation", 5)
 	frost_card.add_child(fv)
-	fv.add_child(_mk_lbl("❄️ Артефакт подзарядки холодом", 16, Color(0.14, 0.28, 0.44), true))
+	fv.add_child(_mk_lbl("❄ Артефакт подзарядки холодом", 16, Color(0.14, 0.28, 0.44), true))
 	var f_desc := _mk_lbl("Дракон Ларн бережёт северный кристалл: он мгновенно освежает шёрстку, даёт +20 пуш. и восстанавливает энергию до 100%!", 13, PopuhovoTheme.INK_MUTED)
 	f_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fv.add_child(f_desc)
 	_frost_status_lbl = _mk_lbl("Кристалл мерцает мягким инеем", 13, Color(0.18, 0.40, 0.56), true)
 	_frost_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fv.add_child(_frost_status_lbl)
-	_frost_btn = _mk_btn("❄️ Подзарядиться холодом", 14, 280.0, 40.0)
+	_frost_btn = _mk_btn("❄ Подзарядиться холодом", 14, 280.0, 40.0)
 	_frost_btn.pressed.connect(_on_frost_recharge_pressed)
 	fv.add_child(_frost_btn)
 
@@ -1233,7 +1209,7 @@ func _build_tab_stories_and_trial(parent: Control) -> void:
 	var tv := VBoxContainer.new()
 	tv.add_theme_constant_override("separation", 6)
 	trial_card.add_child(tv)
-	tv.add_child(_mk_lbl("⚖️ Пироговый суд Хозяина Болот", 16, PopuhovoTheme.INK_DARK, true))
+	tv.add_child(_mk_lbl("◆ Пироговый суд Хозяина Болот", 16, PopuhovoTheme.INK_DARK, true))
 
 	_trial_check_lbl = _mk_lbl("Трепухокос отмыт: ✗ · Звонок по зеркальцу: ✗", 13, PopuhovoTheme.INK_MUTED, true)
 	_trial_check_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1257,15 +1233,15 @@ func _build_tab_stories_and_trial(parent: Control) -> void:
 	_trial_banner_box.add_theme_stylebox_override("panel", tb_sb)
 	_trial_banner_box.visible = false
 	tv.add_child(_trial_banner_box)
-	var b_lbl := _mk_lbl("🎉 Вердикт: невиновны! Оци танцует победный танец и раздаёт ягодные пироги (+3 шт. и аура «Искры Ларна»!)", 13, Color(0.18, 0.42, 0.16), true)
+	var b_lbl := _mk_lbl("★ Вердикт: невиновны! Оци танцует победный танец и раздаёт ягодные пироги (+3 шт. и аура «Искры Ларна»!)", 13, Color(0.18, 0.42, 0.16), true)
 	b_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_trial_banner_box.add_child(b_lbl)
 
-	_trial_btn = _mk_btn("⚖️ Провести Пироговый суд", 14, 280.0, 40.0)
+	_trial_btn = _mk_btn("◆ Провести Пироговый суд", 14, 280.0, 40.0)
 	_trial_btn.pressed.connect(_on_pie_trial_pressed)
 	tv.add_child(_trial_btn)
 
-	_play_btn = _mk_btn("🎭 Посмотреть спектакль в 4 актах", 13, 304.0, 40.0)
+	_play_btn = _mk_btn("♪ Посмотреть спектакль в 4 актах", 13, 304.0, 40.0)
 	_play_btn.pressed.connect(_on_watch_play_pressed)
 	tv.add_child(_play_btn)
 
@@ -1461,12 +1437,12 @@ func _refresh_all() -> void:
 	var t_stage := FluffSystem.castle_trepuhokos_stage
 	if t_stage <= 0:
 		_trep_stage_lbl.text = "Шаг 0 / 2: ждёт тёплой пены!"
-		_trep_btn.text = "🫧 Намылить колючего «трепуха»"
+		_trep_btn.text = "✦ Намылить колючего «трепуха»"
 		_trep_btn.disabled = false
 	elif t_stage == 1:
 		_trep_stage_lbl.text = "Шаг 1 / 2: всё в мыльной пене — пора расчесать!"
 		_trep_desc_lbl.text = "Пузыри трещат, пахнет вовсе не болотом, а сладкой тропической свежестью! Неужели это не трепух?!"
-		_trep_btn.text = "🪮 Расчесать и ополоснуть!"
+		_trep_btn.text = "✦ Расчесать и ополоснуть!"
 		_trep_btn.disabled = false
 	else:
 		_trep_stage_lbl.text = "✓ Тайна раскрыта: это вкусный кокос!"
@@ -1480,16 +1456,16 @@ func _refresh_all() -> void:
 		_mirror_spacer.visible = not m_called
 	if m_called:
 		_mirror_status_lbl.text = "✓ Связь с Попухово установлена — все в курсе!"
-		_mirror_btn.text = "🪞 Перезвонить в Попухово"
+		_mirror_btn.text = "✦ Перезвонить в Попухово"
 	else:
 		_mirror_status_lbl.text = "Зеркальце пока спит — нажми кнопку вызова!"
-		_mirror_btn.text = "🪞 Позвонить в Попухово"
+		_mirror_btn.text = "✦ Позвонить в Попухово"
 
 	# Tab 2
 	_race_best_lbl.text = "Рекорд: %d · Побед: %d" % [FluffSystem.castle_coffee_race_best, FluffSystem.castle_coffee_race_wins]
 	if _race_canvas != null and not _race_canvas.running:
 		_race_start_btn.disabled = false
-		_race_start_btn.text = "☕ Ещё раз!" if FluffSystem.castle_coffee_race_best > 0 else "☕ Старт гонки!"
+		_race_start_btn.text = "▶ Ещё раз!" if FluffSystem.castle_coffee_race_best > 0 else "▶ Старт гонки!"
 
 	# Tab 3: Stories
 	var read_n := 0
@@ -1500,7 +1476,7 @@ func _refresh_all() -> void:
 			read_n += 1
 		if _story_btns.has(sid):
 			var btn := _story_btns[sid] as Button
-			var prefix := "✓ " if is_read else "📖 "
+			var prefix := "✓ " if is_read else "◆ "
 			btn.text = "%s%s\n%s" % [prefix, str(entry["tag"]), str(entry["title"])]
 			if sid == _selected_story_id:
 				btn.modulate = Color(1.06, 0.96, 0.78, 1.0)
@@ -1513,10 +1489,10 @@ func _refresh_all() -> void:
 	# Tab 3: Frost artifact
 	if FluffSystem.castle_frost_recharged:
 		_frost_status_lbl.text = "✓ Первая подзарядка получена (+3% Короны), можно освежаться снова!"
-		_frost_btn.text = "❄️ Освежиться снова"
+		_frost_btn.text = "❄ Освежиться снова"
 	else:
 		_frost_status_lbl.text = "Кристалл мерцает мягким инеем (+3% Короны в 1-й раз)"
-		_frost_btn.text = "❄️ Подзарядиться холодом"
+		_frost_btn.text = "❄ Подзарядиться холодом"
 
 	# Tab 3: Pie Trial
 	var trep_ok := FluffSystem.has_arc_flag("arc6_trepuhokos_done") or FluffSystem.castle_trepuhokos_stage >= 2
@@ -1532,9 +1508,9 @@ func _refresh_all() -> void:
 		_trial_btn.disabled = true
 	else:
 		_trial_banner_box.visible = false
-		_trial_btn.text = "⚖️ Провести Пироговый суд"
+		_trial_btn.text = "◆ Провести Пироговый суд"
 		_trial_btn.disabled = not (trep_ok and mirror_ok)
-	_play_btn.text = "🎭 Пересмотреть спектакль (4 акта)" if FluffSystem.castle_play_watched else "🎭 Посмотреть спектакль в 4 актах"
+	_play_btn.text = "♪ Пересмотреть спектакль (4 акта)" if FluffSystem.castle_play_watched else "♪ Посмотреть спектакль в 4 актах"
 
 
 func _on_braid_ride_pressed() -> void:
@@ -1587,7 +1563,7 @@ func _on_start_race_pressed() -> void:
 	if _race_canvas == null:
 		return
 	_race_start_btn.disabled = true
-	_race_start_btn.text = "☕ Полёт идёт..."
+	_race_start_btn.text = "★ Полёт идёт..."
 	_race_result_lbl.text = "Вперёд! Набери 80+ очков за 20 секунд!"
 	AudioSystem.play_chirp("player_baby")
 	_set_expressions("larn_amused", "otsi_happy", "Оци налил сладкий кофе — лети под люстрой!", true)
@@ -1602,15 +1578,15 @@ func _on_race_score_changed(sc: int, t_left: float) -> void:
 func _on_race_finished(sc: int, won: bool) -> void:
 	var res := FluffSystem.record_coffee_race_result(sc, won)
 	_race_start_btn.disabled = false
-	_race_start_btn.text = "☕ Ещё раз!"
+	_race_start_btn.text = "▶ Ещё раз!"
 	if won:
 		AudioSystem.play_celebrate_chord()
 		if bool(res.get("first_win", false)):
-			_race_result_lbl.text = "🏆 1-я победа! Лента Оци открыта и +1 Ягодный пирог!"
+			_race_result_lbl.text = "★ 1-я победа! Лента Оци открыта и +1 Ягодный пирог!"
 		elif bool(res.get("new_best", false)):
-			_race_result_lbl.text = "🏆 Новый рекорд (%d)! +1 Ягодный пирог!" % sc
+			_race_result_lbl.text = "★ Новый рекорд (%d)! +1 Ягодный пирог!" % sc
 		else:
-			_race_result_lbl.text = "🏆 Победа (%d)! +1 Ягодный пирог!" % sc
+			_race_result_lbl.text = "★ Победа (%d)! +1 Ягодный пирог!" % sc
 		_set_expressions("larn_happy", "otsi_pie", "Браво! Самый быстрый кофейный попушок замка!", true)
 	else:
 		AudioSystem.play_ui_click()

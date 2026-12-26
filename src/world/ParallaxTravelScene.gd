@@ -212,6 +212,8 @@ func _build_sky_flock() -> void:
 
 
 func _exit_tree() -> void:
+	if EventBus.zoom_delta_requested.is_connected(_on_zoom_delta):
+		EventBus.zoom_delta_requested.disconnect(_on_zoom_delta)
 	if EventBus.season_changed.is_connected(_on_season_changed):
 		EventBus.season_changed.disconnect(_on_season_changed)
 	EventBus.interact_prompt_changed.emit("")
@@ -462,7 +464,7 @@ func _build_flight_hud() -> void:
 	vbox.add_child(top_row)
 
 	var route_lbl := PopuhovoTheme.make_label(
-		"%s  ->  %s" % [src_title, dest_title],
+		"%s  →  %s" % [src_title, dest_title],
 		15, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_LEFT, false, true
 	)
 	route_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL

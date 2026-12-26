@@ -65,6 +65,13 @@ func _ready() -> void:
 	_on_weather_changed(TimeSystem.weather_id)
 
 
+func _exit_tree() -> void:
+	if EventBus.weather_changed.is_connected(_on_weather_changed):
+		EventBus.weather_changed.disconnect(_on_weather_changed)
+	if EventBus.season_changed.is_connected(_on_season_changed):
+		EventBus.season_changed.disconnect(_on_season_changed)
+
+
 func setup(world_size: Vector2) -> void:
 	_world_size = Vector2(maxf(world_size.x, 64.0), maxf(world_size.y, 64.0))
 	_rebuild_elements()

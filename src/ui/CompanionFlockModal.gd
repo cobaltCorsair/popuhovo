@@ -566,6 +566,7 @@ func _build_companion_cards() -> void:
 			true
 		)
 		name_lbl.clip_text = true
+		name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		info_col.add_child(name_lbl)
 
@@ -577,6 +578,7 @@ func _build_companion_cards() -> void:
 			false
 		)
 		role_lbl.clip_text = true
+		role_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		role_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		info_col.add_child(role_lbl)
 

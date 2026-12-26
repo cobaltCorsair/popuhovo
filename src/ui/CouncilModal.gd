@@ -10,12 +10,7 @@ const ICON_PUHTESTAT := "res://assets/original/icons/icon_puhtestat.png"
 const ICON_CROWN_GOLD := "res://assets/original/ui/icon_crown_gold.png"
 const ICON_RAINBOW_BUTTON := "res://assets/original/icons/icon_rainbow_button.png"
 
-const PATH_ICON_PREFERRED: Dictionary = {
-	"care": "res://assets/original/icons/icon_path_hearth.png",
-	"mischief": "res://assets/original/icons/icon_path_spark.png",
-	"wisdom": "res://assets/original/icons/icon_path_lore.png",
-}
-const PATH_ICON_FALLBACK: Dictionary = {
+const PATH_ICONS: Dictionary = {
 	"care": "res://assets/original/icons/heart_candied_berry.png",
 	"mischief": "res://assets/original/icons/treasure_star_dust.png",
 	"wisdom": "res://assets/original/icons/icon_larn_storybook.png",
@@ -476,16 +471,16 @@ func _build_right_column(parent: HBoxContainer) -> void:
 	pet_row.add_theme_constant_override("separation", 14)
 	pet_card.add_child(pet_row)
 
-	# Petitioner ornate portrait frame (148x124 fits 2x AnimatedPopushokPortrait 132x112 with zero clipping!)
+	# Petitioner ornate portrait frame (166x130 / inner 154x118 fits wide 2x popuhs up to 148x112 with zero clipping!)
 	_portrait_stage = PanelContainer.new()
 	_portrait_stage.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_portrait_stage.custom_minimum_size = Vector2(148.0, 124.0)
+	_portrait_stage.custom_minimum_size = Vector2(166.0, 130.0)
 	_portrait_stage.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_portrait_stage.add_theme_stylebox_override("panel", PopuhovoTheme.make_slot_style(true))
 	pet_row.add_child(_portrait_stage)
 
 	_portrait_holder = Control.new()
-	_portrait_holder.custom_minimum_size = Vector2(136.0, 112.0)
+	_portrait_holder.custom_minimum_size = Vector2(154.0, 118.0)
 	_portrait_holder.clip_contents = true
 	_portrait_holder.mouse_filter = Control.MOUSE_FILTER_PASS
 	_portrait_stage.add_child(_portrait_holder)
@@ -745,15 +740,14 @@ func _load_tex_fallback(primary_path: String, fallback_path: String) -> Texture2
 
 
 func _resolve_path_icon(trait_id: String) -> Texture2D:
-	var pref: String = str(PATH_ICON_PREFERRED.get(trait_id, ""))
-	if not pref.is_empty() and ResourceLoader.exists(pref):
-		return load(pref) as Texture2D
+	var direct: String = str(PATH_ICONS.get(trait_id, ""))
+	if not direct.is_empty() and ResourceLoader.exists(direct):
+		return load(direct) as Texture2D
 	var tdef: Dictionary = DataRegistry.get_vn_trait(trait_id)
 	var reg_icon: String = str(tdef.get("icon", ""))
 	if not reg_icon.is_empty() and ResourceLoader.exists(reg_icon):
 		return load(reg_icon) as Texture2D
-	var fb: String = str(PATH_ICON_FALLBACK.get(trait_id, ICON_PUHTESTAT))
-	return _load_tex_fallback(fb, ICON_PUHTESTAT)
+	return _load_tex_fallback(ICON_PUHTESTAT, ICON_COUNCIL_GAVEL)
 
 
 func _has_static_portrait(species_id: String) -> bool:
@@ -843,13 +837,25 @@ func _populate_showcase_portrait(species_id: String) -> void:
 		return
 
 	if _has_static_portrait(species_id):
-		var wrap := CenterContainer.new()
-		wrap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		wrap.mouse_filter = Control.MOUSE_FILTER_PASS
-		_portrait_holder.add_child(wrap)
-
 		var anim_p: AnimatedPopushokPortrait = PopuhovoTheme.make_popushok_portrait(species_id, "", 2, true)
-		wrap.add_child(anim_p)
+		var holder_sz: Vector2 = _portrait_holder.custom_minimum_size
+		var port_sz: Vector2 = anim_p.custom_minimum_size
+		var fit: float = 1.0
+		if port_sz.x > 0.0 and port_sz.y > 0.0 and holder_sz.x > 0.0 and holder_sz.y > 0.0:
+			fit = minf(1.0, minf((holder_sz.x - 4.0) / port_sz.x, (holder_sz.y - 4.0) / port_sz.y))
+		if fit < 0.999:
+			anim_p.scale = Vector2(fit, fit)
+			anim_p.position = Vector2(
+				roundf((holder_sz.x - port_sz.x * fit) * 0.5),
+				roundf((holder_sz.y - port_sz.y * fit) * 0.5)
+			)
+			_portrait_holder.add_child(anim_p)
+		else:
+			var wrap := CenterContainer.new()
+			wrap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			wrap.mouse_filter = Control.MOUSE_FILTER_PASS
+			_portrait_holder.add_child(wrap)
+			wrap.add_child(anim_p)
 		_active_anim_portrait = anim_p
 		return
 
@@ -862,7 +868,7 @@ func _populate_showcase_portrait(species_id: String) -> void:
 
 	var anchor := Node2D.new()
 	anchor.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	anchor.position = Vector2(68.0, 94.0)
+	anchor.position = Vector2(77.0, 97.0)
 	anchor.scale = Vector2(3.0, 3.0)
 	_portrait_holder.add_child(anchor)
 
@@ -1220,7 +1226,7 @@ func _make_decree_scroll_card(
 
 	var reward_str: String = "+1 %s · +%d пуг." % [trait_name, reward_buttons]
 	if case_already_enacted and not is_active:
-		reward_str = "+1 %s · ↺ Сменить указ" % trait_name
+		reward_str = "+1 %s · → Сменить указ" % trait_name
 	elif is_active:
 		reward_str = "+1 %s" % trait_name
 
@@ -1378,7 +1384,7 @@ func _on_decree_clicked(choice_id: String) -> void:
 
 	_last_confirm_case_id = _selected_case_id
 	if is_upd:
-		_last_confirm_text = "↺ Указ обновлён! Деревня преобразилась: %s" % (eff_desc if not eff_desc.is_empty() else d_title)
+		_last_confirm_text = "✦ Указ обновлён! Деревня преобразилась: %s" % (eff_desc if not eff_desc.is_empty() else d_title)
 	else:
 		_last_confirm_text = "★ Указ подписан! Деревня преобразилась: %s (+%d пуг.)" % [eff_desc if not eff_desc.is_empty() else d_title, rew_btns]
 	_last_confirm_fresh = true

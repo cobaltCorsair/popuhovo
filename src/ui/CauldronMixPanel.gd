@@ -429,7 +429,7 @@ func _build_ui() -> void:
 	hdr_bar.add_child(hdr_row)
 
 	var title_lbl := PopuhovoTheme.make_label(
-		"🍲 Волшебный котёл · Свободные эксперименты",
+		"✦ Волшебный котёл · Свободные эксперименты",
 		16,
 		PopuhovoTheme.INK_DARK,
 		HORIZONTAL_ALIGNMENT_LEFT,
@@ -623,7 +623,7 @@ func _build_ui() -> void:
 	act_row.add_theme_constant_override("separation", 8)
 	left_vbox.add_child(act_row)
 
-	_brew_btn = _make_golden_scroll_button("✨ Сварить (2–3 шт.)", Vector2(210, 40))
+	_brew_btn = _make_golden_scroll_button("✦ Сварить (2–3 шт.)", Vector2(210, 40))
 	_brew_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_brew_btn.pressed.connect(func() -> void: brew_current())
 	act_row.add_child(_brew_btn)
@@ -745,7 +745,7 @@ func _build_ui() -> void:
 	b_hdr.add_theme_constant_override("separation", 6)
 	right_vbox.add_child(b_hdr)
 
-	var b_title := PopuhovoTheme.make_label("🧺 Корзинка ингредиентов", 14, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	var b_title := PopuhovoTheme.make_label("◆ Корзинка ингредиентов", 14, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	b_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b_title.clip_text = true
@@ -1077,7 +1077,7 @@ func _refresh_action_buttons() -> void:
 	var can_brew: bool = _selected_items.size() >= 2 and _selected_items.size() <= MAX_SLOTS
 	if _brew_btn != null:
 		_brew_btn.disabled = not can_brew
-		_brew_btn.text = "✨ Сварить (2–3 шт.)"
+		_brew_btn.text = "✦ Сварить (2–3 шт.)"
 		_brew_btn.modulate = Color(1.0, 0.98, 0.90, 1.0) if can_brew else Color(0.92, 0.89, 0.85, 0.88)
 	if _clear_btn != null:
 		_clear_btn.disabled = _selected_items.is_empty()
@@ -1109,13 +1109,13 @@ func _refresh_result_banner() -> void:
 	_result_icon.texture = _load_item_texture(res_id)
 	_result_icon_wrap.visible = _result_icon.texture != null
 	if is_first:
-		_result_title_lbl.text = "✨ Новинка: %s%s!" % [rname, qty_suffix]
+		_result_title_lbl.text = "✦ Новинка: %s%s!" % [rname, qty_suffix]
 		_result_title_lbl.add_theme_color_override("font_color", Color("964f06"))
 	elif is_recipe:
 		_result_title_lbl.text = "★ Рецепт: %s%s!" % [rname, qty_suffix]
 		_result_title_lbl.add_theme_color_override("font_color", Color("266134"))
 	else:
-		_result_title_lbl.text = "🍲 Сварено: %s%s!" % [rname, qty_suffix]
+		_result_title_lbl.text = "◆ Сварено: %s%s!" % [rname, qty_suffix]
 		_result_title_lbl.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
 
 	_result_effect_lbl.text = _format_dish_effects(res_id, def)
@@ -1173,7 +1173,7 @@ func _refresh_basket_grid() -> void:
 		_pending_basket_scroll = -1
 		_basket_scroll.visible = false
 		_empty_hint_panel.visible = true
-		_empty_hint_lbl.text = "Все собранные ингредиенты уже в котле! Нажми «✨ Сварить» или на ячейку, чтобы вернуть обратно."
+		_empty_hint_lbl.text = "Все собранные ингредиенты уже в котле! Нажми «✦ Сварить» или на ячейку, чтобы вернуть обратно."
 		_update_basket_scroll_controls()
 		return
 

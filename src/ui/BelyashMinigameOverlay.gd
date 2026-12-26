@@ -1275,18 +1275,33 @@ class BelyashFlightStageCanvas extends Control:
 			if aroma_belyash_tex != null:
 				draw_texture_rect(aroma_belyash_tex, Rect2(floorf(cx - 13.0), floorf(cy - 10.0), 26.0, 26.0), false, Color(1.0, 0.98, 0.90, 0.84))
 
-		# 9. Golden Wind-Gust Stars (radiant 16-bit golden 5-point star + breezy wind ribbons!)
+		# 9. Golden Wind-Gust Stars (16-bit golden star-berry collectible + pulsing aura & wind ribbons!)
+		var star_tex: Texture2D = TEX_STAR_BERRY if TEX_STAR_BERRY != null else TEX_STAR_TROPHY
 		for st_d: Dictionary in stars:
 			var sx: float = float(st_d.get("x", 0.0))
 			var sy: float = float(st_d.get("y", 0.0))
 			var ph: float = float(st_d.get("phase", 0.0))
 			for w_i in range(3):
 				var wy: float = sy + (float(w_i) - 1.0) * 6.0 + sin(ph + float(w_i)) * 2.0
-				draw_line(Vector2(sx + 13.0, wy), Vector2(sx + 40.0 - float(w_i) * 6.0, wy), Color("#fff8c9", 0.68), 2.0)
-			var glow_r: float = 17.0 + sin(ph * 1.5) * 3.0
-			draw_circle(Vector2(sx, sy), glow_r, Color("#ffe86b", 0.36))
-			_draw_pixel_star(Vector2(sx, sy), 12.5, Color("#fff59e"), Color("#b86b14"))
-			draw_rect(Rect2(floorf(sx - 2.0), floorf(sy - 3.0), 3.0, 3.0), Color("#ffffff", 0.92))
+				draw_line(Vector2(sx + 15.0, wy), Vector2(sx + 42.0 - float(w_i) * 6.0, wy), Color("#fff8c9", 0.72), 2.0)
+			var pulse: float = sin(ph * 1.6)
+			var glow_r: float = 19.0 + pulse * 3.0
+			draw_circle(Vector2(sx, sy), glow_r, Color("#ffdf5a", 0.28))
+			draw_circle(Vector2(sx, sy), glow_r * 0.68, Color("#fff7bd", 0.36))
+			if star_tex != null:
+				var tilt: float = sin(ph * 1.3) * 0.11
+				draw_set_transform(Vector2(floorf(sx), floorf(sy)), tilt, Vector2.ONE)
+				draw_texture_rect(star_tex, Rect2(-15.0, -15.0, 30.0, 30.0), false)
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			# Tiny twinkling 4-point pixel sparkle crosses around the star so it pops vividly against the sky
+			var sp_a1: float = clampf(0.55 + 0.45 * sin(ph * 2.4), 0.0, 1.0)
+			var sp1 := Vector2(floorf(sx - 12.0), floorf(sy - 11.0))
+			draw_rect(Rect2(sp1.x - 1.0, sp1.y - 3.0, 2.0, 7.0), Color(1.0, 0.98, 0.76, sp_a1))
+			draw_rect(Rect2(sp1.x - 3.0, sp1.y - 1.0, 7.0, 2.0), Color(1.0, 0.98, 0.76, sp_a1))
+			var sp_a2: float = clampf(0.45 + 0.50 * cos(ph * 2.1), 0.0, 1.0)
+			var sp2 := Vector2(floorf(sx + 12.0), floorf(sy + 9.0))
+			draw_rect(Rect2(sp2.x, sp2.y - 2.0, 2.0, 5.0), Color(1.0, 1.0, 0.90, sp_a2))
+			draw_rect(Rect2(sp2.x - 2.0, sp2.y, 5.0, 2.0), Color(1.0, 1.0, 0.90, sp_a2))
 
 		# 10. Cheeky Gliding Pine-Cones & Hand-Pixelled Leafy Oak Twigs
 		var branch_tex: Texture2D = BelyashArt.get_branch_prop_tex()
@@ -1327,17 +1342,6 @@ class BelyashFlightStageCanvas extends Control:
 
 		# 13. Inner carved walnut-gold bezel frame
 		BelyashArt.draw_inner_bezel(self, w, h)
-
-	func _draw_pixel_star(center: Vector2, r: float, fill_col: Color, rim_col: Color) -> void:
-		var pts := PackedVector2Array()
-		for i in range(10):
-			var ang: float = -PI * 0.5 + float(i) * (TAU / 10.0)
-			var rad: float = r if (i % 2 == 0) else r * 0.48
-			pts.append(center + Vector2(cos(ang), sin(ang)) * rad)
-		draw_colored_polygon(pts, fill_col)
-		var closed := PackedVector2Array(pts)
-		closed.append(pts[0])
-		draw_polyline(closed, rim_col, 1.5)
 
 	func _draw_player_popushok() -> void:
 		_sync_hero_rig(false)
@@ -1740,7 +1744,7 @@ func _build_ui() -> void:
 	res_btns.add_theme_constant_override("separation", 12)
 	res_vb.add_child(res_btns)
 
-	_result_replay_btn = _make_compact_btn("Сыграть ещё ↺", Vector2(184, 40), 15)
+	_result_replay_btn = _make_compact_btn("✦ Сыграть ещё", Vector2(184, 40), 15)
 	_result_replay_btn.pressed.connect(_on_replay_pressed)
 	res_btns.add_child(_result_replay_btn)
 
@@ -1980,6 +1984,6 @@ func _refresh_controls_hud() -> void:
 		if _stage.phase == "ready":
 			_launch_btn.text = "▶ В полёт! [Space]"
 		elif _stage.phase == "playing":
-			_launch_btn.text = "Сначала ↺"
+			_launch_btn.text = "✦ Сначала"
 		else:
-			_launch_btn.text = "Сыграть ещё ↺"
+			_launch_btn.text = "✦ Сыграть ещё"

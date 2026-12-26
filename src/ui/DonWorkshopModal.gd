@@ -9,7 +9,6 @@ extends CanvasLayer
 
 const BASE_MODAL_SIZE: Vector2 = Vector2(900.0, 570.0)
 
-const PATH_PARCHMENT_9SLICE := "res://assets/original/ui/ui_panel_parchment_9slice.png"
 const PATH_PORTRAIT_DON := "res://assets/original/ui/portrait_don_inventor.png"
 const PATH_PORTRAIT_FRAME_GOLD := "res://assets/original/ui/ui_flock_portrait_frame_gold.png"
 const PATH_BANNER_BG := "res://assets/original/ui/museum_wing_banner_bg.png"
@@ -374,9 +373,6 @@ func _make_9slice(tex: Texture2D, ml: int, mr: int, mt: int, mb: int, cl: int, c
 
 
 func _make_outer_panel_style() -> StyleBox:
-	var t_parch: Texture2D = _get_cached_tex(PATH_PARCHMENT_9SLICE)
-	if t_parch != null:
-		return _make_9slice(t_parch, 24, 24, 24, 24, 22, 22, 18, 18)
 	return PopuhovoTheme.make_journal_box(24, 18)
 
 
@@ -1798,6 +1794,7 @@ func _refresh_saved_music_boxes() -> void:
 		var b_btn := Button.new()
 		b_btn.text = "♪ %s" % title_txt
 		b_btn.clip_text = true
+		b_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		b_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_style_parchment_button(b_btn, 11, Vector2(0.0, 24.0))
 		var captured_entry: Dictionary = entry.duplicate(true)

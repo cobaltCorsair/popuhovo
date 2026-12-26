@@ -1722,7 +1722,7 @@ func _build_ui() -> void:
 	res_btns.add_theme_constant_override("separation", 12)
 	res_vb.add_child(res_btns)
 
-	_result_replay_btn = _make_compact_btn("Сыграть ещё ↺", Vector2(186, 40), 15)
+	_result_replay_btn = _make_compact_btn("Сыграть ещё", Vector2(186, 40), 15)
 	_result_replay_btn.pressed.connect(_on_start_or_replay_pressed)
 	res_btns.add_child(_result_replay_btn)
 
@@ -1795,7 +1795,7 @@ func _build_ui() -> void:
 	act_row.add_child(_action_btn)
 
 	var hint_lbl := PopuhovoTheme.make_label(
-		"[WASD] / [↑↓←→] / мышь — бег · [Space] / ПКМ — Фыр-перекат · 0 проигрышей!",
+		"[WASD] / [↑↓←→] / мышь — бег · [Space] / Правый щелчок — Фыр-перекат · 0 проигрышей!",
 		12,
 		PopuhovoTheme.INK_MUTED,
 		HORIZONTAL_ALIGNMENT_RIGHT,
@@ -1953,6 +1953,6 @@ func _refresh_controls_hud() -> void:
 		if _stage.phase == "intro":
 			_action_btn.text = "▶ Начать шалость!"
 		elif _stage.phase == "playing" or _stage.phase == "finale_hug":
-			_action_btn.text = "Сначала ↺"
+			_action_btn.text = "← Заново"
 		else:
-			_action_btn.text = "Сыграть ещё ↺"
+			_action_btn.text = "Сыграть ещё"

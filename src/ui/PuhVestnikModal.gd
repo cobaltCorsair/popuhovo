@@ -16,12 +16,7 @@ const ICON_CROWN_GOLD := "res://assets/original/ui/icon_crown_gold.png"
 const ICON_BIRTHDAY_CAKE := "res://assets/original/icons/birthday_cake.png"
 const ICON_THEATER_POSTER := "res://assets/original/icons/icon_theater_poster.png"
 
-const PATH_ICON_PREFERRED: Dictionary = {
-	"care": "res://assets/original/icons/icon_path_hearth.png",
-	"mischief": "res://assets/original/icons/icon_path_spark.png",
-	"wisdom": "res://assets/original/icons/icon_path_lore.png",
-}
-const PATH_ICON_FALLBACK: Dictionary = {
+const PATH_ICONS: Dictionary = {
 	"care": "res://assets/original/icons/heart_candied_berry.png",
 	"mischief": "res://assets/original/icons/treasure_star_dust.png",
 	"wisdom": "res://assets/original/icons/icon_larn_storybook.png",
@@ -64,7 +59,7 @@ const VESELUH_COMIC_SNIPPETS: Array[String] = [
 	"По слухам, Сорока-модница открыла тайный клуб ценителей сырных ломтиков: вход строго по блестящей пуговке и с чистым пухом!",
 ]
 
-const BASE_MODAL_SIZE := Vector2(1040.0, 616.0)
+const BASE_MODAL_SIZE := Vector2(1040.0, 652.0)
 
 const NEWSPRINT_BG := Color(0.97, 0.93, 0.83, 0.99)
 const NEWSPRINT_CARD_BG := Color(0.99, 0.96, 0.89, 0.99)
@@ -97,6 +92,7 @@ var _lead_body_lbl: Label
 var _lead_decree_box: PanelContainer
 var _lead_decree_lbl: Label
 var _suetun_quote_lbl: Label
+var _edition_stats_lbl: Label
 
 var _vnimun_scroll: ScrollContainer
 var _vnimun_path_ico: TextureRect
@@ -393,15 +389,15 @@ func _build_ui() -> void:
 	sheet_sb.set_corner_radius_all(6)
 	sheet_sb.content_margin_left = 14
 	sheet_sb.content_margin_right = 14
-	sheet_sb.content_margin_top = 10
-	sheet_sb.content_margin_bottom = 10
+	sheet_sb.content_margin_top = 8
+	sheet_sb.content_margin_bottom = 8
 	sheet_panel.add_theme_stylebox_override("panel", sheet_sb)
 	_frame.add_child(sheet_panel)
 
 	_sheet_root = VBoxContainer.new()
 	_sheet_root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_sheet_root.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_sheet_root.add_theme_constant_override("separation", 7)
+	_sheet_root.add_theme_constant_override("separation", 6)
 	sheet_panel.add_child(_sheet_root)
 
 	_build_masthead(_sheet_root)
@@ -503,7 +499,7 @@ func _build_masthead(parent: VBoxContainer) -> void:
 
 	var mast_title := PopuhovoTheme.make_label(
 		"✦  ПОПУХ-ВЕСТНИК  ✦",
-		25,
+		23,
 		NEWSPRINT_INK,
 		HORIZONTAL_ALIGNMENT_CENTER,
 		true
@@ -789,10 +785,10 @@ func _build_broadsheet_body(parent: VBoxContainer) -> void:
 	_lead_illus_caption_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	illus_inner.add_child(_lead_illus_caption_lbl)
 
-	# Suetun Reporter Mini Card
+	# Suetun Reporter Mini Card (tightly hugs portrait & title — zero giant blank rectangle)
 	var suetun_card := PanelContainer.new()
 	suetun_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	suetun_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	suetun_card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var sc_sb := StyleBoxFlat.new()
 	sc_sb.bg_color = Color(0.93, 0.91, 0.87, 0.92)
 	sc_sb.border_color = Color("#5d6a82")
@@ -809,7 +805,7 @@ func _build_broadsheet_body(parent: VBoxContainer) -> void:
 	suetun_row.add_theme_constant_override("separation", 6)
 	suetun_card.add_child(suetun_row)
 
-	suetun_row.add_child(_make_editor_portrait("suetun", 46.0))
+	suetun_row.add_child(_make_editor_portrait("suetun", 44.0))
 
 	var suetun_meta := VBoxContainer.new()
 	suetun_meta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -838,6 +834,50 @@ func _build_broadsheet_body(parent: VBoxContainer) -> void:
 	)
 	suetun_role.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	suetun_meta.add_child(suetun_role)
+
+	# Cozy Editorial Press-Desk Stamp beneath Suetun («Срочно в номер!»)
+	var press_card := PanelContainer.new()
+	press_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	press_card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var pc_sb := StyleBoxFlat.new()
+	pc_sb.bg_color = Color(0.96, 0.91, 0.79, 0.94)
+	pc_sb.border_color = NEWSPRINT_SUBRULE
+	pc_sb.set_border_width_all(1)
+	pc_sb.set_corner_radius_all(5)
+	pc_sb.content_margin_left = 7
+	pc_sb.content_margin_right = 7
+	pc_sb.content_margin_top = 5
+	pc_sb.content_margin_bottom = 5
+	press_card.add_theme_stylebox_override("panel", pc_sb)
+	media_col.add_child(press_card)
+
+	var press_vbox := VBoxContainer.new()
+	press_vbox.add_theme_constant_override("separation", 2)
+	press_card.add_child(press_vbox)
+
+	var press_hdr := PopuhovoTheme.make_label(
+		"★ Срочно в номер!",
+		11,
+		NEWSPRINT_CRIMSON,
+		HORIZONTAL_ALIGNMENT_CENTER,
+		false,
+		true
+	)
+	press_hdr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	press_vbox.add_child(press_hdr)
+
+	_edition_stats_lbl = PopuhovoTheme.make_label(
+		"Тираж: вся долина\nАрхив: 1 вып.",
+		11,
+		NEWSPRINT_MUTED,
+		HORIZONTAL_ALIGNMENT_CENTER,
+		false,
+		false
+	)
+	_edition_stats_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_edition_stats_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_edition_stats_lbl.add_theme_constant_override("line_spacing", 1)
+	press_vbox.add_child(_edition_stats_lbl)
 
 	# Scrollable Lead Article Body
 	_lead_scroll = ScrollContainer.new()
@@ -946,13 +986,18 @@ func _build_broadsheet_body(parent: VBoxContainer) -> void:
 
 	var right_col := VBoxContainer.new()
 	right_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_col.add_theme_constant_override("separation", 8)
+	right_col.add_theme_constant_override("separation", 5)
 	PopuhovoTheme.add_scroll_child(right_scroll, right_col, 8)
 	_vnimun_scroll = right_scroll
 	_veseluh_scroll = right_scroll
 
 	_build_vnimun_card(right_col)
 	_build_veseluh_card(right_col)
+
+	var right_bottom_spacer := Control.new()
+	right_bottom_spacer.custom_minimum_size = Vector2(0.0, 14.0)
+	right_bottom_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	right_col.add_child(right_bottom_spacer)
 
 
 func _build_vnimun_card(parent: VBoxContainer) -> void:
@@ -965,32 +1010,32 @@ func _build_vnimun_card(parent: VBoxContainer) -> void:
 	sb.set_corner_radius_all(6)
 	sb.content_margin_left = 10
 	sb.content_margin_right = 10
-	sb.content_margin_top = 7
-	sb.content_margin_bottom = 7
+	sb.content_margin_top = 5
+	sb.content_margin_bottom = 5
 	card.add_theme_stylebox_override("panel", sb)
 	parent.add_child(card)
 
 	var vbox := VBoxContainer.new()
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vbox.add_theme_constant_override("separation", 5)
+	vbox.add_theme_constant_override("separation", 3)
 	card.add_child(vbox)
 
 	var hdr := HBoxContainer.new()
-	hdr.add_theme_constant_override("separation", 8)
+	hdr.add_theme_constant_override("separation", 7)
 	vbox.add_child(hdr)
 
-	hdr.add_child(_make_editor_portrait("vnimun", 44.0))
+	hdr.add_child(_make_editor_portrait("vnimun", 36.0))
 
 	var hcol := VBoxContainer.new()
 	hcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hcol.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hcol.add_theme_constant_override("separation", 1)
+	hcol.add_theme_constant_override("separation", 0)
 	hdr.add_child(hcol)
 
 	var title_lbl := PopuhovoTheme.make_label(
 		"Сверка фактов Внимуна",
-		15,
+		14,
 		Color("#274728"),
 		HORIZONTAL_ALIGNMENT_LEFT,
 		true
@@ -1036,7 +1081,7 @@ func _build_vnimun_card(parent: VBoxContainer) -> void:
 
 	_vnimun_note_lbl = PopuhovoTheme.make_label(
 		"",
-		12,
+		11,
 		NEWSPRINT_INK,
 		HORIZONTAL_ALIGNMENT_LEFT,
 		false,
@@ -1045,7 +1090,7 @@ func _build_vnimun_card(parent: VBoxContainer) -> void:
 	_vnimun_note_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_vnimun_note_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_vnimun_note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_vnimun_note_lbl.add_theme_constant_override("line_spacing", 1)
+	_vnimun_note_lbl.add_theme_constant_override("line_spacing", 0)
 	vbox.add_child(_vnimun_note_lbl)
 
 
@@ -1059,32 +1104,32 @@ func _build_veseluh_card(parent: VBoxContainer) -> void:
 	sb.set_corner_radius_all(6)
 	sb.content_margin_left = 10
 	sb.content_margin_right = 10
-	sb.content_margin_top = 7
-	sb.content_margin_bottom = 7
+	sb.content_margin_top = 5
+	sb.content_margin_bottom = 6
 	card.add_theme_stylebox_override("panel", sb)
 	parent.add_child(card)
 
 	var vbox := VBoxContainer.new()
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vbox.add_theme_constant_override("separation", 5)
+	vbox.add_theme_constant_override("separation", 3)
 	card.add_child(vbox)
 
 	var hdr := HBoxContainer.new()
-	hdr.add_theme_constant_override("separation", 8)
+	hdr.add_theme_constant_override("separation", 7)
 	vbox.add_child(hdr)
 
-	hdr.add_child(_make_editor_portrait("veseluh", 44.0))
+	hdr.add_child(_make_editor_portrait("veseluh", 36.0))
 
 	var hcol := VBoxContainer.new()
 	hcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hcol.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hcol.add_theme_constant_override("separation", 1)
+	hcol.add_theme_constant_override("separation", 0)
 	hdr.add_child(hcol)
 
 	var title_lbl := PopuhovoTheme.make_label(
 		"Уголок Веселуха",
-		15,
+		14,
 		Color("#6e2e52"),
 		HORIZONTAL_ALIGNMENT_LEFT,
 		true
@@ -1105,12 +1150,12 @@ func _build_veseluh_card(parent: VBoxContainer) -> void:
 
 	var v_body := VBoxContainer.new()
 	v_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v_body.add_theme_constant_override("separation", 5)
+	v_body.add_theme_constant_override("separation", 3)
 	vbox.add_child(v_body)
 
 	_veseluh_joke_lbl = PopuhovoTheme.make_label(
 		"",
-		12,
+		11,
 		NEWSPRINT_INK,
 		HORIZONTAL_ALIGNMENT_LEFT,
 		false,
@@ -1118,12 +1163,12 @@ func _build_veseluh_card(parent: VBoxContainer) -> void:
 	)
 	_veseluh_joke_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_veseluh_joke_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_veseluh_joke_lbl.add_theme_constant_override("line_spacing", 1)
+	_veseluh_joke_lbl.add_theme_constant_override("line_spacing", 0)
 	v_body.add_child(_veseluh_joke_lbl)
 
 	_veseluh_extra_lbl = PopuhovoTheme.make_label(
 		"",
-		12,
+		11,
 		Color("#6a334e"),
 		HORIZONTAL_ALIGNMENT_LEFT,
 		false,
@@ -1131,14 +1176,14 @@ func _build_veseluh_card(parent: VBoxContainer) -> void:
 	)
 	_veseluh_extra_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_veseluh_extra_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_veseluh_extra_lbl.add_theme_constant_override("line_spacing", 1)
+	_veseluh_extra_lbl.add_theme_constant_override("line_spacing", 0)
 	v_body.add_child(_veseluh_extra_lbl)
 
 
 func _build_bottom_chronicle_strip(parent: VBoxContainer) -> void:
 	var strip := PanelContainer.new()
 	strip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	strip.custom_minimum_size = Vector2(0.0, 78.0)
+	strip.custom_minimum_size = Vector2(0.0, 68.0)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.95, 0.89, 0.76, 0.96)
 	sb.border_color = NEWSPRINT_RULE
@@ -1349,15 +1394,14 @@ func _load_tex_fallback(primary_path: String, fallback_path: String) -> Texture2
 
 
 func _resolve_path_icon(trait_id: String) -> Texture2D:
-	var pref: String = str(PATH_ICON_PREFERRED.get(trait_id, ""))
-	if not pref.is_empty() and ResourceLoader.exists(pref):
-		return load(pref) as Texture2D
+	var direct: String = str(PATH_ICONS.get(trait_id, ""))
+	if not direct.is_empty() and ResourceLoader.exists(direct):
+		return load(direct) as Texture2D
 	var tdef: Dictionary = DataRegistry.get_vn_trait(trait_id)
 	var reg_icon: String = str(tdef.get("icon", ""))
 	if not reg_icon.is_empty() and ResourceLoader.exists(reg_icon):
 		return load(reg_icon) as Texture2D
-	var fb: String = str(PATH_ICON_FALLBACK.get(trait_id, ICON_PUHTESTAT))
-	return _load_tex_fallback(fb, ICON_PUHTESTAT)
+	return _load_tex_fallback(ICON_PUHTESTAT, ICON_NEWSPAPER)
 
 
 func _pick_lead_illustration(topic_text: String) -> Dictionary:
@@ -1483,6 +1527,8 @@ func _refresh_issue() -> void:
 	var suetun_q: String = str(issue.get("suetun_quote", "Суетун: «Срочно в номер! Самый модный пух сегодня — чистый и искристый!»"))
 	if _suetun_quote_lbl != null:
 		_suetun_quote_lbl.text = suetun_q
+	if _edition_stats_lbl != null:
+		_edition_stats_lbl.text = "Тираж: вся долина\nАрхив: %d вып. · %s" % [total, weather_ru]
 
 	var illus_pick: Dictionary = _pick_lead_illustration("%s %s %s" % [headline, lead_body, decree_note])
 	if _lead_illus_rect != null:
@@ -1576,6 +1622,7 @@ func _refresh_deeds_strip(deeds: Array[String]) -> void:
 		ch.queue_free()
 
 	var max_items: int = mini(4, deeds.size())
+	_deeds_grid.columns = 1 if max_items <= 2 else 2
 	for i in range(max_items):
 		var item_panel := PanelContainer.new()
 		item_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1600,8 +1647,13 @@ func _refresh_deeds_strip(deeds: Array[String]) -> void:
 			false
 		)
 		lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		lbl.clip_text = true
-		lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if max_items == 1:
+			lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			lbl.clip_text = false
+		else:
+			lbl.clip_text = true
+			lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		lbl.tooltip_text = deeds[i]
 		item_panel.add_child(lbl)
 

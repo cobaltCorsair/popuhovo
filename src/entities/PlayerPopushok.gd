@@ -253,6 +253,31 @@ func _ready() -> void:
 	_last_print_pos = global_position
 
 
+func _exit_tree() -> void:
+	if EventBus.fluffiness_changed.is_connected(_on_fluffiness_changed):
+		EventBus.fluffiness_changed.disconnect(_on_fluffiness_changed)
+	if EventBus.crown_changed.is_connected(_on_crown_changed):
+		EventBus.crown_changed.disconnect(_on_crown_changed)
+	if EventBus.dialogue_requested.is_connected(_on_dialogue_requested):
+		EventBus.dialogue_requested.disconnect(_on_dialogue_requested)
+	if EventBus.dialogue_closed.is_connected(_on_dialogue_closed):
+		EventBus.dialogue_closed.disconnect(_on_dialogue_closed)
+	if EventBus.ui_modal_changed.is_connected(_on_ui_modal_changed):
+		EventBus.ui_modal_changed.disconnect(_on_ui_modal_changed)
+	if EventBus.well_rested_changed.is_connected(_on_well_rested_changed):
+		EventBus.well_rested_changed.disconnect(_on_well_rested_changed)
+	if EventBus.flight_unlocked.is_connected(_on_flight_unlocked):
+		EventBus.flight_unlocked.disconnect(_on_flight_unlocked)
+	if EventBus.item_eaten.is_connected(_on_item_eaten):
+		EventBus.item_eaten.disconnect(_on_item_eaten)
+	if EventBus.trepuh_collapse_triggered.is_connected(_on_trepuh_collapse):
+		EventBus.trepuh_collapse_triggered.disconnect(_on_trepuh_collapse)
+	if EventBus.wardrobe_changed.is_connected(_on_wardrobe_changed):
+		EventBus.wardrobe_changed.disconnect(_on_wardrobe_changed)
+	if EventBus.sandbox_buff_changed.is_connected(_on_sandbox_buff_changed):
+		EventBus.sandbox_buff_changed.disconnect(_on_sandbox_buff_changed)
+
+
 func _on_sandbox_buff_changed(buff_id: String, _rem: float) -> void:
 	if _fizz_bubble_particles != null:
 		_fizz_bubble_particles.emitting = (buff_id == "fizz_bubbles")
@@ -260,7 +285,7 @@ func _on_sandbox_buff_changed(buff_id: String, _rem: float) -> void:
 		_speed_spark_particles.emitting = (buff_id == "speed_cookie")
 	_update_player_appearance(FluffSystem.is_trepuh_state(), FluffSystem.is_gold_crown())
 	if buff_id == "prickly_hair" and visual != null:
-		visual.trigger_puff("🦔 Пых!")
+		visual.trigger_puff("✦ Пых!")
 
 
 func _on_well_rested_changed(is_active: bool, _rem: float) -> void:
@@ -406,7 +431,7 @@ func trigger_skate_spin() -> void:
 	var boost_dir := _ice_velocity.normalized() if _ice_velocity.length() > 8.0 else Vector2(-1.0 if visual._body != null and visual._body.flip_h else 1.0, 0.0)
 	_ice_velocity += boost_dir * 26.0
 	visual.play_action("skate_spin", 0.55)
-	visual.trigger_puff("✨ Пируэт!")
+	visual.trigger_puff("✦ Пируэт!")
 	AudioSystem.play_chirp("snezhik")
 	EventBus.popushok_puffed.emit(global_position, "player_baby")
 
@@ -501,6 +526,8 @@ func _on_flight_unlocked() -> void:
 
 
 func _on_item_eaten(item_id: String) -> void:
+	if not is_visible_in_tree():
+		return
 	if visual == null or is_in_bed or is_animating_action:
 		return
 	if FluffSystem.bellyache_timer >= FluffSystem.BELLYACHE_MAX_SEC - 1.5:
@@ -720,6 +747,8 @@ func _on_sensor_area_exited(area: Area2D) -> void:
 
 
 func _on_fluffiness_changed(_val: int, is_trepuh: bool) -> void:
+	if not is_visible_in_tree():
+		return
 	_update_player_appearance(is_trepuh, FluffSystem.is_gold_crown())
 	if is_trepuh and is_flying and _can_land_safely():
 		set_flying(false, false)
@@ -731,13 +760,14 @@ func _on_crown_changed(_pct: int, is_gold: bool) -> void:
 
 
 func _update_player_appearance(is_trepuh: bool, is_gold: bool) -> void:
+	if visual == null:
+		return
 	if is_trepuh or FluffSystem.sandbox_buff_id == "prickly_hair":
 		visual.apply_species("trepuh_state", "trepuh_burrs")
 	else:
 		var crown := "crown_gold" if is_gold else "crown_grey"
 		visual.apply_species("player_baby", crown)
-	if visual != null:
-		visual.refresh_player_wardrobe()
+	visual.refresh_player_wardrobe()
 
 
 func _on_wardrobe_changed() -> void:

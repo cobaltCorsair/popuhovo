@@ -8,7 +8,6 @@ extends CanvasLayer
 
 const PANEL_SIZE: Vector2 = Vector2(900.0, 560.0)
 
-const PATH_PANEL_PARCHMENT: String = "res://assets/original/ui/ui_panel_parchment_9slice.png"
 const PATH_WING_BANNER_BG: String = "res://assets/original/ui/museum_wing_banner_bg.png"
 const PATH_CARD_WOOD: String = "res://assets/original/ui/ui_card_frame_wood.png"
 const PATH_CARD_GOLD: String = "res://assets/original/ui/ui_card_frame_gold.png"
@@ -400,11 +399,7 @@ func _build_ui() -> void:
 	_panel.custom_minimum_size = PANEL_SIZE
 	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var t_parch: Texture2D = _get_tex(PATH_PANEL_PARCHMENT)
-	if t_parch != null:
-		_panel.add_theme_stylebox_override("panel", _make_9slice(t_parch, 24, 24, 24, 24, 22, 22, 18, 18))
-	else:
-		_panel.add_theme_stylebox_override("panel", PopuhovoTheme.make_journal_box(24, 18))
+	_panel.add_theme_stylebox_override("panel", PopuhovoTheme.make_journal_box(24, 18))
 	center.add_child(_panel)
 
 	var root_vbox := VBoxContainer.new()

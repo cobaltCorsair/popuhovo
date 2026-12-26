@@ -473,7 +473,7 @@ func _build_ui() -> void:
 	var tab_specs: Array = [
 		["JOURNAL_TAB_BASKET", "%sicon_berry_pip_full.png" % PopuhovoTheme.UI_DIR, ""],
 		["JOURNAL_TAB_CRAFT", "res://assets/original/icons/craft_meadow_tea.png", ""],
-		["JOURNAL_TAB_MAP", "%sicon_journal.png" % PopuhovoTheme.UI_DIR, ""],
+		["JOURNAL_TAB_MAP", "%sicon_journal.png" % PopuhovoTheme.UI_DIR, "Карта"],
 		["JOURNAL_TAB_FOLK", "%sicon_fluff.png" % PopuhovoTheme.UI_DIR, ""],
 		["JOURNAL_TAB_CHAPTERS", "%sicon_crown_gold.png" % PopuhovoTheme.UI_DIR, ""],
 		["JOURNAL_TAB_PASS", "%sicon_crown_grey.png" % PopuhovoTheme.UI_DIR, ""],
@@ -485,15 +485,15 @@ func _build_ui() -> void:
 		var icon_p: String = str(spec[1])
 		var literal_title: String = str(spec[2])
 		var tab_title: String = literal_title if not literal_title.is_empty() else DataRegistry.loc(loc_key)
-		var btn: Button = _make_compact_tab_btn(tab_title, icon_p, 14, Vector2(72, 40), 10)
-		btn.add_theme_constant_override("icon_max_width", 20)
+		var btn: Button = _make_compact_tab_btn(tab_title, icon_p, 13, Vector2(64, 38), 18)
+		btn.add_theme_constant_override("icon_max_width", 18)
 		btn.add_theme_constant_override("h_separation", 4)
 		for st_name: String in ["normal", "hover", "pressed", "disabled"]:
 			var sb: StyleBox = btn.get_theme_stylebox(st_name)
 			if sb is StyleBoxTexture:
 				var sbt: StyleBoxTexture = sb as StyleBoxTexture
-				sbt.content_margin_left = 10.0
-				sbt.content_margin_right = 10.0
+				sbt.content_margin_left = 18.0
+				sbt.content_margin_right = 18.0
 		var t_idx: int = idx
 		btn.pressed.connect(func() -> void: _switch_tab(t_idx))
 		top_bar.add_child(btn)
@@ -503,13 +503,13 @@ func _build_ui() -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_bar.add_child(spacer)
 
-	var close_btn: Button = _make_compact_tab_btn("✕ [Esc / J]", "", 14, Vector2(92, 40), 10)
+	var close_btn: Button = _make_compact_tab_btn("✕ [Esc / J]", "", 13, Vector2(92, 38), 18)
 	for st_name: String in ["normal", "hover", "pressed", "disabled"]:
 		var csb: StyleBox = close_btn.get_theme_stylebox(st_name)
 		if csb is StyleBoxTexture:
 			var csbt: StyleBoxTexture = csb as StyleBoxTexture
-			csbt.content_margin_left = 10.0
-			csbt.content_margin_right = 10.0
+			csbt.content_margin_left = 18.0
+			csbt.content_margin_right = 18.0
 	close_btn.pressed.connect(_close_journal)
 	top_bar.add_child(close_btn)
 
@@ -534,7 +534,7 @@ func _build_ui() -> void:
 		["forage", "Дары леса"],
 		["dish", "Блюда"],
 		["craft", "Снадобья"],
-		["decor", "🏠 Уют дома"],
+		["decor", "★ Уют дома"],
 	]:
 		var fbtn := _make_compact_tab_btn(str(fspec[1]), "", 14, Vector2(72, 38), 16)
 		var fkey := str(fspec[0])
@@ -575,7 +575,7 @@ func _build_ui() -> void:
 	_satiety_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	basket_footer.add_child(_satiety_note)
 
-	_basket_build_btn = _make_compact_tab_btn("🛠 Расставить [B]", "res://assets/original/ui/icon_sandbox_build.png", 14, Vector2(174, 34), 12)
+	_basket_build_btn = _make_compact_tab_btn("Расставить [B]", "res://assets/original/ui/icon_sandbox_build.png", 14, Vector2(174, 34), 12)
 	_basket_build_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_basket_build_btn.visible = false
 	_basket_build_btn.pressed.connect(func() -> void:
@@ -637,7 +637,7 @@ func _build_ui() -> void:
 		["hearth", "Очаг"],
 		["bakery", "Пекарня"],
 		["herbalist", "Лечебная"],
-		["cauldron", "🍲 Котёл"],
+		["cauldron", "✦ Котёл"],
 	]:
 		var cbtn := _make_compact_tab_btn(str(cspec[1]), "", 14, Vector2(80, 38), 14)
 		var ckey := str(cspec[0])
@@ -1335,7 +1335,7 @@ func _refresh_map_zone_tabs() -> void:
 			var full_t: String = str(zspec.get("full_title", ""))
 			btn.tooltip_text = full_t
 		else:
-			btn.text = "🔒 " + str(zspec["title"])
+			btn.text = "◆ " + str(zspec["title"])
 			btn.tooltip_text = "Откроется в Главе %d" % int(zspec.get("arc", 1))
 		btn.modulate = Color(1.0, 0.96, 0.78, 1.0) if zid == _active_map_zone else (Color(0.88, 0.84, 0.78, 0.92) if unlocked else Color(0.70, 0.68, 0.64, 0.65))
 
@@ -2537,7 +2537,7 @@ func _refresh_stories() -> void:
 			done_badge.add_child(done_lbl)
 			act_col.add_child(done_badge)
 
-			var replay_btn: Button = _make_vn_action_btn("↺ Перечитать", "parchment")
+			var replay_btn: Button = _make_vn_action_btn("→ Перечитать", "parchment")
 			replay_btn.custom_minimum_size = Vector2(214, 34)
 			replay_btn.pressed.connect(_on_personal_story_launch_pressed.bind(arc_id))
 			act_col.add_child(replay_btn)
@@ -2702,7 +2702,7 @@ func _refresh_pass_panel() -> void:
 		var crown_s := "Золотая (100%)" if FluffSystem.is_gold_crown() else ("%d%%" % FluffSystem.crown_progress)
 		var state_s := "Затрепушён!" if FluffSystem.is_trepuh_state() else ("Пухёность %d%%" % FluffSystem.fluffiness)
 		var ach_total := maxi(16, DataRegistry.achievements.size())
-		_pass_summary.text = "• Корона: %s\n• Состояние: %s\n• Глава сюжета: %d / 5\n• Уход в чаще и болотах: %d / 7\n• Уют гнёздышка: %d / %d ★\n• Наклейки в Альбоме: %d / %d 🏅" % [
+		_pass_summary.text = "• Корона: %s\n• Состояние: %s\n• Глава сюжета: %d / 5\n• Уход в чаще и болотах: %d / 7\n• Уют гнёздышка: %d / %d ★\n• Наклейки в Альбоме: %d / %d ★" % [
 			crown_s, state_s, mini(FluffSystem.story_arc, 5), FluffSystem.get_groomed_wild_count(),
 			FluffSystem.get_nest_cozy_score(), FluffSystem.get_max_nest_cozy_score(),
 			FluffSystem.unlocked_achievements.size(), ach_total,
@@ -2996,7 +2996,7 @@ func _refresh_craft(reset_scroll: bool = false) -> void:
 		_cauldron_panel.visible = is_cauldron
 		if is_cauldron:
 			if _craft_station_lbl != null:
-				_craft_station_lbl.text = "🍲 Волшебный котёл-эксперимент"
+				_craft_station_lbl.text = "✦ Волшебный котёл-эксперимент"
 			if _craft_mastery_lbl != null:
 				_craft_mastery_lbl.text = "Опыты: %d/4 · Рецепты: %d/%d ★" % [FluffSystem.discovered_cauldron_combos.size(), FluffSystem.crafted_recipes.size(), DataRegistry.recipes.size()]
 			_cauldron_panel.refresh()
@@ -3005,13 +3005,13 @@ func _refresh_craft(reset_scroll: bool = false) -> void:
 	if _craft_station_lbl != null:
 		match _active_station:
 			"bakery":
-				_craft_station_lbl.text = "🔥 Печь Пекарни в дупле"
+				_craft_station_lbl.text = "★ Печь Пекарни в дупле"
 			"herbalist":
-				_craft_station_lbl.text = "🧪 Котёл Грибной лечебной"
+				_craft_station_lbl.text = "✦ Котёл Грибной лечебной"
 			"hearth":
-				_craft_station_lbl.text = "🫖 Домашний очаг"
+				_craft_station_lbl.text = "♥ Домашний очаг"
 			_:
-				_craft_station_lbl.text = "🎒 Походное рукоделие"
+				_craft_station_lbl.text = "◆ Походное рукоделие"
 
 	if _craft_mastery_lbl != null:
 		_craft_mastery_lbl.text = "Освоено: %d / %d ★" % [FluffSystem.crafted_recipes.size(), DataRegistry.recipes.size()]
@@ -3244,7 +3244,7 @@ func _refresh_folk() -> void:
 			"species": "swamp_master",
 			"acc": "none",
 			"name": DataRegistry.loc("CHAR_SWAMP_MASTER"),
-			"status": "✨ Тёплый купол открыт" if FluffSystem.swamp_blessing_done else "Волшебные болота и Западный барьер",
+			"status": "✦ Тёплый купол открыт" if FluffSystem.swamp_blessing_done else "Волшебные болота и Западный барьер",
 			"status_color": Color(0.24, 0.56, 0.34, 1.0) if FluffSystem.swamp_blessing_done else PopuhovoTheme.INK_MUTED,
 			"desc": "Бессмертный двухсотлетний хранитель с длинными зелёными кудрями, рубиновыми глазами и ветвистыми рогами, в которых спят 2–3 разноцветных попушка. Любит крепкий кофе, собирает деревянные гребешки, играет в прятки с горошком и укрывает малышей Тёплым куполом.",
 		},
@@ -3253,7 +3253,7 @@ func _refresh_folk() -> void:
 			"species": "larn",
 			"acc": "none",
 			"name": DataRegistry.loc("CHAR_LARN"),
-			"status": "⚖️ Пироговый суд пройден" if FluffSystem.castle_pie_trial_done else "Драконий замок (Глава VI)",
+			"status": "★ Пироговый суд пройден" if FluffSystem.castle_pie_trial_done else "Драконий замок (Глава VI)",
 			"status_color": Color(0.24, 0.48, 0.74, 1.0) if FluffSystem.castle_pie_trial_done else PopuhovoTheme.INK_MUTED,
 			"desc": "Древний ледяной дракон с длинными иссиня-чёрными волосами, светло-голубыми глазами и тёмно-синим плащом с мехом. Архитектор и хранитель летописей, спокойно проходит сквозь болотный барьер и оберегает Оци.",
 		},
@@ -3262,7 +3262,7 @@ func _refresh_folk() -> void:
 			"species": "otsi",
 			"acc": "none",
 			"name": DataRegistry.loc("CHAR_OTSI"),
-			"status": "🎭 Спектакль в 4 актах открыт" if FluffSystem.castle_pie_trial_done else "Драконий замок (Глава VI)",
+			"status": "♪ Спектакль в 4 актах открыт" if FluffSystem.castle_pie_trial_done else "Драконий замок (Глава VI)",
 			"status_color": Color(0.76, 0.24, 0.28, 1.0) if FluffSystem.castle_pie_trial_done else PopuhovoTheme.INK_MUTED,
 			"desc": "Наследный принц-повелитель огня с очень длинной тяжёлой тёмной косой до щиколоток, дымчато-серыми глазами и в багряном кафтане с золотой вышивкой. Печёт ягодные пироги и угощает гостей южными фруктами.",
 		},
@@ -3298,7 +3298,7 @@ func _refresh_folk() -> void:
 			"species": "bramble_trepuh",
 			"acc": "none",
 			"name": DataRegistry.loc("CHAR_BRAMBLE_TREPUH"),
-			"status": "✨ Ухожен · Терновая чаща" if FluffSystem.is_wild_popushok_groomed("bramble_trepuh") else "Затрепушённый · Терновая чаща",
+			"status": "✦ Ухожен · Терновая чаща" if FluffSystem.is_wild_popushok_groomed("bramble_trepuh") else "Затрепушённый · Терновая чаща",
 			"status_color": Color(0.18, 0.50, 0.26, 1.0) if FluffSystem.is_wild_popushok_groomed("bramble_trepuh") else Color("8a5a2b"),
 			"desc": "Расчёсанный попух из Терновой чащи без единой колючки. Иногда всё ещё по-свойски ворчит, но уже пускает гостей поближе и охотно болтает." if FluffSystem.is_wild_popushok_groomed("bramble_trepuh") else "Ершистый попух, ушедший в Терновую чащу и обросший колючими веточками тёрна. Принципиально не моется и ворчит на гостей.",
 		},
@@ -3307,7 +3307,7 @@ func _refresh_folk() -> void:
 			"species": "plum_trepuh",
 			"acc": "none",
 			"name": DataRegistry.loc("CHAR_PLUM_TREPUH"),
-			"status": "✨ Ухожен · Терновая чаща" if FluffSystem.is_wild_popushok_groomed("plum_trepuh") else "Затрепушённый · Терновая чаща",
+			"status": "✦ Ухожен · Терновая чаща" if FluffSystem.is_wild_popushok_groomed("plum_trepuh") else "Затрепушённый · Терновая чаща",
 			"status_color": Color(0.18, 0.50, 0.26, 1.0) if FluffSystem.is_wild_popushok_groomed("plum_trepuh") else Color("8a5a2b"),
 			"desc": "Нежный сиреневый попушок со свежей ежевичной шёрсткой, распутанной чесалкой и бальзамом. Больше не прячется в тени бубенца и смело выходит поздороваться." if FluffSystem.is_wild_popushok_groomed("plum_trepuh") else "Застенчивый попушок, сбежавший от мыльной пены в сумрачную чащу. Запутался в лозе ежевики, но в тени бубенца чувствует себя уютно.",
 		},
@@ -3316,7 +3316,7 @@ func _refresh_folk() -> void:
 			"species": "bog_trepuh",
 			"acc": "none",
 			"name": DataRegistry.loc("CHAR_BOG_TREPUH"),
-			"status": "✨ Ухожен · Волшебные болота" if FluffSystem.is_wild_popushok_groomed("bog_trepuh") else "Затрепушённый · Волшебные болота",
+			"status": "✦ Ухожен · Волшебные болота" if FluffSystem.is_wild_popushok_groomed("bog_trepuh") else "Затрепушённый · Волшебные болота",
 			"status_color": Color(0.18, 0.50, 0.26, 1.0) if FluffSystem.is_wild_popushok_groomed("bog_trepuh") else Color("8a5a2b"),
 			"desc": "Попух с Волшебных болот с сияющим грибочком на макушке и ровным шёлковым мхом на ушках. Изумрудный болотный огонёк теперь с радостью кружит рядом." if FluffSystem.is_wild_popushok_groomed("bog_trepuh") else "Попух с Волшебных болот со светящимся грибочком на макушке. Специально не счёсывает мягкий мох с ушек, чтобы в тумане было теплее.",
 		},
@@ -3325,7 +3325,7 @@ func _refresh_folk() -> void:
 			"species": "bog_berry_trepuh",
 			"acc": "none",
 			"name": DataRegistry.loc("CHAR_BOG_BERRY_TREPUH"),
-			"status": "✨ Ухожен · Волшебные болота" if FluffSystem.is_wild_popushok_groomed("bog_berry_trepuh") else "Затрепушённый · Волшебные болота",
+			"status": "✦ Ухожен · Волшебные болота" if FluffSystem.is_wild_popushok_groomed("bog_berry_trepuh") else "Затрепушённый · Волшебные болота",
 			"status_color": Color(0.18, 0.50, 0.26, 1.0) if FluffSystem.is_wild_popushok_groomed("bog_berry_trepuh") else Color("8a5a2b"),
 			"desc": "Ухоженный торфяной попух с блестящей золотистой морошкой за ушком. Теперь все сухие стебельки рогоза вычесаны, и прыгать по кочкам вдвое легче!" if FluffSystem.is_wild_popushok_groomed("bog_berry_trepuh") else "Добродушный попух с торфяных кочек, слегка затрепушившийся в рогозе. Носит золотистую морошку за ушком и знает все ягодные места.",
 		},
@@ -3334,7 +3334,7 @@ func _refresh_folk() -> void:
 			"species": "pine_trepuh",
 			"acc": "none",
 			"name": DataRegistry.loc("CHAR_PINE_TREPUH"),
-			"status": "✨ Ухожен · Терновая чаща" if FluffSystem.is_wild_popushok_groomed("pine_trepuh") else "Затрепушённый · Терновая чаща",
+			"status": "✦ Ухожен · Терновая чаща" if FluffSystem.is_wild_popushok_groomed("pine_trepuh") else "Затрепушённый · Терновая чаща",
 			"status_color": Color(0.18, 0.50, 0.26, 1.0) if FluffSystem.is_wild_popushok_groomed("pine_trepuh") else Color("8a5a2b"),
 			"desc": "Тёплый лесной попух у костерка чащи без сажи и сухих иголок. Шишка на лбу блестит, а пахнет от него душистой мятой и сосновой смолкой." if FluffSystem.is_wild_popushok_groomed("pine_trepuh") else "Ворчливый попух у костерка Терновой чащи, прокопчённый дымком и обросший сосновой хвоей с шишкой на лбу. Любит греть лапки у углей.",
 		},
@@ -3343,7 +3343,7 @@ func _refresh_folk() -> void:
 			"species": "sleepy_trepuh",
 			"acc": "none",
 			"name": DataRegistry.loc("CHAR_SLEEPY_TREPUH"),
-			"status": "✨ Ухожен · Терновая чаща" if FluffSystem.is_wild_popushok_groomed("sleepy_trepuh") else "Затрепушённый · Терновая чаща",
+			"status": "✦ Ухожен · Терновая чаща" if FluffSystem.is_wild_popushok_groomed("sleepy_trepuh") else "Затрепушённый · Терновая чаща",
 			"status_color": Color(0.18, 0.50, 0.26, 1.0) if FluffSystem.is_wild_popushok_groomed("sleepy_trepuh") else Color("8a5a2b"),
 			"desc": "Бархатный соня-попушок с бережно расчёсанным пухом под кленовым листочком набекрень. Его мягкий мох и шёрстка сияют даже в полудрёме." if FluffSystem.is_wild_popushok_groomed("sleepy_trepuh") else "Уютный соня-попушок, который так сладко спал в мягком мху, что затрепушился и обзавёлся рыжим кленовым листом набекрень.",
 		},
@@ -3352,7 +3352,7 @@ func _refresh_folk() -> void:
 			"species": "grove_trepuh",
 			"acc": "none",
 			"name": DataRegistry.loc("CHAR_GROVE_TREPUH"),
-			"status": "✨ Ухожен · Терновая чаща" if FluffSystem.is_wild_popushok_groomed("grove_trepuh") else "Затрепушённый · Терновая чаща",
+			"status": "✦ Ухожен · Терновая чаща" if FluffSystem.is_wild_popushok_groomed("grove_trepuh") else "Затрепушённый · Терновая чаща",
 			"status_color": Color(0.18, 0.50, 0.26, 1.0) if FluffSystem.is_wild_popushok_groomed("grove_trepuh") else Color("8a5a2b"),
 			"desc": "Нарядный лесной собиратель в рощице за ручьём: ежевичные пятна смыты, дубовые листики и алые ягодки на макушке аккуратно уложены." if FluffSystem.is_wild_popushok_groomed("grove_trepuh") else "Лесной собиратель-попух, измазанный ежевикой и обросший дубовыми листиками с ягодками. Охраняет тайную ягодную рощицу за ручьём.",
 		},
@@ -3578,7 +3578,7 @@ func _refresh_chapters() -> void:
 	e_btn.pressed.connect(_on_open_endless_hub_pressed)
 	e_row.add_child(e_btn)
 
-	var ord_hdr := PopuhovoTheme.make_label("📬 Доска поручений у Почты (выполнено: %d)" % FluffSystem.completed_orders_count, 21, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, true)
+	var ord_hdr := PopuhovoTheme.make_label("★ Доска поручений у Почты (выполнено: %d)" % FluffSystem.completed_orders_count, 21, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, true)
 	_chapters_vbox.add_child(ord_hdr)
 
 	for oid in FluffSystem.active_order_ids:
@@ -3781,7 +3781,7 @@ func _refresh_chapters() -> void:
 		hrow.add_theme_constant_override("separation", 10)
 		cvbox.add_child(hrow)
 
-		var badge_txt := "✓ Пройдена" if done else ("★ Текущая" if active else "🔒 Закрыта")
+		var badge_txt := "✓ Пройдена" if done else ("★ Текущая" if active else "◆ Закрыта")
 		var badge_col := PopuhovoTheme.GOLD_ACCENT if active else (Color(0.28, 0.56, 0.32, 1.0) if done else PopuhovoTheme.INK_MUTED)
 		var arc_title_lbl := PopuhovoTheme.make_label(str(a["title"]), 20, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
 		arc_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -3867,7 +3867,7 @@ func _refresh_chapters() -> void:
 	coron_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	coron_txt.add_child(coron_desc)
 
-	var coron_btn_txt := "👑 Посмотреть Коронацию" if can_watch_coronation else "🔒 Коронация (85% Короны)"
+	var coron_btn_txt := "★ Посмотреть Коронацию" if can_watch_coronation else "◆ Коронация (85% Короны)"
 	var coron_btn := PopuhovoTheme.make_button(coron_btn_txt, "", 15, Vector2(276, 46), 24)
 	coron_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	coron_btn.disabled = not can_watch_coronation
@@ -3938,11 +3938,11 @@ func _refresh_chapters() -> void:
 
 	var clue_tags := []
 	if FluffSystem.poetry_clues.has("clue_pawprint"):
-		clue_tags.append("🐾 Колючий след в репьях (не Черничный!)")
+		clue_tags.append("◆ Колючий след в репьях (не Черничный!)")
 	if FluffSystem.poetry_clues.has("clue_confession"):
-		clue_tags.append("🌿 Признание Лечебного трепуха")
+		clue_tags.append("✦ Признание Лечебного трепуха")
 	if FluffSystem.healer_washed:
-		clue_tags.append("🫧 Лечебный попух отмылся")
+		clue_tags.append("✓ Лечебный попух отмылся")
 	if not clue_tags.is_empty():
 		var tags_lbl := PopuhovoTheme.make_label("Улики: " + "  •  ".join(clue_tags), 14, PopuhovoTheme.INK_MUTED)
 		tags_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -3975,7 +3975,7 @@ func _refresh_chapters() -> void:
 	s_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	s_top.add_child(s_title_lbl)
-	var s_badge := "✓ Снежинка вернулась!" if sq >= 3 else ("★ Поиски в чаще" if sq >= 1 else ("○ Поговори со Снежинкой в садике" if FluffSystem.is_snezhinka_with_gnezdyuh() else "🔒 Сначала спаси Снежинку"))
+	var s_badge := "✓ Снежинка вернулась!" if sq >= 3 else ("★ Поиски в чаще" if sq >= 1 else ("○ Поговори со Снежинкой в садике" if FluffSystem.is_snezhinka_with_gnezdyuh() else "◆ Сначала спаси Снежинку"))
 	var s_bcol := Color(0.28, 0.56, 0.32, 1.0) if sq >= 3 else (PopuhovoTheme.GOLD_ACCENT if sq >= 1 else PopuhovoTheme.INK_MUTED)
 	var s_badge_lbl := PopuhovoTheme.make_label(s_badge, 14, s_bcol, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
 	s_badge_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -4542,7 +4542,7 @@ func _refresh_vn_chronicle() -> void:
 	council_pill.add_theme_stylebox_override("panel", cp_sb)
 	cs_row.add_child(council_pill)
 	var council_lbl := PopuhovoTheme.make_label(
-		"⚖ Совет Попухово: %d/%d указов" % [decrees_done, decrees_total],
+		"★ Совет Попухово: %d/%d указов" % [decrees_done, decrees_total],
 		13,
 		Color("#245e29") if decrees_done >= decrees_total else Color("#5c3a12"),
 		HORIZONTAL_ALIGNMENT_CENTER,
@@ -4591,12 +4591,12 @@ func _refresh_vn_chronicle() -> void:
 	cs_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cs_row.add_child(cs_sp)
 
-	var jump_council_btn := _make_vn_action_btn("⚖ Совет Попухово", "gold")
+	var jump_council_btn := _make_vn_action_btn("★ Совет Попухово", "gold")
 	jump_council_btn.custom_minimum_size = Vector2(162, 34)
 	jump_council_btn.pressed.connect(_on_open_council_from_vn_pressed)
 	cs_row.add_child(jump_council_btn)
 
-	var jump_news_btn := _make_vn_action_btn("📰 Попух-Вестник", "parchment")
+	var jump_news_btn := _make_vn_action_btn("✦ Попух-Вестник", "parchment")
 	jump_news_btn.custom_minimum_size = Vector2(162, 34)
 	jump_news_btn.pressed.connect(_on_open_newspaper_from_vn_pressed)
 	cs_row.add_child(jump_news_btn)
@@ -4611,7 +4611,7 @@ func _refresh_vn_chronicle() -> void:
 	ep_hdr_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ep_hdr_row.add_child(ep_hdr_lbl)
 
-	var ep_legend := PopuhovoTheme.make_label("★ Доступна · ✓ Решено · ↺ Можно переиграть", 12, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
+	var ep_legend := PopuhovoTheme.make_label("★ Доступна · ✓ Решено · → Можно переиграть", 12, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
 	ep_hdr_row.add_child(ep_legend)
 
 	# 3. Interactive Branching Episode Cards (all 11 episodes including Otsi Epilogue)
@@ -4820,7 +4820,7 @@ func _refresh_vn_chronicle() -> void:
 			act_btn = _make_vn_action_btn("▶ Начать беседу", "gold")
 			act_btn.pressed.connect(_on_vn_episode_launch_pressed.bind(ep_id))
 		elif is_completed:
-			act_btn = _make_vn_action_btn("↺ Изменить выбор", "parchment")
+			act_btn = _make_vn_action_btn("→ Изменить выбор", "parchment")
 			act_btn.pressed.connect(_on_vn_episode_launch_pressed.bind(ep_id))
 		else:
 			act_btn = _make_vn_action_btn("Закрыто", "locked")

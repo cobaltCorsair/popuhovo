@@ -30,6 +30,8 @@ const TEX_PANTRY_AUTUMN_JELLY: Texture2D = preload("res://assets/original/props/
 const TEX_PANTRY_POTATOES_SHROOMS: Texture2D = preload("res://assets/original/props/mw11_pantry_potatoes_shrooms.png")
 const TEX_PANTRY_FROST_BERRIES: Texture2D = preload("res://assets/original/props/mw11_pantry_frost_berries.png")
 const TEX_PANTRY_HONEY_HERBS: Texture2D = preload("res://assets/original/props/mw11_pantry_honey_herbs.png")
+const TEX_DUNGEON_OAK_RACK: Texture2D = preload("res://assets/original/props/mw12_dungeon_oak_rack.png")
+const TEX_DUNGEON_STONE_PEDESTAL: Texture2D = preload("res://assets/original/props/mw12_dungeon_stone_pedestal.png")
 
 const STONE_ORDER: Array[String] = ["stone_light", "stone_cold", "stone_warm", "stone_rainbow"]
 const TABLET_IDS: Array[String] = ["tablet_1", "tablet_2", "tablet_3", "tablet_4", "tablet_5", "tablet_6"]
@@ -560,7 +562,7 @@ class EnchantedStoneInteractable extends StaticBody2D:
 		add_child(col)
 
 		_motes = CPUParticles2D.new()
-		_motes.position = Vector2(0.0, -24.0)
+		_motes.position = Vector2(0.0, -53.0)
 		_motes.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
 		_motes.emission_sphere_radius = 13.0
 		_motes.amount = 10
@@ -575,7 +577,7 @@ class EnchantedStoneInteractable extends StaticBody2D:
 		add_child(_motes)
 
 		_burst = CPUParticles2D.new()
-		_burst.position = Vector2(0.0, -24.0)
+		_burst.position = Vector2(0.0, -53.0)
 		_burst.one_shot = true
 		_burst.emitting = false
 		_burst.explosiveness = 0.90
@@ -632,45 +634,26 @@ class EnchantedStoneInteractable extends StaticBody2D:
 		var orb_col: Color = get_active_color()
 		var orb_hi: Color = orb_col.lerp(Color(1.0, 1.0, 1.0, 1.0), 0.55 if is_lit else 0.22)
 		var orb_sh: Color = orb_col.darkened(0.36)
-
-		# 16-bit carved stone pedestal base
 		var st_ol := Color("#231c18")
-		var st_dk := Color("#544a42")
-		var st_md := Color("#786d62")
-		var st_lt := Color("#9d9182")
-		var moss := Color("#527a3f")
 
-		# Pedestal outline & body
-		_px(-11.0, -5.0, 22.0, 6.0, st_ol)
-		_px(-10.0, -4.0, 20.0, 4.0, st_dk)
-		_px(-9.0, -4.0, 18.0, 2.0, st_md)
+		# 16-bit carved runic stone pedestal with golden top bowl (66x128 -> 28x54 world px)
+		if TEX_DUNGEON_STONE_PEDESTAL != null:
+			draw_texture_rect(TEX_DUNGEON_STONE_PEDESTAL, Rect2(-14.0, -52.0, 28.0, 54.0), false)
 
-		_px(-8.0, -15.0, 16.0, 11.0, st_ol)
-		_px(-7.0, -14.0, 14.0, 9.0, st_md)
-		_px(-6.0, -14.0, 10.0, 2.0, st_lt)
-		_px(3.0, -13.0, 4.0, 8.0, st_dk)
+		# Subtle elemental rune glow pulsing across the carved pedestal shaft
+		var rune_alpha: float = (0.34 + 0.22 * pulse) if is_lit else (0.14 + 0.08 * pulse)
+		draw_circle(Vector2(0.0, -18.0), 6.0, Color(orb_col.r, orb_col.g, orb_col.b, rune_alpha * 0.55))
+		_px(-1.0, -22.0, 2.0, 7.0, Color(orb_col.r, orb_col.g, orb_col.b, rune_alpha))
 
-		# Carved rune inset on pedestal front
-		var rune_col: Color = orb_col if is_lit else Color(dim_color.r, dim_color.g, dim_color.b, 0.55 + 0.25 * pulse)
-		_px(-1.0, -12.0, 2.0, 5.0, rune_col)
-		_px(-3.0, -10.0, 6.0, 1.0, rune_col)
-
-		# Tiny mossy pedestal accents
-		_px(-9.0, -4.0, 3.0, 2.0, moss)
-		_px(6.0, -5.0, 3.0, 2.0, moss)
-
-		# Pedestal cradle dish
-		_px(-9.0, -18.0, 18.0, 4.0, st_ol)
-		_px(-8.0, -17.0, 16.0, 2.0, st_lt)
-
-		# Pulsing crystal orb hovering cleanly above cradle
-		var bob_y: float = -24.5 - (sin(_clock * 3.0) * 2.2 if is_lit else sin(_clock * 1.6) * 0.6)
+		# Pulsing glowing elemental crystal orb & activation aura hovering cleanly above the golden bowl
+		var bob_y: float = -53.5 - (sin(_clock * 3.0) * 2.2 if is_lit else sin(_clock * 1.6) * 0.7)
 		var orb_c := Vector2(0.0, bob_y)
 		if is_lit:
-			draw_circle(orb_c, 12.5 + pulse * 3.0, Color(orb_col.r, orb_col.g, orb_col.b, 0.20 + 0.10 * pulse))
-			draw_circle(orb_c, 8.0 + pulse * 1.5, Color(orb_hi.r, orb_hi.g, orb_hi.b, 0.34))
+			draw_circle(orb_c, 13.0 + pulse * 3.0, Color(orb_col.r, orb_col.g, orb_col.b, 0.22 + 0.10 * pulse))
+			draw_circle(orb_c, 8.2 + pulse * 1.5, Color(orb_hi.r, orb_hi.g, orb_hi.b, 0.36))
+			draw_circle(Vector2(0.0, -45.0), 9.0 + pulse * 1.5, Color(orb_col.r, orb_col.g, orb_col.b, 0.18 + 0.08 * pulse))
 		else:
-			draw_circle(orb_c, 7.0 + pulse * 1.0, Color(dim_color.r, dim_color.g, dim_color.b, 0.14 + 0.08 * pulse))
+			draw_circle(orb_c, 7.5 + pulse * 1.0, Color(dim_color.r, dim_color.g, dim_color.b, 0.16 + 0.08 * pulse))
 
 		# Faceted pixel crystal orb
 		var cy: float = floorf(bob_y)
@@ -870,7 +853,7 @@ class UndergroundWinterShelvesInteractable extends StaticBody2D:
 		add_child(col)
 
 		_burst = CPUParticles2D.new()
-		_burst.position = Vector2(0.0, -28.0)
+		_burst.position = Vector2(0.0, -36.0)
 		_burst.one_shot = true
 		_burst.emitting = false
 		_burst.explosiveness = 0.88
@@ -946,114 +929,50 @@ class UndergroundWinterShelvesInteractable extends StaticBody2D:
 		var pct: int = int(summary.get("readiness_pct", 0))
 		var is_festive: bool = pct >= 100
 
-		var ol := Color("#1c110a")
-		var back_dk := Color("#26160d")
-		var back_plank := Color("#311d11")
-		var oak_dk := Color("#462a18")
-		var oak_md := Color("#663f24")
-		var oak_lt := Color("#8a5934")
-		var oak_hi := Color("#a87447")
-		var iron_dk := Color("#46505c")
-		var iron_lt := Color("#7d8b99")
+		# 16-bit dark-oak two-tier underground cellar rack (180x140 -> 92x72 world px: x -46..46, y -72..0)
+		if TEX_DUNGEON_OAK_RACK != null:
+			draw_texture_rect(TEX_DUNGEON_OAK_RACK, Rect2(-46.0, -72.0, 92.0, 72.0), false)
 
-		# 16-bit dark-oak double-tier cellar rack (88x54 world px: x -44..44, y -54..0)
-		# Feet resting on cool stone floor
-		_px(-42.0, -4.0, 7.0, 4.0, ol)
-		_px(-41.0, -3.0, 5.0, 2.0, oak_dk)
-		_px(35.0, -4.0, 7.0, 4.0, ol)
-		_px(36.0, -3.0, 5.0, 2.0, oak_dk)
+		# Warm amber lantern glow pulsing over the rack's twin wrought-iron corner lanterns
+		var glow_pulse: float = 0.78 + 0.22 * sin(_clock * 3.1)
+		for gx: float in [-42.0, 42.0]:
+			draw_circle(Vector2(gx, -48.0), 11.0, Color(1.0, 0.78, 0.30, 0.16 * glow_pulse))
+			draw_circle(Vector2(gx, -48.0), 4.5, Color(1.0, 0.92, 0.56, 0.30 * glow_pulse))
 
-		# Outer dark silhouette & carved back panel
-		_px(-44.0, -54.0, 88.0, 51.0, ol)
-		_px(-43.0, -53.0, 86.0, 49.0, oak_dk)
-
-		# Top cornice molding (warm dark oak with highlight bevel & iron corner plates)
-		_px(-45.0, -54.0, 90.0, 6.0, ol)
-		_px(-44.0, -53.0, 88.0, 4.0, oak_md)
-		_px(-43.0, -53.0, 86.0, 1.0, oak_hi)
-		_px(-43.0, -50.0, 86.0, 1.0, oak_dk)
-
-		# Left & right oak upright posts
-		_px(-43.0, -49.0, 5.0, 45.0, oak_md)
-		_px(-42.0, -49.0, 1.0, 44.0, oak_lt)
-		_px(38.0, -49.0, 5.0, 45.0, oak_md)
-		_px(39.0, -49.0, 1.0, 44.0, oak_lt)
-
-		# Iron corner brackets & studs
-		_px(-43.0, -53.0, 5.0, 4.0, iron_dk)
-		_px(-42.0, -52.0, 2.0, 1.0, iron_lt)
-		_px(38.0, -53.0, 5.0, 4.0, iron_dk)
-		_px(40.0, -52.0, 2.0, 1.0, iron_lt)
-		_px(-43.0, -8.0, 5.0, 4.0, iron_dk)
-		_px(38.0, -8.0, 5.0, 4.0, iron_dk)
-
-		# Upper & lower shadowed shelf bays with vertical wood backing slats
-		_px(-38.0, -48.0, 76.0, 20.0, back_dk)
-		_px(-38.0, -24.0, 76.0, 18.0, back_dk)
-		for slat_x in [-26.0, -13.0, 0.0, 13.0, 26.0]:
-			_px(slat_x, -48.0, 1.0, 20.0, back_plank)
-			_px(slat_x, -24.0, 1.0, 18.0, back_plank)
-
-		# Subtle vertical bay dividers (3 cozy cubbies per tier)
-		_px(-13.0, -48.0, 2.0, 20.0, oak_dk)
-		_px(12.0, -48.0, 2.0, 20.0, oak_dk)
-		_px(-13.0, -24.0, 2.0, 18.0, oak_dk)
-		_px(12.0, -24.0, 2.0, 18.0, oak_dk)
-
-		# Middle shelf plank (top tier floor) & bottom shelf plank
-		_px(-40.0, -28.0, 80.0, 4.0, ol)
-		_px(-39.0, -27.0, 78.0, 3.0, oak_md)
-		_px(-38.0, -27.0, 76.0, 1.0, oak_hi)
-		_px(-38.0, -24.0, 76.0, 2.0, Color(0.08, 0.04, 0.02, 0.55))
-
-		_px(-40.0, -7.0, 80.0, 4.0, ol)
-		_px(-39.0, -6.0, 78.0, 3.0, oak_md)
-		_px(-38.0, -6.0, 76.0, 1.0, oak_hi)
-
-		# Warm amber firefly glow tucked under top oak cornice
-		var glow_pulse: float = 0.76 + 0.24 * sin(_clock * 3.1)
-		for gx in [-31.0, 31.0]:
-			draw_circle(Vector2(gx, -46.0), 10.0, Color(1.0, 0.78, 0.30, 0.14 * glow_pulse))
-			draw_circle(Vector2(gx, -46.0), 4.0, Color(1.0, 0.90, 0.54, 0.28 * glow_pulse))
-			_px(gx - 1.0, -47.0, 2.0, 2.0, Color(1.0, 0.96, 0.78, 0.92))
-
-		# Live 16-bit mini sprites for the 6 winter preserve categories
+		# Live 16-bit mini sprites for the 6 winter preserve categories aligned cleanly on the two oak shelf ledges
 		var shelf_slots: Array[Dictionary] = [
-			{"key": "jam_jars", "tex": TEX_PANTRY_JAM_JARS, "cx": -25.0, "base_y": -27.0, "w": 20.0, "h": 18.0},
-			{"key": "dried_nuts", "tex": TEX_PANTRY_DRIED_BASKET, "cx": 0.0, "base_y": -27.0, "w": 20.0, "h": 18.0},
-			{"key": "autumn_jelly", "tex": TEX_PANTRY_AUTUMN_JELLY, "cx": 25.0, "base_y": -27.0, "w": 17.0, "h": 19.0},
-			{"key": "potato_shrooms", "tex": TEX_PANTRY_POTATOES_SHROOMS, "cx": -25.0, "base_y": -6.0, "w": 20.0, "h": 17.0},
-			{"key": "frost_berries", "tex": TEX_PANTRY_FROST_BERRIES, "cx": 0.0, "base_y": -6.0, "w": 20.0, "h": 17.0},
-			{"key": "honey_herbs", "tex": TEX_PANTRY_HONEY_HERBS, "cx": 25.0, "base_y": -6.0, "w": 20.0, "h": 16.0},
+			{"key": "jam_jars", "tex": TEX_PANTRY_JAM_JARS, "cx": -17.0, "base_y": -39.0, "w": 16.0, "h": 14.5},
+			{"key": "dried_nuts", "tex": TEX_PANTRY_DRIED_BASKET, "cx": 0.0, "base_y": -39.0, "w": 16.0, "h": 15.0},
+			{"key": "autumn_jelly", "tex": TEX_PANTRY_AUTUMN_JELLY, "cx": 17.0, "base_y": -39.0, "w": 14.0, "h": 16.0},
+			{"key": "potato_shrooms", "tex": TEX_PANTRY_POTATOES_SHROOMS, "cx": -17.0, "base_y": -12.0, "w": 16.0, "h": 14.0},
+			{"key": "frost_berries", "tex": TEX_PANTRY_FROST_BERRIES, "cx": 0.0, "base_y": -12.0, "w": 16.0, "h": 14.0},
+			{"key": "honey_herbs", "tex": TEX_PANTRY_HONEY_HERBS, "cx": 17.0, "base_y": -12.0, "w": 16.0, "h": 13.5},
 		]
 
 		for slot_def: Dictionary in shelf_slots:
 			var slot_key: String = str(slot_def.get("key", ""))
 			var slot_stock: int = maxi(0, int(FluffSystem.winter_pantry_stocks.get(slot_key, 0)))
 			var cx: float = float(slot_def.get("cx", 0.0))
-			var base_y: float = float(slot_def.get("base_y", -6.0))
-			var sw: float = float(slot_def.get("w", 20.0))
-			var sh_px: float = float(slot_def.get("h", 17.0))
+			var base_y: float = float(slot_def.get("base_y", -12.0))
+			var sw: float = float(slot_def.get("w", 16.0))
+			var sh_px: float = float(slot_def.get("h", 14.0))
 			var slot_tex: Texture2D = slot_def.get("tex", null) as Texture2D
 
 			if slot_stock > 0 and slot_tex != null:
-				# Soft shelf shadow under stocked preserve
-				_px(cx - sw * 0.42, base_y - 2.0, sw * 0.84, 2.0, Color(0.08, 0.04, 0.02, 0.45))
-				var dst := Rect2(roundf(cx - sw * 0.5), roundf(base_y - sh_px - 0.5), sw, sh_px)
+				# Soft shelf contact shadow under stocked preserve
+				_px(cx - sw * 0.42, base_y - 1.5, sw * 0.84, 2.0, Color(0.08, 0.04, 0.02, 0.45))
+				var dst := Rect2(roundf(cx - sw * 0.5), roundf(base_y - sh_px), sw, sh_px)
 				draw_texture_rect(slot_tex, dst, false)
 				if slot_stock >= 6:
 					# Tiny golden fullness glisten when shelf category is fully stocked
 					var full_tw: float = 0.65 + 0.35 * sin(_clock * 4.2 + cx * 0.15)
-					_px(cx + sw * 0.32, base_y - sh_px + 1.0, 2.0, 2.0, Color(1.0, 0.94, 0.54, full_tw))
-			else:
-				# Subtle recessed oak label groove on empty bay
-				_px(cx - 6.0, base_y - 5.0, 12.0, 2.0, Color(0.36, 0.24, 0.15, 0.55))
+					_px(cx + sw * 0.30, base_y - sh_px + 1.0, 2.0, 2.0, Color(1.0, 0.94, 0.54, full_tw))
 
 		# Floating warm amber firefly motes across the cellar rack
 		for m_i in range(3):
 			var mp: float = fmod(_clock * 0.42 + float(m_i) * 0.33, 1.0)
-			var mx: float = -26.0 + float(m_i) * 26.0 + sin(_clock * 2.1 + float(m_i) * 2.0) * 5.0
-			var my: float = -16.0 - mp * 32.0
+			var mx: float = -22.0 + float(m_i) * 22.0 + sin(_clock * 2.1 + float(m_i) * 2.0) * 5.0
+			var my: float = -18.0 - mp * 38.0
 			var ma: float = sin(mp * PI) * 0.82
 			draw_circle(Vector2(mx, my), 3.0, Color(1.0, 0.86, 0.38, ma * 0.34))
 			_px(mx, my, 1.0, 1.0, Color(1.0, 0.96, 0.72, ma))
@@ -1061,11 +980,11 @@ class UndergroundWinterShelvesInteractable extends StaticBody2D:
 		# Festive golden sparkle shimmer when readiness_pct >= 100
 		if is_festive:
 			var shimmer_a: float = 0.20 + 0.12 * sin(_clock * 3.4)
-			draw_rect(Rect2(-43.0, -53.0, 86.0, 2.0), Color(1.0, 0.90, 0.44, shimmer_a * 2.4))
+			draw_rect(Rect2(-40.0, -70.0, 80.0, 2.0), Color(1.0, 0.90, 0.44, shimmer_a * 2.4))
 			for s_i in range(5):
 				var sp: float = fmod(_clock * 0.72 + float(s_i) * 0.20, 1.0)
 				var sx: float = -34.0 + float(s_i) * 17.0 + sin(_clock * 2.6 + float(s_i) * 1.4) * 2.5
-				var sy: float = -48.0 - sp * 14.0
+				var sy: float = -64.0 - sp * 14.0
 				var sa: float = sin(sp * PI) * 0.95
 				_draw_star4(Vector2(sx, sy), 2.4 if (s_i % 2 == 0) else 1.7, Color(1.0, 0.92, 0.48, sa))
 
@@ -1109,7 +1028,7 @@ class ThermalBathInteractable extends StaticBody2D:
 		add_child(steam)
 
 		_burst = CPUParticles2D.new()
-		_burst.position = Vector2(0.0, -28.0)
+		_burst.position = Vector2(0.0, -36.0)
 		_burst.one_shot = true
 		_burst.emitting = false
 		_burst.explosiveness = 0.86
@@ -2434,16 +2353,16 @@ func interact_enchanted_stone(stone: EnchantedStoneInteractable, p: Node) -> voi
 		stone.set_lit_state(true, true)
 		AudioSystem.play_pickup()
 		FluffSystem.change_fluffiness(3)
-		var feel_msg: String = "✨ %s мягко согревает пушок! (+3%% Пушёность)" % stone.stone_title
+		var feel_msg: String = "✦ %s мягко согревает пушок! (+3%% Пушёность)" % stone.stone_title
 		match stone.stone_id:
 			"stone_light":
-				feel_msg = "☀️ Камень Света дарит тёплый лучик подземного солнца! (+3% Пушёность)"
+				feel_msg = "★ Камень Света дарит тёплый лучик подземного солнца! (+3% Пушёность)"
 			"stone_cold":
-				feel_msg = "❄️ Камень Холода освежает ушки лёгким морозным звоном! (+3% Пушёность)"
+				feel_msg = "❄ Камень Холода освежает ушки лёгким морозным звоном! (+3% Пушёность)"
 			"stone_warm":
-				feel_msg = "🔥 Рубиновый Камень Тепла укутывает уютом подземных банек! (+3% Пушёность)"
+				feel_msg = "◆ Рубиновый Камень Тепла укутывает уютом подземных банек! (+3% Пушёность)"
 			"stone_rainbow":
-				feel_msg = "🌈 Радужный Камень рассыпает по шёрстке цветные искорки! (+3% Пушёность)"
+				feel_msg = "✦ Радужный Камень рассыпает по шёрстке цветные искорки! (+3% Пушёность)"
 		EventBus.toast_message.emit(feel_msg)
 		return
 
@@ -2456,9 +2375,9 @@ func interact_enchanted_stone(stone: EnchantedStoneInteractable, p: Node) -> voi
 
 	var lit_now: int = get_lit_stone_count()
 	if lit_now >= 4:
-		EventBus.toast_message.emit("✨ %s зажжён! Все 4/4 камней сияют — пора пробудить Сердце Корней! (+1%% Короны)" % stone.stone_title)
+		EventBus.toast_message.emit("★ %s зажжён! Все 4/4 камней сияют — пора пробудить Сердце Корней! (+1%% Короны)" % stone.stone_title)
 	else:
-		EventBus.toast_message.emit("✨ %s пробудился и озарил зал! (Камни: %d / 4, +1%% Короны)" % [stone.stone_title, lit_now])
+		EventBus.toast_message.emit("✦ %s пробудился и озарил зал! (Камни: %d / 4, +1%% Короны)" % [stone.stone_title, lit_now])
 
 
 func interact_lore_tablet(tablet: LoreTabletInteractable, p: Node) -> void:
@@ -2477,7 +2396,7 @@ func interact_lore_tablet(tablet: LoreTabletInteractable, p: Node) -> void:
 	if not DataRegistry.get_dialogue(dlg_id).is_empty():
 		EventBus.dialogue_requested.emit(dlg_id, tablet)
 		if newly_read:
-			EventBus.toast_message.emit("📜 Прочитана древняя скрижаль (%d / 6, +1%% Короны)!" % get_read_tablet_count())
+			EventBus.toast_message.emit("◆ Прочитана древняя скрижаль (%d / 6, +1%% Короны)!" % get_read_tablet_count())
 		return
 
 	var fb: String = str(FALLBACK_TABLET_TEXTS.get(tablet.tablet_id, "Древняя подземная скрижаль хранит память Попухово."))
@@ -2493,10 +2412,10 @@ func claim_pea_stash(stash: CellarPeaStashInteractable, p: Node) -> void:
 		stash.play_sparkle_burst()
 		AudioSystem.play_pickup()
 		AudioSystem.play_celebrate_chord()
-		EventBus.toast_message.emit("🫛 Из потайной бочки Кладовой: +2 Горошка и +1 Черника!")
+		EventBus.toast_message.emit("★ Из потайной бочки Кладовой: +2 Горошка и +1 Черника!")
 	else:
 		AudioSystem.play_ui_click()
-		EventBus.toast_message.emit("❄️ Прохладная Кладовая сегодня уже проверена — припасы остывают до завтра!")
+		EventBus.toast_message.emit("❄ Прохладная Кладовая сегодня уже проверена — припасы остывают до завтра!")
 
 
 func interact_thermal_bath(bath: ThermalBathInteractable, p: Node) -> void:
@@ -2516,7 +2435,7 @@ func interact_thermal_bath(bath: ThermalBathInteractable, p: Node) -> void:
 		FluffSystem.restore_cleanliness(50.0)
 		FluffSystem.restore_energy(40.0)
 		_update_dungeon_hud()
-		EventBus.toast_message.emit("🫧 Ура! Королевский трепух отмылся в Подземной баньке и стал шелковистым пушистиком! (+4% Короны)")
+		EventBus.toast_message.emit("★ Ура! Королевский трепух отмылся в Подземной баньке и стал шелковистым пушистиком! (+4% Короны)")
 		return
 
 	# Standard cozy thermal soak restoring 100% fluffiness, +50 cleanliness, +40 energy
@@ -2527,7 +2446,7 @@ func interact_thermal_bath(bath: ThermalBathInteractable, p: Node) -> void:
 	FluffSystem.restore_energy(40.0)
 	AudioSystem.play_bubble_pop()
 	AudioSystem.play_wash_splash()
-	EventBus.toast_message.emit("♨️ Подземная банька окутала мягким паром! (Пушёность 100%, +50 Чистота, +40 Энергия)")
+	EventBus.toast_message.emit("✦ Подземная банька окутала мягким паром! (Пушёность 100%, +50 Чистота, +40 Энергия)")
 
 
 func handle_mole_trade(mole: ElderMoleNpc) -> void:
@@ -2536,7 +2455,7 @@ func handle_mole_trade(mole: ElderMoleNpc) -> void:
 		mole.play_celebrate()
 		AudioSystem.play_celebrate_chord()
 		mole.show_speech("Держи глубокие целебные корешки, дружок — они хранят тепло земли!", 3.2)
-		EventBus.toast_message.emit("🌿 Староста Крот подарил тебе +2 Глубоких целебных корешка!")
+		EventBus.toast_message.emit("✦ Староста Крот подарил тебе +2 Глубоких целебных корешка!")
 	else:
 		AudioSystem.play_ui_click()
 		mole.show_speech("Мы уже обменялись дарами, заглядывай на чаёк в кротовьи норы!", 3.0)
@@ -2552,9 +2471,9 @@ func handle_gribunchik_quiz(npc: DungeonNpcPopushok) -> void:
 			npc.visual.show_speech("Гриб-мух! Верный ответ — «не знаешь гриб — не трогай!»", 3.0)
 	AudioSystem.play_celebrate_chord()
 	if newly_done:
-		EventBus.toast_message.emit("🍄 Викторина Грибунчика пройдена! +2 Лесные лисички и +1 Грибной пирог (+1% Короны)")
+		EventBus.toast_message.emit("★ Викторина Грибунчика пройдена! +2 Лесные лисички и +1 Грибной пирог (+1% Короны)")
 	else:
-		EventBus.toast_message.emit("🍄 Грибунчик хлопает лапками: золотое правило грибника ты помнишь на отлично!")
+		EventBus.toast_message.emit("✦ Грибунчик хлопает лапками: золотое правило грибника ты помнишь на отлично!")
 
 
 func _find_coax_treat_id() -> String:
@@ -2605,9 +2524,9 @@ func start_coax_trepuh_king(npc: DungeonNpcPopushok) -> void:
 	_update_dungeon_hud()
 
 	if not treat_name.is_empty():
-		EventBus.toast_message.emit("🍓 Королевский трепух принял угощение (%s) и пошёл за тобой! Веди его к Подземной баньке!" % treat_name)
+		EventBus.toast_message.emit("✦ Королевский трепух принял угощение (%s) и пошёл за тобой! Веди его к Подземной баньке!" % treat_name)
 	else:
-		EventBus.toast_message.emit("💛 Твои добрые слова растопили его робость — Королевский трепух пошёл за тобой к Подземной баньке!")
+		EventBus.toast_message.emit("✦ Твои добрые слова растопили его робость — Королевский трепух пошёл за тобой к Подземной баньке!")
 
 
 func collect_gem(gem: UndergroundGemPickup, p: Node) -> void:
@@ -2656,9 +2575,9 @@ func interact_root_shrine(shrine: RootHeartShrineInteractable, p: Node) -> void:
 	if not DataRegistry.get_dialogue("dungeon_shrine_awakened").is_empty():
 		EventBus.dialogue_requested.emit("dungeon_shrine_awakened", shrine)
 	if newly_awakened:
-		EventBus.toast_message.emit("✨ Корневое Святилище Древних пробудилось! (+6% Короны)")
+		EventBus.toast_message.emit("★ Корневое Святилище Древних пробудилось! (+6% Короны)")
 	else:
-		EventBus.toast_message.emit("✨ Пробуждённое Сердце Корней дарит тепло и бодрость! (+15% Пушёность, +20 Энергия)")
+		EventBus.toast_message.emit("✦ Пробуждённое Сердце Корней дарит тепло и бодрость! (+15% Пушёность, +20 Энергия)")
 
 
 # === Zoom, Process & Cozy Subterranean Lighting ===

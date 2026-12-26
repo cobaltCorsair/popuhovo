@@ -3642,8 +3642,8 @@ func _build_lib_dictionary_subpage(parent: Control) -> void:
 	intro_col.add_child(intro_t)
 
 	_dict_playing_lbl = PopuhovoTheme.make_label("В Попухово тон писка меняет весь смысл — попробуй спеть древнюю мелодию Попухового алтаря!", 11, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
-	_dict_playing_lbl.clip_text = true
-	_dict_playing_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_dict_playing_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_dict_playing_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	intro_col.add_child(_dict_playing_lbl)
 
 	var alt_pill := PanelContainer.new()

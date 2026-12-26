@@ -49,11 +49,41 @@ class ThicketShadowLayer extends Node2D:
 
 class TravelBackArch extends Node2D:
 	func _ready() -> void:
+		var arch_tex: Texture2D = load(VILLAGE_DIR + "landmark_bramble_arch.png") as Texture2D
 		var spr := Sprite2D.new()
-		spr.texture = load(VILLAGE_DIR + "landmark_bramble_arch.png")
+		spr.texture = arch_tex
 		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		spr.position = Vector2(0.0, -34.0)
 		add_child(spr)
+
+		if arch_tex != null:
+			var tw: float = float(arch_tex.get_width())
+			var th: float = float(arch_tex.get_height())
+			var header_h: float = roundf(th * 0.42)
+			var header := Sprite2D.new()
+			header.name = "ArchHeaderOverlay"
+			header.texture = arch_tex
+			header.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			header.centered = false
+			header.region_enabled = true
+			header.region_rect = Rect2(0.0, 0.0, tw, header_h)
+			header.position = Vector2(-tw * 0.5, -34.0 - th * 0.5)
+			header.z_as_relative = false
+			header.z_index = 8
+			add_child(header)
+
+		var pillars := StaticBody2D.new()
+		pillars.name = "ArchPillarColliders"
+		pillars.collision_layer = 1
+		pillars.collision_mask = 0
+		for px: float in [-24.0, 24.0]:
+			var pcol := CollisionShape2D.new()
+			var psh := RectangleShape2D.new()
+			psh.size = Vector2(12.0, 12.0)
+			pcol.shape = psh
+			pcol.position = Vector2(px, -6.0)
+			pillars.add_child(pcol)
+		add_child(pillars)
 
 		var area := Area2D.new()
 		area.collision_layer = 4
@@ -189,6 +219,12 @@ class BrambleTrepuh extends StaticBody2D:
 		EventBus.popushok_puffed.connect(_on_world_puff)
 		EventBus.wild_popushok_groomed.connect(_on_wild_groomed)
 
+	func _exit_tree() -> void:
+		if EventBus.popushok_puffed.is_connected(_on_world_puff):
+			EventBus.popushok_puffed.disconnect(_on_world_puff)
+		if EventBus.wild_popushok_groomed.is_connected(_on_wild_groomed):
+			EventBus.wild_popushok_groomed.disconnect(_on_wild_groomed)
+
 	func _process(delta: float) -> void:
 		var p_node := get_tree().get_first_node_in_group("player") as PlayerPopushok
 		if p_node != null and p_node.dialogue_open:
@@ -256,7 +292,7 @@ class BrambleTrepuh extends StaticBody2D:
 		if visual != null:
 			visual.set_groomed_clean(true)
 			visual.play_action("groom", 1.35)
-			visual.trigger_puff("Пиии-мух! ✨")
+			visual.trigger_puff("Пиии-мух! ✦")
 
 
 	func perform_action(act: String) -> void:
@@ -297,8 +333,8 @@ func _ready() -> void:
 	if overlay != null:
 		_light_mat = overlay.material as ShaderMaterial
 
-	EventBus.ui_modal_changed.connect(func(b: bool) -> void: _ui_locked = b)
-	EventBus.zoom_delta_requested.connect(func(d: float) -> void: _apply_zoom(_zoom_level + d))
+	EventBus.ui_modal_changed.connect(_on_ui_modal_changed)
+	EventBus.zoom_delta_requested.connect(_on_zoom_delta_requested)
 	EventBus.time_updated.connect(_on_time_updated)
 
 	_on_time_updated(TimeSystem.hour_48, TimeSystem.get_phase(), TimeSystem.is_night())
@@ -307,7 +343,21 @@ func _ready() -> void:
 	EventBus.toast_message.emit(DataRegistry.loc("ZONE_BRAMBLE_THICKET"))
 
 
+func _on_ui_modal_changed(is_blocking: bool) -> void:
+	_ui_locked = is_blocking
+
+
+func _on_zoom_delta_requested(delta: float) -> void:
+	_apply_zoom(_zoom_level + delta)
+
+
 func _exit_tree() -> void:
+	if EventBus.ui_modal_changed.is_connected(_on_ui_modal_changed):
+		EventBus.ui_modal_changed.disconnect(_on_ui_modal_changed)
+	if EventBus.zoom_delta_requested.is_connected(_on_zoom_delta_requested):
+		EventBus.zoom_delta_requested.disconnect(_on_zoom_delta_requested)
+	if EventBus.time_updated.is_connected(_on_time_updated):
+		EventBus.time_updated.disconnect(_on_time_updated)
 	EventBus.interact_prompt_changed.emit("")
 
 
@@ -547,7 +597,7 @@ func _spawn_thicket_entities() -> void:
 		[Vector2(196, 168), "hazelnut"],
 		[Vector2(482, 162), "hazelnut"],
 		[Vector2(258, 258), "rosehip"],
-		[Vector2(470, 286), "bog_mushroom"],
+		[Vector2(510, 274), "bog_mushroom"],
 	]:
 		var fnode := ForageNode.new()
 		fnode.item_id = fspec[1]

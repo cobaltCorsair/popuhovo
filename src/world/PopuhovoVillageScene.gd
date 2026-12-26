@@ -32,12 +32,14 @@ const TEX_WINTER_ROOT_CELLAR: Texture2D = preload("res://assets/original/props/m
 const TEX_PANTRY_JAM_JARS: Texture2D = preload("res://assets/original/props/mw11_pantry_jam_jars.png")
 const TEX_PANTRY_POTATOES_SHROOMS: Texture2D = preload("res://assets/original/props/mw11_pantry_potatoes_shrooms.png")
 const TEX_PANTRY_FROST_BERRIES: Texture2D = preload("res://assets/original/props/mw11_pantry_frost_berries.png")
+const TEX_ORDER_BOARD: Texture2D = preload("res://assets/original/props/mw12_order_board.png")
+const TEX_NURSERY_CRADLE: Texture2D = preload("res://assets/original/interior/prop_nursery_cradle_nest.png")
 const VillageSocialDirectorScript := preload("res://src/world/VillageSocialDirector.gd")
 
 const GIFT_BOOTH_POS := Vector2(964.0, 604.0)
 const BABY_NURSERY_CRADLE_POS := Vector2(636.0, 464.0)
 const FESTIVAL_CENTERPIECE_POS := Vector2(848.0, 584.0)
-const BIRTHDAY_TABLE_DUAL_POS := Vector2(710.0, 596.0)
+const BIRTHDAY_TABLE_DUAL_POS := Vector2(708.0, 604.0)
 const FESTIVAL_ARCH_POS := Vector2(846.0, 532.0)
 const FESTIVAL_FEAST_STALL_POS := Vector2(716.0, 558.0)
 const HUMAN_ALTAR_GIFT_POS := Vector2(798.0, 194.0)
@@ -253,7 +255,7 @@ class TravelGateInteractable extends Node2D:
 
 	func get_prompt() -> String:
 		if not FluffSystem.is_gate_unlocked(required_arc):
-			return "🔒 %s" % DataRegistry.loc(prompt_key)
+			return "◆ %s" % DataRegistry.loc(prompt_key)
 		return DataRegistry.loc(prompt_key)
 
 	func interact(p: Node) -> void:
@@ -300,13 +302,50 @@ class NestTransitionController extends Node:
 		EventBus.museum_exit_requested.connect(_on_exit_requested)
 		EventBus.wigwam_exit_requested.connect(_on_exit_requested)
 		EventBus.hot_springs_exit_requested.connect(_on_exit_requested)
-		EventBus.rose_kingdom_travel_requested.connect(func() -> void: _on_fast_travel_requested("rose_kingdom"))
+		EventBus.rose_kingdom_travel_requested.connect(_on_rose_kingdom_travel_requested)
 		EventBus.travel_requested.connect(_on_travel_requested)
 		EventBus.fast_travel_requested.connect(_on_fast_travel_requested)
 		EventBus.new_game_started.connect(_on_new_game_started)
 		EventBus.game_loaded.connect(_exit_immediate)
 		EventBus.return_to_title_requested.connect(_exit_immediate)
 		EventBus.companion_changed.connect(_on_remote_companion_changed)
+
+	func _exit_tree() -> void:
+		if EventBus.nest_enter_requested.is_connected(_on_enter_requested):
+			EventBus.nest_enter_requested.disconnect(_on_enter_requested)
+		if EventBus.school_classroom_enter_requested.is_connected(_on_school_classroom_enter_requested):
+			EventBus.school_classroom_enter_requested.disconnect(_on_school_classroom_enter_requested)
+		if EventBus.museum_enter_requested.is_connected(_on_museum_enter_requested):
+			EventBus.museum_enter_requested.disconnect(_on_museum_enter_requested)
+		if EventBus.wigwam_enter_requested.is_connected(_on_wigwam_enter_requested):
+			EventBus.wigwam_enter_requested.disconnect(_on_wigwam_enter_requested)
+		if EventBus.hot_springs_enter_requested.is_connected(_on_hot_springs_enter_requested):
+			EventBus.hot_springs_enter_requested.disconnect(_on_hot_springs_enter_requested)
+		if EventBus.nest_exit_requested.is_connected(_on_exit_requested):
+			EventBus.nest_exit_requested.disconnect(_on_exit_requested)
+		if EventBus.museum_exit_requested.is_connected(_on_exit_requested):
+			EventBus.museum_exit_requested.disconnect(_on_exit_requested)
+		if EventBus.wigwam_exit_requested.is_connected(_on_exit_requested):
+			EventBus.wigwam_exit_requested.disconnect(_on_exit_requested)
+		if EventBus.hot_springs_exit_requested.is_connected(_on_exit_requested):
+			EventBus.hot_springs_exit_requested.disconnect(_on_exit_requested)
+		if EventBus.rose_kingdom_travel_requested.is_connected(_on_rose_kingdom_travel_requested):
+			EventBus.rose_kingdom_travel_requested.disconnect(_on_rose_kingdom_travel_requested)
+		if EventBus.travel_requested.is_connected(_on_travel_requested):
+			EventBus.travel_requested.disconnect(_on_travel_requested)
+		if EventBus.fast_travel_requested.is_connected(_on_fast_travel_requested):
+			EventBus.fast_travel_requested.disconnect(_on_fast_travel_requested)
+		if EventBus.new_game_started.is_connected(_on_new_game_started):
+			EventBus.new_game_started.disconnect(_on_new_game_started)
+		if EventBus.game_loaded.is_connected(_exit_immediate):
+			EventBus.game_loaded.disconnect(_exit_immediate)
+		if EventBus.return_to_title_requested.is_connected(_exit_immediate):
+			EventBus.return_to_title_requested.disconnect(_exit_immediate)
+		if EventBus.companion_changed.is_connected(_on_remote_companion_changed):
+			EventBus.companion_changed.disconnect(_on_remote_companion_changed)
+
+	func _on_rose_kingdom_travel_requested() -> void:
+		_on_fast_travel_requested("rose_kingdom")
 
 	func _on_new_game_started() -> void:
 		if _interior != null:
@@ -424,7 +463,7 @@ class NestTransitionController extends Node:
 		if _busy or _interior != null or village == null:
 			return
 		_busy = true
-		_return_pos = return_pos if return_pos != Vector2.ZERO else Vector2(636.0, 444.0)
+		_return_pos = return_pos if return_pos != Vector2.ZERO else Vector2(706.0, 458.0)
 		EventBus.interact_prompt_changed.emit("")
 		AudioSystem.play_ui_click()
 
@@ -1038,42 +1077,49 @@ class OrderBoardVisual extends Node2D:
 	var has_daily_ready: bool = false
 	var pulse: float = 0.0
 
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+
+	func _draw_star4(center: Vector2, r: float, col: Color) -> void:
+		var inner: float = r * 0.38
+		var pts := PackedVector2Array([
+			center + Vector2(0.0, -r),
+			center + Vector2(inner, -inner),
+			center + Vector2(r, 0.0),
+			center + Vector2(inner, inner),
+			center + Vector2(0.0, r),
+			center + Vector2(-inner, inner),
+			center + Vector2(-r, 0.0),
+			center + Vector2(-inner, -inner),
+		])
+		draw_colored_polygon(pts, col)
+
 	func _draw() -> void:
-		var ol := Color("#2B1810")
-		var oak_d := Color("#543018")
-		var oak_l := Color("#88522A")
-		var roof := Color("#B87E34")
-		var paper := Color("#FBF0D6")
-		var wax := Color("#C93838")
-		# Shadow & oak posts
-		draw_rect(Rect2(-13, -1, 26, 4), Color(0.10, 0.16, 0.08, 0.30))
-		draw_rect(Rect2(-11, -24, 4, 24), ol)
-		draw_rect(Rect2(-10, -23, 2, 22), oak_d)
-		draw_rect(Rect2(7, -24, 4, 24), ol)
-		draw_rect(Rect2(8, -23, 2, 22), oak_d)
-		# Backboard & little gable roof
-		draw_rect(Rect2(-14, -29, 28, 18), ol)
-		draw_rect(Rect2(-13, -28, 26, 16), oak_d)
-		draw_rect(Rect2(-12, -27, 24, 14), oak_l)
-		draw_rect(Rect2(-16, -32, 32, 4), ol)
-		draw_rect(Rect2(-15, -31, 30, 2), roof)
-		# Three pinned parchment order slips
-		for sx in [-10, -2, 6]:
-			draw_rect(Rect2(sx, -25, 6, 9), paper)
-			draw_rect(Rect2(sx + 2, -25, 2, 2), wax)
-			draw_rect(Rect2(sx + 1, -21, 4, 1), oak_d)
-			draw_rect(Rect2(sx + 1, -19, 3, 1), oak_d)
+		# Soft grounded meadow oval shadow
+		var sh_pts := PackedVector2Array()
+		for i: int in range(16):
+			var a: float = float(i) * TAU / 16.0
+			sh_pts.append(Vector2(cos(a) * 19.0, 0.5 + sin(a) * 5.0))
+		draw_colored_polygon(sh_pts, Color(0.08, 0.14, 0.06, 0.28))
+
+		# 16-bit mossy woodland notice board with shingled mini roof & sealed parchment orders
+		if TEX_ORDER_BOARD != null:
+			draw_texture_rect(TEX_ORDER_BOARD, Rect2(-22.0, -42.0, 44.0, 42.0), false)
+
+		# Crisp alert stars hovering above the mossy roof when orders are ready
 		if has_ready:
-			var by: float = -39.0 + sin(pulse * 5.0) * 2.0
-			draw_circle(Vector2(0.0, by), 4.0, Color(1.0, 0.86, 0.30, 0.40))
-			draw_rect(Rect2(-2.0, by - 2.0, 4.0, 4.0), Color("#FFD84D"))
+			var by: float = -48.0 + sin(pulse * 4.8) * 1.8
+			var glow_a: float = 0.34 + 0.22 * (0.5 + 0.5 * sin(pulse * 5.2))
+			draw_circle(Vector2(0.0, by), 6.2, Color(1.0, 0.86, 0.30, glow_a))
+			_draw_star4(Vector2(0.0, by), 4.4, Color("#FFD84D"))
+			_draw_star4(Vector2(0.0, by), 2.0, Color("#FFFCE0"))
 		if has_daily_ready:
-			var dx: float = 11.0 if has_ready else 0.0
-			var dy: float = -37.0 + sin(pulse * 4.4 + 0.9) * 1.6
-			var glow_a: float = 0.34 + 0.22 * (0.5 + 0.5 * sin(pulse * 5.6))
-			draw_circle(Vector2(dx, dy), 4.6, Color(0.38, 0.96, 0.78, glow_a))
-			draw_circle(Vector2(dx, dy), 2.5, Color("#68F5CC"))
-			draw_rect(Rect2(floorf(dx) - 1.0, floorf(dy) - 1.0, 2.0, 2.0), Color("#FFF9DC"))
+			var dx: float = 11.5 if has_ready else 0.0
+			var dy: float = -46.0 + sin(pulse * 4.4 + 0.9) * 1.6
+			var dglow: float = 0.32 + 0.22 * (0.5 + 0.5 * sin(pulse * 5.6))
+			draw_circle(Vector2(dx, dy), 5.2, Color(0.38, 0.96, 0.78, dglow))
+			_draw_star4(Vector2(dx, dy), 3.4, Color("#68F5CC"))
+			_draw_star4(Vector2(dx, dy), 1.5, Color("#FFF9DC"))
 
 
 class OrderBoardInteractable extends StaticBody2D:
@@ -1086,7 +1132,7 @@ class OrderBoardInteractable extends StaticBody2D:
 		collision_mask = 0
 		var col := CollisionShape2D.new()
 		var sh := RectangleShape2D.new()
-		sh.size = Vector2(24.0, 10.0)
+		sh.size = Vector2(28.0, 10.0)
 		col.shape = sh
 		col.position = Vector2(0.0, -4.0)
 		add_child(col)
@@ -1100,7 +1146,7 @@ class OrderBoardInteractable extends StaticBody2D:
 		area.input_pickable = true
 		var acol := CollisionShape2D.new()
 		var ashape := CircleShape2D.new()
-		ashape.radius = 22.0
+		ashape.radius = 24.0
 		acol.shape = ashape
 		acol.position = Vector2(0.0, -6.0)
 		area.add_child(acol)
@@ -1113,6 +1159,18 @@ class OrderBoardInteractable extends StaticBody2D:
 		EventBus.day_changed.connect(_on_day_changed_sync)
 		EventBus.daily_orders_changed.connect(_on_daily_orders_changed)
 		_sync_ready()
+
+	func _exit_tree() -> void:
+		if EventBus.orders_changed.is_connected(_on_orders_signal_changed):
+			EventBus.orders_changed.disconnect(_on_orders_signal_changed)
+		if EventBus.item_collected.is_connected(_on_item_collected_sync):
+			EventBus.item_collected.disconnect(_on_item_collected_sync)
+		if EventBus.game_loaded.is_connected(_on_orders_signal_changed):
+			EventBus.game_loaded.disconnect(_on_orders_signal_changed)
+		if EventBus.day_changed.is_connected(_on_day_changed_sync):
+			EventBus.day_changed.disconnect(_on_day_changed_sync)
+		if EventBus.daily_orders_changed.is_connected(_on_daily_orders_changed):
+			EventBus.daily_orders_changed.disconnect(_on_daily_orders_changed)
 
 	func _on_area_input_event(_vp: Node, event: InputEvent, _shape_idx: int) -> void:
 		if owner_village != null and owner_village._ui_locked:
@@ -1177,43 +1235,46 @@ class BabyNurseryCradleVisual extends Node2D:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 	func _draw() -> void:
-		var ol := Color("#2B1810")
-		var wood_d := Color("#633A1E")
-		var wood_m := Color("#966134")
-		var wood_l := Color("#C99252")
-		var moss_d := Color("#3E6E34")
-		var moss_l := Color("#6DA852")
-		var down := Color("#FAF0D6")
-		var blanket := Color("#F4B2C2")
-		var sway: float = sin(clock * 2.2) * (1.2 if has_active_baby else 0.55)
-
-		# Ground shadow
-		draw_rect(Rect2(-12.0, -1.0, 24.0, 4.0), Color(0.10, 0.18, 0.09, 0.30))
-		# Curved wooden rockers
-		draw_rect(Rect2(-11.0, -3.0, 22.0, 3.0), ol)
-		draw_rect(Rect2(-10.0, -2.0, 20.0, 1.0), wood_d)
-		draw_rect(Rect2(-12.0, -5.0, 3.0, 3.0), ol)
-		draw_rect(Rect2(9.0, -5.0, 3.0, 3.0), ol)
-		# Cozy mossy cradle basket
+		var sway: float = sin(clock * 2.2) * (1.1 if has_active_baby else 0.5)
 		var bx: float = floorf(sway)
-		draw_rect(Rect2(-10.0 + bx, -13.0, 20.0, 10.0), ol)
-		draw_rect(Rect2(-9.0 + bx, -12.0, 18.0, 8.0), wood_m)
-		draw_rect(Rect2(-8.0 + bx, -11.0, 16.0, 2.0), wood_l)
-		# Soft moss rim & cream pillow + pink baby quilt
-		draw_rect(Rect2(-10.0 + bx, -14.0, 20.0, 3.0), moss_d)
-		draw_rect(Rect2(-9.0 + bx, -15.0, 18.0, 2.0), moss_l)
-		draw_rect(Rect2(-7.0 + bx, -14.0, 14.0, 4.0), down)
-		draw_rect(Rect2(-5.0 + bx, -12.0, 10.0, 3.0), blanket)
-		# Little curved canopy mobile post
-		draw_rect(Rect2(8.0 + bx, -24.0, 2.0, 11.0), ol)
-		draw_rect(Rect2(8.0 + bx, -23.0, 1.0, 9.0), wood_l)
-		draw_rect(Rect2(0.0 + bx, -25.0, 9.0, 2.0), ol)
-		draw_rect(Rect2(1.0 + bx, -24.0, 7.0, 1.0), wood_l)
+
+		# Soft elliptical meadow ground shadow
+		var sh_pts := PackedVector2Array()
+		for i: int in range(16):
+			var a: float = float(i) * TAU / 16.0
+			sh_pts.append(Vector2(cos(a) * 18.0, 0.5 + sin(a) * 4.8))
+		draw_colored_polygon(sh_pts, Color(0.10, 0.18, 0.09, 0.28))
+
+		# Real 16-bit woven nursery cradle sprite
+		if TEX_NURSERY_CRADLE != null:
+			draw_texture_rect(TEX_NURSERY_CRADLE, Rect2(-20.0 + bx, -32.0, 40.0, 32.0), false)
+
+		# Cute animated baby puff peeking snugly out from the cradle blanket!
+		var bob: float = sin(clock * 3.4) * (0.9 if has_active_baby else 0.45)
+		var p_center := Vector2(bx + 1.0, -13.5 + bob)
+		draw_circle(p_center, 5.2, Color("#3B2314"))
+		draw_circle(p_center, 4.3, Color("#FFF7E4"))
+		draw_circle(p_center + Vector2(-1.2, -1.2), 2.1, Color("#FFFFFF"))
+		# Tiny golden head tuft
+		draw_rect(Rect2(floorf(p_center.x) - 1.0, floorf(p_center.y) - 6.0, 2.0, 2.0), Color("#FFE484"))
+		# Blinking eyes & rosy cheeks
+		var blink: bool = fmod(clock * 0.45, 1.0) > 0.93
+		if blink:
+			draw_rect(Rect2(floorf(p_center.x) - 3.0, floorf(p_center.y), 2.0, 1.0), Color("#2B1810"))
+			draw_rect(Rect2(floorf(p_center.x) + 1.0, floorf(p_center.y), 2.0, 1.0), Color("#2B1810"))
+		else:
+			draw_rect(Rect2(floorf(p_center.x) - 2.5, floorf(p_center.y) - 1.0, 1.5, 1.8), Color("#2B1810"))
+			draw_rect(Rect2(floorf(p_center.x) + 1.0, floorf(p_center.y) - 1.0, 1.5, 1.8), Color("#2B1810"))
+		draw_rect(Rect2(floorf(p_center.x) - 3.5, floorf(p_center.y) + 1.0, 1.5, 1.0), Color("#F898B0"))
+		draw_rect(Rect2(floorf(p_center.x) + 2.0, floorf(p_center.y) + 1.0, 1.5, 1.0), Color("#F898B0"))
+
 		if has_active_baby:
-			var by: float = -30.0 + sin(clock * 4.2) * 1.5
+			var by: float = -36.0 + sin(clock * 4.2) * 1.5
 			var ga: float = 0.35 + 0.25 * (0.5 + 0.5 * sin(clock * 5.0))
-			draw_circle(Vector2(0.0 + bx, by), 4.5, Color(1.0, 0.88, 0.42, ga))
-			draw_rect(Rect2(floorf(bx) - 1.0, floorf(by) - 1.0, 2.0, 2.0), Color("#FFF6C4"))
+			draw_circle(Vector2(bx, by), 5.0, Color(1.0, 0.88, 0.42, ga))
+			draw_rect(Rect2(floorf(bx), floorf(by) - 2.0, 1.0, 5.0), Color("#FFE266"))
+			draw_rect(Rect2(floorf(bx) - 2.0, floorf(by), 5.0, 1.0), Color("#FFE266"))
+			draw_rect(Rect2(floorf(bx), floorf(by), 1.0, 1.0), Color("#FFFCE4"))
 
 
 class BabyNurseryCradleInteractable extends StaticBody2D:
@@ -1227,7 +1288,7 @@ class BabyNurseryCradleInteractable extends StaticBody2D:
 		collision_mask = 0
 		var col := CollisionShape2D.new()
 		var sh := RectangleShape2D.new()
-		sh.size = Vector2(18.0, 8.0)
+		sh.size = Vector2(24.0, 10.0)
 		col.shape = sh
 		col.position = Vector2(0.0, -4.0)
 		add_child(col)
@@ -1238,8 +1299,8 @@ class BabyNurseryCradleInteractable extends StaticBody2D:
 		_rattle_spr = Sprite2D.new()
 		_rattle_spr.texture = TEX_ICON_BABY_RATTLE
 		_rattle_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		_rattle_spr.scale = Vector2(0.52, 0.52)
-		_rattle_spr.position = Vector2(0.0, -21.0)
+		_rattle_spr.scale = Vector2(0.46, 0.46)
+		_rattle_spr.position = Vector2(12.0, -27.0)
 		add_child(_rattle_spr)
 
 		var area := Area2D.new()
@@ -1259,6 +1320,14 @@ class BabyNurseryCradleInteractable extends StaticBody2D:
 		EventBus.baby_nursery_changed.connect(_on_nursery_state_changed)
 		EventBus.day_changed.connect(_on_nursery_day_changed)
 		_sync_state()
+
+	func _exit_tree() -> void:
+		if EventBus.game_loaded.is_connected(_on_nursery_state_changed):
+			EventBus.game_loaded.disconnect(_on_nursery_state_changed)
+		if EventBus.baby_nursery_changed.is_connected(_on_nursery_state_changed):
+			EventBus.baby_nursery_changed.disconnect(_on_nursery_state_changed)
+		if EventBus.day_changed.is_connected(_on_nursery_day_changed):
+			EventBus.day_changed.disconnect(_on_nursery_day_changed)
 
 	func _on_area_input_event(_vp: Node, event: InputEvent, _shape_idx: int) -> void:
 		if owner_village != null and owner_village._ui_locked:
@@ -1298,8 +1367,8 @@ class BabyNurseryCradleInteractable extends StaticBody2D:
 			_vis.clock = _clock
 			_vis.queue_redraw()
 		if _rattle_spr != null:
-			var sway: float = sin(_clock * 2.2) * (1.2 if (_vis != null and _vis.has_active_baby) else 0.55)
-			_rattle_spr.position = Vector2(sway, -21.0 + sin(_clock * 3.1) * 0.8)
+			var sway: float = sin(_clock * 2.2) * (1.1 if (_vis != null and _vis.has_active_baby) else 0.5)
+			_rattle_spr.position = Vector2(12.0 + sway, -27.0 + sin(_clock * 3.1) * 0.8)
 			_rattle_spr.rotation = sin(_clock * 2.6) * 0.14
 
 	func get_prompt() -> String:
@@ -1770,7 +1839,7 @@ class FestivalCenterpieceInteractable extends StaticBody2D:
 			owner_village._spawn_festival_confetti_burst(global_position + Vector2(0.0, -24.0))
 			owner_village._trigger_nearby_guest_cheers(global_position, festival_id, false)
 		if not reply.is_empty():
-			EventBus.toast_message.emit("🎊 %s" % reply)
+			EventBus.toast_message.emit("★ %s" % reply)
 
 
 class BirthdayTableInteractable extends StaticBody2D:
@@ -1860,12 +1929,12 @@ class BirthdayTableInteractable extends StaticBody2D:
 			AudioSystem.play_berry_pick()
 			if owner_village != null:
 				owner_village._spawn_festival_confetti_burst(global_position + Vector2(0.0, -24.0))
-			EventBus.toast_message.emit("🎂 День рождения: %s! Праздничная ягодка (+10 пушистости)! Принеси завёрнутый подарок за ×2 ♥!" % who)
+			EventBus.toast_message.emit("★ День рождения: %s! Праздничная ягодка (+10 пушистости)! Принеси завёрнутый подарок за ×2 ♥!" % who)
 		else:
 			if p != null and p.has_method("play_interaction_emote"):
 				p.play_interaction_emote("greet", 0.55, global_position)
 			AudioSystem.play_ui_click()
-			EventBus.toast_message.emit("🎂 Подари завёрнутый подарок для %s — получишь ×2 ♥!" % who)
+			EventBus.toast_message.emit("★ Подари завёрнутый подарок для %s — получишь ×2 ♥!" % who)
 			EventBus.calendar_requested.emit(0)
 
 
@@ -1877,7 +1946,7 @@ class PlazaFestivalArchFx extends Node2D:
 
 	func _init() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		z_index = 2
+		z_index = 9
 
 	func _draw() -> void:
 		var pulse_l: float = 0.86 + 0.14 * sin(clock * 3.4)
@@ -1891,10 +1960,13 @@ class PlazaFestivalArchFx extends Node2D:
 
 
 class PlazaFestivalArch extends Node2D:
-	## Walk-through 16-bit ornate seasonal festival archway (non-blocking, NO collider)
-	## with dual grounded pillar shadows, pulsing hanging lantern glows & night lighting.
+	## Walk-under 16-bit ornate seasonal festival archway with crisp left/right
+	## side-pillar colliders (central doorway open!) and a z_index = 8 upper arch
+	## header slice so the player walks cleanly UNDER the lintel.
 	const ARCH_SCALE := 0.92
 	var arch_season: String = "spring"
+	var _base_spr: Sprite2D
+	var _top_spr: Sprite2D
 	var _fx: PlazaFestivalArchFx
 	var _clock: float = 0.0
 	var _left_lantern: Vector2 = Vector2(-16.3, -37.9)
@@ -1916,6 +1988,43 @@ class PlazaFestivalArch extends Node2D:
 			shadow.z_index = -1
 			add_child(shadow)
 
+		# Side-pillar colliders leaving the wide central archway completely open
+		var pillar_body := StaticBody2D.new()
+		pillar_body.name = "ArchPillarColliders"
+		pillar_body.collision_layer = 1
+		pillar_body.collision_mask = 0
+		for px_off: float in [-28.0, 28.0]:
+			var pcol := CollisionShape2D.new()
+			var pshape := RectangleShape2D.new()
+			pshape.size = Vector2(12.0, 8.0)
+			pcol.shape = pshape
+			pcol.position = Vector2(px_off, -3.0)
+			pillar_body.add_child(pcol)
+		add_child(pillar_body)
+
+		_base_spr = Sprite2D.new()
+		_base_spr.name = "ArchBaseSprite"
+		_base_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_base_spr.scale = Vector2(ARCH_SCALE, ARCH_SCALE)
+		_base_spr.position = Vector2(0.0, -37.0)
+		add_child(_base_spr)
+
+		_top_spr = Sprite2D.new()
+		_top_spr.name = "ArchUpperOverlay"
+		_top_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_top_spr.centered = false
+		_top_spr.region_enabled = true
+		_top_spr.scale = Vector2(ARCH_SCALE, ARCH_SCALE)
+		_top_spr.z_index = 8
+		add_child(_top_spr)
+
+		_fx = PlazaFestivalArchFx.new()
+		add_child(_fx)
+
+		set_arch_season(arch_season)
+
+	func set_arch_season(season: String) -> void:
+		arch_season = season
 		var tex: Texture2D = TEX_FEST_ARCH_SPRING
 		match arch_season:
 			"autumn":
@@ -1934,18 +2043,19 @@ class PlazaFestivalArch extends Node2D:
 				_right_lantern = Vector2(15.2, -37.9)
 				_light_color = Color(1.0, 0.86, 0.48, 1.0)
 
-		var spr := Sprite2D.new()
-		spr.texture = tex
-		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		spr.scale = Vector2(ARCH_SCALE, ARCH_SCALE)
-		spr.position = Vector2(0.0, -37.0)
-		add_child(spr)
-
-		_fx = PlazaFestivalArchFx.new()
-		_fx.left_lantern = _left_lantern
-		_fx.right_lantern = _right_lantern
-		_fx.glow_color = _light_color
-		add_child(_fx)
+		if _base_spr != null:
+			_base_spr.texture = tex
+		if _top_spr != null and tex != null:
+			var tw: float = maxf(1.0, float(tex.get_width()))
+			var th: float = maxf(1.0, float(tex.get_height()))
+			_top_spr.texture = tex
+			_top_spr.region_rect = Rect2(0.0, 0.0, tw, roundf(th * 0.42))
+			_top_spr.position = Vector2(-tw * ARCH_SCALE * 0.5, -37.0 - th * ARCH_SCALE * 0.5)
+		if _fx != null:
+			_fx.left_lantern = _left_lantern
+			_fx.right_lantern = _right_lantern
+			_fx.glow_color = _light_color
+			_fx.queue_redraw()
 
 	func _process(delta: float) -> void:
 		_clock += delta
@@ -2733,30 +2843,78 @@ func _ready() -> void:
 	EventBus.trepuh_washed.connect(_on_trepuh_washed)
 	EventBus.story_stage_changed.connect(_on_story_stage_changed)
 	EventBus.new_game_started.connect(_on_new_game_reset_story)
-	EventBus.game_loaded.connect(func() -> void:
-		_sync_snezhinka_from_save()
-		_sync_companion()
-		_sync_calendar_plaza_props()
-		_sync_festival_guests(FluffSystem.is_any_festival_active())
-		if _winter_root_cellar_node != null and is_instance_valid(_winter_root_cellar_node):
-			_winter_root_cellar_node.refresh_pantry_visual()
-	)
-	EventBus.companion_changed.connect(func(_cid: String) -> void: _sync_companion())
+	EventBus.game_loaded.connect(_on_game_loaded)
+	EventBus.companion_changed.connect(_on_companion_changed)
 	EventBus.festival_changed.connect(_on_festival_changed)
 	EventBus.calendar_event_changed.connect(_on_calendar_event_changed)
 	EventBus.day_changed.connect(_on_day_changed)
-	EventBus.ui_modal_changed.connect(func(b: bool) -> void:
-		_ui_locked = b
-		if b:
-			_is_dragging_map = false
-	)
-	EventBus.zoom_delta_requested.connect(func(d: float) -> void: _apply_zoom(_zoom_level + d))
+	EventBus.ui_modal_changed.connect(_on_ui_modal_changed)
+	EventBus.zoom_delta_requested.connect(_on_zoom_delta_requested)
 	_on_time_updated(TimeSystem.hour_48, TimeSystem.get_phase(), TimeSystem.is_night())
 	_sync_companion()
 	_sync_calendar_plaza_props()
 	_sync_festival_guests(FluffSystem.is_any_festival_active())
 	call_deferred("_install_transition_controller")
 	EventBus.zone_changed.emit.call_deferred("village")
+
+
+func _exit_tree() -> void:
+	if EventBus.time_updated.is_connected(_on_time_updated):
+		EventBus.time_updated.disconnect(_on_time_updated)
+	if EventBus.trepuh_washed.is_connected(_on_trepuh_washed):
+		EventBus.trepuh_washed.disconnect(_on_trepuh_washed)
+	if EventBus.story_stage_changed.is_connected(_on_story_stage_changed):
+		EventBus.story_stage_changed.disconnect(_on_story_stage_changed)
+	if EventBus.new_game_started.is_connected(_on_new_game_reset_story):
+		EventBus.new_game_started.disconnect(_on_new_game_reset_story)
+	if EventBus.game_loaded.is_connected(_on_game_loaded):
+		EventBus.game_loaded.disconnect(_on_game_loaded)
+	if EventBus.companion_changed.is_connected(_on_companion_changed):
+		EventBus.companion_changed.disconnect(_on_companion_changed)
+	if EventBus.festival_changed.is_connected(_on_festival_changed):
+		EventBus.festival_changed.disconnect(_on_festival_changed)
+	if EventBus.calendar_event_changed.is_connected(_on_calendar_event_changed):
+		EventBus.calendar_event_changed.disconnect(_on_calendar_event_changed)
+	if EventBus.day_changed.is_connected(_on_day_changed):
+		EventBus.day_changed.disconnect(_on_day_changed)
+	if EventBus.ui_modal_changed.is_connected(_on_ui_modal_changed):
+		EventBus.ui_modal_changed.disconnect(_on_ui_modal_changed)
+	if EventBus.zoom_delta_requested.is_connected(_on_zoom_delta_requested):
+		EventBus.zoom_delta_requested.disconnect(_on_zoom_delta_requested)
+	var vp: Viewport = get_viewport()
+	if vp != null and vp.size_changed.is_connected(_on_viewport_size_changed):
+		vp.size_changed.disconnect(_on_viewport_size_changed)
+
+
+func _on_game_loaded() -> void:
+	_sync_snezhinka_from_save()
+	_sync_companion()
+	_sync_calendar_plaza_props()
+	_sync_festival_guests(FluffSystem.is_any_festival_active())
+	if _winter_root_cellar_node != null and is_instance_valid(_winter_root_cellar_node):
+		_winter_root_cellar_node.refresh_pantry_visual()
+
+
+func _on_companion_changed(_cid: String) -> void:
+	_sync_companion()
+
+
+func _on_ui_modal_changed(b: bool) -> void:
+	_ui_locked = b
+	if b:
+		_is_dragging_map = false
+
+
+func _on_zoom_delta_requested(d: float) -> void:
+	if not visible:
+		return
+	_apply_zoom(_zoom_level + d)
+
+
+func _on_viewport_size_changed() -> void:
+	if not visible:
+		return
+	_apply_zoom(_zoom_level)
 
 
 func _install_transition_controller() -> void:
@@ -3650,12 +3808,12 @@ func _spawn_npcs(map_data: Dictionary) -> void:
 			_snezhinka_npc = npc
 	var swamp_master := SwampMasterNpc.new()
 	swamp_master.name = "Npc_swamp_master_barrier"
-	swamp_master.position = Vector2(176.0, 462.0)
+	swamp_master.position = Vector2(146.0, 434.0)
 	_ysort.add_child(swamp_master)
 	if FluffSystem.castle_pie_trial_done:
 		var larn_vis := LarnNpc.new()
 		larn_vis.name = "Npc_larn_visitor"
-		larn_vis.position = Vector2(214.0, 386.0)
+		larn_vis.position = Vector2(248.0, 392.0)
 		_ysort.add_child(larn_vis)
 		var otsi_vis := OtsiNpc.new()
 		otsi_vis.name = "Npc_otsi_visitor"
@@ -3669,11 +3827,11 @@ func _spawn_canon_lore_npcs() -> void:
 		return
 	var canon_specs: Array[Dictionary] = [
 		{"id": "suetun", "dialogue": "suetun_greet", "pos": Vector2(674.0, 616.0)},
-		{"id": "vnimun", "dialogue": "vnimun_greet", "pos": Vector2(736.0, 594.0)},
-		{"id": "veseluh", "dialogue": "veseluh_greet", "pos": Vector2(278.0, 646.0)},
+		{"id": "vnimun", "dialogue": "vnimun_greet", "pos": Vector2(794.0, 594.0)},
+		{"id": "veseluh", "dialogue": "veseluh_greet", "pos": Vector2(248.0, 650.0)},
 		{"id": "agent_puhpuher", "dialogue": "agent_puhpuher_greet", "pos": Vector2(644.0, 636.0)},
-		{"id": "star_snezhik", "dialogue": "star_snezhik_greet", "pos": Vector2(714.0, 208.0)},
-		{"id": "super_snezh", "dialogue": "super_snezh_greet", "pos": Vector2(898.0, 536.0)},
+		{"id": "star_snezhik", "dialogue": "star_snezhik_greet", "pos": Vector2(746.0, 226.0)},
+		{"id": "super_snezh", "dialogue": "super_snezh_greet", "pos": Vector2(872.0, 558.0)},
 	]
 	for spec: Dictionary in canon_specs:
 		var sp_id: String = str(spec["id"])
@@ -3744,7 +3902,7 @@ func _spawn_player(map_data: Dictionary) -> void:
 	player.add_child(cam)
 	_cam = cam
 	_apply_zoom(_zoom_level)
-	get_viewport().size_changed.connect(func() -> void: _apply_zoom(_zoom_level))
+	get_viewport().size_changed.connect(_on_viewport_size_changed)
 
 
 func _apply_zoom(target_zoom: float) -> void:
@@ -3779,10 +3937,42 @@ class MuseumPortalInteractable extends Node2D:
 	var owner_village: PopuhovoVillageScene
 	var _t: float = 0.0
 	var _tex: Texture2D
+	var _top_spr: Sprite2D
 
 	func _ready() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		_tex = load("res://assets/original/props/mw7_museum_arch.png")
+
+		# Crisp left/right stone pillar colliders leaving the central doorway open
+		var pillar_body := StaticBody2D.new()
+		pillar_body.name = "MuseumArchPillars"
+		pillar_body.collision_layer = 1
+		pillar_body.collision_mask = 0
+		for px_off: float in [-21.0, 21.0]:
+			var pcol := CollisionShape2D.new()
+			var pshape := RectangleShape2D.new()
+			pshape.size = Vector2(12.0, 10.0)
+			pcol.shape = pshape
+			pcol.position = Vector2(px_off, -5.0)
+			pillar_body.add_child(pcol)
+		add_child(pillar_body)
+
+		# Walk-under upper arch header slice at z_index = 8
+		if _tex != null:
+			var tw: float = maxf(1.0, float(_tex.get_width()))
+			var th: float = maxf(1.0, float(_tex.get_height()))
+			_top_spr = Sprite2D.new()
+			_top_spr.name = "MuseumArchUpperOverlay"
+			_top_spr.texture = _tex
+			_top_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			_top_spr.centered = false
+			_top_spr.region_enabled = true
+			_top_spr.region_rect = Rect2(0.0, 0.0, tw, roundf(th * 0.42))
+			_top_spr.position = Vector2(-28.0, -58.0)
+			_top_spr.scale = Vector2(56.0 / tw, 60.0 / th)
+			_top_spr.z_index = 8
+			add_child(_top_spr)
+
 		var area := Area2D.new()
 		area.collision_layer = 4
 		area.collision_mask = 0
@@ -3804,7 +3994,7 @@ class MuseumPortalInteractable extends Node2D:
 		return "[E] Войти в Зал Чудес Попухово (музей)"
 
 	func interact(player_node: Node) -> void:
-		var ret_p := Vector2(636.0, 444.0)
+		var ret_p := Vector2(706.0, 458.0)
 		if player_node is Node2D:
 			ret_p = (player_node as Node2D).global_position
 		if owner_village != null:
@@ -3875,7 +4065,12 @@ func _setup_mega_wave_7_directors() -> void:
 		var unode: Node2D = up_script.new() as Node2D
 		if unode != null:
 			unode.name = "VillageUpgradesLayer"
-			add_child(unode)
+			unode.y_sort_enabled = true
+			unode.z_index = 0
+			if _ysort != null:
+				_ysort.add_child(unode)
+			else:
+				add_child(unode)
 			_village_upgrades = unode
 
 	var adv_script: Script = load("res://src/world/WorldAdventuresDirector.gd") as Script
@@ -3902,13 +4097,13 @@ func _setup_mega_wave_7_directors() -> void:
 		var mus_portal := MuseumPortalInteractable.new()
 		mus_portal.name = "MuseumPortalArch"
 		mus_portal.owner_village = self
-		mus_portal.position = Vector2(704.0, 404.0)
+		mus_portal.position = Vector2(706.0, 440.0)
 		_ysort.add_child(mus_portal)
 
 		var flock_bell := FlockBellInteractable.new()
 		flock_bell.name = "FlockBellPost"
 		flock_bell.owner_village = self
-		flock_bell.position = Vector2(726.0, 524.0)
+		flock_bell.position = Vector2(674.0, 524.0)
 		_ysort.add_child(flock_bell)
 
 	_setup_mega_wave_8_world()
@@ -3921,8 +4116,13 @@ class SimpleWorldPortalInteractable extends Node2D:
 	var draw_rect_local: Rect2 = Rect2(-32.0, -64.0, 64.0, 66.0)
 	var glow_color: Color = Color(1.0, 0.86, 0.56, 0.22)
 	var interact_radius: float = 32.0
+	var enable_walk_under_arch: bool = false
+	var arch_top_ratio: float = 0.42
+	var pillar_offset_x: float = 0.0
+	var pillar_size: Vector2 = Vector2.ZERO
 	var on_interact: Callable = Callable()
 	var _tex: Texture2D
+	var _top_spr: Sprite2D
 	var _t: float = 0.0
 
 	func _ready() -> void:
@@ -3936,6 +4136,34 @@ class SimpleWorldPortalInteractable extends Node2D:
 					var img := Image.new()
 					if img.load(abs_p) == OK:
 						_tex = ImageTexture.create_from_image(img)
+		if enable_walk_under_arch:
+			if pillar_offset_x > 0.0 and pillar_size != Vector2.ZERO:
+				var pillar_body := StaticBody2D.new()
+				pillar_body.name = "ArchPillarColliders"
+				pillar_body.collision_layer = 1
+				pillar_body.collision_mask = 0
+				for sgn: float in [-1.0, 1.0]:
+					var pcol := CollisionShape2D.new()
+					var pshape := RectangleShape2D.new()
+					pshape.size = pillar_size
+					pcol.shape = pshape
+					pcol.position = Vector2(sgn * pillar_offset_x, -pillar_size.y * 0.5)
+					pillar_body.add_child(pcol)
+				add_child(pillar_body)
+			if _tex != null:
+				var tw: float = maxf(1.0, float(_tex.get_width()))
+				var th: float = maxf(1.0, float(_tex.get_height()))
+				_top_spr = Sprite2D.new()
+				_top_spr.name = "ArchUpperOverlay"
+				_top_spr.texture = _tex
+				_top_spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+				_top_spr.centered = false
+				_top_spr.region_enabled = true
+				_top_spr.region_rect = Rect2(0.0, 0.0, tw, roundf(th * arch_top_ratio))
+				_top_spr.position = draw_rect_local.position
+				_top_spr.scale = Vector2(draw_rect_local.size.x / tw, draw_rect_local.size.y / th)
+				_top_spr.z_index = 8
+				add_child(_top_spr)
 		var area := Area2D.new()
 		area.collision_layer = 4
 		area.collision_mask = 0
@@ -4163,7 +4391,7 @@ func _setup_mega_wave_8_world() -> void:
 			if canon_node.has_method("set_resident_positions"):
 				canon_node.call("set_resident_positions", {
 					"krasotun": Vector2(436.0, 774.0),
-					"mnemopuh": Vector2(196.0, 456.0),
+					"mnemopuh": Vector2(222.0, 470.0),
 					"mole": Vector2(522.0, 336.0),
 				})
 
@@ -4177,6 +4405,10 @@ func _setup_mega_wave_8_world() -> void:
 		rose_gate.draw_rect_local = Rect2(-40.0, -74.0, 80.0, 76.0)
 		rose_gate.glow_color = Color(0.96, 0.66, 0.86, 0.24)
 		rose_gate.interact_radius = 36.0
+		rose_gate.enable_walk_under_arch = true
+		rose_gate.arch_top_ratio = 0.42
+		rose_gate.pillar_offset_x = 29.0
+		rose_gate.pillar_size = Vector2(16.0, 12.0)
 		rose_gate.prompt_label = "[E] Замок Розового Камня (Принц Альтаир)"
 		rose_gate.on_interact = func(_p: Node) -> void:
 			EventBus.rose_kingdom_travel_requested.emit()
@@ -4190,6 +4422,10 @@ func _setup_mega_wave_8_world() -> void:
 		bath_pavilion.draw_rect_local = Rect2(-44.0, -78.0, 88.0, 80.0)
 		bath_pavilion.glow_color = Color(0.56, 0.94, 0.92, 0.24)
 		bath_pavilion.interact_radius = 36.0
+		bath_pavilion.enable_walk_under_arch = true
+		bath_pavilion.arch_top_ratio = 0.42
+		bath_pavilion.pillar_offset_x = 32.0
+		bath_pavilion.pillar_size = Vector2(18.0, 12.0)
 		bath_pavilion.prompt_label = "[E] Войти в Горячие источники и Пушистую сушилку"
 		bath_pavilion.on_interact = func(p: Node) -> void:
 			var ret_p: Vector2 = (p as Node2D).global_position if p is Node2D else Vector2(1296.0, 282.0)
@@ -4212,7 +4448,7 @@ func _setup_mega_wave_8_world() -> void:
 		var mischief_spot := SimpleWorldPortalInteractable.new()
 		mischief_spot.name = "MischiefNoticePost"
 		mischief_spot.owner_village = self
-		mischief_spot.position = Vector2(922.0, 476.0)
+		mischief_spot.position = Vector2(1004.0, 488.0)
 		mischief_spot.tex_path = "res://assets/original/icons/dish_berry_jam.png"
 		mischief_spot.draw_rect_local = Rect2(-14.0, -28.0, 28.0, 28.0)
 		mischief_spot.glow_color = Color(1.0, 0.56, 0.66, 0.24)
@@ -4456,7 +4692,7 @@ func _setup_sandbox_layers() -> void:
 		{
 			"name": "CouncilPodiumStand",
 			"kind": "council",
-			"pos": Vector2(842.0, 214.0),
+			"pos": Vector2(856.0, 184.0),
 			"tex": "res://assets/original/icons/icon_council_gavel.png",
 			"size": Vector2(28.0, 28.0),
 			"prompt": "[E] Совет Попухово · Королевские указы",
@@ -4472,7 +4708,7 @@ func _setup_sandbox_layers() -> void:
 		{
 			"name": "OrchestraGladeStand",
 			"kind": "orchestra",
-			"pos": Vector2(304.0, 642.0),
+			"pos": Vector2(324.0, 668.0),
 			"tex": "res://assets/original/ui/prop_orchestra_stand.png",
 			"size": Vector2(52.0, 44.0),
 			"prompt": "[E] Оркестр Попухово · Хор и Гимн",
@@ -4480,7 +4716,7 @@ func _setup_sandbox_layers() -> void:
 		{
 			"name": "BelyashBakeryStand",
 			"kind": "belyash",
-			"pos": Vector2(916.0, 464.0),
+			"pos": Vector2(878.0, 452.0),
 			"tex": "res://assets/original/ui/prop_belyash_basket.png",
 			"size": Vector2(38.0, 38.0),
 			"prompt": "[E] Испытание беляшами! (горячая корзинка)",
@@ -4795,12 +5031,12 @@ func _trigger_nearby_guest_cheers(origin: Vector2, fest_id: String, is_player_bd
 	var cheer_lines: Array[String] = [
 		"Ура-а-а!! Какой чудесный праздник, пиии!",
 		"Мух-мух! Веселье на всю полянку!",
-		"Пи-пи-пи, как красиво!! ✨",
+		"Пи-пи-пи, как красиво!! ✦",
 	]
 	if is_player_bday:
 		cheer_lines = [
-			"С Днём Рождения, наш Королевский пушистик!! 🎂",
-			"Ура!! Загадывай самое доброе желание!! 🎉",
+			"С Днём Рождения, наш Королевский пушистик!! ★",
+			"Ура!! Загадывай самое доброе желание!! ★",
 			"С праздником, пушистик!! Тортик объедение!",
 		]
 	elif not fest_id.is_empty():

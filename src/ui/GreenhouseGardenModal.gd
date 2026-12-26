@@ -942,7 +942,7 @@ func _build_ui() -> void:
 		badge_row.visible = false
 		info_col.add_child(badge_row)
 
-		var hybrid_pill := _make_badge_pill("✨ ГИБРИД!", Color(0.93, 0.88, 1.0, 1.0), Color("#8E56D6"), Color("#4A1F8C"))
+		var hybrid_pill := _make_badge_pill("✦ ГИБРИД!", Color(0.93, 0.88, 1.0, 1.0), Color("#8E56D6"), Color("#4A1F8C"))
 		hybrid_pill.visible = false
 		badge_row.add_child(hybrid_pill)
 
@@ -1059,7 +1059,7 @@ func _build_ui() -> void:
 	guide_panel.add_child(guide_vbox)
 
 	var guide_hdr := PopuhovoTheme.make_label(
-		"✨ Памятка гибридов · Звёздная пыльца (Звездопад / Шустрик-Меняла) гарантирует редкий гибрид!",
+		"✦ Памятка гибридов · Звёздная пыльца (Звездопад / Шустрик-Меняла) гарантирует редкий гибрид!",
 		11,
 		Color("#6C4412"),
 		HORIZONTAL_ALIGNMENT_LEFT,
@@ -1409,7 +1409,7 @@ func _refresh_beds(from_process: bool) -> void:
 			pbar.value = prog * 100.0
 		else:
 			crop_lbl.text = hybrid_name if has_hybrid else base_name
-			status_lbl.text = "✨ Редкий гибрид созрел!" if has_hybrid else "★ Созрело! Можно собирать"
+			status_lbl.text = "✦ Редкий гибрид созрел!" if has_hybrid else "★ Созрело! Можно собирать"
 			pbar.visible = true
 			pbar.value = 100.0
 
@@ -1488,7 +1488,7 @@ func _refresh_beds(from_process: bool) -> void:
 					var h_qty: int = 2 if watered else 1
 					hint_lbl.text = "Урожай: %d× %s + 1× %s" % [h_qty, hybrid_name, base_name]
 					hint_lbl.add_theme_color_override("font_color", Color("#4D2A7D"))
-					_set_garden_action_btn(harvest_btn, "✨ Собрать гибрид", false, harvest_ico)
+					_set_garden_action_btn(harvest_btn, "✦ Собрать гибрид", false, harvest_ico)
 				else:
 					hint_lbl.text = "Урожай: %d шт." % (3 if watered else 2)
 					hint_lbl.add_theme_color_override("font_color", Color("#2C6A38"))

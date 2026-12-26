@@ -568,6 +568,18 @@ class YardPropNode extends Node2D:
 			_pivot.position = Vector2.ZERO
 			_sprite.position = Vector2(0.0, -scaled_h * 0.45)
 		_pivot.add_child(_sprite)
+		if (decor_id == "village_arch" or interact_kind == "arch") and tex != null:
+			var top_arch := Sprite2D.new()
+			top_arch.name = "ArchUpperOverlay"
+			top_arch.texture = tex
+			top_arch.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			top_arch.centered = false
+			top_arch.region_enabled = true
+			top_arch.region_rect = Rect2(0.0, 0.0, tex_w, roundf(tex_h * 0.44))
+			top_arch.scale = Vector2(_base_scale, _base_scale)
+			top_arch.position = Vector2(-scaled_w * 0.5, _sprite.position.y - scaled_h * 0.5)
+			top_arch.z_index = 8
+			_pivot.add_child(top_arch)
 		add_child(_pivot)
 
 		# Ambient living prop animations
@@ -575,7 +587,7 @@ class YardPropNode extends Node2D:
 			var fairy := ArchFairyLightsFx.new()
 			fairy.phase_offset = float(idx) * 1.13
 			fairy.position = Vector2.ZERO
-			fairy.z_index = 2
+			fairy.z_index = 9
 			add_child(fairy)
 		elif interact_kind == "statue":
 			var crown_glint := StatueCrownGlintFx.new()

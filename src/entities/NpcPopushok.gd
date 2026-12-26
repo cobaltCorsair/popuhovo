@@ -44,9 +44,9 @@ const CORONATION_CHATTER_LINES: Array[String] = [
 ]
 
 const PLAYER_BIRTHDAY_CHIRPS: Array[String] = [
-	"С Днём Рождения, наш Королевский пушистик!! 🎂",
+	"С Днём Рождения, наш Королевский пушистик!! ★",
 	"Загляни к столику с тортом на площади!",
-	"Пусть твой пух сегодня сияет ярче всех — с Днём Рождения!! 🎉",
+	"Пусть твой пух сегодня сияет ярче всех — с Днём Рождения!! ✦",
 	"Все друзья на площади ждут тебя у именинного тортика, пиии!",
 ]
 
@@ -58,7 +58,7 @@ const HEALER_SHY_BIRTHDAY_CHIRPS: Array[String] = [
 
 const VILLAGER_BIRTHDAY_CHIRPS: Array[String] = [
 	"Ура, сегодня мой день рождения! Обожаю сюрпризы!",
-	"Пи-пи-пи, сегодня мой праздник — как приятно получать поздравления! 🎂",
+	"Пи-пи-пи, сегодня мой праздник — как приятно получать поздравления! ★",
 	"Интересно, какой подарочек с бантиком ждёт меня сегодня?",
 ]
 
@@ -213,6 +213,41 @@ func _ready() -> void:
 	_sync_quest_visual("", 0)
 	_sync_birthday_crown()
 	call_deferred("_sync_schedule_initial")
+
+
+func _exit_tree() -> void:
+	if EventBus.popushok_puffed.is_connected(_on_world_puff):
+		EventBus.popushok_puffed.disconnect(_on_world_puff)
+	if EventBus.trepuh_washed.is_connected(_on_trepuh_washed):
+		EventBus.trepuh_washed.disconnect(_on_trepuh_washed)
+	if EventBus.side_quest_changed.is_connected(_sync_quest_visual):
+		EventBus.side_quest_changed.disconnect(_sync_quest_visual)
+	if EventBus.time_updated.is_connected(_on_time_updated):
+		EventBus.time_updated.disconnect(_on_time_updated)
+	if EventBus.game_loaded.is_connected(_on_game_loaded):
+		EventBus.game_loaded.disconnect(_on_game_loaded)
+	if EventBus.dialogue_requested.is_connected(_on_dialogue_requested):
+		EventBus.dialogue_requested.disconnect(_on_dialogue_requested)
+	if EventBus.dialogue_closed.is_connected(_on_dialogue_closed):
+		EventBus.dialogue_closed.disconnect(_on_dialogue_closed)
+	if EventBus.ui_modal_changed.is_connected(_on_ui_modal_changed):
+		EventBus.ui_modal_changed.disconnect(_on_ui_modal_changed)
+	if EventBus.flute_played.is_connected(_on_flute_played):
+		EventBus.flute_played.disconnect(_on_flute_played)
+	if EventBus.season_changed.is_connected(_on_season_changed):
+		EventBus.season_changed.disconnect(_on_season_changed)
+	if EventBus.coronation_state_changed.is_connected(_on_coronation_state_changed):
+		EventBus.coronation_state_changed.disconnect(_on_coronation_state_changed)
+	if EventBus.day_changed.is_connected(_on_calendar_day_changed):
+		EventBus.day_changed.disconnect(_on_calendar_day_changed)
+	if EventBus.calendar_event_changed.is_connected(_on_calendar_event_changed):
+		EventBus.calendar_event_changed.disconnect(_on_calendar_event_changed)
+	if EventBus.festival_changed.is_connected(_on_festival_changed):
+		EventBus.festival_changed.disconnect(_on_festival_changed)
+	if EventBus.birthday_celebrated.is_connected(_on_birthday_celebrated):
+		EventBus.birthday_celebrated.disconnect(_on_birthday_celebrated)
+	if EventBus.vn_choice_made.is_connected(_on_vn_choice_made):
+		EventBus.vn_choice_made.disconnect(_on_vn_choice_made)
 
 
 func _get_visible_player() -> PlayerPopushok:
