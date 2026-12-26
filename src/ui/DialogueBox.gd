@@ -347,17 +347,17 @@ func _build_ui() -> void:
 	_panel.offset_top = -224
 	_panel.offset_bottom = 0
 	var dlg_style := PopuhovoTheme.make_dialogue_box(28, 26)
-	dlg_style.content_margin_left = 134
+	dlg_style.content_margin_left = 156
 	dlg_style.content_margin_right = 40
-	dlg_style.content_margin_top = 36
-	dlg_style.content_margin_bottom = 32
+	dlg_style.content_margin_top = 34
+	dlg_style.content_margin_bottom = 30
 	_panel.add_theme_stylebox_override("panel", dlg_style)
 	_panel.gui_input.connect(_on_panel_gui_input)
 	dlg_root.add_child(_panel)
 
 	var right_vbox := VBoxContainer.new()
 	right_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_vbox.add_theme_constant_override("separation", 6)
+	right_vbox.add_theme_constant_override("separation", 8)
 	_panel.add_child(right_vbox)
 
 	# Compact frameless speaker portrait sitting cleanly on the left edge
@@ -488,7 +488,7 @@ func _build_ui() -> void:
 
 	_body = PopuhovoTheme.make_label("", 18, PopuhovoTheme.INK_DARK)
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_body.add_theme_constant_override("line_spacing", 2)
+	_body.add_theme_constant_override("line_spacing", 4)
 	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right_vbox.add_child(_body)
 
@@ -499,7 +499,7 @@ func _build_ui() -> void:
 	_gift_tray.mouse_force_pass_scroll_events = false
 	_gift_tray.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_gift_tray.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_gift_tray.offset_left = 142
+	_gift_tray.offset_left = 156
 	_gift_tray.offset_right = 0
 	_gift_tray.offset_top = -230
 	_gift_tray.offset_bottom = -230
@@ -1104,19 +1104,20 @@ func _show_current_line() -> void:
 		_body.text = _full_text
 		_body.visible_characters = 0
 		_append_backlog(_speaker.text, _full_text, "line")
+	_sync_portrait_anchors()
 	call_deferred("_sync_portrait_anchors")
 
 
 func _sync_portrait_anchors() -> void:
 	if _panel == null:
 		return
-	var slot_cx := 88.0
+	var slot_cx := 80.0
 	var panel_cy := _panel.position.y + _panel.size.y * 0.5
 	if _portrait_popushok != null:
 		var ps := _portrait_popushok.custom_minimum_size
 		if ps.x <= 0.0:
 			ps = _portrait_popushok.size
-		var fit := minf(0.86, minf(152.0 / maxf(1.0, ps.x), 146.0 / maxf(1.0, ps.y)))
+		var fit := minf(0.84, minf(148.0 / maxf(1.0, ps.x), 144.0 / maxf(1.0, ps.y)))
 		_portrait_popushok.scale = Vector2(fit, fit)
 		_portrait_popushok.position = Vector2(
 			roundf(slot_cx - ps.x * fit * 0.5),
@@ -1127,7 +1128,7 @@ func _sync_portrait_anchors() -> void:
 	if _portrait_prop_frame != null:
 		_portrait_prop_frame.position = Vector2(14.0, _panel.position.y + roundf((_panel.size.y - 148.0) * 0.5))
 	if _portrait_partner_frame != null:
-		_portrait_partner_frame.position = Vector2(118.0, _panel.position.y + roundf(_panel.size.y - 66.0))
+		_portrait_partner_frame.position = Vector2(114.0, _panel.position.y + roundf(_panel.size.y - 66.0))
 	var parent_ctrl: Control = _panel.get_parent_control()
 	if parent_ctrl != null:
 		var rel_bottom: float = _panel.position.y - parent_ctrl.size.y - 6.0

@@ -134,7 +134,8 @@ func set_species(species_id: String, override_acc: String = "") -> void:
 	if max_w > 0 and max_h > 0:
 		_frame_size = Vector2(max_w * pixel_scale, max_h * pixel_scale)
 		custom_minimum_size = _frame_size
-		if size != _frame_size and (size.x < _frame_size.x or size.y < _frame_size.y or not is_inside_tree()):
+		var in_container: bool = is_inside_tree() and (get_parent() is Container)
+		if size != _frame_size and ((not in_container) or size.x < _frame_size.x or size.y < _frame_size.y):
 			size = _frame_size
 		_tex.size = _frame_size
 		_tex.position = _get_tex_base_pos()
