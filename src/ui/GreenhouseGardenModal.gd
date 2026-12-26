@@ -1,8 +1,25 @@
 class_name GreenhouseGardenModal
 extends Control
 
-## Cozy Sunlit Greenhouse Garden modal for planting, watering, fertilizing with Starlight Dust,
-## cross-breeding adjacent 2x2 hybrids, growing Giant Champion Pumpkins, and harvesting 4 planter beds.
+## Cozy Sunlit Greenhouse Garden Royal Storybook modal («Волшебная оранжерея · Грядки попушочка»)
+## for planting, watering, fertilizing with Starlight Dust, cross-breeding adjacent 2x2 hybrids,
+## growing Giant Champion Pumpkins, and harvesting 4 planter beds.
+
+const BASE_MODAL_SIZE: Vector2 = Vector2(964.0, 606.0)
+
+const PATH_WING_BANNER_BG: String = "res://assets/original/ui/museum_wing_banner_bg.png"
+const PATH_CARD_WOOD: String = "res://assets/original/ui/ui_card_frame_wood.png"
+const PATH_CARD_GOLD: String = "res://assets/original/ui/ui_card_frame_gold.png"
+const PATH_CARD_ROYAL: String = "res://assets/original/ui/ui_card_frame_royal.png"
+const PATH_PORTRAIT_FRAME: String = "res://assets/original/ui/ui_flock_portrait_frame.png"
+const PATH_PORTRAIT_FRAME_GOLD: String = "res://assets/original/ui/ui_flock_portrait_frame_gold.png"
+const PATH_BTN_GOLD_NORMAL: String = "res://assets/original/ui/museum_btn_gold_normal.png"
+const PATH_BTN_GOLD_HOVER: String = "res://assets/original/ui/museum_btn_gold_hover.png"
+const PATH_BTN_PARCH_NORMAL: String = "res://assets/original/ui/ui_btn_parchment_normal.png"
+const PATH_BTN_PARCH_HOVER: String = "res://assets/original/ui/ui_btn_parchment_hover.png"
+const PATH_BADGE_LOCKED: String = "res://assets/original/ui/museum_badge_locked.png"
+
+const PARCHMENT_BACKING: Color = Color("#F6EBD4")
 
 const CROP_IDS: Array[String] = [
 	"strawberry",
@@ -86,7 +103,7 @@ class GardenBedCanvas extends Control:
 	var giant_tex: Texture2D = null
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(138, 136)
+		custom_minimum_size = Vector2(126, 122)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
@@ -103,12 +120,10 @@ class GardenBedCanvas extends Control:
 		draw_texture_rect(GREENHOUSE_BG_TEX, Rect2(Vector2.ZERO, s), false)
 
 		if is_hybrid_ripe:
-			# Subtle iridescent twilight conservatory veil
 			var veil_a: float = 0.14 + 0.04 * sin(clock * 2.1 + float(bed_index))
 			draw_rect(Rect2(Vector2.ZERO, s), Color(0.56, 0.42, 0.96, veil_a))
 			draw_rect(Rect2(0.0, 0.0, s.x, s.y * 0.48), Color(0.58, 0.94, 1.0, 0.08 + 0.03 * cos(clock * 1.8 + float(bed_index))))
 		else:
-			# Warm golden sunlit conservatory shimmer + delicate diagonal sunbeam shafts
 			var sun_a: float = 0.04 + 0.03 * sin(clock * 1.5 + float(bed_index))
 			draw_rect(Rect2(Vector2.ZERO, s), Color(1.0, 0.95, 0.72, sun_a))
 			var beam1 := PackedVector2Array([
@@ -128,31 +143,28 @@ class GardenBedCanvas extends Control:
 			if stage >= 3 and is_giant:
 				draw_rect(Rect2(Vector2.ZERO, s), Color(1.0, 0.88, 0.42, 0.07 + 0.03 * sin(clock * 2.2)))
 
-		# 2. Carved oak raised planter resting on the sunlit stone floor (exact aspect ratio)
+		# 2. Carved oak raised planter resting on the sunlit stone floor
 		var planter_tex: Texture2D = PLANTER_WET_TEX if watered else PLANTER_DRY_TEX
-		var planter_w: float = roundf(minf(112.0, s.x - 14.0))
+		var planter_w: float = roundf(minf(104.0, s.x - 12.0))
 		var planter_h: float = roundf(planter_w * (float(planter_tex.get_height()) / float(planter_tex.get_width())))
 		var planter_x: float = roundf((s.x - planter_w) * 0.5)
 		var planter_y: float = roundf(s.y - 3.0 - planter_h)
 		var unit_scale: float = planter_w / 72.0
 		var soil_y: float = planter_y + planter_h * 0.46
 
-		# Soft contact shadow grounding the planter on the stone tiles
 		draw_colored_polygon(
-			_make_oval_poly(Vector2(cx, planter_y + planter_h - 1.5), planter_w * 0.51, 5.5, 22),
+			_make_oval_poly(Vector2(cx, planter_y + planter_h - 1.5), planter_w * 0.51, 5.0, 22),
 			Color(0.16, 0.09, 0.04, 0.28)
 		)
-		# Subtle cyan starlight glow beneath fertilized planter
 		if fertilized:
 			var fg_a: float = 0.20 + 0.10 * sin(clock * 3.1 + float(bed_index))
 			draw_colored_polygon(
-				_make_oval_poly(Vector2(cx, planter_y + planter_h - 3.0), planter_w * 0.54, 7.5, 24),
+				_make_oval_poly(Vector2(cx, planter_y + planter_h - 3.0), planter_w * 0.54, 7.0, 24),
 				Color(0.42, 0.94, 1.0, fg_a)
 			)
 
 		draw_texture_rect(planter_tex, Rect2(planter_x, planter_y, planter_w, planter_h), false)
 
-		# Subtle wet-soil dew glints when watered
 		if watered:
 			for di in range(3):
 				var fdi: float = float(di)
@@ -165,9 +177,8 @@ class GardenBedCanvas extends Control:
 					if tw > 0.76:
 						draw_rect(Rect2(gx + 2.0, gy - 2.0, 1.5, 1.5), Color(0.96, 1.0, 1.0, ga * 0.9))
 
-		# 3. Growth stage sprites nested organically inside the planter soil
+		# 3. Growth stage artwork nested inside planter soil
 		if crop_id.is_empty() or stage <= 0:
-			# Stage 0: tiny sparkling soil glint dancing across tilled soil
 			var glint_t: float = 0.5 + 0.5 * sin(clock * 3.2 + float(bed_index) * 1.7)
 			if glint_t > 0.35:
 				var gl_x: float = cx + sin(clock * 0.8 + float(bed_index) * 2.0) * (planter_w * 0.22)
@@ -175,7 +186,6 @@ class GardenBedCanvas extends Control:
 				var gl_col: Color = Color(0.68, 0.95, 1.0, (glint_t - 0.35) * 1.35) if watered else Color(1.0, 0.96, 0.72, (glint_t - 0.35) * 1.30)
 				_draw_pixel_sparkle(Vector2(gl_x, gl_y), 3.0, gl_col)
 		elif stage == 1:
-			# Stage 1: cute emerald baby seedling sprouts with gentle breathing sway
 			var sway: float = sin(phase) * 1.8
 			var breathe: float = sin(phase * 1.15) * 1.2
 			var sp_w: float = roundf(float(STAGE1_SPROUTS_TEX.get_width()) * unit_scale)
@@ -183,7 +193,6 @@ class GardenBedCanvas extends Control:
 			var sp_pos := Vector2(roundf(cx - sp_w * 0.5 + sway), roundf(soil_y + 7.0 - sp_h))
 			draw_texture_rect(STAGE1_SPROUTS_TEX, Rect2(sp_pos, Vector2(sp_w, sp_h)), false)
 		elif stage == 2:
-			# Stage 2: plump blooming bush with gentle sway + crop-colored blossom sparkles
 			var sway: float = sin(phase * 0.9) * 1.5
 			var breathe: float = sin(phase * 1.05) * 1.0
 			var bl_w: float = roundf(float(STAGE2_BLOOM_TEX.get_width()) * unit_scale)
@@ -193,10 +202,10 @@ class GardenBedCanvas extends Control:
 
 			var bud_col: Color = _get_bud_color(crop_id)
 			var bud_pts: Array[Vector2] = [
-				Vector2(cx - 22.0 + sway, bl_pos.y + bl_h * 0.38),
-				Vector2(cx - 5.0 + sway, bl_pos.y + bl_h * 0.22),
-				Vector2(cx + 15.0 + sway, bl_pos.y + bl_h * 0.32),
-				Vector2(cx + 23.0 + sway, bl_pos.y + bl_h * 0.56),
+				Vector2(cx - 20.0 + sway, bl_pos.y + bl_h * 0.38),
+				Vector2(cx - 4.0 + sway, bl_pos.y + bl_h * 0.22),
+				Vector2(cx + 14.0 + sway, bl_pos.y + bl_h * 0.32),
+				Vector2(cx + 21.0 + sway, bl_pos.y + bl_h * 0.56),
 			]
 			for bi in range(bud_pts.size()):
 				var bp: Vector2 = bud_pts[bi]
@@ -204,102 +213,93 @@ class GardenBedCanvas extends Control:
 				var col_a := Color(bud_col.r, bud_col.g, bud_col.b, 0.55 + 0.40 * tw)
 				_draw_pixel_sparkle(bp, 2.5 if tw > 0.6 else 1.8, col_a)
 		else:
-			# Stage 3: lush ripe harvest showcase!
 			var sway: float = sin(phase * 0.85) * 1.2
 			var aura_a: float = 0.20 + 0.11 * sin(clock * 3.0 + float(bed_index))
 
 			if is_giant:
-				# Giant Champion Pumpkin on lush foliage bed
-				draw_circle(Vector2(cx, soil_y - 26.0), 42.0, Color(1.0, 0.86, 0.32, aura_a + 0.06))
-				draw_circle(Vector2(cx, soil_y - 26.0), 27.0, Color(1.0, 0.96, 0.72, aura_a + 0.12))
+				draw_circle(Vector2(cx, soil_y - 24.0), 38.0, Color(1.0, 0.86, 0.32, aura_a + 0.06))
+				draw_circle(Vector2(cx, soil_y - 24.0), 25.0, Color(1.0, 0.96, 0.72, aura_a + 0.12))
 				if is_hybrid_ripe:
-					draw_circle(Vector2(cx, soil_y - 28.0), 48.0, Color(0.64, 0.54, 1.0, aura_a * 0.65))
+					draw_circle(Vector2(cx, soil_y - 26.0), 44.0, Color(0.64, 0.54, 1.0, aura_a * 0.65))
 
 				var bed_tex: Texture2D = STAGE3_HERB_TEX if hybrid_id == "moon_clover" else STAGE3_BUSH_TEX
 				var bed_w: float = roundf(float(bed_tex.get_width()) * unit_scale)
 				var bed_h: float = roundf(float(bed_tex.get_height()) * unit_scale)
-				var bed_bottom: float = soil_y + (18.0 if bed_tex == STAGE3_HERB_TEX else 12.0)
+				var bed_bottom: float = soil_y + (16.0 if bed_tex == STAGE3_HERB_TEX else 11.0)
 				var bed_pos := Vector2(roundf(cx - bed_w * 0.5 + sway * 0.6), roundf(bed_bottom - bed_h))
 				draw_texture_rect(bed_tex, Rect2(bed_pos, Vector2(bed_w, bed_h)), false)
 
 				if giant_tex != null:
 					var g_bob: float = sin(clock * 2.6 + float(bed_index)) * 1.4
-					var g_sz := Vector2(46.0, 46.0)
+					var g_sz := Vector2(44.0, 44.0)
 					var g_pos := Vector2(roundf(cx - g_sz.x * 0.5 + sway * 0.35), roundf(bed_pos.y + 3.0 + g_bob))
 					draw_colored_polygon(
-						_make_oval_poly(Vector2(g_pos.x + g_sz.x * 0.5, g_pos.y + g_sz.y - 4.0), 19.0, 5.0, 18),
+						_make_oval_poly(Vector2(g_pos.x + g_sz.x * 0.5, g_pos.y + g_sz.y - 4.0), 18.0, 5.0, 18),
 						Color(0.10, 0.22, 0.08, 0.34)
 					)
 					draw_texture_rect(giant_tex, Rect2(g_pos, g_sz), false)
-					# Tiny glowing championship star glint on the pumpkin shoulder
 					var star_p := Vector2(g_pos.x + g_sz.x - 8.0, g_pos.y + 8.0)
 					var star_arm: float = 3.5 + 1.5 * sin(clock * 5.2 + float(bed_index))
 					_draw_pixel_sparkle(star_p, star_arm, Color(1.0, 0.97, 0.68, 0.96))
 					draw_rect(Rect2(floorf(star_p.x) - 1.0, floorf(star_p.y) - 1.0, 2.0, 2.0), Color(1.0, 1.0, 1.0, 0.98))
 
-				# If simultaneously a hybrid, showcase compact glowing hybrid badge alongside
 				if is_hybrid_ripe and hybrid_tex != null:
 					var hb_bob: float = sin(clock * 3.3 + float(bed_index) + 0.8) * 2.0
-					var h_pos := Vector2(roundf(cx + 15.0), roundf(maxf(12.0, bed_pos.y - 12.0) + hb_bob))
-					draw_circle(h_pos + Vector2(13.0, 13.0), 14.0, Color(0.68, 0.92, 1.0, 0.42))
-					draw_texture_rect(hybrid_tex, Rect2(h_pos, Vector2(26.0, 26.0)), false)
+					var h_pos := Vector2(roundf(cx + 14.0), roundf(maxf(10.0, bed_pos.y - 10.0) + hb_bob))
+					draw_circle(h_pos + Vector2(12.0, 12.0), 13.0, Color(0.68, 0.92, 1.0, 0.42))
+					draw_texture_rect(hybrid_tex, Rect2(h_pos, Vector2(24.0, 24.0)), false)
 
-				# Warm golden championship sparkles
 				for gi in range(6):
 					var fgi: float = float(gi)
-					var lift: float = fmod(clock * 14.0 + fgi * 8.5 + float(bed_index) * 5.0, 36.0)
-					var sx: float = cx + sin(clock * 1.8 + fgi * 2.0) * (24.0 + fgi * 3.0)
+					var lift: float = fmod(clock * 14.0 + fgi * 8.5 + float(bed_index) * 5.0, 34.0)
+					var sx: float = cx + sin(clock * 1.8 + fgi * 2.0) * (22.0 + fgi * 2.8)
 					var sy: float = (soil_y - 14.0) - lift
 					var sp_a: float = 0.40 + 0.56 * (0.5 + 0.5 * sin(clock * 4.6 + fgi * 1.9))
 					var sp_col: Color = Color(1.0, 0.94, 0.44, sp_a) if gi % 2 == 0 else Color(1.0, 0.82, 0.26, sp_a)
 					_draw_pixel_sparkle(Vector2(sx, sy), 3.0, sp_col)
 			elif is_hybrid_ripe and hybrid_tex != null:
-				# Iridescent Rare Hybrid showcase!
 				var hue: float = fmod(clock * 0.25 + float(bed_index) * 0.2, 1.0)
 				var irid_col: Color = Color.from_hsv(hue, 0.48, 1.0, aura_a + 0.08)
-				draw_circle(Vector2(cx, soil_y - 30.0), 44.0, Color(0.66, 0.50, 1.0, aura_a + 0.06))
-				draw_circle(Vector2(cx, soil_y - 30.0), 30.0, irid_col.lerp(Color(0.52, 0.95, 1.0, aura_a + 0.14), 0.50))
+				draw_circle(Vector2(cx, soil_y - 28.0), 40.0, Color(0.66, 0.50, 1.0, aura_a + 0.06))
+				draw_circle(Vector2(cx, soil_y - 28.0), 28.0, irid_col.lerp(Color(0.52, 0.95, 1.0, aura_a + 0.14), 0.50))
 
 				var use_herb: bool = (hybrid_id == "moon_clover")
 				var fol_tex: Texture2D = STAGE3_HERB_TEX if use_herb else STAGE3_BUSH_TEX
 				var fol_w: float = roundf(float(fol_tex.get_width()) * unit_scale)
 				var fol_h: float = roundf(float(fol_tex.get_height()) * unit_scale)
-				var fol_bottom: float = soil_y + (18.0 if use_herb else 12.0)
+				var fol_bottom: float = soil_y + (16.0 if use_herb else 11.0)
 				var fol_pos := Vector2(roundf(cx - fol_w * 0.5 + sway * 0.8), roundf(fol_bottom - fol_h))
 				var fol_tint: Color = _get_foliage_tint(crop_id, hybrid_id)
 				draw_texture_rect(fol_tex, Rect2(fol_pos, Vector2(fol_w, fol_h)), false, fol_tint)
 
-				# Crisp 38x38 hybrid icon nestled/floating prominently at center-top
-				var bob_y: float = sin(clock * 3.0 + float(bed_index)) * 2.4
-				var h_sz := Vector2(38.0, 38.0)
-				var h_pos := Vector2(roundf(cx - h_sz.x * 0.5), roundf(maxf(14.0, fol_pos.y - 6.0) + bob_y))
-				draw_circle(h_pos + h_sz * 0.5, 22.0, Color(0.95, 0.96, 1.0, 0.42))
-				draw_circle(h_pos + h_sz * 0.5, 16.0, Color(0.70, 0.95, 1.0, 0.34))
+				var bob_y: float = sin(clock * 3.0 + float(bed_index)) * 2.2
+				var h_sz := Vector2(36.0, 36.0)
+				var h_pos := Vector2(roundf(cx - h_sz.x * 0.5), roundf(maxf(12.0, fol_pos.y - 6.0) + bob_y))
+				draw_circle(h_pos + h_sz * 0.5, 20.0, Color(0.95, 0.96, 1.0, 0.42))
+				draw_circle(h_pos + h_sz * 0.5, 15.0, Color(0.70, 0.95, 1.0, 0.34))
 				draw_texture_rect(hybrid_tex, Rect2(h_pos, h_sz), false)
 
-				# Dancing rainbow & cyan sparkles
 				for hi in range(6):
 					var fhi: float = float(hi)
-					var lift: float = fmod(clock * 14.5 + fhi * 9.0 + float(bed_index) * 4.0, 38.0)
-					var sx: float = cx + sin(clock * 1.9 + fhi * 2.1) * (24.0 + fhi * 3.2)
+					var lift: float = fmod(clock * 14.5 + fhi * 9.0 + float(bed_index) * 4.0, 34.0)
+					var sx: float = cx + sin(clock * 1.9 + fhi * 2.1) * (22.0 + fhi * 2.8)
 					var sy: float = (soil_y - 16.0) - lift
 					var sp_a: float = 0.45 + 0.52 * (0.5 + 0.5 * sin(clock * 4.8 + fhi * 2.0))
 					var sh: float = fmod(clock * 0.40 + fhi * 0.17, 1.0)
 					var sp_col: Color = Color(0.62, 0.96, 1.0, sp_a) if hi % 2 == 0 else Color.from_hsv(sh, 0.62, 1.0, sp_a)
 					_draw_pixel_sparkle(Vector2(sx, sy), 3.0, sp_col)
 			else:
-				# Standard ripe crop: authentic 16-bit trellis/herb/bush + 3 crisp 18x18 crop icons!
-				draw_circle(Vector2(cx, soil_y - 24.0), 40.0, Color(1.0, 0.88, 0.38, aura_a))
-				draw_circle(Vector2(cx, soil_y - 24.0), 26.0, Color(1.0, 0.96, 0.70, aura_a + 0.06))
+				draw_circle(Vector2(cx, soil_y - 22.0), 36.0, Color(1.0, 0.88, 0.38, aura_a))
+				draw_circle(Vector2(cx, soil_y - 22.0), 24.0, Color(1.0, 0.96, 0.70, aura_a + 0.06))
 
 				var fol_tex: Texture2D = STAGE3_BUSH_TEX
-				var fol_bottom: float = soil_y + 11.0
+				var fol_bottom: float = soil_y + 10.0
 				if crop_id == "pea":
 					fol_tex = STAGE3_TRELLIS_TEX
-					fol_bottom = soil_y + 6.0
+					fol_bottom = soil_y + 5.0
 				elif crop_id == "mint":
 					fol_tex = STAGE3_HERB_TEX
-					fol_bottom = soil_y + 18.0
+					fol_bottom = soil_y + 16.0
 
 				var fol_w: float = roundf(float(fol_tex.get_width()) * unit_scale)
 				var fol_h: float = roundf(float(fol_tex.get_height()) * unit_scale)
@@ -307,79 +307,69 @@ class GardenBedCanvas extends Control:
 				var fol_tint: Color = _get_foliage_tint(crop_id, "")
 				draw_texture_rect(fol_tex, Rect2(fol_pos, Vector2(fol_w, fol_h)), false, fol_tint)
 
-				# Nestle 3 crisp 18x18 crop icons organically across the shrub/herb/trellis
 				var crop_tex: Texture2D = _get_crop_texture(crop_id)
 				if crop_tex != null:
 					var fol_cy: float = fol_pos.y + fol_h * 0.48
 					var fruit_pts: Array[Vector2] = []
 					if crop_id == "pea":
 						fruit_pts = [
-							Vector2(cx - 17.0 + sway * 0.7, fol_cy - 10.0),
-							Vector2(cx + 15.0 + sway * 0.7, fol_cy - 15.0),
-							Vector2(cx + 1.0 + sway * 0.7, fol_cy + 10.0),
+							Vector2(cx - 16.0 + sway * 0.7, fol_cy - 10.0),
+							Vector2(cx + 14.0 + sway * 0.7, fol_cy - 14.0),
+							Vector2(cx + 1.0 + sway * 0.7, fol_cy + 9.0),
 						]
 					elif crop_id == "mint":
 						fruit_pts = [
-							Vector2(cx - 17.0 + sway * 0.8, fol_cy - 3.0),
-							Vector2(cx + 1.0 + sway * 0.8, fol_cy - 14.0),
-							Vector2(cx + 17.0 + sway * 0.8, fol_cy - 1.0),
+							Vector2(cx - 16.0 + sway * 0.8, fol_cy - 3.0),
+							Vector2(cx + 1.0 + sway * 0.8, fol_cy - 13.0),
+							Vector2(cx + 16.0 + sway * 0.8, fol_cy - 1.0),
 						]
 					else:
 						fruit_pts = [
-							Vector2(cx - 20.0 + sway * 0.8, fol_cy + 3.0),
-							Vector2(cx + 1.0 + sway * 0.8, fol_cy - 13.0),
-							Vector2(cx + 19.0 + sway * 0.8, fol_cy + 4.0),
+							Vector2(cx - 18.0 + sway * 0.8, fol_cy + 3.0),
+							Vector2(cx + 1.0 + sway * 0.8, fol_cy - 12.0),
+							Vector2(cx + 18.0 + sway * 0.8, fol_cy + 4.0),
 						]
 					var icon_sz := Vector2(18.0, 18.0)
 					for fi in range(fruit_pts.size()):
 						var fp: Vector2 = fruit_pts[fi]
 						var fbob: float = sin(clock * 2.6 + float(fi) * 1.9 + float(bed_index)) * 0.8
 						var fpos := Vector2(roundf(fp.x - 9.0), roundf(fp.y - 9.0 + fbob))
-						# Soft 1px pixel shadow behind each fruit for lush depth
 						draw_texture_rect(crop_tex, Rect2(fpos + Vector2(1.0, 1.5), icon_sz), false, Color(0.08, 0.14, 0.06, 0.36))
 						draw_texture_rect(crop_tex, Rect2(fpos, icon_sz), false)
 
-				# Gentle floating golden harvest sparkles
 				for si in range(5):
 					var fsi: float = float(si)
-					var lift: float = fmod(clock * 13.0 + fsi * 9.5 + float(bed_index) * 5.0, 34.0)
-					var sx: float = cx + sin(clock * 1.7 + fsi * 1.9) * (20.0 + fsi * 3.5)
+					var lift: float = fmod(clock * 13.0 + fsi * 9.5 + float(bed_index) * 5.0, 32.0)
+					var sx: float = cx + sin(clock * 1.7 + fsi * 1.9) * (18.0 + fsi * 3.0)
 					var sy: float = (soil_y - 16.0) - lift
 					var sp_a: float = 0.35 + 0.58 * (0.5 + 0.5 * sin(clock * 4.2 + fsi * 2.1))
 					_draw_pixel_sparkle(Vector2(sx, sy), 2.5, Color(1.0, 0.93, 0.42, sp_a))
 
-		# 4. Twinkling cyan Starlight Dust motes + compact badge when fertilized (any stage!)
+		# 4. Twinkling cyan Starlight Dust motes + compact badge when fertilized
 		if fertilized:
 			for fi in range(4):
 				var ffi: float = float(fi)
-				var lift: float = fmod(clock * 11.5 + ffi * 10.5 + float(bed_index) * 3.0, 30.0)
-				var fx: float = cx + cos(clock * 1.6 + ffi * 2.1) * 28.0
+				var lift: float = fmod(clock * 11.5 + ffi * 10.5 + float(bed_index) * 3.0, 28.0)
+				var fx: float = cx + cos(clock * 1.6 + ffi * 2.1) * 26.0
 				var fy: float = (soil_y - 2.0) - lift
 				var fa: float = 0.45 + 0.50 * (0.5 + 0.5 * sin(clock * 5.0 + ffi * 1.8))
 				_draw_pixel_sparkle(Vector2(fx, fy), 2.5, Color(0.45, 0.95, 1.0, fa))
-			# Compact cyan star-dust medallion top-left
-			var stx: float = 15.0
-			var sty: float = 15.0 + cos(clock * 3.0 + float(bed_index)) * 1.1
-			draw_circle(Vector2(stx, sty), 9.5, Color(0.24, 0.14, 0.06, 0.72))
-			draw_circle(Vector2(stx, sty), 8.0, Color(0.12, 0.56, 0.72, 0.90))
-			_draw_pixel_sparkle(Vector2(stx, sty), 4.2, Color("c8fbff"))
+			var stx: float = 14.0
+			var sty: float = 14.0 + cos(clock * 3.0 + float(bed_index)) * 1.1
+			draw_circle(Vector2(stx, sty), 9.0, Color(0.24, 0.14, 0.06, 0.72))
+			draw_circle(Vector2(stx, sty), 7.5, Color(0.12, 0.56, 0.72, 0.90))
+			_draw_pixel_sparkle(Vector2(stx, sty), 4.0, Color("c8fbff"))
 			draw_rect(Rect2(floorf(stx) - 1.0, floorf(sty) - 1.0, 2.0, 2.0), Color(1.0, 1.0, 1.0, 0.96))
 
 		# 5. Cozy copper watering-can badge + blue dew glint when watered
 		if watered:
-			var bx: float = s.x - 16.0
-			var by: float = 15.0 + sin(clock * 3.0 + float(bed_index)) * 1.2
-			draw_circle(Vector2(bx, by), 11.5, Color(0.24, 0.14, 0.06, 0.72))
-			draw_circle(Vector2(bx, by), 10.0, Color(0.26, 0.66, 0.88, 0.82))
-			draw_texture_rect(WATERING_CAN_TEX, Rect2(roundf(bx - 9.0), roundf(by - 9.0), 18.0, 18.0), false)
+			var bx: float = s.x - 15.0
+			var by: float = 14.0 + sin(clock * 3.0 + float(bed_index)) * 1.2
+			draw_circle(Vector2(bx, by), 11.0, Color(0.24, 0.14, 0.06, 0.72))
+			draw_circle(Vector2(bx, by), 9.5, Color(0.26, 0.66, 0.88, 0.82))
+			draw_texture_rect(WATERING_CAN_TEX, Rect2(roundf(bx - 8.5), roundf(by - 8.5), 17.0, 17.0), false)
 			var dew_a: float = 0.55 + 0.42 * sin(clock * 4.5 + float(bed_index))
-			_draw_pixel_sparkle(Vector2(bx - 8.0, by + 6.0), 2.2, Color(0.75, 0.96, 1.0, dew_a))
-
-		# 6. Subtle 1px dark-oak recessed inner window bevel
-		draw_rect(Rect2(0.0, 0.0, s.x, 1.0), Color(0.18, 0.10, 0.04, 0.55))
-		draw_rect(Rect2(0.0, 0.0, 1.0, s.y), Color(0.18, 0.10, 0.04, 0.45))
-		draw_rect(Rect2(0.0, s.y - 1.0, s.x, 1.0), Color(0.95, 0.82, 0.58, 0.30))
-		draw_rect(Rect2(s.x - 1.0, 0.0, 1.0, s.y), Color(0.95, 0.82, 0.58, 0.25))
+			_draw_pixel_sparkle(Vector2(bx - 7.5, by + 5.5), 2.2, Color(0.75, 0.96, 1.0, dew_a))
 
 	func _get_crop_texture(cid: String) -> Texture2D:
 		match cid:
@@ -436,7 +426,9 @@ class GardenBedCanvas extends Control:
 		draw_rect(Rect2(px - a, py - 1.0, a * 2.0, 2.0), col)
 
 
+var _tex_cache: Dictionary = {}
 var _book: PanelContainer
+var _grid_scroll: ScrollContainer
 var _selected_seed: String = "strawberry"
 var _seed_btns: Dictionary = {}
 var _counter_lbl: Label
@@ -446,22 +438,137 @@ var _last_bed_states: Array[String] = ["", "", "", ""]
 var _clock: float = 0.0
 var _hybrid_tex_cache: Dictionary = {}
 var _giant_tex: Texture2D = GIANT_PUMPKIN_TEX
-var _slot_normal_sb: StyleBoxTexture = null
-var _slot_ripe_sb: StyleBoxTexture = null
 var _seed_pill_styles: Dictionary = {}
+
+
+func _init() -> void:
+	name = "GreenhouseGardenModal"
 
 
 func _ready() -> void:
 	visible = false
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	_preload_garden_textures()
 	_build_ui()
-	get_viewport().size_changed.connect(_sync_book_scale)
-	call_deferred("_sync_book_scale")
-	EventBus.garden_requested.connect(_open_garden)
-	EventBus.garden_changed.connect(_on_garden_changed)
-	EventBus.item_collected.connect(_on_item_collected)
+
+	var vp: Viewport = get_viewport()
+	if vp != null and not vp.size_changed.is_connected(_sync_layout):
+		vp.size_changed.connect(_sync_layout)
+	if not resized.is_connected(_sync_layout):
+		resized.connect(_sync_layout)
+	call_deferred("_sync_layout")
+
+	if not EventBus.garden_requested.is_connected(_open_garden):
+		EventBus.garden_requested.connect(_open_garden)
+	if not EventBus.garden_changed.is_connected(_on_garden_changed):
+		EventBus.garden_changed.connect(_on_garden_changed)
+	if not EventBus.item_collected.is_connected(_on_item_collected):
+		EventBus.item_collected.connect(_on_item_collected)
+	if not EventBus.return_to_title_requested.is_connected(_close_garden):
+		EventBus.return_to_title_requested.connect(_close_garden)
+
+
+func _exit_tree() -> void:
+	if EventBus.garden_requested.is_connected(_open_garden):
+		EventBus.garden_requested.disconnect(_open_garden)
+	if EventBus.garden_changed.is_connected(_on_garden_changed):
+		EventBus.garden_changed.disconnect(_on_garden_changed)
+	if EventBus.item_collected.is_connected(_on_item_collected):
+		EventBus.item_collected.disconnect(_on_item_collected)
+	if EventBus.return_to_title_requested.is_connected(_close_garden):
+		EventBus.return_to_title_requested.disconnect(_close_garden)
+	var vp: Viewport = get_viewport()
+	if vp != null and vp.size_changed.is_connected(_sync_layout):
+		vp.size_changed.disconnect(_sync_layout)
+
+
+# ==============================================================================
+# 9-SLICE STORYBOOK STYLE HELPERS
+# ==============================================================================
+
+func _get_cached_tex(path: String) -> Texture2D:
+	if path.is_empty():
+		return null
+	if _tex_cache.has(path):
+		return _tex_cache[path] as Texture2D
+	if ResourceLoader.exists(path):
+		var res: Resource = load(path)
+		if res is Texture2D:
+			_tex_cache[path] = res
+			return res as Texture2D
+	return null
+
+
+func _make_9slice(
+	tex: Texture2D,
+	ml: float,
+	mr: float,
+	mt: float,
+	mb: float,
+	cl: float,
+	cr: float,
+	ct: float,
+	cb: float
+) -> StyleBoxTexture:
+	var s := StyleBoxTexture.new()
+	s.texture = tex
+	s.texture_margin_left = ml
+	s.texture_margin_right = mr
+	s.texture_margin_top = mt
+	s.texture_margin_bottom = mb
+	s.content_margin_left = cl
+	s.content_margin_right = cr
+	s.content_margin_top = ct
+	s.content_margin_bottom = cb
+	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	return s
+
+
+func _make_card_style(kind: String, pad_x: float = 13.0, pad_y: float = 11.0) -> StyleBox:
+	var path: String = PATH_CARD_WOOD
+	if kind == "gold":
+		path = PATH_CARD_GOLD
+	elif kind == "royal":
+		path = PATH_CARD_ROYAL
+	var tex: Texture2D = _get_cached_tex(path)
+	if tex != null:
+		return _make_9slice(tex, 20.0, 20.0, 20.0, 20.0, pad_x, pad_x, pad_y, pad_y)
+	return PopuhovoTheme.make_birch_box(int(pad_x), int(pad_y))
+
+
+func _make_banner_style() -> StyleBox:
+	var tex: Texture2D = _get_cached_tex(PATH_WING_BANNER_BG)
+	if tex != null:
+		return _make_9slice(tex, 18.0, 18.0, 14.0, 14.0, 14.0, 14.0, 7.0, 7.0)
+	return PopuhovoTheme.make_wood_box(14, 7)
+
+
+func _style_parchment_button(btn: Button, font_size: int = 13, min_sz: Vector2 = Vector2(120.0, 36.0)) -> void:
+	btn.custom_minimum_size = min_sz
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	btn.add_theme_font_override("font", PopuhovoTheme.get_bold_font())
+	btn.add_theme_font_size_override("font_size", font_size)
+	btn.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
+	btn.add_theme_color_override("font_hover_color", Color("#1C0B02"))
+	btn.add_theme_color_override("font_pressed_color", PopuhovoTheme.INK_DARK)
+	btn.add_theme_color_override("font_disabled_color", Color("#6B5540"))
+	btn.add_theme_color_override("font_outline_color", Color(1.0, 0.96, 0.86, 0.55))
+	btn.add_theme_constant_override("outline_size", 1)
+	var t_norm: Texture2D = _get_cached_tex(PATH_BTN_PARCH_NORMAL)
+	var t_hov: Texture2D = _get_cached_tex(PATH_BTN_PARCH_HOVER)
+	var t_dis: Texture2D = _get_cached_tex(PATH_BADGE_LOCKED)
+	if t_norm != null:
+		btn.add_theme_stylebox_override("normal", _make_9slice(t_norm, 12.0, 12.0, 9.0, 9.0, 12.0, 12.0, 5.0, 5.0))
+		btn.add_theme_stylebox_override("pressed", _make_9slice(t_norm, 12.0, 12.0, 9.0, 9.0, 12.0, 12.0, 6.0, 4.0))
+	if t_hov != null:
+		btn.add_theme_stylebox_override("hover", _make_9slice(t_hov, 12.0, 12.0, 9.0, 9.0, 12.0, 12.0, 5.0, 5.0))
+	if t_dis != null:
+		btn.add_theme_stylebox_override("disabled", _make_9slice(t_dis, 12.0, 12.0, 8.0, 8.0, 12.0, 12.0, 5.0, 5.0))
 
 
 func _preload_garden_textures() -> void:
@@ -470,14 +577,17 @@ func _preload_garden_textures() -> void:
 	_hybrid_tex_cache["golden_honeyberry"] = HYBRID_GOLDEN_HONEYBERRY_TEX
 	_hybrid_tex_cache["twilight_berry"] = HYBRID_TWILIGHT_BERRY_TEX
 	_giant_tex = GIANT_PUMPKIN_TEX
-	_slot_normal_sb = PopuhovoTheme.make_slot_style(false)
-	_slot_ripe_sb = PopuhovoTheme.make_slot_style(true)
+
+	var t_gn: Texture2D = _get_cached_tex(PATH_BTN_GOLD_NORMAL)
+	var t_gh: Texture2D = _get_cached_tex(PATH_BTN_GOLD_HOVER)
+	var t_pn: Texture2D = _get_cached_tex(PATH_BTN_PARCH_NORMAL)
+	var t_ph: Texture2D = _get_cached_tex(PATH_BTN_PARCH_HOVER)
 	_seed_pill_styles = {
-		"sel_norm": _make_seed_pill_style(true, false),
-		"sel_hov": _make_seed_pill_style(true, true),
-		"unsel_norm": _make_seed_pill_style(false, false),
-		"unsel_hov": _make_seed_pill_style(false, true),
-		"press": _make_seed_pill_style(true, false, true),
+		"sel_norm": _make_9slice(t_gn, 10.0, 10.0, 8.0, 8.0, 0.0, 0.0, 0.0, 0.0) if t_gn != null else PopuhovoTheme.make_hud_pill_style("ui_hud_pill_hover.png", 0, 0),
+		"sel_hov": _make_9slice(t_gh, 10.0, 10.0, 8.0, 8.0, 0.0, 0.0, 0.0, 0.0) if t_gh != null else PopuhovoTheme.make_hud_pill_style("ui_hud_pill_hover.png", 0, 0),
+		"unsel_norm": _make_9slice(t_pn, 10.0, 10.0, 8.0, 8.0, 0.0, 0.0, 0.0, 0.0) if t_pn != null else PopuhovoTheme.make_hud_pill_style("ui_hud_pill_normal.png", 0, 0),
+		"unsel_hov": _make_9slice(t_ph, 10.0, 10.0, 8.0, 8.0, 0.0, 0.0, 0.0, 0.0) if t_ph != null else PopuhovoTheme.make_hud_pill_style("ui_hud_pill_hover.png", 0, 0),
+		"press": _make_9slice(t_gn, 10.0, 10.0, 8.0, 8.0, 0.0, 0.0, 0.0, 0.0) if t_gn != null else PopuhovoTheme.make_hud_pill_style("ui_hud_pill_pressed.png", 0, 0),
 	}
 
 
@@ -520,60 +630,143 @@ func _on_item_collected(_item_id: String, _amount: int) -> void:
 		_refresh_beds(false)
 
 
+# ==============================================================================
+# UI CONSTRUCTION
+# ==============================================================================
+
 func _build_ui() -> void:
 	var scrim := ColorRect.new()
+	scrim.name = "BackdropScrim"
 	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	scrim.color = Color(0.06, 0.04, 0.06, 0.60)
+	scrim.color = Color(0.06, 0.04, 0.05, 0.62)
+	scrim.mouse_filter = Control.MOUSE_FILTER_STOP
+	scrim.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton:
+			var mb: InputEventMouseButton = ev as InputEventMouseButton
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				get_viewport().set_input_as_handled()
+				_close_garden()
+	)
 	add_child(scrim)
 
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 
 	_book = PanelContainer.new()
+	_book.name = "GreenhouseBook"
 	_book.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_book.custom_minimum_size = Vector2(1012, 668)
-	_book.add_theme_stylebox_override("panel", PopuhovoTheme.make_journal_box(34, 24))
+	_book.custom_minimum_size = BASE_MODAL_SIZE
+	_book.mouse_filter = Control.MOUSE_FILTER_STOP
+	_book.add_theme_stylebox_override("panel", PopuhovoTheme.make_journal_box(24, 18))
 	center.add_child(_book)
 
 	var root_vbox := VBoxContainer.new()
 	root_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root_vbox.add_theme_constant_override("separation", 8)
+	root_vbox.add_theme_constant_override("separation", 7)
 	_book.add_child(root_vbox)
 
-	# Header Row
+	# --- ROYAL HEADER BANNER ---
+	var header_banner := PanelContainer.new()
+	header_banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header_banner.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	header_banner.add_theme_stylebox_override("panel", _make_banner_style())
+	root_vbox.add_child(header_banner)
+
 	var hdr := HBoxContainer.new()
-	hdr.add_theme_constant_override("separation", 12)
-	root_vbox.add_child(hdr)
+	hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr.add_theme_constant_override("separation", 10)
+	header_banner.add_child(hdr)
+
+	var crest_ico := TextureRect.new()
+	crest_ico.texture = SPROUTS_ICON_TEX
+	crest_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	crest_ico.custom_minimum_size = Vector2(28.0, 28.0)
+	crest_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	crest_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	crest_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	crest_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hdr.add_child(crest_ico)
+
+	var title_col := VBoxContainer.new()
+	title_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	title_col.add_theme_constant_override("separation", 1)
+	hdr.add_child(title_col)
 
 	var title_lbl := PopuhovoTheme.make_label(
-		"🌿 Волшебная оранжерея · Грядки попушочка",
-		21,
-		PopuhovoTheme.INK_DARK,
+		"Волшебная оранжерея · Грядки попушочка",
+		19,
+		Color("#FFF7DE"),
 		HORIZONTAL_ALIGNMENT_LEFT,
 		true
 	)
-	title_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hdr.add_child(title_lbl)
+	title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	title_col.add_child(title_lbl)
 
-	var hdr_sp := Control.new()
-	hdr_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hdr.add_child(hdr_sp)
+	var adj_lbl := PopuhovoTheme.make_label(
+		"Соседние грядки (по горизонтали и вертикали) скрещиваются!",
+		11,
+		Color("#EEDBB8"),
+		HORIZONTAL_ALIGNMENT_LEFT,
+		false
+	)
+	adj_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	title_col.add_child(adj_lbl)
 
-	_counter_lbl = PopuhovoTheme.make_label("", 14, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
-	_counter_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hdr.add_child(_counter_lbl)
+	var dust_pill := PanelContainer.new()
+	dust_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	dust_pill.tooltip_text = STAR_DUST_TOOLTIP
+	dust_pill.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(10, 5))
+	hdr.add_child(dust_pill)
 
-	var close_btn := PopuhovoTheme.make_button("✕ [Esc]", "", 14, Vector2(118, 38), 24)
+	var dust_hb := HBoxContainer.new()
+	dust_hb.add_theme_constant_override("separation", 5)
+	dust_pill.add_child(dust_hb)
+
+	var dust_ico := TextureRect.new()
+	dust_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	dust_ico.custom_minimum_size = Vector2(18.0, 18.0)
+	dust_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	dust_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	dust_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	dust_ico.texture = STAR_DUST_TEX
+	dust_hb.add_child(dust_ico)
+
+	_dust_strip_lbl = PopuhovoTheme.make_label(
+		"Пыльца: ×0",
+		12,
+		Color("#8BEBFF"),
+		HORIZONTAL_ALIGNMENT_LEFT,
+		false,
+		true
+	)
+	dust_hb.add_child(_dust_strip_lbl)
+
+	var counter_pill := PanelContainer.new()
+	counter_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	counter_pill.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(10, 5))
+	hdr.add_child(counter_pill)
+
+	_counter_lbl = PopuhovoTheme.make_label("Созрело: 0/4", 12, Color("#FFE070"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	counter_pill.add_child(_counter_lbl)
+
+	var close_btn := Button.new()
+	close_btn.text = "Закрыть [Esc]"
+	_style_parchment_button(close_btn, 13, Vector2(120.0, 36.0))
 	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	close_btn.pressed.connect(_close_garden)
+	close_btn.pressed.connect(func() -> void:
+		AudioSystem.play_ui_click()
+		_close_garden()
+	)
 	hdr.add_child(close_btn)
 
-	# Top Seed Selector Row (6 cozy pill buttons with crisp NEAREST pixel icons + LINEAR labels)
+	# --- TOP SEED SELECTOR ROW (6 royal storybook seed pills) ---
 	var seed_row := HBoxContainer.new()
 	seed_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	seed_row.add_theme_constant_override("separation", 8)
+	seed_row.add_theme_constant_override("separation", 7)
 	root_vbox.add_child(seed_row)
 
 	_seed_btns.clear()
@@ -584,7 +777,7 @@ func _build_ui() -> void:
 		var pbtn := Button.new()
 		pbtn.text = ""
 		pbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pbtn.custom_minimum_size = Vector2(0, 38)
+		pbtn.custom_minimum_size = Vector2(0.0, 36.0)
 		pbtn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		pbtn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		pbtn.focus_mode = Control.FOCUS_NONE
@@ -598,128 +791,143 @@ func _build_ui() -> void:
 		var p_mc := MarginContainer.new()
 		p_mc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		p_mc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		p_mc.add_theme_constant_override("margin_left", 8)
-		p_mc.add_theme_constant_override("margin_right", 8)
-		p_mc.add_theme_constant_override("margin_top", 4)
-		p_mc.add_theme_constant_override("margin_bottom", 4)
+		p_mc.add_theme_constant_override("margin_left", 7)
+		p_mc.add_theme_constant_override("margin_right", 7)
+		p_mc.add_theme_constant_override("margin_top", 3)
+		p_mc.add_theme_constant_override("margin_bottom", 3)
 		pbtn.add_child(p_mc)
 
 		var p_row := HBoxContainer.new()
 		p_row.alignment = BoxContainer.ALIGNMENT_CENTER
 		p_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		p_row.add_theme_constant_override("separation", 6)
+		p_row.add_theme_constant_override("separation", 5)
 		p_mc.add_child(p_row)
 
 		var p_ico := TextureRect.new()
 		p_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		p_ico.custom_minimum_size = Vector2(20, 20)
+		p_ico.custom_minimum_size = Vector2(18.0, 18.0)
 		p_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		p_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		p_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		p_ico.texture = _get_crop_icon_texture(cid)
 		p_row.add_child(p_ico)
 
-		var p_lbl := PopuhovoTheme.make_label(crop_name, 13, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+		var p_lbl := PopuhovoTheme.make_label(crop_name, 12, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, false, true)
 		p_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		p_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		p_row.add_child(p_lbl)
 
 		_seed_btns[cid] = pbtn
 
-	# Adjacency Clarity & Starlight Dust Strip
-	var adj_row := HBoxContainer.new()
-	adj_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	adj_row.add_theme_constant_override("separation", 10)
-	root_vbox.add_child(adj_row)
+	# --- 2x2 GRID OF 4 SUNLIT GARDEN BED CARDS (Scrollable on compact viewports) ---
+	_grid_scroll = ScrollContainer.new()
+	_grid_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_grid_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_grid_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	PopuhovoTheme.style_scroll_container(_grid_scroll, 6)
+	root_vbox.add_child(_grid_scroll)
 
-	var adj_lbl := PopuhovoTheme.make_label(
-		"🌱 Соседние грядки (по горизонтали и вертикали) скрещиваются!",
-		13,
-		Color("4e3c24"),
-		HORIZONTAL_ALIGNMENT_LEFT,
-		false,
-		true
-	)
-	adj_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	adj_row.add_child(adj_lbl)
+	var grid_margin := MarginContainer.new()
+	grid_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	grid_margin.mouse_filter = Control.MOUSE_FILTER_PASS
+	grid_margin.add_theme_constant_override("margin_right", 4)
+	grid_margin.add_theme_constant_override("margin_top", 2)
+	grid_margin.add_theme_constant_override("margin_bottom", 2)
+	_grid_scroll.add_child(grid_margin)
 
-	var dust_box := HBoxContainer.new()
-	dust_box.add_theme_constant_override("separation", 5)
-	adj_row.add_child(dust_box)
-
-	var dust_ico := TextureRect.new()
-	dust_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	dust_ico.custom_minimum_size = Vector2(18, 18)
-	dust_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	dust_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	dust_ico.texture = STAR_DUST_TEX
-	dust_box.add_child(dust_ico)
-
-	_dust_strip_lbl = PopuhovoTheme.make_label(
-		"Звёздная пыльца: ×0 · Звездопад / Шустрик-Меняла",
-		12,
-		Color("1f6a82"),
-		HORIZONTAL_ALIGNMENT_RIGHT,
-		false,
-		true
-	)
-	_dust_strip_lbl.tooltip_text = STAR_DUST_TOOLTIP
-	dust_box.add_child(_dust_strip_lbl)
-
-	# 2x2 Grid of 4 Sunlit Garden Bed Cards (0-1 top row, 2-3 bottom row)
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 10)
-	root_vbox.add_child(grid)
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 8)
+	grid.mouse_filter = Control.MOUSE_FILTER_PASS
+	grid_margin.add_child(grid)
 
 	_bed_views.clear()
 	for idx in range(4):
 		var card := PanelContainer.new()
+		card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		card.mouse_filter = Control.MOUSE_FILTER_PASS
+		card.add_theme_stylebox_override("panel", _make_card_style("wood", 13.0, 10.0))
 		grid.add_child(card)
 
 		var hbox := HBoxContainer.new()
 		hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		hbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		hbox.add_theme_constant_override("separation", 10)
+		hbox.mouse_filter = Control.MOUSE_FILTER_PASS
 		card.add_child(hbox)
 
-		var canvas_frame := PanelContainer.new()
-		canvas_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		canvas_frame.custom_minimum_size = Vector2(150, 148)
-		canvas_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		canvas_frame.add_theme_stylebox_override("panel", _slot_normal_sb)
-		hbox.add_child(canvas_frame)
+		# Ornate Framed Conservatory Bed Window over soft warm parchment backing
+		var canvas_holder := Control.new()
+		canvas_holder.custom_minimum_size = Vector2(138.0, 134.0)
+		canvas_holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		canvas_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hbox.add_child(canvas_holder)
+
+		var canvas_bg := ColorRect.new()
+		canvas_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		canvas_bg.offset_left = 5.0
+		canvas_bg.offset_top = 5.0
+		canvas_bg.offset_right = -5.0
+		canvas_bg.offset_bottom = -5.0
+		canvas_bg.color = PARCHMENT_BACKING
+		canvas_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		canvas_holder.add_child(canvas_bg)
+
+		var canvas_clip := Control.new()
+		canvas_clip.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		canvas_clip.offset_left = 6.0
+		canvas_clip.offset_top = 6.0
+		canvas_clip.offset_right = -6.0
+		canvas_clip.offset_bottom = -6.0
+		canvas_clip.clip_contents = true
+		canvas_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		canvas_holder.add_child(canvas_clip)
 
 		var canvas := GardenBedCanvas.new()
 		canvas.bed_index = idx
 		canvas.giant_tex = _giant_tex
-		canvas_frame.add_child(canvas)
+		canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		canvas_clip.add_child(canvas)
+
+		var canvas_frame := NinePatchRect.new()
+		canvas_frame.texture = _get_cached_tex(PATH_PORTRAIT_FRAME)
+		canvas_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		canvas_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		canvas_frame.patch_margin_left = 12
+		canvas_frame.patch_margin_right = 12
+		canvas_frame.patch_margin_top = 12
+		canvas_frame.patch_margin_bottom = 12
+		canvas_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		canvas_holder.add_child(canvas_frame)
 
 		var info_col := VBoxContainer.new()
 		info_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		info_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		info_col.add_theme_constant_override("separation", 4)
+		info_col.add_theme_constant_override("separation", 3)
+		info_col.mouse_filter = Control.MOUSE_FILTER_PASS
 		hbox.add_child(info_col)
 
 		var top_row := HBoxContainer.new()
-		top_row.add_theme_constant_override("separation", 6)
+		top_row.add_theme_constant_override("separation", 5)
+		top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		info_col.add_child(top_row)
 
 		var hybrid_ico := TextureRect.new()
 		hybrid_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		hybrid_ico.custom_minimum_size = Vector2(22, 22)
+		hybrid_ico.custom_minimum_size = Vector2(20.0, 20.0)
 		hybrid_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		hybrid_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		hybrid_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		hybrid_ico.visible = false
 		top_row.add_child(hybrid_ico)
 
-		var crop_lbl := PopuhovoTheme.make_label("Пустая грядка", 16, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+		var crop_lbl := PopuhovoTheme.make_label("Пустая грядка", 15, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true, true)
 		crop_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		crop_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		top_row.add_child(crop_lbl)
@@ -727,35 +935,35 @@ func _build_ui() -> void:
 		var bed_tag := PopuhovoTheme.make_label("Грядка %d" % (idx + 1), 11, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
 		top_row.add_child(bed_tag)
 
-		# Sandbox Mutation / Fertilizer Badge Strip (✨ ГИБРИД!, 🏆 +Чемпионская тыква!, ✦ Удобрено пыльцой)
+		# Mutation & Fertilizer Badge Strip
 		var badge_row := HFlowContainer.new()
-		badge_row.add_theme_constant_override("h_separation", 5)
-		badge_row.add_theme_constant_override("v_separation", 3)
+		badge_row.add_theme_constant_override("h_separation", 4)
+		badge_row.add_theme_constant_override("v_separation", 2)
 		badge_row.visible = false
 		info_col.add_child(badge_row)
 
-		var hybrid_pill := _make_badge_pill("✨ ГИБРИД!", Color(0.93, 0.88, 1.0, 1.0), Color("8e56d6"), Color("4a1f8c"))
+		var hybrid_pill := _make_badge_pill("✨ ГИБРИД!", Color(0.93, 0.88, 1.0, 1.0), Color("#8E56D6"), Color("#4A1F8C"))
 		hybrid_pill.visible = false
 		badge_row.add_child(hybrid_pill)
 
-		var giant_pill := _make_badge_pill("🏆 +Чемпионская тыква!", Color(1.0, 0.93, 0.68, 1.0), Color("cf8a18"), Color("784106"))
+		var giant_pill := _make_badge_pill("★ Чемпионская тыква!", Color(1.0, 0.93, 0.68, 1.0), Color("#CF8A18"), Color("#784106"))
 		giant_pill.visible = false
 		badge_row.add_child(giant_pill)
 
-		var fert_pill := _make_badge_pill("✦ Удобрено пыльцой", Color(0.84, 0.97, 0.99, 1.0), Color("2aa2bd"), Color("115d73"))
+		var fert_pill := _make_badge_pill("✦ Удобрено пыльцой", Color(0.84, 0.97, 0.99, 1.0), Color("#2AA2BD"), Color("#115D73"))
 		fert_pill.visible = false
 		badge_row.add_child(fert_pill)
 
-		var status_lbl := PopuhovoTheme.make_label("Пустая грядка", 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+		var status_lbl := PopuhovoTheme.make_label("Пустая грядка", 12, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 		status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		info_col.add_child(status_lbl)
 
-		var hint_lbl := PopuhovoTheme.make_label("", 12, PopuhovoTheme.INK_MUTED)
+		var hint_lbl := PopuhovoTheme.make_label("", 11, PopuhovoTheme.INK_MUTED)
 		hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		info_col.add_child(hint_lbl)
 
 		var pbar := ProgressBar.new()
-		pbar.custom_minimum_size = Vector2(0, 14)
+		pbar.custom_minimum_size = Vector2(0.0, 13.0)
 		pbar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		pbar.max_value = 100.0
 		pbar.show_percentage = false
@@ -775,7 +983,7 @@ func _build_ui() -> void:
 
 		var captured_idx: int = idx
 
-		var plant_btn := _make_garden_action_btn("Посадить", SPROUTS_ICON_TEX, 13, Vector2(138, 36))
+		var plant_btn := _make_garden_action_btn("Посадить", SPROUTS_ICON_TEX, 13, Vector2(130.0, 34.0), true, Color("#2D1404"))
 		plant_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		plant_btn.pressed.connect(func() -> void:
 			if FluffSystem.plant_garden_crop(captured_idx, _selected_seed):
@@ -783,7 +991,7 @@ func _build_ui() -> void:
 		)
 		btn_row.add_child(plant_btn)
 
-		var water_btn := _make_garden_action_btn("Полить", WATERING_CAN_ICON_TEX, 13, Vector2(106, 36), Color(0.95, 0.99, 1.0, 1.0))
+		var water_btn := _make_garden_action_btn("Полить", WATERING_CAN_ICON_TEX, 12, Vector2(100.0, 34.0), false, PopuhovoTheme.INK_DARK)
 		water_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		water_btn.pressed.connect(func() -> void:
 			var plots: Array[Dictionary] = FluffSystem.garden_plots
@@ -793,15 +1001,7 @@ func _build_ui() -> void:
 		)
 		btn_row.add_child(water_btn)
 
-		var fert_btn := _make_garden_action_btn(
-			"Пыльца (×0)",
-			STAR_DUST_TEX,
-			12,
-			Vector2(124, 36),
-			Color(0.84, 0.97, 1.0, 1.0),
-			Color("0c485c"),
-			false
-		)
+		var fert_btn := _make_garden_action_btn("Пыльца (×0)", STAR_DUST_TEX, 12, Vector2(114.0, 34.0), false, Color("#0C485C"), false)
 		fert_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		fert_btn.tooltip_text = STAR_DUST_TOOLTIP
 		fert_btn.pressed.connect(func() -> void:
@@ -816,7 +1016,7 @@ func _build_ui() -> void:
 		)
 		btn_row.add_child(fert_btn)
 
-		var harvest_btn := _make_garden_action_btn("★ Собрать урожай", null, 13, Vector2(168, 36), Color(1.0, 0.96, 0.80, 1.0))
+		var harvest_btn := _make_garden_action_btn("★ Собрать урожай", null, 13, Vector2(154.0, 34.0), true, Color("#2D1404"))
 		harvest_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		harvest_btn.pressed.connect(func() -> void:
 			var res: Dictionary = FluffSystem.harvest_garden_plot(captured_idx)
@@ -845,29 +1045,23 @@ func _build_ui() -> void:
 			"harvest_btn": harvest_btn,
 		})
 
-	# Compact Bottom Hybrid Guide Strip (2x2 mini-grid with crisp pixel icons)
+	PopuhovoTheme.set_scroll_children_pass(grid)
+
+	# --- COMPACT BOTTOM HYBRID GUIDE CARD (9-slice carved wood frame) ---
 	var guide_panel := PanelContainer.new()
+	guide_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	guide_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var gp_sb := StyleBoxFlat.new()
-	gp_sb.bg_color = Color(0.955, 0.925, 0.855, 0.96)
-	gp_sb.border_color = Color("bfa06e")
-	gp_sb.set_border_width_all(2)
-	gp_sb.set_corner_radius_all(9)
-	gp_sb.content_margin_left = 12
-	gp_sb.content_margin_right = 12
-	gp_sb.content_margin_top = 6
-	gp_sb.content_margin_bottom = 6
-	guide_panel.add_theme_stylebox_override("panel", gp_sb)
+	guide_panel.add_theme_stylebox_override("panel", _make_card_style("wood", 14.0, 8.0))
 	root_vbox.add_child(guide_panel)
 
 	var guide_vbox := VBoxContainer.new()
-	guide_vbox.add_theme_constant_override("separation", 4)
+	guide_vbox.add_theme_constant_override("separation", 3)
 	guide_panel.add_child(guide_vbox)
 
 	var guide_hdr := PopuhovoTheme.make_label(
-		"✨ Памятка гибридов · сажай пары рядом (слева/справа или сверху/снизу)",
-		12,
-		Color("6c4412"),
+		"✨ Памятка гибридов · Звёздная пыльца (Звездопад / Шустрик-Меняла) гарантирует редкий гибрид!",
+		11,
+		Color("#6C4412"),
 		HORIZONTAL_ALIGNMENT_LEFT,
 		false,
 		true
@@ -878,7 +1072,7 @@ func _build_ui() -> void:
 	guide_grid.columns = 2
 	guide_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	guide_grid.add_theme_constant_override("h_separation", 18)
-	guide_grid.add_theme_constant_override("v_separation", 4)
+	guide_grid.add_theme_constant_override("v_separation", 2)
 	guide_vbox.add_child(guide_grid)
 
 	for rspec: Dictionary in HYBRID_GUIDE_RECIPES:
@@ -889,7 +1083,7 @@ func _build_ui() -> void:
 
 		var g_ico := TextureRect.new()
 		g_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		g_ico.custom_minimum_size = Vector2(20, 20)
+		g_ico.custom_minimum_size = Vector2(18.0, 18.0)
 		g_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		g_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		g_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -901,45 +1095,83 @@ func _build_ui() -> void:
 
 		var g_lbl := PopuhovoTheme.make_label(
 			str(rspec.get("text", "")),
-			12,
+			11,
 			PopuhovoTheme.INK_DARK,
 			HORIZONTAL_ALIGNMENT_LEFT,
 			false,
 			true
 		)
 		g_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		g_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		item_row.add_child(g_lbl)
 
 	_refresh_all()
 
 
-func _sync_book_scale() -> void:
+# ==============================================================================
+# LAYOUT, INPUT & PUBLIC API
+# ==============================================================================
+
+func _sync_layout() -> void:
 	if _book == null or not is_inside_tree():
 		return
 	var vp: Vector2 = get_viewport_rect().size
 	if vp.x <= 0.0 or vp.y <= 0.0:
 		return
-	var base := Vector2(1012.0, 668.0)
-	var sc: float = clampf(minf((vp.x - 24.0) / base.x, (vp.y - 24.0) / base.y), 0.55, 1.0)
-	_book.pivot_offset = _book.size * 0.5
-	_book.scale = Vector2(sc, sc)
+	var target_w: float = minf(BASE_MODAL_SIZE.x, maxf(780.0, vp.x - 36.0))
+	var target_h: float = minf(BASE_MODAL_SIZE.y, maxf(520.0, vp.y - 36.0))
+	_book.custom_minimum_size = Vector2(target_w, target_h)
+	_book.size = Vector2(target_w, target_h)
+
+
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event is InputEventMouseButton or event is InputEventPanGesture:
+		if _grid_scroll != null:
+			var mouse_pos: Vector2 = get_viewport().get_mouse_position()
+			if _grid_scroll.get_global_rect().has_point(mouse_pos):
+				if PopuhovoTheme.handle_scroll_input(_grid_scroll, event, 84.0, false):
+					get_viewport().set_input_as_handled()
+					return
+	if event is InputEventKey:
+		var ke: InputEventKey = event as InputEventKey
+		if ke.pressed and not ke.echo:
+			if ke.keycode == KEY_ESCAPE or event.is_action_pressed("toggle_pause"):
+				get_viewport().set_input_as_handled()
+				_close_garden()
+				return
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed("toggle_pause"):
+	if visible and (event.is_action_pressed("toggle_pause") or (event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_ESCAPE)):
 		get_viewport().set_input_as_handled()
 		_close_garden()
+
+
+func is_modal_open() -> bool:
+	return visible
+
+
+func open_modal() -> void:
+	_open_garden()
+
+
+func close_modal() -> void:
+	_close_garden()
 
 
 func _open_garden() -> void:
 	visible = true
 	AudioSystem.play_page_turn()
 	_refresh_all()
-	_sync_book_scale()
+	_sync_layout()
 	PopuhovoTheme.sync_modal_lock(get_parent())
 
 
 func _close_garden() -> void:
+	if not visible:
+		return
 	visible = false
 	PopuhovoTheme.sync_modal_lock(get_parent())
 
@@ -954,19 +1186,23 @@ func _refresh_all() -> void:
 	_refresh_beds(false)
 
 
+# ==============================================================================
+# WIDGET FACTORIES & REFRESH
+# ==============================================================================
+
 func _make_badge_pill(text: String, bg: Color, border: Color, text_col: Color) -> PanelContainer:
 	var pill := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
 	sb.border_color = border
 	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(10)
-	sb.content_margin_left = 7
-	sb.content_margin_right = 7
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 6
+	sb.content_margin_right = 6
 	sb.content_margin_top = 1
 	sb.content_margin_bottom = 1
 	pill.add_theme_stylebox_override("panel", sb)
-	var lbl := PopuhovoTheme.make_label(text, 11, text_col, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	var lbl := PopuhovoTheme.make_label(text, 10, text_col, HORIZONTAL_ALIGNMENT_CENTER, false, true)
 	pill.add_child(lbl)
 	return pill
 
@@ -976,7 +1212,7 @@ func _make_garden_action_btn(
 	icon_tex: Texture2D,
 	font_size: int,
 	min_sz: Vector2,
-	tint: Color = Color.WHITE,
+	is_gold: bool = false,
 	font_col: Color = PopuhovoTheme.INK_DARK,
 	play_click: bool = true
 ) -> Button:
@@ -987,26 +1223,24 @@ func _make_garden_action_btn(
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn.focus_mode = Control.FOCUS_NONE
 
-	var norm_sb: StyleBoxTexture = PopuhovoTheme.make_button_style("ui_btn_compact_normal.png", 8, 5, true)
-	norm_sb.modulate_color = tint
-	var hov_sb: StyleBoxTexture = PopuhovoTheme.make_button_style("ui_btn_compact_hover.png", 8, 5, true)
-	hov_sb.modulate_color = tint
-	var prs_sb: StyleBoxTexture = PopuhovoTheme.make_button_style("ui_btn_compact_pressed.png", 8, 5, true)
-	prs_sb.modulate_color = tint
-	var dis_sb: StyleBoxTexture = PopuhovoTheme.make_button_style("ui_btn_compact_disabled.png", 8, 5, true)
-
-	btn.add_theme_stylebox_override("normal", norm_sb)
-	btn.add_theme_stylebox_override("hover", hov_sb)
-	btn.add_theme_stylebox_override("pressed", prs_sb)
-	btn.add_theme_stylebox_override("disabled", dis_sb)
+	var t_norm: Texture2D = _get_cached_tex(PATH_BTN_GOLD_NORMAL if is_gold else PATH_BTN_PARCH_NORMAL)
+	var t_hov: Texture2D = _get_cached_tex(PATH_BTN_GOLD_HOVER if is_gold else PATH_BTN_PARCH_HOVER)
+	var t_dis: Texture2D = _get_cached_tex(PATH_BADGE_LOCKED)
+	if t_norm != null:
+		btn.add_theme_stylebox_override("normal", _make_9slice(t_norm, 10.0, 10.0, 8.0, 8.0, 0.0, 0.0, 0.0, 0.0))
+		btn.add_theme_stylebox_override("pressed", _make_9slice(t_norm, 10.0, 10.0, 8.0, 8.0, 0.0, 0.0, 0.0, 0.0))
+	if t_hov != null:
+		btn.add_theme_stylebox_override("hover", _make_9slice(t_hov, 10.0, 10.0, 8.0, 8.0, 0.0, 0.0, 0.0, 0.0))
+	if t_dis != null:
+		btn.add_theme_stylebox_override("disabled", _make_9slice(t_dis, 10.0, 10.0, 8.0, 8.0, 0.0, 0.0, 0.0, 0.0))
 
 	var mc := MarginContainer.new()
 	mc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mc.add_theme_constant_override("margin_left", 14)
-	mc.add_theme_constant_override("margin_right", 14)
-	mc.add_theme_constant_override("margin_top", 4)
-	mc.add_theme_constant_override("margin_bottom", 4)
+	mc.add_theme_constant_override("margin_left", 8)
+	mc.add_theme_constant_override("margin_right", 8)
+	mc.add_theme_constant_override("margin_top", 3)
+	mc.add_theme_constant_override("margin_bottom", 3)
 	btn.add_child(mc)
 
 	var row := HBoxContainer.new()
@@ -1017,7 +1251,7 @@ func _make_garden_action_btn(
 
 	var ico := TextureRect.new()
 	ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	ico.custom_minimum_size = Vector2(16, 16)
+	ico.custom_minimum_size = Vector2(16.0, 16.0)
 	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1030,7 +1264,7 @@ func _make_garden_action_btn(
 	lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lbl.add_theme_color_override("font_outline_color", Color(1.0, 0.96, 0.86, 0.45))
+	lbl.add_theme_color_override("font_outline_color", Color(1.0, 0.96, 0.84, 0.55))
 	lbl.add_theme_constant_override("outline_size", 1)
 	row.add_child(lbl)
 
@@ -1040,12 +1274,12 @@ func _make_garden_action_btn(
 
 	btn.button_down.connect(func() -> void:
 		if not btn.disabled:
-			mc.add_theme_constant_override("margin_top", 5)
-			mc.add_theme_constant_override("margin_bottom", 3)
+			mc.add_theme_constant_override("margin_top", 4)
+			mc.add_theme_constant_override("margin_bottom", 2)
 	)
 	btn.button_up.connect(func() -> void:
-		mc.add_theme_constant_override("margin_top", 4)
-		mc.add_theme_constant_override("margin_bottom", 4)
+		mc.add_theme_constant_override("margin_top", 3)
+		mc.add_theme_constant_override("margin_bottom", 3)
 	)
 	if play_click:
 		btn.pressed.connect(func() -> void: AudioSystem.play_ui_click())
@@ -1060,25 +1294,13 @@ func _set_garden_action_btn(btn: Button, text: String, is_disabled: bool, icon_t
 	if lbl != null:
 		lbl.text = text
 		var base_col: Color = btn.get_meta("btn_font_color", PopuhovoTheme.INK_DARK) as Color
-		lbl.add_theme_color_override("font_color", Color(0.38, 0.30, 0.22, 0.72) if is_disabled else base_col)
+		lbl.add_theme_color_override("font_color", Color(0.42, 0.34, 0.25, 0.78) if is_disabled else base_col)
 	var ico: TextureRect = btn.get_meta("btn_icon", null) as TextureRect
 	if ico != null:
 		if icon_tex != null:
 			ico.texture = icon_tex
 			ico.visible = true
 		ico.modulate = Color(0.75, 0.72, 0.68, 0.65) if is_disabled else Color.WHITE
-
-
-func _make_seed_pill_style(selected: bool, hover: bool = false, pressed: bool = false) -> StyleBoxTexture:
-	var fname: String = "ui_hud_pill_pressed.png" if pressed else ("ui_hud_pill_hover.png" if (hover or selected) else "ui_hud_pill_normal.png")
-	var sb: StyleBoxTexture = PopuhovoTheme.make_hud_pill_style(fname, 0, 0)
-	if selected:
-		sb.modulate_color = Color(1.0, 0.96, 0.76, 1.0)
-	elif hover:
-		sb.modulate_color = Color(1.0, 0.98, 0.90, 1.0)
-	else:
-		sb.modulate_color = Color(0.93, 0.90, 0.85, 0.95)
-	return sb
 
 
 func _refresh_seed_pills() -> void:
@@ -1096,41 +1318,6 @@ func _refresh_seed_pills() -> void:
 			btn.add_theme_stylebox_override("hover", hov_sb)
 		if press_sb != null:
 			btn.add_theme_stylebox_override("pressed", press_sb)
-		btn.modulate = Color(1.0, 1.0, 1.0, 1.0) if selected else Color(0.94, 0.91, 0.86, 0.96)
-
-
-func _make_bed_card_style(stage: int, watered: bool, has_hybrid: bool, fertilized: bool) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	if stage >= 3 and has_hybrid:
-		sb.bg_color = Color(0.965, 0.945, 1.0, 1.0)
-		sb.border_color = Color("945ad9")
-		sb.set_border_width_all(3)
-	elif stage >= 3:
-		sb.bg_color = Color(1.0, 0.965, 0.855, 1.0)
-		sb.border_color = Color("d89a2c")
-		sb.set_border_width_all(3)
-	elif stage >= 1 and fertilized:
-		sb.bg_color = Color(0.925, 0.975, 0.985, 1.0)
-		sb.border_color = Color("369db8")
-		sb.set_border_width_all(2)
-	elif stage >= 1 and watered:
-		sb.bg_color = Color(0.955, 0.980, 0.935, 1.0)
-		sb.border_color = Color("6b9c6e")
-		sb.set_border_width_all(2)
-	elif stage >= 1:
-		sb.bg_color = Color(0.985, 0.960, 0.900, 1.0)
-		sb.border_color = Color("b59068")
-		sb.set_border_width_all(2)
-	else:
-		sb.bg_color = Color(0.965, 0.940, 0.885, 0.96)
-		sb.border_color = Color("c8b28e")
-		sb.set_border_width_all(2)
-	sb.set_corner_radius_all(10)
-	sb.content_margin_left = 10
-	sb.content_margin_right = 10
-	sb.content_margin_top = 8
-	sb.content_margin_bottom = 8
-	return sb
 
 
 func _refresh_beds(from_process: bool) -> void:
@@ -1140,7 +1327,7 @@ func _refresh_beds(from_process: bool) -> void:
 	var ready_count: int = 0
 
 	if _dust_strip_lbl != null:
-		_dust_strip_lbl.text = "Звёздная пыльца: ×%d · Звездопад / Шустрик-Меняла" % dust_count
+		_dust_strip_lbl.text = "Пыльца: ×%d" % dust_count
 
 	for idx in range(4):
 		if idx >= _bed_views.size():
@@ -1195,7 +1382,7 @@ func _refresh_beds(from_process: bool) -> void:
 		var fert_btn: Button = view["fert_btn"] as Button
 		var harvest_btn: Button = view["harvest_btn"] as Button
 		var card: PanelContainer = view["card"] as PanelContainer
-		var canvas_frame: PanelContainer = view["canvas_frame"] as PanelContainer
+		var canvas_frame: NinePatchRect = view["canvas_frame"] as NinePatchRect
 
 		var base_cfg: Dictionary = DataRegistry.get_item(crop) if not crop.is_empty() else {}
 		var base_name: String = DataRegistry.loc(str(base_cfg.get("name_key", crop))) if not crop.is_empty() else ""
@@ -1208,7 +1395,7 @@ func _refresh_beds(from_process: bool) -> void:
 		var pct: int = int(round(prog * 100.0))
 		if crop.is_empty() or stage <= 0:
 			crop_lbl.text = "Пустая грядка"
-			status_lbl.text = "Пустая грядка"
+			status_lbl.text = "Готова к посадке"
 			pbar.visible = false
 		elif stage == 1:
 			crop_lbl.text = base_name
@@ -1231,11 +1418,19 @@ func _refresh_beds(from_process: bool) -> void:
 		]
 		if not from_process or _last_bed_states[idx] != state_sig:
 			_last_bed_states[idx] = state_sig
-			card.add_theme_stylebox_override("panel", _make_bed_card_style(stage, watered, has_hybrid, fertilized))
-			if canvas_frame != null:
-				canvas_frame.add_theme_stylebox_override("panel", _slot_ripe_sb if stage >= 3 else _slot_normal_sb)
 
-			# Hybrid pixel icon next to title
+			var card_kind: String = "wood"
+			if stage >= 3 and has_hybrid:
+				card_kind = "royal"
+			elif stage >= 3:
+				card_kind = "gold"
+			elif stage >= 1 and fertilized:
+				card_kind = "royal"
+			card.add_theme_stylebox_override("panel", _make_card_style(card_kind, 13.0, 10.0))
+
+			if canvas_frame != null:
+				canvas_frame.texture = _get_cached_tex(PATH_PORTRAIT_FRAME_GOLD if stage >= 3 else PATH_PORTRAIT_FRAME)
+
 			if has_hybrid and stage >= 1:
 				var htex: Texture2D = _get_hybrid_texture(hybrid_id)
 				hybrid_ico.texture = htex
@@ -1243,7 +1438,6 @@ func _refresh_beds(from_process: bool) -> void:
 			else:
 				hybrid_ico.visible = false
 
-			# Sparkling mutation & fertilizer badges
 			var show_h: bool = has_hybrid and stage >= 1
 			var show_g: bool = is_giant and stage >= 1
 			var show_f: bool = fertilized and stage >= 1
@@ -1263,18 +1457,18 @@ func _refresh_beds(from_process: bool) -> void:
 				harvest_btn.visible = false
 			elif stage < 3:
 				crop_lbl.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
-				status_lbl.add_theme_color_override("font_color", Color("1b6d85") if fertilized else Color("367339"))
+				status_lbl.add_theme_color_override("font_color", Color("#1B6D85") if fertilized else Color("#367339"))
 				if fertilized:
 					hint_lbl.text = "✦ Удобрено пыльцой · ускоренный рост и шанс гибрида 100%!"
-					hint_lbl.add_theme_color_override("font_color", Color("16657c"))
+					hint_lbl.add_theme_color_override("font_color", Color("#16657C"))
 					_set_garden_action_btn(water_btn, "Полито", true, WATERING_CAN_ICON_TEX)
 				elif watered:
-					hint_lbl.text = "💧 Полито · растёт быстрее (+3 шт.)"
-					hint_lbl.add_theme_color_override("font_color", Color("2c6e8f"))
+					hint_lbl.text = "Полито · растёт быстрее (+3 шт.)"
+					hint_lbl.add_theme_color_override("font_color", Color("#2C6E8F"))
 					_set_garden_action_btn(water_btn, "Полито", true, WATERING_CAN_ICON_TEX)
 				else:
-					hint_lbl.text = "☀ Полей или посыпь пыльцой для ускорения и гибридов"
-					hint_lbl.add_theme_color_override("font_color", Color("8a5a2b"))
+					hint_lbl.text = "Полей или посыпь пыльцой для ускорения и гибридов"
+					hint_lbl.add_theme_color_override("font_color", Color("#8A5A2B"))
 					_set_garden_action_btn(water_btn, "Полить", false, WATERING_CAN_ICON_TEX)
 
 				_set_garden_action_btn(fert_btn, "Пыльца (×%d)" % dust_count, dust_count <= 0, STAR_DUST_TEX)
@@ -1287,17 +1481,17 @@ func _refresh_beds(from_process: bool) -> void:
 				fert_btn.visible = not fertilized
 				harvest_btn.visible = false
 			else:
-				crop_lbl.add_theme_color_override("font_color", Color("50228a") if has_hybrid else PopuhovoTheme.INK_DARK)
-				status_lbl.add_theme_color_override("font_color", Color("7a35c4") if has_hybrid else Color("b56d14"))
+				crop_lbl.add_theme_color_override("font_color", Color("#50228A") if has_hybrid else PopuhovoTheme.INK_DARK)
+				status_lbl.add_theme_color_override("font_color", Color("#7A35C4") if has_hybrid else Color("#B56D14"))
 				var harvest_ico: Texture2D = _giant_tex if is_giant else (_get_hybrid_texture(hybrid_id) if has_hybrid else _get_crop_icon_texture(crop))
 				if has_hybrid:
 					var h_qty: int = 2 if watered else 1
 					hint_lbl.text = "Урожай: %d× %s + 1× %s" % [h_qty, hybrid_name, base_name]
-					hint_lbl.add_theme_color_override("font_color", Color("4d2a7d"))
+					hint_lbl.add_theme_color_override("font_color", Color("#4D2A7D"))
 					_set_garden_action_btn(harvest_btn, "✨ Собрать гибрид", false, harvest_ico)
 				else:
 					hint_lbl.text = "Урожай: %d шт." % (3 if watered else 2)
-					hint_lbl.add_theme_color_override("font_color", Color("2c6a38"))
+					hint_lbl.add_theme_color_override("font_color", Color("#2C6A38"))
 					_set_garden_action_btn(harvest_btn, "★ Собрать урожай", false, harvest_ico)
 				var cr_styles: Dictionary = PopuhovoTheme.make_bar_styles("ui_bar_crown.png")
 				pbar.add_theme_stylebox_override("fill", cr_styles["fill"] as StyleBox)

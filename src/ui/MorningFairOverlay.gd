@@ -117,7 +117,7 @@ const VIP_GUESTS: Array[Dictionary] = [
 	{
 		"id": "otsi",
 		"name": "Оци",
-		"badge": "★ VIP ×2.5",
+		"badge": "★ ×2.5",
 		"tip_mult": 2.5,
 		"dishes": ["meadow_tea", "aurora_tea"],
 		"order_lines": {
@@ -136,7 +136,7 @@ const VIP_GUESTS: Array[Dictionary] = [
 	{
 		"id": "larn",
 		"name": "Дракон Ларн",
-		"badge": "★ VIP ×2.5",
+		"badge": "★ ×2.5",
 		"tip_mult": 2.5,
 		"dishes": ["berry_pie", "aurora_tea"],
 		"order_lines": {
@@ -155,7 +155,7 @@ const VIP_GUESTS: Array[Dictionary] = [
 	{
 		"id": "swamp_master",
 		"name": "Хозяин болот",
-		"badge": "★ VIP ×3",
+		"badge": "★ ×3",
 		"tip_mult": 3.0,
 		"dishes": ["belyash_hot"],
 		"order_lines": {
@@ -396,7 +396,7 @@ class MorningFairStageTextLayer extends Control:
 
 				# Second line: VIP order flavor or Inventory ×2 synergy tag!
 				if is_vip:
-					var order_note: String = str(c.get("vip_short_line", str(c.get("vip_badge", "★ VIP"))))
+					var order_note: String = str(c.get("vip_short_line", str(c.get("vip_badge", "★ Почётный гость"))))
 					var sub_col: Color = Color("#8f2414") if inv_cnt <= 0 else Color("#9e4e06")
 					if inv_cnt > 0:
 						order_note = "★ Из корзинки ×2!"
@@ -404,7 +404,7 @@ class MorningFairStageTextLayer extends Control:
 				elif inv_cnt > 0:
 					draw_string(bold_font, Vector2(text_x, br.position.y + 38.0), "★ Из корзинки ×2!", HORIZONTAL_ALIGNMENT_LEFT, br.size.x - 58.0, 11, Color("#9e4e06"))
 				else:
-					var hover_note: String = "Кликни — подать!" if st.hovered_lane == lane_i else "Ждёт заказ · от Гнездюха"
+					var hover_note: String = "Нажми — подать!" if st.hovered_lane == lane_i else "Ждёт заказ · от Гнездюха"
 					draw_string(fbody, Vector2(text_x, br.position.y + 38.0), hover_note, HORIZONTAL_ALIGNMENT_LEFT, br.size.x - 58.0, 10, Color("#5e3e24"))
 
 			elif cstate == "served":
@@ -643,14 +643,14 @@ class MorningFairStageCanvas extends Control:
 			var dish_id: String = str(vdishes[randi() % vdishes.size()])
 			var olines_v: Variant = vdef.get("order_lines", {})
 			var olines: Dictionary = olines_v as Dictionary if olines_v is Dictionary else {}
-			var short_line: String = str(olines.get(dish_id, str(vdef.get("badge", "★ VIP"))))
+			var short_line: String = str(olines.get(dish_id, str(vdef.get("badge", "★ Почётный гость"))))
 			var max_pat: float = lerpf(13.0, 10.2, elapsed_ratio) * patience_mult
 			lanes[lane_idx] = {
 				"lane": lane_idx,
 				"is_vip": true,
 				"vip_id": str(vdef.get("id", "otsi")),
 				"name": str(vdef.get("name", "Гость")),
-				"vip_badge": str(vdef.get("badge", "★ VIP ×2.5")),
+				"vip_badge": str(vdef.get("badge", "★ ×2.5")),
 				"vip_short_line": short_line,
 				"tip_mult": float(vdef.get("tip_mult", 2.5)),
 				"thanks": str(vdef.get("thanks", "Превосходно!")),
@@ -829,7 +829,7 @@ class MorningFairStageCanvas extends Control:
 		var main_col: Color = Color("#ffe86b") if (is_vip or streak >= ANSHLAG_STREAK) else Color("#b8f7b0")
 		var main_txt: String = "+%d ★" % earned_pts
 		if is_vip:
-			main_txt = "+%d ★ VIP!" % earned_pts
+			main_txt = "+%d ★ ПОЧЁТ!" % earned_pts
 		add_popup(lx, 114.0, main_txt, main_col, 18 if is_vip else 16)
 
 		if used_inventory:
@@ -2200,7 +2200,7 @@ func _build_ui() -> void:
 	ready_hdr_banner.add_child(r_title)
 
 	var r_desc: Label = PopuhovoTheme.make_label(
-		"Угощай попушков и VIP-гостей 45 секунд! Жми [1]–[6], карточки или кликай по гостю.\nУгощения из корзинки дают ×2 чаевые · 3 гостя подряд включают ★ АНШЛАГ! ×2!",
+		"Угощай попушков и почётных гостей 45 секунд! Жми [1]–[6], карточки или прямо на гостя.\nУгощения из корзинки дают ×2 чаевые · 3 гостя подряд включают ★ АНШЛАГ! ×2!",
 		12,
 		PopuhovoTheme.INK_DARK,
 		HORIZONTAL_ALIGNMENT_CENTER,
@@ -2449,7 +2449,7 @@ func _build_ui() -> void:
 
 	# ── 5. Compact Bottom Hint Strip ──
 	_status_hint_lbl = PopuhovoTheme.make_label(
-		"Клавиши [1]–[6] или клик по гостю подают угощение мгновенно · Золотые карточки берут блюдо из корзинки за ×2 чаевые!",
+		"Клавиши [1]–[6] или нажатие на гостя подают угощение мгновенно · Золотые карточки берут блюдо из корзинки за ×2 чаевые!",
 		12,
 		PopuhovoTheme.INK_MUTED,
 		HORIZONTAL_ALIGNMENT_CENTER,
@@ -2570,7 +2570,7 @@ func _refresh_perks_and_records() -> void:
 		_perks_row.add_child(rec_chip)
 
 		if bakery_lv >= 3:
-			_perks_row.add_child(_make_perk_chip("✓ Пекарня Ур. III: +25% · VIP чаще", true))
+			_perks_row.add_child(_make_perk_chip("✓ Пекарня III: +25% · почётные чаще", true))
 		elif bakery_lv >= 2:
 			_perks_row.add_child(_make_perk_chip("✓ Пекарня Ур. II: +25% чаевых", true))
 		else:
@@ -2596,7 +2596,7 @@ func _refresh_perks_and_records() -> void:
 	if _ready_perks_lbl != null:
 		var active_notes: Array[String] = []
 		if bakery_lv >= 2:
-			active_notes.append("Пекарня (+25%% чаевых%s)" % (" и чаще VIP" if bakery_lv >= 3 else ""))
+			active_notes.append("Пекарня (+25%% чаевых%s)" % (" и чаще почётные гости" if bakery_lv >= 3 else ""))
 		if has_strawberry:
 			active_notes.append("Клубничка (+20% терпения, +15% чаевых)")
 		if has_feast:
@@ -2749,7 +2749,7 @@ func _on_shift_finished(stats: Dictionary) -> void:
 		_result_score_val.text = "%d" % final_score
 
 	if _result_stats_lbl != null:
-		var details: Array[String] = ["VIP-гостей: %d" % vip_served]
+		var details: Array[String] = ["Почётных гостей: %d" % vip_served]
 		if inv_served > 0:
 			details.append("Из корзинки: %d" % inv_served)
 		details.append("Личный рекорд: %d" % best_now)

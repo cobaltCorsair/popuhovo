@@ -1406,9 +1406,9 @@ func _select_map_zone(zone_id: String) -> void:
 				break
 		if _map_hint_lbl != null:
 			if not target_full.is_empty():
-				_map_hint_lbl.text = "%s · Сейчас ты в локации «%s»" % [target_full, cur_title]
+				_map_hint_lbl.text = "%s · Сейчас ты здесь: «%s»" % [target_full, cur_title]
 			else:
-				_map_hint_lbl.text = "Сейчас ты в локации «%s» · Наведи на метку для подсветки" % cur_title
+				_map_hint_lbl.text = "Сейчас ты здесь: «%s» · Наведи на метку на карте" % cur_title
 	if _map_travel_btn != null:
 		var can_fly := (target != cur_zone) and _is_map_zone_unlocked(target)
 		_map_travel_btn.disabled = not can_fly
@@ -2830,7 +2830,7 @@ func _refresh_basket(reset_scroll: bool = false) -> void:
 			var pinned := FluffSystem.is_hotbar_pinned(item_id)
 			var pin_btn := _make_compact_tab_btn("★" if pinned else "☆", "", 15, Vector2(38, 36), 10)
 			pin_btn.modulate = Color(1.0, 0.92, 0.45, 1.0) if pinned else Color(0.84, 0.80, 0.76, 0.88)
-			pin_btn.tooltip_text = "Закрепить в быстром слоте [1–6]"
+			pin_btn.tooltip_text = "Закрепить в быстром кармашке [1–6]"
 			var p_iid := item_id
 			pin_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			pin_btn.pressed.connect(func() -> void:
@@ -2952,7 +2952,7 @@ func _refresh_nest_decor_cards() -> void:
 		src_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		info.add_child(src_lbl)
 
-		var btn_txt := "Убрать" if placed else ("Поставить" if can_place else ("Нужен крафт" if st == "craft_item" else "Закрыто"))
+		var btn_txt := "Убрать" if placed else ("Поставить" if can_place else ("Смастерить" if st == "craft_item" else "Закрыто"))
 		var act_btn := _make_compact_tab_btn(btn_txt, "", 13, Vector2(106, 36), 14)
 		act_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		act_btn.disabled = (not placed) and (not can_place)
@@ -3011,7 +3011,7 @@ func _refresh_craft(reset_scroll: bool = false) -> void:
 			"hearth":
 				_craft_station_lbl.text = "🫖 Домашний очаг"
 			_:
-				_craft_station_lbl.text = "🎒 Походный крафт"
+				_craft_station_lbl.text = "🎒 Походное рукоделие"
 
 	if _craft_mastery_lbl != null:
 		_craft_mastery_lbl.text = "Освоено: %d / %d ★" % [FluffSystem.crafted_recipes.size(), DataRegistry.recipes.size()]

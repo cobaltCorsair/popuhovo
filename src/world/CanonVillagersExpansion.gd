@@ -194,8 +194,11 @@ class CanonResidentNpc extends Node2D:
 	var _facing_left: bool = false
 	var _nameplate: PanelContainer
 
+	func _get_target_height() -> float:
+		return 42.0 if villager_id == "mole" else 38.0
+
 	func _ready() -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		_tex = sprite_tex
 		_clock = float(villager_id.length()) * 1.13
 
@@ -215,6 +218,7 @@ class CanonResidentNpc extends Node2D:
 
 	func _build_nameplate() -> void:
 		_nameplate = PanelContainer.new()
+		_nameplate.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		_nameplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_nameplate.z_index = 8
 		_nameplate.scale = Vector2(0.45, 0.45)
@@ -244,7 +248,13 @@ class CanonResidentNpc extends Node2D:
 
 		var sz: Vector2 = _nameplate.get_combined_minimum_size()
 		_nameplate.size = sz
-		_nameplate.position = Vector2(-sz.x * 0.225, -48.0)
+		var scaled_h: float = maxf(22.0, sz.y) * 0.45
+		var head_clearance: float = _get_target_height() + 1.0
+		if villager_id == "mnemopuh":
+			head_clearance = _get_target_height() + 5.0
+		elif villager_id == "mole":
+			head_clearance = _get_target_height() + 3.5
+		_nameplate.position = Vector2(-sz.x * 0.225, -(head_clearance + scaled_h))
 
 	func set_anchor_position(pos: Vector2) -> void:
 		home_pos = pos
@@ -292,13 +302,13 @@ class CanonResidentNpc extends Node2D:
 
 		# Ground shadow or mossy burrow mound
 		if villager_id == "mole":
-			# Hand-crafted cozy mossy earthen burrow mound behind/under the mole
-			draw_circle(Vector2(-10.0, 2.0), 14.0, Color("#4E3524"))
-			draw_circle(Vector2(-10.0, 0.0), 11.5, Color("#6A4B33"))
-			draw_rect(Rect2(-19.0, -3.0, 12.0, 4.0), Color("#4F8B4A"))
-			draw_rect(Rect2(-15.0, -6.0, 9.0, 3.5), Color("#6AB05A"))
-			draw_circle(Vector2(-10.0, 3.0), 6.5, Color("#24150D"))
-			draw_rect(Rect2(-12.0, 2.0, 24.0, 4.0), Color(0.14, 0.08, 0.04, 0.28))
+			# Hand-crafted cozy mossy earthen burrow mound tucked behind/beside the mole
+			draw_circle(Vector2(11.0, 2.0), 14.0, Color("#4E3524"))
+			draw_circle(Vector2(11.0, 0.0), 11.5, Color("#6A4B33"))
+			draw_rect(Rect2(6.0, -3.0, 12.0, 4.0), Color("#4F8B4A"))
+			draw_rect(Rect2(7.0, -6.0, 9.0, 3.5), Color("#6AB05A"))
+			draw_circle(Vector2(11.0, 3.0), 6.5, Color("#24150D"))
+			draw_rect(Rect2(-13.0, 2.0, 26.0, 4.0), Color(0.14, 0.08, 0.04, 0.28))
 		else:
 			var sh_rx: float = 12.0
 			for dy in range(-3, 4):
@@ -310,21 +320,21 @@ class CanonResidentNpc extends Node2D:
 		match villager_id:
 			"krasotun":
 				var glow_a: float = 0.14 + 0.08 * sin(_clock * 3.1)
-				draw_circle(Vector2(0.0, -14.0 + bob_y), 18.0, Color(0.84, 0.56, 1.0, glow_a))
+				draw_circle(Vector2(0.0, -17.0 + bob_y), 19.0, Color(0.84, 0.56, 1.0, glow_a))
 			"mnemopuh":
 				var aura_a: float = 0.16 + 0.10 * sin(_clock * 2.4)
-				draw_circle(Vector2(0.0, -16.0 + bob_y), 19.0, Color(0.76, 0.92, 1.0, aura_a))
+				draw_circle(Vector2(0.0, -18.0 + bob_y), 20.0, Color(0.76, 0.92, 1.0, aura_a))
 			"mole":
 				var lan_flick: float = 0.84 + 0.16 * sin(_clock * 6.4)
-				draw_circle(Vector2(13.0, -7.0 + bob_y), 17.0, Color(1.0, 0.78, 0.30, 0.24 * lan_flick))
-				draw_circle(Vector2(13.0, -7.0 + bob_y), 8.0, Color(1.0, 0.92, 0.56, 0.30 * lan_flick))
+				draw_circle(Vector2(-13.5, -10.0 + bob_y), 16.0, Color(1.0, 0.78, 0.30, 0.24 * lan_flick))
+				draw_circle(Vector2(-13.5, -10.0 + bob_y), 7.5, Color(1.0, 0.92, 0.56, 0.30 * lan_flick))
 
-		# Native pixel sprite (TEXTURE_FILTER_NEAREST)
+		# High-detail 2x 16-bit sprite (TEXTURE_FILTER_LINEAR) dynamically scaled to village-popuh height
 		if _tex != null:
-			var tw: float = float(_tex.get_width())
-			var th: float = float(_tex.get_height())
-			var dst_w: float = tw * 0.92
-			var dst_h: float = th * 0.92
+			var tw: float = maxf(1.0, float(_tex.get_width()))
+			var th: float = maxf(1.0, float(_tex.get_height()))
+			var dst_h: float = _get_target_height()
+			var dst_w: float = tw * (dst_h / th)
 			var dst := Rect2(-dst_w * 0.5, -dst_h + 2.0 + bob_y, dst_w, dst_h)
 			if _facing_left and villager_id == "krasotun":
 				dst = Rect2(dst_w * 0.5, -dst_h + 2.0 + bob_y, -dst_w, dst_h)
@@ -362,8 +372,8 @@ class CanonResidentNpc extends Node2D:
 				for i in range(3):
 					var fi: float = float(i)
 					var prog: float = fmod(_clock * 0.62 + fi * 0.34, 1.0)
-					var lx: float = floorf(12.0 + sin(_clock * 2.4 + fi * 2.0) * 5.0)
-					var ly: float = floorf(-8.0 - prog * 18.0)
+					var lx: float = floorf(-13.5 + sin(_clock * 2.4 + fi * 2.0) * 4.5)
+					var ly: float = floorf(-11.0 - prog * 18.0)
 					var la: float = sin(prog * PI) * 0.88
 					draw_rect(Rect2(lx, ly, 2.0, 2.0), Color(1.0, 0.86, 0.38, la))
 
@@ -614,8 +624,8 @@ func _build_villager_card_layer() -> void:
 	clip_box.add_child(p_center)
 
 	_card_portrait_tex = TextureRect.new()
-	_card_portrait_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_card_portrait_tex.custom_minimum_size = Vector2(66.0, 56.0)
+	_card_portrait_tex.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_card_portrait_tex.custom_minimum_size = Vector2(72.0, 60.0)
 	_card_portrait_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_card_portrait_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_card_portrait_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -1573,7 +1573,7 @@ func _build_ui() -> void:
 	song_hdr.add_child(sb_title)
 
 	_song_desc_lbl = PopuhovoTheme.make_label(
-		"Выбери каноническую мелодию для живого выступления хора!",
+		"Выбери любимую мелодию Попухово для живого выступления хора!",
 		11,
 		Color("#dfd2b8"),
 		HORIZONTAL_ALIGNMENT_RIGHT,

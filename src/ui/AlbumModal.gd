@@ -145,7 +145,7 @@ const POSE_NAMES := {
 	"sing": "Пение",
 	"sleep": "Дрёма",
 	"fly": "Взмах крыльев",
-	"pirouette": "Пируэт 360°",
+	"pirouette": "Пируэт кругом",
 	"heart": "Сердечко",
 	"hop": "Прыжок",
 }
@@ -2267,7 +2267,7 @@ func _open_photo_lightbox(entry: Dictionary) -> void:
 	var ts: String = str(entry.get("timestamp", ""))
 	var meta_parts: Array[String] = ["Время: %s" % ph_name, "Рамка: %s" % fr_name]
 	if not st_name.is_empty():
-		meta_parts.append("Стикер: %s" % st_name)
+		meta_parts.append("Наклейка: %s" % st_name)
 	if not ts.is_empty():
 		meta_parts.append(ts)
 	_lightbox_meta_lbl.text = " · ".join(meta_parts)

@@ -7,7 +7,8 @@ extends Control
 ## hand-painted 9-slice showcase frames, custom arched wing vignettes, genuine 56x46 / 32x32 16-bit
 ## specimen artwork, Curator Larn's lore notes & finding hints, and sculpted gilded CTA seals.
 
-const PANEL_SIZE: Vector2 = Vector2(968.0, 620.0)
+const PANEL_SIZE: Vector2 = Vector2(1068.0, 556.0)
+const PANEL_SIZE_CELEBRATE: Vector2 = Vector2(1068.0, 602.0)
 const WING_ORDER: Array[String] = ["terrarium", "aquarium", "relics", "trophies"]
 
 const WING_TAB_LABELS: Dictionary = {
@@ -65,12 +66,12 @@ const EXHIBIT_META: Dictionary = {
 	},
 	"amber_firefly": {
 		"tag": "Огонёк заката",
-		"lore": "Согревает купол оранжереи мягким медовым светом в сумерках.",
+		"lore": "Согревает купол мягким медовым светом в сумерках.",
 		"hint": "Порхает у пруда и ягодных кустов ближе к вечеру.",
 	},
 	"berry_moth": {
 		"tag": "Ягодный вид",
-		"lore": "Пахнет спелой земляникой — с её крылышек летят золотые искорки.",
+		"lore": "Пахнет земляникой — с её крылышек летят золотые искорки.",
 		"hint": "Ищи возле садика Гнездюха и клубничных полян в тёплую погоду.",
 	},
 	"frost_moth": {
@@ -133,7 +134,7 @@ const EXHIBIT_META: Dictionary = {
 	"deep_relic_lantern": {
 		"tag": "Древняя реликвия",
 		"lore": "Старинный светильник первопопухов, горящий столетиями.",
-		"hint": "Находится в сокровищницах Бесконечных Корневых Нор.",
+		"hint": "Ищи в тайниках Бесконечных Корневых Нор.",
 	},
 	# ── Wing 4: Trophies ──
 	"berry_pie": {
@@ -250,7 +251,7 @@ func _make_card_frame_style(kind: String) -> StyleBoxTexture:
 	elif kind == "ready":
 		path = PATH_CARD_GOLD
 	var tex: Texture2D = _get_cached_tex(path)
-	return _make_9slice(tex, 20, 20, 20, 20, 14, 14, 12, 12)
+	return _make_9slice(tex, 20, 20, 20, 20, 12, 12, 10, 10)
 
 
 func _style_gilded_button(btn: Button, font_size: int = 14, min_sz: Vector2 = Vector2(140.0, 38.0)) -> void:
@@ -370,8 +371,9 @@ func _sync_panel_size() -> void:
 	if _panel == null:
 		return
 	var vp: Vector2 = get_viewport_rect().size
-	var target_w: float = minf(PANEL_SIZE.x, maxf(780.0, vp.x - 40.0))
-	var target_h: float = minf(PANEL_SIZE.y, maxf(520.0, vp.y - 36.0))
+	var base_sz: Vector2 = PANEL_SIZE_CELEBRATE if (_celebration_banner != null and _celebration_banner.visible) else PANEL_SIZE
+	var target_w: float = minf(base_sz.x, maxf(780.0, vp.x - 40.0))
+	var target_h: float = minf(base_sz.y, maxf(500.0, vp.y - 36.0))
 	_panel.custom_minimum_size = Vector2(target_w, target_h)
 	_panel.size = Vector2(target_w, target_h)
 	if _cards_grid != null:
@@ -410,7 +412,7 @@ func _build_ui() -> void:
 	var root_vbox := VBoxContainer.new()
 	root_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root_vbox.add_theme_constant_override("separation", 9)
+	root_vbox.add_theme_constant_override("separation", 8)
 	_panel.add_child(root_vbox)
 
 	# ── 1. Royal Header Bar ──
@@ -629,9 +631,9 @@ func _build_ui() -> void:
 
 	var grid_margin := MarginContainer.new()
 	grid_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	grid_margin.size_flags_vertical = Control.SIZE_FILL
 	grid_margin.mouse_filter = Control.MOUSE_FILTER_PASS
-	grid_margin.add_theme_constant_override("margin_right", 4)
+	grid_margin.add_theme_constant_override("margin_right", 2)
 	grid_margin.add_theme_constant_override("margin_top", 2)
 	grid_margin.add_theme_constant_override("margin_bottom", 2)
 	_cards_scroll.add_child(grid_margin)
@@ -639,7 +641,7 @@ func _build_ui() -> void:
 	_cards_grid = GridContainer.new()
 	_cards_grid.columns = 5
 	_cards_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_cards_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_cards_grid.size_flags_vertical = Control.SIZE_FILL
 	_cards_grid.add_theme_constant_override("h_separation", 8)
 	_cards_grid.add_theme_constant_override("v_separation", 8)
 	_cards_grid.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -799,8 +801,8 @@ func _rebuild_exhibit_cards(wdef: Dictionary, don_lookup: Dictionary) -> void:
 		# Hand-painted 9-slice Storybook Card Frame (cal_cell_festival / today / normal!)
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		card.custom_minimum_size = Vector2(160.0, 312.0)
+		card.size_flags_vertical = Control.SIZE_FILL
+		card.custom_minimum_size = Vector2(170.0, 296.0)
 		card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		card.mouse_filter = Control.MOUSE_FILTER_PASS
 		var frame_kind: String = "donated" if is_donated else ("ready" if is_donatable else "locked")
@@ -810,7 +812,7 @@ func _rebuild_exhibit_cards(wdef: Dictionary, don_lookup: Dictionary) -> void:
 		var cvbox := VBoxContainer.new()
 		cvbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cvbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		cvbox.add_theme_constant_override("separation", 6)
+		cvbox.add_theme_constant_override("separation", 5)
 		cvbox.mouse_filter = Control.MOUSE_FILTER_PASS
 		card.add_child(cvbox)
 
@@ -843,13 +845,13 @@ func _rebuild_exhibit_cards(wdef: Dictionary, don_lookup: Dictionary) -> void:
 		top_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ribbon.add_child(top_lbl)
 
-		# ── Large 16-bit Arched Wing Showcase Vignette + Crisp Specimen Art! ──
+		# ── 16-bit Arched Wing Showcase Vignette (1:1 native 116x84) + Crisp Specimen Art! ──
 		var vig_center := CenterContainer.new()
 		vig_center.mouse_filter = Control.MOUSE_FILTER_PASS
 		cvbox.add_child(vig_center)
 
 		var vig_box := Control.new()
-		vig_box.custom_minimum_size = Vector2(126.0, 90.0)
+		vig_box.custom_minimum_size = Vector2(116.0, 84.0)
 		vig_box.mouse_filter = Control.MOUSE_FILTER_PASS
 		vig_center.add_child(vig_box)
 
@@ -870,7 +872,7 @@ func _rebuild_exhibit_cards(wdef: Dictionary, don_lookup: Dictionary) -> void:
 		var ico_rect := TextureRect.new()
 		ico_rect.texture = _resolve_entry_icon(entry)
 		ico_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		ico_rect.custom_minimum_size = Vector2(76.0, 62.0) if is_moth else Vector2(60.0, 60.0)
+		ico_rect.custom_minimum_size = Vector2(72.0, 58.0) if is_moth else Vector2(56.0, 56.0)
 		ico_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ico_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ico_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -881,13 +883,14 @@ func _rebuild_exhibit_cards(wdef: Dictionary, don_lookup: Dictionary) -> void:
 		# Subtle "?" mystery badge on unfound vignettes
 		if not is_donated and not is_donatable:
 			var q_lbl := PopuhovoTheme.make_label("?", 13, Color("#5A4128"), HORIZONTAL_ALIGNMENT_RIGHT, true, false)
-			q_lbl.position = Vector2(96.0, 10.0)
+			q_lbl.position = Vector2(88.0, 8.0)
 			q_lbl.custom_minimum_size = Vector2(18.0, 18.0)
 			q_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			vig_box.add_child(q_lbl)
 
 		# ── Specimen Title & Category Tag ──
 		var title_block := VBoxContainer.new()
+		title_block.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		title_block.add_theme_constant_override("separation", 1)
 		title_block.mouse_filter = Control.MOUSE_FILTER_PASS
 		cvbox.add_child(title_block)
@@ -900,8 +903,9 @@ func _rebuild_exhibit_cards(wdef: Dictionary, don_lookup: Dictionary) -> void:
 			false,
 			true
 		)
+		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		name_lbl.custom_minimum_size = Vector2(0.0, 34.0)
+		name_lbl.custom_minimum_size = Vector2(1.0, 32.0)
 		name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		title_block.add_child(name_lbl)
@@ -914,6 +918,7 @@ func _rebuild_exhibit_cards(wdef: Dictionary, don_lookup: Dictionary) -> void:
 			false,
 			false
 		)
+		tag_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tag_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		title_block.add_child(tag_lbl)
 
@@ -921,6 +926,7 @@ func _rebuild_exhibit_cards(wdef: Dictionary, don_lookup: Dictionary) -> void:
 		var note_box := PanelContainer.new()
 		note_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		note_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		note_box.custom_minimum_size = Vector2(0.0, 74.0)
 		note_box.mouse_filter = Control.MOUSE_FILTER_PASS
 		var nsb := StyleBoxFlat.new()
 		if is_donated or is_donatable:
@@ -933,8 +939,8 @@ func _rebuild_exhibit_cards(wdef: Dictionary, don_lookup: Dictionary) -> void:
 		nsb.set_corner_radius_all(6)
 		nsb.content_margin_left = 7
 		nsb.content_margin_right = 7
-		nsb.content_margin_top = 6
-		nsb.content_margin_bottom = 6
+		nsb.content_margin_top = 5
+		nsb.content_margin_bottom = 5
 		note_box.add_theme_stylebox_override("panel", nsb)
 		cvbox.add_child(note_box)
 
@@ -955,6 +961,7 @@ func _rebuild_exhibit_cards(wdef: Dictionary, don_lookup: Dictionary) -> void:
 				false,
 				true
 			)
+			note_hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			note_hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			note_vbox.add_child(note_hdr)
 
@@ -966,7 +973,10 @@ func _rebuild_exhibit_cards(wdef: Dictionary, don_lookup: Dictionary) -> void:
 				false,
 				false
 			)
+			lore_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			lore_lbl.custom_minimum_size = Vector2(1.0, 0.0)
 			lore_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			lore_lbl.add_theme_constant_override("line_spacing", -1)
 			lore_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			note_vbox.add_child(lore_lbl)
 		else:
@@ -978,6 +988,7 @@ func _rebuild_exhibit_cards(wdef: Dictionary, don_lookup: Dictionary) -> void:
 				false,
 				true
 			)
+			hint_hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			hint_hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			note_vbox.add_child(hint_hdr)
 
@@ -989,7 +1000,10 @@ func _rebuild_exhibit_cards(wdef: Dictionary, don_lookup: Dictionary) -> void:
 				false,
 				false
 			)
+			hint_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			hint_lbl.custom_minimum_size = Vector2(1.0, 0.0)
 			hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			hint_lbl.add_theme_constant_override("line_spacing", -1)
 			hint_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			note_vbox.add_child(hint_lbl)
 
@@ -1106,3 +1120,4 @@ func _show_celebration(text: String) -> void:
 		return
 	_celebration_lbl.text = text
 	_celebration_banner.visible = true
+	_sync_panel_size()

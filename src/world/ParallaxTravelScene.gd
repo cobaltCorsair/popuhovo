@@ -280,7 +280,7 @@ func _apply_user_zoom(z: float) -> void:
 		var total_z := BASE_ZOOM * _user_zoom
 		_cam.zoom = Vector2(total_z, total_z)
 	if _zoom_lbl != null:
-		_zoom_lbl.text = "Зум: %.2fx" % _user_zoom if _user_zoom > 1.02 else "Колесо / ±: зум"
+		_zoom_lbl.text = "Приближение: %.2fx" % _user_zoom if _user_zoom > 1.02 else "Колесо / ±: приблизить"
 
 
 func _spawn_sky_collectibles() -> void:
@@ -470,7 +470,7 @@ func _build_flight_hud() -> void:
 	route_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	top_row.add_child(route_lbl)
 
-	_zoom_lbl = PopuhovoTheme.make_label("Колесо / ±: зум", 12, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	_zoom_lbl = PopuhovoTheme.make_label("Колесо / ±: приблизить", 12, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
 	top_row.add_child(_zoom_lbl)
 
 	_progress_bar = ProgressBar.new()

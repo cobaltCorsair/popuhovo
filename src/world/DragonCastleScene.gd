@@ -7,6 +7,7 @@ extends Node2D
 const MAP_W := 640.0
 const MAP_H := 440.0
 const MAX_LIGHTS := 32
+const CHANDELIER_BASE_X := 276.0
 
 const ARCH_TEX := "res://assets/original/buildings/dragon_castle_arch.png"
 const INTERIOR_DIR := "res://assets/original/interior/"
@@ -57,7 +58,7 @@ const LARN_OTSI_CASTLE_VIGNETTES: Array[Dictionary] = [
 
 var player: PlayerPopushok
 var _cam: Camera2D
-var _zoom_level: float = 2.6
+var _zoom_level: float = 2.05
 var _ysort: Node2D
 var _light_mat: ShaderMaterial
 var _clock: float = 0.0
@@ -84,7 +85,7 @@ var _edge_hint_label: Label
 class CastleArchitectureLayer extends Node2D:
 	func _draw() -> void:
 		# Outer starry-void fallback fill for wide viewports beyond [0..640, 0..440]
-		draw_rect(Rect2(-160.0, -120.0, MAP_W + 320.0, MAP_H + 240.0), Color("#0e1328"))
+		draw_rect(Rect2(-320.0, -240.0, MAP_W + 640.0, MAP_H + 480.0), Color("#141C31"))
 
 
 class StarTwinkleLayer extends Node2D:
@@ -92,9 +93,13 @@ class StarTwinkleLayer extends Node2D:
 
 	func _draw() -> void:
 		var spots := [
-			Vector2(520, 6), Vector2(562, 7), Vector2(628, 16), Vector2(632, 92),
-			Vector2(628, 158), Vector2(634, 214), Vector2(628, 286), Vector2(632, 348),
-			Vector2(626, 382), Vector2(552, 434), Vector2(598, 435),
+			# Upper-right starry night sky (x = 480..632, y = 8..118), clear of moon & stonework
+			Vector2(492, 16), Vector2(526, 28), Vector2(556, 14), Vector2(504, 62),
+			Vector2(538, 86), Vector2(494, 102), Vector2(564, 108), Vector2(622, 20),
+			Vector2(628, 72), Vector2(616, 104),
+			# East night sky alongside the moonlit balustrade (x = 610..634, y = 120..380)
+			Vector2(624, 148), Vector2(632, 198), Vector2(620, 254), Vector2(630, 312),
+			Vector2(622, 366),
 		]
 		for i in range(spots.size()):
 			var a := 0.35 + 0.65 * (0.5 + 0.5 * sin(clock * (1.8 + float(i % 4) * 0.6) + float(i) * 1.9))
@@ -622,6 +627,9 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	var vp := get_viewport()
+	if vp != null and vp.size_changed.is_connected(_on_viewport_size_changed):
+		vp.size_changed.disconnect(_on_viewport_size_changed)
 	EventBus.interact_prompt_changed.emit("")
 
 
@@ -633,10 +641,15 @@ func _build_architecture() -> void:
 
 	var hall_bg := Sprite2D.new()
 	hall_bg.name = "CastleHallBackdrop"
-	hall_bg.texture = load(HALL_BG_TEX)
+	var hall_tex: Texture2D = load(HALL_BG_TEX)
+	hall_bg.texture = hall_tex
 	hall_bg.centered = false
 	hall_bg.position = Vector2.ZERO
-	hall_bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if hall_tex != null:
+		var sz: Vector2 = hall_tex.get_size()
+		if sz.x > 0.0 and sz.y > 0.0:
+			hall_bg.scale = Vector2(MAP_W / sz.x, MAP_H / sz.y)
+	hall_bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	hall_bg.z_index = -25
 	add_child(hall_bg)
 
@@ -649,22 +662,25 @@ func _build_architecture() -> void:
 	rug.name = "CastleRug"
 	rug.texture = load(INTERIOR_DIR + "prop_castle_rug.png")
 	rug.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	rug.position = Vector2(304.0, 232.0)
+	rug.position = Vector2(240.0, 276.0)
 	rug.z_index = -18
 	add_child(rug)
 
 
 func _build_bounds() -> void:
-	# OuterWorldBounds keeping player inside x in [32, 608], y in [88, 398]
+	# OuterWorldBounds matching 1280x880 bespoke Gothic Great Hall (x=42..438, y=166..394)
+	# and Snowy Moonlit East Balcony (x=470..596, y=168..372).
 	var outer := StaticBody2D.new()
 	outer.name = "OuterWorldBounds"
 	outer.collision_layer = 9
 	outer.collision_mask = 0
 	var outer_rects := [
-		Rect2(-20.0, -20.0, MAP_W + 40.0, 108.0),      # north wall -> y >= 88
-		Rect2(-20.0, 398.0, MAP_W + 40.0, 62.0),       # south wall -> y <= 398
-		Rect2(-20.0, 0.0, 52.0, MAP_H),                # west wall -> x >= 32
-		Rect2(608.0, -20.0, 52.0, MAP_H + 40.0),       # east balustrade -> x <= 608
+		Rect2(-20.0, -20.0, 490.0, 186.0),             # hall north gothic wall -> y >= 166
+		Rect2(470.0, -20.0, 190.0, 188.0),             # balcony north balustrade -> y >= 168
+		Rect2(-20.0, 394.0, MAP_W + 40.0, 66.0),       # hall south wall -> y <= 394
+		Rect2(470.0, 372.0, 170.0, 68.0),              # balcony south railing -> y <= 372
+		Rect2(-20.0, -20.0, 62.0, MAP_H + 40.0),       # west wall -> x >= 42
+		Rect2(596.0, -20.0, 64.0, MAP_H + 40.0),       # east balcony railing -> x <= 596
 	]
 	for r: Rect2 in outer_rects:
 		var col := CollisionShape2D.new()
@@ -675,14 +691,14 @@ func _build_bounds() -> void:
 		outer.add_child(col)
 	add_child(outer)
 
-	# East divider stone wall leaving open arched doorway y in [175, 285]
+	# East divider stone wall leaving wide open arched passage y in [242, 290]
 	var east_wall := StaticBody2D.new()
 	east_wall.name = "EastDividerWalls"
 	east_wall.collision_layer = 1
 	east_wall.collision_mask = 0
 	for r: Rect2 in [
-		Rect2(488.0, 20.0, 16.0, 155.0),
-		Rect2(488.0, 285.0, 16.0, 121.0),
+		Rect2(438.0, 0.0, 32.0, 242.0),
+		Rect2(438.0, 290.0, 32.0, 150.0),
 	]:
 		var col := CollisionShape2D.new()
 		var sh := RectangleShape2D.new()
@@ -694,26 +710,26 @@ func _build_bounds() -> void:
 
 
 func _spawn_castle_entities() -> void:
-	# West Travel Back Arch
+	# West Travel Back Arch right inside the west wall gothic opening (x=42, y=240..294)
 	var arch := TravelBackArch.new()
 	arch.name = "TravelBackArch"
-	arch.position = Vector2(86.0, 232.0)
+	arch.position = Vector2(70.0, 266.0)
 	_ysort.add_child(arch)
 	_shadow_entries.append(Vector3(arch.position.x, arch.position.y + 1.0, 30.0))
 	_add_static_light(arch.position + Vector2(0.0, -26.0), 112.0, 1.0, Vector4(1.0, 0.86, 0.50, 1.0), true)
 
-	# North Dragon Hearth
+	# North Dragon Hearth nestled into the central stone fireplace alcove (238, 166)
 	var hearth := CastleHearth.new()
 	hearth.name = "CastleHearth"
-	hearth.position = Vector2(258.0, 98.0)
+	hearth.position = Vector2(238.0, 174.0)
 	_ysort.add_child(hearth)
 	_shadow_entries.append(Vector3(hearth.position.x, hearth.position.y + 2.0, 32.0))
 	_add_static_light(hearth.position + Vector2(0.0, -18.0), 148.0, 1.15, Vector4(1.0, 0.68, 0.30, 1.0), true)
 
-	# Flanking Bookshelves
+	# Flanking Bookshelves beneath the twin crimson dragon tapestries
 	for spec in [
-		["LarnLibraryShelf_West", Vector2(174.0, 98.0)],
-		["LarnLibraryShelf_East", Vector2(342.0, 98.0)],
+		["LarnLibraryShelf_West", Vector2(158.0, 176.0)],
+		["LarnLibraryShelf_East", Vector2(318.0, 176.0)],
 	]:
 		var shelf := LarnLibraryShelf.new()
 		shelf.name = str(spec[0])
@@ -724,9 +740,9 @@ func _spawn_castle_entities() -> void:
 
 	# Standing Gothic floor candelabras & royal velvet armchair in non-blocking corners
 	for cspec in [
-		["CastleCandelabra_NW", Vector2(56.0, 118.0), 86.0, 0.82],
-		["CastleCandelabra_NE", Vector2(406.0, 114.0), 86.0, 0.82],
-		["CastleCandelabra_SE", Vector2(456.0, 366.0), 84.0, 0.78],
+		["CastleCandelabra_NW", Vector2(62.0, 186.0), 86.0, 0.82],
+		["CastleCandelabra_NE", Vector2(384.0, 184.0), 86.0, 0.82],
+		["CastleCandelabra_SE", Vector2(418.0, 374.0), 84.0, 0.78],
 	]:
 		var cand := CastleCandelabra.new()
 		cand.name = str(cspec[0])
@@ -737,32 +753,44 @@ func _spawn_castle_entities() -> void:
 
 	var chair := CastleArmchair.new()
 	chair.name = "CastleArmchair_SW"
-	chair.position = Vector2(126.0, 344.0)
+	chair.position = Vector2(104.0, 354.0)
 	_ysort.add_child(chair)
 	_shadow_entries.append(Vector3(chair.position.x, chair.position.y + 2.0, 18.0))
 
-	# Wall sconce lights
-	for sx: float in [48.0, 124.0, 304.0, 468.0]:
-		_add_static_light(Vector2(sx, 40.0), 84.0, 0.82, Vector4(1.0, 0.78, 0.38, 1.0), true)
+	# Wall sconce lights matching the four Gothic wall sconces
+	for sconce_pos: Vector2 in [
+		Vector2(44.0, 122.0),
+		Vector2(124.0, 114.0),
+		Vector2(350.0, 114.0),
+		Vector2(432.0, 122.0),
+	]:
+		_add_static_light(sconce_pos, 84.0, 0.82, Vector4(1.0, 0.78, 0.38, 1.0), true)
+
+	# Warm amber stained-glass lancet window lights
+	for win_pos: Vector2 in [
+		Vector2(84.0, 102.0),
+		Vector2(388.0, 102.0),
+	]:
+		_add_static_light(win_pos, 118.0, 0.90, Vector4(1.0, 0.80, 0.42, 1.0), false)
 
 	# Chandelier Coffee Race floor spot
 	var coffee_spot := ChandelierCoffeeSpot.new()
 	coffee_spot.name = "ChandelierCoffeeSpot"
-	coffee_spot.position = Vector2(312.0, 224.0)
+	coffee_spot.position = Vector2(CHANDELIER_BASE_X, 268.0)
 	add_child(coffee_spot)
 	_add_static_light(coffee_spot.position, 134.0, 0.96, Vector4(1.0, 0.86, 0.52, 1.0), true)
 
-	# Larn & Otsi
+	# Larn & Otsi (relative stroll offsets stay strictly within x=80..410, y=190..366)
 	var larn := LarnNpc.new()
 	larn.name = "LarnNpc"
-	larn.position = Vector2(224.0, 146.0)
+	larn.position = Vector2(218.0, 224.0)
 	_ysort.add_child(larn)
 	_larn_npc = larn
 	_add_static_light(larn.position + Vector2(0.0, -28.0), 76.0, 0.76, Vector4(1.0, 0.68, 0.38, 1.0), true)
 
 	var otsi := OtsiNpc.new()
 	otsi.name = "OtsiNpc"
-	otsi.position = Vector2(320.0, 290.0)
+	otsi.position = Vector2(304.0, 306.0)
 	_ysort.add_child(otsi)
 	_otsi_npc = otsi
 	_add_static_light(otsi.position + Vector2(0.0, -28.0), 76.0, 0.78, Vector4(1.0, 0.84, 0.58, 1.0), true)
@@ -770,7 +798,7 @@ func _spawn_castle_entities() -> void:
 	# Trepuhokos Table
 	_trepuhokos_table = TrepuhokosTable.new()
 	_trepuhokos_table.name = "TrepuhokosTable"
-	_trepuhokos_table.position = Vector2(378.0, 316.0)
+	_trepuhokos_table.position = Vector2(368.0, 330.0)
 	_ysort.add_child(_trepuhokos_table)
 	_shadow_entries.append(Vector3(_trepuhokos_table.position.x, _trepuhokos_table.position.y - 2.0, 36.0))
 	_add_static_light(_trepuhokos_table.position + Vector2(0.0, -18.0), 78.0, 0.75, Vector4(1.0, 0.84, 0.54, 1.0), false)
@@ -778,7 +806,7 @@ func _spawn_castle_entities() -> void:
 	# Otsi Magic Mirror Stand
 	_mirror_stand = OtsiMirrorStand.new()
 	_mirror_stand.name = "OtsiMirrorStand"
-	_mirror_stand.position = Vector2(446.0, 178.0)
+	_mirror_stand.position = Vector2(414.0, 214.0)
 	_ysort.add_child(_mirror_stand)
 	_shadow_entries.append(Vector3(_mirror_stand.position.x, _mirror_stand.position.y - 2.0, 14.0))
 	_add_static_light(_mirror_stand.position + Vector2(0.0, -28.0), 84.0, 0.88, Vector4(1.0, 0.80, 0.86, 1.0), true)
@@ -786,33 +814,33 @@ func _spawn_castle_entities() -> void:
 	# Vanity Puff & Jam Jar easter egg
 	var vanity := VanityPuffTable.new()
 	vanity.name = "VanityPuffTable"
-	vanity.position = Vector2(206.0, 336.0)
+	vanity.position = Vector2(190.0, 344.0)
 	_ysort.add_child(vanity)
 	_shadow_entries.append(Vector3(vanity.position.x, vanity.position.y - 2.0, 22.0))
 	_add_static_light(vanity.position + Vector2(0.0, -14.0), 66.0, 0.70, Vector4(1.0, 0.82, 0.76, 1.0), false)
 
-	# Frost Artifact Pedestal on the snowy moonlit east balcony
+	# Frost Artifact Pedestal centered on the snowy moonlit east balcony
 	_frost_pedestal = FrostArtifactPedestal.new()
 	_frost_pedestal.name = "FrostArtifactPedestal"
-	_frost_pedestal.position = Vector2(558.0, 228.0)
+	_frost_pedestal.position = Vector2(534.0, 268.0)
 	_ysort.add_child(_frost_pedestal)
 	_shadow_entries.append(Vector3(_frost_pedestal.position.x, _frost_pedestal.position.y + 2.0, 18.0))
 	_add_static_light(_frost_pedestal.position + Vector2(0.0, -24.0), 132.0, 1.08, Vector4(0.68, 0.90, 1.0, 1.0), true)
 	# Soft cool moonlight fill across the snowy east balcony
-	_add_static_light(Vector2(576.0, 118.0), 140.0, 0.80, Vector4(0.72, 0.86, 1.0, 1.0), false)
-	_add_static_light(Vector2(572.0, 344.0), 124.0, 0.72, Vector4(0.66, 0.82, 1.0, 1.0), false)
+	_add_static_light(Vector2(566.0, 146.0), 150.0, 0.80, Vector4(0.72, 0.86, 1.0, 1.0), false)
+	_add_static_light(Vector2(544.0, 336.0), 130.0, 0.72, Vector4(0.66, 0.82, 1.0, 1.0), false)
 
 
 func _spawn_chandelier() -> void:
 	_chandelier_pivot = Node2D.new()
 	_chandelier_pivot.name = "CastleChandelier"
-	_chandelier_pivot.position = Vector2(312.0, 108.0)
+	_chandelier_pivot.position = Vector2(CHANDELIER_BASE_X, 146.0)
 	_chandelier_pivot.z_index = 14
 
 	var chain := Polygon2D.new()
 	chain.color = Color("#b58a3e")
 	chain.polygon = PackedVector2Array([
-		Vector2(-1.0, -108.0), Vector2(1.0, -108.0),
+		Vector2(-1.0, -146.0), Vector2(1.0, -146.0),
 		Vector2(1.0, 10.0), Vector2(-1.0, 10.0),
 	])
 	_chandelier_pivot.add_child(chain)
@@ -851,7 +879,7 @@ func _spawn_player() -> void:
 	player = PlayerPopushok.new()
 	player.name = "PlayerPopushok"
 	player.indoor_mode = true
-	player.position = Vector2(132.0, 232.0)
+	player.position = Vector2(118.0, 266.0)
 	_ysort.add_child(player)
 	if player.visual != null:
 		player.visual.set_facing(1.0)
@@ -866,6 +894,13 @@ func _spawn_player() -> void:
 	player.add_child(_cam)
 	_cam.make_current()
 	_apply_zoom(_zoom_level)
+	var vp := get_viewport()
+	if vp != null and not vp.size_changed.is_connected(_on_viewport_size_changed):
+		vp.size_changed.connect(_on_viewport_size_changed)
+
+
+func _on_viewport_size_changed() -> void:
+	_apply_zoom(_zoom_level)
 
 
 func _build_particles() -> void:
@@ -873,9 +908,9 @@ func _build_particles() -> void:
 	var motes := CPUParticles2D.new()
 	motes.name = "CastleDustMotes"
 	motes.z_index = 12
-	motes.position = Vector2(260.0, 240.0)
+	motes.position = Vector2(240.0, 250.0)
 	motes.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	motes.emission_rect_extents = Vector2(220.0, 150.0)
+	motes.emission_rect_extents = Vector2(185.0, 125.0)
 	motes.amount = 24
 	motes.lifetime = 4.6
 	motes.gravity = Vector2(1.5, -2.5)
@@ -892,9 +927,9 @@ func _build_particles() -> void:
 	var snow := CPUParticles2D.new()
 	snow.name = "BalconySnow"
 	snow.z_index = 15
-	snow.position = Vector2(560.0, 20.0)
+	snow.position = Vector2(554.0, 20.0)
 	snow.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	snow.emission_rect_extents = Vector2(60.0, 16.0)
+	snow.emission_rect_extents = Vector2(72.0, 16.0)
 	snow.amount = 28
 	snow.lifetime = 4.4
 	snow.gravity = Vector2(-6.0, 26.0)
@@ -996,7 +1031,7 @@ func _process(delta: float) -> void:
 	_clock += delta
 	if _chandelier_pivot != null:
 		_chandelier_pivot.rotation = sin(_clock * 0.95) * 0.032
-		_chandelier_pivot.position.x = 312.0 + sin(_clock * 0.95) * 1.4
+		_chandelier_pivot.position.x = CHANDELIER_BASE_X + sin(_clock * 0.95) * 1.4
 	if _twinkle_layer != null:
 		_twinkle_layer.clock = _clock
 		_twinkle_layer.queue_redraw()

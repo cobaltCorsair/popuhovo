@@ -6,6 +6,17 @@ extends Node2D
 
 const INT_DIR := "res://assets/original/interior/"
 const INTERIORS_JSON := "res://data/interiors.json"
+const ROOM_WORLD_W := 320.0
+const ROOM_WORLD_H := 224.0
+const PATH_COTTAGE_ARCH_FG := "res://assets/original/interior/cottage_arch_overlay.png"
+const PATH_NEST_ARCH_FG := "res://assets/original/interior/nest_arch_overlay.png"
+const RECT_GROUND_ROOM_SPRITES: Array[String] = [
+	"cottage_rect_interior_base.png",
+	"bakery_rect_interior_base.png",
+	"salon_rect_interior_base.png",
+	"burrow_rect_interior_base.png",
+	"greenhouse_interior_base.png",
+]
 const MAX_LIGHTS := 32
 const TEX_STAR_TROPHY: Texture2D = preload("res://assets/original/icons/icon_star_trophy.png")
 const TEX_NEST_GUEST_TEA: Texture2D = preload("res://assets/original/icons/icon_nest_guest_tea.png")
@@ -127,7 +138,9 @@ var _nest_cfg: Dictionary = {}
 var _all_floors: Dictionary = {}
 var _nest_title: String = ""
 var _room_sprite: Sprite2D
+var _door_arch_fg: Sprite2D
 var _room_base_tint: Color = Color.WHITE
+var _fallback_tex_cache: Dictionary = {}
 var _floor_rug_node: CanvasItem = null
 var _floor_rug_base_tint: Color = Color.WHITE
 var _room_bounds: StaticBody2D
@@ -2089,6 +2102,74 @@ func _load_interiors_data() -> Dictionary:
 	return {}
 
 
+func _load_texture_safe(path: String) -> Texture2D:
+	if path.is_empty():
+		return null
+	if ResourceLoader.exists(path):
+		var loaded: Resource = load(path)
+		if loaded is Texture2D:
+			return loaded as Texture2D
+	if _fallback_tex_cache.has(path):
+		return _fallback_tex_cache[path] as Texture2D
+	var abs_path: String = ProjectSettings.globalize_path(path)
+	if FileAccess.file_exists(abs_path):
+		var img := Image.new()
+		if img.load(abs_path) == OK:
+			var itex := ImageTexture.create_from_image(img)
+			_fallback_tex_cache[path] = itex
+			return itex
+	return null
+
+
+func _apply_room_texture(tex: Texture2D) -> void:
+	if _room_sprite == null or tex == null:
+		return
+	_room_sprite.texture = tex
+	var sz: Vector2 = tex.get_size()
+	if sz.x > 0.0 and sz.y > 0.0:
+		_room_sprite.scale = Vector2(ROOM_WORLD_W / sz.x, ROOM_WORLD_H / sz.y)
+		_room_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if sz.x > 340.0 else CanvasItem.TEXTURE_FILTER_NEAREST
+	else:
+		_room_sprite.scale = Vector2.ONE
+		_room_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+
+func _sync_door_arch_modulate() -> void:
+	if _door_arch_fg != null and is_instance_valid(_door_arch_fg) and _room_sprite != null and is_instance_valid(_room_sprite):
+		_door_arch_fg.modulate = _room_sprite.modulate
+
+
+func _update_door_arch_overlay(room_file: String, has_exit: bool) -> void:
+	if _door_arch_fg == null or not is_instance_valid(_door_arch_fg):
+		return
+	if not has_exit:
+		_door_arch_fg.visible = false
+		return
+	if room_file == "nest_interior_base.png":
+		var nest_arch_tex: Texture2D = _load_texture_safe(PATH_NEST_ARCH_FG)
+		if nest_arch_tex != null:
+			_door_arch_fg.texture = nest_arch_tex
+			_door_arch_fg.position = Vector2(132.0, 140.0)
+			_door_arch_fg.scale = Vector2(1.0, 1.0)
+			_door_arch_fg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			_door_arch_fg.visible = true
+		else:
+			_door_arch_fg.visible = false
+	elif room_file in RECT_GROUND_ROOM_SPRITES:
+		var cottage_arch_tex: Texture2D = _load_texture_safe(PATH_COTTAGE_ARCH_FG)
+		if cottage_arch_tex != null:
+			_door_arch_fg.texture = cottage_arch_tex
+			_door_arch_fg.position = Vector2(126.0, 148.0)
+			_door_arch_fg.scale = Vector2(0.5, 0.5)
+			_door_arch_fg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			_door_arch_fg.visible = true
+		else:
+			_door_arch_fg.visible = false
+	else:
+		_door_arch_fg.visible = false
+	_sync_door_arch_modulate()
+
+
 func _build_room_backdrop(cfg: Dictionary) -> void:
 	# Wide warm dark void behind the round nest wall silhouette
 	var void_rect := Polygon2D.new()
@@ -2104,8 +2185,6 @@ func _build_room_backdrop(cfg: Dictionary) -> void:
 
 	var room := Sprite2D.new()
 	room.name = "NestRoomBase"
-	room.texture = load("%snest_interior_base.png" % INT_DIR)
-	room.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	room.centered = false
 	room.z_index = -15
 	var tint_hex := str(cfg.get("room_tint", "#FFFFFF"))
@@ -2113,6 +2192,22 @@ func _build_room_backdrop(cfg: Dictionary) -> void:
 	room.modulate = _room_base_tint
 	_room_sprite = room
 	add_child(room)
+
+	var init_room_file: String = str(_all_floors.get("1", {}).get("room_sprite", cfg.get("room_sprite", "nest_interior_base.png")))
+	var init_tex: Texture2D = _load_texture_safe("%s%s" % [INT_DIR, init_room_file])
+	if init_tex == null:
+		init_tex = _load_texture_safe("%snest_interior_base.png" % INT_DIR)
+	_apply_room_texture(init_tex)
+
+	# Walk-under south doorway arch foreground overlay (z_index = 8 ABOVE PlayerPopushok in _ysort, BELOW Lighting/UI CanvasLayers)
+	var arch_fg := Sprite2D.new()
+	arch_fg.name = "NestDoorArchForeground"
+	arch_fg.centered = false
+	arch_fg.z_index = 8
+	arch_fg.visible = false
+	arch_fg.modulate = _room_base_tint
+	_door_arch_fg = arch_fg
+	add_child(arch_fg)
 
 
 func _build_lullaby_overlay() -> void:
@@ -2631,25 +2726,28 @@ func _build_floor(floor_idx: int, spawn_pos: Vector2, show_floor_only: bool = tr
 		_current_floor = 1
 	var fcfg: Dictionary = _all_floors.get(fkey, {})
 
+	var has_exit: bool = (_current_floor == 1)
 	var room_file: String = str(fcfg.get("room_sprite", "nest_interior_base.png"))
 	if _room_sprite != null:
-		var room_tex: Texture2D = load("%s%s" % [INT_DIR, room_file])
+		var room_tex: Texture2D = _load_texture_safe("%s%s" % [INT_DIR, room_file])
 		if room_tex != null:
-			_room_sprite.texture = room_tex
+			_apply_room_texture(room_tex)
 		var base_tint := str(_nest_cfg.get("room_tint", "#FFFFFF"))
 		var tint_hex := str(fcfg.get("room_tint", base_tint))
 		_room_base_tint = Color.from_string(tint_hex, Color.WHITE)
 		_room_sprite.modulate = _room_base_tint
+
+	_update_door_arch_overlay(room_file, has_exit)
 
 	var room_shape := str(fcfg.get("room_shape", _nest_cfg.get("room_shape", "round")))
 	if room_shape != _current_room_shape:
 		_build_room_bounds(room_shape)
 
 	if _doorway_stopper != null:
-		_doorway_stopper.set_deferred("disabled", _current_floor == 1)
+		_doorway_stopper.set_deferred("disabled", has_exit)
 
 	if _exit_node != null:
-		_exit_node.set_active(_current_floor == 1)
+		_exit_node.set_active(has_exit)
 
 	_spawn_props(fcfg)
 	_spawn_nest_atmosphere(room_file)
@@ -2659,7 +2757,10 @@ func _build_floor(floor_idx: int, spawn_pos: Vector2, show_floor_only: bool = tr
 	_spawn_interior_npcs()
 	_spawn_royal_guest_and_trophy()
 	if player != null:
-		player.position = spawn_pos
+		var safe_spawn: Vector2 = spawn_pos
+		if has_exit and room_file in RECT_GROUND_ROOM_SPRITES and safe_spawn.y > 154.0:
+			safe_spawn.y = 152.0
+		player.position = safe_spawn
 	_sync_interior_companion()
 	_sync_nest_controls_visibility()
 	_refresh_nest_controls_ui()
@@ -3310,6 +3411,7 @@ func _spawn_royal_decor(floor_idx: int) -> void:
 
 func _apply_nest_theme() -> void:
 	if nest_id != "royal":
+		_sync_door_arch_modulate()
 		return
 	var tdef: Dictionary = FluffSystem.get_nest_theme_def()
 	var wall_v: Variant = tdef.get("wall_tint", Color.WHITE)
@@ -3318,6 +3420,7 @@ func _apply_nest_theme() -> void:
 	var rug_tint: Color = rug_v if rug_v is Color else Color.WHITE
 	if _room_sprite != null and is_instance_valid(_room_sprite):
 		_room_sprite.modulate = _room_base_tint * wall_tint
+	_sync_door_arch_modulate()
 	if _floor_rug_node != null and is_instance_valid(_floor_rug_node):
 		_floor_rug_node.modulate = _floor_rug_base_tint * rug_tint
 	if _theme_garland_node != null and is_instance_valid(_theme_garland_node):

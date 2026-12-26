@@ -3916,7 +3916,7 @@ class SimpleWorldPortalInteractable extends Node2D:
 	var _t: float = 0.0
 
 	func _ready() -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		if not tex_path.is_empty() and ResourceLoader.exists(tex_path):
 			_tex = load(tex_path)
 		var area := Area2D.new()
@@ -3996,7 +3996,7 @@ func _setup_mega_wave_8_world() -> void:
 		rose_gate.owner_village = self
 		rose_gate.position = Vector2(660.0, 174.0)
 		rose_gate.tex_path = "res://assets/original/props/mw8_rose_gate.png"
-		rose_gate.draw_rect_local = Rect2(-36.0, -68.0, 72.0, 70.0)
+		rose_gate.draw_rect_local = Rect2(-40.0, -74.0, 80.0, 76.0)
 		rose_gate.glow_color = Color(0.96, 0.66, 0.86, 0.24)
 		rose_gate.interact_radius = 36.0
 		rose_gate.prompt_label = "[E] Замок Розового Камня (Принц Альтаир)"
@@ -4009,7 +4009,7 @@ func _setup_mega_wave_8_world() -> void:
 		bath_pavilion.owner_village = self
 		bath_pavilion.position = Vector2(1308.0, 248.0)
 		bath_pavilion.tex_path = "res://assets/original/props/mw8_bathhouse_arch.png"
-		bath_pavilion.draw_rect_local = Rect2(-36.0, -64.0, 72.0, 66.0)
+		bath_pavilion.draw_rect_local = Rect2(-44.0, -78.0, 88.0, 80.0)
 		bath_pavilion.glow_color = Color(0.56, 0.94, 0.92, 0.24)
 		bath_pavilion.interact_radius = 36.0
 		bath_pavilion.prompt_label = "[E] Войти в Горячие источники и Пушистую сушилку"

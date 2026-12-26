@@ -989,7 +989,7 @@ func _build_vnimun_card(parent: VBoxContainer) -> void:
 	hdr.add_child(hcol)
 
 	var title_lbl := PopuhovoTheme.make_label(
-		"Факт-чек Внимуна",
+		"Сверка фактов Внимуна",
 		15,
 		Color("#274728"),
 		HORIZONTAL_ALIGNMENT_LEFT,

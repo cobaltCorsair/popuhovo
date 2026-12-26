@@ -623,7 +623,7 @@ func _update_header_badges() -> void:
 		elif bakery_lv >= 2:
 			active_perks.append("Пекарня: +25% чаевых")
 		if green_lv >= 2:
-			active_perks.append("Оранжерея: авто-полив утром")
+			active_perks.append("Оранжерея: росяной полив утром")
 		if pond_lv >= 3:
 			active_perks.append("Пруд: +12% скорости")
 		elif pond_lv >= 2:
@@ -634,7 +634,7 @@ func _update_header_badges() -> void:
 			active_perks.append("Площадь: +30% за поток")
 
 		if active_perks.is_empty():
-			_income_summary_lbl.text = "✦ Улучши Пекарню (Ур. III) для +8 пуг. каждое утро и Оранжерею (Ур. II) для авто-полива!"
+			_income_summary_lbl.text = "✦ Улучши Пекарню (Ур. III) для +8 пуг. каждое утро и Оранжерею (Ур. II) для росяного полива!"
 			_income_summary_lbl.add_theme_color_override("font_color", Color("#F4E4C4"))
 		else:
 			_income_summary_lbl.text = "★ Активно в деревне: %s" % " · ".join(active_perks)

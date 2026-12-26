@@ -14,18 +14,8 @@ const MAX_LIGHTS: int = 32
 const PLAYER_SCRIPT_PATH: String = "res://src/entities/PlayerPopushok.gd"
 const TEX_LARN_ANIM: Texture2D = preload("res://assets/original/sprites/species/larn_anim_sheet.png")
 const TEX_STAR_TROPHY: Texture2D = preload("res://assets/original/icons/icon_star_trophy.png")
-const PATH_CASTLE_BOOKSHELF: String = "res://assets/original/interior/prop_castle_bookshelf.png"
-const PATH_POTTED_FERN: String = "res://assets/original/interior/furn_potted_fern.png"
-const PATH_GLOW_LAMP: String = "res://assets/original/interior/prop_glow_stone_lamp.png"
-const PATH_CANDELABRA: String = "res://assets/original/interior/prop_castle_candelabra.png"
-const PATH_FLOOR_LAMP: String = "res://assets/original/interior/furn_floor_lamp.png"
-const PATH_CASTLE_CHAIR: String = "res://assets/original/interior/prop_castle_chair.png"
 const PATH_HALL_BG: String = "res://assets/original/interior/museum_hall_bg.png"
-const PATH_CENTER_RUNNER: String = "res://assets/original/interior/museum_center_runner.png"
-const PATH_RUG_BOTANICAL: String = "res://assets/original/interior/rug_greenhouse_botanical.png"
-const PATH_RUG_STARLIGHT: String = "res://assets/original/interior/rug_starlight_loft.png"
-const PATH_RUG_CASTLE: String = "res://assets/original/interior/prop_castle_rug.png"
-const PATH_RUG_ROYAL: String = "res://assets/original/interior/rug_royal_palace.png"
+const PATH_ARCH_OVERLAY: String = "res://assets/original/interior/museum_arch_overlay.png"
 const PATH_TERRARIUM_BACK: String = "res://assets/original/interior/museum_terrarium_back.png"
 const PATH_TERRARIUM_FRONT: String = "res://assets/original/interior/museum_terrarium_front.png"
 const PATH_AQUARIUM_BACK: String = "res://assets/original/interior/museum_aquarium_back.png"
@@ -34,17 +24,17 @@ const PATH_PEDESTAL_RELIC: String = "res://assets/original/interior/museum_pedes
 const PATH_CASE_TROPHY_BASE: String = "res://assets/original/interior/museum_case_trophy_base.png"
 const PATH_CASE_TROPHY_GLASS: String = "res://assets/original/interior/museum_case_trophy_glass.png"
 const PATH_CURATOR_DESK: String = "res://assets/original/interior/museum_curator_desk.png"
-const PATH_STANCHION_PAIR: String = "res://assets/original/interior/museum_stanchion_pair.png"
 
-const CURATOR_DESK_POS: Vector2 = Vector2(270.0, 96.0)
-const CURATOR_INTERACT_POS: Vector2 = Vector2(270.0, 114.0)
-const PLAYER_SPAWN_POS: Vector2 = Vector2(270.0, 272.0)
-const EXIT_DOOR_POS: Vector2 = Vector2(270.0, 310.0)
+const CURATOR_DESK_POS: Vector2 = Vector2(270.0, 98.0)
+const CURATOR_INTERACT_POS: Vector2 = Vector2(270.0, 118.0)
+const PLAYER_SPAWN_POS: Vector2 = Vector2(270.0, 218.0)
+const EXIT_DOOR_POS: Vector2 = Vector2(270.0, 286.0)
+const EXIT_WALKOUT_Y: float = 290.0
 
-const TERRARIUM_CENTER: Vector2 = Vector2(112.0, 130.0)
-const AQUARIUM_CENTER: Vector2 = Vector2(428.0, 130.0)
-const RELICS_CENTER: Vector2 = Vector2(112.0, 240.0)
-const TROPHIES_CENTER: Vector2 = Vector2(428.0, 240.0)
+const TERRARIUM_CENTER: Vector2 = Vector2(130.0, 136.0)
+const AQUARIUM_CENTER: Vector2 = Vector2(410.0, 136.0)
+const RELICS_CENTER: Vector2 = Vector2(130.0, 234.0)
+const TROPHIES_CENTER: Vector2 = Vector2(410.0, 234.0)
 
 const EXHIBIT_ICON_FALLBACKS: Dictionary = {
 	"moon_moth": "res://assets/original/ui/moth_luna_moth.png",
@@ -91,6 +81,8 @@ var _exit_interact: MuseumExitInteractable
 var _wing_plaques: Dictionary = {}  # wing_id -> WingPlaqueInteractable
 var _wing_sign_labels: Dictionary = {}  # wing_id -> {"panel": PanelContainer, "lbl": Label, "short": String, "pos": Vector2}
 var _visitors: Array[MuseumVisitorNpc] = []
+var _header_layer: CanvasLayer
+var _header_pill: PanelContainer
 var _hall_counter_lbl: Label
 var _prev_donated_counts: Dictionary = {}
 
@@ -108,6 +100,19 @@ static func load_texture_safe(path: String) -> Texture2D:
 		if img.load(abs_path) == OK:
 			return ImageTexture.create_from_image(img)
 	return null
+
+
+static func load_texture_fresh(path: String) -> Texture2D:
+	## Prefers the live PNG on disk when running unpacked so updated 2x art never renders
+	## from a stale .godot/imported .ctex cache, falling back to ResourceLoader in exports.
+	if path.is_empty():
+		return null
+	var abs_path: String = ProjectSettings.globalize_path(path)
+	if FileAccess.file_exists(abs_path):
+		var img := Image.new()
+		if img.load(abs_path) == OK:
+			return ImageTexture.create_from_image(img)
+	return load_texture_safe(path)
 
 
 func resolve_exhibit_texture(entry_id: String, catalog_icon: String = "") -> Texture2D:
@@ -167,69 +172,39 @@ class PropShadowOval extends Node2D:
 				draw_rect(Rect2(-hw, float(dy), hw * 2.0, 1.0), col)
 
 
+class MuseumSurroundBackdrop extends Node2D:
+	## Seamless outer surround matching the dark navy-slate canvas margin (#191D28) of museum_hall_bg.png.
+	func _draw() -> void:
+		draw_rect(Rect2(-400.0, -300.0, ROOM_W + 800.0, ROOM_H + 600.0), Color("#191D28"))
+
+
 class MuseumHallBackdrop extends Node2D:
-	## Hand-painted 16-bit Royal Palace Museum Hall backdrop combining carved sandstone
-	## architecture, stained-glass rose window, woven Persian center runner, & 4 bespoke
-	## woven wing carpets with live flickering sconce glows & night-time moonlight shifts.
+	## Live stained-glass window shimmer, flickering gilded wall-sconce candlelight halos,
+	## and nighttime moonlight threshold tint aligned to the bespoke 1080x680 Grand Hall art.
 	var clock: float = 0.0
-	var _tex_bg: Texture2D
-	var _tex_runner: Texture2D
-	var _tex_rug_botanical: Texture2D
-	var _tex_rug_starlight: Texture2D
-	var _tex_rug_castle: Texture2D
-	var _tex_rug_royal: Texture2D
 
 	func _init() -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		_tex_bg = MuseumInteriorScene.load_texture_safe(MuseumInteriorScene.PATH_HALL_BG)
-		_tex_runner = MuseumInteriorScene.load_texture_safe(MuseumInteriorScene.PATH_CENTER_RUNNER)
-		_tex_rug_botanical = MuseumInteriorScene.load_texture_safe(MuseumInteriorScene.PATH_RUG_BOTANICAL)
-		_tex_rug_starlight = MuseumInteriorScene.load_texture_safe(MuseumInteriorScene.PATH_RUG_STARLIGHT)
-		_tex_rug_castle = MuseumInteriorScene.load_texture_safe(MuseumInteriorScene.PATH_RUG_CASTLE)
-		_tex_rug_royal = MuseumInteriorScene.load_texture_safe(MuseumInteriorScene.PATH_RUG_ROYAL)
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 	func _draw() -> void:
 		var is_night: bool = TimeSystem.is_night()
 
-		# 1. Outer deep warm storybook surround
-		draw_rect(Rect2(-400.0, -300.0, ROOM_W + 800.0, ROOM_H + 600.0), Color("#140B09"))
-
-		# 2. Full 16-bit carved royal palace hall architecture (540x340 native crisp!)
-		if _tex_bg != null:
-			draw_texture_rect(_tex_bg, Rect2(0.0, 0.0, ROOM_W, ROOM_H), false)
-		else:
-			draw_rect(Rect2(0.0, 0.0, ROOM_W, ROOM_H), Color("#A87C4F"))
-
-		# 3. Woven Persian center promenade runner leading from South Exit Arch to Curator's Desk
-		if _tex_runner != null:
-			draw_texture_rect(_tex_runner, Rect2(238.0, 102.0, 64.0, 208.0), false)
-
-		# 4. Four bespoke woven 16-bit gallery carpets framing the 4 exhibition wings
-		if _tex_rug_botanical != null:
-			draw_texture_rect(_tex_rug_botanical, Rect2(112.0 - 63.0, 134.0 - 31.0, 126.0, 62.0), false)
-		if _tex_rug_starlight != null:
-			draw_texture_rect(_tex_rug_starlight, Rect2(428.0 - 63.0, 134.0 - 31.0, 126.0, 62.0), false)
-		if _tex_rug_castle != null:
-			draw_texture_rect(_tex_rug_castle, Rect2(112.0 - 64.0, 240.0 - 34.0, 128.0, 68.0), false)
-		if _tex_rug_royal != null:
-			draw_texture_rect(_tex_rug_royal, Rect2(428.0 - 64.0, 240.0 - 32.0, 128.0, 64.0), false)
-
-		# 5. Soft live shimmer on stained-glass windows (warm sunlit day / celestial blue night)
+		# 1. Soft live shimmer on central stained-glass rosette & flanking arched windows
 		var win_pulse: float = 0.85 + 0.15 * sin(clock * 2.1)
-		var rose_col: Color = Color(0.54, 0.78, 1.0, 0.22 * win_pulse) if is_night else Color(1.0, 0.92, 0.56, 0.16 * win_pulse)
-		draw_circle(Vector2(270.0, 48.0), 26.0, rose_col)
-		for wx: float in [73.0, 467.0]:
-			draw_circle(Vector2(wx, 48.0), 18.0, rose_col)
+		var rose_col: Color = Color(0.54, 0.78, 1.0, 0.20 * win_pulse) if is_night else Color(1.0, 0.92, 0.56, 0.15 * win_pulse)
+		draw_circle(Vector2(270.0, 52.0), 23.0, rose_col)
+		for wx: float in [82.0, 458.0]:
+			draw_circle(Vector2(wx, 56.0), 15.0, rose_col)
 
-		# 6. Warm flickering candlelight halos over the carved castle wall sconces
-		for sx: float in [42.0, 102.0, 166.0, 224.0, 316.0, 374.0, 438.0, 498.0]:
+		# 2. Warm flickering candlelight halos over the 6 gilded north-wall sconces
+		for sx: float in [57.0, 216.5, 237.0, 303.0, 323.0, 482.0]:
 			var flick: float = 0.84 + 0.16 * sin(clock * 6.2 + sx * 0.17)
-			draw_circle(Vector2(sx, 46.0), 12.0, Color(1.0, 0.84, 0.42, 0.12 * flick))
-			draw_circle(Vector2(sx, 46.0), 5.5, Color(1.0, 0.94, 0.62, 0.20 * flick))
+			draw_circle(Vector2(sx, 60.0), 10.5, Color(1.0, 0.84, 0.42, 0.12 * flick))
+			draw_circle(Vector2(sx, 60.0), 4.5, Color(1.0, 0.94, 0.62, 0.22 * flick))
 
-		# 7. Nighttime cool threshold overlay at South Exit Arch when dusk/night falls
+		# 3. Nighttime cool moonlight overlay across the outer stone exit steps
 		if is_night:
-			draw_rect(Rect2(246.0, 323.0, 48.0, 17.0), Color(0.14, 0.22, 0.46, 0.48))
+			draw_rect(Rect2(218.0, 302.0, 104.0, 26.0), Color(0.14, 0.22, 0.46, 0.42))
 
 
 class CuratorLarnFigure extends Node2D:
@@ -321,7 +296,7 @@ class CuratorAlertStar extends Node2D:
 		if not visible:
 			return
 		_clock += delta
-		position.y = 57.0 + sin(_clock * 3.8) * 1.8
+		position.y = 63.0 + sin(_clock * 3.8) * 1.8
 		queue_redraw()
 
 	func _px(x: float, y: float, w: float, h: float, col: Color) -> void:
@@ -704,7 +679,7 @@ class RelicsWingDisplay extends Node2D:
 	func _draw() -> void:
 		if perk_unlocked:
 			var gp: float = 0.5 + 0.5 * sin(clock * 3.0)
-			draw_rect(Rect2(-62.0, -32.0, 124.0, 64.0), Color(1.0, 0.88, 0.42, 0.18 + 0.12 * gp), false, 1.6)
+			draw_rect(Rect2(-85.0, -26.0, 170.0, 54.0), Color(1.0, 0.88, 0.42, 0.18 + 0.12 * gp), false, 1.6)
 
 		for i in range(5):
 			var p: Vector2 = PEDESTAL_OFFSETS[i]
@@ -770,11 +745,11 @@ class TrophiesGlassOverlay extends Node2D:
 class TrophiesWingDisplay extends Node2D:
 	## South-East Wing: 5 arched golden glass royal bell-jar display vitrines on a sapphire palace rug!
 	const CASE_OFFSETS: Array[Vector2] = [
-		Vector2(-32.0, -10.0),
-		Vector2(0.0, -12.0),
-		Vector2(32.0, -10.0),
-		Vector2(-18.0, 12.0),
-		Vector2(18.0, 12.0),
+		Vector2(-36.0, -10.0),
+		Vector2(0.0, -11.0),
+		Vector2(36.0, -10.0),
+		Vector2(-20.0, 12.0),
+		Vector2(20.0, 12.0),
 	]
 
 	var clock: float = 0.0
@@ -854,7 +829,7 @@ class TrophiesWingDisplay extends Node2D:
 	func _draw() -> void:
 		if perk_unlocked:
 			var gp: float = 0.5 + 0.5 * sin(clock * 3.0)
-			draw_rect(Rect2(-62.0, -30.0, 124.0, 60.0), Color(1.0, 0.92, 0.44, 0.20 + 0.14 * gp), false, 1.6)
+			draw_rect(Rect2(-85.0, -26.0, 170.0, 54.0), Color(1.0, 0.92, 0.44, 0.20 + 0.14 * gp), false, 1.6)
 
 		for i in range(5):
 			var c: Vector2 = CASE_OFFSETS[i]
@@ -869,7 +844,7 @@ class TrophiesWingDisplay extends Node2D:
 
 
 class MuseumAtmosphereLayer extends Node2D:
-	## Soft colored light pool from the Stained-Glass Rosette Window & gently drifting dust motes.
+	## Soft sunbeams from the Stained-Glass Rosette & side arched windows, plus drifting dust motes.
 	var clock: float = 0.0
 
 	func _init() -> void:
@@ -878,21 +853,32 @@ class MuseumAtmosphereLayer extends Node2D:
 	func _draw() -> void:
 		var is_night: bool = TimeSystem.is_night()
 		var pulse: float = 0.88 + 0.12 * sin(clock * 1.3)
-		# Stained-glass rosette light pool spilling across Curator's Desk & carpet
-		var pool_col: Color = Color(0.46, 0.68, 1.0, 0.10 * pulse) if is_night else Color(1.0, 0.90, 0.56, 0.13 * pulse)
+		# Stained-glass rosette light pool spilling across Curator's Desk & crimson runner
+		var pool_col: Color = Color(0.46, 0.68, 1.0, 0.09 * pulse) if is_night else Color(1.0, 0.90, 0.56, 0.12 * pulse)
 		var ray := PackedVector2Array([
-			Vector2(248.0, 68.0),
-			Vector2(292.0, 68.0),
-			Vector2(320.0, 148.0),
-			Vector2(220.0, 148.0),
+			Vector2(250.0, 72.0),
+			Vector2(290.0, 72.0),
+			Vector2(314.0, 150.0),
+			Vector2(226.0, 150.0),
 		])
 		draw_colored_polygon(ray, pool_col)
+
+		# Subtle side arched-window sunbeams over NW Terrarium & NE Aquarium
+		var side_col: Color = Color(0.46, 0.70, 1.0, 0.06 * pulse) if is_night else Color(1.0, 0.92, 0.62, 0.08 * pulse)
+		for wx: float in [82.0, 458.0]:
+			var sray := PackedVector2Array([
+				Vector2(wx - 11.0, 72.0),
+				Vector2(wx + 11.0, 72.0),
+				Vector2(wx + 24.0, 146.0),
+				Vector2(wx - 24.0, 146.0),
+			])
+			draw_colored_polygon(sray, side_col)
 
 		# Delicate golden museum dust motes floating softly through the warm air
 		for i in range(18):
 			var fi: float = float(i)
-			var mx: float = 52.0 + fmod(fi * 51.3 + clock * (2.2 + float(i % 3) * 0.9), 436.0)
-			var my: float = 96.0 + float((i * 37) % 192) + sin(clock * 1.4 + fi) * 3.0
+			var mx: float = 48.0 + fmod(fi * 51.3 + clock * (2.2 + float(i % 3) * 0.9), 444.0)
+			var my: float = 96.0 + float((i * 37) % 176) + sin(clock * 1.4 + fi) * 3.0
 			var ma: float = (0.26 + 0.24 * sin(clock * 2.2 + fi * 1.5)) * (0.65 if is_night else 1.0)
 			draw_rect(Rect2(floorf(mx), floorf(my), 1.5, 1.5), Color(1.0, 0.95, 0.68, ma))
 
@@ -1080,6 +1066,9 @@ class MuseumVisitorNpc extends Node2D:
 				if absf(to_target.x) > 1.0:
 					visual.set_facing(to_target.x)
 		else:
+			if bool(wp.get("transit", false)):
+				_wp_idx = (_wp_idx + 1) % waypoints.size()
+				return
 			if visual != null:
 				visual.is_moving = false
 				visual.set_move_vector(Vector2.ZERO)
@@ -1157,10 +1146,40 @@ func _ready() -> void:
 	AudioSystem.set_zone("interior")
 	EventBus.zone_changed.emit("museum_interior")
 
+	var surround := MuseumSurroundBackdrop.new()
+	surround.name = "MuseumSurround"
+	surround.z_index = -30
+	add_child(surround)
+
+	var bg_sprite := Sprite2D.new()
+	bg_sprite.name = "MuseumHallBackground"
+	var bg_tex: Texture2D = load_texture_fresh(PATH_HALL_BG)
+	bg_sprite.texture = bg_tex
+	bg_sprite.centered = false
+	bg_sprite.position = Vector2.ZERO
+	if bg_tex != null and bg_tex.get_width() > 0 and bg_tex.get_height() > 0:
+		bg_sprite.scale = Vector2(ROOM_W / float(bg_tex.get_width()), ROOM_H / float(bg_tex.get_height()))
+	bg_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	bg_sprite.z_index = -20
+	add_child(bg_sprite)
+
 	_backdrop = MuseumHallBackdrop.new()
 	_backdrop.name = "MuseumHallBackdrop"
-	_backdrop.z_index = -20
+	_backdrop.z_index = -15
 	add_child(_backdrop)
+
+	# Foreground carved golden south archway overlay so Popushok walks genuinely UNDERNEATH the arch!
+	var arch_tex: Texture2D = load_texture_fresh(PATH_ARCH_OVERLAY)
+	if arch_tex != null:
+		var arch_fg := Sprite2D.new()
+		arch_fg.name = "MuseumArchForeground"
+		arch_fg.texture = arch_tex
+		arch_fg.centered = false
+		arch_fg.position = Vector2(208.0, 234.0)
+		arch_fg.scale = Vector2(0.5, 0.5)
+		arch_fg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		arch_fg.z_index = 8
+		add_child(arch_fg)
 
 	_ysort = Node2D.new()
 	_ysort.name = "MuseumYSort"
@@ -1220,8 +1239,8 @@ func _exit_tree() -> void:
 # ==============================================================================
 
 func _build_room_collisions() -> void:
-	# Perimeter & exhibit furniture collisions on layer 9 (bits 1 + 8) so walking and
-	# flying both stay smoothly inside the museum hall while walking freely around all 4 wings.
+	# Perimeter & exhibit furniture collisions on layer 9 (bits 1 + 8) matching museum_hall_bg.png:
+	# walkable floor x = 24..516, y = 92..282 with open south archway doorway x = 248..292.
 	var bounds := StaticBody2D.new()
 	bounds.name = "MuseumBounds"
 	bounds.collision_layer = 9
@@ -1229,21 +1248,26 @@ func _build_room_collisions() -> void:
 	add_child(bounds)
 
 	var wall_rects: Array[Rect2] = [
-		Rect2(16.0, 16.0, 508.0, 72.0),   # North wall
-		Rect2(16.0, 84.0, 18.0, 236.0),   # West wall
-		Rect2(506.0, 84.0, 18.0, 236.0),  # East wall
-		Rect2(16.0, 304.0, 230.0, 22.0),  # South-West wall
-		Rect2(294.0, 304.0, 230.0, 22.0), # South-East wall
-		Rect2(236.0, 304.0, 10.0, 24.0),  # South Arch West jamb
-		Rect2(294.0, 304.0, 10.0, 24.0),  # South Arch East jamb
-		Rect2(242.0, 322.0, 56.0, 12.0),  # South Arch outer stopper
-		# Curator's Desk compact footprint (allows walking close in front at y=114)
-		Rect2(238.0, 86.0, 64.0, 18.0),
-		# 4 Physical Exhibition Wing footprints (ample walkable corridors all around!)
-		Rect2(66.0, 114.0, 92.0, 34.0),   # NW Terrarium
-		Rect2(382.0, 114.0, 92.0, 34.0),  # NE Aquarium
-		Rect2(64.0, 224.0, 96.0, 34.0),   # SW Relics Gallery
-		Rect2(380.0, 224.0, 96.0, 34.0),  # SE Royal Trophies
+		Rect2(0.0, 0.0, ROOM_W, 92.0),           # North wall (y <= 92)
+		Rect2(0.0, 92.0, 24.0, ROOM_H - 92.0),   # West wall (x <= 24)
+		Rect2(516.0, 92.0, 24.0, ROOM_H - 92.0), # East wall (x >= 516)
+		Rect2(24.0, 282.0, 224.0, 58.0),         # South-West wall (x = 24..248, y >= 282)
+		Rect2(292.0, 282.0, 224.0, 58.0),        # South-East wall (x = 292..516, y >= 282)
+		Rect2(208.0, 252.0, 40.0, 58.0),         # South Archway West Pier (x = 208..248, y = 252..310)
+		Rect2(292.0, 252.0, 40.0, 58.0),         # South Archway East Pier (x = 292..332, y = 252..310)
+		Rect2(248.0, 304.0, 44.0, 36.0),         # South Archway outer stopper (below walk-out y >= 290)
+		# 4 Built-in corner bronze fern urns
+		Rect2(24.0, 92.0, 20.0, 18.0),           # NW corner fern urn
+		Rect2(496.0, 92.0, 20.0, 18.0),          # NE corner fern urn
+		Rect2(24.0, 256.0, 20.0, 26.0),          # SW corner fern urn
+		Rect2(496.0, 256.0, 20.0, 26.0),         # SE corner fern urn
+		# Curator's Desk compact footprint (allows walking close in front at y = 118)
+		Rect2(236.0, 92.0, 68.0, 18.0),
+		# 4 Physical Exhibition Wing footprints centered cleanly inside the inlaid gold frames
+		Rect2(76.0, 122.0, 108.0, 36.0),         # NW Terrarium (inside x=44..216, y=112..163)
+		Rect2(356.0, 122.0, 108.0, 36.0),        # NE Aquarium (inside x=324..496, y=112..163)
+		Rect2(78.0, 218.0, 104.0, 36.0),         # SW Relics Gallery (inside x=44..216, y=207..263)
+		Rect2(358.0, 218.0, 104.0, 36.0),        # SE Royal Trophies (inside x=324..496, y=207..263)
 	]
 	for r: Rect2 in wall_rects:
 		var col := CollisionShape2D.new()
@@ -1255,149 +1279,31 @@ func _build_room_collisions() -> void:
 
 
 func _build_hall_decor_and_banner() -> void:
-	# Gothic arched bookshelves flanking the Stained-Glass Rose Window behind Curator Larn
-	var shelf_tex: Texture2D = load_texture_safe(PATH_CASTLE_BOOKSHELF)
-	if shelf_tex != null:
-		for s_info: Array in [
-			[Vector2(206.0, 90.0), false],
-			[Vector2(334.0, 90.0), true],
-		]:
-			var holder := Node2D.new()
-			holder.position = s_info[0] as Vector2
-			_ysort.add_child(holder)
-			var sh := PropShadowOval.new()
-			sh.rx = 15.0
-			sh.ry = 4.0
-			holder.add_child(sh)
-			var spr := Sprite2D.new()
-			spr.texture = shelf_tex
-			spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			spr.scale = Vector2(0.60, 0.60)
-			spr.flip_h = bool(s_info[1])
-			spr.position = Vector2(0.0, -20.0)
-			holder.add_child(spr)
+	# Clean HUD-safe Museum Hall Counter Pill on CanvasLayer 6 (above lighting, below UILayer modals)
+	# Dynamically positioned between Left Vitals and Right Clock Dock, dodging the main HUD toast!
+	_header_layer = CanvasLayer.new()
+	_header_layer.name = "MuseumHeaderLayer"
+	_header_layer.layer = 6
+	add_child(_header_layer)
 
-	# Sculpted antique-brass stanchions & plush crimson velvet ropes framing the 4 wings
-	var stanchion_tex: Texture2D = load_texture_safe(PATH_STANCHION_PAIR)
-	if stanchion_tex != null:
-		for sp: Vector2 in [
-			Vector2(184.0, 152.0),
-			Vector2(356.0, 152.0),
-			Vector2(184.0, 260.0),
-			Vector2(356.0, 260.0),
-		]:
-			var snode := Node2D.new()
-			snode.position = sp
-			_ysort.add_child(snode)
-			var sspr := Sprite2D.new()
-			sspr.texture = stanchion_tex
-			sspr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			sspr.position = Vector2(0.0, -21.0)
-			snode.add_child(sspr)
-
-	# Lush flowering potted ferns tucked into the 4 corners of the museum hall
-	var fern_tex: Texture2D = load_texture_safe(PATH_POTTED_FERN)
-	if fern_tex != null:
-		for fp: Vector2 in [
-			Vector2(44.0, 96.0),
-			Vector2(496.0, 96.0),
-			Vector2(44.0, 294.0),
-			Vector2(496.0, 294.0),
-		]:
-			var fnode := Node2D.new()
-			fnode.position = fp
-			_ysort.add_child(fnode)
-			var fsh := PropShadowOval.new()
-			fsh.rx = 9.0
-			fsh.ry = 3.2
-			fnode.add_child(fsh)
-			var fspr := Sprite2D.new()
-			fspr.texture = fern_tex
-			fspr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			fspr.scale = Vector2(0.58, 0.58)
-			fspr.position = Vector2(0.0, -10.0)
-			fnode.add_child(fspr)
-
-	# Stained-glass Tiffany floor lamps & crimson velvet visitor armchairs along side walls
-	var flamp_tex: Texture2D = load_texture_safe(PATH_FLOOR_LAMP)
-	if flamp_tex != null:
-		for fp: Vector2 in [Vector2(39.0, 174.0), Vector2(501.0, 174.0)]:
-			var lnode := Node2D.new()
-			lnode.position = fp
-			_ysort.add_child(lnode)
-			var lsh := PropShadowOval.new()
-			lsh.rx = 6.5
-			lsh.ry = 2.6
-			lnode.add_child(lsh)
-			var lspr := Sprite2D.new()
-			lspr.texture = flamp_tex
-			lspr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			lspr.scale = Vector2(0.56, 0.56)
-			lspr.position = Vector2(0.0, -12.0)
-			lnode.add_child(lspr)
-
-	var chair_tex: Texture2D = load_texture_safe(PATH_CASTLE_CHAIR)
-	if chair_tex != null:
-		for c_info: Array in [
-			[Vector2(42.0, 200.0), false],
-			[Vector2(498.0, 200.0), true],
-		]:
-			var cnode := Node2D.new()
-			cnode.position = c_info[0] as Vector2
-			_ysort.add_child(cnode)
-			var csh := PropShadowOval.new()
-			csh.rx = 8.5
-			csh.ry = 3.2
-			cnode.add_child(csh)
-			var cspr := Sprite2D.new()
-			cspr.texture = chair_tex
-			cspr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			cspr.scale = Vector2(0.54, 0.54)
-			cspr.flip_h = bool(c_info[1])
-			cspr.position = Vector2(0.0, -11.0)
-			cnode.add_child(cspr)
-
-	# Warm antique standing candelabras flanking the South Exit Archway
-	var lamp_tex: Texture2D = load_texture_safe(PATH_GLOW_LAMP)
-	var cand_tex: Texture2D = load_texture_safe(PATH_CANDELABRA)
-	var use_lamp: Texture2D = cand_tex if cand_tex != null else lamp_tex
-	if use_lamp != null:
-		for lp: Vector2 in [Vector2(226.0, 296.0), Vector2(314.0, 296.0)]:
-			var lnode := Node2D.new()
-			lnode.position = lp
-			_ysort.add_child(lnode)
-			var lsh := PropShadowOval.new()
-			lsh.rx = 7.5
-			lsh.ry = 2.8
-			lnode.add_child(lsh)
-			var lspr := Sprite2D.new()
-			lspr.texture = use_lamp
-			lspr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			lspr.scale = Vector2(0.58, 0.58)
-			lspr.position = Vector2(0.0, -14.0)
-			lnode.add_child(lspr)
-
-	# HiDPI-crisp Museum Title Crest Pill mounted neatly along top north cornice
-	var pill := PanelContainer.new()
-	pill.name = "MuseumHeaderPill"
-	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pill.z_index = 6
-	pill.scale = Vector2(0.5, 0.5)
+	_header_pill = PanelContainer.new()
+	_header_pill.name = "MuseumHeaderPill"
+	_header_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.24, 0.11, 0.08, 0.92)
+	sb.bg_color = Color(0.18, 0.09, 0.07, 0.92)
 	sb.border_color = Color("#E8BC52")
 	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(6)
-	sb.content_margin_left = 10
-	sb.content_margin_right = 10
-	sb.content_margin_top = 2
-	sb.content_margin_bottom = 3
-	pill.add_theme_stylebox_override("panel", sb)
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 12
+	sb.content_margin_right = 12
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 4
+	_header_pill.add_theme_stylebox_override("panel", sb)
 
 	var hbox := HBoxContainer.new()
 	hbox.add_theme_constant_override("separation", 6)
 	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pill.add_child(hbox)
+	_header_pill.add_child(hbox)
 
 	var ico := TextureRect.new()
 	ico.texture = TEX_STAR_TROPHY
@@ -1408,24 +1314,84 @@ func _build_hall_decor_and_banner() -> void:
 	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hbox.add_child(ico)
 
-	var title_lbl := PopuhovoTheme.make_label("Зал Чудес:", 15, Color("#FFF4CE"), HORIZONTAL_ALIGNMENT_CENTER, true, false)
+	var title_lbl := PopuhovoTheme.make_label("Зал Чудес:", 13, Color("#FFF4CE"), HORIZONTAL_ALIGNMENT_CENTER, true, false)
 	title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hbox.add_child(title_lbl)
 
-	_hall_counter_lbl = PopuhovoTheme.make_label("0 / 20", 15, Color("#F9D85E"), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	_hall_counter_lbl = PopuhovoTheme.make_label("0 / 20", 13, Color("#F9D85E"), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
 	_hall_counter_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hbox.add_child(_hall_counter_lbl)
 
-	add_child(pill)
-	var psz: Vector2 = pill.get_combined_minimum_size()
-	pill.size = psz
-	pill.position = Vector2(ROOM_W * 0.5 - psz.x * 0.25, 8.0)
+	_header_layer.add_child(_header_pill)
+	_sync_header_pill_pos()
+
+
+func _sync_header_pill_pos() -> void:
+	if _header_pill == null or not is_instance_valid(_header_pill):
+		return
+	if _ui_locked:
+		_header_pill.visible = false
+		return
+	_header_pill.visible = true
+	var psz: Vector2 = _header_pill.get_combined_minimum_size()
+	_header_pill.size = psz
+
+	var vp_w: float = get_viewport_rect().size.x
+	var left_bound: float = 416.0
+	var right_bound: float = vp_w - 486.0
+	var toast_ctrl: Control = null
+	var quest_ctrl: Control = null
+	var buff_ctrl: Control = null
+
+	var hud_node: Node = get_tree().root.get_node_or_null("Main/UILayer/Hud")
+	if hud_node != null:
+		var hero_v: Variant = hud_node.get("_hero_wrap")
+		if hero_v is Control:
+			var hc := hero_v as Control
+			var hw: float = maxf(hc.size.x, hc.get_combined_minimum_size().x)
+			left_bound = hc.position.x + hw + 14.0
+		var clock_v: Variant = hud_node.get("_clock_card")
+		if clock_v is Control:
+			var cc := clock_v as Control
+			var cw: float = maxf(cc.size.x, cc.get_combined_minimum_size().x)
+			var clock_left: float = minf(cc.position.x, vp_w - 10.0 - cw)
+			right_bound = clock_left - 14.0
+		var toast_v: Variant = hud_node.get("_toast_panel")
+		if toast_v is Control:
+			toast_ctrl = toast_v as Control
+		var quest_v: Variant = hud_node.get("_quest_panel")
+		if quest_v is Control:
+			quest_ctrl = quest_v as Control
+		var buff_v: Variant = hud_node.get("_sandbox_buff_pill")
+		if buff_v is Control:
+			buff_ctrl = buff_v as Control
+
+	var gap: float = right_bound - left_bound
+	if gap >= psz.x + 12.0:
+		var px: float = roundf(left_bound + (gap - psz.x) * 0.5)
+		var py: float = 12.0
+		if toast_ctrl != null and toast_ctrl.is_visible_in_tree():
+			var tw: float = maxf(toast_ctrl.size.x, toast_ctrl.get_combined_minimum_size().x)
+			var th: float = clampf(maxf(toast_ctrl.size.y, toast_ctrl.get_combined_minimum_size().y), 28.0, 120.0)
+			var t_left: float = toast_ctrl.position.x
+			var t_right: float = t_left + tw
+			if px < t_right + 8.0 and (px + psz.x) > t_left - 8.0:
+				py = maxf(py, roundf(toast_ctrl.position.y + th + 8.0))
+		_header_pill.position = Vector2(px, clampf(py, 10.0, 146.0))
+	else:
+		# Narrow viewport fallback: tuck cleanly beneath left vitals / quest dock
+		var py: float = 214.0
+		if quest_ctrl != null and quest_ctrl.is_visible_in_tree():
+			py = maxf(py, quest_ctrl.position.y + maxf(quest_ctrl.size.y, quest_ctrl.get_combined_minimum_size().y) + 8.0)
+		if buff_ctrl != null and buff_ctrl.is_visible_in_tree():
+			py = maxf(py, buff_ctrl.position.y + maxf(buff_ctrl.size.y, buff_ctrl.get_combined_minimum_size().y) + 8.0)
+		_header_pill.position = Vector2(12.0, roundf(py))
 
 
 func _build_curator_desk() -> void:
 	var larn := CuratorLarnFigure.new()
 	larn.name = "CuratorLarn"
-	larn.position = Vector2(270.0, 92.0)
+	larn.position = Vector2(270.0, 94.0)
 	_ysort.add_child(larn)
 
 	var desk := CuratorDeskProp.new()
@@ -1435,7 +1401,7 @@ func _build_curator_desk() -> void:
 
 	_curator_alert = CuratorAlertStar.new()
 	_curator_alert.name = "CuratorAlertStar"
-	_curator_alert.position = Vector2(292.0, 57.0)
+	_curator_alert.position = Vector2(294.0, 63.0)
 	_curator_alert.z_index = 15
 	add_child(_curator_alert)
 
@@ -1471,10 +1437,10 @@ func _build_four_exhibition_wings() -> void:
 
 	var cat: Dictionary = FluffSystem.get_museum_catalog()
 	var plaque_defs: Array[Dictionary] = [
-		{"id": "terrarium", "pos": Vector2(112.0, 170.0), "short": "Террариум"},
-		{"id": "aquarium", "pos": Vector2(428.0, 170.0), "short": "Аквариум"},
-		{"id": "relics", "pos": Vector2(112.0, 281.0), "short": "Самоцветы"},
-		{"id": "trophies", "pos": Vector2(428.0, 281.0), "short": "Награды"},
+		{"id": "terrarium", "pos": Vector2(130.0, 166.0), "short": "Террариум"},
+		{"id": "aquarium", "pos": Vector2(410.0, 166.0), "short": "Аквариум"},
+		{"id": "relics", "pos": Vector2(130.0, 266.0), "short": "Самоцветы"},
+		{"id": "trophies", "pos": Vector2(410.0, 266.0), "short": "Награды"},
 	]
 	_wing_plaques.clear()
 	_wing_sign_labels.clear()
@@ -1531,38 +1497,44 @@ func _build_exit_door() -> void:
 func _spawn_living_visitors() -> void:
 	_visitors.clear()
 
-	# Visitor 1: Mint Popushok strolling clockwise across all 4 exhibition wings
+	# Visitor 1: Mint Popushok strolling cleanly along the cross-aisle & center runner admiring all 4 wings
 	var v1 := MuseumVisitorNpc.new()
 	v1.name = "Visitor_mint_popuh"
 	v1.species_id = "mint_popuh"
 	v1.display_name = "Мятный"
 	v1.owner_scene = self
 	v1.stroll_speed = 23.0
-	v1.position = Vector2(188.0, 174.0)
+	v1.position = Vector2(194.0, 180.0)
 	v1.waypoints = [
-		{"pos": Vector2(138.0, 174.0), "look_x": -1.0, "wing_id": "terrarium"},
-		{"pos": Vector2(228.0, 146.0), "look_x": 1.0, "wing_id": ""},
-		{"pos": Vector2(364.0, 174.0), "look_x": 1.0, "wing_id": "aquarium"},
-		{"pos": Vector2(364.0, 272.0), "look_x": 1.0, "wing_id": "trophies"},
-		{"pos": Vector2(174.0, 272.0), "look_x": -1.0, "wing_id": "relics"},
+		{"pos": Vector2(130.0, 180.0), "look_x": -1.0, "wing_id": "terrarium"},
+		{"pos": Vector2(236.0, 180.0), "look_x": 1.0, "wing_id": "", "transit": true},
+		{"pos": Vector2(236.0, 138.0), "look_x": 1.0, "wing_id": ""},
+		{"pos": Vector2(304.0, 138.0), "look_x": 1.0, "wing_id": "", "transit": true},
+		{"pos": Vector2(304.0, 180.0), "look_x": 1.0, "wing_id": "", "transit": true},
+		{"pos": Vector2(410.0, 180.0), "look_x": 1.0, "wing_id": "aquarium"},
+		{"pos": Vector2(410.0, 198.0), "look_x": 1.0, "wing_id": "trophies"},
+		{"pos": Vector2(130.0, 198.0), "look_x": -1.0, "wing_id": "relics"},
 	]
 	_ysort.add_child(v1)
 	_visitors.append(v1)
 
-	# Visitor 2: Snezhinka strolling counter-clockwise admiring exhibits
+	# Visitor 2: Snezhinka strolling counter-clockwise along the inlaid carpet corridors
 	var v2 := MuseumVisitorNpc.new()
 	v2.name = "Visitor_snezhik"
 	v2.species_id = "snezhik"
 	v2.display_name = "Снежинка"
 	v2.owner_scene = self
 	v2.stroll_speed = 25.0
-	v2.position = Vector2(354.0, 198.0)
+	v2.position = Vector2(354.0, 196.0)
 	v2.waypoints = [
-		{"pos": Vector2(404.0, 174.0), "look_x": 1.0, "wing_id": "aquarium"},
-		{"pos": Vector2(312.0, 146.0), "look_x": -1.0, "wing_id": ""},
-		{"pos": Vector2(154.0, 192.0), "look_x": -1.0, "wing_id": "terrarium"},
-		{"pos": Vector2(154.0, 286.0), "look_x": -1.0, "wing_id": "relics"},
-		{"pos": Vector2(404.0, 286.0), "look_x": 1.0, "wing_id": "trophies"},
+		{"pos": Vector2(364.0, 180.0), "look_x": 1.0, "wing_id": "aquarium"},
+		{"pos": Vector2(298.0, 180.0), "look_x": -1.0, "wing_id": "", "transit": true},
+		{"pos": Vector2(298.0, 146.0), "look_x": -1.0, "wing_id": ""},
+		{"pos": Vector2(242.0, 146.0), "look_x": -1.0, "wing_id": "", "transit": true},
+		{"pos": Vector2(242.0, 196.0), "look_x": -1.0, "wing_id": "", "transit": true},
+		{"pos": Vector2(174.0, 196.0), "look_x": -1.0, "wing_id": "relics"},
+		{"pos": Vector2(174.0, 180.0), "look_x": -1.0, "wing_id": "terrarium"},
+		{"pos": Vector2(364.0, 196.0), "look_x": 1.0, "wing_id": "trophies"},
 	]
 	_ysort.add_child(v2)
 	_visitors.append(v2)
@@ -1652,6 +1624,7 @@ func refresh_all_exhibits(celebrate_new: bool = false) -> void:
 		else:
 			_hall_counter_lbl.text = "%d / %d" % [d_tot, t_tot]
 			_hall_counter_lbl.add_theme_color_override("font_color", Color("#F9D85E"))
+		_sync_header_pill_pos()
 
 	if celebrate_new:
 		var wing_centers: Dictionary = {
@@ -1717,6 +1690,7 @@ func _on_game_loaded() -> void:
 
 func _on_modal_changed(is_blocking: bool) -> void:
 	_ui_locked = is_blocking
+	_sync_header_pill_pos()
 
 
 func _on_zoom_delta(delta_val: float) -> void:
@@ -1782,16 +1756,16 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _try_click_interact(world_pos: Vector2) -> bool:
-	if Rect2(232.0, 56.0, 76.0, 62.0).has_point(world_pos):
+	if Rect2(226.0, 58.0, 88.0, 62.0).has_point(world_pos):
 		if _curator_desk_interact != null:
 			_curator_desk_interact.interact(player)
 		return true
 
 	var wing_rects: Dictionary = {
-		"terrarium": Rect2(60.0, 96.0, 104.0, 76.0),
-		"aquarium": Rect2(376.0, 96.0, 104.0, 76.0),
-		"relics": Rect2(58.0, 212.0, 108.0, 72.0),
-		"trophies": Rect2(374.0, 212.0, 108.0, 72.0),
+		"terrarium": Rect2(44.0, 96.0, 172.0, 76.0),
+		"aquarium": Rect2(324.0, 96.0, 172.0, 76.0),
+		"relics": Rect2(44.0, 206.0, 172.0, 68.0),
+		"trophies": Rect2(324.0, 206.0, 172.0, 68.0),
 	}
 	for wid_v in wing_rects.keys():
 		var wid: String = str(wid_v)
@@ -1802,7 +1776,7 @@ func _try_click_interact(world_pos: Vector2) -> bool:
 				(plaque_v as WingPlaqueInteractable).interact(player)
 				return true
 
-	if Rect2(240.0, 294.0, 60.0, 38.0).has_point(world_pos):
+	if Rect2(244.0, 246.0, 52.0, 62.0).has_point(world_pos):
 		request_exit_to_village()
 		return true
 
@@ -1835,6 +1809,14 @@ func _spawn_sparkle_burst(pos: Vector2, col: Color) -> void:
 	t.start()
 
 
+func _physics_process(_delta: float) -> void:
+	if _exiting or _ui_locked or player == null or not is_instance_valid(player):
+		return
+	# Walk cleanly underneath the golden south archway (x = 248..292) to exit at y >= 290.0
+	if player.position.y >= EXIT_WALKOUT_Y and player.position.x >= 248.0 and player.position.x <= 292.0:
+		request_exit_to_village()
+
+
 func _process(delta: float) -> void:
 	_clock += delta
 	if _backdrop != null:
@@ -1843,6 +1825,7 @@ func _process(delta: float) -> void:
 	if _atmosphere != null:
 		_atmosphere.clock = _clock
 		_atmosphere.queue_redraw()
+	_sync_header_pill_pos()
 	_update_camera_position(minf(1.0, delta * 9.0))
 	_update_lighting()
 
@@ -1867,19 +1850,19 @@ func _update_lighting() -> void:
 	var warm_sconce := Vector4(1.0, 0.85, 0.46, 1.0)
 	var rosette_col := Vector4(0.66, 0.84, 1.0, 1.0) if is_night else Vector4(1.0, 0.94, 0.72, 1.0)
 	var lights: Array[Array] = [
-		[Vector2(270.0, 56.0), 125.0, 0.92, rosette_col],
-		[Vector2(73.0, 48.0), 82.0, 0.88 * flick, warm_sconce],
-		[Vector2(166.0, 46.0), 74.0, 0.84 * flick, warm_sconce],
-		[Vector2(374.0, 46.0), 74.0, 0.84 * flick, warm_sconce],
-		[Vector2(467.0, 48.0), 82.0, 0.88 * flick, warm_sconce],
-		[Vector2(39.0, 170.0), 78.0, 0.84 * flick, warm_sconce],
-		[Vector2(501.0, 170.0), 78.0, 0.84 * flick, warm_sconce],
-		[TERRARIUM_CENTER, 100.0, 0.84, Vector4(0.72, 1.0, 0.78, 1.0)],
+		[Vector2(270.0, 52.0), 128.0, 0.92, rosette_col],
+		[Vector2(82.0, 58.0), 86.0, 0.88 * flick, warm_sconce],
+		[Vector2(458.0, 58.0), 86.0, 0.88 * flick, warm_sconce],
+		[Vector2(57.0, 60.0), 64.0, 0.80 * flick, warm_sconce],
+		[Vector2(226.0, 60.0), 76.0, 0.84 * flick, warm_sconce],
+		[Vector2(314.0, 60.0), 76.0, 0.84 * flick, warm_sconce],
+		[Vector2(482.0, 60.0), 64.0, 0.80 * flick, warm_sconce],
+		[TERRARIUM_CENTER, 102.0, 0.84, Vector4(0.72, 1.0, 0.78, 1.0)],
 		[AQUARIUM_CENTER, 104.0, 0.88, Vector4(0.52, 0.92, 1.0, 1.0)],
-		[RELICS_CENTER, 96.0, 0.84, Vector4(1.0, 0.86, 0.66, 1.0)],
+		[RELICS_CENTER, 98.0, 0.84, Vector4(1.0, 0.86, 0.66, 1.0)],
 		[TROPHIES_CENTER, 98.0, 0.86, Vector4(1.0, 0.92, 0.56, 1.0)],
-		[Vector2(270.0, 196.0), 155.0, 0.74, Vector4(1.0, 0.92, 0.74, 1.0)],
-		[Vector2(270.0, 304.0), 86.0, 0.78, warm_sconce],
+		[Vector2(270.0, 188.0), 158.0, 0.74, Vector4(1.0, 0.92, 0.74, 1.0)],
+		[Vector2(270.0, 282.0), 88.0, 0.78, warm_sconce],
 	]
 
 	var pos_rad: Array[Vector4] = []

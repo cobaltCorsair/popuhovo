@@ -16,6 +16,7 @@ const FLOOR_RY: float = 79.0
 const MAX_LIGHTS: int = 32
 
 const TEX_ROOM_BG: Texture2D = preload("res://assets/original/interior/school_classroom_bg.png")
+const PATH_SCHOOL_ARCH_FG: String = "res://assets/original/interior/school_arch_overlay.png"
 const TEX_PUHTESTAT: Texture2D = preload("res://assets/original/icons/icon_puhtestat.png")
 const PATH_SCHOOL_BERET: String = "res://assets/original/icons/icon_school_beret.png"
 
@@ -854,14 +855,34 @@ func _build_room_backdrop() -> void:
 	])
 	add_child(void_rect)
 
-	# Bespoke hand-pixelled 16-bit oval hollowed-oak schoolhouse room
+	# Bespoke hand-pixelled 16-bit oval hollowed-oak schoolhouse room (supports 1x & 2x bg seamlessly)
 	var room_spr := Sprite2D.new()
 	room_spr.name = "SchoolRoomBase"
 	room_spr.texture = TEX_ROOM_BG
-	room_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var rsz: Vector2 = TEX_ROOM_BG.get_size() if TEX_ROOM_BG != null else Vector2(ROOM_W, ROOM_H)
+	if rsz.x > 0.0 and rsz.y > 0.0:
+		room_spr.scale = Vector2(ROOM_W / rsz.x, ROOM_H / rsz.y)
+	room_spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if rsz.x > ROOM_W + 20.0 else CanvasItem.TEXTURE_FILTER_NEAREST
 	room_spr.centered = false
 	room_spr.z_index = -20
 	add_child(room_spr)
+
+	# Walk-under carved oak south doorway archway foreground overlay (z_index = 8 ABOVE PlayerPopushok)
+	var arch_tex: Texture2D = load_texture_safe(PATH_SCHOOL_ARCH_FG)
+	if arch_tex != null:
+		var arch_fg := Sprite2D.new()
+		arch_fg.name = "SchoolArchForeground"
+		arch_fg.texture = arch_tex
+		arch_fg.centered = false
+		arch_fg.position = Vector2(240.0, 226.0)
+		var asz: Vector2 = arch_tex.get_size()
+		if asz.x > 80.0:
+			arch_fg.scale = Vector2(0.5, 0.5)
+			arch_fg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		else:
+			arch_fg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		arch_fg.z_index = 8
+		add_child(arch_fg)
 
 	# Hand-pixelled oval botanical braided rug centered on the honey-oak floor
 	var center_rug := Sprite2D.new()

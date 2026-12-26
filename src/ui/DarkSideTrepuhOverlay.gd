@@ -1795,7 +1795,7 @@ func _build_ui() -> void:
 	act_row.add_child(_action_btn)
 
 	var hint_lbl := PopuhovoTheme.make_label(
-		"[WASD] / [↑↓←→] / клик-мышь — бег · [Space] / ПКМ — Фыр-перекат · 0 проигрышей!",
+		"[WASD] / [↑↓←→] / мышь — бег · [Space] / ПКМ — Фыр-перекат · 0 проигрышей!",
 		12,
 		PopuhovoTheme.INK_MUTED,
 		HORIZONTAL_ALIGNMENT_RIGHT,

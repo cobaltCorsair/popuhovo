@@ -79,7 +79,7 @@ const POSE_SPECS: Array[Dictionary] = [
 	{"id": "sing", "title": "Пение"},
 	{"id": "sleep", "title": "Дрёма"},
 	{"id": "fly", "title": "Взмах крыльев"},
-	{"id": "pirouette", "title": "Пируэт 360°"},
+	{"id": "pirouette", "title": "Пируэт кругом"},
 	{"id": "heart", "title": "Сердечко"},
 	{"id": "hop", "title": "Прыжок"},
 ]
@@ -1537,7 +1537,7 @@ func _build_ui() -> void:
 	row2.add_child(_yaw_left_btn)
 
 	_yaw_reset_btn = _make_bar_btn("0°", 13, Vector2(58, 34), 8)
-	_yaw_reset_btn.tooltip_text = "Сбросить ракурс на 0°"
+	_yaw_reset_btn.tooltip_text = "Повернуть Попушка личиком вперёд"
 	_yaw_reset_btn.pressed.connect(func() -> void: _apply_photo_yaw(0))
 	row2.add_child(_yaw_reset_btn)
 
@@ -1555,7 +1555,7 @@ func _build_ui() -> void:
 	expr_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row2.add_child(expr_lbl)
 
-	_pirouette_btn = _make_bar_btn("Пируэт 360°", 13, Vector2(118, 34), 10)
+	_pirouette_btn = _make_bar_btn("Пируэт кругом", 13, Vector2(126, 34), 10)
 	_pirouette_btn.tooltip_text = "Озорной пируэт кругом — друзья вокруг тоже улыбнутся!"
 	_pirouette_btn.pressed.connect(_trigger_pirouette_pose)
 	row2.add_child(_pirouette_btn)
@@ -1579,7 +1579,7 @@ func _build_ui() -> void:
 	r2_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row2.add_child(r2_sp)
 
-	var pose_hint := PopuhovoTheme.make_label("★ 360° ракурс и эмоции", 12, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	var pose_hint := PopuhovoTheme.make_label("★ Поворот и эмоции", 12, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
 	pose_hint.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	pose_hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row2.add_child(pose_hint)
@@ -1589,13 +1589,13 @@ func _build_ui() -> void:
 	row3.add_theme_constant_override("separation", 4)
 	vbox.add_child(row3)
 
-	var sticker_tag := PopuhovoTheme.make_label("Стикеры:", 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	var sticker_tag := PopuhovoTheme.make_label("Наклейки:", 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	sticker_tag.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	sticker_tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row3.add_child(sticker_tag)
 
-	_no_sticker_btn = _make_bar_btn("Без стикера", 12, Vector2(104, 34), 8)
-	_no_sticker_btn.tooltip_text = "Убрать стикеры и выключить штамп"
+	_no_sticker_btn = _make_bar_btn("Без наклейки", 12, Vector2(110, 34), 8)
+	_no_sticker_btn.tooltip_text = "Убрать наклейки и спрятать печать"
 	_no_sticker_btn.pressed.connect(_on_no_sticker_pressed)
 	row3.add_child(_no_sticker_btn)
 
@@ -1612,7 +1612,7 @@ func _build_ui() -> void:
 		_sticker_btns[sid] = sbtn
 
 	_stamp_corner_btn = _make_bar_btn("В угол", 12, Vector2(70, 34), 8)
-	_stamp_corner_btn.tooltip_text = "Штамповать выбранный стикер в угол кадра"
+	_stamp_corner_btn.tooltip_text = "Приклеить выбранную наклейку в угол кадра"
 	_stamp_corner_btn.visible = false
 	_stamp_corner_btn.pressed.connect(_on_stamp_corner_pressed)
 	row3.add_child(_stamp_corner_btn)
@@ -1628,7 +1628,7 @@ func _build_ui() -> void:
 	row3.add_child(r3_sp)
 
 	var hint_lbl := PopuhovoTheme.make_label(
-		"ЛКМ — штамп/двигать · ПКМ — убрать · Колесо — размер",
+		"ЛКМ — клеить/двигать · ПКМ — убрать · Колесо — размер",
 		12,
 		PopuhovoTheme.INK_MUTED,
 		HORIZONTAL_ALIGNMENT_RIGHT,

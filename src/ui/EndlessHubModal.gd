@@ -802,7 +802,7 @@ func _build_ui() -> void:
 	var rb_pill := PanelContainer.new()
 	rb_pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	rb_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	rb_pill.tooltip_text = "Радужные пуговки — особая валюта за поручения дня, садик и рекорды"
+	rb_pill.tooltip_text = "Радужные пуговки — особая награда за поручения дня, садик и рекорды"
 	rb_pill.add_theme_stylebox_override("panel", _make_darkpill_style("normal", 10, 5))
 	hdr.add_child(rb_pill)
 

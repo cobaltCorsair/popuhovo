@@ -591,12 +591,12 @@ func _build_ui() -> void:
 	clock_top.add_child(_time_cap_label)
 
 	var zoom_out := PopuhovoTheme.make_hud_square_button("%sicon_zoom_out.png" % PopuhovoTheme.UI_DIR, Vector2(28, 28))
-	zoom_out.tooltip_text = "Отдалить камеру (-)"
+	zoom_out.tooltip_text = "Отдалить обзор (-)"
 	zoom_out.pressed.connect(func() -> void: EventBus.zoom_delta_requested.emit(-0.25))
 	clock_top.add_child(zoom_out)
 
 	var zoom_in := PopuhovoTheme.make_hud_square_button("%sicon_zoom_in.png" % PopuhovoTheme.UI_DIR, Vector2(28, 28))
-	zoom_in.tooltip_text = "Приблизить камеру (+)"
+	zoom_in.tooltip_text = "Приблизить обзор (+)"
 	zoom_in.pressed.connect(func() -> void: EventBus.zoom_delta_requested.emit(0.25))
 	clock_top.add_child(zoom_in)
 
@@ -1088,7 +1088,7 @@ func _build_ui() -> void:
 	)
 	_set_dock_icon_size(_upgrades_btn, 15)
 	_upgrades_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_upgrades_btn.tooltip_text = "Прокачка зданий деревни Попухово (Пекарня, Пруд, Оранжерея, Площадь)"
+	_upgrades_btn.tooltip_text = "Обустройство и расцвет деревни Попухово (Пекарня, Пруд, Оранжерея, Площадь)"
 	_upgrades_btn.pressed.connect(func() -> void:
 		set_menu_drawer_open(false)
 		EventBus.village_upgrades_requested.emit()
@@ -1106,7 +1106,7 @@ func _build_ui() -> void:
 	)
 	_set_dock_icon_size(_museum_btn, 15)
 	_museum_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_museum_btn.tooltip_text = "Зал Чудес Попухово — коллекция и пассивные бонусы (вход в зал — у башни в деревне!)"
+	_museum_btn.tooltip_text = "Зал Чудес Попухово — коллекция диковинок и чудесные дары (вход в зал — у башни в деревне!)"
 	_museum_btn.pressed.connect(func() -> void:
 		set_menu_drawer_open(false)
 		EventBus.museum_donate_requested.emit()
@@ -1124,7 +1124,7 @@ func _build_ui() -> void:
 	)
 	_set_dock_icon_size(_flock_btn, 15)
 	_flock_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_flock_btn.tooltip_text = "Пушистая стайка — позови до 2 друзей с супер-способностями!"
+	_flock_btn.tooltip_text = "Пушистая стайка — позови до 2 друзей с особыми талантами!"
 	_flock_btn.pressed.connect(func() -> void:
 		set_menu_drawer_open(false)
 		EventBus.companion_flock_requested.emit()
@@ -1186,7 +1186,7 @@ func _build_ui() -> void:
 	)
 	_set_dock_icon_size(lilac_btn, 15)
 	lilac_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lilac_btn.tooltip_text = "Свидания в сирени для 4 канонических пар Попухово"
+	lilac_btn.tooltip_text = "Свидания в сирени для 4 влюблённых пар Попухово"
 	lilac_btn.pressed.connect(func() -> void:
 		set_menu_drawer_open(false)
 		EventBus.lilac_date_requested.emit("")
@@ -2025,7 +2025,7 @@ func _on_sandbox_buff_changed(buff_id: String, remaining_sec: float) -> void:
 		"prickly_hair":
 			txt = "🦔 Колючий пух · %dс" % sec
 		_:
-			txt = "✨ Эффект · %dс" % sec
+			txt = "✨ Чары · %dс" % sec
 	_sandbox_buff_lbl.text = txt
 	if _quest_panel != null and _quest_panel.visible:
 		_sandbox_buff_pill.position = Vector2(10.0, _quest_panel.position.y + maxf(54.0, _quest_panel.size.y) + 6.0)
@@ -2170,9 +2170,9 @@ func _refresh() -> void:
 		_hotbar_page_pill.visible = true
 		_hotbar_page_pill.modulate = Color.WHITE
 		_hotbar_page_pill.tooltip_text = (
-			"Корзинка: страница %d из %d\nСтрелки или колёсико — листать\nКлик — открыть всю Корзинку [J]" % [_hotbar_page + 1, page_count]
+			"Корзинка: страница %d из %d\nСтрелки или колёсико — листать\nНажми — открыть всю Корзинку [J]" % [_hotbar_page + 1, page_count]
 			if multi_page
-			else "Корзинка: страница 1 из 1\nКлик — открыть всю Корзинку [J]"
+			else "Корзинка: страница 1 из 1\nНажми — открыть всю Корзинку [J]"
 		)
 
 	var hotbar_ids: Array[String] = FluffSystem.get_hotbar_slots(_hotbar_page, 6)
@@ -2195,9 +2195,9 @@ func _refresh() -> void:
 				tip_parts.append("%+d%% пуш." % int(def.get("fluff_delta", 0)))
 			var eff_s: String = (" (%s)" % ", ".join(tip_parts)) if not tip_parts.is_empty() else ""
 			var action_hint: String = (
-				"ЛКМ или [%d] — съесть" % (i + 1)
+				"Нажми или [%d] — съесть" % (i + 1)
 				if (cat == "berry" or cat == "dish")
-				else "ЛКМ или [%d] — съесть / использовать" % (i + 1)
+				else "Нажми или [%d] — съесть / использовать" % (i + 1)
 			)
 			_slot_item_ids[i] = item_id
 			_slot_icons[i].texture = load(icon_path) if ResourceLoader.exists(icon_path) else null
@@ -2221,7 +2221,7 @@ func _refresh() -> void:
 			if i < _slot_pin_stars.size():
 				_slot_pin_stars[i].visible = false
 			_slot_panels[i].add_theme_stylebox_override("panel", _make_dock_slot_style(false))
-			_slot_panels[i].tooltip_text = "Пустой слот · Клик — открыть Корзинку [J]"
+			_slot_panels[i].tooltip_text = "Пустой кармашек · Нажми, чтобы открыть Корзинку [J]"
 		_apply_slot_hover_visual(i)
 
 	_on_needs_changed(int(round(FluffSystem.hunger)), int(round(FluffSystem.groom)), int(round(FluffSystem.cleanliness)), int(round(FluffSystem.energy)))

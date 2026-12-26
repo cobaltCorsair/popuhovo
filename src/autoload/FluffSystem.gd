@@ -378,7 +378,7 @@ const DAILY_EVENTS: Dictionary = {
 		"id": "deep_spores",
 		"title": "Споры Глубин",
 		"desc": "В Бесконечных Корневых Норах сундуки дарят больше пуговок и самоцветов!",
-		"short_tag": "+лут в Норах",
+		"short_tag": "+клады в Норах",
 	},
 	"shustrik_sale": {
 		"id": "shustrik_sale",
@@ -797,7 +797,7 @@ const PERSONAL_STORY_ARCS: Array[Dictionary] = [
 			},
 			{
 				"title": "Глава II · Тренировка снежного виража",
-				"npc_line": "Снежинка стоит на краю горки с горящими глазами: «Пора испытать мой фирменный 360°-пируэт Супер-Снежа! Что крикнем перед взлётом?»",
+				"npc_line": "Снежинка стоит на краю горки с горящими глазами: «Пора испытать мой фирменный круговой пируэт Супер-Снежа! Что крикнем перед взлётом?»",
 				"speaker_name": "Снежинка",
 				"choices": [
 					{"id": "sn_s2_hero", "label": "«Вперёд, за праздничный пирог и уют! Пиии!»", "trait": "playful", "reply": "Снежинка сделала ослепительный тройной разворот в воздухе, рассыпав искры инея над прудом!"},
@@ -7101,7 +7101,7 @@ func build_day_summary_snapshot() -> Dictionary:
 	if ready_crops > 0:
 		tomorrow_hooks.append("На грядках Оранжереи созрело %d урожая!" % ready_crops)
 	elif growing_crops > 0:
-		var auto_note: String = " (авто-полив росой включён!)" if get_village_upgrade_level("greenhouse") >= 2 else ""
+		var auto_note: String = " (утренняя роса поливает сама!)" if get_village_upgrade_level("greenhouse") >= 2 else ""
 		tomorrow_hooks.append("В Оранжерее подрастает %d саженцев%s" % [growing_crops, auto_note])
 	if get_village_upgrade_level("bakery") >= 3:
 		tomorrow_hooks.append("Королевская витрина Пекарни принесёт +8 пуговок к завтраку!")
@@ -7165,7 +7165,7 @@ func get_village_upgrade_defs() -> Array[Dictionary]:
 					"cost_buttons": 36,
 					"cost_items": {"berry_pie": 1, "blueberry": 4},
 					"visual": "Сияющая витрина с пирогами, кружевной навес и золотой колокольчик ярмарки.",
-					"perk": "Авто-доход +8 радужных пуговок каждое утро и VIP-гости на ярмарке чаще!",
+					"perk": "По +8 радужных пуговок каждое утро и почётные гости на ярмарке чаще!",
 				},
 			],
 		},
@@ -7199,11 +7199,11 @@ func get_village_upgrade_defs() -> Array[Dictionary]:
 			"tiers": [
 				{
 					"level": 2,
-					"name": "Росяной авто-полив",
+					"name": "Росяной полив по утрам",
 					"cost_buttons": 20,
 					"cost_items": {"clover": 3, "strawberry": 3},
 					"visual": "Хрустальные капельные дуги, цветущие арки и росяные фонари.",
-					"perk": "Все грядки в Оранжерее автоматически поливаются каждое утро!",
+					"perk": "Утренняя роса сама поливает все грядки в Оранжерее!",
 				},
 				{
 					"level": 3,
@@ -7292,7 +7292,7 @@ func get_museum_catalog() -> Dictionary:
 			"subtitle": "Пойманные ночные мотыльки и светлячки оживают под куполом",
 			"perk_id": "magnet_berries",
 			"perk_title": "Магнит ягод",
-			"perk_desc": "Ягодки и пуговки притягиваются издалека, а комбо держится дольше!",
+			"perk_desc": "Ягодки и пуговки притягиваются издалека, а пушистый поток держится дольше!",
 			"entries": [
 				{"id": "moon_moth", "source": "moth", "title": "Лунный мотылёк", "color": "#b8e6ff", "icon": "res://assets/original/ui/moth_luna_moth.png"},
 				{"id": "amber_firefly", "source": "moth", "title": "Янтарный светлячок", "color": "#ffd868", "icon": "res://assets/original/ui/moth_amber_firefly.png"},
@@ -7492,7 +7492,7 @@ func get_companion_power_defs() -> Array[Dictionary]:
 			"id": "strawberry_popuh",
 			"name": "Клубничка",
 			"role": "Душа ярмарки",
-			"power_title": "Сладкое комбо",
+			"power_title": "Сладкий поток",
 			"power_desc": "Продлевает «Пушистый поток» на +50% и привлекает щедрых гостей на Пух-ярмарку!",
 			"aura_color": Color(1.0, 0.66, 0.78, 0.92),
 			"min_hearts": 0,

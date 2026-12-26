@@ -794,7 +794,7 @@ func _update_passive_income_callout(passive_today: int) -> void:
 	if bakery_lv >= 3:
 		perks.append("+8 пуг. от Пекарни")
 	if green_lv >= 2:
-		perks.append("авто-полив Оранжереи")
+		perks.append("росяной полив Оранжереи")
 
 	if not perks.is_empty():
 		_passive_callout_panel.add_theme_stylebox_override("panel", _make_badge_style(true))

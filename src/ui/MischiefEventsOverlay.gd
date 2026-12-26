@@ -53,12 +53,15 @@ class MischiefStageTextLayer extends Control:
 		var ry: float = floorf(rect.position.y)
 		var rw: float = floorf(rect.size.x)
 		var rh: float = floorf(rect.size.y)
-		draw_rect(Rect2(rx, ry + 2.0, rw, rh), Color(0.06, 0.03, 0.01, 0.36))
+		var fa: float = clampf(fill_col.a, 0.0, 1.0)
+		draw_rect(Rect2(rx, ry + 2.0, rw, rh), Color(0.05, 0.02, 0.01, 0.42 * fa))
 		draw_rect(Rect2(rx, ry, rw, rh), fill_col)
-		draw_rect(Rect2(rx, ry, rw, rh), Color(0.22, 0.11, 0.04, 0.96), false, 2.0)
+		draw_rect(Rect2(rx, ry, rw, rh), Color(0.18, 0.09, 0.03, 0.96 * fa), false, 2.0)
 		draw_rect(Rect2(rx + 2.0, ry + 2.0, maxf(2.0, rw - 4.0), maxf(2.0, rh - 4.0)), border_col, false, 1.5)
 		var base_y: float = ry + rh * 0.5 + float(fsz) * 0.34
-		draw_string(bold_font, Vector2(rx + 7.0, base_y + 1.0), txt, HORIZONTAL_ALIGNMENT_CENTER, maxf(8.0, rw - 14.0), fsz, Color(0.06, 0.02, 0.01, 0.85))
+		var is_light_bg: bool = fill_col.get_luminance() > 0.55
+		var shadow_col: Color = Color(1.0, 0.98, 0.90, 0.55 * text_col.a) if is_light_bg else Color(0.05, 0.02, 0.01, 0.90 * text_col.a)
+		draw_string(bold_font, Vector2(rx + 7.0, base_y + 1.0), txt, HORIZONTAL_ALIGNMENT_CENTER, maxf(8.0, rw - 14.0), fsz, shadow_col)
 		draw_string(bold_font, Vector2(rx + 6.0, base_y), txt, HORIZONTAL_ALIGNMENT_CENTER, maxf(8.0, rw - 14.0), fsz, text_col)
 
 	func _draw() -> void:
@@ -73,35 +76,39 @@ class MischiefStageTextLayer extends Control:
 		if st.active_event == EVENT_JAM:
 			if not st.completed:
 				var in_sweet: bool = st.is_jam_in_sweet_spot()
-				var pill_col: Color = Color(0.14, 0.36, 0.18, 0.94) if in_sweet else Color(0.24, 0.13, 0.06, 0.90)
-				var border_col: Color = Color("#8ef29e") if in_sweet else Color("#dca846")
+				var pill_col: Color = Color(0.10, 0.34, 0.16, 0.96) if in_sweet else Color(0.17, 0.09, 0.04, 0.94)
+				var border_col: Color = Color("#94f7a4") if in_sweet else Color("#e4b34e")
 				var pill_txt: String = "✦ Мягкий момент! Тяни! ✦" if in_sweet else "Лови зелёную зону «Мягкий момент»"
-				var txt_col: Color = Color("#e8ffe8") if in_sweet else Color("#ffe8b0")
-				_draw_plaque(Rect2((w - 280.0) * 0.5, 42.0, 280.0, 24.0), pill_col, border_col, pill_txt, 12, txt_col)
+				var txt_col: Color = Color("#eeffee") if in_sweet else Color("#fff0be")
+				_draw_plaque(Rect2((w - 284.0) * 0.5, 42.0, 284.0, 24.0), pill_col, border_col, pill_txt, 12, txt_col)
 			else:
-				_draw_plaque(Rect2((w - 260.0) * 0.5, 14.0, 260.0, 28.0), Color(0.18, 0.38, 0.16, 0.95), Color("#f6d160"), "★ ЧПОК! Малыш на свободе! ★", 13, Color("#fff7cf"))
+				_draw_plaque(Rect2((w - 264.0) * 0.5, 14.0, 264.0, 28.0), Color(0.14, 0.36, 0.14, 0.96), Color("#f6d160"), "★ ЧПОК! Малыш на свободе! ★", 13, Color("#fff8d6"))
 		else:
 			if not st.completed:
 				var in_zone: bool = st.is_coffee_in_catch_zone() and st.coffee_anim_mode == "swing"
-				var pill_col_c: Color = Color(0.38, 0.25, 0.06, 0.95) if in_zone else Color(0.24, 0.13, 0.06, 0.90)
-				var border_col_c: Color = Color("#ffe578") if in_zone else Color("#dca846")
+				var pill_col_c: Color = Color(0.36, 0.22, 0.04, 0.96) if in_zone else Color(0.17, 0.09, 0.04, 0.94)
+				var border_col_c: Color = Color("#ffe578") if in_zone else Color("#e4b34e")
 				var pill_txt_c: String = "✦ СЕЙЧАС! Лови в подушку! ✦" if in_zone else ("Мягких поимок: %d / %d" % [st.coffee_catches, CATCH_GOAL])
-				var txt_col_c: Color = Color("#fff9cf") if in_zone else Color("#ffe8b0")
+				var txt_col_c: Color = Color("#fffad4") if in_zone else Color("#fff0be")
 				_draw_plaque(Rect2((w - 270.0) * 0.5, 12.0, 270.0, 26.0), pill_col_c, border_col_c, pill_txt_c, 12, txt_col_c)
 			else:
-				_draw_plaque(Rect2((w - 292.0) * 0.5, 14.0, 292.0, 28.0), Color(0.18, 0.38, 0.16, 0.95), Color("#f6d160"), "★ Кофейный вихрь утих! ★", 13, Color("#fff7cf"))
+				_draw_plaque(Rect2((w - 292.0) * 0.5, 14.0, 292.0, 28.0), Color(0.14, 0.36, 0.14, 0.96), Color("#f6d160"), "★ Кофейный вихрь утих! ★", 13, Color("#fff8d6"))
 
 		# Floating comical/sweet speech bubble
 		if st.bubble_timer > 0.0 and not st.bubble_text.is_empty():
 			var alpha: float = clampf(minf(st.bubble_timer * 2.4, 1.0), 0.0, 1.0)
-			var bw: float = clampf(float(st.bubble_text.length()) * 6.8 + 26.0, 150.0, w - 32.0)
+			var bold_font: Font = PopuhovoTheme.get_bold_font()
+			var measured_w: float = float(st.bubble_text.length()) * 7.0 + 28.0
+			if bold_font != null:
+				measured_w = bold_font.get_string_size(st.bubble_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 28.0
+			var bw: float = clampf(measured_w, 150.0, w - 28.0)
 			var bh: float = 26.0
 			var bx: float = clampf(st.bubble_anchor.x - bw * 0.5, 12.0, w - bw - 12.0)
 			var by: float = clampf(st.bubble_anchor.y - (1.0 - alpha) * 8.0, 42.0, h - bh - 12.0)
 			_draw_plaque(
 				Rect2(bx, by, bw, bh),
-				Color(0.99, 0.95, 0.85, 0.95 * alpha),
-				Color(0.84, 0.62, 0.24, 0.96 * alpha),
+				Color(0.99, 0.95, 0.86, 0.96 * alpha),
+				Color(0.82, 0.58, 0.22, 0.96 * alpha),
 				st.bubble_text,
 				12,
 				Color(0.18, 0.09, 0.04, alpha)
@@ -147,10 +154,11 @@ class MischiefStageCanvas extends Control:
 	var tex_chandelier: Texture2D
 	var tex_cushion: Texture2D
 
+	var bg_rect: TextureRect
 	var _text_layer: MischiefStageTextLayer
 
 	func _init() -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		custom_minimum_size = STAGE_CANVAS_SIZE
 		clip_contents = true
 		mouse_filter = Control.MOUSE_FILTER_PASS
@@ -159,6 +167,21 @@ class MischiefStageCanvas extends Control:
 		_text_layer = MischiefStageTextLayer.new()
 		_text_layer.owner_stage = self
 		add_child(_text_layer)
+		_sync_bg_rect()
+
+	func _sync_bg_rect() -> void:
+		if bg_rect != null:
+			bg_rect.texture = tex_bg_jam if active_event == EVENT_JAM else tex_bg_coffee
+
+	func _get_cover_rect(tex: Texture2D, w: float, h: float) -> Rect2:
+		if tex == null or w <= 0.0 or h <= 0.0:
+			return Rect2(0.0, 0.0, w, h)
+		var tw: float = maxf(1.0, float(tex.get_width()))
+		var th: float = maxf(1.0, float(tex.get_height()))
+		var scale_f: float = maxf(w / tw, h / th)
+		var dw: float = tw * scale_f
+		var dh: float = th * scale_f
+		return Rect2((w - dw) * 0.5, (h - dh) * 0.5, dw, dh)
 
 	func reset_event(event_id: String) -> void:
 		active_event = event_id
@@ -166,6 +189,7 @@ class MischiefStageCanvas extends Control:
 		particles.clear()
 		bubble_text = ""
 		bubble_timer = 0.0
+		_sync_bg_rect()
 
 		# Jam jar reset
 		oil_level = 0.15
@@ -206,10 +230,10 @@ class MischiefStageCanvas extends Control:
 	func get_chandelier_pos() -> Vector2:
 		var w: float = maxf(size.x, STAGE_CANVAS_SIZE.x)
 		var h: float = maxf(size.y, STAGE_CANVAS_SIZE.y)
-		var pivot := Vector2(w * 0.5, 4.0)
+		var pivot := Vector2(w * 0.5, 10.0)
 		var max_ang: float = 0.72 + float(coffee_catches) * 0.06
 		var ang: float = sin(swing_phase) * max_ang
-		var rope_len: float = h * 0.39
+		var rope_len: float = h * 0.37
 		return pivot + Vector2(sin(ang) * rope_len, cos(ang) * rope_len)
 
 	func get_chandelier_angle() -> float:
@@ -411,18 +435,22 @@ class MischiefStageCanvas extends Control:
 		draw_rect(Rect2(3.5, 3.5, w - 7.0, h - 7.0), Color("#d4a444", 0.72), false, 1.5)
 
 	func _draw_jam_scene(w: float, h: float) -> void:
-		# Warm kitchen backdrop behind transparent edges of pixel art
-		draw_rect(Rect2(0.0, 0.0, w, h), Color("#2d180c"))
-		if tex_bg_jam != null:
-			draw_texture_rect(tex_bg_jam, Rect2(0.0, 0.0, w, h), false)
+		# Background rendered via LINEAR TextureRect behind stage (fallback draw if standalone)
+		if bg_rect == null:
+			if tex_bg_jam != null:
+				draw_texture_rect(tex_bg_jam, _get_cover_rect(tex_bg_jam, w, h), false)
+			else:
+				draw_rect(Rect2(0.0, 0.0, w, h), Color("#2d180c"))
+		elif tex_bg_jam == null:
+			draw_rect(Rect2(0.0, 0.0, w, h), Color("#2d180c"))
 
-		# Subtle cozy hearth glow pulse on right stove
+		# Subtle cozy hearth glow pulse aligned right over the brick stove flames
 		var fire_pulse: float = 0.5 + 0.5 * sin(clock * 6.5)
-		_draw_ellipse_fill(Vector2(w * 0.875, h * 0.84), 14.0 + fire_pulse * 4.0, 9.0 + fire_pulse * 2.0, Color(1.0, 0.65, 0.22, 0.22))
+		_draw_ellipse_fill(Vector2(w * 0.831, h * 0.861), 13.0 + fire_pulse * 4.0, 9.0 + fire_pulse * 2.0, Color(1.0, 0.65, 0.22, 0.16 + fire_pulse * 0.08))
 
-		# Jar geometry centered right on the oval picnic mat
+		# Jar geometry centered right on the oval braided rug
 		var cx: float = w * 0.50
-		var jar_base_y: float = h * 0.88
+		var jar_base_y: float = h * 0.885
 		var wobble_dx: float = sin(jar_wobble_t) * 7.5 * jar_wobble
 		var jx: float = cx + wobble_dx
 		var jar_w: float = 96.0
@@ -431,8 +459,8 @@ class MischiefStageCanvas extends Control:
 		var neck_w: float = 70.0
 		var neck_y: float = jar_top_y - 12.0
 
-		# Grounded shadow on the oval mat
-		_draw_ellipse_fill(Vector2(jx, jar_base_y + 3.0), 54.0, 11.0, Color(0.18, 0.07, 0.06, 0.36))
+		# Soft grounded shadow on the braided rug
+		_draw_ellipse_fill(Vector2(jx, jar_base_y + 3.0), 52.0, 10.0, Color(0.16, 0.05, 0.04, 0.30))
 
 		# Back wall of glass jar
 		draw_rect(Rect2(jx - jar_w * 0.5, jar_top_y + 10.0, jar_w, jar_h - 14.0), Color(0.76, 0.90, 0.96, 0.38))
@@ -520,28 +548,48 @@ class MischiefStageCanvas extends Control:
 			draw_rect(Rect2(floorf(cur_x - 3.0), bar_y - 2.0, 6.0, bar_h + 4.0), Color("#fff08a") if in_sw else Color("#f2b63d"))
 
 	func _draw_coffee_scene(w: float, h: float) -> void:
-		draw_rect(Rect2(0.0, 0.0, w, h), Color("#24140b"))
-		if tex_bg_coffee != null:
-			draw_texture_rect(tex_bg_coffee, Rect2(0.0, 0.0, w, h), false)
+		if bg_rect == null:
+			if tex_bg_coffee != null:
+				draw_texture_rect(tex_bg_coffee, _get_cover_rect(tex_bg_coffee, w, h), false)
+			else:
+				draw_rect(Rect2(0.0, 0.0, w, h), Color("#24140b"))
+		elif tex_bg_coffee == null:
+			draw_rect(Rect2(0.0, 0.0, w, h), Color("#24140b"))
 
 		var cx: float = w * 0.5
 		var cushion_p: Vector2 = get_cushion_pos()
 		var zone_hw: float = get_catch_zone_half_w()
 		var in_zone: bool = is_coffee_in_catch_zone() and coffee_anim_mode == "swing" and not completed
 
-		# Glowing golden catch-zone directly above the velvet pillow
+		# Refined golden/emerald catch-zone brackets & rug halo (preserves parlour window art)
 		if not completed:
 			var pulse: float = 0.5 + 0.5 * sin(clock * 6.0)
-			var beam_col: Color = Color(0.54, 1.0, 0.62, 0.24 + pulse * 0.12) if in_zone else Color(1.0, 0.86, 0.36, 0.15 + pulse * 0.08)
-			var rim_col: Color = Color("#8ef59a") if in_zone else Color("#f2c85c", 0.85)
-			draw_rect(Rect2(cx - zone_hw, h * 0.42, zone_hw * 2.0, h * 0.42), beam_col)
-			# Left & right glowing brackets
-			draw_rect(Rect2(cx - zone_hw, h * 0.42, 3.0, h * 0.40), rim_col)
-			draw_rect(Rect2(cx + zone_hw - 3.0, h * 0.42, 3.0, h * 0.40), rim_col)
-			_draw_ellipse_fill(Vector2(cx, cushion_p.y + 14.0), zone_hw * 0.92, 13.0, Color(rim_col.r, rim_col.g, rim_col.b, 0.30))
+			var z_top: float = h * 0.45
+			var z_bot: float = h * 0.83
+			var beam_col: Color = Color(0.54, 1.0, 0.62, 0.16 + pulse * 0.08) if in_zone else Color(1.0, 0.88, 0.42, 0.07 + pulse * 0.04)
+			var rim_col: Color = Color(0.58, 0.98, 0.64, 0.94) if in_zone else Color(0.96, 0.80, 0.38, 0.78)
+			draw_rect(Rect2(cx - zone_hw, z_top, zone_hw * 2.0, z_bot - z_top), beam_col)
+			# Crisp corner brackets + gentle dotted vertical guides
+			var arm_x: float = 14.0
+			var arm_y: float = 16.0
+			var lx: float = floorf(cx - zone_hw)
+			var rx: float = floorf(cx + zone_hw)
+			draw_rect(Rect2(lx, z_top, arm_x, 2.5), rim_col)
+			draw_rect(Rect2(lx, z_top, 2.5, arm_y), rim_col)
+			draw_rect(Rect2(rx - arm_x, z_top, arm_x, 2.5), rim_col)
+			draw_rect(Rect2(rx - 2.5, z_top, 2.5, arm_y), rim_col)
+			draw_rect(Rect2(lx, z_bot - arm_y, 2.5, arm_y), rim_col)
+			draw_rect(Rect2(lx, z_bot - 2.5, arm_x, 2.5), rim_col)
+			draw_rect(Rect2(rx - 2.5, z_bot - arm_y, 2.5, arm_y), rim_col)
+			draw_rect(Rect2(rx - arm_x, z_bot - 2.5, arm_x, 2.5), rim_col)
+			for di in range(4):
+				var dy: float = lerpf(z_top + arm_y + 8.0, z_bot - arm_y - 8.0, float(di) / 3.0)
+				draw_rect(Rect2(lx, floorf(dy), 2.0, 5.0), Color(rim_col.r, rim_col.g, rim_col.b, rim_col.a * 0.55))
+				draw_rect(Rect2(rx - 2.0, floorf(dy), 2.0, 5.0), Color(rim_col.r, rim_col.g, rim_col.b, rim_col.a * 0.55))
+			_draw_ellipse_fill(Vector2(cx, cushion_p.y + 14.0), zone_hw * 0.90, 12.0, Color(rim_col.r, rim_col.g, rim_col.b, 0.28 if in_zone else 0.18))
 
 		# Velvet Catch Pillow ("Подушка-ловилка") on the crimson rug
-		_draw_ellipse_fill(Vector2(cushion_p.x, cushion_p.y + 16.0), 48.0, 10.0, Color(0.14, 0.03, 0.04, 0.42))
+		_draw_ellipse_fill(Vector2(cushion_p.x, cushion_p.y + 15.0), 46.0, 9.5, Color(0.14, 0.03, 0.04, 0.34))
 		if tex_cushion != null:
 			var sq_x: float = 1.0 + cushion_squish * 0.18
 			var sq_y: float = 1.0 - cushion_squish * 0.16
@@ -549,8 +597,8 @@ class MischiefStageCanvas extends Control:
 			var ch: float = 56.0 * sq_y
 			draw_texture_rect(tex_cushion, Rect2(floorf(cushion_p.x - cw * 0.5), floorf(cushion_p.y - ch * 0.5 + cushion_squish * 6.0), cw, ch), false)
 
-		# Swinging ornate golden chandelier suspended from top-center ceiling
-		var pivot := Vector2(cx, 4.0)
+		# Swinging ornate golden chandelier suspended from the carved ceiling medallion
+		var pivot := Vector2(cx, 10.0)
 		var ch_pos: Vector2 = get_chandelier_pos()
 		var ch_ang: float = get_chandelier_angle()
 
@@ -1048,14 +1096,32 @@ func _build_ui() -> void:
 	stage_frame.add_theme_stylebox_override("panel", sf_sb)
 	mid_row.add_child(stage_frame)
 
+	var stage_stack := Control.new()
+	stage_stack.name = "MischiefStageStack"
+	stage_stack.custom_minimum_size = STAGE_CANVAS_SIZE
+	stage_stack.clip_contents = true
+	stage_stack.mouse_filter = Control.MOUSE_FILTER_PASS
+	stage_frame.add_child(stage_stack)
+
+	var stage_bg := TextureRect.new()
+	stage_bg.name = "MischiefStageBg"
+	stage_bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	stage_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	stage_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	stage_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	stage_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage_stack.add_child(stage_bg)
+
 	_stage = MischiefStageCanvas.new()
+	_stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_stage.bg_rect = stage_bg
 	_stage.tex_bg_jam = _get_cached_tex(PATH_BG_JAM)
 	_stage.tex_bg_coffee = _get_cached_tex(PATH_BG_COFFEE)
 	_stage.tex_strawberry = _get_cached_tex(PATH_SPRITE_STRAWBERRY)
 	_stage.tex_solar = _get_cached_tex(PATH_SPRITE_SOLAR)
 	_stage.tex_chandelier = _get_cached_tex(PATH_PROP_CHANDELIER)
 	_stage.tex_cushion = _get_cached_tex(PATH_PROP_CUSHION)
-	stage_frame.add_child(_stage)
+	stage_stack.add_child(_stage)
 
 	# Right storybook card (event lore, live gauges, victory epilogue)
 	_info_card = PanelContainer.new()

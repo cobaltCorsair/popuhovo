@@ -21,8 +21,8 @@ const PATH_PORTRAIT_FRAME_GOLD := "res://assets/original/ui/ui_flock_portrait_fr
 
 const SHORT_BONUS_LABELS: Dictionary = {
 	"snezhik": "Ледяной перезвон и замедление горошин",
-	"mint_popuh": "Авто-сбор ягод и трав",
-	"strawberry_popuh": "+50% комбо и щедрые гости ярмарки",
+	"mint_popuh": "Сам собирает ягодки и травы",
+	"strawberry_popuh": "+50% к потоку и щедрые гости ярмарки",
 	"blueberry_popuh": "Искры-подсказки к кладам",
 	"solar_popuh": "+22% скорости бега и полёта",
 	"midnight_popuh": "Щит пушёности и заряд Короны",

@@ -47,7 +47,7 @@ class MirrorStageCanvas extends Control:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		tooltip_text = "Потяни влево/вправо для вращения 360° или кликни, чтобы погладить"
+		tooltip_text = "Потяни влево или вправо, чтобы покрутить, или нажми, чтобы погладить"
 		_mannequin_rig = Popushok3DAnimator.TurnRig.new("player_baby", 1.0)
 		_mannequin_rig.auto_face_velocity = false
 		_mannequin_rig.set_yaw_direct(0.0)
@@ -396,7 +396,7 @@ func _build_ui() -> void:
 	)
 	turn_row.add_child(turn_left_btn)
 
-	var turn_spin_btn := _make_turntable_btn("↻ 360°", 78)
+	var turn_spin_btn := _make_turntable_btn("↻ Кругом", 84)
 	turn_spin_btn.pressed.connect(func() -> void:
 		if _mirror_stage != null:
 			_mirror_stage.trigger_showroom_twirl(4.8)

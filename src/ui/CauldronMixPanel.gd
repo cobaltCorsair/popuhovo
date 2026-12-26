@@ -568,7 +568,7 @@ func _build_ui() -> void:
 		ico.visible = false
 		med_center.add_child(ico)
 
-		var name_lbl := PopuhovoTheme.make_label("Слот %d" % (slot_idx + 1), 11, Color("7e603d"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+		var name_lbl := PopuhovoTheme.make_label("Ячейка %d" % (slot_idx + 1), 11, Color("7e603d"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
 		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name_lbl.clip_text = true
 		name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -1023,7 +1023,7 @@ func _refresh_slots() -> void:
 			plus_lbl.visible = true
 			ico.visible = false
 			rem_pill.visible = false
-			name_lbl.text = "Слот %d" % (i + 1)
+			name_lbl.text = "Ячейка %d" % (i + 1)
 			name_lbl.add_theme_color_override("font_color", Color("7e603d"))
 			btn.tooltip_text = "Выбери ингредиент из корзинки справа"
 
@@ -1173,7 +1173,7 @@ func _refresh_basket_grid() -> void:
 		_pending_basket_scroll = -1
 		_basket_scroll.visible = false
 		_empty_hint_panel.visible = true
-		_empty_hint_lbl.text = "Все собранные ингредиенты уже в котле! Нажми «✨ Сварить» или кликни по слоту, чтобы вернуть обратно."
+		_empty_hint_lbl.text = "Все собранные ингредиенты уже в котле! Нажми «✨ Сварить» или на ячейку, чтобы вернуть обратно."
 		_update_basket_scroll_controls()
 		return
 
