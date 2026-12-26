@@ -410,7 +410,7 @@ class TeacherStationProp extends StaticBody2D:
 				spr.texture = TEX_PROP_GROOM_BASKET
 				spr.scale = Vector2(0.68, 0.68)
 				spr.position = Vector2(0.0, -10.0)
-				_add_fx_particles(Vector2(2.0, -16.0), Color(0.78, 0.96, 1.0, 0.76), Vector2(0.0, -7.0), 4)
+				_add_fx_particles(Vector2(2.0, -16.0), Color(0.78, 0.96, 1.0, 0.76), Vector2(0.0, -7.0), 4, "sparkle")
 			"grass_terrarium":
 				spr.texture = TEX_PROP_HERB_TABLE
 				spr.scale = Vector2(0.60, 0.60)
@@ -427,12 +427,12 @@ class TeacherStationProp extends StaticBody2D:
 				spr.texture = TEX_PROP_BERRY_TABLE
 				spr.scale = Vector2(0.66, 0.66)
 				spr.position = Vector2(0.0, -11.0)
-				_add_fx_particles(Vector2(-2.0, -18.0), Color(1.0, 0.96, 0.88, 0.68), Vector2(0.0, -11.0), 6)
+				_add_fx_particles(Vector2(-2.0, -18.0), Color(1.0, 0.96, 0.88, 0.68), Vector2(0.0, -11.0), 6, "steam")
 			"wind_chime":
 				spr.texture = TEX_PROP_MUSIC_BOX
 				spr.scale = Vector2(0.66, 0.66)
 				spr.position = Vector2(0.0, -13.0)
-				_add_fx_particles(Vector2(-3.0, -20.0), Color(0.80, 0.94, 1.0, 0.78), Vector2(-9.0, -3.0), 5)
+				_add_fx_particles(Vector2(-3.0, -20.0), Color(0.80, 0.94, 1.0, 0.78), Vector2(-9.0, -3.0), 5, "glint")
 			"moss_nest":
 				spr.texture = TEX_PROP_CRADLE_NEST
 				spr.scale = Vector2(0.64, 0.64)
@@ -445,10 +445,10 @@ class TeacherStationProp extends StaticBody2D:
 				_dough_puff.position = Vector2(5.0, -17.0)
 				_dough_puff.z_index = 2
 				add_child(_dough_puff)
-				_add_fx_particles(Vector2(4.0, -22.0), Color(1.0, 0.98, 0.90, 0.60), Vector2(0.0, -8.0), 4)
+				_add_fx_particles(Vector2(4.0, -22.0), Color(1.0, 0.98, 0.90, 0.60), Vector2(0.0, -8.0), 4, "steam")
 		add_child(spr)
 
-	func _add_fx_particles(pos: Vector2, col: Color, grav: Vector2, amt: int) -> void:
+	func _add_fx_particles(pos: Vector2, col: Color, grav: Vector2, amt: int, fx_kind: String = "sparkle") -> void:
 		var p := CPUParticles2D.new()
 		p.position = pos
 		p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
@@ -461,6 +461,7 @@ class TeacherStationProp extends StaticBody2D:
 		p.scale_amount_min = 1.0
 		p.scale_amount_max = 1.7
 		p.color = col
+		SparkleFx.style(p, fx_kind)
 		p.z_index = 4
 		add_child(p)
 
@@ -1079,6 +1080,7 @@ func _build_classroom_decor_and_desks() -> void:
 	tea_steam.scale_amount_min = 1.0
 	tea_steam.scale_amount_max = 1.7
 	tea_steam.color = Color(1.0, 0.96, 0.88, 0.66)
+	SparkleFx.style(tea_steam, "steam")
 	tea_node.add_child(tea_steam)
 
 	# Cozy SE Honor Easel + unlockable Golden School Beret display (right of exit doorway)
@@ -1314,6 +1316,7 @@ func _spawn_sparkle_burst(pos: Vector2, col: Color) -> void:
 	p.scale_amount_min = 1.2
 	p.scale_amount_max = 2.2
 	p.color = col
+	SparkleFx.style(p, "star")
 	p.z_index = 20
 	add_child(p)
 	p.emitting = true

@@ -419,12 +419,7 @@ class FlockVfxOverCanvas extends Node2D:
 		_px(cx, cy + 3.0, 1.0, 1.0, col)
 
 	func _draw_star_cross(center: Vector2, r: float, col: Color) -> void:
-		var cx: float = floorf(center.x)
-		var cy: float = floorf(center.y)
-		var rad: float = maxf(1.0, floorf(r))
-		_px(cx, cy - rad, 1.0, rad * 2.0 + 1.0, col)
-		_px(cx - rad, cy, rad * 2.0 + 1.0, 1.0, col)
-		_px(cx, cy, 1.0, 1.0, Color(1.0, 1.0, 1.0, col.a))
+		SparkleFx.draw_star_glint(self, center, maxf(5.5, r * 3.4), col, r >= 2.0)
 
 	func _draw() -> void:
 		# Snezhik orbiting frost sparkles around the player

@@ -45,8 +45,9 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var glow_r := 6.0 + sin(_pulse * 4.0) * 1.4
-	draw_circle(Vector2.ZERO, glow_r, glow_color)
+	var pulse_t: float = 0.5 + 0.5 * sin(_pulse * 4.0)
+	var glow_sz := 14.0 + pulse_t * 5.0
+	SparkleFx.draw_star_glint(self, Vector2.ZERO, glow_sz, Color(glow_color.r, glow_color.g, glow_color.b, 0.72 + 0.24 * pulse_t), true)
 	var outer := PackedVector2Array([
 		Vector2(0.0, -4.5), Vector2(4.0, 0.0), Vector2(0.0, 4.5), Vector2(-4.0, 0.0)
 	])

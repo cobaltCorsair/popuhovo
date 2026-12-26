@@ -98,6 +98,7 @@ class TravelBackArch extends Node2D:
 		wisps.scale_amount_min = 1.0
 		wisps.scale_amount_max = 1.6
 		wisps.color = Color(0.54, 0.98, 0.86, 0.88)
+		SparkleFx.style(wisps, "orb")
 		wisps.emitting = true
 		add_child(wisps)
 
@@ -153,6 +154,7 @@ class MarshHeartShrine extends StaticBody2D:
 		glints.scale_amount_min = 1.2
 		glints.scale_amount_max = 2.0
 		glints.color = Color(0.62, 1.0, 0.84, 0.94)
+		SparkleFx.style(glints, "sparkle")
 		glints.emitting = true
 		add_child(glints)
 
@@ -578,6 +580,7 @@ func _spawn_marsh_entities() -> void:
 	embers.scale_amount_min = 1.0
 	embers.scale_amount_max = 1.6
 	embers.color = Color(1.0, 0.78, 0.32, 0.9)
+	SparkleFx.style(embers, "ember")
 	embers.emitting = true
 	add_child(embers)
 
@@ -678,6 +681,7 @@ func _build_particles() -> void:
 	mist.scale_amount_min = 6.0
 	mist.scale_amount_max = 12.0
 	mist.color = Color(0.64, 0.92, 0.84, 0.22)
+	SparkleFx.style(mist, "steam")
 	mist.emitting = true
 	add_child(mist)
 
@@ -696,6 +700,7 @@ func _build_particles() -> void:
 	_wisps.scale_amount_min = 1.4
 	_wisps.scale_amount_max = 2.4
 	_wisps.color = Color(0.62, 1.0, 0.84, 0.94)
+	SparkleFx.style(_wisps, "orb")
 	_wisps.emitting = true
 	add_child(_wisps)
 
@@ -722,6 +727,7 @@ func light_marsh_heart(p: Node, pos: Vector2) -> void:
 	burst.scale_amount_min = 1.5
 	burst.scale_amount_max = 2.6
 	burst.color = Color(0.66, 1.0, 0.86, 0.96)
+	SparkleFx.style(burst, "star")
 	add_child(burst)
 	burst.emitting = true
 	AudioSystem.play_celebrate_chord()

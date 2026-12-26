@@ -695,6 +695,7 @@ class BurrowExitStairs extends Node2D:
 		motes.scale_amount_min = 1.0
 		motes.scale_amount_max = 1.8
 		motes.color = Color(1.0, 0.93, 0.66, 0.85)
+		SparkleFx.style(motes, "glint")
 		motes.emitting = true
 		add_child(motes)
 
@@ -758,6 +759,7 @@ class BurrowDescentPortal extends StaticBody2D:
 		sparkles.initial_velocity_max = 7.0
 		sparkles.scale_amount_min = 1.1
 		sparkles.scale_amount_max = 2.0
+		SparkleFx.style(sparkles, "sparkle")
 		var grad := Gradient.new()
 		grad.set_color(0, Color(0.42, 0.96, 1.0, 0.94))
 		grad.add_point(0.55, Color(0.78, 0.54, 1.0, 0.86))
@@ -780,6 +782,7 @@ class BurrowDescentPortal extends StaticBody2D:
 		_burst.scale_amount_min = 1.4
 		_burst.scale_amount_max = 2.6
 		_burst.color = Color(0.62, 0.98, 1.0, 0.96)
+		SparkleFx.style(_burst, "star")
 		add_child(_burst)
 
 		var area := Area2D.new()
@@ -854,6 +857,7 @@ class BurrowGlowStone extends StaticBody2D:
 		_motes.scale_amount_min = 1.0
 		_motes.scale_amount_max = 2.0
 		_motes.color = lit_color
+		SparkleFx.style(_motes, "orb")
 		_motes.emitting = is_lit
 		add_child(_motes)
 
@@ -871,6 +875,7 @@ class BurrowGlowStone extends StaticBody2D:
 		_burst.scale_amount_min = 1.4
 		_burst.scale_amount_max = 2.6
 		_burst.color = lit_color
+		SparkleFx.style(_burst, "star")
 		add_child(_burst)
 
 		var area := Area2D.new()
@@ -1003,6 +1008,7 @@ class BurrowTreasureNode extends StaticBody2D:
 		_glints.scale_amount_min = 0.9
 		_glints.scale_amount_max = 1.6
 		_glints.color = Color(1.0, 0.92, 0.48, 0.86) if variant_kind == "chest" else accent_color
+		SparkleFx.style(_glints, "glint")
 		_glints.emitting = not opened
 		add_child(_glints)
 
@@ -1020,6 +1026,7 @@ class BurrowTreasureNode extends StaticBody2D:
 		_burst.scale_amount_min = 1.4
 		_burst.scale_amount_max = 2.6
 		_burst.color = Color(1.0, 0.90, 0.46, 0.96) if variant_kind == "chest" else accent_color
+		SparkleFx.style(_burst, "star")
 		add_child(_burst)
 
 		var area := Area2D.new()
@@ -1165,6 +1172,7 @@ class BurrowRestSpring extends StaticBody2D:
 		steam.scale_amount_min = 1.3
 		steam.scale_amount_max = 2.4
 		steam.color = Color(0.88, 0.99, 1.0, 0.62)
+		SparkleFx.style(steam, "steam")
 		steam.emitting = true
 		add_child(steam)
 
@@ -1182,6 +1190,7 @@ class BurrowRestSpring extends StaticBody2D:
 		_burst.scale_amount_min = 1.5
 		_burst.scale_amount_max = 2.8
 		_burst.color = Color(0.74, 0.98, 1.0, 0.95)
+		SparkleFx.style(_burst, "star")
 		add_child(_burst)
 
 		var area := Area2D.new()
@@ -1243,6 +1252,7 @@ class BurrowGlowShroom extends StaticBody2D:
 		spores.scale_amount_min = 1.0
 		spores.scale_amount_max = 1.8
 		spores.color = spore_color
+		SparkleFx.style(spores, "orb")
 		spores.emitting = true
 		add_child(spores)
 
@@ -1274,6 +1284,7 @@ class BurrowLostTrepuh extends NpcPopushok:
 		_heart_burst.spread = 180.0
 		_heart_burst.scale_amount_min = 1.6
 		_heart_burst.scale_amount_max = 2.8
+		SparkleFx.style(_heart_burst, "star")
 		var grad := Gradient.new()
 		grad.set_color(0, Color(1.0, 0.54, 0.74, 1.0))
 		grad.add_point(0.5, Color(1.0, 0.88, 0.54, 0.94))

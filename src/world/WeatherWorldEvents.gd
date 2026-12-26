@@ -543,6 +543,7 @@ func _spawn_world_burst(local_pos: Vector2, col: Color, count: int = 12) -> void
 	p.scale_amount_min = 1.5
 	p.scale_amount_max = 2.6
 	p.color = col
+	SparkleFx.style(p, "star")
 	add_child(p)
 	p.emitting = true
 	var t := get_tree().create_timer(0.95)

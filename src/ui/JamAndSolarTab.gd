@@ -799,19 +799,8 @@ class _CulinaryStageCanvas extends Control:
 			pts[i] = Vector2(center.x + cos(a) * rx, center.y + sin(a) * ry)
 		draw_polyline(pts, col, width, true)
 
-	func _draw_star_4pt(center: Vector2, arm: float, col: Color, core_col: Color) -> void:
-		var pts := PackedVector2Array([
-			center + Vector2(0.0, -arm),
-			center + Vector2(arm * 0.28, -arm * 0.28),
-			center + Vector2(arm, 0.0),
-			center + Vector2(arm * 0.28, arm * 0.28),
-			center + Vector2(0.0, arm),
-			center + Vector2(-arm * 0.28, arm * 0.28),
-			center + Vector2(-arm, 0.0),
-			center + Vector2(-arm * 0.28, -arm * 0.28),
-		])
-		draw_colored_polygon(pts, col)
-		draw_circle(center, maxf(1.5, arm * 0.22), core_col)
+	func _draw_star_4pt(center: Vector2, arm: float, col: Color, _core_col: Color) -> void:
+		SparkleFx.draw_star_glint(self, center, maxf(7.5, arm * 2.5), col, arm >= 4.5)
 
 	func _draw_cover_bg(tex: Texture2D, tint: Color = Color.WHITE) -> void:
 		var w: float = size.x

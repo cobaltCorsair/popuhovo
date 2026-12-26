@@ -334,18 +334,7 @@ class _RailwayFxOverlay extends Node2D:
 		draw_polyline(pts, col, 1.1, false)
 
 	func _draw_star4(center: Vector2, r: float, col: Color) -> void:
-		var inner: float = r * 0.36
-		var pts := PackedVector2Array([
-			center + Vector2(0.0, -r),
-			center + Vector2(inner, -inner),
-			center + Vector2(r, 0.0),
-			center + Vector2(inner, inner),
-			center + Vector2(0.0, r),
-			center + Vector2(-inner, inner),
-			center + Vector2(-r, 0.0),
-			center + Vector2(-inner, -inner),
-		])
-		draw_colored_polygon(pts, col)
+		SparkleFx.draw_star_glint(self, center, maxf(6.5, r * 2.6), col, r >= 3.0)
 
 	func _draw_pixel_heart(c: Vector2, col: Color, hi: Color) -> void:
 		draw_rect(Rect2(c.x - 3.0, c.y - 2.0, 2.0, 2.0), col)

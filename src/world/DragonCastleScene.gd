@@ -174,6 +174,7 @@ class TravelBackArch extends Node2D:
 		glints.scale_amount_min = 1.0
 		glints.scale_amount_max = 1.8
 		glints.color = Color(1.0, 0.86, 0.48, 0.90)
+		SparkleFx.style(glints, "sparkle")
 		glints.emitting = true
 		add_child(glints)
 
@@ -226,6 +227,7 @@ class CastleHearth extends StaticBody2D:
 		embers.spread = 45.0
 		embers.scale_amount_min = 1.2
 		embers.scale_amount_max = 2.2
+		SparkleFx.style(embers, "ember")
 		var grad := Gradient.new()
 		grad.set_color(0, Color(1.0, 0.90, 0.40, 0.95))
 		grad.add_point(0.55, Color(1.0, 0.46, 0.16, 0.85))
@@ -370,6 +372,7 @@ class OtsiMirrorStand extends StaticBody2D:
 		glint.scale_amount_min = 1.0
 		glint.scale_amount_max = 1.7
 		glint.color = Color(1.0, 0.88, 0.68, 0.90)
+		SparkleFx.style(glint, "glint")
 		glint.emitting = true
 		add_child(glint)
 
@@ -435,6 +438,7 @@ class VanityPuffTable extends StaticBody2D:
 		_burst.scale_amount_min = 1.5
 		_burst.scale_amount_max = 2.6
 		_burst.color = Color(1.0, 0.82, 0.90, 0.95)
+		SparkleFx.style(_burst, "star")
 		add_child(_burst)
 
 		var area := Area2D.new()
@@ -475,6 +479,7 @@ class ChandelierCoffeeSpot extends Node2D:
 		sparkles.scale_amount_min = 1.0
 		sparkles.scale_amount_max = 1.8
 		sparkles.color = Color(1.0, 0.88, 0.44, 0.86)
+		SparkleFx.style(sparkles, "sparkle")
 		sparkles.emitting = true
 		add_child(sparkles)
 
@@ -538,6 +543,7 @@ class FrostArtifactPedestal extends StaticBody2D:
 		aura.scale_amount_min = 1.0
 		aura.scale_amount_max = 1.9
 		aura.color = Color(0.68, 0.92, 1.0, 0.90)
+		SparkleFx.style(aura, "snowflake")
 		aura.emitting = true
 		add_child(aura)
 
@@ -555,6 +561,7 @@ class FrostArtifactPedestal extends StaticBody2D:
 		_burst.scale_amount_min = 1.5
 		_burst.scale_amount_max = 2.8
 		_burst.color = Color(0.76, 0.96, 1.0, 0.96)
+		SparkleFx.style(_burst, "snowflake")
 		add_child(_burst)
 
 		var area := Area2D.new()
@@ -607,6 +614,7 @@ class CastleCandelabra extends StaticBody2D:
 		sparks.scale_amount_min = 0.9
 		sparks.scale_amount_max = 1.5
 		sparks.color = Color(1.0, 0.86, 0.44, 0.88)
+		SparkleFx.style(sparks, "ember")
 		sparks.emitting = true
 		add_child(sparks)
 
@@ -922,6 +930,7 @@ func _spawn_chandelier() -> void:
 	glow.scale_amount_min = 1.0
 	glow.scale_amount_max = 1.8
 	glow.color = Color(1.0, 0.92, 0.56, 0.88)
+	SparkleFx.style(glow, "sparkle")
 	glow.emitting = true
 	_chandelier_pivot.add_child(glow)
 
@@ -981,6 +990,7 @@ func _build_particles() -> void:
 	motes.scale_amount_min = 1.0
 	motes.scale_amount_max = 1.8
 	motes.color = Color(1.0, 0.88, 0.56, 0.52)
+	SparkleFx.style(motes, "glint")
 	motes.emitting = true
 	add_child(motes)
 
@@ -1000,6 +1010,7 @@ func _build_particles() -> void:
 	snow.scale_amount_min = 1.2
 	snow.scale_amount_max = 2.2
 	snow.color = Color(0.92, 0.96, 1.0, 0.86)
+	SparkleFx.style(snow, "snowflake")
 	snow.emitting = true
 	add_child(snow)
 

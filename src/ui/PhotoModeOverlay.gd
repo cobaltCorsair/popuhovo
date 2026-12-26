@@ -528,11 +528,7 @@ class PhotoFrameCanvas extends Control:
 		draw_rect(Rect2(floorf(x), floorf(y), maxf(1.0, floorf(w)), maxf(1.0, floorf(h))), col)
 
 	func _draw_sparkle(c: Vector2, r: float, col: Color) -> void:
-		var cx := floorf(c.x)
-		var cy := floorf(c.y)
-		var ri := maxf(1.0, floorf(r))
-		draw_rect(Rect2(cx, cy - ri, 2.0, ri * 2.0 + 2.0), col)
-		draw_rect(Rect2(cx - ri, cy, ri * 2.0 + 2.0, 2.0), col)
+		SparkleFx.draw_star_glint(self, c, maxf(7.0, r * 3.0), col, r >= 3.5)
 
 	func _draw_nine_patch_frame(tex: Texture2D, s: Vector2, patch_margin: float = 64.0) -> void:
 		var tw: float = float(tex.get_width())

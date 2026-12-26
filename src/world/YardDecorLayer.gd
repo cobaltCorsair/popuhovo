@@ -852,6 +852,7 @@ class YardPropNode extends Node2D:
 		p.scale_amount_min = 1.4
 		p.scale_amount_max = 2.4
 		p.color = col
+		SparkleFx.style(p, "star")
 		p.z_index = 18
 		add_child(p)
 		p.emitting = true

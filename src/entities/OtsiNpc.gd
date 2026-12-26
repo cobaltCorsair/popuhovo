@@ -139,6 +139,7 @@ func _ready() -> void:
 	_sparkles.spread = 180.0
 	_sparkles.scale_amount_min = 1.2
 	_sparkles.scale_amount_max = 2.0
+	SparkleFx.style(_sparkles, "ember")
 	var sp_grad := Gradient.new()
 	sp_grad.set_color(0, Color(1.0, 0.88, 0.44, 0.94))
 	sp_grad.add_point(0.55, Color(1.0, 0.48, 0.20, 0.84))
@@ -162,6 +163,7 @@ func _ready() -> void:
 	_heart_burst.spread = 180.0
 	_heart_burst.scale_amount_min = 1.8
 	_heart_burst.scale_amount_max = 3.0
+	SparkleFx.style(_heart_burst, "star")
 	var hb_grad := Gradient.new()
 	hb_grad.set_color(0, Color(1.0, 0.88, 0.40, 0.98))
 	hb_grad.add_point(0.5, Color(1.0, 0.56, 0.68, 0.92))
@@ -183,6 +185,7 @@ func _ready() -> void:
 	_pie_aroma.direction = Vector2(0.0, -1.0)
 	_pie_aroma.scale_amount_min = 1.3
 	_pie_aroma.scale_amount_max = 2.4
+	SparkleFx.style(_pie_aroma, "steam")
 	var pa_grad := Gradient.new()
 	pa_grad.set_color(0, Color(1.0, 0.96, 0.72, 0.94))
 	pa_grad.add_point(0.55, Color(1.0, 0.82, 0.42, 0.78))
@@ -205,6 +208,7 @@ func _ready() -> void:
 	_fire_burst.spread = 180.0
 	_fire_burst.scale_amount_min = 1.4
 	_fire_burst.scale_amount_max = 2.6
+	SparkleFx.style(_fire_burst, "ember")
 	var fb_grad := Gradient.new()
 	fb_grad.set_color(0, Color(1.0, 0.96, 0.68, 0.98))
 	fb_grad.add_point(0.45, Color(1.0, 0.64, 0.18, 0.90))

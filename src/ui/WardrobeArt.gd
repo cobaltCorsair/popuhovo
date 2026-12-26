@@ -142,11 +142,7 @@ static func get_paperdoll_texture(item_id: String) -> Texture2D:
 
 
 static func _spark(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
-	var cx: float = floorf(c.x)
-	var cy: float = floorf(c.y)
-	var ri: float = floorf(r)
-	ci.draw_rect(Rect2(cx, cy - ri, 1.0, ri * 2.0 + 1.0), col)
-	ci.draw_rect(Rect2(cx - ri, cy, ri * 2.0 + 1.0, 1.0), col)
+	SparkleFx.draw_star_glint(ci, c, maxf(5.0, r * 3.8), col, r >= 2.0)
 
 
 static func get_aura_config(aura_id: String) -> Dictionary:
@@ -435,9 +431,7 @@ static func _draw_portrait_aura(
 					ox + (dew_x[d] + sin(clock * 1.2 + fd) * 1.8) * s,
 					oy + (dew_y[d] + cos(clock * 1.4 + fd) * 1.8) * s
 				)
-				ci.draw_circle(dp, 1.3 * s, Color(1.0, 0.90, 0.50, 0.28 * tw))
-				var ds: float = maxf(1.0, floorf(s))
-				ci.draw_rect(Rect2(floorf(dp.x - ds * 0.5), floorf(dp.y - ds * 0.5), ds, ds), Color(1.0, 0.94, 0.62, 0.95 * tw))
+				SparkleFx.draw_star_glint(ci, dp, (3.8 + 1.6 * tw) * s, Color(1.0, 0.94, 0.62, 0.94 * tw), false)
 
 		"puhraoke_star":
 			var n_lanes: Array[float] = [5.0, 12.0, 52.0, 55.0, 8.0, 49.0]
@@ -463,13 +457,8 @@ static func _draw_portrait_aura(
 				var fk: float = float(k)
 				var tw: float = 0.35 + 0.65 * (0.5 + 0.5 * sin(clock * 4.2 + fk * 1.9))
 				var sc: Vector2 = Vector2(ox + sx_arr[k] * s, oy + sy_arr[k] * s)
-				var rad: float = (1.6 + float(k % 2) * 0.8) * s
-				var arm: float = maxf(1.0, floorf(0.85 * s))
-				var gold: Color = Color(1.0, 0.86, 0.36, 0.92 * tw)
-				ci.draw_circle(sc, rad * 0.85, Color(1.0, 0.88, 0.42, 0.22 * tw))
-				ci.draw_rect(Rect2(floorf(sc.x - arm * 0.5), floorf(sc.y - rad), arm, rad * 2.0), gold)
-				ci.draw_rect(Rect2(floorf(sc.x - rad), floorf(sc.y - arm * 0.5), rad * 2.0, arm), gold)
-				ci.draw_rect(Rect2(floorf(sc.x - arm * 0.5), floorf(sc.y - arm * 0.5), arm, arm), Color(1.0, 1.0, 0.92, tw))
+				var star_sz: float = (4.8 + float(k % 2) * 2.2) * s
+				SparkleFx.draw_star_glint(ci, sc, star_sz, Color(1.0, 0.88, 0.42, 0.95 * tw), k % 2 == 1)
 
 		"larn_dragon_sparks":
 			var fx_arr: Array[float] = [7.0, 52.0, 13.0, 49.0, 6.0, 54.0, 22.0]
@@ -481,27 +470,9 @@ static func _draw_portrait_aura(
 				var py: float = fy_arr[i] + cos(clock * 1.4 + fi * 1.3) * 2.4
 				var pos: Vector2 = Vector2(ox + px * s, oy + py * s)
 				if i % 2 == 0:
-					var rot: float = clock * (0.9 if i % 4 == 0 else -0.8) + fi
-					var rad: float = (2.3 + float(i % 3) * 0.45) * s
-					var col: Color = Color(0.44, 0.83, 1.0, 0.90 * tw)
-					var lw: float = maxf(1.0, 0.55 * s)
-					ci.draw_circle(pos, rad * 0.72, Color(0.72, 0.92, 1.0, 0.18 * tw))
-					for a: int in range(3):
-						var ang: float = rot + float(a) * PI / 3.0
-						var dv: Vector2 = Vector2(cos(ang), sin(ang)) * rad
-						ci.draw_line(pos - dv, pos + dv, col, lw)
-					ci.draw_circle(pos, maxf(1.0, 0.6 * s), Color(0.95, 0.99, 1.0, 0.96 * tw))
+					SparkleFx.draw_snowflake(ci, pos, (5.5 + float(i % 3) * 1.1) * s, 0.92 * tw)
 				else:
-					var rx: float = 1.6 * s
-					var ry: float = 2.5 * s
-					var pts: PackedVector2Array = PackedVector2Array([
-						pos + Vector2(0.0, -ry),
-						pos + Vector2(rx, 0.0),
-						pos + Vector2(0.0, ry),
-						pos + Vector2(-rx, 0.0),
-					])
-					ci.draw_colored_polygon(pts, Color(0.78, 0.93, 1.0, 0.78 * tw))
-					ci.draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), Color(1.0, 1.0, 1.0, 0.90 * tw), maxf(1.0, 0.45 * s))
+					SparkleFx.draw_star_glint(ci, pos, (5.2 + 1.4 * tw) * s, Color(0.68, 0.92, 1.0, 0.92 * tw), true)
 
 		"swamp_dome_aura":
 			var dome_c: Vector2 = Vector2(ox + 33.0 * s, oy + 31.0 * s)
@@ -518,9 +489,7 @@ static func _draw_portrait_aura(
 				var fp: Vector2 = Vector2(ox + fx * s, oy + fy * s)
 				var tw: float = 0.42 + 0.58 * (0.5 + 0.5 * sin(clock * 3.5 + fi * 1.7))
 				var c_glow: Color = Color("#7cf4a6") if i % 2 == 0 else Color("#ffe28c")
-				ci.draw_circle(fp, 2.0 * s, Color(c_glow.r, c_glow.g, c_glow.b, 0.26 * tw))
-				var ds: float = maxf(1.0, floorf(s))
-				ci.draw_rect(Rect2(floorf(fp.x - ds * 0.5), floorf(fp.y - ds * 0.5), ds, ds), Color(1.0, 0.98, 0.80, 0.96 * tw))
+				SparkleFx.draw_star_glint(ci, fp, (4.2 + 1.8 * tw) * s, Color(c_glow.r, c_glow.g, c_glow.b, 0.92 * tw), false)
 
 		"aurora_shimmer":
 			var segs: int = 8
@@ -552,16 +521,8 @@ static func _draw_portrait_aura(
 				var fi: float = float(i)
 				var tw: float = 0.35 + 0.65 * (0.5 + 0.5 * sin(clock * 3.4 + fi * 1.6))
 				var sp: Vector2 = Vector2(ox + st_x[i] * s, oy + st_y[i] * s)
-				var dr: float = (1.6 + float(i % 2) * 0.7) * s
-				var dpts: PackedVector2Array = PackedVector2Array([
-					sp + Vector2(0.0, -dr * 1.25),
-					sp + Vector2(dr * 0.8, 0.0),
-					sp + Vector2(0.0, dr * 1.25),
-					sp + Vector2(-dr * 0.8, 0.0),
-				])
 				var sc: Color = Color("#64ecff") if i % 2 == 0 else Color("#b2ffda")
-				ci.draw_colored_polygon(dpts, Color(sc.r, sc.g, sc.b, 0.88 * tw))
-				ci.draw_circle(sp, maxf(1.0, 0.45 * s), Color(1.0, 1.0, 1.0, 0.95 * tw))
+				SparkleFx.draw_star_glint(ci, sp, (4.6 + float(i % 2) * 2.0) * s, Color(sc.r, sc.g, sc.b, 0.94 * tw), i % 2 == 1)
 
 		"meadow_pollen":
 			var mx_arr: Array[float] = [7.0, 14.0, 50.0, 54.0, 19.0]
@@ -573,9 +534,7 @@ static func _draw_portrait_aura(
 				var my: float = 50.0 - p * 46.0
 				var mp: Vector2 = Vector2(ox + mx * s, oy + my * s)
 				var c: Color = Color("#ffe86b") if i % 2 == 0 else Color("#fff8b8")
-				ci.draw_circle(mp, 2.0 * s, Color(c.r, c.g, c.b, 0.24 * fade))
-				var ds: float = maxf(1.0, floorf(s))
-				ci.draw_rect(Rect2(floorf(mp.x - ds * 0.5), floorf(mp.y - ds * 0.5), ds, ds), Color(c.r, c.g, c.b, 0.94 * fade))
+				SparkleFx.draw_star_glint(ci, mp, (4.2 + 1.4 * fade) * s, Color(c.r, c.g, c.b, 0.92 * fade), false)
 			var dy_base: Array[float] = [10.0, 22.0, 35.0, 15.0]
 			for d: int in range(4):
 				var fd: float = float(d)
@@ -603,10 +562,9 @@ static func _draw_portrait_aura(
 				var fy: float = hubs_y[i] + sin(2.0 * t) * 2.6
 				var fp: Vector2 = Vector2(ox + fx * s, oy + fy * s)
 				var pulse_f: float = 0.28 + 0.72 * (0.5 + 0.5 * sin(clock * 3.4 + fi * 1.85))
-				ci.draw_circle(fp, 2.4 * s, Color(0.36, 0.97, 0.74, 0.24 * pulse_f))
-				ci.draw_circle(fp, 1.2 * s, Color(0.84, 1.0, 0.51, 0.62 * pulse_f))
-				var ds: float = maxf(1.0, floorf(0.95 * s))
-				ci.draw_rect(Rect2(floorf(fp.x - ds * 0.5), floorf(fp.y - ds * 0.5), ds, ds), Color(0.96, 1.0, 0.88, 0.96 * pulse_f))
+				var osz: float = (6.2 + 2.2 * pulse_f) * s
+				ci.draw_texture_rect(SparkleFx.TEX_ORB, Rect2(fp - Vector2(osz * 0.5, osz * 0.5), Vector2(osz, osz)), false, Color(0.56, 0.98, 0.74, 0.82 * pulse_f))
+				SparkleFx.draw_star_glint(ci, fp, (3.4 + 1.4 * pulse_f) * s, Color(0.88, 1.0, 0.62, 0.95 * pulse_f), false)
 
 		_:
 			var aura: Dictionary = get_aura_config(aura_id)

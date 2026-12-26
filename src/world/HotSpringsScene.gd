@@ -309,10 +309,23 @@ class BathhouseSteamLayer extends Node2D:
 			var c_main := Color(tint.r, tint.g, tint.b, alpha)
 			var c_curl := Color(tint.r, tint.g, tint.b, alpha * 0.68)
 
-			# Soft curly pixel cloud cluster
-			draw_rect(Rect2(floorf(cx - sz), floorf(cy - sz * 0.5), floorf(sz * 2.0), floorf(sz)), c_main)
-			draw_rect(Rect2(floorf(cx - sz * 0.55), floorf(cy - sz * 0.95), floorf(sz * 1.35), floorf(sz * 0.65)), c_curl)
-			draw_rect(Rect2(floorf(cx + sz * 0.35), floorf(cy - sz * 0.8), floorf(sz * 0.85), floorf(sz * 0.6)), c_curl)
+			# Soft organic steam cloudlets
+			var w_main: float = sz * 2.3
+			var h_main: float = sz * 1.8
+			draw_texture_rect(
+				SparkleFx.TEX_STEAM,
+				Rect2(floorf(cx - w_main * 0.5), floorf(cy - h_main * 0.55), w_main, h_main),
+				false,
+				c_main
+			)
+			var w_curl: float = sz * 1.55
+			var h_curl: float = sz * 1.25
+			draw_texture_rect(
+				SparkleFx.TEX_STEAM,
+				Rect2(floorf(cx + sz * 0.25 - w_curl * 0.5), floorf(cy - sz * 0.65 - h_curl * 0.5), w_curl, h_curl),
+				false,
+				c_curl
+			)
 
 
 class DryerAlcoveAura extends Node2D:
@@ -337,7 +350,13 @@ class DryerAlcoveAura extends Node2D:
 			var sx: float = floorf(cos(ang) * 18.0)
 			var sy: float = floorf(-6.0 + sin(ang) * 7.5 - fmod(clock * 8.0 + float(i) * 5.0, 14.0))
 			var sa: float = (0.45 + 0.35 * sin(clock * 4.2 + float(i))) * (1.0 if buff_active else 0.72)
-			draw_rect(Rect2(sx, sy, 2.0, 2.0), Color(1.0, 0.95, 0.62, sa))
+			SparkleFx.draw_star_glint(
+				self,
+				Vector2(sx, sy),
+				5.5 if (buff_active and i % 2 == 0) else 4.2,
+				Color(1.0, 0.95, 0.62, sa),
+				buff_active and i % 2 == 0
+			)
 
 
 class DryerBreezeFx extends Node2D:
@@ -390,9 +409,14 @@ class DryerBreezeFx extends Node2D:
 				draw_rect(Rect2(fx - 1.0, fy, 3.0, 1.5), Color(1.0, 0.95, 0.68, fa))
 				draw_rect(Rect2(fx, fy - 1.0, 1.5, 1.0), Color(1.0, 0.82, 0.34, fa))
 			else:
-				# Crisp golden star cross
-				draw_rect(Rect2(fx, fy - 1.0, 1.0, 3.0), Color(1.0, 0.94, 0.56, fa))
-				draw_rect(Rect2(fx - 1.0, fy, 3.0, 1.0), Color(1.0, 0.98, 0.82, fa))
+				# Crisp luminous golden star glint
+				SparkleFx.draw_star_glint(
+					self,
+					Vector2(fx, fy),
+					6.0 if i % 4 == 1 else 4.8,
+					Color(1.0, 0.95, 0.58, fa),
+					i % 4 == 1
+				)
 
 
 class SoakingGuestFigure extends Node2D:
@@ -1142,6 +1166,7 @@ func _spawn_golden_feather_burst(pos: Vector2) -> void:
 	p.scale_amount_min = 1.3
 	p.scale_amount_max = 2.6
 	p.color = Color(1.0, 0.92, 0.48, 0.96)
+	SparkleFx.style(p, "star")
 	p.z_index = 20
 	add_child(p)
 	p.emitting = true

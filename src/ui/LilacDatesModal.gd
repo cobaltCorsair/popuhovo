@@ -487,11 +487,7 @@ class LilacStageCanvas extends Control:
 		draw_rect(Rect2(cx, cy + 3.0 * s, 1.0 * s, 1.0 * s), col)
 
 	func _draw_sparkle(center: Vector2, r: float, col: Color) -> void:
-		var cx: float = floorf(center.x)
-		var cy: float = floorf(center.y)
-		var rad: float = maxf(2.0, floorf(r))
-		draw_rect(Rect2(cx - 1.0, cy - rad, 2.0, rad * 2.0 + 1.0), col)
-		draw_rect(Rect2(cx - rad, cy - 1.0, rad * 2.0 + 1.0, 2.0), col)
+		SparkleFx.draw_star_glint(self, center, maxf(7.0, r * 2.8), col, r >= 4.0)
 
 	func _draw_ellipse_fill(center: Vector2, rx: float, ry: float, col: Color) -> void:
 		var iy: int = int(ceilf(ry))

@@ -902,6 +902,7 @@ func _build_nodes() -> void:
 	_wardrobe_aura.initial_velocity_max = 6.0
 	_wardrobe_aura.scale_amount_min = 1.1
 	_wardrobe_aura.scale_amount_max = 1.9
+	SparkleFx.style(_wardrobe_aura, "star")
 	_wardrobe_aura.position = Vector2(0.0, -13.0)
 	add_child(_wardrobe_aura)
 
@@ -916,6 +917,7 @@ func _build_nodes() -> void:
 	_ambient_fx.initial_velocity_max = 4.5
 	_ambient_fx.scale_amount_min = 1.0
 	_ambient_fx.scale_amount_max = 1.6
+	SparkleFx.style(_ambient_fx, "sparkle")
 	_ambient_fx.position = Vector2(0.0, -14.0)
 	add_child(_ambient_fx)
 
@@ -931,6 +933,7 @@ func _build_nodes() -> void:
 	_particles.initial_velocity_max = 26.0
 	_particles.scale_amount_min = 1.5
 	_particles.scale_amount_max = 2.5
+	SparkleFx.style(_particles, "star")
 	_particles.position = Vector2(0, -12)
 	add_child(_particles)
 
@@ -946,6 +949,7 @@ func _build_nodes() -> void:
 	_fly_sparkles.scale_amount_min = 1.0
 	_fly_sparkles.scale_amount_max = 1.6
 	_fly_sparkles.color = Color(1.0, 0.94, 0.68, 0.85)
+	SparkleFx.style(_fly_sparkles, "sparkle")
 	_fly_sparkles.position = Vector2(0.0, -16.0)
 	add_child(_fly_sparkles)
 
@@ -968,89 +972,98 @@ func _build_nodes() -> void:
 func _configure_ambient_fx(fx_kind: String) -> void:
 	if _ambient_fx == null:
 		return
+	var style_kind: String = ""
 	match fx_kind:
 		"petals":
 			_ambient_fx.color = Color(1.0, 0.72, 0.84, 0.82)
 			_ambient_fx.gravity = Vector2(3.0, 8.0)
 			_ambient_fx.amount = 4
-			_ambient_fx.emitting = true
+			style_kind = "petal"
 		"violet_motes":
 			_ambient_fx.color = Color(0.76, 0.62, 1.0, 0.82)
 			_ambient_fx.gravity = Vector2(0.0, -8.0)
 			_ambient_fx.amount = 4
-			_ambient_fx.emitting = true
+			style_kind = "glint"
 		"herbal_motes":
 			_ambient_fx.color = Color(0.56, 0.94, 0.68, 0.80)
 			_ambient_fx.gravity = Vector2(0.0, -7.0)
 			_ambient_fx.amount = 4
-			_ambient_fx.emitting = true
+			style_kind = "glint"
 		"mint_notes":
 			_ambient_fx.color = Color(0.68, 0.98, 0.82, 0.82)
 			_ambient_fx.gravity = Vector2(1.5, -8.0)
 			_ambient_fx.amount = 4
-			_ambient_fx.emitting = true
+			style_kind = "sparkle"
 		"sun_motes":
 			_ambient_fx.color = Color(1.0, 0.88, 0.42, 0.88)
 			_ambient_fx.gravity = Vector2(0.0, -9.0)
 			_ambient_fx.amount = 5
-			_ambient_fx.emitting = true
+			style_kind = "star"
 		"marsh_wisps":
 			_ambient_fx.color = Color(0.46, 1.0, 0.80, 0.88)
 			_ambient_fx.gravity = Vector2(-1.5, -8.0)
 			_ambient_fx.amount = 5
-			_ambient_fx.emitting = true
+			style_kind = "orb"
 		"bog_spores":
 			_ambient_fx.color = Color(0.62, 0.96, 0.78, 0.78)
 			_ambient_fx.gravity = Vector2(0.0, -6.0)
 			_ambient_fx.amount = 4
-			_ambient_fx.emitting = true
+			style_kind = "orb"
 		"ember_motes":
 			_ambient_fx.color = Color(1.0, 0.54, 0.20, 0.90)
 			_ambient_fx.gravity = Vector2(0.0, -11.0)
 			_ambient_fx.amount = 5
-			_ambient_fx.emitting = true
+			style_kind = "ember"
 		"bramble_leaves":
 			_ambient_fx.color = Color(0.66, 0.56, 0.42, 0.74)
 			_ambient_fx.gravity = Vector2(2.0, 10.0)
 			_ambient_fx.amount = 3
-			_ambient_fx.emitting = true
+			style_kind = "petal"
 		"clean_sparkle":
 			_ambient_fx.color = Color(1.0, 0.95, 0.68, 0.85)
 			_ambient_fx.gravity = Vector2(0.0, -9.0)
 			_ambient_fx.amount = 5
-			_ambient_fx.emitting = true
+			style_kind = "star"
 		"aurora_motes":
 			_ambient_fx.color = Color(0.46, 0.98, 0.88, 0.88)
 			_ambient_fx.gravity = Vector2(1.0, -8.0)
 			_ambient_fx.amount = 5
-			_ambient_fx.emitting = true
+			style_kind = "star"
 		"snow_sparkles":
 			_ambient_fx.color = Color(0.84, 0.96, 1.0, 0.86)
 			_ambient_fx.gravity = Vector2(0.0, -6.0)
 			_ambient_fx.amount = 4
-			_ambient_fx.emitting = true
+			style_kind = "snowflake"
 		"earth_lantern":
 			_ambient_fx.color = Color(1.0, 0.84, 0.40, 0.86)
 			_ambient_fx.gravity = Vector2(0.0, -7.0)
 			_ambient_fx.amount = 4
-			_ambient_fx.emitting = true
+			style_kind = "orb"
 		"starlight_motes":
 			_ambient_fx.color = Color(0.76, 0.90, 1.0, 0.88)
 			_ambient_fx.gravity = Vector2(0.0, -8.0)
 			_ambient_fx.amount = 5
-			_ambient_fx.emitting = true
+			style_kind = "star"
 		"mushroom_spores":
 			_ambient_fx.color = Color(1.0, 0.90, 0.64, 0.82)
 			_ambient_fx.gravity = Vector2(1.2, -5.0)
 			_ambient_fx.amount = 4
-			_ambient_fx.emitting = true
+			style_kind = "orb"
 		"sea_bubbles":
 			_ambient_fx.color = Color(0.62, 0.96, 1.0, 0.88)
 			_ambient_fx.gravity = Vector2(0.5, -10.0)
 			_ambient_fx.amount = 5
-			_ambient_fx.emitting = true
+			style_kind = "orb"
 		_:
 			_ambient_fx.emitting = false
+			return
+	_ambient_fx.scale_amount_min = 1.0
+	_ambient_fx.scale_amount_max = 1.6
+	_ambient_fx.angular_velocity_min = 0.0
+	_ambient_fx.angular_velocity_max = 0.0
+	_ambient_fx.material = null
+	SparkleFx.style(_ambient_fx, style_kind)
+	_ambient_fx.emitting = true
 
 
 func _apply_palette(pal: Dictionary) -> void:
@@ -1354,6 +1367,22 @@ func refresh_player_wardrobe() -> void:
 			_wardrobe_aura.color = aura_col
 			_wardrobe_aura.gravity = aura_grav
 			_wardrobe_aura.amount = int(acfg.get("amount", 6))
+			var aura_style: String = "star"
+			match aura_id:
+				"meadow_pollen":
+					aura_style = "glint"
+				"rose_petals":
+					aura_style = "petal"
+				"marsh_fireflies", "swamp_dome_aura", "rainbow_bubbles_aura":
+					aura_style = "orb"
+				_:
+					aura_style = "star"
+			_wardrobe_aura.scale_amount_min = 1.1
+			_wardrobe_aura.scale_amount_max = 1.9
+			_wardrobe_aura.angular_velocity_min = 0.0
+			_wardrobe_aura.angular_velocity_max = 0.0
+			_wardrobe_aura.material = null
+			SparkleFx.style(_wardrobe_aura, aura_style)
 			_wardrobe_aura.emitting = true
 
 

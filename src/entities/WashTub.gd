@@ -35,6 +35,7 @@ func _ready() -> void:
 	steam.scale_amount_min = 1.2
 	steam.scale_amount_max = 2.0
 	steam.color = Color(0.96, 0.99, 1.0, 0.55)
+	SparkleFx.style(steam, "steam")
 	add_child(steam)
 
 	var area := Area2D.new()

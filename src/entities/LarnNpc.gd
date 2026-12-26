@@ -115,6 +115,7 @@ func _ready() -> void:
 	_embers.spread = 180.0
 	_embers.scale_amount_min = 1.2
 	_embers.scale_amount_max = 2.1
+	SparkleFx.style(_embers, "snowflake")
 	var grad := Gradient.new()
 	grad.set_color(0, Color(0.86, 0.96, 1.0, 0.94))
 	grad.add_point(0.55, Color(0.46, 0.80, 1.0, 0.82))
@@ -138,6 +139,7 @@ func _ready() -> void:
 	_frost_burst.spread = 180.0
 	_frost_burst.scale_amount_min = 1.4
 	_frost_burst.scale_amount_max = 2.6
+	SparkleFx.style(_frost_burst, "snowflake")
 	var fb_grad := Gradient.new()
 	fb_grad.set_color(0, Color(0.95, 0.99, 1.0, 0.98))
 	fb_grad.add_point(0.45, Color(0.52, 0.88, 1.0, 0.90))

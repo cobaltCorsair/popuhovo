@@ -235,6 +235,7 @@ class CuratorLarnFigure extends Node2D:
 		motes.scale_amount_min = 0.9
 		motes.scale_amount_max = 1.6
 		motes.color = Color(0.76, 0.92, 1.0, 0.72)
+		SparkleFx.style(motes, "snowflake")
 		add_child(motes)
 
 	func _process(delta: float) -> void:
@@ -1813,6 +1814,7 @@ func _spawn_sparkle_burst(pos: Vector2, col: Color) -> void:
 	p.scale_amount_min = 1.2
 	p.scale_amount_max = 2.4
 	p.color = col
+	SparkleFx.style(p, "star")
 	p.z_index = 20
 	add_child(p)
 	p.emitting = true

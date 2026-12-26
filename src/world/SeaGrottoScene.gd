@@ -201,6 +201,7 @@ class EnergyBubblePlayerAura extends Node2D:
 		_trail_bubbles.spread = 180.0
 		_trail_bubbles.scale_amount_min = 1.0
 		_trail_bubbles.scale_amount_max = 2.0
+		SparkleFx.style(_trail_bubbles, "orb")
 		var t_grad := Gradient.new()
 		t_grad.set_color(0, Color(0.76, 0.98, 1.0, 0.88))
 		t_grad.add_point(0.55, Color(0.94, 0.84, 1.0, 0.72))
@@ -222,6 +223,7 @@ class EnergyBubblePlayerAura extends Node2D:
 		_squeak_burst.spread = 180.0
 		_squeak_burst.scale_amount_min = 1.3
 		_squeak_burst.scale_amount_max = 2.5
+		SparkleFx.style(_squeak_burst, "orb")
 		var s_grad := Gradient.new()
 		s_grad.set_color(0, Color(1.0, 0.98, 1.0, 0.98))
 		s_grad.add_point(0.45, Color(0.66, 0.97, 1.0, 0.90))
@@ -304,6 +306,7 @@ class SeaExitBubblePortal extends Node2D:
 		stream.scale_amount_min = 1.1
 		stream.scale_amount_max = 2.2
 		stream.color = Color(0.76, 0.99, 1.0, 0.88)
+		SparkleFx.style(stream, "orb")
 		stream.emitting = true
 		add_child(stream)
 
@@ -321,6 +324,7 @@ class SeaExitBubblePortal extends Node2D:
 		_burst.scale_amount_min = 1.4
 		_burst.scale_amount_max = 2.8
 		_burst.color = Color(0.82, 0.98, 1.0, 0.96)
+		SparkleFx.style(_burst, "star")
 		add_child(_burst)
 
 		var area := Area2D.new()
@@ -445,6 +449,7 @@ class SeaPopushokNpc extends NpcPopushok:
 		_sea_bubbles.scale_amount_min = 1.0
 		_sea_bubbles.scale_amount_max = 1.8
 		_sea_bubbles.color = Color(0.78, 0.98, 1.0, 0.84)
+		SparkleFx.style(_sea_bubbles, "orb")
 		_sea_bubbles.emitting = true
 		add_child(_sea_bubbles)
 
@@ -461,6 +466,7 @@ class SeaPopushokNpc extends NpcPopushok:
 		_pearl_burst.spread = 180.0
 		_pearl_burst.scale_amount_min = 1.5
 		_pearl_burst.scale_amount_max = 2.8
+		SparkleFx.style(_pearl_burst, "star")
 		var p_grad := Gradient.new()
 		p_grad.set_color(0, Color(1.0, 0.99, 1.0, 1.0))
 		p_grad.add_point(0.45, Color(0.76, 0.98, 1.0, 0.95))
@@ -565,6 +571,7 @@ class ScallopPearlShrine extends StaticBody2D:
 		_ambient_glow.initial_velocity_max = 6.0
 		_ambient_glow.scale_amount_min = 1.1
 		_ambient_glow.scale_amount_max = 2.1
+		SparkleFx.style(_ambient_glow, "sparkle")
 		var g_grad := Gradient.new()
 		g_grad.set_color(0, Color(1.0, 0.96, 1.0, 0.92))
 		g_grad.add_point(0.5, Color(0.76, 0.98, 1.0, 0.82))
@@ -586,6 +593,7 @@ class ScallopPearlShrine extends StaticBody2D:
 		_song_burst.spread = 180.0
 		_song_burst.scale_amount_min = 1.4
 		_song_burst.scale_amount_max = 2.8
+		SparkleFx.style(_song_burst, "star")
 		var s_grad := Gradient.new()
 		s_grad.set_color(0, Color(1.0, 0.98, 0.90, 1.0))
 		s_grad.add_point(0.5, Color(0.96, 0.82, 1.0, 0.90))
@@ -689,6 +697,7 @@ class SeaForagePickup extends Node2D:
 		_sparkle.scale_amount_min = 1.0
 		_sparkle.scale_amount_max = 1.8
 		_sparkle.color = glow_color
+		SparkleFx.style(_sparkle, "sparkle")
 		_sparkle.emitting = not collected
 		add_child(_sparkle)
 
@@ -706,6 +715,7 @@ class SeaForagePickup extends Node2D:
 		_burst.scale_amount_min = 1.3
 		_burst.scale_amount_max = 2.5
 		_burst.color = glow_color
+		SparkleFx.style(_burst, "star")
 		add_child(_burst)
 
 		_area = Area2D.new()
@@ -1108,6 +1118,7 @@ func _build_foreground_fx() -> void:
 	ambient_motes.scale_amount_min = 1.0
 	ambient_motes.scale_amount_max = 2.0
 	ambient_motes.color = Color(0.74, 0.98, 1.0, 0.62)
+	SparkleFx.style(ambient_motes, "orb")
 	ambient_motes.emitting = true
 	add_child(ambient_motes)
 

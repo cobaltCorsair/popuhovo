@@ -2084,6 +2084,7 @@ class AnnualTrophyPedestal extends Node2D:
 		glint.scale_amount_min = 0.9
 		glint.scale_amount_max = 1.5
 		glint.color = Color(1.0, 0.90, 0.42, 0.86)
+		SparkleFx.style(glint, "glint")
 		add_child(glint)
 
 		var area := Area2D.new()
@@ -2258,6 +2259,7 @@ class NestTreatTableDisplay extends Node2D:
 		_sparkle_fx.scale_amount_min = 0.85
 		_sparkle_fx.scale_amount_max = 1.55
 		_sparkle_fx.color = Color(1.0, 0.92, 0.44, 0.90)
+		SparkleFx.style(_sparkle_fx, "sparkle")
 		_sparkle_fx.emitting = false
 		add_child(_sparkle_fx)
 
@@ -3860,6 +3862,7 @@ func _spawn_props(cfg: Dictionary) -> void:
 			steam.scale_amount_min = 1.0
 			steam.scale_amount_max = 1.6
 			steam.color = Color(1.0, 0.96, 0.88, 0.65)
+			SparkleFx.style(steam, "steam")
 			body.add_child(steam)
 		elif act == "watch_puhflix":
 			var glow := CPUParticles2D.new()
@@ -3872,6 +3875,7 @@ func _spawn_props(cfg: Dictionary) -> void:
 			glow.scale_amount_min = 0.8
 			glow.scale_amount_max = 1.4
 			glow.color = Color(0.68, 0.86, 1.0, 0.80)
+			SparkleFx.style(glow, "orb")
 			body.add_child(glow)
 		elif act == "bake_bakery_oven":
 			var oven_fx := NestLiveHearthFx.new()
@@ -3892,6 +3896,7 @@ func _spawn_props(cfg: Dictionary) -> void:
 			sparks.scale_amount_min = 0.9
 			sparks.scale_amount_max = 1.5
 			sparks.color = Color(1.0, 0.78, 0.34, 0.85)
+			SparkleFx.style(sparks, "ember")
 			body.add_child(sparks)
 		elif act == "knead_dough":
 			var flour_fx := CPUParticles2D.new()
@@ -3906,6 +3911,7 @@ func _spawn_props(cfg: Dictionary) -> void:
 			flour_fx.scale_amount_min = 0.8
 			flour_fx.scale_amount_max = 1.3
 			flour_fx.color = Color(1.0, 0.96, 0.84, 0.72)
+			SparkleFx.style(flour_fx, "steam")
 			body.add_child(flour_fx)
 		elif act == "taste_jam" and nest_id == "stump_bakery":
 			var jam_fx := CPUParticles2D.new()
@@ -3918,6 +3924,7 @@ func _spawn_props(cfg: Dictionary) -> void:
 			jam_fx.scale_amount_min = 0.8
 			jam_fx.scale_amount_max = 1.35
 			jam_fx.color = Color(1.0, 0.74, 0.36, 0.78)
+			SparkleFx.style(jam_fx, "glint")
 			body.add_child(jam_fx)
 		elif act == "brew_herbal_balm":
 			var herbs := CPUParticles2D.new()
@@ -3930,6 +3937,7 @@ func _spawn_props(cfg: Dictionary) -> void:
 			herbs.scale_amount_min = 0.8
 			herbs.scale_amount_max = 1.4
 			herbs.color = Color(0.54, 0.96, 0.72, 0.82)
+			SparkleFx.style(herbs, "orb")
 			body.add_child(herbs)
 		elif act == "toggle_lamp":
 			_lamp_particles = CPUParticles2D.new()
@@ -3942,6 +3950,7 @@ func _spawn_props(cfg: Dictionary) -> void:
 			_lamp_particles.scale_amount_min = 0.8
 			_lamp_particles.scale_amount_max = 1.5
 			_lamp_particles.color = Color(1.0, 0.86, 0.42, 0.85)
+			SparkleFx.style(_lamp_particles, "glint")
 			_lamp_particles.emitting = _lamp_lit
 			body.add_child(_lamp_particles)
 		elif act == "sip_pumpkin_tea":
@@ -3957,6 +3966,7 @@ func _spawn_props(cfg: Dictionary) -> void:
 			ptea.scale_amount_min = 0.9
 			ptea.scale_amount_max = 1.5
 			ptea.color = Color(1.0, 0.90, 0.66, 0.72)
+			SparkleFx.style(ptea, "steam")
 			body.add_child(ptea)
 		elif act == "sit_royal_throne":
 			var rglint := CPUParticles2D.new()
@@ -3969,6 +3979,7 @@ func _spawn_props(cfg: Dictionary) -> void:
 			rglint.scale_amount_min = 0.8
 			rglint.scale_amount_max = 1.3
 			rglint.color = Color(1.0, 0.88, 0.44, 0.75)
+			SparkleFx.style(rglint, "star")
 			body.add_child(rglint)
 		elif act == "inspect_herb_rack":
 			var wsp := CPUParticles2D.new()
@@ -3981,6 +3992,7 @@ func _spawn_props(cfg: Dictionary) -> void:
 			wsp.scale_amount_min = 0.8
 			wsp.scale_amount_max = 1.4
 			wsp.color = Color(0.76, 0.68, 0.98, 0.72)
+			SparkleFx.style(wsp, "orb")
 			body.add_child(wsp)
 		elif act == "study_root_desk":
 			var ffly := CPUParticles2D.new()
@@ -3993,6 +4005,7 @@ func _spawn_props(cfg: Dictionary) -> void:
 			ffly.scale_amount_min = 0.9
 			ffly.scale_amount_max = 1.5
 			ffly.color = Color(0.88, 0.98, 0.48, 0.82)
+			SparkleFx.style(ffly, "orb")
 			body.add_child(ffly)
 		elif act == "salon_groom":
 			var sglint := CPUParticles2D.new()
@@ -4005,6 +4018,7 @@ func _spawn_props(cfg: Dictionary) -> void:
 			sglint.scale_amount_min = 0.8
 			sglint.scale_amount_max = 1.3
 			sglint.color = Color(1.0, 0.78, 0.88, 0.78)
+			SparkleFx.style(sglint, "sparkle")
 			body.add_child(sglint)
 		elif act == "spirit_blessing":
 			var swisp := CPUParticles2D.new()
@@ -4017,6 +4031,7 @@ func _spawn_props(cfg: Dictionary) -> void:
 			swisp.scale_amount_min = 0.9
 			swisp.scale_amount_max = 1.5
 			swisp.color = Color(0.62, 0.96, 0.92, 0.86)
+			SparkleFx.style(swisp, "orb")
 			body.add_child(swisp)
 		elif act == "greenhouse_bed_harvest":
 			var dew := CPUParticles2D.new()
@@ -4029,6 +4044,7 @@ func _spawn_props(cfg: Dictionary) -> void:
 			dew.scale_amount_min = 0.8
 			dew.scale_amount_max = 1.4
 			dew.color = Color(0.86, 1.0, 0.62, 0.78)
+			SparkleFx.style(dew, "glint")
 			body.add_child(dew)
 		elif act == "enter_underground_dungeon":
 			var tunnel_spores := CPUParticles2D.new()
@@ -4042,6 +4058,7 @@ func _spawn_props(cfg: Dictionary) -> void:
 			tunnel_spores.initial_velocity_max = 3.2
 			tunnel_spores.scale_amount_min = 0.85
 			tunnel_spores.scale_amount_max = 1.5
+			SparkleFx.style(tunnel_spores, "orb")
 			var spore_grad := Gradient.new()
 			spore_grad.colors = PackedColorArray([
 				Color(0.50, 0.96, 0.82, 0.0),
@@ -4121,6 +4138,7 @@ func _spawn_royal_decor(floor_idx: int) -> void:
 		fx.scale_amount_min = 0.8
 		fx.scale_amount_max = 1.3
 		fx.color = pcol
+		SparkleFx.style(fx, "sparkle")
 		holder.add_child(fx)
 
 		var inter := InteriorPropInteractable.new()
@@ -4248,6 +4266,7 @@ func _spawn_royal_furniture(floor_idx: int) -> void:
 			glow.scale_amount_min = 0.8
 			glow.scale_amount_max = 1.4
 			glow.color = Color(1.0, 0.90, 0.50, 0.78)
+			SparkleFx.style(glow, "glint")
 			holder.add_child(glow)
 		elif fid == "furn_tea_table":
 			var steam := CPUParticles2D.new()
@@ -4262,6 +4281,7 @@ func _spawn_royal_furniture(floor_idx: int) -> void:
 			steam.scale_amount_min = 0.8
 			steam.scale_amount_max = 1.3
 			steam.color = Color(1.0, 0.97, 0.90, 0.62)
+			SparkleFx.style(steam, "steam")
 			holder.add_child(steam)
 
 		var inter_action := ""
@@ -5014,6 +5034,7 @@ func _spawn_burst(pos: Vector2, col: Color) -> void:
 	p.scale_amount_min = 1.4
 	p.scale_amount_max = 2.2
 	p.color = col
+	SparkleFx.style(p, "star")
 	p.z_index = 20
 	add_child(p)
 	p.emitting = true

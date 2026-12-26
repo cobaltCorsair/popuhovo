@@ -298,6 +298,7 @@ func _spawn_nest(map_data: Dictionary) -> void:
 	frost.scale_amount_min = 1.0
 	frost.scale_amount_max = 1.6
 	frost.color = Color(0.76, 0.94, 1.0, 0.85)
+	SparkleFx.style(frost, "snowflake")
 	body.add_child(frost)
 
 	_ysort.add_child(body)
@@ -575,6 +576,7 @@ func _setup_ambiance() -> void:
 	_falling_leaves.scale_amount_min = 1.4
 	_falling_leaves.scale_amount_max = 2.0
 	_falling_leaves.color = Color(0.76, 0.88, 0.48, 0.85)
+	SparkleFx.style(_falling_leaves, "petal")
 	_falling_leaves.emitting = true
 	add_child(_falling_leaves)
 
@@ -592,6 +594,7 @@ func _setup_ambiance() -> void:
 	_fireflies.scale_amount_min = 1.5
 	_fireflies.scale_amount_max = 2.2
 	_fireflies.color = Color(1.0, 0.96, 0.62, 0.95)
+	SparkleFx.style(_fireflies, "orb")
 	_fireflies.emitting = false
 	add_child(_fireflies)
 

@@ -137,6 +137,7 @@ class SingingCrystals extends StaticBody2D:
 		glints.scale_amount_min = 1.1
 		glints.scale_amount_max = 1.8
 		glints.color = Color(0.70, 0.98, 1.0, 0.90)
+		SparkleFx.style(glints, "star")
 		glints.emitting = true
 		add_child(glints)
 
@@ -288,6 +289,7 @@ class EnergyBubbleDiveInteractable extends Node2D:
 		mini_bubbles.spread = 180.0
 		mini_bubbles.scale_amount_min = 1.1
 		mini_bubbles.scale_amount_max = 2.2
+		SparkleFx.style(mini_bubbles, "orb")
 		var grad := Gradient.new()
 		grad.set_color(0, Color(0.70, 0.98, 1.0, 0.92))
 		grad.add_point(0.55, Color(0.92, 0.80, 1.0, 0.78))
@@ -310,6 +312,7 @@ class EnergyBubbleDiveInteractable extends Node2D:
 		_burst.scale_amount_min = 1.4
 		_burst.scale_amount_max = 2.8
 		_burst.color = Color(0.72, 0.98, 1.0, 0.95)
+		SparkleFx.style(_burst, "star")
 		add_child(_burst)
 
 		var area := Area2D.new()
@@ -645,6 +648,7 @@ func _spawn_shore_entities() -> void:
 	embers.scale_amount_min = 1.0
 	embers.scale_amount_max = 1.6
 	embers.color = Color(1.0, 0.72, 0.28, 0.9)
+	SparkleFx.style(embers, "ember")
 	embers.emitting = true
 	add_child(embers)
 
@@ -769,6 +773,7 @@ func _build_particles() -> void:
 	_fireflies.scale_amount_min = 1.3
 	_fireflies.scale_amount_max = 2.2
 	_fireflies.color = Color(0.72, 0.98, 1.0, 0.92)
+	SparkleFx.style(_fireflies, "orb")
 	_fireflies.emitting = true
 	add_child(_fireflies)
 

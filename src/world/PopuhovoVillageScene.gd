@@ -1081,18 +1081,7 @@ class OrderBoardVisual extends Node2D:
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 	func _draw_star4(center: Vector2, r: float, col: Color) -> void:
-		var inner: float = r * 0.38
-		var pts := PackedVector2Array([
-			center + Vector2(0.0, -r),
-			center + Vector2(inner, -inner),
-			center + Vector2(r, 0.0),
-			center + Vector2(inner, inner),
-			center + Vector2(0.0, r),
-			center + Vector2(-inner, inner),
-			center + Vector2(-r, 0.0),
-			center + Vector2(-inner, -inner),
-		])
-		draw_colored_polygon(pts, col)
+		SparkleFx.draw_star_glint(self, center, maxf(6.0, r * 2.6), col, r >= 3.0)
 
 	func _draw() -> void:
 		# Soft grounded meadow oval shadow
@@ -2848,6 +2837,7 @@ func _ready() -> void:
 	EventBus.festival_changed.connect(_on_festival_changed)
 	EventBus.calendar_event_changed.connect(_on_calendar_event_changed)
 	EventBus.day_changed.connect(_on_day_changed)
+	EventBus.season_changed.connect(_on_season_changed)
 	EventBus.ui_modal_changed.connect(_on_ui_modal_changed)
 	EventBus.zoom_delta_requested.connect(_on_zoom_delta_requested)
 	_on_time_updated(TimeSystem.hour_48, TimeSystem.get_phase(), TimeSystem.is_night())
@@ -2877,6 +2867,8 @@ func _exit_tree() -> void:
 		EventBus.calendar_event_changed.disconnect(_on_calendar_event_changed)
 	if EventBus.day_changed.is_connected(_on_day_changed):
 		EventBus.day_changed.disconnect(_on_day_changed)
+	if EventBus.season_changed.is_connected(_on_season_changed):
+		EventBus.season_changed.disconnect(_on_season_changed)
 	if EventBus.ui_modal_changed.is_connected(_on_ui_modal_changed):
 		EventBus.ui_modal_changed.disconnect(_on_ui_modal_changed)
 	if EventBus.zoom_delta_requested.is_connected(_on_zoom_delta_requested):
@@ -2890,6 +2882,7 @@ func _on_game_loaded() -> void:
 	_sync_snezhinka_from_save()
 	_sync_companion()
 	_sync_calendar_plaza_props()
+	_sync_falling_leaves_season()
 	_sync_festival_guests(FluffSystem.is_any_festival_active())
 	if _winter_root_cellar_node != null and is_instance_valid(_winter_root_cellar_node):
 		_winter_root_cellar_node.refresh_pantry_visual()
@@ -2963,6 +2956,7 @@ func _on_new_game_reset_story() -> void:
 	if _snezhinka_npc != null and is_instance_valid(_snezhinka_npc):
 		_snezhinka_npc.reset_to_wild_trepuh()
 	_sync_calendar_plaza_props()
+	_sync_falling_leaves_season()
 	if _winter_root_cellar_node != null and is_instance_valid(_winter_root_cellar_node):
 		_winter_root_cellar_node.refresh_pantry_visual()
 	_sync_festival_guests(FluffSystem.is_any_festival_active())
@@ -3159,6 +3153,7 @@ func _spawn_nests(map_data: Dictionary) -> void:
 			frost.scale_amount_min = 1.0
 			frost.scale_amount_max = 1.6
 			frost.color = Color(0.76, 0.94, 1.0, 0.85)
+			SparkleFx.style(frost, "snowflake")
 			body.add_child(frost)
 		elif variant == "kindergarten":
 			_add_static_light(npos + Vector2(-16.0, -28.0), 42.0, 0.86, Vector4(1.0, 0.80, 0.36, 1.0))
@@ -3362,6 +3357,7 @@ func _spawn_landmarks(map_data: Dictionary) -> void:
 			steam.scale_amount_min = 1.4
 			steam.scale_amount_max = 2.4
 			steam.color = Color(0.84, 0.98, 1.0, 0.58)
+			SparkleFx.style(steam, "steam")
 			body.add_child(steam)
 		elif lm_id == "spirit_wigwam":
 			var wisps := CPUParticles2D.new()
@@ -3374,6 +3370,7 @@ func _spawn_landmarks(map_data: Dictionary) -> void:
 			wisps.scale_amount_min = 1.0
 			wisps.scale_amount_max = 1.7
 			wisps.color = Color(0.68, 0.96, 0.94, 0.80)
+			SparkleFx.style(wisps, "orb")
 			body.add_child(wisps)
 		elif lm_id == "salon_puhmuh":
 			var sheen := CPUParticles2D.new()
@@ -3386,6 +3383,7 @@ func _spawn_landmarks(map_data: Dictionary) -> void:
 			sheen.scale_amount_min = 0.9
 			sheen.scale_amount_max = 1.5
 			sheen.color = Color(1.0, 0.82, 0.90, 0.80)
+			SparkleFx.style(sheen, "sparkle")
 			body.add_child(sheen)
 		elif lm_id == "magic_greenhouse":
 			var pollen := CPUParticles2D.new()
@@ -3398,6 +3396,7 @@ func _spawn_landmarks(map_data: Dictionary) -> void:
 			pollen.scale_amount_min = 0.9
 			pollen.scale_amount_max = 1.5
 			pollen.color = Color(0.94, 1.0, 0.68, 0.72)
+			SparkleFx.style(pollen, "glint")
 			body.add_child(pollen)
 		elif lm_id == "magic_marshes_gate":
 			var bog_wisps := CPUParticles2D.new()
@@ -3410,6 +3409,7 @@ func _spawn_landmarks(map_data: Dictionary) -> void:
 			bog_wisps.scale_amount_min = 1.0
 			bog_wisps.scale_amount_max = 1.6
 			bog_wisps.color = Color(0.56, 1.0, 0.86, 0.86)
+			SparkleFx.style(bog_wisps, "orb")
 			body.add_child(bog_wisps)
 		elif lm_id == "snow_peaks_gate":
 			var snow_glints := CPUParticles2D.new()
@@ -3422,6 +3422,7 @@ func _spawn_landmarks(map_data: Dictionary) -> void:
 			snow_glints.scale_amount_min = 1.0
 			snow_glints.scale_amount_max = 1.7
 			snow_glints.color = Color(0.62, 0.96, 1.0, 0.90)
+			SparkleFx.style(snow_glints, "snowflake")
 			body.add_child(snow_glints)
 		elif lm_id == "dragon_castle_gate":
 			var castle_sparks := CPUParticles2D.new()
@@ -3434,6 +3435,7 @@ func _spawn_landmarks(map_data: Dictionary) -> void:
 			castle_sparks.scale_amount_min = 1.0
 			castle_sparks.scale_amount_max = 1.8
 			castle_sparks.color = Color(1.0, 0.80, 0.38, 0.92)
+			SparkleFx.style(castle_sparks, "ember")
 			body.add_child(castle_sparks)
 		elif lm_id == "underground_dungeon_gate":
 			var dungeon_spores := CPUParticles2D.new()
@@ -3449,6 +3451,7 @@ func _spawn_landmarks(map_data: Dictionary) -> void:
 			dungeon_spores.direction = Vector2.UP
 			dungeon_spores.scale_amount_min = 1.1
 			dungeon_spores.scale_amount_max = 2.0
+			SparkleFx.style(dungeon_spores, "orb")
 			var spore_grad := Gradient.new()
 			spore_grad.colors = PackedColorArray([
 				Color(0.46, 0.96, 0.84, 0.0),
@@ -3539,6 +3542,7 @@ func _spawn_village_props(map_data: Dictionary) -> void:
 		sparks.scale_amount_min = 1.0
 		sparks.scale_amount_max = 1.6
 		sparks.color = Color(1.0, 0.74, 0.30, 0.88)
+		SparkleFx.style(sparks, "ember")
 		body.add_child(sparks)
 
 		var cf_inter := CampfireInteractable.new()
@@ -4301,10 +4305,7 @@ class WinterRootCellarInteractable extends StaticBody2D:
 		draw_colored_polygon(pts, Color(0.08, 0.05, 0.03, 0.26))
 
 	func _draw_star4(center: Vector2, rad: float, star_col: Color) -> void:
-		var r: float = maxf(1.0, rad)
-		draw_line(center + Vector2(-r, 0.0), center + Vector2(r, 0.0), star_col, 1.0)
-		draw_line(center + Vector2(0.0, -r), center + Vector2(0.0, r), star_col, 1.0)
-		draw_rect(Rect2(floorf(center.x), floorf(center.y), 1.0, 1.0), Color(1.0, 1.0, 0.94, star_col.a))
+		SparkleFx.draw_star_glint(self, center, maxf(5.5, rad * 2.8), star_col, rad >= 2.8)
 
 	func _draw() -> void:
 		# Subtle pulsing warm amber halo at the hanging lantern (16, -25) & round jam window (-1, -29)
@@ -4560,7 +4561,8 @@ func _setup_ambiance(map_data: Dictionary) -> void:
 	_falling_leaves.scale_amount_min = 1.4
 	_falling_leaves.scale_amount_max = 2.0
 	_falling_leaves.color = Color(0.76, 0.88, 0.48, 0.85)
-	_falling_leaves.emitting = true
+	SparkleFx.style(_falling_leaves, "petal")
+	_falling_leaves.emitting = TimeSystem.season_id != "winter"
 	add_child(_falling_leaves)
 
 	_fireflies = CPUParticles2D.new()
@@ -4577,6 +4579,7 @@ func _setup_ambiance(map_data: Dictionary) -> void:
 	_fireflies.scale_amount_min = 1.5
 	_fireflies.scale_amount_max = 2.2
 	_fireflies.color = Color(1.0, 0.96, 0.62, 0.95)
+	SparkleFx.style(_fireflies, "orb")
 	_fireflies.emitting = false
 	add_child(_fireflies)
 
@@ -4827,7 +4830,17 @@ func _on_calendar_event_changed(_event_id: String) -> void:
 
 func _on_day_changed(_day: int, _season: String, _total: int, _year: int) -> void:
 	_sync_calendar_plaza_props()
+	_sync_falling_leaves_season()
 	_sync_festival_guests(FluffSystem.is_any_festival_active())
+
+
+func _on_season_changed(_season_id: String) -> void:
+	_sync_falling_leaves_season()
+
+
+func _sync_falling_leaves_season() -> void:
+	if _falling_leaves != null and is_instance_valid(_falling_leaves):
+		_falling_leaves.emitting = TimeSystem.season_id != "winter"
 
 
 func _format_today_birthday_names(today_bdays: Array[Dictionary]) -> String:
@@ -5328,6 +5341,7 @@ func _spawn_landmark_burst(world_pos: Vector2, col: Color) -> void:
 	p.scale_amount_min = 1.6
 	p.scale_amount_max = 2.6
 	p.color = col
+	SparkleFx.style(p, "star")
 	p.z_index = 25
 	add_child(p)
 	p.emitting = true

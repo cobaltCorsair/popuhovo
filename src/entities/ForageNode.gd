@@ -99,6 +99,7 @@ func _ready() -> void:
 	_sparkle.scale_amount_min = 0.9
 	_sparkle.scale_amount_max = 1.4
 	_sparkle.color = Color(0.64, 0.98, 0.88, 0.72) if item_id == "bog_mushroom" else Color(1.0, 0.94, 0.62, 0.62)
+	SparkleFx.style(_sparkle, "sparkle")
 	_sparkle.emitting = true
 	add_child(_sparkle)
 
@@ -116,6 +117,7 @@ func _ready() -> void:
 	_burst.scale_amount_min = 1.3
 	_burst.scale_amount_max = 2.0
 	_burst.color = Color(0.56, 0.86, 0.52, 0.95)
+	SparkleFx.style(_burst, "petal")
 	add_child(_burst)
 
 	var area := Area2D.new()

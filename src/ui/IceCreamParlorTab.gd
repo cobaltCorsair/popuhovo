@@ -1172,19 +1172,11 @@ class IceCreamStageCanvas extends Control:
 			pts[i] = Vector2(center.x + cos(a) * rx, center.y + sin(a) * ry)
 		canvas.draw_colored_polygon(pts, col)
 
-	func _draw_sparkle_4pt(canvas: Control, center: Vector2, arm: float, col: Color, core: Color) -> void:
-		var cx: float = floorf(center.x)
-		var cy: float = floorf(center.y)
-		var h: float = maxf(1.5, floorf(arm))
-		canvas.draw_rect(Rect2(cx - 1.0, cy - h, 2.0, h * 2.0), col)
-		canvas.draw_rect(Rect2(cx - h, cy - 1.0, h * 2.0, 2.0), col)
-		canvas.draw_rect(Rect2(cx - 1.0, cy - 1.0, 2.0, 2.0), core)
+	func _draw_sparkle_4pt(canvas: Control, center: Vector2, arm: float, col: Color, _core: Color) -> void:
+		SparkleFx.draw_star_glint(canvas, center, maxf(7.0, arm * 2.6), col, arm >= 4.5)
 
-	func _draw_snowflake_6arm(canvas: Control, center: Vector2, rad: float, col: Color, width: float = 1.4) -> void:
-		for i: int in range(3):
-			var a: float = float(i) * (PI / 3.0)
-			var d := Vector2(cos(a) * rad, sin(a) * rad)
-			canvas.draw_line(center - d, center + d, col, width)
+	func _draw_snowflake_6arm(canvas: Control, center: Vector2, rad: float, col: Color, _width: float = 1.4) -> void:
+		SparkleFx.draw_snowflake(canvas, center, maxf(8.0, rad * 2.4), col.a)
 
 	func _draw_pixel_heart(canvas: Control, center: Vector2, u: float, col: Color) -> void:
 		var cx: float = floorf(center.x)

@@ -404,19 +404,8 @@ class _CellarStageCanvas extends Control:
 			pts[i] = Vector2(center.x + cos(a) * rx, center.y + sin(a) * ry)
 		draw_colored_polygon(pts, col)
 
-	func _draw_star_4pt(center: Vector2, arm: float, col: Color, core_col: Color) -> void:
-		var pts := PackedVector2Array([
-			center + Vector2(0.0, -arm),
-			center + Vector2(arm * 0.28, -arm * 0.28),
-			center + Vector2(arm, 0.0),
-			center + Vector2(arm * 0.28, arm * 0.28),
-			center + Vector2(0.0, arm),
-			center + Vector2(-arm * 0.28, arm * 0.28),
-			center + Vector2(-arm, 0.0),
-			center + Vector2(-arm * 0.28, -arm * 0.28),
-		])
-		draw_colored_polygon(pts, col)
-		draw_circle(center, maxf(1.4, arm * 0.22), core_col)
+	func _draw_star_4pt(center: Vector2, arm: float, col: Color, _core_col: Color) -> void:
+		SparkleFx.draw_star_glint(self, center, maxf(7.5, arm * 2.5), col, arm >= 4.5)
 
 	func _draw_corner_brackets(rect: Rect2, col: Color, arm: float = 9.0, width: float = 2.0) -> void:
 		var x0: float = rect.position.x

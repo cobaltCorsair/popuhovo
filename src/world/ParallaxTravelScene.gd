@@ -53,6 +53,7 @@ var _first_trip_rewarded: bool = false
 var _visual: PopushokVisual
 var _flock_layer: FlightFlockLayer
 var _season_particles: CPUParticles2D
+var _aurora_glints: CPUParticles2D
 var _collectibles: Array[Dictionary] = []
 var _ui_layer: CanvasLayer
 var _ribbon_panel: PanelContainer
@@ -132,40 +133,82 @@ func _build_ambient_particles() -> void:
 	pollen.name = "AmbientFlightPollen"
 	pollen.z_index = 18
 	pollen.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	pollen.emission_rect_extents = Vector2(BASE_VIEW.x * 0.55, BASE_VIEW.y * 0.48)
-	pollen.amount = 24
-	pollen.lifetime = 3.6
+	pollen.emission_rect_extents = Vector2(BASE_VIEW.x * 0.56, BASE_VIEW.y * 0.48)
+	pollen.amount = 22
+	pollen.lifetime = 3.8
 	pollen.gravity = Vector2(-float(direction) * 8.0, 2.5)
 	pollen.initial_velocity_min = 4.0
 	pollen.initial_velocity_max = 10.0
 	pollen.spread = 35.0
-	pollen.scale_amount_min = 1.0
+	pollen.scale_amount_min = 1.2
 	pollen.scale_amount_max = 1.8
+	var pollen_kind := "sparkle"
+	var pollen_scale := 0.72
 	if theme_id == "bramble_thicket":
-		pollen.color = Color(1.0, 0.84, 0.42, 0.86)
+		pollen.color = Color(1.0, 0.86, 0.46, 0.90)
+		pollen_kind = "glint"
+		pollen_scale = 0.78
 	elif theme_id == "magic_marshes":
-		pollen.color = Color(0.58, 1.0, 0.84, 0.88)
+		pollen.color = Color(0.56, 1.0, 0.84, 0.90)
+		pollen_kind = "orb"
+		pollen_scale = 0.76
 	elif theme_id == "snow_peaks":
 		pollen.amount = 34
-		pollen.color = Color(0.88, 0.97, 1.0, 0.92)
-		pollen.gravity = Vector2(-float(direction) * 6.0, 14.0)
+		pollen.lifetime = 4.4
+		pollen.color = Color(0.92, 0.97, 1.0, 0.92)
+		pollen.gravity = Vector2(-float(direction) * 9.0, 13.0)
+		pollen.initial_velocity_min = 6.0
+		pollen.initial_velocity_max = 14.0
+		pollen_kind = "snowflake"
+		pollen_scale = 0.82
 	elif theme_id == "dragon_castle":
-		pollen.amount = 28
-		pollen.color = Color(1.0, 0.80, 0.36, 0.92)
+		pollen.amount = 24
+		pollen.color = Color(1.0, 0.84, 0.42, 0.92)
 		pollen.gravity = Vector2(-float(direction) * 7.0, -4.0)
+		pollen_kind = "star"
+		pollen_scale = 0.70
 	else:
-		pollen.color = Color(0.68, 0.96, 1.0, 0.82) if TimeSystem.is_night() else Color(1.0, 0.95, 0.72, 0.75)
+		pollen.color = Color(0.72, 0.96, 1.0, 0.88) if TimeSystem.is_night() else Color(1.0, 0.95, 0.72, 0.86)
+		pollen_kind = "sparkle"
+		pollen_scale = 0.70
+	SparkleFx.style(pollen, pollen_kind, pollen_scale)
 	pollen.emitting = true
 	_cam.add_child(pollen)
+
+	# Extra luminous northern-lights / fairy starlight twinkles for crystalline sparkle depth
+	_aurora_glints = CPUParticles2D.new()
+	_aurora_glints.name = "FlightStarlightGlints"
+	_aurora_glints.z_index = 19
+	_aurora_glints.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	_aurora_glints.emission_rect_extents = Vector2(BASE_VIEW.x * 0.56, BASE_VIEW.y * 0.44)
+	_aurora_glints.amount = 20 if theme_id == "snow_peaks" else 12
+	_aurora_glints.lifetime = 2.6
+	_aurora_glints.gravity = Vector2(-float(direction) * 5.0, -2.0)
+	_aurora_glints.initial_velocity_min = 2.0
+	_aurora_glints.initial_velocity_max = 6.0
+	_aurora_glints.spread = 25.0
+	_aurora_glints.scale_amount_min = 1.2
+	_aurora_glints.scale_amount_max = 2.0
+	if theme_id == "snow_peaks":
+		_aurora_glints.color = Color(0.62, 0.98, 0.94, 0.92)
+	elif theme_id == "magic_marshes":
+		_aurora_glints.color = Color(0.66, 1.0, 0.86, 0.88)
+	elif theme_id == "dragon_castle":
+		_aurora_glints.color = Color(1.0, 0.88, 0.52, 0.90)
+	else:
+		_aurora_glints.color = Color(1.0, 0.95, 0.72, 0.86)
+	SparkleFx.style(_aurora_glints, "star", 0.68)
+	_aurora_glints.emitting = true
+	_cam.add_child(_aurora_glints)
 
 	_season_particles = CPUParticles2D.new()
 	_season_particles.name = "SeasonalFlightMotes"
 	_season_particles.z_index = 19
 	_season_particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
 	_season_particles.emission_rect_extents = Vector2(BASE_VIEW.x * 0.56, BASE_VIEW.y * 0.46)
-	_season_particles.lifetime = 3.4
+	_season_particles.lifetime = 3.6
 	_season_particles.initial_velocity_min = 5.0
-	_season_particles.initial_velocity_max = 14.0
+	_season_particles.initial_velocity_max = 13.0
 	_season_particles.spread = 30.0
 	_season_particles.emitting = true
 	_cam.add_child(_season_particles)
@@ -177,32 +220,39 @@ func _sync_season_particles() -> void:
 		return
 	var sid: String = TimeSystem.season_id
 	var dir_f := float(direction)
+	_season_particles.material = null
+	_season_particles.angular_velocity_min = 0.0
+	_season_particles.angular_velocity_max = 0.0
 	match sid:
 		"spring":
-			_season_particles.amount = 18
-			_season_particles.color = Color(1.0, 0.80, 0.90, 0.86)
+			_season_particles.amount = 16
+			_season_particles.color = Color(1.0, 0.82, 0.92, 0.88)
 			_season_particles.gravity = Vector2(-dir_f * 10.0, 6.0)
 			_season_particles.scale_amount_min = 1.2
-			_season_particles.scale_amount_max = 2.0
+			_season_particles.scale_amount_max = 1.8
+			SparkleFx.style(_season_particles, "petal", 0.78)
 		"autumn":
-			_season_particles.amount = 20
-			_season_particles.color = Color(0.98, 0.62, 0.22, 0.88)
+			_season_particles.amount = 18
+			_season_particles.color = Color(0.98, 0.64, 0.24, 0.90)
 			_season_particles.gravity = Vector2(-dir_f * 12.0, 9.0)
-			_season_particles.scale_amount_min = 1.4
-			_season_particles.scale_amount_max = 2.3
+			_season_particles.scale_amount_min = 1.3
+			_season_particles.scale_amount_max = 2.0
+			SparkleFx.style(_season_particles, "petal", 0.85)
 		"winter":
-			_season_particles.amount = 26
-			_season_particles.color = Color(0.90, 0.97, 1.0, 0.92)
+			_season_particles.amount = 22
+			_season_particles.color = Color(0.92, 0.98, 1.0, 0.92)
 			_season_particles.gravity = Vector2(-dir_f * 6.0, 12.0)
-			_season_particles.scale_amount_min = 1.0
-			_season_particles.scale_amount_max = 1.9
+			_season_particles.scale_amount_min = 1.2
+			_season_particles.scale_amount_max = 1.8
+			SparkleFx.style(_season_particles, "snowflake", 0.78)
 		_:
 			# Summer shimmering golden stardust motes
-			_season_particles.amount = 16
-			_season_particles.color = Color(1.0, 0.94, 0.62, 0.78)
+			_season_particles.amount = 14
+			_season_particles.color = Color(1.0, 0.94, 0.64, 0.86)
 			_season_particles.gravity = Vector2(-dir_f * 6.0, -3.0)
-			_season_particles.scale_amount_min = 0.9
+			_season_particles.scale_amount_min = 1.1
 			_season_particles.scale_amount_max = 1.6
+			SparkleFx.style(_season_particles, "glint", 0.72)
 
 
 func _build_sky_flock() -> void:
@@ -344,15 +394,13 @@ func _spawn_sky_collectibles() -> void:
 		var frac := (float(j) + 0.35) / 8.3
 		var x_pos := _cam.position.x + float(direction) * (110.0 + span * frac)
 		var y_pos := 52.0 + fmod(float(j) * 43.0 + 19.0, 88.0)
-		var orb := Polygon2D.new()
-		orb.polygon = PackedVector2Array([
-			Vector2(0, -3.5), Vector2(3.5, 0), Vector2(0, 3.5), Vector2(-3.5, 0)
-		])
-		orb.color = (
-			Color(1.0, 0.78, 0.34, 0.95)
+		var orb := SkySparkleOrb.new()
+		orb.base_color = (
+			Color(1.0, 0.82, 0.36, 0.96)
 			if (theme_id == "bramble_thicket" or theme_id == "dragon_castle")
-			else (Color(0.54, 0.98, 0.94, 0.95) if theme_id == "snow_peaks" else (Color(0.58, 1.0, 0.84, 0.95) if theme_id == "magic_marshes" else Color(1.0, 0.92, 0.42, 0.95)))
+			else (Color(0.56, 0.98, 0.94, 0.96) if theme_id == "snow_peaks" else (Color(0.60, 1.0, 0.84, 0.96) if theme_id == "magic_marshes" else Color(1.0, 0.92, 0.48, 0.96)))
 		)
+		orb.phase_seed = float(j) * 1.17
 		orb.position = Vector2(x_pos, y_pos)
 		orb.z_index = 9
 		add_child(orb)
@@ -460,8 +508,8 @@ func _build_flight_hud() -> void:
 	wrap.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	wrap.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	wrap.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	wrap.offset_left = -330
-	wrap.offset_right = 330
+	wrap.offset_left = -360
+	wrap.offset_right = 360
 	wrap.offset_top = -134
 	wrap.offset_bottom = -20
 	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -469,7 +517,7 @@ func _build_flight_hud() -> void:
 
 	var panel := PanelContainer.new()
 	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	panel.custom_minimum_size = Vector2(600, 0)
+	panel.custom_minimum_size = Vector2(680, 0)
 	panel.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(20, 12))
 	wrap.add_child(panel)
 
@@ -611,6 +659,7 @@ func _check_collectibles() -> void:
 		if ppos.distance_to(node.position) <= 22.0:
 			c["taken"] = true
 			node.visible = false
+			_spawn_collect_burst(node.position, str(c["kind"]) == "berry")
 			if str(c["kind"]) == "berry":
 				FluffSystem.add_item(str(c["item_id"]), 1)
 				AudioSystem.play_berry_pick()
@@ -622,12 +671,76 @@ func _check_collectibles() -> void:
 				AudioSystem.play_ui_click()
 
 
+func _spawn_collect_burst(world_pos: Vector2, is_berry: bool) -> void:
+	var burst := CPUParticles2D.new()
+	burst.position = world_pos
+	burst.z_index = 20
+	burst.one_shot = true
+	burst.explosiveness = 0.88
+	burst.amount = 10
+	burst.lifetime = 0.55
+	burst.spread = 180.0
+	burst.gravity = Vector2(0.0, 14.0)
+	burst.initial_velocity_min = 14.0
+	burst.initial_velocity_max = 38.0
+	burst.scale_amount_min = 1.3
+	burst.scale_amount_max = 2.2
+	burst.color = Color(1.0, 0.90, 0.48, 1.0) if is_berry else (
+		Color(0.62, 0.98, 0.96, 1.0) if theme_id == "snow_peaks" else Color(1.0, 0.94, 0.54, 1.0)
+	)
+	SparkleFx.style(burst, "star", 0.90)
+	add_child(burst)
+	burst.emitting = true
+	var t := get_tree().create_timer(0.75)
+	t.timeout.connect(func() -> void:
+		if is_instance_valid(burst):
+			burst.queue_free()
+	)
+
+
 func _finish_travel() -> void:
 	if _finished:
 		return
 	_finished = true
 	AudioSystem.play_celebrate_chord()
 	travel_finished.emit(destination_id)
+
+
+class SkySparkleOrb:
+	extends Node2D
+
+	## Luminous animated 16-bit collectible star-firefly with soft pulsing halo and orbiting micro-glints.
+	var base_color: Color = Color(0.56, 0.98, 0.94, 0.96)
+	var phase_seed: float = 0.0
+	var _t: float = 0.0
+
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		material = SparkleFx.get_additive_material()
+
+	func _process(delta: float) -> void:
+		if not visible:
+			return
+		_t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		var pulse: float = 0.72 + 0.28 * sin(_t * 4.4 + phase_seed)
+		var star_sz: float = lerpf(8.5, 11.5, pulse)
+		SparkleFx.draw_star_glint(self, Vector2.ZERO, star_sz, Color(base_color.r, base_color.g, base_color.b, 0.92 * pulse), true)
+		# Two delicate orbiting micro-sparkles
+		for k in range(2):
+			var ang: float = _t * (2.6 + float(k) * 0.9) + phase_seed + float(k) * PI
+			var rad: float = 6.2 + float(k) * 1.4
+			var op := Vector2(cos(ang) * rad, sin(ang) * rad * 0.65)
+			var oa: float = (0.45 + 0.50 * (0.5 + 0.5 * sin(_t * 6.0 + phase_seed + float(k) * 2.1)))
+			var msz: float = 4.5
+			draw_texture_rect(
+				SparkleFx.TEX_GLINT,
+				Rect2(op - Vector2(msz * 0.5, msz * 0.5), Vector2(msz, msz)),
+				false,
+				Color(1.0, 1.0, 1.0, 0.78 * oa)
+			)
 
 
 class FlightFlockLayer:
@@ -717,12 +830,17 @@ class FlightFlockLayer:
 			var tw := 0.25 + 0.75 * (0.5 + 0.5 * sin(_time * float(m["twinkle"]) + float(m["phase"])))
 			var mx: float = floorf(pos.x)
 			var my: float = floorf(pos.y + sin(_time * 1.4 + float(m["phase"])) * 2.5)
-			var c := Color(mote_col.r, mote_col.g, mote_col.b, 0.65 * tw)
-			draw_rect(Rect2(mx, my, 1.0, 1.0), c)
-			if tw > 0.78:
-				var soft := Color(mote_col.r, mote_col.g, mote_col.b, 0.30 * tw)
-				draw_rect(Rect2(mx - 1.0, my, 3.0, 1.0), soft)
-				draw_rect(Rect2(mx, my - 1.0, 1.0, 3.0), soft)
+			var c := Color(mote_col.r, mote_col.g, mote_col.b, 0.78 * tw)
+			if tw > 0.68:
+				SparkleFx.draw_star_glint(self, Vector2(mx, my), lerpf(4.5, 7.5, tw), c, false)
+			else:
+				var gsz: float = 4.2
+				draw_texture_rect(
+					SparkleFx.TEX_GLINT,
+					Rect2(Vector2(mx - gsz * 0.5, my - gsz * 0.5), Vector2(gsz, gsz)),
+					false,
+					c
+				)
 
 		# Greeting silhouette flock (snow-swallows / golden castle swallows / winged puffballs)
 		var body_col := Color(0.24, 0.20, 0.32, 0.76)

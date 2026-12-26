@@ -577,23 +577,24 @@ func _draw() -> void:
 		var alpha: float = (1.0 - t) * col.a
 		draw_arc(pos, rad, 0.0, TAU, 20, Color(col.r, col.g, col.b, alpha), 1.4, false)
 
-	# 2. Pixel sparkles & star-cross glints
+	# 2. Luminous 16-bit pixel star-glints & soft sparkle trails
 	for s: Dictionary in _sparkles:
 		var t: float = clampf(float(s.get("age", 0.0)) / maxf(0.05, float(s.get("dur", 0.45))), 0.0, 1.0)
 		var pos: Vector2 = s.get("pos", Vector2.ZERO) as Vector2
 		var col: Color = s.get("color", Color.WHITE) as Color
-		var sz: float = float(s.get("size", 2.0)) * (1.0 - 0.55 * t)
+		var sz: float = float(s.get("size", 2.0)) * (1.0 - 0.45 * t)
 		var alpha: float = (1.0 - smoothstep(0.45, 1.0, t)) * col.a
 		var draw_col := Color(col.r, col.g, col.b, alpha)
-		var px: float = floorf(pos.x)
-		var py: float = floorf(pos.y)
 		if bool(s.get("star", false)):
-			var arm: float = maxf(1.5, sz)
-			draw_rect(Rect2(px - arm, py - 0.5, arm * 2.0 + 1.0, 1.0), draw_col)
-			draw_rect(Rect2(px - 0.5, py - arm, 1.0, arm * 2.0 + 1.0), draw_col)
-			draw_rect(Rect2(px - 0.5, py - 0.5, 1.0, 1.0), Color(1.0, 1.0, 1.0, alpha))
+			SparkleFx.draw_star_glint(self, pos, maxf(5.5, sz * 3.4), draw_col, sz >= 2.2)
 		else:
-			draw_rect(Rect2(px - sz * 0.5, py - sz * 0.5, sz, sz), draw_col)
+			var gsz: float = maxf(4.2, sz * 2.6)
+			draw_texture_rect(
+				SparkleFx.TEX_GLINT,
+				Rect2(pos - Vector2(gsz * 0.5, gsz * 0.5), Vector2(gsz, gsz)),
+				false,
+				draw_col
+			)
 
 	# 3. Parabolic magnet flying item icons with squash-pop polish
 	for m: Dictionary in _magnets:

@@ -202,6 +202,7 @@ func _ready() -> void:
 	_rested_aura.scale_amount_min = 0.8
 	_rested_aura.scale_amount_max = 1.3
 	_rested_aura.color = Color(1.0, 0.90, 0.56, 0.85)
+	SparkleFx.style(_rested_aura, "star")
 	_rested_aura.emitting = FluffSystem.is_well_rested()
 	add_child(_rested_aura)
 
@@ -215,6 +216,7 @@ func _ready() -> void:
 	_nap_zzz_particles.scale_amount_min = 1.0
 	_nap_zzz_particles.scale_amount_max = 1.6
 	_nap_zzz_particles.color = Color(0.86, 0.96, 1.0, 0.88)
+	SparkleFx.style(_nap_zzz_particles, "orb")
 	_nap_zzz_particles.emitting = false
 	add_child(_nap_zzz_particles)
 
@@ -230,6 +232,7 @@ func _ready() -> void:
 	_fizz_bubble_particles.scale_amount_min = 1.5
 	_fizz_bubble_particles.scale_amount_max = 2.6
 	_fizz_bubble_particles.color = Color(0.76, 0.94, 1.0, 0.85)
+	SparkleFx.style(_fizz_bubble_particles, "orb")
 	_fizz_bubble_particles.emitting = FluffSystem.sandbox_buff_id == "fizz_bubbles"
 	add_child(_fizz_bubble_particles)
 
@@ -245,6 +248,7 @@ func _ready() -> void:
 	_speed_spark_particles.scale_amount_min = 1.2
 	_speed_spark_particles.scale_amount_max = 2.2
 	_speed_spark_particles.color = Color(1.0, 0.68, 0.24, 0.90)
+	SparkleFx.style(_speed_spark_particles, "ember")
 	_speed_spark_particles.emitting = FluffSystem.sandbox_buff_id == "speed_cookie"
 	add_child(_speed_spark_particles)
 

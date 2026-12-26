@@ -527,6 +527,7 @@ class PrinceAltairNpc extends Node2D:
 		rose_petals.scale_amount_min = 1.1
 		rose_petals.scale_amount_max = 1.9
 		rose_petals.color = Color(1.0, 0.70, 0.86, 0.75)
+		SparkleFx.style(rose_petals, "petal")
 		add_child(rose_petals)
 
 		var frost_sparkles := CPUParticles2D.new()
@@ -539,6 +540,7 @@ class PrinceAltairNpc extends Node2D:
 		frost_sparkles.scale_amount_min = 0.9
 		frost_sparkles.scale_amount_max = 1.6
 		frost_sparkles.color = Color(0.76, 0.96, 1.0, 0.80)
+		SparkleFx.style(frost_sparkles, "snowflake")
 		add_child(frost_sparkles)
 
 		_nameplate = PanelContainer.new()
@@ -657,6 +659,7 @@ class MemoryCrystalLandmark extends Node2D:
 		motes.scale_amount_min = 0.9
 		motes.scale_amount_max = 1.7
 		motes.color = Color(0.74, 0.96, 1.0, 0.84)
+		SparkleFx.style(motes, "sparkle")
 		add_child(motes)
 
 		_nameplate = PanelContainer.new()
@@ -772,6 +775,7 @@ class IceCrownAltarLandmark extends Node2D:
 		_forge_motes.scale_amount_min = 0.9
 		_forge_motes.scale_amount_max = 1.7
 		_forge_motes.color = Color(1.0, 0.88, 0.52, 0.84)
+		SparkleFx.style(_forge_motes, "star")
 		add_child(_forge_motes)
 
 		_nameplate = PanelContainer.new()
@@ -898,6 +902,7 @@ class NorthernSnezhikGuest extends Node2D:
 		frost_puff.scale_amount_min = 0.9
 		frost_puff.scale_amount_max = 1.5
 		frost_puff.color = Color(0.80, 0.97, 1.0, 0.78)
+		SparkleFx.style(frost_puff, "snowflake")
 		add_child(frost_puff)
 
 		var area := Area2D.new()
@@ -1983,6 +1988,7 @@ func _spawn_sparkle_burst(pos: Vector2, col: Color, amount_cnt: int = 16) -> voi
 	p.scale_amount_min = 1.2
 	p.scale_amount_max = 2.5
 	p.color = col
+	SparkleFx.style(p, "star")
 	p.z_index = 20
 	add_child(p)
 	p.emitting = true

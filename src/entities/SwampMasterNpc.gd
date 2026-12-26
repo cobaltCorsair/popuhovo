@@ -88,6 +88,7 @@ func _ready() -> void:
 	_fireflies.scale_amount_min = 1.2
 	_fireflies.scale_amount_max = 2.1
 	_fireflies.color = Color(0.72, 1.0, 0.78, 0.85)
+	SparkleFx.style(_fireflies, "orb")
 	_fireflies.emitting = true
 	add_child(_fireflies)
 
@@ -106,6 +107,7 @@ func _ready() -> void:
 	_perch_burst.scale_amount_min = 1.8
 	_perch_burst.scale_amount_max = 3.0
 	_perch_burst.color = Color("#ffe082")
+	SparkleFx.style(_perch_burst, "star")
 	add_child(_perch_burst)
 
 	_build_speech_bubble()

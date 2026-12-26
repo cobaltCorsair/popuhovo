@@ -122,13 +122,8 @@ class CauldronStageCanvas extends Control:
 			pts[i] = Vector2(center.x + cos(ang) * rx, center.y + sin(ang) * ry)
 		draw_colored_polygon(pts, col)
 
-	func _draw_star_4pt(px: float, py: float, arm: float, col: Color, core_col: Color) -> void:
-		var sx: float = floorf(px)
-		var sy: float = floorf(py)
-		var half: float = maxf(1.0, floorf(arm))
-		draw_rect(Rect2(sx - 1.0, sy - half, 2.0, half * 2.0), col)
-		draw_rect(Rect2(sx - half, sy - 1.0, half * 2.0, 2.0), col)
-		draw_rect(Rect2(sx - 1.0, sy - 1.0, 2.0, 2.0), core_col)
+	func _draw_star_4pt(px: float, py: float, arm: float, col: Color, _core_col: Color) -> void:
+		SparkleFx.draw_star_glint(self, Vector2(px, py), maxf(7.0, arm * 2.6), col, arm >= 4.5)
 
 	func _draw() -> void:
 		var s: Vector2 = size

@@ -329,6 +329,7 @@ func _spawn_cabins(map_data: Dictionary) -> void:
 			frost_p.scale_amount_min = 1.0
 			frost_p.scale_amount_max = 1.5
 			frost_p.color = Color(0.75, 0.92, 1.0, 0.75)
+			SparkleFx.style(frost_p, "snowflake")
 			nest_house.add_child(frost_p)
 
 		_ysort.add_child(nest_house)
@@ -504,6 +505,7 @@ func _spawn_campfire(map_data: Dictionary) -> void:
 	embers.scale_amount_min = 1.0
 	embers.scale_amount_max = 1.6
 	embers.color = Color(1.0, 0.72, 0.28, 0.9)
+	SparkleFx.style(embers, "ember")
 	body.add_child(embers)
 
 	_ysort.add_child(body)
@@ -642,6 +644,7 @@ func _setup_ambiance() -> void:
 	_falling_leaves.scale_amount_min = 1.5
 	_falling_leaves.scale_amount_max = 2.0
 	_falling_leaves.color = Color(0.76, 0.88, 0.52, 0.85)
+	SparkleFx.style(_falling_leaves, "petal")
 	_falling_leaves.emitting = true
 	add_child(_falling_leaves)
 
@@ -659,6 +662,7 @@ func _setup_ambiance() -> void:
 	_fireflies.scale_amount_min = 1.5
 	_fireflies.scale_amount_max = 2.2
 	_fireflies.color = Color(1.0, 0.96, 0.62, 0.95)
+	SparkleFx.style(_fireflies, "orb")
 	_fireflies.emitting = false
 	add_child(_fireflies)
 

@@ -449,18 +449,16 @@ func _draw_time_atmosphere() -> void:
 			var ry: float = 12.0 + float(i % 2) * 5.0
 			draw_colored_polygon(_make_oval_fill(Vector2(wisp_x, wisp_y), rx, ry, 14), Color(1.0, 0.86, 0.88, 0.030 * w))
 
-		# Sparkling morning dew motes
+		# Sparkling morning dew motes (luminous 16-bit star-glints)
 		for dm: Dictionary in _dew_motes:
 			var pos: Vector2 = dm["pos"] as Vector2
 			var pulse: float = 0.30 + 0.70 * (0.5 + 0.5 * sin(_time * float(dm["sparkle"]) + float(dm["phase"])))
-			var px: float = floorf(pos.x)
-			var py: float = floorf(pos.y)
 			var a: float = pulse * w
-			draw_circle(Vector2(px + 0.5, py + 0.5), 2.3, Color(1.0, 0.86, 0.90, 0.22 * a))
-			if bool(dm["is_star"]) and pulse > 0.52:
-				draw_rect(Rect2(px - 1.0, py, 3.0, 1.0), Color(1.0, 0.92, 0.94, 0.66 * a))
-				draw_rect(Rect2(px, py - 1.0, 1.0, 3.0), Color(1.0, 0.92, 0.94, 0.66 * a))
-			draw_rect(Rect2(px, py, 1.0, 1.0), Color(1.0, 0.99, 0.96, 0.92 * a))
+			if bool(dm["is_star"]) and pulse > 0.45:
+				SparkleFx.draw_star_glint(self, pos, lerpf(5.0, 7.5, pulse), Color(1.0, 0.90, 0.94, 0.85 * a), false)
+			else:
+				var gsz: float = 4.6
+				draw_texture_rect(SparkleFx.TEX_GLINT, Rect2(pos - Vector2(gsz * 0.5, gsz * 0.5), Vector2(gsz, gsz)), false, Color(1.0, 0.95, 0.96, 0.82 * a))
 
 	# 2. Honey Golden Hour (15.5..19.5 and 39.5..43.5): warm sunset wash + 4 diagonal sunbeams + golden pollen
 	if _golden_weight > 0.005:
@@ -505,17 +503,12 @@ func _draw_time_atmosphere() -> void:
 		for gp: Dictionary in _golden_pollen:
 			var pos: Vector2 = gp["pos"] as Vector2
 			var pulse: float = 0.35 + 0.65 * (0.5 + 0.5 * sin(_time * float(gp["pulse"]) + float(gp["phase"])))
-			var px: float = floorf(pos.x)
-			var py: float = floorf(pos.y)
 			var a: float = pulse * w
 			if bool(gp["glint"]):
-				draw_circle(Vector2(px + 0.5, py + 0.5), 3.0, Color(1.0, 0.84, 0.30, 0.24 * a))
-				draw_rect(Rect2(px - 1.0, py, 3.0, 1.0), Color(1.0, 0.92, 0.52, 0.64 * a))
-				draw_rect(Rect2(px, py - 1.0, 1.0, 3.0), Color(1.0, 0.92, 0.52, 0.64 * a))
-				draw_rect(Rect2(px, py, 1.0, 1.0), Color(1.0, 0.99, 0.86, 0.95 * a))
+				SparkleFx.draw_star_glint(self, pos, lerpf(5.5, 8.5, pulse), Color(1.0, 0.90, 0.44, 0.88 * a), false)
 			else:
-				draw_circle(Vector2(px + 0.5, py + 0.5), 1.9, Color(1.0, 0.86, 0.38, 0.22 * a))
-				draw_rect(Rect2(px, py, 1.0, 1.0), Color(1.0, 0.95, 0.68, 0.85 * a))
+				var gsz: float = 5.0
+				draw_texture_rect(SparkleFx.TEX_GLINT, Rect2(pos - Vector2(gsz * 0.5, gsz * 0.5), Vector2(gsz, gsz)), false, Color(1.0, 0.93, 0.60, 0.80 * a))
 
 	# 3. Cozy Twilight & Starry Night: moonlight mist + 22 woodland fireflies (or winter frost-aurora sparkles)
 	if _twilight_weight > 0.005:
@@ -551,41 +544,34 @@ func _draw_time_atmosphere() -> void:
 				var phase: float = float(ff["phase"])
 				var glow: float = 0.24 + 0.76 * pow(0.5 + 0.5 * sin(_time * float(ff["blink_speed"]) + phase), 1.4)
 				var sc: float = float(ff["size_scale"])
-				var px: float = floorf(pos.x)
-				var py: float = floorf(pos.y)
-				var center: Vector2 = Vector2(px + 0.5, py + 0.5)
 				var hue_idx: int = int(ff["aurora_hue"])
-				var outer_c: Color = Color(0.48, 0.98, 0.86, 0.14 * glow * w)
-				var inner_c: Color = Color(0.66, 0.95, 1.0, 0.34 * glow * w)
+				var tint_c: Color = Color(0.54, 0.98, 0.90, 0.92 * glow * w)
 				if hue_idx == 1:
-					outer_c = Color(0.52, 0.88, 1.0, 0.14 * glow * w)
-					inner_c = Color(0.78, 0.96, 1.0, 0.34 * glow * w)
+					tint_c = Color(0.68, 0.92, 1.0, 0.92 * glow * w)
 				elif hue_idx == 2:
-					outer_c = Color(0.76, 0.72, 1.0, 0.13 * glow * w)
-					inner_c = Color(0.88, 0.88, 1.0, 0.32 * glow * w)
-				draw_circle(center, 4.6 * sc, outer_c)
-				draw_circle(center, 2.3 * sc, inner_c)
-				draw_rect(Rect2(px - 1.0, py, 3.0, 1.0), Color(0.84, 0.98, 1.0, 0.72 * glow * w))
-				draw_rect(Rect2(px, py - 1.0, 1.0, 3.0), Color(0.84, 0.98, 1.0, 0.72 * glow * w))
-				draw_rect(Rect2(px, py, 1.0, 1.0), Color(0.98, 1.0, 1.0, 0.96 * glow * w))
+					tint_c = Color(0.84, 0.80, 1.0, 0.90 * glow * w)
+				SparkleFx.draw_star_glint(self, pos, (6.5 + 3.2 * glow) * sc, tint_c, glow > 0.72)
 		else:
-			# 22 warm dancing woodland fireflies with twin amber-lime concentric halos
+			# 22 warm dancing woodland fireflies with soft luminous glow orbs
 			for ff: Dictionary in _fireflies:
 				var pos: Vector2 = ff["pos"] as Vector2
 				var phase: float = float(ff["phase"])
 				var glow: float = 0.20 + 0.80 * pow(0.5 + 0.5 * sin(_time * float(ff["blink_speed"]) + phase), 1.6)
 				var sc: float = float(ff["size_scale"])
-				var px: float = floorf(pos.x)
-				var py: float = floorf(pos.y)
-				var center: Vector2 = Vector2(px + 1.0, py + 1.0)
-				# Outer lime-amber halo
-				draw_circle(center, 5.2 * sc, Color(0.74, 0.98, 0.34, 0.13 * glow * w))
-				# Inner warm golden-amber halo
-				draw_circle(center, 2.7 * sc, Color(1.0, 0.90, 0.34, 0.32 * glow * w))
-				# Crisp 2x2 warm pixel core + trailing lime spark
-				draw_rect(Rect2(px, py, 2.0, 2.0), Color(1.0, 0.99, 0.76, 0.94 * glow * w))
-				var trail_dx: float = -1.0 if float(ff["vx"]) >= 0.0 else 2.0
-				draw_rect(Rect2(px + trail_dx, py + 1.0, 1.0, 1.0), Color(0.82, 1.0, 0.42, 0.55 * glow * w))
+				var orb_sz: float = (9.0 + 3.0 * glow) * sc
+				draw_texture_rect(
+					SparkleFx.TEX_ORB,
+					Rect2(pos - Vector2(orb_sz * 0.5, orb_sz * 0.5), Vector2(orb_sz, orb_sz)),
+					false,
+					Color(0.92, 0.98, 0.44, 0.78 * glow * w)
+				)
+				var core_sz: float = 4.4 * sc
+				draw_texture_rect(
+					SparkleFx.TEX_GLINT,
+					Rect2(pos - Vector2(core_sz * 0.5, core_sz * 0.5), Vector2(core_sz, core_sz)),
+					false,
+					Color(1.0, 0.99, 0.82, 0.96 * glow * w)
+				)
 
 
 func _update_season(delta: float) -> void:
@@ -662,16 +648,11 @@ func _draw_season() -> void:
 			for m: Dictionary in _summer_motes:
 				var pos: Vector2 = m["pos"] as Vector2
 				var pulse := 0.35 + 0.65 * (0.5 + 0.5 * sin(_time * float(m["pulse"]) + float(m["phase"])))
-				var px: float = floorf(pos.x)
-				var py: float = floorf(pos.y)
 				if bool(m["glint"]):
-					draw_circle(Vector2(px + 0.5, py + 0.5), 2.6, Color(1.0, 0.90, 0.42, 0.24 * pulse))
-					draw_rect(Rect2(px - 1.0, py, 3.0, 1.0), Color(1.0, 0.94, 0.56, 0.58 * pulse))
-					draw_rect(Rect2(px, py - 1.0, 1.0, 3.0), Color(1.0, 0.94, 0.56, 0.58 * pulse))
-					draw_rect(Rect2(px, py, 1.0, 1.0), Color(1.0, 0.99, 0.88, 0.95 * pulse))
+					SparkleFx.draw_star_glint(self, pos, lerpf(5.0, 7.6, pulse), Color(1.0, 0.93, 0.54, 0.88 * pulse), false)
 				else:
-					draw_circle(Vector2(px + 0.5, py + 0.5), 1.8, Color(1.0, 0.92, 0.55, 0.20 * pulse))
-					draw_rect(Rect2(px, py, 1.0, 1.0), Color(1.0, 0.96, 0.72, 0.80 * pulse))
+					var gsz: float = 4.6
+					draw_texture_rect(SparkleFx.TEX_GLINT, Rect2(pos - Vector2(gsz * 0.5, gsz * 0.5), Vector2(gsz, gsz)), false, Color(1.0, 0.95, 0.68, 0.78 * pulse))
 
 		"autumn":
 			# Warm golden-amber seasonal light wash
@@ -722,20 +703,14 @@ func _draw_season() -> void:
 				var pos: Vector2 = fl["pos"] as Vector2
 				var alpha: float = float(fl["alpha"])
 				var tier: int = int(fl["tier"])
-				var px: float = floorf(pos.x)
-				var py: float = floorf(pos.y)
-				var white_c := Color(0.98, 0.99, 1.0, alpha)
-				var ice_c := Color(0.78, 0.93, 1.0, alpha * 0.85)
 				match tier:
 					0:
-						draw_rect(Rect2(px, py, 1.0, 1.0), white_c)
+						var gsz: float = 3.6
+						draw_texture_rect(SparkleFx.TEX_GLINT, Rect2(pos - Vector2(gsz * 0.5, gsz * 0.5), Vector2(gsz, gsz)), false, Color(0.95, 0.98, 1.0, alpha * 0.85))
 					1:
-						draw_rect(Rect2(px, py, 2.0, 2.0), ice_c)
-						draw_rect(Rect2(px, py, 1.0, 1.0), white_c)
+						SparkleFx.draw_snowflake(self, pos, 5.5, alpha * 0.88)
 					_:
-						draw_rect(Rect2(px - 1.0, py, 3.0, 1.0), ice_c)
-						draw_rect(Rect2(px, py - 1.0, 1.0, 3.0), ice_c)
-						draw_rect(Rect2(px, py, 1.0, 1.0), white_c)
+						SparkleFx.draw_snowflake(self, pos, 8.2, alpha * 0.95)
 
 
 func _update_rain(delta: float) -> void:
@@ -841,14 +816,10 @@ func _draw_starfall() -> void:
 	for star in _stars:
 		var pos: Vector2 = star["pos"]
 		var twinkle := 0.5 + 0.5 * sin(_time * float(star["speed"]) + float(star["phase"]))
-		var alpha := lerpf(0.22, 0.88, twinkle)
-		var size: float = float(star["size"]) * lerpf(0.8, 1.25, twinkle)
-		var base_col := Color(0.62, 0.94, 1.0, alpha) if bool(star["is_cyan"]) else Color(1.0, 0.91, 0.56, alpha)
-		var core_col := Color(1.0, 0.99, 0.92, alpha)
-		draw_circle(pos, size * 1.45, Color(base_col.r, base_col.g, base_col.b, alpha * 0.24))
-		draw_line(pos + Vector2(-size * 1.6, 0.0), pos + Vector2(size * 1.6, 0.0), base_col, 1.0, false)
-		draw_line(pos + Vector2(0.0, -size * 1.6), pos + Vector2(0.0, size * 1.6), base_col, 1.0, false)
-		draw_rect(Rect2(pos - Vector2(1.0, 1.0), Vector2(2.0, 2.0)), core_col)
+		var alpha := lerpf(0.24, 0.94, twinkle)
+		var size: float = float(star["size"]) * lerpf(2.8, 4.4, twinkle)
+		var base_col := Color(0.62, 0.94, 1.0, alpha) if bool(star["is_cyan"]) else Color(1.0, 0.92, 0.58, alpha)
+		SparkleFx.draw_star_glint(self, pos, size, base_col, twinkle > 0.65)
 
 	for star in _shooting_stars:
 		if not bool(star["active"]):
@@ -859,9 +830,9 @@ func _draw_starfall() -> void:
 		var fade := sin(t * PI)
 		var head: Vector2 = Vector2(star["origin"]) + Vector2(star["dir"]) * float(star["speed"]) * life
 		var tail := head - Vector2(star["dir"]) * float(star["length"]) * lerpf(0.5, 1.15, fade)
-		draw_line(tail, head, Color(0.66, 0.95, 1.0, 0.42 * fade), 2.5, false)
-		draw_line(tail.lerp(head, 0.35), head, Color(1.0, 0.95, 0.72, 0.90 * fade), 1.5, false)
-		draw_circle(head, 2.2, Color(1.0, 0.99, 0.90, 0.95 * fade))
+		draw_line(tail, head, Color(0.66, 0.95, 1.0, 0.38 * fade), 2.2, false)
+		draw_line(tail.lerp(head, 0.35), head, Color(1.0, 0.95, 0.72, 0.86 * fade), 1.3, false)
+		SparkleFx.draw_star_glint(self, head, 9.5 * fade + 3.0, Color(1.0, 0.96, 0.74, 0.98 * fade), true)
 
 
 func _make_oval_fill(center: Vector2, rx: float, ry: float, segments: int) -> PackedVector2Array:

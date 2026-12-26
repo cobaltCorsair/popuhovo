@@ -27,6 +27,7 @@ func _ready() -> void:
 	glints.scale_amount_min = 0.8
 	glints.scale_amount_max = 1.3
 	glints.color = Color(0.84, 1.0, 0.72, 0.72)
+	SparkleFx.style(glints, "glint")
 	glints.emitting = true
 	add_child(glints)
 

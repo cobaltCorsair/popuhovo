@@ -60,6 +60,7 @@ func _ready() -> void:
 	_leaf_burst.scale_amount_min = 1.4
 	_leaf_burst.scale_amount_max = 2.0
 	_leaf_burst.color = Color(0.56, 0.82, 0.44, 0.95)
+	SparkleFx.style(_leaf_burst, "petal")
 	add_child(_leaf_burst)
 
 	var area := Area2D.new()

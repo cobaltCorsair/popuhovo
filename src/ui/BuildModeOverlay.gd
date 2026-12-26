@@ -178,6 +178,7 @@ class BuildWorldPreview extends Node2D:
 		p.scale_amount_min = 1.5
 		p.scale_amount_max = 2.6
 		p.color = col
+		SparkleFx.style(p, "star")
 		p.z_index = 12
 		add_child(p)
 		p.emitting = true

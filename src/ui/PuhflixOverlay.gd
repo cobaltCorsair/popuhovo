@@ -2012,8 +2012,7 @@ class PuhflixScreenCanvas extends Control:
 
 	func _draw_sparkle_star(pos: Vector2, radius: float, col: Color) -> void:
 		var r: float = maxf(1.5, radius)
-		draw_line(pos + Vector2(-r, 0.0), pos + Vector2(r, 0.0), col, 1.5)
-		draw_line(pos + Vector2(0.0, -r), pos + Vector2(0.0, r), col, 1.5)
+		SparkleFx.draw_star_glint(self, pos, maxf(6.5, r * 3.0), col, r >= 3.2)
 
 	func _draw_pixel_star(pos: Vector2, unit: float, col: Color) -> void:
 		var u: float = maxf(1.0, roundf(unit))

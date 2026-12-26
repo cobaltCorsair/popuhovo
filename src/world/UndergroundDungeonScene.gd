@@ -248,6 +248,7 @@ class TravelBackStairs extends Node2D:
 		motes.scale_amount_min = 1.0
 		motes.scale_amount_max = 1.8
 		motes.color = Color(1.0, 0.93, 0.64, 0.85)
+		SparkleFx.style(motes, "glint")
 		motes.emitting = true
 		add_child(motes)
 
@@ -295,6 +296,7 @@ class DungeonNpcPopushok extends NpcPopushok:
 		_sparkle_burst.scale_amount_min = 1.4
 		_sparkle_burst.scale_amount_max = 2.6
 		_sparkle_burst.color = Color(1.0, 0.92, 0.52, 0.96)
+		SparkleFx.style(_sparkle_burst, "star")
 		add_child(_sparkle_burst)
 
 	func play_sparkle_burst(col: Color = Color(1.0, 0.92, 0.52, 0.96)) -> void:
@@ -413,6 +415,7 @@ class ElderMoleNpc extends StaticBody2D:
 		_lantern_sparks.scale_amount_min = 0.9
 		_lantern_sparks.scale_amount_max = 1.6
 		_lantern_sparks.color = Color(1.0, 0.84, 0.36, 0.90)
+		SparkleFx.style(_lantern_sparks, "ember")
 		_lantern_sparks.emitting = true
 		add_child(_lantern_sparks)
 
@@ -430,6 +433,7 @@ class ElderMoleNpc extends StaticBody2D:
 		_celebrate_burst.scale_amount_min = 1.4
 		_celebrate_burst.scale_amount_max = 2.6
 		_celebrate_burst.color = Color(1.0, 0.88, 0.44, 0.96)
+		SparkleFx.style(_celebrate_burst, "star")
 		add_child(_celebrate_burst)
 
 		_speech_bubble = SpeechBubbleOverlay.new()
@@ -573,6 +577,7 @@ class EnchantedStoneInteractable extends StaticBody2D:
 		_motes.scale_amount_min = 1.0
 		_motes.scale_amount_max = 2.0
 		_motes.color = lit_color
+		SparkleFx.style(_motes, "orb")
 		_motes.emitting = is_lit
 		add_child(_motes)
 
@@ -590,6 +595,7 @@ class EnchantedStoneInteractable extends StaticBody2D:
 		_burst.scale_amount_min = 1.5
 		_burst.scale_amount_max = 2.8
 		_burst.color = lit_color
+		SparkleFx.style(_burst, "star")
 		add_child(_burst)
 
 		var area := Area2D.new()
@@ -725,6 +731,7 @@ class LoreTabletInteractable extends StaticBody2D:
 		_glints.scale_amount_min = 0.9
 		_glints.scale_amount_max = 1.6
 		_glints.color = Color(1.0, 0.88, 0.44, 0.86)
+		SparkleFx.style(_glints, "glint")
 		_glints.emitting = true
 		add_child(_glints)
 
@@ -787,6 +794,7 @@ class CellarPeaStashInteractable extends StaticBody2D:
 		frost.scale_amount_min = 0.9
 		frost.scale_amount_max = 1.6
 		frost.color = Color(0.76, 0.95, 1.0, 0.72)
+		SparkleFx.style(frost, "snowflake")
 		frost.emitting = true
 		add_child(frost)
 
@@ -804,6 +812,7 @@ class CellarPeaStashInteractable extends StaticBody2D:
 		_burst.scale_amount_min = 1.4
 		_burst.scale_amount_max = 2.6
 		_burst.color = Color(0.72, 1.0, 0.64, 0.96)
+		SparkleFx.style(_burst, "star")
 		add_child(_burst)
 
 		var area := Area2D.new()
@@ -866,6 +875,7 @@ class UndergroundWinterShelvesInteractable extends StaticBody2D:
 		_burst.scale_amount_min = 1.3
 		_burst.scale_amount_max = 2.4
 		_burst.color = Color(1.0, 0.88, 0.44, 0.96)
+		SparkleFx.style(_burst, "star")
 		add_child(_burst)
 
 		var area := Area2D.new()
@@ -919,10 +929,7 @@ class UndergroundWinterShelvesInteractable extends StaticBody2D:
 			draw_rect(Rect2(floorf(x), floorf(y), w, h), draw_col)
 
 	func _draw_star4(center: Vector2, rad: float, star_col: Color) -> void:
-		var r: float = maxf(1.0, rad)
-		draw_line(center + Vector2(-r, 0.0), center + Vector2(r, 0.0), star_col, 1.0)
-		draw_line(center + Vector2(0.0, -r), center + Vector2(0.0, r), star_col, 1.0)
-		draw_rect(Rect2(floorf(center.x), floorf(center.y), 1.0, 1.0), Color(1.0, 1.0, 0.94, star_col.a))
+		SparkleFx.draw_star_glint(self, center, maxf(5.5, rad * 2.8), star_col, rad >= 2.8)
 
 	func _draw() -> void:
 		var summary: Dictionary = FluffSystem.get_winter_pantry_summary()
@@ -1024,6 +1031,7 @@ class ThermalBathInteractable extends StaticBody2D:
 		steam.scale_amount_min = 1.4
 		steam.scale_amount_max = 2.6
 		steam.color = Color(0.92, 0.99, 1.0, 0.62)
+		SparkleFx.style(steam, "steam")
 		steam.emitting = true
 		add_child(steam)
 
@@ -1041,6 +1049,7 @@ class ThermalBathInteractable extends StaticBody2D:
 		_burst.scale_amount_min = 1.6
 		_burst.scale_amount_max = 3.0
 		_burst.color = Color(0.76, 0.97, 1.0, 0.95)
+		SparkleFx.style(_burst, "star")
 		add_child(_burst)
 
 		var area := Area2D.new()
@@ -1110,6 +1119,7 @@ class GlowMushroomCluster extends StaticBody2D:
 		_spores.scale_amount_min = 1.0
 		_spores.scale_amount_max = 1.8
 		_spores.color = Color(0.48, 0.98, 0.92, 0.86)
+		SparkleFx.style(_spores, "orb")
 		_spores.emitting = true
 		add_child(_spores)
 
@@ -1127,6 +1137,7 @@ class GlowMushroomCluster extends StaticBody2D:
 		_burst.scale_amount_min = 1.3
 		_burst.scale_amount_max = 2.2
 		_burst.color = Color(0.68, 1.0, 0.94, 0.96)
+		SparkleFx.style(_burst, "sparkle")
 		add_child(_burst)
 
 		var area := Area2D.new()
@@ -1214,6 +1225,7 @@ class UndergroundGemPickup extends Node2D:
 		_sparkle.scale_amount_min = 0.9
 		_sparkle.scale_amount_max = 1.6
 		_sparkle.color = glow_color
+		SparkleFx.style(_sparkle, "sparkle")
 		_sparkle.emitting = not collected
 		add_child(_sparkle)
 
@@ -1321,6 +1333,7 @@ class IronCatacombsGrateInteractable extends StaticBody2D:
 		wisps.scale_amount_min = 0.9
 		wisps.scale_amount_max = 1.8
 		wisps.color = Color(0.36, 0.92, 1.0, 0.84)
+		SparkleFx.style(wisps, "orb")
 		wisps.emitting = true
 		add_child(wisps)
 
@@ -1402,6 +1415,7 @@ class RootHeartShrineInteractable extends StaticBody2D:
 		_aura_particles.scale_amount_min = 1.1
 		_aura_particles.scale_amount_max = 2.2
 		_aura_particles.color = Color(1.0, 0.92, 0.50, 0.90)
+		SparkleFx.style(_aura_particles, "star")
 		_aura_particles.emitting = true
 		add_child(_aura_particles)
 
@@ -1418,6 +1432,7 @@ class RootHeartShrineInteractable extends StaticBody2D:
 		_awaken_burst.spread = 180.0
 		_awaken_burst.scale_amount_min = 1.8
 		_awaken_burst.scale_amount_max = 3.4
+		SparkleFx.style(_awaken_burst, "star")
 		var grad := Gradient.new()
 		grad.set_color(0, Color(1.0, 0.98, 0.78, 1.0))
 		grad.add_point(0.5, Color(1.0, 0.84, 0.34, 0.95))
@@ -1547,6 +1562,7 @@ class DeepBurrowsPortalInteractable extends StaticBody2D:
 		_sparkles.initial_velocity_max = 7.0
 		_sparkles.scale_amount_min = 1.1
 		_sparkles.scale_amount_max = 2.1
+		SparkleFx.style(_sparkles, "sparkle")
 		var s_grad := Gradient.new()
 		s_grad.set_color(0, Color(0.42, 0.96, 1.0, 0.95))
 		s_grad.add_point(0.55, Color(0.76, 0.56, 1.0, 0.86))
@@ -1568,6 +1584,7 @@ class DeepBurrowsPortalInteractable extends StaticBody2D:
 		_burst.spread = 180.0
 		_burst.scale_amount_min = 1.4
 		_burst.scale_amount_max = 2.6
+		SparkleFx.style(_burst, "star")
 		var b_grad := Gradient.new()
 		b_grad.set_color(0, Color(0.60, 0.98, 1.0, 1.0))
 		b_grad.add_point(0.5, Color(0.84, 0.62, 1.0, 0.92))
@@ -2055,6 +2072,7 @@ func _build_foreground_fx() -> void:
 	pool_steam.scale_amount_min = 1.4
 	pool_steam.scale_amount_max = 2.6
 	pool_steam.color = Color(0.84, 0.98, 1.0, 0.48)
+	SparkleFx.style(pool_steam, "steam")
 	pool_steam.emitting = true
 	add_child(pool_steam)
 
@@ -2074,6 +2092,7 @@ func _build_foreground_fx() -> void:
 	grotto_spores.scale_amount_min = 1.0
 	grotto_spores.scale_amount_max = 2.0
 	grotto_spores.color = Color(0.54, 0.98, 0.92, 0.62)
+	SparkleFx.style(grotto_spores, "orb")
 	grotto_spores.emitting = true
 	add_child(grotto_spores)
 
@@ -2093,6 +2112,7 @@ func _build_foreground_fx() -> void:
 	root_motes.scale_amount_min = 1.1
 	root_motes.scale_amount_max = 2.0
 	root_motes.color = Color(1.0, 0.90, 0.50, 0.62)
+	SparkleFx.style(root_motes, "orb")
 	root_motes.emitting = true
 	add_child(root_motes)
 

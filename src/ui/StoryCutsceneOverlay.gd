@@ -155,28 +155,12 @@ class CutsceneStageArt extends RefCounted:
 	static func _draw_star_glint_at(ci: CanvasItem, center: Vector2, r: float, col: Color) -> void:
 		if col.a <= 0.01 or r <= 0.5:
 			return
-		var outer: float = r
-		var inner: float = r * 0.28
-		var pts := PackedVector2Array([
-			center + Vector2(0.0, -outer),
-			center + Vector2(inner, -inner),
-			center + Vector2(outer, 0.0),
-			center + Vector2(inner, inner),
-			center + Vector2(0.0, outer),
-			center + Vector2(-inner, inner),
-			center + Vector2(-outer, 0.0),
-			center + Vector2(-inner, -inner),
-		])
-		ci.draw_colored_polygon(pts, col)
+		SparkleFx.draw_star_glint(ci, center, maxf(6.0, r * 2.5), col, r >= 4.0)
 
 	static func _draw_snowflake_at(ci: CanvasItem, center: Vector2, r: float, col: Color) -> void:
 		if col.a <= 0.01 or r <= 0.5:
 			return
-		ci.draw_line(center + Vector2(-r, 0.0), center + Vector2(r, 0.0), col, 1.3)
-		ci.draw_line(center + Vector2(0.0, -r), center + Vector2(0.0, r), col, 1.3)
-		var d: float = r * 0.68
-		ci.draw_line(center + Vector2(-d, -d), center + Vector2(d, d), col, 1.1)
-		ci.draw_line(center + Vector2(-d, d), center + Vector2(d, -d), col, 1.1)
+		SparkleFx.draw_snowflake(ci, center, maxf(6.0, r * 2.4), col.a)
 
 	static func _draw_aurora_ribbons_at(ci: CanvasItem, w: float, h: float, clock: float, base_y_frac: float, alpha_mul: float = 1.0) -> void:
 		if alpha_mul <= 0.01:

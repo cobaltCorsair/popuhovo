@@ -139,6 +139,7 @@ class GoodSpiritWisp extends Node2D:
 		sparks.scale_amount_min = 0.8
 		sparks.scale_amount_max = 1.7
 		sparks.color = Color(spirit_color.r, spirit_color.g, spirit_color.b, 0.80)
+		SparkleFx.style(sparks, "orb")
 		add_child(sparks)
 
 	func _process(delta: float) -> void:
@@ -379,6 +380,7 @@ class SwampWitchFigure extends Node2D:
 		pot_particles.scale_amount_min = 1.0
 		pot_particles.scale_amount_max = 2.0
 		pot_particles.color = Color(0.56, 1.0, 0.64, 0.78)
+		SparkleFx.style(pot_particles, "steam")
 		add_child(pot_particles)
 
 		# Ground shadow under Swamp Witch standing beside her apothecary table
@@ -1063,6 +1065,7 @@ func spawn_sanctuary_burst(pos: Vector2, col: Color) -> void:
 	p.scale_amount_min = 1.1
 	p.scale_amount_max = 2.2
 	p.color = col
+	SparkleFx.style(p, "star")
 	p.z_index = 20
 	add_child(p)
 	p.emitting = true

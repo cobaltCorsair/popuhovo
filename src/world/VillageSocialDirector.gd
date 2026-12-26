@@ -261,6 +261,7 @@ class CozyTeaTableProp extends StaticBody2D:
 		_steam.initial_velocity_max = 4.0
 		_steam.scale_amount_min = 1.0
 		_steam.scale_amount_max = 1.8
+		SparkleFx.style(_steam, "steam")
 		var grad := Gradient.new()
 		grad.set_color(0, Color(1.0, 0.98, 0.90, 0.0))
 		grad.add_point(0.28, Color(1.0, 0.96, 0.88, 0.68))
@@ -486,6 +487,7 @@ func _spawn_world_props() -> void:
 	_lilac_petals.angular_velocity_max = 45.0
 	_lilac_petals.scale_amount_min = 1.6
 	_lilac_petals.scale_amount_max = 2.6
+	SparkleFx.style(_lilac_petals, "petal")
 	var pgrad := Gradient.new()
 	pgrad.set_color(0, Color(0.95, 0.86, 1.0, 0.0))
 	pgrad.add_point(0.20, Color(0.86, 0.66, 1.0, 0.92))
@@ -508,6 +510,7 @@ func _spawn_world_props() -> void:
 	_lilac_shimmer.scale_amount_min = 1.0
 	_lilac_shimmer.scale_amount_max = 1.8
 	_lilac_shimmer.color = Color(0.94, 0.84, 1.0, 0.72)
+	SparkleFx.style(_lilac_shimmer, "sparkle")
 	_lilac_shimmer.emitting = false
 	add_child(_lilac_shimmer)
 

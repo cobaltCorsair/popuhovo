@@ -512,6 +512,7 @@ func _spawn_water_splash(local_pos: Vector2) -> void:
 	p.scale_amount_min = 1.4
 	p.scale_amount_max = 2.4
 	p.color = Color(0.45, 0.86, 1.0, 0.95)
+	SparkleFx.style(p, "orb")
 	add_child(p)
 	p.emitting = true
 	var t := get_tree().create_timer(0.8)
@@ -543,6 +544,7 @@ func _spawn_harvest_celebration(local_pos: Vector2, is_hybrid: bool, is_giant: b
 	p.scale_amount_min = 1.6
 	p.scale_amount_max = 2.8
 	p.color = burst_col
+	SparkleFx.style(p, "star")
 	add_child(p)
 	p.emitting = true
 	var t := get_tree().create_timer(1.05)

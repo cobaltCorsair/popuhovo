@@ -1016,6 +1016,7 @@ func _spawn_sparkle_at(local_pos: Vector2, col: Color) -> void:
 	p.scale_amount_min = 1.4
 	p.scale_amount_max = 2.6
 	p.color = col
+	SparkleFx.style(p, "star")
 	p.z_index = 20
 	add_child(p)
 	p.emitting = true

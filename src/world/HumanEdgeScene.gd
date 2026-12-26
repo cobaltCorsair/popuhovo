@@ -705,6 +705,7 @@ class BarrierExitPortal extends Node2D:
 		wisps.scale_amount_min = 1.2
 		wisps.scale_amount_max = 2.2
 		wisps.color = Color(0.56, 1.0, 0.88, 0.86)
+		SparkleFx.style(wisps, "orb")
 		wisps.emitting = true
 		add_child(wisps)
 
@@ -721,6 +722,7 @@ class BarrierExitPortal extends Node2D:
 		_burst.scale_amount_min = 1.4
 		_burst.scale_amount_max = 2.6
 		_burst.color = Color(0.68, 1.0, 0.92, 0.95)
+		SparkleFx.style(_burst, "star")
 		add_child(_burst)
 
 		var area := Area2D.new()
@@ -832,6 +834,7 @@ class MagpieNestLandmark extends StaticBody2D:
 		twinkles.scale_amount_min = 1.0
 		twinkles.scale_amount_max = 1.8
 		twinkles.color = Color(1.0, 0.94, 0.58, 0.90)
+		SparkleFx.style(twinkles, "sparkle")
 		twinkles.emitting = true
 		add_child(twinkles)
 
@@ -849,6 +852,7 @@ class MagpieNestLandmark extends StaticBody2D:
 		_sparkle_burst.scale_amount_min = 1.3
 		_sparkle_burst.scale_amount_max = 2.5
 		_sparkle_burst.color = Color(1.0, 0.90, 0.44, 0.98)
+		SparkleFx.style(_sparkle_burst, "star")
 		add_child(_sparkle_burst)
 
 		var tag := FloatingWorldTag.new()
@@ -1001,6 +1005,7 @@ class AncientPuhpuhLandmark extends StaticBody2D:
 		_poof_burst.scale_amount_min = 2.0
 		_poof_burst.scale_amount_max = 4.2
 		_poof_burst.color = Color(1.0, 0.94, 0.80, 0.94)
+		SparkleFx.style(_poof_burst, "steam")
 		add_child(_poof_burst)
 
 		_stealth_burst = CPUParticles2D.new()
@@ -1017,6 +1022,7 @@ class AncientPuhpuhLandmark extends StaticBody2D:
 		_stealth_burst.scale_amount_min = 1.3
 		_stealth_burst.scale_amount_max = 2.4
 		_stealth_burst.color = Color(0.82, 0.98, 1.0, 0.95)
+		SparkleFx.style(_stealth_burst, "sparkle")
 		add_child(_stealth_burst)
 
 		var tag := FloatingWorldTag.new()
@@ -1246,6 +1252,7 @@ class PeaTrapLandmark extends StaticBody2D:
 		_pea_glints.scale_amount_min = 1.2
 		_pea_glints.scale_amount_max = 2.0
 		_pea_glints.color = Color(0.56, 1.0, 0.62, 0.92)
+		SparkleFx.style(_pea_glints, "glint")
 		_pea_glints.emitting = not is_disarmed
 		add_child(_pea_glints)
 
@@ -1263,6 +1270,7 @@ class PeaTrapLandmark extends StaticBody2D:
 		_victory_burst.scale_amount_min = 1.5
 		_victory_burst.scale_amount_max = 2.8
 		_victory_burst.color = Color(1.0, 0.86, 0.36, 0.98)
+		SparkleFx.style(_victory_burst, "star")
 		add_child(_victory_burst)
 
 		_tag = FloatingWorldTag.new()
@@ -1429,6 +1437,7 @@ class FenceGiftLanternLandmark extends StaticBody2D:
 		_heart_burst.scale_amount_min = 1.4
 		_heart_burst.scale_amount_max = 2.4
 		_heart_burst.color = Color(1.0, 0.86, 0.44, 0.95)
+		SparkleFx.style(_heart_burst, "star")
 		add_child(_heart_burst)
 
 		var table_tex: Texture2D = owner_edge._load_texture_safe("res://assets/original/interior/prop_berry_table.png") if owner_edge != null else null
@@ -1545,6 +1554,7 @@ class EdgeForagePickup extends Node2D:
 		_burst.scale_amount_min = 1.2
 		_burst.scale_amount_max = 2.0
 		_burst.color = glow_color
+		SparkleFx.style(_burst, "sparkle")
 		add_child(_burst)
 
 		var area := Area2D.new()
@@ -2171,6 +2181,7 @@ func _build_foreground_fx() -> void:
 	motes.scale_amount_min = 1.1
 	motes.scale_amount_max = 2.0
 	motes.color = Color(0.84, 0.98, 0.78, 0.58)
+	SparkleFx.style(motes, "glint")
 	motes.emitting = true
 	add_child(motes)
 

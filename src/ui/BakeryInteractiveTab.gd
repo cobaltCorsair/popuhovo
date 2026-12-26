@@ -536,13 +536,8 @@ class BakeryStageCanvas extends Control:
 			pts[i] = Vector2(center.x + cos(a) * rx, center.y + sin(a) * ry)
 		canvas.draw_colored_polygon(pts, col)
 
-	func _draw_star_4pt(canvas: Control, px: float, py: float, arm: float, col: Color, core_col: Color) -> void:
-		var sx: float = floorf(px)
-		var sy: float = floorf(py)
-		var h: float = maxf(1.0, floorf(arm))
-		canvas.draw_rect(Rect2(sx - 1.0, sy - h, 2.0, h * 2.0), col)
-		canvas.draw_rect(Rect2(sx - h, sy - 1.0, h * 2.0, 2.0), col)
-		canvas.draw_rect(Rect2(sx - 1.0, sy - 1.0, 2.0, 2.0), core_col)
+	func _draw_star_4pt(canvas: Control, px: float, py: float, arm: float, col: Color, _core_col: Color) -> void:
+		SparkleFx.draw_star_glint(canvas, Vector2(px, py), maxf(7.0, arm * 2.6), col, arm >= 4.5)
 
 	func _draw_pixel_star_5pt(canvas: Control, center: Vector2, outer_r: float, fill_col: Color, outline_col: Color) -> void:
 		var pts := PackedVector2Array()

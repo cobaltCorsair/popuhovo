@@ -118,6 +118,7 @@ class TravelBackArch extends Node2D:
 		glints.scale_amount_min = 1.0
 		glints.scale_amount_max = 1.6
 		glints.color = Color(0.62, 0.96, 1.0, 0.88)
+		SparkleFx.style(glints, "snowflake")
 		glints.emitting = true
 		add_child(glints)
 
@@ -173,6 +174,7 @@ class AuroraBeaconShrine extends StaticBody2D:
 		glints.scale_amount_min = 1.2
 		glints.scale_amount_max = 2.0
 		glints.color = Color(0.56, 1.0, 0.92, 0.94)
+		SparkleFx.style(glints, "star")
 		glints.emitting = true
 		add_child(glints)
 
@@ -579,6 +581,7 @@ func _spawn_snow_entities() -> void:
 	smoke.scale_amount_min = 3.0
 	smoke.scale_amount_max = 6.0
 	smoke.color = Color(0.92, 0.96, 1.0, 0.42)
+	SparkleFx.style(smoke, "steam")
 	smoke.emitting = true
 	add_child(smoke)
 
@@ -695,6 +698,7 @@ func _build_particles() -> void:
 	snow.scale_amount_min = 1.2
 	snow.scale_amount_max = 2.4
 	snow.color = Color(0.92, 0.98, 1.0, 0.88)
+	SparkleFx.style(snow, "snowflake")
 	snow.emitting = true
 	add_child(snow)
 
@@ -728,6 +732,7 @@ func light_aurora_beacon(p: Node, pos: Vector2) -> void:
 	burst.scale_amount_min = 1.6
 	burst.scale_amount_max = 2.8
 	burst.color = Color(0.56, 1.0, 0.92, 0.96)
+	SparkleFx.style(burst, "star")
 	add_child(burst)
 	burst.emitting = true
 	AudioSystem.play_celebrate_chord()

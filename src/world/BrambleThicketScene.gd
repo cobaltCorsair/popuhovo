@@ -137,6 +137,7 @@ class BrambleShrine extends StaticBody2D:
 		glints.scale_amount_min = 1.1
 		glints.scale_amount_max = 1.8
 		glints.color = Color(1.0, 0.88, 0.44, 0.92)
+		SparkleFx.style(glints, "sparkle")
 		glints.emitting = true
 		add_child(glints)
 
@@ -571,6 +572,7 @@ func _spawn_thicket_entities() -> void:
 	embers.scale_amount_min = 1.0
 	embers.scale_amount_max = 1.6
 	embers.color = Color(1.0, 0.72, 0.28, 0.9)
+	SparkleFx.style(embers, "ember")
 	embers.emitting = true
 	add_child(embers)
 
@@ -706,6 +708,7 @@ func _build_particles() -> void:
 	mist.scale_amount_min = 5.0
 	mist.scale_amount_max = 11.0
 	mist.color = Color(0.68, 0.72, 0.84, 0.24)
+	SparkleFx.style(mist, "steam")
 	mist.emitting = true
 	add_child(mist)
 
@@ -723,6 +726,7 @@ func _build_particles() -> void:
 	_fireflies.scale_amount_min = 1.3
 	_fireflies.scale_amount_max = 2.2
 	_fireflies.color = Color(1.0, 0.86, 0.42, 0.94)
+	SparkleFx.style(_fireflies, "orb")
 	_fireflies.emitting = true
 	add_child(_fireflies)
 
