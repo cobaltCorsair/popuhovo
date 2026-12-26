@@ -352,23 +352,24 @@ class SwampWitchFigure extends Node2D:
 	var _sprite: Sprite2D
 	var _bubbles: CauldronBubblesFx
 	var _t: float = 0.0
-	const BASE_SPRITE_POS: Vector2 = Vector2(22.0, -14.0)
+	const BASE_SPRITE_POS: Vector2 = Vector2(-12.0, -14.0)
+	const WITCH_BASE_SCALE: float = 0.60
 
 	func _ready() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
-		# Animated rising green-gold bubbles directly over the emerald cauldron
+		# Animated rising green-gold bubbles directly over the painted emerald cauldron
 		_bubbles = CauldronBubblesFx.new()
 		_bubbles.name = "CauldronBubbles"
-		_bubbles.position = Vector2(-2.0, -4.0)
+		_bubbles.position = Vector2(24.0, 4.0)
 		add_child(_bubbles)
 
 		var pot_particles := CPUParticles2D.new()
-		pot_particles.position = Vector2(-2.0, -8.0)
+		pot_particles.position = Vector2(24.0, 0.0)
 		pot_particles.amount = 8
 		pot_particles.lifetime = 1.5
 		pot_particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-		pot_particles.emission_rect_extents = Vector2(12.0, 4.0)
+		pot_particles.emission_rect_extents = Vector2(10.0, 4.0)
 		pot_particles.direction = Vector2.UP
 		pot_particles.spread = 28.0
 		pot_particles.initial_velocity_min = 9.0
@@ -379,20 +380,20 @@ class SwampWitchFigure extends Node2D:
 		pot_particles.color = Color(0.56, 1.0, 0.64, 0.78)
 		add_child(pot_particles)
 
-		# Ground shadow under Swamp Witch standing right beside her cauldron
+		# Ground shadow under Swamp Witch standing beside her apothecary table
 		var sh := SoftShadowOval.new()
-		sh.position = Vector2(22.0, 5.0)
+		sh.position = Vector2(-12.0, 10.0)
 		sh.rx = 13.0
 		sh.ry = 4.2
-		sh.alpha = 0.32
+		sh.alpha = 0.34
 		add_child(sh)
 
 		_sprite = Sprite2D.new()
 		_sprite.name = "SwampWitchSprite"
 		_sprite.texture = witch_texture
-		_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		_sprite.position = BASE_SPRITE_POS
-		_sprite.scale = Vector2(0.86, 0.86)
+		_sprite.scale = Vector2(WITCH_BASE_SCALE, WITCH_BASE_SCALE)
 		add_child(_sprite)
 
 		# Crisp storybook nameplate «Болотная ведьма»
@@ -425,15 +426,15 @@ class SwampWitchFigure extends Node2D:
 		add_child(plate)
 		var psz: Vector2 = plate.get_combined_minimum_size()
 		plate.size = psz
-		plate.position = Vector2(22.0 - psz.x * 0.23, -48.0)
+		plate.position = Vector2(-12.0 - psz.x * 0.23, -52.0)
 
 	func _process(delta: float) -> void:
 		_t += delta
 		if _sprite != null:
-			var bob: float = sin(_t * 2.5) * 1.4
+			var bob: float = sin(_t * 2.5) * 1.2
 			var breath: float = 1.0 + sin(_t * 2.5) * 0.022
 			_sprite.position = BASE_SPRITE_POS + Vector2(0.0, bob)
-			_sprite.scale = Vector2(0.86 * (2.0 - breath), 0.86 * breath)
+			_sprite.scale = Vector2(WITCH_BASE_SCALE * (2.0 - breath), WITCH_BASE_SCALE * breath)
 
 
 class WigwamAtmosphereLayer extends Node2D:
@@ -467,29 +468,11 @@ class WigwamAtmosphereLayer extends Node2D:
 			})
 
 	func _draw() -> void:
-		# Soft glows on the hanging teal spirit lanterns & corner crystal sconces
-		var flick: float = 0.86 + 0.14 * sin(clock * 4.8)
-		for lx: float in [152.0, 388.0]:
-			draw_circle(Vector2(lx, 54.0), 16.0 * flick, Color(0.46, 0.98, 0.92, 0.16))
-			draw_circle(Vector2(lx, 54.0), 7.0 * flick, Color(0.78, 1.0, 0.98, 0.24))
-		for cx: float in [44.0, 496.0]:
-			draw_circle(Vector2(cx, 92.0), 15.0 * flick, Color(1.0, 0.84, 0.42, 0.16))
-			draw_circle(Vector2(cx, 92.0), 6.0 * flick, Color(1.0, 0.95, 0.72, 0.26))
-
-		# Twinkling skylight stars in the top roof window
-		var star_pts: Array[Vector2] = [
-			Vector2(226.0, 24.0),
-			Vector2(248.0, 36.0),
-			Vector2(270.0, 20.0),
-			Vector2(294.0, 34.0),
-			Vector2(314.0, 25.0),
-		]
-		for i in range(star_pts.size()):
-			var sp: Vector2 = star_pts[i]
-			var tw: float = 0.35 + 0.65 * absf(sin(clock * 2.2 + float(i) * 1.4))
-			draw_circle(sp, 3.2, Color(0.86, 0.94, 1.0, 0.18 * tw))
-			draw_rect(Rect2(floorf(sp.x), floorf(sp.y - 1.0), 1.0, 3.0), Color(1.0, 0.99, 0.88, 0.85 * tw))
-			draw_rect(Rect2(floorf(sp.x - 1.0), floorf(sp.y), 3.0, 1.0), Color(1.0, 0.99, 0.88, 0.85 * tw))
+		# Soft warm glows on the hanging firefly glass jars along the curved wigwam beams
+		var flick: float = 0.88 + 0.12 * sin(clock * 4.4)
+		for pt: Vector2 in [Vector2(138.0, 74.0), Vector2(228.0, 62.0), Vector2(312.0, 62.0), Vector2(402.0, 74.0)]:
+			draw_circle(pt, 13.0 * flick, Color(1.0, 0.88, 0.44, 0.14))
+			draw_circle(pt, 5.5 * flick, Color(1.0, 0.96, 0.76, 0.22))
 
 		# Drifting sanctuary fireflies
 		for ff: Dictionary in _fireflies:
@@ -622,10 +605,13 @@ func _ready() -> void:
 
 	var bg_sprite := Sprite2D.new()
 	bg_sprite.name = "WigwamBackground"
-	bg_sprite.texture = load_texture_safe(PATH_WIGWAM_BG)
+	var bg_tex: Texture2D = load_texture_safe(PATH_WIGWAM_BG)
+	bg_sprite.texture = bg_tex
 	bg_sprite.centered = false
 	bg_sprite.position = Vector2.ZERO
-	bg_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if bg_tex != null and bg_tex.get_width() > 0 and bg_tex.get_height() > 0:
+		bg_sprite.scale = Vector2(ROOM_W / float(bg_tex.get_width()), ROOM_H / float(bg_tex.get_height()))
+	bg_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	bg_sprite.z_index = -20
 	add_child(bg_sprite)
 

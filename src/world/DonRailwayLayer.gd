@@ -15,11 +15,12 @@ const TRACK_RY: float = 54.0
 const SLEEPER_COUNT: int = 38
 const INTERACT_RADIUS: float = 76.0
 
-const WATERMILL_OFFSET: Vector2 = Vector2(-124.0, -34.0)
-const WATERWHEEL_AXLE_OFFSET: Vector2 = Vector2(31.0, 10.0)
-const WATERMILL_SPLASH_OFFSET: Vector2 = Vector2(31.0, 35.0)
-const SOAP_TRAP_OFFSET: Vector2 = Vector2(110.0, -16.0)
+const WATERMILL_OFFSET: Vector2 = Vector2(-128.0, -34.0)
+const WATERWHEEL_AXLE_OFFSET: Vector2 = Vector2(26.0, 12.0)
+const WATERMILL_SPLASH_OFFSET: Vector2 = Vector2(28.0, 42.0)
+const SOAP_TRAP_OFFSET: Vector2 = Vector2(112.0, -18.0)
 const DON_OFFSET: Vector2 = Vector2(0.0, -70.0)
+const DON_BASE_SCALE: float = 0.64
 const STATION_POST_OFFSET: Vector2 = Vector2(36.0, -56.0)
 
 const TRAIN_BASE_ANGULAR_SPEED: float = 0.56
@@ -378,7 +379,7 @@ class _DonNameplateLayer extends Node2D:
 		var pw: float = 84.0
 		var ph: float = 14.0
 		var px: float = don_pos.x - pw * 0.5
-		var py: float = don_pos.y - 38.0 + bob
+		var py: float = don_pos.y - 47.0 + bob
 		var r := Rect2(px, py, pw, ph)
 		var bg_col := Color(0.16, 0.09, 0.04, 0.84 + 0.10 * near_boost)
 		var rim_col := Color(0.88, 0.70, 0.30, 0.86).lerp(Color(1.0, 0.90, 0.44, 1.0), near_boost)
@@ -448,7 +449,8 @@ func _build_scene_nodes() -> void:
 	_watermill_sprite = Sprite2D.new()
 	_watermill_sprite.name = "MillBody"
 	_watermill_sprite.texture = _load_tex_safe(TEX_WATERMILL)
-	_watermill_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_watermill_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_watermill_sprite.scale = Vector2(0.62, 0.62)
 	_watermill_root.add_child(_watermill_sprite)
 
 	_waterwheel_sprite = Sprite2D.new()
@@ -456,6 +458,7 @@ func _build_scene_nodes() -> void:
 	_waterwheel_sprite.texture = _load_tex_safe(TEX_WATERMILL_WHEEL)
 	_waterwheel_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_waterwheel_sprite.position = WATERWHEEL_AXLE_OFFSET
+	_waterwheel_sprite.visible = false
 	_watermill_root.add_child(_waterwheel_sprite)
 
 	# 2. Soap Trap for stray Trepuhs
@@ -467,7 +470,8 @@ func _build_scene_nodes() -> void:
 	_soap_trap_sprite = Sprite2D.new()
 	_soap_trap_sprite.name = "SoapTrapSprite"
 	_soap_trap_sprite.texture = _load_tex_safe(TEX_SOAP_TRAP)
-	_soap_trap_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_soap_trap_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_soap_trap_sprite.scale = Vector2(0.50, 0.50)
 	_soap_trap_root.add_child(_soap_trap_sprite)
 
 	# 3. Tiny Wooden Station Post
@@ -483,9 +487,10 @@ func _build_scene_nodes() -> void:
 	_don_sprite = Sprite2D.new()
 	_don_sprite.name = "DonSprite"
 	_don_sprite.texture = _load_tex_safe(TEX_DON_NPC)
-	_don_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_don_sprite.offset = Vector2(0.0, -24.0)
-	_don_sprite.position = Vector2(0.0, 24.0)
+	_don_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_don_sprite.scale = Vector2(DON_BASE_SCALE, DON_BASE_SCALE)
+	_don_sprite.offset = Vector2(0.0, -40.0)
+	_don_sprite.position = Vector2(0.0, 22.0)
 	_don_root.add_child(_don_sprite)
 
 	# 5. Pumpkin Steam Train circling the oval track
@@ -497,7 +502,8 @@ func _build_scene_nodes() -> void:
 	_train_sprite = Sprite2D.new()
 	_train_sprite.name = "TrainSprite"
 	_train_sprite.texture = _load_tex_safe(TEX_PUMPKIN_TRAIN)
-	_train_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_train_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_train_sprite.scale = Vector2(0.56, 0.56)
 	_train_sprite.position = Vector2(0.0, -14.0)
 	_train_root.add_child(_train_sprite)
 
@@ -733,7 +739,7 @@ func _process(delta: float) -> void:
 	# 4. Inventor Don idle breathing & proximity golden sparkle
 	if _don_sprite != null:
 		var breath: float = sin(_clock * 2.8)
-		_don_sprite.scale = Vector2(1.0 + breath * 0.022, 1.0 - breath * 0.032)
+		_don_sprite.scale = Vector2(DON_BASE_SCALE * (1.0 + breath * 0.022), DON_BASE_SCALE * (1.0 - breath * 0.032))
 
 	var is_near: bool = _detect_player_near_fallback()
 	var target_near: float = 1.0 if is_near else 0.0

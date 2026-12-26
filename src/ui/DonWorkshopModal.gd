@@ -311,27 +311,19 @@ class _WatermillPreviewCanvas extends Control:
 		draw_rect(Rect2(0.0, h * 0.54, w, h * 0.46), Color("#7ab558"))
 		draw_rect(Rect2(0.0, h * 0.78, w, h * 0.22), Color("#63c5e8"))
 
-		# Watermill body scaled at 1.65x (138.6 x 125.4)
-		var sc: float = 1.65
-		var mill_w: float = 84.0 * sc
-		var mill_h: float = 76.0 * sc
-		var center := Vector2(w * 0.48, h * 0.52)
+		# Crisp HD 3/4 Watermill (includes built-in oak paddle wheel & flour sacks!)
+		var mill_w: float = 148.0
+		var mill_h: float = 136.0
+		var center := Vector2(w * 0.50, h * 0.50)
 		if mill_tex != null:
 			draw_texture_rect(
 				mill_tex,
 				Rect2(center.x - mill_w * 0.5, center.y - mill_h * 0.5, mill_w, mill_h),
 				false
 			)
-		# Separate waterwheel smoothly rotating right on the brass axle (+22, +9 scaled by sc)
-		if wheel_tex != null:
-			var axle: Vector2 = center + Vector2(22.0 * sc, 9.0 * sc)
-			var ww: float = 42.0 * sc
-			draw_set_transform(axle, wheel_angle, Vector2.ONE)
-			draw_texture_rect(wheel_tex, Rect2(-ww * 0.5, -ww * 0.5, ww, ww), false)
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-		# Sparkling animated splash droplets below wheel
-		var splash_c: Vector2 = center + Vector2(25.0 * sc, 29.0 * sc)
+		# Sparkling animated splash droplets below built-in waterwheel
+		var splash_c: Vector2 = center + Vector2(36.0, 44.0)
 		for i: int in range(6):
 			var ph: float = fmod(clock * (2.6 if boost_timer > 0.0 else 1.6) + float(i) * 0.17, 1.0)
 			var dx: float = splash_c.x + sin(float(i) * 2.3) * 16.0 * ph
@@ -760,7 +752,7 @@ func _build_header_banner() -> PanelContainer:
 
 	var port_img := TextureRect.new()
 	port_img.texture = _get_cached_tex(PATH_PORTRAIT_DON)
-	port_img.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	port_img.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	port_img.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	port_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	port_img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED

@@ -492,9 +492,9 @@ class PrinceAltairNpc extends Node2D:
 
 		_sprite = Sprite2D.new()
 		_sprite.texture = npc_texture
-		_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		_sprite.scale = Vector2(0.88, 0.88)
-		_sprite.position = Vector2(0.0, -21.0)
+		_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		_sprite.scale = Vector2(0.62, 0.62)
+		_sprite.position = Vector2(0.0, -25.0)
 		add_child(_sprite)
 
 		# Rose-petal & frost-sparkle aura drifting softly around Prince Altair
@@ -562,7 +562,7 @@ class PrinceAltairNpc extends Node2D:
 	func _process(delta: float) -> void:
 		_clock += delta
 		if _sprite != null:
-			_sprite.position.y = -21.0 + sin(_clock * 2.2) * 1.1
+			_sprite.position.y = -25.0 + sin(_clock * 2.2) * 1.1
 			if owner_scene != null:
 				var pl_v: Variant = owner_scene.get("player")
 				if pl_v is Node2D and is_instance_valid(pl_v as Node2D):

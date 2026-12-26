@@ -31,7 +31,7 @@ const SOAKING_GUEST_DEFS: Array[Dictionary] = [
 		"id": "mint_popuh",
 		"name": "Мятный",
 		"sprite_file": "mint_popuh_front34.png",
-		"pos": Vector2(96.0, 166.0),
+		"pos": Vector2(132.0, 206.0),
 		"pool": "mint",
 		"phase": 0.0,
 		"flip_h": false,
@@ -45,7 +45,7 @@ const SOAKING_GUEST_DEFS: Array[Dictionary] = [
 		"id": "strawberry_popuh",
 		"name": "Клубничка",
 		"sprite_file": "strawberry_popuh_front34.png",
-		"pos": Vector2(442.0, 162.0),
+		"pos": Vector2(416.0, 188.0),
 		"pool": "chamomile",
 		"phase": 2.1,
 		"flip_h": true,
@@ -59,7 +59,7 @@ const SOAKING_GUEST_DEFS: Array[Dictionary] = [
 		"id": "blueberry_popuh",
 		"name": "Черничный",
 		"sprite_file": "blueberry_popuh_front34.png",
-		"pos": Vector2(374.0, 232.0),
+		"pos": Vector2(376.0, 234.0),
 		"pool": "chamomile",
 		"phase": 4.2,
 		"flip_h": false,
@@ -148,7 +148,7 @@ class BathhouseBackdrop extends Node2D:
 	var bg_tex: Texture2D
 
 	func _ready() -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 	func _draw() -> void:
 		var is_night: bool = TimeSystem.is_night()
@@ -175,11 +175,11 @@ class BathhouseBackdrop extends Node2D:
 			var cy: float = CHAMOMILE_POOL_RECT.position.y + 18.0 + fmod(fi * 31.0, CHAMOMILE_POOL_RECT.size.y - 36.0)
 			draw_rect(Rect2(floorf(cx), floorf(cy), 8.0, 2.0), Color(0.96, 1.0, 0.88, shimmer_a))
 
-		# Shoji circular window day/night glow
+		# Shoji circular window day/night glow matching our painted round shoji windows
 		var win_pulse: float = 0.86 + 0.14 * sin(clock * 1.7)
-		var win_col: Color = Color(0.54, 0.76, 1.0, 0.18 * win_pulse) if is_night else Color(1.0, 0.94, 0.68, 0.16 * win_pulse)
-		draw_circle(Vector2(115.0, 42.0), 27.0, win_col)
-		draw_circle(Vector2(425.0, 42.0), 27.0, win_col)
+		var win_col: Color = Color(0.54, 0.76, 1.0, 0.16 * win_pulse) if is_night else Color(1.0, 0.94, 0.68, 0.14 * win_pulse)
+		draw_circle(Vector2(124.0, 56.0), 28.0, win_col)
+		draw_circle(Vector2(416.0, 56.0), 28.0, win_col)
 
 		# Warm flickering amber halos over the 4 bathhouse stone lamps & 2 dryer lamps
 		for lp: Vector2 in [
@@ -412,7 +412,7 @@ class SoakingGuestFigure extends Node2D:
 	var _ripple_timer: float = 0.9
 
 	func _ready() -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		_tex = sprite_tex
 		_ripple_timer = 0.4 + fmod(bob_phase, 1.2)
 
