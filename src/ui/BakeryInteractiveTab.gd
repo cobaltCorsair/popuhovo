@@ -2202,15 +2202,15 @@ func _refresh_custom_controls() -> void:
 	if not has_berry:
 		_berry_boost_btn.text = "Печём на муке Дона (бесплатно)"
 		_style_button_parchment(_berry_boost_btn, 11, Vector2(0.0, 29.0))
-		_berry_stock_lbl.text = "В корзинке пока нет ягод — пекарня всегда открыта с мукой Дона!"
+		_berry_stock_lbl.text = "Ягод пока нет — печём на муке с мельницы Дона!"
 	elif _use_berry_boost:
 		_berry_boost_btn.text = "★ Свежая ягода: ВКЛ (+зона и +2 пуговки)"
 		_style_button_gold(_berry_boost_btn, 11, Vector2(0.0, 29.0))
-		_berry_stock_lbl.text = "Клубника: %d  ·  Морошка: %d  (возьмём 1 ягодку при выпечке)" % [straw_cnt, cloud_cnt]
+		_berry_stock_lbl.text = "Клубника: %d · Морошка: %d (−1 ягодка при выпечке)" % [straw_cnt, cloud_cnt]
 	else:
 		_berry_boost_btn.text = "Добавить свежую ягодку (+бонус)"
 		_style_button_parchment(_berry_boost_btn, 11, Vector2(0.0, 29.0))
-		_berry_stock_lbl.text = "Клубника: %d  ·  Морошка: %d  ·  Сейчас без траты ягод" % [straw_cnt, cloud_cnt]
+		_berry_stock_lbl.text = "Клубника: %d · Морошка: %d · Без траты ягод" % [straw_cnt, cloud_cnt]
 
 	_custom_name_lbl.text = _get_current_dish_title()
 	if _custom_layers_lbl != null:
