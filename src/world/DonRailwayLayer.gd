@@ -15,11 +15,11 @@ const TRACK_RY: float = 54.0
 const SLEEPER_COUNT: int = 38
 const INTERACT_RADIUS: float = 76.0
 
-const WATERMILL_OFFSET: Vector2 = Vector2(-118.0, -32.0)
-const WATERWHEEL_AXLE_OFFSET: Vector2 = Vector2(22.0, 9.0)
-const WATERMILL_SPLASH_OFFSET: Vector2 = Vector2(24.0, 29.0)
-const SOAP_TRAP_OFFSET: Vector2 = Vector2(106.0, -16.0)
-const DON_OFFSET: Vector2 = Vector2(0.0, -68.0)
+const WATERMILL_OFFSET: Vector2 = Vector2(-124.0, -34.0)
+const WATERWHEEL_AXLE_OFFSET: Vector2 = Vector2(31.0, 10.0)
+const WATERMILL_SPLASH_OFFSET: Vector2 = Vector2(31.0, 35.0)
+const SOAP_TRAP_OFFSET: Vector2 = Vector2(110.0, -16.0)
+const DON_OFFSET: Vector2 = Vector2(0.0, -70.0)
 const STATION_POST_OFFSET: Vector2 = Vector2(36.0, -56.0)
 
 const TRAIN_BASE_ANGULAR_SPEED: float = 0.56
@@ -117,33 +117,62 @@ class _RailwayTrackGround extends Node2D:
 		_draw_oval_filled(center + DON_OFFSET + Vector2(0.0, 21.0), 15.0, 5.0, Color(0.07, 0.05, 0.02, 0.26))
 		_draw_oval_filled(center + STATION_POST_OFFSET + Vector2(0.0, 16.0), 13.0, 4.5, Color(0.07, 0.05, 0.02, 0.22))
 
-		# 3. Soft sandy-earth gravel ballast ring beneath the wooden sleepers
-		_draw_ellipse_stroke(center, rx, ry, 13.0, Color(0.45, 0.34, 0.21, 0.42), 56)
-		_draw_ellipse_stroke(center, rx, ry, 8.5, Color(0.56, 0.44, 0.28, 0.36), 56)
+		# 2b. Cozy timber boarding platform deck beside Inventor Don's station stop!
+		var plat_rect := Rect2(center.x - 36.0, center.y - 68.0, 72.0, 16.0)
+		draw_rect(Rect2(plat_rect.position + Vector2(0.0, 2.0), plat_rect.size), Color(0.08, 0.05, 0.02, 0.34))
+		draw_rect(plat_rect, Color(0.26, 0.15, 0.07, 0.98))
+		draw_rect(plat_rect.grow(-1.5), Color(0.56, 0.37, 0.20, 0.98))
+		for px_i in range(0, 11):
+			var lx: float = plat_rect.position.x + 4.0 + float(px_i) * 6.4
+			draw_line(Vector2(lx, plat_rect.position.y + 2.0), Vector2(lx, plat_rect.end.y - 2.0), Color(0.36, 0.21, 0.10, 0.85), 1.0)
+		draw_line(Vector2(plat_rect.position.x + 2.0, plat_rect.position.y + 2.0), Vector2(plat_rect.end.x - 2.0, plat_rect.position.y + 2.0), Color(0.84, 0.67, 0.40, 0.88), 1.0)
 
-		# 4. Charming rustic timber sleepers spaced radially around the oval
+		# 3. Layered dappled gravel & warm earth railway embankment bed
+		_draw_ellipse_stroke(center + Vector2(0.0, 1.5), rx, ry, 17.0, Color(0.24, 0.17, 0.09, 0.34), 60)
+		_draw_ellipse_stroke(center, rx, ry, 14.5, Color(0.49, 0.38, 0.24, 0.56), 60)
+		_draw_ellipse_stroke(center, rx, ry, 10.0, Color(0.62, 0.50, 0.33, 0.48), 60)
+		# Deterministic pixel gravel pebbles along ballast
+		for p_i: int in range(72):
+			var pt_ang: float = float(p_i) * TAU / 72.0
+			var radial_off: float = (sin(float(p_i) * 7.3) * 5.2)
+			var prx: float = rx + radial_off
+			var pry: float = ry + radial_off * 0.72
+			var pp: Vector2 = center + Vector2(roundf(cos(pt_ang) * prx), roundf(sin(pt_ang) * pry))
+			var pcol: Color = Color(0.76, 0.66, 0.49, 0.75) if (p_i % 2 == 0) else Color(0.34, 0.25, 0.15, 0.68)
+			draw_rect(Rect2(pp.x, pp.y, 2.0, 1.5), pcol)
+
+		# 4. Richly beveled oak timber sleepers with ground shadows & brass rail spikes
 		for i: int in range(SLEEPER_COUNT):
 			var t: float = float(i) * TAU / float(SLEEPER_COUNT)
 			var pt: Vector2 = center + Vector2(cos(t) * rx, sin(t) * ry)
 			var normal: Vector2 = Vector2(cos(t) / rx, sin(t) / ry).normalized()
-			var p_in: Vector2 = pt - normal * 6.0
-			var p_out: Vector2 = pt + normal * 6.0
-			draw_line(p_in, p_out, Color(0.22, 0.13, 0.06, 0.96), 4.0)
-			draw_line(p_in + normal * 0.7, p_out - normal * 0.7, Color(0.46, 0.29, 0.14, 0.96), 2.2)
+			var p_in: Vector2 = pt - normal * 6.8
+			var p_out: Vector2 = pt + normal * 6.8
+			# Drop shadow beneath each wooden tie
+			draw_line(p_in + Vector2(0.0, 1.5), p_out + Vector2(0.0, 1.5), Color(0.10, 0.06, 0.02, 0.50), 4.5)
+			# Dark oak tie outline & warm wood top grain
+			draw_line(p_in, p_out, Color(0.20, 0.11, 0.05, 0.98), 4.2)
+			draw_line(p_in + normal * 0.8, p_out - normal * 0.8, Color(0.49, 0.31, 0.15, 0.98), 2.4)
+			draw_line(p_in + normal * 1.4 + Vector2(0.0, -0.5), p_out - normal * 1.4 + Vector2(0.0, -0.5), Color(0.68, 0.47, 0.25, 0.78), 1.0)
+			# Gleaming iron/brass rail tie spikes
+			var sp_in: Vector2 = pt - normal * 3.4
+			var sp_out: Vector2 = pt + normal * 3.4
+			draw_rect(Rect2(roundf(sp_in.x) - 0.5, roundf(sp_in.y) - 0.5, 1.5, 1.5), Color(0.94, 0.80, 0.42, 0.92))
+			draw_rect(Rect2(roundf(sp_out.x) - 0.5, roundf(sp_out.y) - 0.5, 1.5, 1.5), Color(0.94, 0.80, 0.42, 0.92))
 
-		# 5. Twin dark-brass rails (outer + inner) with subtle gilded specular gleam
-		var outer_rx: float = rx + 3.4
-		var outer_ry: float = ry + 3.0
-		var inner_rx: float = rx - 3.4
-		var inner_ry: float = ry - 3.0
+		# 5. Twin recessed steel-and-brass rails with metallic rim gleam
+		var outer_rx: float = rx + 3.6
+		var outer_ry: float = ry + 3.1
+		var inner_rx: float = rx - 3.6
+		var inner_ry: float = ry - 3.1
 
-		_draw_ellipse_stroke(center + Vector2(0.0, 1.0), outer_rx, outer_ry, 2.6, Color(0.16, 0.10, 0.05, 0.92), 64)
-		_draw_ellipse_stroke(center, outer_rx, outer_ry, 2.0, Color(0.42, 0.30, 0.14, 0.98), 64)
-		_draw_ellipse_stroke(center + Vector2(0.0, -0.6), outer_rx, outer_ry, 0.9, Color(0.76, 0.60, 0.28, 0.85), 64)
+		_draw_ellipse_stroke(center + Vector2(0.0, 1.2), outer_rx, outer_ry, 3.0, Color(0.14, 0.09, 0.05, 0.95), 72)
+		_draw_ellipse_stroke(center, outer_rx, outer_ry, 2.2, Color(0.44, 0.37, 0.28, 0.98), 72)
+		_draw_ellipse_stroke(center + Vector2(0.0, -0.6), outer_rx, outer_ry, 1.0, Color(0.90, 0.84, 0.66, 0.92), 72)
 
-		_draw_ellipse_stroke(center + Vector2(0.0, 1.0), inner_rx, inner_ry, 2.6, Color(0.16, 0.10, 0.05, 0.92), 64)
-		_draw_ellipse_stroke(center, inner_rx, inner_ry, 2.0, Color(0.42, 0.30, 0.14, 0.98), 64)
-		_draw_ellipse_stroke(center + Vector2(0.0, -0.6), inner_rx, inner_ry, 0.9, Color(0.76, 0.60, 0.28, 0.85), 64)
+		_draw_ellipse_stroke(center + Vector2(0.0, 1.2), inner_rx, inner_ry, 3.0, Color(0.14, 0.09, 0.05, 0.95), 72)
+		_draw_ellipse_stroke(center, inner_rx, inner_ry, 2.2, Color(0.44, 0.37, 0.28, 0.98), 72)
+		_draw_ellipse_stroke(center + Vector2(0.0, -0.6), inner_rx, inner_ry, 1.0, Color(0.90, 0.84, 0.66, 0.92), 72)
 
 		# 6. Moving contact shadow beneath the pumpkin train on the rails
 		var train_pos: Vector2 = owner_layer.get_train_track_pos()
@@ -198,38 +227,21 @@ class _RailwayTrackGround extends Node2D:
 
 class _StationPostVisual extends Node2D:
 	var clock: float = 0.0
+	var _lantern_tex: Texture2D
 
 	func _init() -> void:
 		name = "StationPost"
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		if ResourceLoader.exists("res://assets/original/festivals/fest_lantern_post.png"):
+			_lantern_tex = load("res://assets/original/festivals/fest_lantern_post.png")
 
 	func _draw() -> void:
-		# Tiny wooden station sign post with warm roof cap & hanging brass lantern
-		# Main vertical timber post
-		draw_rect(Rect2(-3.0, -24.0, 6.0, 40.0), Color(0.20, 0.11, 0.05, 1.0))
-		draw_rect(Rect2(-2.0, -23.0, 4.0, 38.0), Color(0.49, 0.30, 0.14, 1.0))
-		draw_rect(Rect2(-2.0, -23.0, 1.0, 38.0), Color(0.64, 0.43, 0.21, 1.0))
-		# Cross-arm & hanging lantern hook
-		draw_rect(Rect2(-11.0, -20.0, 24.0, 4.0), Color(0.20, 0.11, 0.05, 1.0))
-		draw_rect(Rect2(-10.0, -19.0, 22.0, 2.0), Color(0.56, 0.36, 0.18, 1.0))
-		# Mini wooden station plaque
-		draw_rect(Rect2(-11.0, -16.0, 15.0, 10.0), Color(0.22, 0.12, 0.05, 1.0))
-		draw_rect(Rect2(-10.0, -15.0, 13.0, 8.0), Color(0.92, 0.84, 0.64, 1.0))
-		draw_rect(Rect2(-8.0, -13.0, 9.0, 2.0), Color(0.45, 0.26, 0.12, 0.90))
-		draw_rect(Rect2(-8.0, -10.0, 6.0, 2.0), Color(0.45, 0.26, 0.12, 0.85))
-		# Little pitched green shingle cap
-		draw_rect(Rect2(-12.0, -24.0, 24.0, 3.0), Color(0.16, 0.32, 0.24, 1.0))
-		draw_rect(Rect2(-10.0, -26.0, 20.0, 2.0), Color(0.24, 0.48, 0.36, 1.0))
-		draw_rect(Rect2(-6.0, -28.0, 12.0, 2.0), Color(0.32, 0.58, 0.43, 1.0))
-		# Warm swinging brass lantern on the right hook
-		var sway: float = sin(clock * 2.4) * 0.9
-		var lx: float = roundf(9.0 + sway)
-		var ly: float = -12.0
 		var glow: float = 0.78 + 0.22 * sin(clock * 4.2)
-		draw_circle(Vector2(lx, ly), 9.5 * glow, Color(1.0, 0.84, 0.36, 0.22))
-		draw_rect(Rect2(lx - 2.0, ly - 5.0, 4.0, 2.0), Color(0.28, 0.18, 0.07, 1.0))
-		draw_rect(Rect2(lx - 3.0, ly - 3.0, 6.0, 6.0), Color(0.25, 0.15, 0.06, 1.0))
-		draw_rect(Rect2(lx - 2.0, ly - 2.0, 4.0, 4.0), Color(1.0, 0.94, 0.58, 0.98))
+		if _lantern_tex != null:
+			draw_circle(Vector2(0.0, -24.0), 14.0 * glow, Color(1.0, 0.84, 0.36, 0.20))
+			draw_texture_rect(_lantern_tex, Rect2(-18.0, -48.0, 36.0, 56.0), false)
+			return
+		draw_rect(Rect2(-3.0, -24.0, 6.0, 40.0), Color(0.20, 0.11, 0.05, 1.0))
 
 
 class _RailwayFxOverlay extends Node2D:
