@@ -140,11 +140,39 @@ var _tab_buttons: Array[Button] = []
 var _tab_pages: Array[Control] = []
 var _active_tab: int = TAB_CALENDAR
 
+class SeasonBannerCanvas extends Control:
+	var texture: Texture2D:
+		set(value):
+			texture = value
+			queue_redraw()
+	var y_bias: float = 0.62:
+		set(value):
+			y_bias = clampf(value, 0.0, 1.0)
+			queue_redraw()
+
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		if texture == null or size.x <= 1.0 or size.y <= 1.0:
+			return
+		var tex_sz: Vector2 = texture.get_size()
+		if tex_sz.x <= 0.0 or tex_sz.y <= 0.0:
+			return
+		var sc: float = maxf(size.x / tex_sz.x, size.y / tex_sz.y)
+		var src_w: float = minf(tex_sz.x, size.x / sc)
+		var src_h: float = minf(tex_sz.y, size.y / sc)
+		var src_x: float = maxf(0.0, (tex_sz.x - src_w) * 0.5)
+		var src_y: float = maxf(0.0, (tex_sz.y - src_h) * y_bias)
+		draw_texture_rect_region(texture, Rect2(Vector2.ZERO, size), Rect2(src_x, src_y, src_w, src_h))
+
+
 # Tab 0: Calendar state & controls
 var _selected_season: String = "summer"
 var _selected_day: int = 1
 var _season_btns: Dictionary = {}  # season_id -> Button
-var _season_banner_tex: TextureRect
+var _season_banner_tex: SeasonBannerCanvas
 var _season_summary_lbl: Label
 var _calendar_grid: GridContainer
 var _detail_card: PanelContainer
@@ -504,7 +532,7 @@ func _build_calendar_tab(parent: Control) -> void:
 	left_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left_col.size_flags_stretch_ratio = 59.0
-	left_col.add_theme_constant_override("separation", 6)
+	left_col.add_theme_constant_override("separation", 5)
 	page.add_child(left_col)
 
 	var season_row := HBoxContainer.new()
@@ -524,7 +552,7 @@ func _build_calendar_tab(parent: Control) -> void:
 
 	# Lush Seasonal Panoramic Banner framed in dark oak + gold trim
 	var banner_outer := PanelContainer.new()
-	banner_outer.custom_minimum_size = Vector2(0, 86)
+	banner_outer.custom_minimum_size = Vector2(0, 118)
 	banner_outer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var bo_sb := StyleBoxFlat.new()
 	bo_sb.bg_color = Color("#4a2c16")
@@ -560,12 +588,9 @@ func _build_calendar_tab(parent: Control) -> void:
 	banner_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	banner_gold.add_child(banner_clip)
 
-	_season_banner_tex = TextureRect.new()
+	_season_banner_tex = SeasonBannerCanvas.new()
 	_season_banner_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_season_banner_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_season_banner_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_season_banner_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_season_banner_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_season_banner_tex.y_bias = 0.62
 	banner_clip.add_child(_season_banner_tex)
 
 	# Bottom semi-opaque dark-oak ribbon strip inside the banner
@@ -613,7 +638,7 @@ func _build_calendar_tab(parent: Control) -> void:
 	_calendar_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_calendar_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_calendar_grid.add_theme_constant_override("h_separation", 6)
-	_calendar_grid.add_theme_constant_override("v_separation", 6)
+	_calendar_grid.add_theme_constant_override("v_separation", 5)
 	left_col.add_child(_calendar_grid)
 
 	# ── Right Side (~41%, ~368px): Carved Wood-and-Parchment Selected Day Folio ──
@@ -984,7 +1009,7 @@ func _refresh_calendar_grid() -> void:
 
 		var cell := PanelContainer.new()
 		cell.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		cell.custom_minimum_size = Vector2(118, 98)
+		cell.custom_minimum_size = Vector2(118, 91)
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cell.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		cell.mouse_filter = Control.MOUSE_FILTER_STOP

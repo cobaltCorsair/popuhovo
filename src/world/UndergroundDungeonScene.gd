@@ -1658,6 +1658,9 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	var vp: Viewport = get_viewport()
+	if vp != null and vp.size_changed.is_connected(_on_viewport_size_changed):
+		vp.size_changed.disconnect(_on_viewport_size_changed)
 	if EventBus.ui_modal_changed.is_connected(_on_ui_modal_changed):
 		EventBus.ui_modal_changed.disconnect(_on_ui_modal_changed)
 	if EventBus.zoom_delta_requested.is_connected(_on_zoom_delta_requested):
@@ -1699,7 +1702,7 @@ func _on_game_loaded() -> void:
 func _build_backdrop() -> void:
 	var fallback_bg := ColorRect.new()
 	fallback_bg.name = "SubterraneanEarthFallback"
-	fallback_bg.color = Color(0.11, 0.08, 0.06, 1.0)
+	fallback_bg.color = Color8(44, 31, 24)
 	fallback_bg.position = Vector2(-240.0, -180.0)
 	fallback_bg.size = Vector2(MAP_W + 480.0, MAP_H + 360.0)
 	fallback_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2021,6 +2024,13 @@ func _spawn_player() -> void:
 	_cam.limit_bottom = int(MAP_H)
 	player.add_child(_cam)
 	_cam.make_current()
+	_apply_zoom(_zoom_level)
+	var vp: Viewport = get_viewport()
+	if vp != null and not vp.size_changed.is_connected(_on_viewport_size_changed):
+		vp.size_changed.connect(_on_viewport_size_changed)
+
+
+func _on_viewport_size_changed() -> void:
 	_apply_zoom(_zoom_level)
 
 
@@ -2587,7 +2597,8 @@ func _apply_zoom(z: float) -> void:
 	var min_z: float = 1.6
 	if vp.x > 0.0 and vp.y > 0.0:
 		min_z = maxf(min_z, maxf(vp.x / MAP_W, vp.y / MAP_H))
-	_zoom_level = clampf(z, min_z, 3.6)
+	var max_z: float = maxf(3.6, min_z)
+	_zoom_level = clampf(z, min_z, max_z)
 	if _cam != null:
 		_cam.zoom = Vector2(_zoom_level, _zoom_level)
 

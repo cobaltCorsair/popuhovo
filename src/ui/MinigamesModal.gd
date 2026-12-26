@@ -17,6 +17,16 @@ const MODE_TITLES: Dictionary = {
 	"puhovik_stack": "Попуховик",
 }
 
+
+static func _draw_cover_tex(ci: CanvasItem, tex: Texture2D, rect: Rect2, tint: Color = Color.WHITE) -> void:
+	if tex == null or rect.size.x <= 0.0 or rect.size.y <= 0.0:
+		return
+	var tw: float = maxf(1.0, float(tex.get_width()))
+	var th: float = maxf(1.0, float(tex.get_height()))
+	var sc: float = maxf(rect.size.x / tw, rect.size.y / th)
+	var src_size := Vector2(rect.size.x / sc, rect.size.y / sc)
+	ci.draw_texture_rect_region(tex, rect, Rect2((Vector2(tw, th) - src_size) * 0.5, src_size), tint)
+
 const TEX_PUHTESTAT: Texture2D = preload("res://assets/original/icons/icon_puhtestat.png")
 const TEX_RAINBOW_BUTTON: Texture2D = preload("res://assets/original/icons/icon_rainbow_button.png")
 
@@ -700,7 +710,7 @@ class PuhraokeStageCanvas extends Control:
 
 		# 1. Lush 16-bit velvet theater stage backdrop
 		if _bg_tex != null:
-			draw_texture_rect(_bg_tex, Rect2(Vector2.ZERO, s), false)
+			MinigamesModal._draw_cover_tex(self, _bg_tex, Rect2(Vector2.ZERO, s))
 		else:
 			draw_rect(Rect2(0.0, 0.0, w, h), Color(0.14, 0.06, 0.11, 1.0))
 
@@ -963,7 +973,7 @@ class MothPondCanvas extends Control:
 
 		# 1. Lush 16-bit moonlit Magic Pond backdrop
 		if _bg_tex != null:
-			draw_texture_rect(_bg_tex, Rect2(Vector2.ZERO, s), false)
+			MinigamesModal._draw_cover_tex(self, _bg_tex, Rect2(Vector2.ZERO, s))
 		else:
 			draw_rect(Rect2(0.0, 0.0, w, h), Color(0.04, 0.16, 0.21, 1.0))
 
@@ -1326,7 +1336,7 @@ class FishingCanvas extends Control:
 
 		# 1. Crisp 16-bit fishing backdrop
 		var bg_tex: Texture2D = TEX_FISHING_SHORE_BG if spot_id == "shore" else TEX_FISHING_POND_BG
-		draw_texture_rect(bg_tex, Rect2(Vector2.ZERO, s), false)
+		MinigamesModal._draw_cover_tex(self, bg_tex, Rect2(Vector2.ZERO, s))
 
 		# 2. Gentle shimmering water glints & cozy ambient motes
 		var glint_col: Color = Color(0.82, 0.97, 1.0, 1.0) if spot_id == "shore" else Color(0.90, 0.99, 0.88, 1.0)
@@ -2945,21 +2955,22 @@ func _build_quiz_panel() -> VBoxContainer:
 	board_frame.add_theme_stylebox_override("panel", bf_sb)
 	box.add_child(board_frame)
 
-	var board := Control.new()
+	var board := Panel.new()
 	board.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	board.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	board.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	board.clip_contents = true
-	board_frame.add_child(board)
-
 	if ResourceLoader.exists(BG_SCHOOL_BOARD_PATH):
-		var board_bg := TextureRect.new()
-		board_bg.texture = load(BG_SCHOOL_BOARD_PATH) as Texture2D
-		board_bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		board_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		board_bg.stretch_mode = TextureRect.STRETCH_SCALE
-		board_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-		board_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		board.add_child(board_bg)
+		var sb_board := StyleBoxTexture.new()
+		sb_board.texture = load(BG_SCHOOL_BOARD_PATH) as Texture2D
+		sb_board.texture_margin_left = 24.0
+		sb_board.texture_margin_right = 24.0
+		sb_board.texture_margin_top = 24.0
+		sb_board.texture_margin_bottom = 24.0
+		sb_board.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+		sb_board.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+		board.add_theme_stylebox_override("panel", sb_board)
+	board_frame.add_child(board)
 
 	var board_margin := MarginContainer.new()
 	board_margin.set_anchors_preset(Control.PRESET_FULL_RECT)

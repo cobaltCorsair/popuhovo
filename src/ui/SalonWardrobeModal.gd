@@ -315,7 +315,7 @@ func _build_ui() -> void:
 	center.add_child(book)
 
 	var root_vbox := VBoxContainer.new()
-	root_vbox.add_theme_constant_override("separation", 12)
+	root_vbox.add_theme_constant_override("separation", 10)
 	book.add_child(root_vbox)
 
 	# Header Row (all vertically centered cleanly)
@@ -349,12 +349,12 @@ func _build_ui() -> void:
 	# Left Column: Mirror Stage + 360 Turntable Bar + Parchment Outfit Ledger + Uniform Action Buttons
 	var left_col := VBoxContainer.new()
 	left_col.custom_minimum_size = Vector2(318, 0)
-	left_col.add_theme_constant_override("separation", 8)
+	left_col.add_theme_constant_override("separation", 5)
 	split.add_child(left_col)
 
 	var mirror_frame := Control.new()
 	mirror_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mirror_frame.custom_minimum_size = Vector2(318, 214)
+	mirror_frame.custom_minimum_size = Vector2(318, 234)
 	mirror_frame.clip_contents = true
 	left_col.add_child(mirror_frame)
 
@@ -422,8 +422,8 @@ func _build_ui() -> void:
 	s_sb.set_corner_radius_all(8)
 	s_sb.content_margin_left = 12
 	s_sb.content_margin_right = 12
-	s_sb.content_margin_top = 8
-	s_sb.content_margin_bottom = 8
+	s_sb.content_margin_top = 5
+	s_sb.content_margin_bottom = 5
 	summary_card.add_theme_stylebox_override("panel", s_sb)
 	left_col.add_child(summary_card)
 
@@ -432,7 +432,7 @@ func _build_ui() -> void:
 	summary_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	summary_grid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	summary_grid.add_theme_constant_override("h_separation", 8)
-	summary_grid.add_theme_constant_override("v_separation", 2)
+	summary_grid.add_theme_constant_override("v_separation", 1)
 	summary_card.add_child(summary_grid)
 
 	_slot_value_lbls.clear()

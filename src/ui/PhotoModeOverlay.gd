@@ -534,6 +534,36 @@ class PhotoFrameCanvas extends Control:
 		draw_rect(Rect2(cx, cy - ri, 2.0, ri * 2.0 + 2.0), col)
 		draw_rect(Rect2(cx - ri, cy, ri * 2.0 + 2.0, 2.0), col)
 
+	func _draw_nine_patch_frame(tex: Texture2D, s: Vector2, patch_margin: float = 64.0) -> void:
+		var tw: float = float(tex.get_width())
+		var th: float = float(tex.get_height())
+		if tw <= 2.0 or th <= 2.0:
+			return
+		var sm_x: float = minf(patch_margin, floorf(tw * 0.45))
+		var sm_y: float = minf(patch_margin, floorf(th * 0.45))
+		var sc: float = clampf(minf(s.x / tw, s.y / th), 1.0, 2.0)
+		var dm_x: float = minf(roundf(sm_x * sc), floorf(s.x * 0.45))
+		var dm_y: float = minf(roundf(sm_y * sc), floorf(s.y * 0.45))
+		var sw_mid: float = maxf(1.0, tw - sm_x * 2.0)
+		var sh_mid: float = maxf(1.0, th - sm_y * 2.0)
+		var dw_mid: float = maxf(0.0, s.x - dm_x * 2.0)
+		var dh_mid: float = maxf(0.0, s.y - dm_y * 2.0)
+
+		# 4 crisp 1:1 corner motifs (acorns, snowflakes, rubies, roses, moons)
+		draw_texture_rect_region(tex, Rect2(0.0, 0.0, dm_x, dm_y), Rect2(0.0, 0.0, sm_x, sm_y))
+		draw_texture_rect_region(tex, Rect2(s.x - dm_x, 0.0, dm_x, dm_y), Rect2(tw - sm_x, 0.0, sm_x, sm_y))
+		draw_texture_rect_region(tex, Rect2(0.0, s.y - dm_y, dm_x, dm_y), Rect2(0.0, th - sm_y, sm_x, sm_y))
+		draw_texture_rect_region(tex, Rect2(s.x - dm_x, s.y - dm_y, dm_x, dm_y), Rect2(tw - sm_x, th - sm_y, sm_x, sm_y))
+		# 4 border rails keeping rail thickness 1:1 across 16:9, 16:10, and 21:9
+		if dw_mid > 0.0:
+			draw_texture_rect_region(tex, Rect2(dm_x, 0.0, dw_mid, dm_y), Rect2(sm_x, 0.0, sw_mid, sm_y))
+			draw_texture_rect_region(tex, Rect2(dm_x, s.y - dm_y, dw_mid, dm_y), Rect2(sm_x, th - sm_y, sw_mid, sm_y))
+		if dh_mid > 0.0:
+			draw_texture_rect_region(tex, Rect2(0.0, dm_y, dm_x, dh_mid), Rect2(0.0, sm_y, sm_x, sh_mid))
+			draw_texture_rect_region(tex, Rect2(s.x - dm_x, dm_y, dm_x, dh_mid), Rect2(tw - sm_x, sm_y, sm_x, sh_mid))
+		if dw_mid > 0.0 and dh_mid > 0.0:
+			draw_texture_rect_region(tex, Rect2(dm_x, dm_y, dw_mid, dh_mid), Rect2(sm_x, sm_y, sw_mid, sh_mid))
+
 	func _draw() -> void:
 		if frame_id == "none":
 			return
@@ -544,7 +574,7 @@ class PhotoFrameCanvas extends Control:
 		var tex_raw: Variant = FRAME_TEXTURES.get(frame_id, null)
 		var tex: Texture2D = tex_raw as Texture2D if tex_raw is Texture2D else null
 		if tex != null:
-			draw_texture_rect(tex, Rect2(Vector2.ZERO, s), false)
+			_draw_nine_patch_frame(tex, s, 64.0)
 		elif frame_id == "spring_blossom":
 			_draw_spring_blossom_frame(s)
 		elif frame_id == "summer_berry":

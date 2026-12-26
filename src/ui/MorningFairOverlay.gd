@@ -37,7 +37,9 @@ const PATH_BAKERY_OVEN := "res://assets/original/interior/prop_bakery_oven.png"
 const PATH_BERRY_CRATES := "res://assets/original/interior/prop_fruit_berry_crates.png"
 const PATH_MIDNIGHT_FRONT := "res://assets/original/ui/darkside_midnight_patrol.png"
 const TEX_FAIR_SAMOVAR: Texture2D = preload("res://assets/original/props/mw12_fair_samovar.png")
-const TEX_FAIR_AWNING: Texture2D = preload("res://assets/original/props/mw12_fair_awning.png")
+const TEX_FAIR_AWNING_CAP_L: Texture2D = preload("res://assets/original/props/mw13_fair_awning_cap_l.png")
+const TEX_FAIR_AWNING_TILE: Texture2D = preload("res://assets/original/props/mw13_fair_awning_tile.png")
+const TEX_FAIR_AWNING_CAP_R: Texture2D = preload("res://assets/original/props/mw13_fair_awning_cap_r.png")
 
 const TREE_PATHS: Array[String] = [
 	"res://assets/placeholder/glade_nest/tree_blossom_elder.png",
@@ -1192,7 +1194,14 @@ class MorningFairStageCanvas extends Control:
 		var sky_tex: Texture2D = FairArt.load_tex(PATH_SKY_BG)
 		if sky_tex != null:
 			var tint: Color = Color(1.06, 0.98, 0.86, 1.0) if fever_on else Color(1.03, 0.96, 0.88, 1.0)
-			draw_texture_rect(sky_tex, Rect2(0.0, 0.0, w, COUNTER_TOP_Y + 12.0), false, tint)
+			var sky_dst := Rect2(0.0, 0.0, w, COUNTER_TOP_Y + 12.0)
+			var tw: float = maxf(1.0, float(sky_tex.get_width()))
+			var th: float = maxf(1.0, float(sky_tex.get_height()))
+			var sc: float = maxf(sky_dst.size.x / tw, sky_dst.size.y / th)
+			var src_w: float = sky_dst.size.x / sc
+			var src_h: float = sky_dst.size.y / sc
+			var src_rect := Rect2((tw - src_w) * 0.5, (th - src_h) * 0.5, src_w, src_h)
+			draw_texture_rect_region(sky_tex, sky_dst, src_rect, tint)
 		else:
 			var bands: Array[Color] = [
 				Color("#84b7de"),
@@ -1240,7 +1249,10 @@ class MorningFairStageCanvas extends Control:
 		# Soft sunlit distant hills
 		var hills_tex: Texture2D = FairArt.load_tex(PATH_HILLS_MID)
 		if hills_tex != null:
-			draw_texture_rect(hills_tex, Rect2(0.0, 108.0, w, 114.0), false, Color(1.02, 0.96, 0.84, 0.95))
+			var hills_tint := Color(1.02, 0.96, 0.84, 0.95)
+			var tile_w: float = w * 0.5
+			draw_texture_rect(hills_tex, Rect2(0.0, 108.0, tile_w, 114.0), false, hills_tint)
+			draw_texture_rect(hills_tex, Rect2(tile_w, 108.0, w - tile_w, 114.0), false, hills_tint)
 		else:
 			draw_rect(Rect2(0.0, 154.0, w, 66.0), Color("#7eb064"))
 			draw_rect(Rect2(0.0, 178.0, w, 42.0), Color("#6a9c52"))
@@ -1574,38 +1586,41 @@ class MorningFairStageCanvas extends Control:
 		draw_rect(track, Color("#6b3f1c"), false, 1.0)
 
 	func _draw_awning_and_lanterns(w: float, fever_on: bool) -> void:
-		# Warm crimson valance backing & soft drop shadow so tiled awning canopies join seamlessly
-		draw_rect(Rect2(0.0, 0.0, w, 38.0), Color("#7a221e"))
-		draw_rect(Rect2(0.0, 38.0, w, 9.0), Color(0.12, 0.05, 0.02, 0.26))
-
-		var tile_count: int = 7
-		var seg_w: float = 136.0
-		var seg_h: float = 60.0
+		var cap_w: float = 24.0
+		var awn_h: float = 62.0
 		var top_y: float = -2.0
-		var step_x: float = (w - seg_w) / float(maxi(1, tile_count - 1))
-		var lantern_fracs: Array[Vector2] = [
-			Vector2(43.5 / 320.0, 171.0 / 195.0),
-			Vector2(160.0 / 320.0, 174.0 / 195.0),
-			Vector2(276.0 / 320.0, 171.0 / 195.0),
-		]
+		var span_w: float = maxf(1.0, w - cap_w * 2.0)
 
-		# Warm pulsing golden halos softly blooming behind each hanging paper lantern
-		for ti: int in range(tile_count):
-			var tx: float = floorf(float(ti) * step_x)
-			for li: int in range(lantern_fracs.size()):
-				var lf: Vector2 = lantern_fracs[li]
-				var lpos := Vector2(tx + lf.x * seg_w, top_y + lf.y * seg_h)
-				var phase_off: float = float(ti * 3 + li) * 0.9
-				var glow_r: float = (16.5 if fever_on else 12.5) + sin(clock * 4.8 + phase_off) * 2.0
-				draw_circle(lpos, glow_r, Color(1.0, 0.78, 0.30, 0.32 if fever_on else 0.20))
-				draw_circle(lpos, glow_r * 0.58, Color(1.0, 0.93, 0.62, 0.28 if fever_on else 0.16))
+		# Warm crimson valance backing & soft drop shadow tucked cleanly between the scroll end-caps
+		draw_rect(Rect2(cap_w, 0.0, span_w, 38.0), Color("#7a221e"))
+		draw_rect(Rect2(cap_w, 38.0, span_w, 9.0), Color(0.12, 0.05, 0.02, 0.26))
 
-		# Tiled 16-bit scalloped red-and-cream market awning with wood cornice & paper lanterns
-		if TEX_FAIR_AWNING != null:
-			var awn_tint: Color = Color(1.05, 1.01, 0.92, 1.0) if fever_on else Color.WHITE
+		# Seamless continuous repeating tiles spanning x = 24 .. w - 24 (matching 44px cap -> 232px tile ratio)
+		var tile_count: int = maxi(1, int(roundf(span_w / 126.5)))
+		var tile_w: float = span_w / float(tile_count)
+		var lantern_y: float = top_y + (173.0 / 195.0) * awn_h
+
+		# Warm pulsing golden halos evenly spaced behind every hanging paper lantern (seams + tile centers)
+		var lantern_total: int = tile_count * 2 + 1
+		for li: int in range(lantern_total):
+			var lx: float = cap_w + float(li) * (tile_w * 0.5)
+			var lpos := Vector2(lx, lantern_y)
+			var phase_off: float = float(li) * 0.85
+			var glow_r: float = (15.5 if fever_on else 12.0) + sin(clock * 4.8 + phase_off) * 1.8
+			draw_circle(lpos, glow_r, Color(1.0, 0.78, 0.30, 0.32 if fever_on else 0.20))
+			draw_circle(lpos, glow_r * 0.58, Color(1.0, 0.93, 0.62, 0.28 if fever_on else 0.16))
+
+		# Continuous 16-bit scalloped red-and-cream awning: left cap + seamless tiles + right cap
+		var awn_tint: Color = Color(1.05, 1.01, 0.92, 1.0) if fever_on else Color.WHITE
+		if TEX_FAIR_AWNING_TILE != null:
 			for ti: int in range(tile_count):
-				var tx: float = floorf(float(ti) * step_x)
-				draw_texture_rect(TEX_FAIR_AWNING, Rect2(tx, top_y, seg_w, seg_h), false, awn_tint)
+				var x0: float = roundf(cap_w + float(ti) * tile_w)
+				var x1: float = roundf(cap_w + float(ti + 1) * tile_w)
+				draw_texture_rect(TEX_FAIR_AWNING_TILE, Rect2(x0, top_y, x1 - x0, awn_h), false, awn_tint)
+		if TEX_FAIR_AWNING_CAP_L != null:
+			draw_texture_rect(TEX_FAIR_AWNING_CAP_L, Rect2(0.0, top_y, cap_w, awn_h), false, awn_tint)
+		if TEX_FAIR_AWNING_CAP_R != null:
+			draw_texture_rect(TEX_FAIR_AWNING_CAP_R, Rect2(w - cap_w, top_y, cap_w, awn_h), false, awn_tint)
 
 	func _draw_particles() -> void:
 		for p: Dictionary in particles:

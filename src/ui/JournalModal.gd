@@ -45,17 +45,29 @@ const MAP_TEXTURES := {
 	"rose_kingdom": "res://assets/original/ui/map_rose_kingdom_illustrated.png",
 }
 const MAP_ZONE_SPECS := [
-	{"id": "village", "title": "Попухово", "arc": 1},
-	{"id": "underground_dungeon", "title": "Подземелье", "arc": 1},
-	{"id": "crystal_shore", "title": "Хр. берег", "arc": 2},
-	{"id": "sea_grotto", "title": "Море", "arc": 2},
-	{"id": "bramble_thicket", "title": "Терновая чаща", "arc": 3},
-	{"id": "magic_marshes", "title": "Болота", "arc": 4},
+	{"id": "village", "title": "Попухово", "full_title": "Деревня Попухово — Под Тёплым куполом", "arc": 1},
+	{"id": "underground_dungeon", "title": "Подземелье", "full_title": "Подземное Попухово — Корневые залы", "arc": 1},
+	{"id": "crystal_shore", "title": "Хр. берег", "full_title": "Хрустальный берег — Поющие кристаллы", "arc": 2},
+	{"id": "sea_grotto", "title": "Море", "full_title": "Морской грот — Бухта Ракушечных попушков", "arc": 2},
+	{"id": "bramble_thicket", "title": "Терновая чаща", "full_title": "Терновая чаща — Лесные ягодники", "arc": 3},
+	{"id": "magic_marshes", "title": "Болота", "full_title": "Волшебные болота — Протоки и гати", "arc": 4},
 	{"id": "human_edge", "title": "Опушка", "full_title": "Опушка Деревни людей — за Барьером", "arc": 1},
-	{"id": "snow_peaks", "title": "Снежные пики", "arc": 5},
-	{"id": "dragon_castle", "title": "Замок Ларна", "arc": 6},
+	{"id": "snow_peaks", "title": "Снежные пики", "full_title": "Снежные пики — Зеркальное озеро", "arc": 5},
+	{"id": "dragon_castle", "title": "Замок Ларна", "full_title": "Замок Дракона Ларна — Каменная твердыня", "arc": 6},
 	{"id": "rose_kingdom", "title": "Розовый Замок", "full_title": "Северное Королевство Альтаира — Замок из розового камня", "arc": 1},
 ]
+const MAP_ZONE_LORE: Dictionary = {
+	"village": "Тёплая полянка под куполом с гнёздышками, пекарней в дупле и уютными тропинками — здесь бьётся сердце всего Попухово.",
+	"underground_dungeon": "Прохладные корневые галереи под деревней: тёплые баньки, грибной грот Кротиков и древнее Корневое Святилище.",
+	"crystal_shore": "Солнечный берег с поющими кристаллами, мятным причалом и прозрачной водой, откуда видно хрустальные островки.",
+	"sea_grotto": "Тихая подводная бухта с перламутровым светом, ракушечными попушками и мягким шёпотом морских волн.",
+	"bramble_thicket": "Ароматная лесная чаща с ягодными просеками, старым мостиком, святилищем колокольчика и мшистым покоем.",
+	"magic_marshes": "Туманные протоки и деревянные гати к избушке Хозяина Болот, где под ивами дремлют тихие болотные огоньки.",
+	"human_edge": "Сумеречная опушка за Барьером: дуб Сороки-модницы, куст Древнего Пух-пуха и деревянный забор Деревни людей.",
+	"snow_peaks": "Звенящие морозные склоны у Зеркального озера, кедровый очаг и маяк, ловящий переливы Северного сияния.",
+	"dragon_castle": "Каменные залы Дракона Ларна с жарким камином, книжными полками, ароматом пирогов и зеркальцем Оци.",
+	"rose_kingdom": "Светлый замок из розового камня на севере, где Принц Альтаир бережёт Кристалл памяти и Алтарь Короны.",
+}
 
 const TAB_BASKET := 0
 const TAB_CRAFT := 1
@@ -93,9 +105,18 @@ var _craft_filter: String = "all"
 var _craft_filter_btns: Dictionary = {}
 
 var _map_canvas: VillageMapCanvas
+var _map_body: HBoxContainer
 var _map_aspect: AspectRatioContainer
+var _map_tex_aspect: float = 1300.0 / 900.0
 var _map_zone_row: HBoxContainer
 var _map_zone_btns: Dictionary = {}
+var _map_legend_title_lbl: Label
+var _map_legend_badge: PanelContainer
+var _map_legend_badge_lbl: Label
+var _map_legend_lore_lbl: Label
+var _map_landmarks_count_lbl: Label
+var _map_landmarks_scroll: ScrollContainer
+var _map_landmarks_vbox: VBoxContainer
 var _map_travel_btn: Button
 var _map_mail_btn: Button
 var _map_hint_lbl: Label
@@ -142,10 +163,31 @@ class VillageMapCanvas extends Control:
 	var player_norm: Vector2 = Vector2(0.5, 0.5)
 	var pulse: float = 0.0
 	var _hovered_idx: int = -1
+	var _external_hovered_idx: int = -1
+	var _selected_idx: int = -1
 
 	func _init() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		mouse_filter = Control.MOUSE_FILTER_PASS
+
+	func set_external_hover(idx: int) -> void:
+		if _external_hovered_idx != idx:
+			_external_hovered_idx = idx
+			queue_redraw()
+
+	func set_selected_pin(idx: int) -> void:
+		if _selected_idx != idx:
+			_selected_idx = idx
+			queue_redraw()
+
+	func _get_active_highlight_idx() -> int:
+		if _hovered_idx >= 0 and _hovered_idx < all_pins.size():
+			return _hovered_idx
+		if _external_hovered_idx >= 0 and _external_hovered_idx < all_pins.size():
+			return _external_hovered_idx
+		if _selected_idx >= 0 and _selected_idx < all_pins.size():
+			return _selected_idx
+		return -1
 
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseMotion:
@@ -196,23 +238,24 @@ class VillageMapCanvas extends Control:
 		# Subtle warm antique inner map frame hairline
 		draw_rect(Rect2(1.0, 1.0, s.x - 2.0, s.y - 2.0), Color(0.28, 0.16, 0.08, 0.55), false, 2.0)
 
-		# Pass 1: cartographic pins (non-hovered first, hovered last)
+		# Pass 1: cartographic pins (non-hovered first, hovered/highlighted last)
+		var active_idx: int = _get_active_highlight_idx()
 		for i in range(all_pins.size()):
-			if i == _hovered_idx:
+			if i == active_idx:
 				continue
 			_draw_pin(all_pins[i], sx, sy, false)
-		if _hovered_idx >= 0 and _hovered_idx < all_pins.size():
-			_draw_pin(all_pins[_hovered_idx], sx, sy, true)
+		if active_idx >= 0 and active_idx < all_pins.size():
+			_draw_pin(all_pins[active_idx], sx, sy, true)
 
-		# Pass 2: parchment callout labels (non-hovered first, hovered last)
+		# Pass 2: parchment callout labels (non-hovered first, hovered/highlighted last)
 		var font := PopuhovoTheme.get_bold_font()
 		if font != null:
 			for i in range(all_pins.size()):
-				if i == _hovered_idx:
+				if i == active_idx:
 					continue
 				_draw_label_tag(all_pins[i], sx, sy, s, font, false)
-			if _hovered_idx >= 0 and _hovered_idx < all_pins.size():
-				_draw_label_tag(all_pins[_hovered_idx], sx, sy, s, font, true)
+			if active_idx >= 0 and active_idx < all_pins.size():
+				_draw_label_tag(all_pins[active_idx], sx, sy, s, font, true)
 
 		# Live pulsing Popushok medallion
 		if show_player_marker:
@@ -271,7 +314,11 @@ class VillageMapCanvas extends Control:
 			jewel = Color("e05844")
 		elif kind == "portal":
 			jewel = Color("44d4b4")
-		var r := 6.2 if hovered else 4.5
+		var r := 6.5 if hovered else 4.5
+		if hovered:
+			var halo_r: float = r + 5.0 + 2.0 * sin(pulse * 5.2)
+			draw_circle(lp, halo_r, Color(1.0, 0.88, 0.38, 0.34))
+			draw_arc(lp, halo_r, 0.0, TAU, 24, Color(0.98, 0.78, 0.24, 0.85), 1.6)
 		draw_circle(lp + Vector2(0.0, 1.2), r + 1.5, Color(0.10, 0.05, 0.02, 0.45))
 		draw_circle(lp, r + 1.4, Color("2a1408"))
 		draw_circle(lp, r, jewel)
@@ -703,7 +750,7 @@ func _build_ui() -> void:
 	craft_page.add_child(_cauldron_panel)
 	_tab_pages.append(craft_page)
 
-	# Page 2: World Atlas (5 illustrated zone maps)
+	# Page 2: World Atlas (10 illustrated zone maps + cozy parchment «Путеводитель по краю»)
 	var map_page := VBoxContainer.new()
 	map_page.set_anchors_preset(Control.PRESET_FULL_RECT)
 	map_page.add_theme_constant_override("separation", 6)
@@ -711,38 +758,164 @@ func _build_ui() -> void:
 
 	_map_zone_row = HBoxContainer.new()
 	_map_zone_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_map_zone_row.add_theme_constant_override("separation", 4)
+	_map_zone_row.add_theme_constant_override("separation", 5)
 	map_page.add_child(_map_zone_row)
 	for zspec: Dictionary in MAP_ZONE_SPECS:
 		var zid: String = str(zspec["id"])
-		var zbtn: Button = _make_compact_tab_btn(str(zspec["title"]), "", 12, Vector2(66, 36), 7)
-		for st_name: String in ["normal", "hover", "pressed", "disabled"]:
-			var sb: StyleBox = zbtn.get_theme_stylebox(st_name)
-			if sb is StyleBoxTexture:
-				var sbt: StyleBoxTexture = sb as StyleBoxTexture
-				sbt.content_margin_left = 7.0
-				sbt.content_margin_right = 7.0
+		var zbtn: Button = _make_map_zone_pill_btn(str(zspec["title"]))
 		zbtn.pressed.connect(func() -> void: _select_map_zone(zid))
 		_map_zone_row.add_child(zbtn)
 		_map_zone_btns[zid] = zbtn
 
+	_map_body = HBoxContainer.new()
+	_map_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_map_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_map_body.add_theme_constant_override("separation", 12)
+	_map_body.resized.connect(_sync_map_aspect_layout)
+	map_page.add_child(_map_body)
+
+	# Left: Tight-hugging carved dark-oak cartography frame around the illustrated map (0px brown pillarbox!)
+	_map_aspect = AspectRatioContainer.new()
+	_map_aspect.ratio = _map_tex_aspect
+	_map_aspect.alignment_horizontal = AspectRatioContainer.ALIGNMENT_CENTER
+	_map_aspect.alignment_vertical = AspectRatioContainer.ALIGNMENT_CENTER
+	_map_aspect.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_map_aspect.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_map_aspect.custom_minimum_size = Vector2(636.0, 0.0)
+	_map_body.add_child(_map_aspect)
+
 	var map_frame := PanelContainer.new()
+	map_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	map_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	map_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	map_frame.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(12, 12))
-	map_page.add_child(map_frame)
-
-	_map_aspect = AspectRatioContainer.new()
-	_map_aspect.ratio = _map_pixel_size.x / maxf(1.0, _map_pixel_size.y)
-	_map_aspect.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_map_aspect.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	map_frame.add_child(_map_aspect)
+	_map_aspect.add_child(map_frame)
 
 	_map_canvas = VillageMapCanvas.new()
+	_map_canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_map_canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_map_canvas.illustrated_map_tex = load(ILLUSTRATED_MAP_PATH) if ResourceLoader.exists(ILLUSTRATED_MAP_PATH) else null
 	_map_canvas.meadow_tex = load(MEADOW_TILE_PATH)
 	_map_canvas.paths_tex = load(PATHS_OVERLAY_PATH)
 	_map_canvas.portal_clicked.connect(_on_map_portal_clicked)
-	_map_aspect.add_child(_map_canvas)
+	map_frame.add_child(_map_canvas)
+
+	# Right: Cozy Royal Parchment «Путеводитель по краю» Zone Legend Card
+	var legend_card := PanelContainer.new()
+	legend_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	legend_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	legend_card.custom_minimum_size = Vector2(304.0, 0.0)
+	var legend_sb := StyleBoxFlat.new()
+	legend_sb.bg_color = Color("#FBF3DE")
+	legend_sb.border_color = Color("#9E6E28")
+	legend_sb.set_border_width_all(2)
+	legend_sb.set_corner_radius_all(8)
+	legend_sb.content_margin_left = 12
+	legend_sb.content_margin_right = 12
+	legend_sb.content_margin_top = 10
+	legend_sb.content_margin_bottom = 10
+	legend_sb.shadow_color = Color(0.20, 0.11, 0.03, 0.16)
+	legend_sb.shadow_size = 3
+	legend_card.add_theme_stylebox_override("panel", legend_sb)
+	_map_body.add_child(legend_card)
+
+	var legend_vbox := VBoxContainer.new()
+	legend_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	legend_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	legend_vbox.add_theme_constant_override("separation", 7)
+	legend_card.add_child(legend_vbox)
+
+	# Dark-wood header plaque
+	var leg_plaque := PanelContainer.new()
+	leg_plaque.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var lp_sb := StyleBoxFlat.new()
+	lp_sb.bg_color = Color("#462814")
+	lp_sb.border_color = Color("#D4A446")
+	lp_sb.set_border_width_all(2)
+	lp_sb.set_corner_radius_all(6)
+	lp_sb.content_margin_left = 10
+	lp_sb.content_margin_right = 10
+	lp_sb.content_margin_top = 6
+	lp_sb.content_margin_bottom = 7
+	leg_plaque.add_theme_stylebox_override("panel", lp_sb)
+	legend_vbox.add_child(leg_plaque)
+
+	var lp_col := VBoxContainer.new()
+	lp_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lp_col.add_theme_constant_override("separation", 1)
+	leg_plaque.add_child(lp_col)
+
+	var leg_eyebrow := PopuhovoTheme.make_label("✦ Путеводитель по краю", 10, Color("#F2CF78"), HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	lp_col.add_child(leg_eyebrow)
+
+	_map_legend_title_lbl = PopuhovoTheme.make_label("Попухово", 15, Color("#FFF8E4"), HORIZONTAL_ALIGNMENT_LEFT, true)
+	_map_legend_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lp_col.add_child(_map_legend_title_lbl)
+
+	# Unlock / Current Location Badge
+	var badge_row := HBoxContainer.new()
+	badge_row.alignment = BoxContainer.ALIGNMENT_BEGIN
+	legend_vbox.add_child(badge_row)
+
+	_map_legend_badge = PanelContainer.new()
+	badge_row.add_child(_map_legend_badge)
+
+	_map_legend_badge_lbl = PopuhovoTheme.make_label("★ Ты сейчас здесь", 11, Color("#215724"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	_map_legend_badge.add_child(_map_legend_badge_lbl)
+
+	# Atmospheric 2-3 line Russian zone description
+	_map_legend_lore_lbl = PopuhovoTheme.make_label("", 12, Color("#4D3219"), HORIZONTAL_ALIGNMENT_LEFT)
+	_map_legend_lore_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_map_legend_lore_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_map_legend_lore_lbl.add_theme_constant_override("line_spacing", 1)
+	legend_vbox.add_child(_map_legend_lore_lbl)
+
+	# Warm divider
+	var leg_div := ColorRect.new()
+	leg_div.custom_minimum_size = Vector2(0.0, 1.0)
+	leg_div.color = Color(0.62, 0.43, 0.16, 0.35)
+	legend_vbox.add_child(leg_div)
+
+	# Landmarks section header
+	var lm_hdr := HBoxContainer.new()
+	lm_hdr.alignment = BoxContainer.ALIGNMENT_CENTER
+	lm_hdr.add_theme_constant_override("separation", 6)
+	legend_vbox.add_child(lm_hdr)
+
+	var lm_title := PopuhovoTheme.make_label("Ориентиры на карте", 13, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	lm_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lm_hdr.add_child(lm_title)
+
+	_map_landmarks_count_lbl = PopuhovoTheme.make_label("", 11, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	lm_hdr.add_child(_map_landmarks_count_lbl)
+
+	# Scrollable clickable landmarks list
+	var lm_well := PanelContainer.new()
+	lm_well.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lm_well.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var lmw_sb := StyleBoxFlat.new()
+	lmw_sb.bg_color = Color(0.945, 0.900, 0.796, 0.72)
+	lmw_sb.border_color = Color(0.68, 0.49, 0.22, 0.45)
+	lmw_sb.set_border_width_all(1)
+	lmw_sb.set_corner_radius_all(6)
+	lmw_sb.content_margin_left = 5
+	lmw_sb.content_margin_right = 3
+	lmw_sb.content_margin_top = 5
+	lmw_sb.content_margin_bottom = 5
+	lm_well.add_theme_stylebox_override("panel", lmw_sb)
+	legend_vbox.add_child(lm_well)
+
+	_map_landmarks_scroll = ScrollContainer.new()
+	_map_landmarks_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_map_landmarks_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_map_landmarks_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	PopuhovoTheme.style_scroll_container(_map_landmarks_scroll, 6)
+	lm_well.add_child(_map_landmarks_scroll)
+
+	_map_landmarks_vbox = VBoxContainer.new()
+	_map_landmarks_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_map_landmarks_vbox.add_theme_constant_override("separation", 3)
+	PopuhovoTheme.add_scroll_child(_map_landmarks_scroll, _map_landmarks_vbox, 4)
 
 	var map_footer := HBoxContainer.new()
 	map_footer.add_theme_constant_override("separation", 10)
@@ -1175,6 +1348,7 @@ func _load_map_nests() -> void:
 		var tex := load("%s%s" % [PopuhovoVillageScene.NEST_DIR, fname])
 		var nid := str(nd.get("id", variant))
 		var pin_d := {
+			"id": nid,
 			"tex": tex,
 			"pos": Vector2(float(nd["x"]), float(nd["y"])),
 			"label": str(label_by_id.get(nid, nid)),
@@ -1322,22 +1496,243 @@ func _find_zone_player(zone_id: String) -> Node2D:
 	return root.find_child("PlayerPopushok", true, false) as Node2D
 
 
+func _make_map_zone_pill_btn(label_text: String) -> Button:
+	var btn := Button.new()
+	btn.text = label_text
+	btn.custom_minimum_size = Vector2(0.0, 30.0)
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	btn.add_theme_font_override("font", PopuhovoTheme.get_bold_font())
+	btn.add_theme_font_size_override("font_size", 11)
+	btn.pressed.connect(func() -> void: AudioSystem.play_ui_click())
+	return btn
+
+
+func _make_map_zone_tab_style(bg: Color, border: Color, border_w: int = 1) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(border_w)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 4
+	return sb
+
+
+func _sync_map_aspect_layout() -> void:
+	if _map_aspect == null:
+		return
+	var body_h: float = _map_body.size.y if (_map_body != null and _map_body.size.y > 120.0) else 446.0
+	var frame_pad_x: float = 24.0
+	var frame_pad_y: float = 24.0
+	var inner_h: float = maxf(120.0, body_h - frame_pad_y)
+	var inner_w: float = inner_h * maxf(0.5, _map_tex_aspect)
+	var outer_w: float = clampf(inner_w + frame_pad_x, 540.0, 646.0)
+	var outer_ratio: float = (inner_w + frame_pad_x) / maxf(1.0, inner_h + frame_pad_y)
+	_map_aspect.ratio = outer_ratio
+	var target_min_w: float = roundf(outer_w)
+	if absf(_map_aspect.custom_minimum_size.x - target_min_w) > 1.0:
+		_map_aspect.custom_minimum_size = Vector2(target_min_w, 0.0)
+
+
 func _refresh_map_zone_tabs() -> void:
+	var active_sb: StyleBoxFlat = _make_map_zone_tab_style(Color("#5E2436"), Color("#E2B44B"), 2)
+	var active_hov_sb: StyleBoxFlat = _make_map_zone_tab_style(Color("#6E2B40"), Color("#F2C862"), 2)
+	var norm_sb: StyleBoxFlat = _make_map_zone_tab_style(Color("#F8EED6"), Color("#9E6E28"), 1)
+	var hov_sb: StyleBoxFlat = _make_map_zone_tab_style(Color("#FFF7E4"), Color("#C68C2E"), 1)
+	var prs_sb: StyleBoxFlat = _make_map_zone_tab_style(Color("#EAD7B2"), Color("#7D4F20"), 1)
+	var dis_sb: StyleBoxFlat = _make_map_zone_tab_style(Color(0.89, 0.85, 0.77, 0.72), Color(0.68, 0.59, 0.45, 0.68), 1)
+
 	for zspec: Dictionary in MAP_ZONE_SPECS:
-		var zid := str(zspec["id"])
-		var btn: Button = _map_zone_btns.get(zid, null)
+		var zid: String = str(zspec["id"])
+		var btn: Button = _map_zone_btns.get(zid, null) as Button
 		if btn == null:
 			continue
-		var unlocked := _is_map_zone_unlocked(zid)
+		var unlocked: bool = _is_map_zone_unlocked(zid)
+		var is_active: bool = (zid == _active_map_zone)
 		btn.disabled = not unlocked
+		btn.modulate = Color.WHITE
 		if unlocked:
 			btn.text = str(zspec["title"])
-			var full_t: String = str(zspec.get("full_title", ""))
+			var full_t: String = str(zspec.get("full_title", zspec["title"]))
 			btn.tooltip_text = full_t
 		else:
 			btn.text = "◆ " + str(zspec["title"])
 			btn.tooltip_text = "Откроется в Главе %d" % int(zspec.get("arc", 1))
-		btn.modulate = Color(1.0, 0.96, 0.78, 1.0) if zid == _active_map_zone else (Color(0.88, 0.84, 0.78, 0.92) if unlocked else Color(0.70, 0.68, 0.64, 0.65))
+		if is_active:
+			btn.add_theme_stylebox_override("normal", active_sb)
+			btn.add_theme_stylebox_override("hover", active_hov_sb)
+			btn.add_theme_stylebox_override("pressed", active_sb)
+			btn.add_theme_stylebox_override("disabled", active_sb)
+			btn.add_theme_color_override("font_color", Color("#FFF7DC"))
+			btn.add_theme_color_override("font_hover_color", Color("#FFFFFF"))
+			btn.add_theme_color_override("font_pressed_color", Color("#FFF7DC"))
+			btn.add_theme_color_override("font_outline_color", Color(0.18, 0.05, 0.07, 0.85))
+			btn.add_theme_constant_override("outline_size", 1)
+		elif unlocked:
+			btn.add_theme_stylebox_override("normal", norm_sb)
+			btn.add_theme_stylebox_override("hover", hov_sb)
+			btn.add_theme_stylebox_override("pressed", prs_sb)
+			btn.add_theme_stylebox_override("disabled", dis_sb)
+			btn.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
+			btn.add_theme_color_override("font_hover_color", Color("#261004"))
+			btn.add_theme_color_override("font_pressed_color", PopuhovoTheme.INK_DARK)
+			btn.add_theme_constant_override("outline_size", 0)
+		else:
+			btn.add_theme_stylebox_override("normal", dis_sb)
+			btn.add_theme_stylebox_override("hover", dis_sb)
+			btn.add_theme_stylebox_override("pressed", dis_sb)
+			btn.add_theme_stylebox_override("disabled", dis_sb)
+			btn.add_theme_color_override("font_disabled_color", Color(0.48, 0.39, 0.30, 0.82))
+			btn.add_theme_constant_override("outline_size", 0)
+
+
+func _refresh_map_legend_card(zone_id: String, is_here: bool) -> void:
+	if _map_legend_title_lbl == null or _map_landmarks_vbox == null:
+		return
+	var z_title: String = zone_id
+	var z_arc: int = 1
+	for zspec: Dictionary in MAP_ZONE_SPECS:
+		if str(zspec["id"]) == zone_id:
+			z_title = str(zspec.get("full_title", zspec["title"]))
+			z_arc = int(zspec.get("arc", 1))
+			break
+	_map_legend_title_lbl.text = z_title
+
+	var unlocked: bool = _is_map_zone_unlocked(zone_id)
+	var b_sb := StyleBoxFlat.new()
+	b_sb.set_border_width_all(1)
+	b_sb.set_corner_radius_all(6)
+	b_sb.content_margin_left = 9
+	b_sb.content_margin_right = 9
+	b_sb.content_margin_top = 3
+	b_sb.content_margin_bottom = 3
+	if is_here:
+		b_sb.bg_color = Color("#DFF2D8")
+		b_sb.border_color = Color("#5A944C")
+		_map_legend_badge_lbl.text = "★ Ты сейчас здесь"
+		_map_legend_badge_lbl.add_theme_color_override("font_color", Color("#215724"))
+	elif unlocked:
+		b_sb.bg_color = Color("#FFF0C4")
+		b_sb.border_color = Color("#C98E26")
+		_map_legend_badge_lbl.text = "✦ Перелёт доступен"
+		_map_legend_badge_lbl.add_theme_color_override("font_color", Color("#6D4108"))
+	else:
+		b_sb.bg_color = Color("#ECE3D1")
+		b_sb.border_color = Color("#B59E7A")
+		_map_legend_badge_lbl.text = "◆ Откроется в Главе %d" % z_arc
+		_map_legend_badge_lbl.add_theme_color_override("font_color", PopuhovoTheme.INK_MUTED)
+	_map_legend_badge.add_theme_stylebox_override("panel", b_sb)
+
+	_map_legend_lore_lbl.text = str(MAP_ZONE_LORE.get(zone_id, "Уютный уголок сказочного мира Попухово."))
+
+	for ch: Node in _map_landmarks_vbox.get_children():
+		_map_landmarks_vbox.remove_child(ch)
+		ch.queue_free()
+
+	var pin_count: int = _map_canvas.all_pins.size() if _map_canvas != null else 0
+	if _map_landmarks_count_lbl != null:
+		_map_landmarks_count_lbl.text = "%d шт." % pin_count
+
+	if _map_canvas == null or _map_canvas.all_pins.is_empty():
+		var empty_lbl := PopuhovoTheme.make_label("Нет отмеченных ориентиров", 12, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+		_map_landmarks_vbox.add_child(empty_lbl)
+		return
+
+	var item_norm := StyleBoxFlat.new()
+	item_norm.bg_color = Color(0.992, 0.968, 0.905, 0.94)
+	item_norm.border_color = Color(0.76, 0.59, 0.34, 0.55)
+	item_norm.set_border_width_all(1)
+	item_norm.set_corner_radius_all(5)
+	item_norm.content_margin_left = 7
+	item_norm.content_margin_right = 7
+	item_norm.content_margin_top = 4
+	item_norm.content_margin_bottom = 4
+
+	var item_hov := StyleBoxFlat.new()
+	item_hov.bg_color = Color("#FFF3CC")
+	item_hov.border_color = Color("#C98B24")
+	item_hov.set_border_width_all(1)
+	item_hov.set_corner_radius_all(5)
+	item_hov.content_margin_left = 7
+	item_hov.content_margin_right = 7
+	item_hov.content_margin_top = 4
+	item_hov.content_margin_bottom = 4
+
+	var item_prs := StyleBoxFlat.new()
+	item_prs.bg_color = Color("#F5DFAA")
+	item_prs.border_color = Color("#A86E18")
+	item_prs.set_border_width_all(1)
+	item_prs.set_corner_radius_all(5)
+	item_prs.content_margin_left = 7
+	item_prs.content_margin_right = 7
+	item_prs.content_margin_top = 4
+	item_prs.content_margin_bottom = 4
+
+	for i in range(_map_canvas.all_pins.size()):
+		var pin: Dictionary = _map_canvas.all_pins[i]
+		var pin_idx: int = i
+		var pin_id: String = str(pin.get("id", ""))
+		var pin_label: String = str(pin.get("label", ""))
+		var pin_kind: String = str(pin.get("kind", "landmark"))
+
+		var row_btn := Button.new()
+		row_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row_btn.custom_minimum_size = Vector2(0.0, 28.0)
+		row_btn.focus_mode = Control.FOCUS_NONE
+		row_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		row_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		row_btn.clip_text = true
+		row_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		row_btn.add_theme_font_override("font", PopuhovoTheme.get_bold_font())
+		row_btn.add_theme_font_size_override("font_size", 11)
+		row_btn.add_theme_stylebox_override("normal", item_norm)
+		row_btn.add_theme_stylebox_override("hover", item_hov)
+		row_btn.add_theme_stylebox_override("pressed", item_prs)
+
+		var dot_prefix: String = "● "
+		var text_col: Color = PopuhovoTheme.INK_DARK
+		if pin_kind == "portal":
+			dot_prefix = "✦ "
+			text_col = Color("#1B6B5A")
+			row_btn.text = "%s%s  →" % [dot_prefix, pin_label]
+			row_btn.tooltip_text = "Нажми, чтобы перелететь через «%s»" % pin_label
+		elif pin_kind == "nest":
+			dot_prefix = "♦ "
+			text_col = Color("#8C2E20")
+			row_btn.text = "%s%s" % [dot_prefix, pin_label]
+			row_btn.tooltip_text = "Подсветить на карте: %s" % pin_label
+		else:
+			dot_prefix = "• "
+			row_btn.text = "%s%s" % [dot_prefix, pin_label]
+			row_btn.tooltip_text = "Подсветить на карте: %s" % pin_label
+
+		row_btn.add_theme_color_override("font_color", text_col)
+		row_btn.add_theme_color_override("font_hover_color", Color("#261004"))
+		row_btn.add_theme_color_override("font_pressed_color", Color("#261004"))
+
+		row_btn.mouse_entered.connect(func() -> void:
+			if _map_canvas != null:
+				_map_canvas.set_external_hover(pin_idx)
+		)
+		row_btn.mouse_exited.connect(func() -> void:
+			if _map_canvas != null and _map_canvas._external_hovered_idx == pin_idx:
+				_map_canvas.set_external_hover(-1)
+		)
+		row_btn.pressed.connect(func() -> void:
+			AudioSystem.play_ui_click()
+			if _map_canvas != null:
+				_map_canvas.set_selected_pin(pin_idx)
+			if pin_kind == "portal":
+				_on_map_portal_clicked(pin_id)
+		)
+		_map_landmarks_vbox.add_child(row_btn)
+
+	PopuhovoTheme.set_scroll_children_pass(_map_landmarks_vbox)
+	if _map_landmarks_scroll != null:
+		_map_landmarks_scroll.scroll_vertical = 0
 
 
 func _sync_map_to_current_zone() -> void:
@@ -1359,6 +1754,8 @@ func _select_map_zone(zone_id: String) -> void:
 	_map_canvas.landmark_items.clear()
 	_map_canvas.all_pins.clear()
 	_map_canvas._hovered_idx = -1
+	_map_canvas._external_hovered_idx = -1
+	_map_canvas._selected_idx = -1
 	if target == "village":
 		_map_pixel_size = Vector2(1664.0, 1152.0)
 		_load_map_nests()
@@ -1374,11 +1771,17 @@ func _select_map_zone(zone_id: String) -> void:
 		_map_pixel_size = Vector2(640.0, 440.0)
 		_map_canvas.map_pixel_size = _map_pixel_size
 		_populate_remote_zone_pins(target)
-	if _map_aspect != null:
-		_map_aspect.ratio = _map_pixel_size.x / maxf(1.0, _map_pixel_size.y)
+	if _map_canvas.illustrated_map_tex != null:
+		var tex_w: float = float(_map_canvas.illustrated_map_tex.get_width())
+		var tex_h: float = float(_map_canvas.illustrated_map_tex.get_height())
+		_map_tex_aspect = tex_w / maxf(1.0, tex_h) if (tex_w > 0.0 and tex_h > 0.0) else (_map_pixel_size.x / maxf(1.0, _map_pixel_size.y))
+	else:
+		_map_tex_aspect = _map_pixel_size.x / maxf(1.0, _map_pixel_size.y)
+	_sync_map_aspect_layout()
 	var cur_zone := _detect_current_zone()
 	var is_here := (target == cur_zone)
 	_map_canvas.show_player_marker = is_here
+	_refresh_map_legend_card(target, is_here)
 	var target_full: String = ""
 	for zspec_t: Dictionary in MAP_ZONE_SPECS:
 		if str(zspec_t["id"]) == target:
@@ -1547,6 +1950,8 @@ func _get_active_scroll_container() -> ScrollContainer:
 			if _craft_filter == "cauldron":
 				return null
 			return _craft_scroll
+		TAB_MAP:
+			return _map_landmarks_scroll
 		TAB_FOLK:
 			return _folk_scroll
 		TAB_CHAPTERS:

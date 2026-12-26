@@ -76,7 +76,7 @@ var player: PlayerPopushok
 
 var _ysort: Node2D
 var _cam: Camera2D
-var _zoom_level: float = 2.08
+var _zoom_level: float = 2.40
 var _light_mat: ShaderMaterial
 var _clock: float = 0.0
 var _ui_locked: bool = false
@@ -671,6 +671,9 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if AudioSystem.get_current_zone() == "interior":
 		AudioSystem.set_zone("village")
+	var vp: Viewport = get_viewport()
+	if vp != null and vp.size_changed.is_connected(_on_viewport_size_changed):
+		vp.size_changed.disconnect(_on_viewport_size_changed)
 	if EventBus.ui_modal_changed.is_connected(_on_modal_changed):
 		EventBus.ui_modal_changed.disconnect(_on_modal_changed)
 	if EventBus.zoom_delta_requested.is_connected(_on_zoom_delta):
@@ -837,6 +840,9 @@ func _spawn_player_and_camera() -> void:
 	_cam.make_current()
 	_apply_zoom(_zoom_level)
 	_update_camera_position(1.0)
+	var vp: Viewport = get_viewport()
+	if vp != null and not vp.size_changed.is_connected(_on_viewport_size_changed):
+		vp.size_changed.connect(_on_viewport_size_changed)
 
 
 func _build_status_pill() -> void:
@@ -1159,14 +1165,19 @@ func _on_zoom_delta(delta_val: float) -> void:
 	_apply_zoom(_zoom_level + delta_val)
 
 
+func _on_viewport_size_changed() -> void:
+	_apply_zoom(_zoom_level)
+
+
 func _apply_zoom(target_zoom: float) -> void:
 	if _cam == null:
 		return
 	var vp_size: Vector2 = get_viewport_rect().size
-	var min_z: float = 1.75
+	var min_z: float = 1.8
 	if vp_size.x > 0.0 and vp_size.y > 0.0:
-		min_z = clampf(minf(vp_size.x / (ROOM_W + 90.0), vp_size.y / (ROOM_H + 64.0)), 1.55, 2.35)
-	_zoom_level = clampf(target_zoom, min_z, 3.4)
+		min_z = maxf(1.8, maxf(vp_size.x / ROOM_W, vp_size.y / ROOM_H))
+	var max_z: float = maxf(3.6, min_z)
+	_zoom_level = clampf(target_zoom, min_z, max_z)
 	_cam.zoom = Vector2(_zoom_level, _zoom_level)
 	_update_camera_position(1.0)
 
@@ -1180,11 +1191,11 @@ func _update_camera_position(lerp_weight: float) -> void:
 	var target: Vector2 = player.global_position if (player != null and is_instance_valid(player)) else Vector2(ROOM_W * 0.5, ROOM_H * 0.5)
 
 	var cx: float = ROOM_W * 0.5
-	if half_w < ROOM_W * 0.49:
+	if half_w < ROOM_W * 0.5:
 		cx = clampf(target.x, half_w, ROOM_W - half_w)
 
 	var cy: float = ROOM_H * 0.5
-	if half_h < ROOM_H * 0.49:
+	if half_h < ROOM_H * 0.5:
 		cy = clampf(target.y, half_h, ROOM_H - half_h)
 
 	var goal := Vector2(cx, cy)

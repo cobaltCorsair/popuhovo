@@ -12,7 +12,6 @@ const PARALLAX_MARSH_DIR := "res://assets/original/parallax_marsh/"
 const PARALLAX_SNOW_DIR := "res://assets/original/parallax_snow/"
 const PARALLAX_CASTLE_DIR := "res://assets/original/parallax_castle/"
 const BASE_VIEW := Vector2(384.0, 216.0)
-const BASE_ZOOM := 720.0 / 216.0
 const FLIGHT_DISTANCE := 1500.0
 
 const SEASON_ICONS: Dictionary = {
@@ -67,7 +66,8 @@ func _ready() -> void:
 	_cam = Camera2D.new()
 	_cam.enabled = true
 	_cam.position = Vector2(BASE_VIEW.x * 0.5, BASE_VIEW.y * 0.5)
-	_cam.zoom = Vector2(BASE_ZOOM, BASE_ZOOM)
+	var init_z: float = _get_base_zoom()
+	_cam.zoom = Vector2(init_z, init_z)
 	add_child(_cam)
 	_cam.make_current()
 
@@ -96,6 +96,10 @@ func _ready() -> void:
 	EventBus.zoom_delta_requested.connect(_on_zoom_delta)
 	if not EventBus.season_changed.is_connected(_on_season_changed):
 		EventBus.season_changed.connect(_on_season_changed)
+	var vp: Viewport = get_viewport()
+	if vp != null and not vp.size_changed.is_connected(_on_viewport_size_changed):
+		vp.size_changed.connect(_on_viewport_size_changed)
+	_apply_user_zoom(_user_zoom)
 	_update_visuals_and_layers(0.0)
 
 
@@ -212,6 +216,9 @@ func _build_sky_flock() -> void:
 
 
 func _exit_tree() -> void:
+	var vp: Viewport = get_viewport()
+	if vp != null and vp.size_changed.is_connected(_on_viewport_size_changed):
+		vp.size_changed.disconnect(_on_viewport_size_changed)
 	if EventBus.zoom_delta_requested.is_connected(_on_zoom_delta):
 		EventBus.zoom_delta_requested.disconnect(_on_zoom_delta)
 	if EventBus.season_changed.is_connected(_on_season_changed):
@@ -272,6 +279,17 @@ func _sync_lighting_override() -> void:
 		layer.modulate = base_tint.lerp(season_tint, route_strength * depth_weight)
 
 
+func _get_base_zoom() -> float:
+	var vp_sz: Vector2 = get_viewport_rect().size
+	var vp_h: float = maxf(360.0, vp_sz.y) if vp_sz.y > 0.0 else 720.0
+	return vp_h / BASE_VIEW.y
+
+
+func _on_viewport_size_changed() -> void:
+	_apply_user_zoom(_user_zoom)
+	_update_visuals_and_layers(0.0)
+
+
 func _on_zoom_delta(delta: float) -> void:
 	_apply_user_zoom(_user_zoom + delta * 0.6)
 
@@ -279,7 +297,7 @@ func _on_zoom_delta(delta: float) -> void:
 func _apply_user_zoom(z: float) -> void:
 	_user_zoom = clampf(z, 1.0, 1.75)
 	if _cam != null:
-		var total_z := BASE_ZOOM * _user_zoom
+		var total_z: float = _get_base_zoom() * _user_zoom
 		_cam.zoom = Vector2(total_z, total_z)
 	if _zoom_lbl != null:
 		_zoom_lbl.text = "Приближение: %.2fx" % _user_zoom if _user_zoom > 1.02 else "Колесо / ±: приблизить"
@@ -570,8 +588,12 @@ func _update_visuals_and_layers(_delta: float) -> void:
 	if _visual != null:
 		_visual.position = player_pos
 	# 2. Update every ParallaxChunkLayer strictly AFTER camera movement
+	var base_z: float = _get_base_zoom()
+	var vp_sz: Vector2 = get_viewport_rect().size
+	var dyn_w: float = maxf(BASE_VIEW.x, vp_sz.x / maxf(0.1, base_z)) if vp_sz.x > 0.0 else BASE_VIEW.x
+	var dyn_view := Vector2(dyn_w, BASE_VIEW.y)
 	for layer in _layers:
-		layer.update_for_camera(_cam.position, BASE_VIEW, _user_zoom)
+		layer.update_for_camera(_cam.position, dyn_view, _user_zoom)
 
 
 func _check_collectibles() -> void:

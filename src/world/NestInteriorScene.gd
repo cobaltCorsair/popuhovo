@@ -145,8 +145,11 @@ var _nest_cfg: Dictionary = {}
 var _all_floors: Dictionary = {}
 var _nest_title: String = ""
 var _room_sprite: Sprite2D
+var _void_rect: Polygon2D
 var _door_arch_fg: Sprite2D
 var _room_base_tint: Color = Color.WHITE
+var _current_room_file: String = "nest_interior_base.png"
+var _user_zoom_overridden: bool = false
 var _fallback_tex_cache: Dictionary = {}
 var _floor_rug_node: CanvasItem = null
 var _floor_rug_base_tint: Color = Color.WHITE
@@ -2549,6 +2552,9 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	var vp: Viewport = get_viewport()
+	if vp != null and vp.size_changed.is_connected(_on_viewport_size_changed):
+		vp.size_changed.disconnect(_on_viewport_size_changed)
 	if EventBus.ui_modal_changed.is_connected(_on_modal_changed):
 		EventBus.ui_modal_changed.disconnect(_on_modal_changed)
 	if EventBus.dialogue_requested.is_connected(_on_dialogue_requested):
@@ -2713,6 +2719,7 @@ func _on_dialogue_closed() -> void:
 
 
 func _on_zoom_delta(d: float) -> void:
+	_user_zoom_overridden = true
 	_apply_zoom(_zoom_level + d)
 
 
@@ -2797,7 +2804,7 @@ func _update_door_arch_overlay(room_file: String, has_exit: bool) -> void:
 
 
 func _build_room_backdrop(cfg: Dictionary) -> void:
-	# Wide warm dark void behind the round nest wall silhouette
+	# Wide warm dark void behind the nest/cottage room silhouette
 	var void_rect := Polygon2D.new()
 	void_rect.z_index = -30
 	void_rect.color = Color(0.07, 0.04, 0.03, 1.0)
@@ -2807,6 +2814,7 @@ func _build_room_backdrop(cfg: Dictionary) -> void:
 		Vector2(960, 720),
 		Vector2(-640, 720),
 	])
+	_void_rect = void_rect
 	add_child(void_rect)
 
 	var room := Sprite2D.new()
@@ -2820,10 +2828,12 @@ func _build_room_backdrop(cfg: Dictionary) -> void:
 	add_child(room)
 
 	var init_room_file: String = str(_all_floors.get("1", {}).get("room_sprite", cfg.get("room_sprite", "nest_interior_base.png")))
+	_current_room_file = init_room_file
 	var init_tex: Texture2D = _load_texture_safe("%s%s" % [INT_DIR, init_room_file])
 	if init_tex == null:
 		init_tex = _load_texture_safe("%snest_interior_base.png" % INT_DIR)
 	_apply_room_texture(init_tex)
+	_sync_void_rect_color()
 
 	# Walk-under south doorway arch foreground overlay (z_index = 8 ABOVE PlayerPopushok in _ysort, BELOW Lighting/UI CanvasLayers)
 	var arch_fg := Sprite2D.new()
@@ -3357,7 +3367,9 @@ func _build_floor(floor_idx: int, spawn_pos: Vector2, show_floor_only: bool = tr
 	var fcfg: Dictionary = _all_floors.get(fkey, {})
 
 	var has_exit: bool = (_current_floor == 1)
+	var was_rect: bool = _is_rect_room()
 	var room_file: String = str(fcfg.get("room_sprite", "nest_interior_base.png"))
+	_current_room_file = room_file
 	if _room_sprite != null:
 		var room_tex: Texture2D = _load_texture_safe("%s%s" % [INT_DIR, room_file])
 		if room_tex != null:
@@ -3372,6 +3384,8 @@ func _build_floor(floor_idx: int, spawn_pos: Vector2, show_floor_only: bool = tr
 	var room_shape := str(fcfg.get("room_shape", _nest_cfg.get("room_shape", "round")))
 	if room_shape != _current_room_shape:
 		_build_room_bounds(room_shape)
+
+	_sync_void_rect_color()
 
 	if _doorway_stopper != null:
 		_doorway_stopper.set_deferred("disabled", has_exit)
@@ -3392,6 +3406,11 @@ func _build_floor(floor_idx: int, spawn_pos: Vector2, show_floor_only: bool = tr
 		if has_exit and room_file in RECT_GROUND_ROOM_SPRITES and safe_spawn.y > 154.0:
 			safe_spawn.y = 152.0
 		player.position = safe_spawn
+	var now_rect: bool = _is_rect_room()
+	if was_rect and not now_rect and not _user_zoom_overridden:
+		_apply_zoom(3.2)
+	else:
+		_apply_zoom(_zoom_level)
 	_sync_interior_companion()
 	_sync_nest_controls_visibility()
 	_refresh_nest_controls_ui()
@@ -4136,6 +4155,7 @@ func _apply_nest_theme() -> void:
 	if _room_sprite != null and is_instance_valid(_room_sprite):
 		_room_sprite.modulate = _room_base_tint * wall_tint
 	_sync_door_arch_modulate()
+	_sync_void_rect_color()
 	if _floor_rug_node != null and is_instance_valid(_floor_rug_node):
 		_floor_rug_node.modulate = _floor_rug_base_tint * rug_tint
 	if _theme_garland_node != null and is_instance_valid(_theme_garland_node):
@@ -4328,23 +4348,93 @@ func _spawn_player() -> void:
 	_ysort.add_child(player)
 
 	var cam := Camera2D.new()
-	cam.position = Vector2(160.0, 114.0)
+	cam.position = Vector2(ROOM_WORLD_W * 0.5, 114.0)
 	cam.position_smoothing_enabled = false
 	cam.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
 	add_child(cam)
 	_cam = cam
+	_apply_zoom(_zoom_level)
+	_update_camera_position(1.0)
+	var vp: Viewport = get_viewport()
+	if vp != null and not vp.size_changed.is_connected(_on_viewport_size_changed):
+		vp.size_changed.connect(_on_viewport_size_changed)
+
+
+func _is_rect_room() -> bool:
+	return (
+		_current_room_shape == "rect"
+		or _current_room_shape == "octagon"
+		or _current_room_file.find("_rect_") != -1
+		or _current_room_file == "greenhouse_interior_base.png"
+	)
+
+
+func _sync_void_rect_color() -> void:
+	if _void_rect == null or not is_instance_valid(_void_rect):
+		return
+	if _is_rect_room():
+		var tint: Color = _room_sprite.modulate if (_room_sprite != null and is_instance_valid(_room_sprite)) else _room_base_tint
+		var col := Color(20.0 / 255.0, 12.0 / 255.0, 9.0 / 255.0, 1.0) * tint
+		col.a = 1.0
+		_void_rect.color = col
+	else:
+		_void_rect.color = Color(0.07, 0.04, 0.03, 1.0)
+
+
+func _on_viewport_size_changed() -> void:
 	_apply_zoom(_zoom_level)
 
 
 func _apply_zoom(target_zoom: float) -> void:
 	if _cam == null:
 		return
-	var vp_size := get_viewport_rect().size
-	var min_z := 2.4
+	var vp_size: Vector2 = get_viewport_rect().size
+	var is_rect: bool = _is_rect_room()
+	var min_z: float = 2.6 if is_rect else 2.8
 	if vp_size.x > 0.0 and vp_size.y > 0.0:
-		min_z = clampf(minf(vp_size.x / 360.0, vp_size.y / 250.0), 2.2, 3.6)
-	_zoom_level = clampf(target_zoom, min_z, 5.0)
+		if is_rect:
+			min_z = maxf(2.6, maxf(vp_size.x / ROOM_WORLD_W, vp_size.y / ROOM_WORLD_H))
+		else:
+			min_z = maxf(2.8, vp_size.y / (ROOM_WORLD_H + 14.0))
+	var max_z: float = maxf(5.5, min_z)
+	_zoom_level = clampf(target_zoom, min_z, max_z)
 	_cam.zoom = Vector2(_zoom_level, _zoom_level)
+	if is_rect:
+		_cam.limit_left = 0
+		_cam.limit_top = 0
+		_cam.limit_right = int(ROOM_WORLD_W)
+		_cam.limit_bottom = int(ROOM_WORLD_H)
+	else:
+		_cam.limit_left = -10000000
+		_cam.limit_top = -10000000
+		_cam.limit_right = 10000000
+		_cam.limit_bottom = 10000000
+	_update_camera_position(1.0)
+
+
+func _update_camera_position(lerp_weight: float) -> void:
+	if _cam == null:
+		return
+	var vp_size: Vector2 = get_viewport_rect().size
+	var half_w: float = (vp_size.x * 0.5) / maxf(0.5, _zoom_level)
+	var half_h: float = (vp_size.y * 0.5) / maxf(0.5, _zoom_level)
+	var is_rect: bool = _is_rect_room()
+	var rest_y: float = ROOM_WORLD_H * 0.5 if is_rect else 114.0
+	var target: Vector2 = player.global_position if (player != null and is_instance_valid(player)) else Vector2(ROOM_WORLD_W * 0.5, rest_y)
+
+	var cx: float = ROOM_WORLD_W * 0.5
+	if half_w < ROOM_WORLD_W * 0.5:
+		cx = clampf(target.x, half_w, ROOM_WORLD_W - half_w)
+
+	var cy: float = rest_y
+	if half_h < ROOM_WORLD_H * 0.5:
+		cy = clampf(target.y, half_h, ROOM_WORLD_H - half_h)
+
+	var goal := Vector2(cx, cy)
+	if lerp_weight >= 0.99:
+		_cam.position = goal
+	else:
+		_cam.position = _cam.position.lerp(goal, lerp_weight)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -4367,15 +4457,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		var mb := event as InputEventMouseButton
 		if mb.pressed:
 			if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+				_user_zoom_overridden = true
 				_apply_zoom(_zoom_level + 0.25)
 			elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				_user_zoom_overridden = true
 				_apply_zoom(_zoom_level - 0.25)
 	elif event is InputEventKey:
 		var ke := event as InputEventKey
 		if ke.pressed and not ke.echo:
 			if ke.keycode == KEY_EQUAL or ke.keycode == KEY_KP_ADD:
+				_user_zoom_overridden = true
 				_apply_zoom(_zoom_level + 0.25)
 			elif ke.keycode == KEY_MINUS or ke.keycode == KEY_KP_SUBTRACT:
+				_user_zoom_overridden = true
 				_apply_zoom(_zoom_level - 0.25)
 
 
@@ -4938,6 +5032,7 @@ func _process(delta: float) -> void:
 			_bed_rest_accum = 0.0
 			if FluffSystem.fluffiness < 100:
 				FluffSystem.change_fluffiness(3)
+	_update_camera_position(minf(1.0, delta * 9.0))
 	_update_lighting()
 
 

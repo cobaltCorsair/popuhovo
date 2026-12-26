@@ -901,9 +901,9 @@ func _build_gazette_tab(parent: Control) -> void:
 	var banner := PanelContainer.new()
 	banner.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	banner.custom_minimum_size = Vector2(0, 126)
-	# Flush 13px cell_pad aligns inner stage tightly inside cal_cell_festival.png wooden molding!
-	banner.add_theme_stylebox_override("panel", _make_cell_frame_style("festival", 13, 13, true))
+	banner.custom_minimum_size = Vector2(0, 136)
+	# Trim vertical padding to 7px so inner stage (886x122) keeps oak canopies & cottage doors intact (<5% crop)
+	banner.add_theme_stylebox_override("panel", _make_cell_frame_style("festival", 13, 7, true))
 	page.add_child(banner)
 
 	var banner_stage := Control.new()
@@ -1182,11 +1182,11 @@ func _build_nursery_tab(parent: Control) -> void:
 	_baby_stage_badge_lbl = PopuhovoTheme.make_label("Этап 1 / 4", 11, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, false, true)
 	stage_pill.add_child(_baby_stage_badge_lbl)
 
-	# Animated 16-bit Baby Popushok Cradle Stage (recessed carved oak-and-gold alcove window)
+	# Animated 16-bit Baby Popushok Cradle Stage (recessed carved oak-and-gold alcove window, AR ~2.48 vs 2.50)
 	var stage_panel := PanelContainer.new()
 	stage_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stage_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	stage_panel.custom_minimum_size = Vector2(0, 152)
+	stage_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	stage_panel.custom_minimum_size = Vector2(0, 158)
 	var sp_outer := StyleBoxFlat.new()
 	sp_outer.bg_color = Color("#4a2c16")
 	sp_outer.border_color = Color("#2e180a")
@@ -1215,7 +1215,7 @@ func _build_nursery_tab(parent: Control) -> void:
 	stage_panel.add_child(stage_gold)
 
 	_baby_preview = BabyPopushokPreview.new()
-	_baby_preview.custom_minimum_size = Vector2(190, 142)
+	_baby_preview.custom_minimum_size = Vector2(190, 150)
 	_baby_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_baby_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_baby_preview.clip_contents = true
@@ -1275,6 +1275,10 @@ func _build_nursery_tab(parent: Control) -> void:
 	_baby_progress_bar.add_theme_stylebox_override("background", bar_styles["bg"])
 	_baby_progress_bar.add_theme_stylebox_override("fill", bar_styles["fill"])
 	left_col.add_child(_baby_progress_bar)
+
+	var cradle_sp := Control.new()
+	cradle_sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left_col.add_child(cradle_sp)
 
 	# 3 Interactive Daily Care Buttons
 	var care_vbox := VBoxContainer.new()
@@ -1444,9 +1448,9 @@ func _build_almanac_tab(parent: Control) -> void:
 	var trophy_card := PanelContainer.new()
 	trophy_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	trophy_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	trophy_card.custom_minimum_size = Vector2(0, 102)
-	# Flush 13px cell_pad aligns inner stage tightly inside cal_cell_festival.png wooden molding!
-	trophy_card.add_theme_stylebox_override("panel", _make_cell_frame_style("festival", 13, 13, true))
+	trophy_card.custom_minimum_size = Vector2(0, 118)
+	# Trim vertical padding to 6px so inner stage (886x106) frames all 5 arches & golden trophy shelf (<5% crop)
+	trophy_card.add_theme_stylebox_override("panel", _make_cell_frame_style("festival", 13, 6, true))
 	page.add_child(trophy_card)
 
 	var trophy_stage := Control.new()

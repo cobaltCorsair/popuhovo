@@ -108,7 +108,7 @@ var return_pos: Vector2 = Vector2(940.0, 520.0)
 var player: PlayerPopushok
 var _ysort: Node2D
 var _cam: Camera2D
-var _zoom_level: float = 1.90
+var _zoom_level: float = 2.38
 var _light_mat: ShaderMaterial
 var _clock: float = 0.0
 var _ui_locked: bool = false
@@ -831,6 +831,9 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if AudioSystem.get_current_zone() == "school_classroom":
 		AudioSystem.set_zone("village")
+	var vp: Viewport = get_viewport()
+	if vp != null and vp.size_changed.is_connected(_on_viewport_size_changed):
+		vp.size_changed.disconnect(_on_viewport_size_changed)
 	if EventBus.ui_modal_changed.is_connected(_on_modal_changed):
 		EventBus.ui_modal_changed.disconnect(_on_modal_changed)
 	if EventBus.zoom_delta_requested.is_connected(_on_zoom_delta):
@@ -1149,24 +1152,35 @@ func _spawn_player_and_camera() -> void:
 
 	_cam = Camera2D.new()
 	_cam.name = "ClassroomCamera"
-	_cam.position = Vector2(ROOM_W * 0.5, 162.0)
+	_cam.position = Vector2(ROOM_W * 0.5, ROOM_H * 0.5)
+	_cam.limit_left = 0
+	_cam.limit_top = 0
+	_cam.limit_right = int(ROOM_W)
+	_cam.limit_bottom = int(ROOM_H)
 	_cam.position_smoothing_enabled = false
 	_cam.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
 	add_child(_cam)
 	_cam.make_current()
 	_apply_zoom(_zoom_level)
 	_update_camera_position(1.0)
+	var vp: Viewport = get_viewport()
+	if vp != null and not vp.size_changed.is_connected(_on_viewport_size_changed):
+		vp.size_changed.connect(_on_viewport_size_changed)
+
+
+func _on_viewport_size_changed() -> void:
+	_apply_zoom(_zoom_level)
 
 
 func _apply_zoom(target_zoom: float) -> void:
 	if _cam == null:
 		return
 	var vp_size: Vector2 = get_viewport_rect().size
-	var min_z: float = 1.65
+	var min_z: float = 1.9
 	if vp_size.x > 0.0 and vp_size.y > 0.0:
-		# Keep the entire oval hollow-oak schoolhouse cleanly framed between HUD bars
-		min_z = clampf(minf(vp_size.x / (ROOM_W + 130.0), vp_size.y / (ROOM_H + 74.0)), 1.45, 2.15)
-	_zoom_level = clampf(target_zoom, min_z, 3.2)
+		min_z = maxf(1.9, maxf(vp_size.x / ROOM_W, vp_size.y / ROOM_H))
+	var max_z: float = maxf(3.6, min_z)
+	_zoom_level = clampf(target_zoom, min_z, max_z)
 	_cam.zoom = Vector2(_zoom_level, _zoom_level)
 	_update_camera_position(1.0)
 
@@ -1177,17 +1191,15 @@ func _update_camera_position(lerp_weight: float) -> void:
 	var vp_size: Vector2 = get_viewport_rect().size
 	var half_w: float = (vp_size.x * 0.5) / maxf(0.5, _zoom_level)
 	var half_h: float = (vp_size.y * 0.5) / maxf(0.5, _zoom_level)
-	var target: Vector2 = player.global_position if (player != null and is_instance_valid(player)) else Vector2(ROOM_W * 0.5, 162.0)
+	var target: Vector2 = player.global_position if (player != null and is_instance_valid(player)) else Vector2(ROOM_W * 0.5, ROOM_H * 0.5)
 
-	# Ideal resting center shifts slightly down by 6 world px so top HUD & bottom hotbar both breathe cleanly
-	var rest_center := Vector2(ROOM_W * 0.5, 162.0)
-	var cx: float = rest_center.x
-	if half_w < ROOM_W * 0.48:
-		cx = clampf(target.x, half_w - 14.0, ROOM_W - half_w + 14.0)
+	var cx: float = ROOM_W * 0.5
+	if half_w < ROOM_W * 0.5:
+		cx = clampf(target.x, half_w, ROOM_W - half_w)
 
-	var cy: float = rest_center.y
-	if half_h < ROOM_H * 0.48:
-		cy = clampf(target.y, half_h - 14.0, ROOM_H - half_h + 14.0)
+	var cy: float = ROOM_H * 0.5
+	if half_h < ROOM_H * 0.5:
+		cy = clampf(target.y, half_h, ROOM_H - half_h)
 
 	var goal := Vector2(cx, cy)
 	if lerp_weight >= 0.99:

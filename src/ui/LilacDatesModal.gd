@@ -507,15 +507,28 @@ class LilacStageCanvas extends Control:
 		if w < 16.0 or h < 16.0:
 			return
 
-		# Crisp illustrated twilight lilac grove backdrop
+		# Crisp illustrated twilight lilac grove backdrop (aspect-preserving cover, zero horizontal stretch)
 		draw_rect(Rect2(0.0, 0.0, w, h), Color("#3b2c5c"))
+		var lamp_x_l: float = w * 0.285
+		var lamp_x_r: float = w * 0.715
+		var lamp_y: float = h * 0.54
 		if tex_bg != null:
-			draw_texture_rect(tex_bg, Rect2(0.0, 0.0, w, h), false)
+			var tw: float = maxf(1.0, float(tex_bg.get_width()))
+			var th: float = maxf(1.0, float(tex_bg.get_height()))
+			var sc: float = maxf(w / tw, h / th)
+			var src_w: float = w / sc
+			var src_h: float = h / sc
+			var src_x: float = (tw - src_w) * 0.5
+			var src_y: float = (th - src_h) * 0.5
+			draw_texture_rect_region(tex_bg, Rect2(0.0, 0.0, w, h), Rect2(src_x, src_y, src_w, src_h))
+			lamp_x_l = (0.285 * tw - src_x) * sc
+			lamp_x_r = (0.715 * tw - src_x) * sc
+			lamp_y = (0.54 * th - src_y) * sc
 
 		# Soft glowing lantern halos matching the twin lamp posts in lilac_date_bg.png
 		var lamp_pulse: float = 0.5 + 0.5 * sin(clock * 3.8)
-		_draw_ellipse_fill(Vector2(w * 0.285, h * 0.54), 26.0 + lamp_pulse * 4.0, 20.0 + lamp_pulse * 3.0, Color(1.0, 0.86, 0.44, 0.16))
-		_draw_ellipse_fill(Vector2(w * 0.715, h * 0.54), 26.0 + lamp_pulse * 4.0, 20.0 + lamp_pulse * 3.0, Color(1.0, 0.86, 0.44, 0.16))
+		_draw_ellipse_fill(Vector2(lamp_x_l, lamp_y), 26.0 + lamp_pulse * 4.0, 20.0 + lamp_pulse * 3.0, Color(1.0, 0.86, 0.44, 0.16))
+		_draw_ellipse_fill(Vector2(lamp_x_r, lamp_y), 26.0 + lamp_pulse * 4.0, 20.0 + lamp_pulse * 3.0, Color(1.0, 0.86, 0.44, 0.16))
 
 		# Drifting lilac petals behind characters
 		for pt: Dictionary in petals:

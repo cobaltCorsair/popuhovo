@@ -170,7 +170,6 @@ const TEX_CROWN_GOLD: Texture2D = preload("res://assets/original/ui/icon_vital_c
 const PATH_CARD_WOOD: String = "res://assets/original/ui/ui_card_frame_wood.png"
 const PATH_CARD_GOLD: String = "res://assets/original/ui/ui_card_frame_gold.png"
 const PATH_CARD_ROYAL: String = "res://assets/original/ui/ui_card_frame_royal.png"
-const TEX_TAB_ACTIVE: Texture2D = preload("res://assets/original/ui/almanac_trophy_bg.png")
 const TEX_MEDALLION_BG: Texture2D = preload("res://assets/original/ui/ui_hero_medallion_bg.png")
 const TEX_MEDALLION_FRAME: Texture2D = preload("res://assets/original/ui/ui_hero_medallion_frame.png")
 
@@ -689,8 +688,24 @@ func _refresh() -> void:
 		if don_total > 0:
 			_donate_all_btn.text = "★ Подарить всё (+%d)" % don_total
 
-	# 2. 4 Wing Tabs (textured carved parchment & crimson velvet!)
-	var active_sb: StyleBoxTexture = _make_9slice(TEX_TAB_ACTIVE, 20, 20, 12, 12, 14, 12, 6, 6)
+	# 2. 4 Wing Tabs (carved parchment inactive + royal plum-and-gold storybook active tab!)
+	var active_sb := StyleBoxFlat.new()
+	active_sb.bg_color = Color("#5A2438")
+	active_sb.border_color = Color("#E2B64E")
+	active_sb.set_border_width_all(2)
+	active_sb.set_corner_radius_all(6)
+	active_sb.content_margin_left = 14
+	active_sb.content_margin_right = 12
+	active_sb.content_margin_top = 6
+	active_sb.content_margin_bottom = 6
+	active_sb.shadow_color = Color(0.14, 0.04, 0.06, 0.30)
+	active_sb.shadow_size = 2
+	active_sb.shadow_offset = Vector2(0, 1)
+
+	var active_hov_sb: StyleBoxFlat = active_sb.duplicate() as StyleBoxFlat
+	active_hov_sb.bg_color = Color("#6B2C44")
+	active_hov_sb.border_color = Color("#F2C964")
+
 	var pill_norm: StyleBoxTexture = PopuhovoTheme.make_hud_pill_style("ui_hud_pill_normal.png", 12, 6)
 	var pill_hov: StyleBoxTexture = PopuhovoTheme.make_hud_pill_style("ui_hud_pill_hover.png", 12, 6)
 	var pill_prs: StyleBoxTexture = PopuhovoTheme.make_hud_pill_style("ui_hud_pill_pressed.png", 12, 6)
@@ -716,7 +731,7 @@ func _refresh() -> void:
 			btn.add_theme_color_override("font_outline_color", Color(0.22, 0.06, 0.08, 0.85))
 			btn.add_theme_constant_override("outline_size", 2)
 			btn.add_theme_stylebox_override("normal", active_sb)
-			btn.add_theme_stylebox_override("hover", active_sb)
+			btn.add_theme_stylebox_override("hover", active_hov_sb)
 			btn.add_theme_stylebox_override("pressed", active_sb)
 		else:
 			btn.add_theme_color_override("font_color", Color("#6A320C") if w_ready > 0 else PopuhovoTheme.INK_DARK)

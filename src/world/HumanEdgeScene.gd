@@ -1653,6 +1653,9 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	var vp: Viewport = get_viewport()
+	if vp != null and vp.size_changed.is_connected(_on_viewport_size_changed):
+		vp.size_changed.disconnect(_on_viewport_size_changed)
 	if EventBus.ui_modal_changed.is_connected(_on_ui_modal_changed):
 		EventBus.ui_modal_changed.disconnect(_on_ui_modal_changed)
 	if EventBus.zoom_delta_requested.is_connected(_on_zoom_delta_requested):
@@ -2114,8 +2117,15 @@ func _spawn_player_and_companion() -> void:
 	player.add_child(_cam)
 	_cam.make_current()
 	_apply_zoom(_zoom_level)
+	var vp: Viewport = get_viewport()
+	if vp != null and not vp.size_changed.is_connected(_on_viewport_size_changed):
+		vp.size_changed.connect(_on_viewport_size_changed)
 
 	_sync_local_companion()
+
+
+func _on_viewport_size_changed() -> void:
+	_apply_zoom(_zoom_level)
 
 
 func _sync_local_companion() -> void:
@@ -3085,7 +3095,8 @@ func _apply_zoom(z: float) -> void:
 	var min_z: float = 1.6
 	if vp.x > 0.0 and vp.y > 0.0:
 		min_z = maxf(min_z, maxf(vp.x / MAP_W, vp.y / MAP_H))
-	_zoom_level = clampf(z, min_z, 3.6)
+	var max_z: float = maxf(3.6, min_z)
+	_zoom_level = clampf(z, min_z, max_z)
 	if _cam != null:
 		_cam.zoom = Vector2(_zoom_level, _zoom_level)
 

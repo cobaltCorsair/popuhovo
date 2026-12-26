@@ -406,7 +406,7 @@ func _build_ui() -> void:
 	root_vbox.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root_vbox.add_theme_constant_override("separation", 6)
+	root_vbox.add_theme_constant_override("separation", 4)
 	add_child(root_vbox)
 
 	# Top Title + Experimental Discovery Counter Strip
@@ -419,8 +419,8 @@ func _build_ui() -> void:
 	hdr_sb.set_corner_radius_all(8)
 	hdr_sb.content_margin_left = 12
 	hdr_sb.content_margin_right = 12
-	hdr_sb.content_margin_top = 4
-	hdr_sb.content_margin_bottom = 4
+	hdr_sb.content_margin_top = 2
+	hdr_sb.content_margin_bottom = 2
 	hdr_bar.add_theme_stylebox_override("panel", hdr_sb)
 	root_vbox.add_child(hdr_bar)
 
@@ -430,7 +430,7 @@ func _build_ui() -> void:
 
 	var title_lbl := PopuhovoTheme.make_label(
 		"✦ Волшебный котёл · Свободные эксперименты",
-		16,
+		15,
 		PopuhovoTheme.INK_DARK,
 		HORIZONTAL_ALIGNMENT_LEFT,
 		true
@@ -480,13 +480,14 @@ func _build_ui() -> void:
 	var left_vbox := VBoxContainer.new()
 	left_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left_vbox.add_theme_constant_override("separation", 5)
+	left_vbox.add_theme_constant_override("separation", 3)
 	left_card.add_child(left_vbox)
 
-	# Dark-Walnut Beveled Frame housing the 16-bit Alchemy Hearth Showcase
+	# Dark-Walnut Beveled Frame housing the 16-bit Alchemy Hearth Showcase (capped to ~422x204 matching 2.087 AR!)
 	var canvas_frame := PanelContainer.new()
 	canvas_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	canvas_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	canvas_frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	canvas_frame.custom_minimum_size = Vector2(280, 204)
 	var cf_sb := StyleBoxFlat.new()
 	cf_sb.bg_color = Color("23140c")
 	cf_sb.border_color = Color("6b4222")
@@ -505,6 +506,7 @@ func _build_ui() -> void:
 	left_vbox.add_child(canvas_frame)
 
 	_cauldron_canvas = CauldronStageCanvas.new()
+	_cauldron_canvas.custom_minimum_size = Vector2(276, 200)
 	_cauldron_canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_cauldron_canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	canvas_frame.add_child(_cauldron_canvas)
@@ -519,7 +521,7 @@ func _build_ui() -> void:
 	for slot_idx in range(MAX_SLOTS):
 		var slot_btn := Button.new()
 		slot_btn.text = ""
-		slot_btn.custom_minimum_size = Vector2(0, 62)
+		slot_btn.custom_minimum_size = Vector2(0, 52)
 		slot_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slot_btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		slot_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -533,19 +535,19 @@ func _build_ui() -> void:
 		mc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		mc.add_theme_constant_override("margin_left", 5)
 		mc.add_theme_constant_override("margin_right", 5)
-		mc.add_theme_constant_override("margin_top", 3)
-		mc.add_theme_constant_override("margin_bottom", 3)
+		mc.add_theme_constant_override("margin_top", 2)
+		mc.add_theme_constant_override("margin_bottom", 2)
 		slot_btn.add_child(mc)
 
 		var sv := VBoxContainer.new()
 		sv.alignment = BoxContainer.ALIGNMENT_CENTER
 		sv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sv.add_theme_constant_override("separation", 2)
+		sv.add_theme_constant_override("separation", 1)
 		mc.add_child(sv)
 
-		# Recessed jewel medallion inside each cauldron slot (holds '+' when empty or 28x28 icon when filled)
+		# Recessed jewel medallion inside each cauldron slot (holds '+' when empty or 24x24 icon when filled)
 		var slot_medallion := PanelContainer.new()
-		slot_medallion.custom_minimum_size = Vector2(34, 34)
+		slot_medallion.custom_minimum_size = Vector2(28, 28)
 		slot_medallion.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		slot_medallion.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		slot_medallion.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -555,13 +557,13 @@ func _build_ui() -> void:
 		med_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot_medallion.add_child(med_center)
 
-		var plus_lbl := PopuhovoTheme.make_label("+", 18, Color("9a774b"), HORIZONTAL_ALIGNMENT_CENTER, true)
+		var plus_lbl := PopuhovoTheme.make_label("+", 16, Color("9a774b"), HORIZONTAL_ALIGNMENT_CENTER, true)
 		plus_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		med_center.add_child(plus_lbl)
 
 		var ico := TextureRect.new()
 		ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		ico.custom_minimum_size = Vector2(28, 28)
+		ico.custom_minimum_size = Vector2(24, 24)
 		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -623,19 +625,19 @@ func _build_ui() -> void:
 	act_row.add_theme_constant_override("separation", 8)
 	left_vbox.add_child(act_row)
 
-	_brew_btn = _make_golden_scroll_button("✦ Сварить (2–3 шт.)", Vector2(210, 40))
+	_brew_btn = _make_golden_scroll_button("✦ Сварить (2–3 шт.)", Vector2(210, 34))
 	_brew_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_brew_btn.pressed.connect(func() -> void: brew_current())
 	act_row.add_child(_brew_btn)
 
-	_clear_btn = _make_secondary_action_button("Очистить", Vector2(106, 40))
+	_clear_btn = _make_secondary_action_button("Очистить", Vector2(106, 34))
 	_clear_btn.pressed.connect(_on_clear_pressed)
 	act_row.add_child(_clear_btn)
 
 	# Compact Storybook Result Banner
 	_result_card = PanelContainer.new()
 	_result_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_result_card.custom_minimum_size = Vector2(0, 44)
+	_result_card.custom_minimum_size = Vector2(0, 38)
 	_result_card.add_theme_stylebox_override("panel", _make_result_card_style(false, 0.0))
 	left_vbox.add_child(_result_card)
 
@@ -645,7 +647,7 @@ func _build_ui() -> void:
 	_result_card.add_child(res_hbox)
 
 	_result_icon_wrap = PanelContainer.new()
-	_result_icon_wrap.custom_minimum_size = Vector2(36, 36)
+	_result_icon_wrap.custom_minimum_size = Vector2(32, 32)
 	_result_icon_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_result_icon_wrap.visible = false
 	_result_icon_wrap.add_theme_stylebox_override("panel", _make_medallion_style(true))
@@ -656,7 +658,7 @@ func _build_ui() -> void:
 
 	_result_icon = TextureRect.new()
 	_result_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_result_icon.custom_minimum_size = Vector2(30, 30)
+	_result_icon.custom_minimum_size = Vector2(26, 26)
 	_result_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_result_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	res_ico_center.add_child(_result_icon)
@@ -686,7 +688,7 @@ func _build_ui() -> void:
 	_result_effect_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	res_txt_col.add_child(_result_effect_lbl)
 
-	# Discovery Shelf: 4 Signature Experimental Dishes (28x28 icons + parchment/gold framing)
+	# Discovery Shelf: 4 Signature Experimental Dishes (24x24 icons + parchment/gold framing)
 	var disc_row := HBoxContainer.new()
 	disc_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	disc_row.add_theme_constant_override("separation", 6)
@@ -696,17 +698,17 @@ func _build_ui() -> void:
 	for spec: Dictionary in EXPERIMENTAL_DISHES:
 		var badge := PanelContainer.new()
 		badge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		badge.custom_minimum_size = Vector2(0, 56)
+		badge.custom_minimum_size = Vector2(0, 48)
 		disc_row.add_child(badge)
 
 		var bv := VBoxContainer.new()
 		bv.alignment = BoxContainer.ALIGNMENT_CENTER
-		bv.add_theme_constant_override("separation", 2)
+		bv.add_theme_constant_override("separation", 1)
 		badge.add_child(bv)
 
 		var b_ico := TextureRect.new()
 		b_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		b_ico.custom_minimum_size = Vector2(28, 28)
+		b_ico.custom_minimum_size = Vector2(24, 24)
 		b_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		b_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		b_ico.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -1426,8 +1428,8 @@ func _make_parchment_card_style(bg: Color, border: Color) -> StyleBoxFlat:
 	sb.set_corner_radius_all(10)
 	sb.content_margin_left = 10
 	sb.content_margin_right = 10
-	sb.content_margin_top = 7
-	sb.content_margin_bottom = 7
+	sb.content_margin_top = 5
+	sb.content_margin_bottom = 5
 	return sb
 
 
@@ -1519,8 +1521,8 @@ func _make_result_card_style(has_result: bool, flash_t: float) -> StyleBoxFlat:
 	sb.set_corner_radius_all(8)
 	sb.content_margin_left = 8
 	sb.content_margin_right = 8
-	sb.content_margin_top = 4
-	sb.content_margin_bottom = 4
+	sb.content_margin_top = 3
+	sb.content_margin_bottom = 3
 	return sb
 
 

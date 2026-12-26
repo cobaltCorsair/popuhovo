@@ -1128,6 +1128,9 @@ func _exit_tree() -> void:
 		EventBus.ui_modal_changed.emit(false)
 	if AudioSystem.get_current_zone() == "snow_peaks":
 		AudioSystem.set_zone("village")
+	var vp: Viewport = get_viewport()
+	if vp != null and vp.size_changed.is_connected(_on_viewport_size_changed):
+		vp.size_changed.disconnect(_on_viewport_size_changed)
 	if EventBus.ui_modal_changed.is_connected(_on_modal_changed):
 		EventBus.ui_modal_changed.disconnect(_on_modal_changed)
 	if EventBus.zoom_delta_requested.is_connected(_on_zoom_delta):
@@ -1320,12 +1323,19 @@ func _spawn_player_and_camera() -> void:
 	_cam = Camera2D.new()
 	_cam.name = "RoseKingdomCamera"
 	_cam.position = Vector2(ROOM_W * 0.5, ROOM_H * 0.5)
+	_cam.limit_left = 0
+	_cam.limit_top = 0
+	_cam.limit_right = int(ROOM_W)
+	_cam.limit_bottom = int(ROOM_H)
 	_cam.position_smoothing_enabled = false
 	_cam.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
 	add_child(_cam)
 	_cam.make_current()
 	_apply_zoom(_zoom_level)
 	_update_camera_position(1.0)
+	var vp: Viewport = get_viewport()
+	if vp != null and not vp.size_changed.is_connected(_on_viewport_size_changed):
+		vp.size_changed.connect(_on_viewport_size_changed)
 
 
 # ==============================================================================
@@ -2005,14 +2015,19 @@ func _on_zoom_delta(delta_val: float) -> void:
 	_apply_zoom(_zoom_level + delta_val)
 
 
+func _on_viewport_size_changed() -> void:
+	_apply_zoom(_zoom_level)
+
+
 func _apply_zoom(target_zoom: float) -> void:
 	if _cam == null:
 		return
 	var vp_size: Vector2 = get_viewport_rect().size
-	var min_z: float = 1.80
+	var min_z: float = 1.8
 	if vp_size.x > 0.0 and vp_size.y > 0.0:
-		min_z = clampf(minf(vp_size.x / ROOM_W, vp_size.y / ROOM_H), 1.6, 2.2)
-	_zoom_level = clampf(target_zoom, min_z, 3.2)
+		min_z = maxf(1.8, maxf(vp_size.x / ROOM_W, vp_size.y / ROOM_H))
+	var max_z: float = maxf(3.6, min_z)
+	_zoom_level = clampf(target_zoom, min_z, max_z)
 	_cam.zoom = Vector2(_zoom_level, _zoom_level)
 	_update_camera_position(1.0)
 

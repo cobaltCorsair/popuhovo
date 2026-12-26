@@ -3902,7 +3902,9 @@ func _spawn_player(map_data: Dictionary) -> void:
 	player.add_child(cam)
 	_cam = cam
 	_apply_zoom(_zoom_level)
-	get_viewport().size_changed.connect(_on_viewport_size_changed)
+	var vp: Viewport = get_viewport()
+	if vp != null and not vp.size_changed.is_connected(_on_viewport_size_changed):
+		vp.size_changed.connect(_on_viewport_size_changed)
 
 
 func _apply_zoom(target_zoom: float) -> void:
@@ -3912,7 +3914,8 @@ func _apply_zoom(target_zoom: float) -> void:
 	var min_z := 1.25
 	if vp_size.x > 0.0 and vp_size.y > 0.0:
 		min_z = maxf(1.25, maxf(vp_size.x / float(_map_w * 16), vp_size.y / float(_map_h * 16)))
-	_zoom_level = clampf(target_zoom, min_z, 4.5)
+	var max_z: float = maxf(4.5, min_z)
+	_zoom_level = clampf(target_zoom, min_z, max_z)
 	_cam.zoom = Vector2(_zoom_level, _zoom_level)
 	_cam_pan_offset = _clamp_cam_pan(_cam_pan_offset)
 	_cam.position = _cam_pan_offset

@@ -1478,8 +1478,17 @@ class LiveTheaterStageCanvas extends Control:
 		var beam_b: Color = theme["beam_b"]
 		var star_col: Color = theme["star"]
 
-		# Hand-crafted 16-bit Grand Theater Stage (curtains, fairy bulbs, Popuhovo Oak, Dragon Castle, planks & footlights)
-		draw_texture_rect(TEX_THEATER_BG, Rect2(Vector2.ZERO, size), false)
+		# Hand-crafted 16-bit Grand Theater Stage (aspect-preserving cover, zero horizontal stretch)
+		var bg_tw: float = maxf(1.0, float(TEX_THEATER_BG.get_width()))
+		var bg_th: float = maxf(1.0, float(TEX_THEATER_BG.get_height()))
+		var bg_sc: float = maxf(w / bg_tw, h / bg_th)
+		var bg_sw: float = w / bg_sc
+		var bg_sh: float = h / bg_sc
+		draw_texture_rect_region(
+			TEX_THEATER_BG,
+			Rect2(Vector2.ZERO, size),
+			Rect2((bg_tw - bg_sw) * 0.5, (bg_th - bg_sh) * 0.5, bg_sw, bg_sh)
+		)
 
 		# Subtle spotlight-themed atmospheric glaze across the open proscenium sky & planks
 		var sky_tint := Color(beam_a.r, beam_a.g, beam_a.b, 0.09)
@@ -2079,15 +2088,26 @@ class GemMosaicPlaqueCanvas extends Control:
 		if w < 20.0 or h < 20.0:
 			return
 
-		# Hand-crafted 16-bit carved mahogany, antique gold filigree & tufted plum-velvet plaque
-		draw_texture_rect(TEX_GEM_PLAQUE_BG, Rect2(Vector2.ZERO, size), false)
+		# Hand-crafted 16-bit carved mahogany, antique gold filigree & tufted plum-velvet plaque (aspect-preserving cover)
+		var p_tw: float = maxf(1.0, float(TEX_GEM_PLAQUE_BG.get_width()))
+		var p_th: float = maxf(1.0, float(TEX_GEM_PLAQUE_BG.get_height()))
+		var p_sc: float = maxf(w / p_tw, h / p_th)
+		var p_sw: float = w / p_sc
+		var p_sh: float = h / p_sc
+		var p_sx: float = (p_tw - p_sw) * 0.5
+		var p_sy: float = (p_th - p_sh) * 0.5
+		draw_texture_rect_region(
+			TEX_GEM_PLAQUE_BG,
+			Rect2(Vector2.ZERO, size),
+			Rect2(p_sx, p_sy, p_sw, p_sh)
+		)
 
 		# Socket the 4 corner circular gold bezels with real 16-bit gem sprites & warm jewel glow
 		var corners: Array[Vector2] = [
-			Vector2(w * 0.0849, h * 0.3093),
-			Vector2(w * 0.9135, h * 0.3093),
-			Vector2(w * 0.0849, h * 0.6945),
-			Vector2(w * 0.9135, h * 0.6945),
+			Vector2((0.0849 * p_tw - p_sx) * p_sc, (0.3093 * p_th - p_sy) * p_sc),
+			Vector2((0.9135 * p_tw - p_sx) * p_sc, (0.3093 * p_th - p_sy) * p_sc),
+			Vector2((0.0849 * p_tw - p_sx) * p_sc, (0.6945 * p_th - p_sy) * p_sc),
+			Vector2((0.9135 * p_tw - p_sx) * p_sc, (0.6945 * p_th - p_sy) * p_sc),
 		]
 		var corner_gem_sz := 22.0
 		for ci in range(corners.size()):
@@ -3767,15 +3787,15 @@ func _on_dictionary_phrase_pressed(idx: int) -> void:
 func _build_lib_gems_subpage(parent: Control) -> void:
 	var vbox := VBoxContainer.new()
 	vbox.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	vbox.add_theme_constant_override("separation", 10)
+	vbox.add_theme_constant_override("separation", 8)
 	vbox.visible = false
 	parent.add_child(vbox)
 	_lib_sub_pages.append(vbox)
 
-	# Top Sparkling 16-bit Velvet-and-Gem Live Preview Plaque (~214px)
+	# Top Sparkling 16-bit Velvet-and-Gem Live Preview Plaque (~240px, matching 860x236 native ratio)
 	_gem_plaque_canvas = GemMosaicPlaqueCanvas.new()
 	_gem_plaque_canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_gem_plaque_canvas.custom_minimum_size = Vector2(0, 214)
+	_gem_plaque_canvas.custom_minimum_size = Vector2(0, 240)
 	vbox.add_child(_gem_plaque_canvas)
 
 	# Bottom Workshop Controls Card
@@ -3783,13 +3803,13 @@ func _build_lib_gems_subpage(parent: Control) -> void:
 	ctrl_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	ctrl_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ctrl_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	ctrl_card.add_theme_stylebox_override("panel", _make_cell_frame_style("normal", 18, 14, false))
+	ctrl_card.add_theme_stylebox_override("panel", _make_cell_frame_style("normal", 18, 12, false))
 	vbox.add_child(ctrl_card)
 
 	var cv := VBoxContainer.new()
 	cv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cv.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	cv.add_theme_constant_override("separation", 10)
+	cv.add_theme_constant_override("separation", 8)
 	ctrl_card.add_child(cv)
 
 	# Row 1: LineEdit Name Input (up to 14 chars)

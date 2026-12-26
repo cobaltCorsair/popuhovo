@@ -29,9 +29,9 @@ const PATH_BTN_PARCH_NORMAL := "res://assets/original/ui/ui_btn_parchment_normal
 const PATH_BTN_PARCH_HOVER := "res://assets/original/ui/ui_btn_parchment_hover.png"
 
 # Stage backgrounds & 16-bit hero props
-const PATH_BG_JAM := "res://assets/original/ui/mischief_jam_jar_bg.png"
+const PATH_BG_JAM := "res://assets/original/ui/mw13_jam_kitchen_4x3_bg.png"
 const PATH_BG_SOLAR := "res://assets/original/ui/mw11_solar_dryer_bg.png"
-const PATH_BG_HEARTH := "res://assets/original/ui/cauldron_hearth_bg.png"
+const PATH_BG_HEARTH := "res://assets/original/ui/mw13_porridge_hearth_4x3_bg.png"
 const PATH_PROP_JAM_BASIN := "res://assets/original/props/mw11_copper_jam_basin.png"
 const PATH_PROP_SOLAR_TRAY := "res://assets/original/props/mw11_solar_drying_tray.png"
 const PATH_PROP_PORRIDGE_CHUGUNOK := "res://assets/original/props/mw11_porridge_chugunok.png"
@@ -1306,20 +1306,14 @@ class _CulinaryStageCanvas extends Control:
 		draw_rect(inner, Color("#6F3E16"), false, 1.5)
 
 		if port_tex != null:
-			var pad := Vector2(2.0, 2.0)
-			var fit_rect := Rect2(inner.position + pad, inner.size - pad * 2.0)
 			var tw: float = maxf(1.0, float(port_tex.get_width()))
 			var th: float = maxf(1.0, float(port_tex.get_height()))
-			var sc: float = minf(fit_rect.size.x / tw, fit_rect.size.y / th)
-			var dw: float = tw * sc
-			var dh: float = th * sc
-			var dest := Rect2(
-				fit_rect.position.x + (fit_rect.size.x - dw) * 0.5,
-				fit_rect.position.y + (fit_rect.size.y - dh) * 0.5,
-				dw,
-				dh
-			)
-			draw_texture_rect(port_tex, dest, false)
+			var sc: float = maxf(inner.size.x / tw, inner.size.y / th)
+			var src_w: float = inner.size.x / sc
+			var src_h: float = inner.size.y / sc
+			# Bottom-align inside inner border so flat-bottom bust shoulders sit flush against the gold rim
+			var src_rect := Rect2((tw - src_w) * 0.5, th - src_h, src_w, src_h)
+			draw_texture_rect_region(port_tex, inner, src_rect)
 
 		if tex_frame_gold != null:
 			draw_texture_rect(tex_frame_gold, rect, false)

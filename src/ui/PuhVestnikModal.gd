@@ -85,6 +85,7 @@ var _fresh_btn: Button
 var _fresh_flash_lbl: Label
 
 var _lead_headline_lbl: Label
+var _lead_illus_medallion: PanelContainer
 var _lead_illus_rect: TextureRect
 var _lead_illus_caption_lbl: Label
 var _lead_scroll: ScrollContainer
@@ -762,6 +763,15 @@ func _build_broadsheet_body(parent: VBoxContainer) -> void:
 	illus_inner.add_theme_constant_override("separation", 3)
 	illus_frame.add_child(illus_inner)
 
+	_lead_illus_medallion = PanelContainer.new()
+	_lead_illus_medallion.clip_contents = true
+	_lead_illus_medallion.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lead_illus_medallion.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_lead_illus_medallion.custom_minimum_size = Vector2(72.0, 72.0)
+	_lead_illus_medallion.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lead_illus_medallion.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	illus_inner.add_child(_lead_illus_medallion)
+
 	_lead_illus_rect = TextureRect.new()
 	_lead_illus_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_lead_illus_rect.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -770,7 +780,7 @@ func _build_broadsheet_body(parent: VBoxContainer) -> void:
 	_lead_illus_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_lead_illus_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_lead_illus_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	illus_inner.add_child(_lead_illus_rect)
+	_lead_illus_medallion.add_child(_lead_illus_rect)
 
 	_lead_illus_caption_lbl = PopuhovoTheme.make_label(
 		"Гравюра выпуска",
@@ -1351,11 +1361,13 @@ func _make_editor_portrait(species_id: String, box_px: float = 44.0) -> Control:
 	var direct_path: String = "%sportrait_%s.png" % [PopuhovoTheme.UI_DIR, species_id]
 	if PopuhovoTheme.PORTRAIT_MAP.has(species_id) or ResourceLoader.exists(direct_path):
 		var ppath: String = PopuhovoTheme.get_portrait_path(species_id) if PopuhovoTheme.PORTRAIT_MAP.has(species_id) else direct_path
+		var is_bust: bool = _is_flat_bottom_bust_path(ppath)
 		var tex_rect := TextureRect.new()
 		tex_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		tex_rect.custom_minimum_size = Vector2(inner_px, inner_px)
+		tex_rect.clip_contents = true
 		tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED if is_bust else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if ResourceLoader.exists(ppath):
 			tex_rect.texture = load(ppath) as Texture2D
@@ -1402,6 +1414,45 @@ func _resolve_path_icon(trait_id: String) -> Texture2D:
 	if not reg_icon.is_empty() and ResourceLoader.exists(reg_icon):
 		return load(reg_icon) as Texture2D
 	return _load_tex_fallback(ICON_PUHTESTAT, ICON_NEWSPAPER)
+
+
+func _is_flat_bottom_bust_path(tex_path: String) -> bool:
+	var low: String = tex_path.to_lower()
+	return (
+		low.find("portrait_otsi_") >= 0
+		or low.find("portrait_larn_") >= 0
+		or low.find("portrait_swamp_master") >= 0
+		or low.find("portrait_don_inventor") >= 0
+	)
+
+
+func _apply_lead_illus_framing(tex_path: String) -> void:
+	if _lead_illus_medallion == null or _lead_illus_rect == null:
+		return
+	if _is_flat_bottom_bust_path(tex_path):
+		# Dock flat-bottom bust portraits flush inside a snug clipped warm medallion frame
+		var med_sb := StyleBoxFlat.new()
+		med_sb.bg_color = Color("#ead8b8")
+		med_sb.border_color = Color("#8a5a24")
+		med_sb.set_border_width_all(2)
+		med_sb.set_corner_radius_all(4)
+		med_sb.content_margin_left = 2
+		med_sb.content_margin_right = 2
+		med_sb.content_margin_top = 2
+		med_sb.content_margin_bottom = 2
+		_lead_illus_medallion.add_theme_stylebox_override("panel", med_sb)
+		_lead_illus_medallion.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
+		_lead_illus_medallion.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
+		_lead_illus_medallion.custom_minimum_size = Vector2(88.0, 82.0)
+		_lead_illus_rect.custom_minimum_size = Vector2.ZERO
+		_lead_illus_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	else:
+		_lead_illus_medallion.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		_lead_illus_medallion.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_lead_illus_medallion.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_lead_illus_medallion.custom_minimum_size = Vector2(72.0, 72.0)
+		_lead_illus_rect.custom_minimum_size = Vector2(72.0, 72.0)
+		_lead_illus_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 
 
 func _pick_lead_illustration(topic_text: String) -> Dictionary:
@@ -1531,8 +1582,10 @@ func _refresh_issue() -> void:
 		_edition_stats_lbl.text = "Тираж: вся долина\nАрхив: %d вып. · %s" % [total, weather_ru]
 
 	var illus_pick: Dictionary = _pick_lead_illustration("%s %s %s" % [headline, lead_body, decree_note])
+	var illus_path: String = str(illus_pick.get("path", ""))
 	if _lead_illus_rect != null:
-		_lead_illus_rect.texture = _load_tex_fallback(str(illus_pick.get("path", "")), ICON_NEWSPAPER)
+		_lead_illus_rect.texture = _load_tex_fallback(illus_path, ICON_NEWSPAPER)
+	_apply_lead_illus_framing(illus_path)
 	if _lead_illus_caption_lbl != null:
 		_lead_illus_caption_lbl.text = str(illus_pick.get("caption", "Гравюра выпуска"))
 

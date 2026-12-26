@@ -42,6 +42,8 @@ var _nest_pos: Vector2 = Vector2(192.0, 148.0)
 var _map_w: int = 24
 var _map_h: int = 16
 var _ysort: Node2D
+var _cam: Camera2D
+var _zoom_level: float = 4.0
 var _light_mat: ShaderMaterial
 var _cloud_layer: Node2D
 var _fireflies: CPUParticles2D
@@ -169,6 +171,9 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	var vp: Viewport = get_viewport()
+	if vp != null and vp.size_changed.is_connected(_on_viewport_size_changed):
+		vp.size_changed.disconnect(_on_viewport_size_changed)
 	if EventBus.time_updated.is_connected(_on_time_updated):
 		EventBus.time_updated.disconnect(_on_time_updated)
 	if EventBus.trepuh_washed.is_connected(_on_trepuh_washed):
@@ -191,9 +196,9 @@ func _build_meadow_ground() -> void:
 	layer.tile_set = ts
 	layer.z_index = -20
 
-	for y in range(_map_h):
-		for x in range(_map_w):
-			layer.set_cell(Vector2i(x, y), 0, Vector2i(x % 6, y % 6))
+	for y in range(-4, _map_h + 4):
+		for x in range(-4, _map_w + 4):
+			layer.set_cell(Vector2i(x, y), 0, Vector2i(posmod(x, 6), posmod(y, 6)))
 
 	add_child(layer)
 
@@ -518,7 +523,6 @@ func _spawn_player(map_data: Dictionary) -> void:
 	_ysort.add_child(player)
 
 	var cam := Camera2D.new()
-	cam.zoom = Vector2(4.0, 4.0)
 	cam.limit_left = 0
 	cam.limit_top = 0
 	cam.limit_right = _map_w * 16
@@ -526,6 +530,26 @@ func _spawn_player(map_data: Dictionary) -> void:
 	cam.position_smoothing_enabled = false
 	cam.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
 	player.add_child(cam)
+	_cam = cam
+	_cam.make_current()
+	_apply_cover_zoom()
+	var vp: Viewport = get_viewport()
+	if vp != null and not vp.size_changed.is_connected(_on_viewport_size_changed):
+		vp.size_changed.connect(_on_viewport_size_changed)
+
+
+func _apply_cover_zoom() -> void:
+	var vp: Vector2 = get_viewport_rect().size
+	var z: float = 4.0
+	if vp.x > 0.0 and vp.y > 0.0:
+		z = maxf(4.0, maxf(vp.x / 384.0, vp.y / 256.0))
+	_zoom_level = z
+	if _cam != null:
+		_cam.zoom = Vector2(_zoom_level, _zoom_level)
+
+
+func _on_viewport_size_changed() -> void:
+	_apply_cover_zoom()
 
 
 func _setup_ambiance() -> void:
@@ -589,7 +613,7 @@ func _process(delta: float) -> void:
 
 func _world_to_virtual(world_pos: Vector2) -> Vector2:
 	var vp := get_viewport().get_canvas_transform() * world_pos
-	return (vp / 4.0).floor()
+	return (vp / maxf(0.5, _zoom_level)).floor()
 
 
 func _update_lighting_shader() -> void:
@@ -600,7 +624,9 @@ func _update_lighting_shader() -> void:
 	var night_mix := 1.0 if phase == "night" else 0.0
 	var dusk_mix := 0.85 if phase == "evening" else (0.35 if phase == "morning" else 0.0)
 
-	_light_mat.set_shader_parameter("u_virtual_res", Vector2(320.0, 180.0))
+	var vp_size: Vector2 = get_viewport_rect().size
+	var virtual_res: Vector2 = vp_size / maxf(0.5, _zoom_level) if (vp_size.x > 0.0 and vp_size.y > 0.0) else Vector2(320.0, 180.0)
+	_light_mat.set_shader_parameter("u_virtual_res", virtual_res)
 	_light_mat.set_shader_parameter("u_night_mix", night_mix)
 	_light_mat.set_shader_parameter("u_dusk_mix", dusk_mix)
 	_light_mat.set_shader_parameter("u_wipe_progress", _wipe_timer)

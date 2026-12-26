@@ -1071,7 +1071,8 @@ func _apply_zoom(z: float) -> void:
 	var min_z := 1.8
 	if vp.x > 0.0 and vp.y > 0.0:
 		min_z = maxf(min_z, maxf(vp.x / MAP_W, vp.y / MAP_H))
-	_zoom_level = clampf(z, min_z, 3.6)
+	var max_z: float = maxf(3.6, min_z)
+	_zoom_level = clampf(z, min_z, max_z)
 	if _cam != null:
 		_cam.zoom = Vector2(_zoom_level, _zoom_level)
 

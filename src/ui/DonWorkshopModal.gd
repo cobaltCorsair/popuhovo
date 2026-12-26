@@ -717,9 +717,9 @@ func _build_header_banner() -> PanelContainer:
 	row.add_theme_constant_override("separation", 12)
 	banner.add_child(row)
 
-	# Framed Portrait of Inventor Don (90x70 gold medallion frame)
+	# Framed Portrait of Inventor Don (76x70 gold medallion matching 68x64 bust proportion)
 	var port_root := Control.new()
-	port_root.custom_minimum_size = Vector2(90.0, 70.0)
+	port_root.custom_minimum_size = Vector2(76.0, 70.0)
 	port_root.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	port_root.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	port_root.gui_input.connect(func(ev: InputEvent) -> void:
@@ -733,15 +733,15 @@ func _build_header_banner() -> PanelContainer:
 	row.add_child(port_root)
 
 	var port_bg := ColorRect.new()
-	port_bg.position = Vector2(5.0, 5.0)
-	port_bg.size = Vector2(80.0, 60.0)
+	port_bg.position = Vector2(4.0, 4.0)
+	port_bg.size = Vector2(68.0, 62.0)
 	port_bg.color = Color("#f2e4c4")
 	port_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	port_root.add_child(port_bg)
 
 	var port_clip := Control.new()
-	port_clip.position = Vector2(6.0, 6.0)
-	port_clip.size = Vector2(78.0, 58.0)
+	port_clip.position = Vector2(4.0, 4.0)
+	port_clip.size = Vector2(68.0, 62.0)
 	port_clip.clip_contents = true
 	port_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	port_root.add_child(port_clip)
@@ -751,7 +751,7 @@ func _build_header_banner() -> PanelContainer:
 	port_img.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	port_img.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	port_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	port_img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	port_img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	port_img.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	port_clip.add_child(port_img)
 
