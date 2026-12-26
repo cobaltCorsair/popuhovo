@@ -623,6 +623,20 @@ var culinary_daily_order_idx: int = 0
 var custom_cake_spec: Dictionary = {"sponge": "honey", "cream": "strawberry", "topping": "crown", "title": "Королевский ягодный торт"}
 var nest_treat_table: Dictionary = {}
 
+# --- Mega-Wave 11: Winter Preserves & Great Pantry State ---
+const WINTER_PANTRY_SHELF_GOAL := 4
+var winter_pantry_stocks: Dictionary = {
+	"jam_jars": 0,
+	"dried_nuts": 0,
+	"autumn_jelly": 0,
+	"potato_shrooms": 0,
+	"frost_berries": 0,
+	"honey_herbs": 0,
+}
+var winter_pantry_milestones_claimed: Array[int] = []
+var winter_pantry_last_ration_day: int = -1
+var winter_pantry_total_canned: int = 0
+
 const PERSONAL_STORY_ARCS: Array[Dictionary] = [
 	{
 		"id": "arc_larn_otsi",
@@ -1886,10 +1900,14 @@ func use_item(item_id: String) -> bool:
 			change_fluffiness(delta)
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_ATE_BERRY"))
 	else:
-		var is_warm_dish := str(item_def.get("category", "")) == "dish" or bool(item_def.get("resets_streak", false)) or is_soothing_tea
+		var is_dish: bool = str(item_def.get("category", "")) == "dish"
+		var winter_pantry_bonus: bool = is_dish and TimeSystem.season_id == "winter" and int(get_winter_pantry_summary().get("readiness_pct", 0)) >= 50
+		var is_warm_dish := is_dish or bool(item_def.get("resets_streak", false)) or is_soothing_tea
 		if is_warm_dish or bool(item_def.get("is_pea", false)):
 			fruit_streak = 0
 		var hg := float(item_def.get("hunger", 0.0))
+		if winter_pantry_bonus and hg > 0.0:
+			hg = roundf(hg * 1.25)
 		var eg := float(item_def.get("energy", 0.0))
 		var gg := float(item_def.get("groom", 0.0))
 		var cg := float(item_def.get("cleanliness", 0.0))
@@ -1903,7 +1921,7 @@ func use_item(item_id: String) -> bool:
 			restore_cleanliness(cg)
 		var delta := int(item_def.get("fluff_delta", 0))
 		var dish_stars := 0
-		if str(item_def.get("category", "")) == "dish":
+		if is_dish:
 			dish_stars = get_dish_best_stars(item_id)
 			if dish_stars == 2:
 				delta += 5
@@ -1911,6 +1929,8 @@ func use_item(item_id: String) -> bool:
 				delta += 11
 			if item_id == "custom_royal_cake" and not str(custom_cake_spec.get("title", "")).strip_edges().is_empty():
 				item_name = str(custom_cake_spec.get("title", item_name)).strip_edges()
+		if winter_pantry_bonus and delta > 0:
+			delta = int(round(float(delta) * 1.25))
 		if is_well_rested() and delta > 0:
 			delta = int(round(float(delta) * 1.5))
 		if delta != 0:
@@ -1970,8 +1990,12 @@ func use_item(item_id: String) -> bool:
 			pass
 		elif bool(item_def.get("is_pea", false)):
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_ATE_PEA"))
+		elif dish_stars >= 2 and winter_pantry_bonus:
+			EventBus.toast_message.emit("❄ %s · %s · Зимняя кладовая +25%% (+%d пушёности)!" % [item_name, get_dish_quality_label(dish_stars), delta])
 		elif dish_stars >= 2:
 			EventBus.toast_message.emit("%s · %s (+%d пушёности)!" % [item_name, get_dish_quality_label(dish_stars), delta])
+		elif winter_pantry_bonus:
+			EventBus.toast_message.emit("❄ %s · Зимняя кладовая +25%% (+%d пушёности)!" % [item_name, delta])
 		else:
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_USED_ITEM") % item_name)
 
@@ -6194,6 +6218,17 @@ func reset_for_new_game() -> void:
 	culinary_daily_order_idx = 0
 	custom_cake_spec = {"sponge": "honey", "cream": "strawberry", "topping": "crown", "title": "Королевский ягодный торт"}
 	nest_treat_table.clear()
+	winter_pantry_stocks = {
+		"jam_jars": 0,
+		"dried_nuts": 0,
+		"autumn_jelly": 0,
+		"potato_shrooms": 0,
+		"frost_berries": 0,
+		"honey_herbs": 0,
+	}
+	winter_pantry_milestones_claimed.clear()
+	winter_pantry_last_ration_day = -1
+	winter_pantry_total_canned = 0
 	_active_dialogue_id = ""
 	_sandbox_buff_broadcast_accum = 0.0
 	ensure_active_orders()
@@ -6252,6 +6287,7 @@ func _broadcast() -> void:
 	EventBus.museum_updated.emit()
 	EventBus.companion_flock_changed.emit(companion_flock.duplicate())
 	EventBus.culinary_updated.emit()
+	EventBus.winter_pantry_updated.emit()
 	EventBus.nest_treat_table_changed.emit()
 	_emit_biology_status_changed()
 	_emit_needs()
@@ -6457,6 +6493,10 @@ func export_state() -> Dictionary:
 		"culinary_daily_order_idx": culinary_daily_order_idx,
 		"custom_cake_spec": custom_cake_spec.duplicate(true),
 		"nest_treat_table": nest_treat_table.duplicate(true),
+		"winter_pantry_stocks": winter_pantry_stocks.duplicate(),
+		"winter_pantry_milestones_claimed": winter_pantry_milestones_claimed.duplicate(),
+		"winter_pantry_last_ration_day": winter_pantry_last_ration_day,
+		"winter_pantry_total_canned": winter_pantry_total_canned,
 	}
 
 
@@ -7100,6 +7140,30 @@ func import_state(data: Dictionary) -> void:
 			nest_treat_table["item_id"] = ntt_item
 			nest_treat_table["servings"] = ntt_servings
 			nest_treat_table["stars"] = clampi(int(nttd.get("stars", 1)), 1, 3)
+	winter_pantry_stocks = {
+		"jam_jars": 0,
+		"dried_nuts": 0,
+		"autumn_jelly": 0,
+		"potato_shrooms": 0,
+		"frost_berries": 0,
+		"honey_herbs": 0,
+	}
+	var saved_wps: Variant = data.get("winter_pantry_stocks", {})
+	if typeof(saved_wps) == TYPE_DICTIONARY:
+		var wpsd: Dictionary = saved_wps as Dictionary
+		for wk in winter_pantry_stocks.keys():
+			var wks: String = str(wk)
+			if wpsd.has(wks):
+				winter_pantry_stocks[wks] = maxi(0, int(wpsd[wks]))
+	winter_pantry_milestones_claimed.clear()
+	var saved_wpm: Variant = data.get("winter_pantry_milestones_claimed", [])
+	if typeof(saved_wpm) == TYPE_ARRAY:
+		for mv_raw in (saved_wpm as Array):
+			var tier_val: int = int(mv_raw)
+			if tier_val in [25, 50, 75, 100] and not winter_pantry_milestones_claimed.has(tier_val):
+				winter_pantry_milestones_claimed.append(tier_val)
+	winter_pantry_last_ration_day = int(data.get("winter_pantry_last_ration_day", -1))
+	winter_pantry_total_canned = maxi(0, int(data.get("winter_pantry_total_canned", 0)))
 	_active_dialogue_id = ""
 	ensure_daily_orders_and_gazette()
 	ensure_active_baby()
@@ -7856,7 +7920,7 @@ func get_culinary_tasters() -> Array[Dictionary]:
 			"name": "Снежинка",
 			"subtitle": "Хозяйка лавки пломбира и снежных виражей",
 			"portrait": "res://assets/original/ui/portrait_snezhik.png",
-			"favorites": ["snezhinka_sundae", "snow_icecream", "frost_cookie", "aurora_tea"],
+			"favorites": ["snezhinka_sundae", "frosted_winter_berries", "snow_icecream", "frost_cookie", "aurora_tea"],
 			"love_line": "П-пи-и!! Снежинка над ушками прямо зазвенела от восторга! Этот холодок и ягодный сироп — чистая магия Севера!",
 			"happy_line": "Ой, как нежно и вкусно! Я даже плащик Супер-Снежа поправила от удовольствия, спасибо!",
 		},
@@ -7888,11 +7952,20 @@ func get_culinary_tasters() -> Array[Dictionary]:
 			"happy_line": "Какая прелесть! Чувствуется, что ты готовил с теплом и заботой — очень нежно!",
 		},
 		{
+			"id": "blueberry_popuh",
+			"name": "Черничный попух",
+			"subtitle": "Хранитель зимних заготовок и знаток варенья",
+			"portrait": "res://assets/original/ui/portrait_blueberry_popuh.png",
+			"favorites": ["amber_berry_jam", "frosted_winter_berries", "berry_jam", "berry_pie"],
+			"love_line": "Ого-о! Вот это настоящий вкус зимней кладовой — и аромат, и свежесть ягод! Хоть сейчас пиши об этом стихи!",
+			"happy_line": "Замечательное угощение, дружок! Такое точно согреет на Ягодном совещании и в любую вьюгу!",
+		},
+		{
 			"id": "gnezdyuh",
 			"name": "Гнездюх",
 			"subtitle": "Добрый воспитатель садика · знаток сытной выпечки",
 			"portrait": "res://assets/original/ui/portrait_gnezdyuh.png",
-			"favorites": ["berry_pie", "morning_milk_porridge", "warm_bun", "maslenitsa_blini"],
+			"favorites": ["berry_pie", "morning_milk_porridge", "cellar_potatoes_shrooms", "warm_bun", "maslenitsa_blini"],
 			"love_line": "Ох-хо-хо, вот это да!.. Запах прямо как в садике перед тихим часом! Даже глаза от уюта слипаются — высший балл «Мух!»",
 			"happy_line": "Славное угощение, уголёк! Малыши под моим хвостом точно бы похвалили такого повара!",
 		},
@@ -7919,7 +7992,7 @@ func get_culinary_tasters() -> Array[Dictionary]:
 			"name": "Хозяин Болот",
 			"subtitle": "Хранитель Барьера и знаток большого котла с Доном",
 			"portrait": "res://assets/original/ui/portrait_swamp_master.png",
-			"favorites": ["morning_milk_porridge", "amber_berry_jam", "solar_dried_mix", "marsh_pudding"],
+			"favorites": ["morning_milk_porridge", "autumn_savory_jelly", "cellar_potatoes_shrooms", "amber_berry_jam", "solar_dried_mix", "marsh_pudding"],
 			"love_line": "Мух-ха-ха! Семьсот лет брожу по болотам, а от такого вкуса даже рога зазвенели от удовольствия! Настоящая сила леса!",
 			"happy_line": "Добротное угощение — и душу согреет, и после кофейной смены на ноги поставит. Спасибо, малыш!",
 		},
@@ -8099,6 +8172,375 @@ func nibble_nest_treat(is_guest: bool = false) -> Dictionary:
 		"finished": finished,
 		"is_guest": is_guest,
 		"fluff": fluff_gain,
+		"buttons": btn_gain,
+		"msg": msg,
+	}
+
+
+# ============================================================
+# MEGA-WAVE 11: WINTER PRESERVES & GREAT PANTRY OF POPUHOVO
+# ============================================================
+
+func get_winter_pantry_categories() -> Array[Dictionary]:
+	var base_defs: Array[Dictionary] = [
+		{
+			"id": "jam_jars",
+			"title": "Ягодное варенье",
+			"keeper": "Вареничек и Черничный",
+			"lore_note": "Сладкие банки с клетчатыми крышками для долгих зимних чаепитий",
+			"sprite_path": "res://assets/original/props/mw11_pantry_jam_jars.png",
+			"icon_path": "res://assets/original/icons/icon_winter_pantry_jars.png",
+			"accepted_items": ["amber_berry_jam", "berry_jam", "strawberry", "cloudberry", "raspberry", "blueberry"],
+			"canning_item_id": "amber_berry_jam",
+			"canning_verb": "Закатать банку варенья",
+		},
+		{
+			"id": "dried_nuts",
+			"title": "Сухофрукты и орешки",
+			"keeper": "Огонёчек",
+			"lore_note": "Абрикосы, орешки и лесные грибы, просушенные на тёплых камнях",
+			"sprite_path": "res://assets/original/props/mw11_pantry_dried_basket.png",
+			"icon_path": "res://assets/original/icons/dish_nut_berry_mix.png",
+			"accepted_items": ["solar_dried_mix", "nut_berry_mix", "hazelnut", "fire_cookie"],
+			"canning_item_id": "solar_dried_mix",
+			"canning_verb": "Собрать лукошко сушки",
+		},
+		{
+			"id": "autumn_jelly",
+			"title": "Осеннее желе",
+			"keeper": "Хозяин Болот",
+			"lore_note": "Сытное несладкое желе из большого котла под защитной сеткой",
+			"sprite_path": "res://assets/original/props/mw11_pantry_autumn_jelly.png",
+			"icon_path": "res://assets/original/icons/dish_autumn_savory_jelly.png",
+			"accepted_items": ["autumn_savory_jelly", "marsh_pudding", "morning_milk_porridge"],
+			"canning_item_id": "autumn_savory_jelly",
+			"canning_verb": "Сварить в котле с сеткой",
+		},
+		{
+			"id": "potato_shrooms",
+			"title": "Картошка и грибочки",
+			"keeper": "Хозяин Болот и Крот",
+			"lore_note": "Магическая картошка в мешках и хрустящие солёные грибы в бочонке",
+			"sprite_path": "res://assets/original/props/mw11_pantry_potatoes_shrooms.png",
+			"icon_path": "res://assets/original/icons/dish_cellar_potatoes_shrooms.png",
+			"accepted_items": ["cellar_potatoes_shrooms", "chanterelle_shroom", "bog_mushroom", "glow_rain_shroom", "mushroom_pie"],
+			"canning_item_id": "cellar_potatoes_shrooms",
+			"canning_verb": "Уложить мешок и бочонок",
+		},
+		{
+			"id": "frost_berries",
+			"title": "Снежная заморозка",
+			"keeper": "Снежинка",
+			"lore_note": "Ледяные ящики с клюквой и черникой — запас на 5–10 новичков",
+			"sprite_path": "res://assets/original/props/mw11_pantry_frost_berries.png",
+			"icon_path": "res://assets/original/icons/dish_frosted_winter_berries.png",
+			"accepted_items": ["frosted_winter_berries", "snezhinka_sundae", "frost_cranberry", "cranberry", "lingonberry", "currant"],
+			"canning_item_id": "frosted_winter_berries",
+			"canning_verb": "Заморозить со Снежинкой",
+		},
+		{
+			"id": "honey_herbs",
+			"title": "Мёд и травы",
+			"keeper": "Медовый и Лечебный",
+			"lore_note": "Янтарный мёд, луговые травы и выпечка для праздника «Новый мух»",
+			"sprite_path": "res://assets/original/props/mw11_pantry_honey_herbs.png",
+			"icon_path": "res://assets/original/icons/holiday_honey.png",
+			"accepted_items": ["holiday_honey", "meadow_tea", "aurora_tea", "custom_royal_cake", "berry_pie", "golden_honeyberry"],
+			"canning_item_id": "holiday_honey",
+			"canning_verb": "Запечатать горшочек мёда",
+		},
+	]
+	var out: Array[Dictionary] = []
+	for raw_def: Dictionary in base_defs:
+		var entry: Dictionary = raw_def.duplicate(true)
+		var cid: String = str(entry.get("id", ""))
+		var accepted: Array = entry.get("accepted_items", []) as Array
+		var best_id: String = ""
+		var best_cnt: int = 0
+		var total_cnt: int = 0
+		for item_raw: Variant in accepted:
+			var iid: String = str(item_raw)
+			var cnt: int = get_item_count(iid)
+			if cnt > 0:
+				total_cnt += cnt
+				if best_id.is_empty():
+					best_id = iid
+					best_cnt = cnt
+		entry["goal"] = WINTER_PANTRY_SHELF_GOAL
+		entry["stock"] = maxi(0, int(winter_pantry_stocks.get(cid, 0)))
+		entry["best_item_id"] = best_id
+		entry["best_item_count"] = best_cnt
+		entry["total_matching_count"] = total_cnt
+		out.append(entry)
+	return out
+
+
+func get_winter_pantry_summary() -> Dictionary:
+	var shelf_ids: Array[String] = [
+		"jam_jars",
+		"dried_nuts",
+		"autumn_jelly",
+		"potato_shrooms",
+		"frost_berries",
+		"honey_herbs",
+	]
+	var total_stock: int = 0
+	var raw_total_stock: int = 0
+	for cid: String in shelf_ids:
+		var s: int = maxi(0, int(winter_pantry_stocks.get(cid, 0)))
+		total_stock += mini(s, WINTER_PANTRY_SHELF_GOAL)
+		raw_total_stock += s
+	var total_goal: int = shelf_ids.size() * WINTER_PANTRY_SHELF_GOAL
+	var readiness_pct: int = clampi(int(round(float(total_stock) * 100.0 / float(total_goal))), 0, 100)
+	var newcomers_fed: int = clampi(int(floor(float(total_stock) * 10.0 / float(total_goal))), 0, 10)
+	var tier_idx: int = 0
+	var tier_title: String = "Пустые полки"
+	if readiness_pct >= 100:
+		tier_idx = 4
+		tier_title = "Великий Зимний Запас (+10 новичков!)"
+	elif readiness_pct >= 75:
+		tier_idx = 3
+		tier_title = "Запас на всю деревню"
+	elif readiness_pct >= 50:
+		tier_idx = 2
+		tier_title = "Тёплая кладовая"
+	elif readiness_pct >= 25:
+		tier_idx = 1
+		tier_title = "Первые закрутки"
+	var today_idx: int = int(TimeSystem.total_days)
+	var ration_available_today: bool = readiness_pct >= 50 and winter_pantry_last_ration_day != today_idx
+	return {
+		"total_stock": total_stock,
+		"raw_total_stock": raw_total_stock,
+		"total_goal": total_goal,
+		"readiness_pct": readiness_pct,
+		"newcomers_fed": newcomers_fed,
+		"tier_idx": tier_idx,
+		"tier_title": tier_title,
+		"ration_available_today": ration_available_today,
+		"milestones_claimed": winter_pantry_milestones_claimed.duplicate(),
+		"total_canned": winter_pantry_total_canned,
+	}
+
+
+func _check_winter_pantry_milestones() -> Array[Dictionary]:
+	var summary: Dictionary = get_winter_pantry_summary()
+	var pct: int = int(summary.get("readiness_pct", 0))
+	var newly_unlocked: Array[Dictionary] = []
+
+	if pct >= 25 and not winter_pantry_milestones_claimed.has(25):
+		winter_pantry_milestones_claimed.append(25)
+		add_rainbow_buttons(8)
+		add_crown_progress(6)
+		var msg25: String = "★ Зимняя кладовая (25%): Первые полочки! Черничный дарит +8 пуговок!"
+		EventBus.toast_message.emit(msg25)
+		newly_unlocked.append({"tier": 25, "buttons": 8, "crown": 6, "toast": msg25})
+
+	if pct >= 50 and not winter_pantry_milestones_claimed.has(50):
+		winter_pantry_milestones_claimed.append(50)
+		add_rainbow_buttons(12)
+		add_crown_progress(8)
+		add_villager_hearts("blueberry_popuh", 1)
+		record_day_stat("hearts_gained", 1)
+		var msg50: String = "★ Зимняя кладовая (50%): Тёплая кладовая! Открыт ежедневный Зимний паёк и +25% бонус блюд зимой!"
+		EventBus.toast_message.emit(msg50)
+		newly_unlocked.append({"tier": 50, "buttons": 12, "crown": 8, "toast": msg50})
+
+	if pct >= 75 and not winter_pantry_milestones_claimed.has(75):
+		winter_pantry_milestones_claimed.append(75)
+		add_rainbow_buttons(15)
+		add_crown_progress(12)
+		add_villager_hearts("swamp_master", 1)
+		add_villager_hearts("gnezdyuh", 1)
+		record_day_stat("hearts_gained", 2)
+		var msg75: String = "★ Зимняя кладовая (75%): Запас на всю деревню! Ягодное совещание ликует!"
+		EventBus.toast_message.emit(msg75)
+		newly_unlocked.append({"tier": 75, "buttons": 15, "crown": 12, "toast": msg75})
+
+	if pct >= 100 and not winter_pantry_milestones_claimed.has(100):
+		winter_pantry_milestones_claimed.append(100)
+		add_rainbow_buttons(25)
+		add_crown_progress(20)
+		add_villager_hearts("blueberry_popuh", 1)
+		add_villager_hearts("snezhik", 1)
+		add_villager_hearts("swamp_master", 1)
+		record_day_stat("hearts_gained", 3)
+		var msg100: String = "👑 Великий Зимний Запас (100%)! Попухово и 10 новичков переживут любую вьюгу! Открыт пир «Нового муха»!"
+		EventBus.toast_message.emit(msg100)
+		newly_unlocked.append({"tier": 100, "buttons": 25, "crown": 20, "toast": msg100})
+
+	return newly_unlocked
+
+
+func stock_winter_pantry_from_inventory(cat_id: String, item_id: String = "") -> Dictionary:
+	var cat: Dictionary = {}
+	for c: Dictionary in get_winter_pantry_categories():
+		if str(c.get("id", "")) == cat_id:
+			cat = c
+			break
+	if cat.is_empty():
+		return {"ok": false, "reason": "unknown_category", "cat_id": cat_id, "msg": "Неизвестная полка кладовой."}
+
+	var accepted: Array = cat.get("accepted_items", []) as Array if typeof(cat.get("accepted_items", [])) == TYPE_ARRAY else []
+	var chosen_id: String = item_id
+	if chosen_id.is_empty():
+		for raw_id: Variant in accepted:
+			var cand_id: String = str(raw_id)
+			if get_item_count(cand_id) > 0:
+				chosen_id = cand_id
+				break
+	elif not accepted.has(chosen_id):
+		return {"ok": false, "reason": "item_not_accepted", "cat_id": cat_id, "item_id": chosen_id, "msg": "Этот продукт подходит для другой полки кладовой!"}
+
+	if chosen_id.is_empty() or get_item_count(chosen_id) <= 0:
+		return {"ok": false, "reason": "no_item", "cat_id": cat_id, "item_id": chosen_id, "msg": "В корзинке пока нет подходящих припасов для этой полки!"}
+
+	if not remove_item(chosen_id, 1):
+		return {"ok": false, "reason": "remove_failed", "cat_id": cat_id, "item_id": chosen_id, "msg": "Не удалось переложить припас в кладовую."}
+
+	var new_stock: int = int(winter_pantry_stocks.get(cat_id, 0)) + 1
+	winter_pantry_stocks[cat_id] = new_stock
+	add_rainbow_buttons(4)
+	change_fluffiness(6)
+	add_crown_progress(2)
+
+	var newly_unlocked: Array[Dictionary] = _check_winter_pantry_milestones()
+	var readiness_pct: int = int(get_winter_pantry_summary().get("readiness_pct", 0))
+	EventBus.winter_pantry_updated.emit()
+	EventBus.culinary_updated.emit()
+
+	if newly_unlocked.is_empty():
+		var idef: Dictionary = DataRegistry.get_item(chosen_id)
+		var iname: String = DataRegistry.loc(str(idef.get("name_key", chosen_id)))
+		EventBus.toast_message.emit("🍯 В кладовую уложено: %s (%d/%d) · +4 пуг., +6 пух" % [iname, new_stock, WINTER_PANTRY_SHELF_GOAL])
+
+	return {
+		"ok": true,
+		"cat_id": cat_id,
+		"item_id": chosen_id,
+		"new_stock": new_stock,
+		"goal": WINTER_PANTRY_SHELF_GOAL,
+		"buttons": 4,
+		"readiness_pct": readiness_pct,
+		"newly_unlocked": newly_unlocked,
+	}
+
+
+func record_winter_canning(cat_id: String, stars: int, send_to_pantry: bool = true) -> Dictionary:
+	var cat: Dictionary = {}
+	for c: Dictionary in get_winter_pantry_categories():
+		if str(c.get("id", "")) == cat_id:
+			cat = c
+			break
+	if cat.is_empty():
+		return {"ok": false, "reason": "unknown_category", "cat_id": cat_id, "msg": "Неизвестная полка кладовой."}
+
+	var s: int = clampi(stars, 1, 3)
+	winter_pantry_total_canned += 1
+	_inc_year_stat("dishes", 1)
+
+	var prod_item_id: String = str(cat.get("canning_item_id", "amber_berry_jam"))
+	dish_best_stars[prod_item_id] = maxi(get_dish_best_stars(prod_item_id), s)
+	if DataRegistry.recipes_by_id.has(prod_item_id) and not crafted_recipes.has(prod_item_id):
+		crafted_recipes.append(prod_item_id)
+
+	var units: int = 2 if s >= 3 else 1
+	if send_to_pantry:
+		winter_pantry_stocks[cat_id] = int(winter_pantry_stocks.get(cat_id, 0)) + units
+	else:
+		add_item(prod_item_id, 1, true)
+
+	var btn: int = 3 + s * 2
+	var crown: int = 2 + s
+	var fluff: int = 6 + s * 3
+	add_rainbow_buttons(btn)
+	add_crown_progress(crown)
+	change_fluffiness(fluff)
+
+	var newly_unlocked: Array[Dictionary] = _check_winter_pantry_milestones()
+	var readiness_pct: int = int(get_winter_pantry_summary().get("readiness_pct", 0))
+	EventBus.winter_pantry_updated.emit()
+	EventBus.culinary_updated.emit()
+
+	if newly_unlocked.is_empty():
+		var idef: Dictionary = DataRegistry.get_item(prod_item_id)
+		var pname: String = DataRegistry.loc(str(idef.get("name_key", prod_item_id)))
+		var qlabel: String = get_dish_quality_label(s)
+		if send_to_pantry:
+			EventBus.toast_message.emit("🏺 Заготовка в кладовую: %s (%s, +%d) · +%d пуг." % [pname, qlabel, units, btn])
+		else:
+			EventBus.toast_message.emit("🏺 Заготовлено в корзинку: %s (%s) · +%d пуг." % [pname, qlabel, btn])
+
+	return {
+		"ok": true,
+		"cat_id": cat_id,
+		"item_id": prod_item_id,
+		"stars": s,
+		"units_added": units,
+		"send_to_pantry": send_to_pantry,
+		"buttons": btn,
+		"crown": crown,
+		"readiness_pct": readiness_pct,
+		"newly_unlocked": newly_unlocked,
+	}
+
+
+func claim_winter_pantry_ration() -> Dictionary:
+	var summary: Dictionary = get_winter_pantry_summary()
+	var readiness_pct: int = int(summary.get("readiness_pct", 0))
+	var today_idx: int = int(TimeSystem.total_days)
+	if readiness_pct < 50:
+		return {
+			"ok": false,
+			"reason": "not_ready",
+			"readiness_pct": readiness_pct,
+			"msg": "Заполни Зимнюю кладовую хотя бы на 50%, чтобы открыть ежедневный паёк!",
+		}
+	if winter_pantry_last_ration_day == today_idx:
+		return {
+			"ok": false,
+			"reason": "already_claimed",
+			"readiness_pct": readiness_pct,
+			"msg": "Сегодняшний паёк из Зимней кладовой уже получен!",
+		}
+
+	winter_pantry_last_ration_day = today_idx
+	var is_feast: bool = readiness_pct >= 100
+	var msg: String = ""
+	var gift_item: String = ""
+	var btn_gain: int = 0
+
+	if is_feast:
+		hunger = 100.0
+		energy = 100.0
+		change_fluffiness(100)
+		btn_gain = 8
+		add_rainbow_buttons(btn_gain)
+		add_villager_hearts("blueberry_popuh", 1)
+		add_villager_hearts("snezhik", 1)
+		add_villager_hearts("swamp_master", 1)
+		record_day_stat("hearts_gained", 3)
+		gift_item = "autumn_savory_jelly"
+		add_item(gift_item, 1, true)
+		msg = "❄ Пир «Нового муха» из Великой Кладовой! Полные силы, +8 пуг. и подарки друзьям!"
+	else:
+		restore_hunger(45.0)
+		restore_energy(35.0)
+		change_fluffiness(24)
+		gift_item = "amber_berry_jam"
+		add_item(gift_item, 1, true)
+		msg = "🍯 Тёплый паёк из Зимней кладовой! +45 сытости, +24 пух и баночка варенья!"
+
+	EventBus.toast_message.emit(msg)
+	_emit_needs()
+	EventBus.winter_pantry_updated.emit()
+	EventBus.culinary_updated.emit()
+
+	return {
+		"ok": true,
+		"is_feast": is_feast,
+		"readiness_pct": readiness_pct,
+		"gift_item": gift_item,
 		"buttons": btn_gain,
 		"msg": msg,
 	}

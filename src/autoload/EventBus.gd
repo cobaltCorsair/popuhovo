@@ -291,6 +291,8 @@ signal culinary_kitchen_requested(tab_idx: int)
 @warning_ignore("unused_signal")
 signal culinary_updated()
 @warning_ignore("unused_signal")
+signal winter_pantry_updated()
+@warning_ignore("unused_signal")
 signal nest_treat_table_changed()
 
 

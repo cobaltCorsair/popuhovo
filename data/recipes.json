@@ -216,6 +216,30 @@
       "result_count": 1,
       "ingredients": { "cloudberry": 1, "hazelnut": 1, "clover": 2 },
       "crown_first_bonus": 3
+    },
+    {
+      "id": "autumn_savory_jelly",
+      "station": "hearth",
+      "result_item": "autumn_savory_jelly",
+      "result_count": 1,
+      "ingredients": { "chanterelle_shroom": 2, "bog_mushroom": 1, "cloudberry": 1 },
+      "crown_first_bonus": 3
+    },
+    {
+      "id": "cellar_potatoes_shrooms",
+      "station": "hearth",
+      "result_item": "cellar_potatoes_shrooms",
+      "result_count": 1,
+      "ingredients": { "chanterelle_shroom": 2, "bog_mushroom": 2 },
+      "crown_first_bonus": 3
+    },
+    {
+      "id": "frosted_winter_berries",
+      "station": "camp",
+      "result_item": "frosted_winter_berries",
+      "result_count": 1,
+      "ingredients": { "frost_cranberry": 2, "blueberry": 2 },
+      "crown_first_bonus": 3
     }
   ]
 }

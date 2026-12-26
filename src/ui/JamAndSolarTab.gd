@@ -28,14 +28,18 @@ const PATH_BTN_GOLD_HOVER := "res://assets/original/ui/museum_btn_gold_hover.png
 const PATH_BTN_PARCH_NORMAL := "res://assets/original/ui/ui_btn_parchment_normal.png"
 const PATH_BTN_PARCH_HOVER := "res://assets/original/ui/ui_btn_parchment_hover.png"
 
-# Stage backgrounds & props
+# Stage backgrounds & 16-bit hero props
 const PATH_BG_JAM := "res://assets/original/ui/mischief_jam_jar_bg.png"
-const PATH_BG_VERANDA := "res://assets/original/ui/greenhouse_bed_bg.png"
+const PATH_BG_SOLAR := "res://assets/original/ui/mw11_solar_dryer_bg.png"
 const PATH_BG_HEARTH := "res://assets/original/ui/cauldron_hearth_bg.png"
-const PATH_PROP_HEARTH_KETTLE := "res://assets/original/interior/prop_hearth_kettle.png"
+const PATH_PROP_JAM_BASIN := "res://assets/original/props/mw11_copper_jam_basin.png"
+const PATH_PROP_SOLAR_TRAY := "res://assets/original/props/mw11_solar_drying_tray.png"
+const PATH_PROP_PORRIDGE_CHUGUNOK := "res://assets/original/props/mw11_porridge_chugunok.png"
+const PATH_PROP_PANTRY_JAM_JARS := "res://assets/original/props/mw11_pantry_jam_jars.png"
+const PATH_PROP_PANTRY_DRIED_BASKET := "res://assets/original/props/mw11_pantry_dried_basket.png"
 
 # Portraits
-const PATH_PORTRAIT_VARENICHEK := "res://assets/original/ui/portrait_teacher_pirozhochek.png"
+const PATH_PORTRAIT_VARENICHEK := "res://assets/original/ui/mw11_varenichek_portrait.png"
 const PATH_PORTRAIT_OGONEK := "res://assets/original/ui/portrait_fire_popuh.png"
 const PATH_PORTRAIT_DON := "res://assets/original/ui/portrait_don_inventor.png"
 const PATH_PORTRAIT_SWAMP := "res://assets/original/ui/portrait_swamp_master.png"
@@ -45,13 +49,15 @@ const PATH_ICON_STRAWBERRY := "res://assets/original/icons/berry_strawberry.png"
 const PATH_ICON_CLOUDBERRY := "res://assets/original/icons/berry_cloudberry.png"
 const PATH_ICON_BLUEBERRY := "res://assets/original/icons/berry_blueberry.png"
 const PATH_ICON_HAZELNUT := "res://assets/original/icons/forage_hazelnut.png"
+const PATH_ICON_MUSHROOM := "res://assets/original/icons/forage_bog_mushroom.png"
 const PATH_ICON_HONEY := "res://assets/original/icons/holiday_honey.png"
 const PATH_ICON_JAM := "res://assets/original/icons/dish_berry_jam.png"
 const PATH_ICON_SOLAR_MIX := "res://assets/original/icons/dish_nut_berry_mix.png"
 const PATH_ICON_PORRIDGE := "res://assets/original/icons/dish_prickly_porridge.png"
 const PATH_ICON_NEST_TABLE := "res://assets/original/icons/icon_nest_guest_tea.png"
+const PATH_ICON_WINTER_PANTRY := "res://assets/original/icons/icon_winter_pantry_jars.png"
 
-const PARCHMENT_PORTRAIT_BG := Color("#F6EBD4")
+const PARCHMENT_PORTRAIT_BG := Color("#EAD8B8")
 const INK_DARK := Color("#2B1406")
 const INK_WARM := Color("#4D2D15")
 const INK_MUTED := Color("#6D492A")
@@ -138,11 +144,122 @@ const PORRIDGE_STEPS: Array[Dictionary] = [
 ]
 
 const SOLAR_TRAY_ITEMS: Array[Dictionary] = [
+	{"kind": "apricot", "label": "Абрикосы", "icon": PATH_ICON_CLOUDBERRY},
+	{"kind": "strawberry", "label": "Земляника", "icon": PATH_ICON_STRAWBERRY},
+	{"kind": "mushroom", "label": "Грибочки", "icon": PATH_ICON_MUSHROOM},
 	{"kind": "hazelnut", "label": "Орешки", "icon": PATH_ICON_HAZELNUT},
-	{"kind": "strawberry", "label": "Клубника", "icon": PATH_ICON_STRAWBERRY},
-	{"kind": "cloudberry", "label": "Морошка", "icon": PATH_ICON_CLOUDBERRY},
-	{"kind": "blueberry", "label": "Черника", "icon": PATH_ICON_BLUEBERRY},
 ]
+
+# Exact normalized coordinates of the 12 fruits, mushrooms & nuts painted inside mw11_solar_drying_tray.png
+const SOLAR_TRAY_SLOTS_UV: Array[Dictionary] = [
+	{"uv": Vector2(0.19, 0.43), "kind": "apricot"},
+	{"uv": Vector2(0.28, 0.29), "kind": "apricot"},
+	{"uv": Vector2(0.41, 0.21), "kind": "apricot"},
+	{"uv": Vector2(0.58, 0.21), "kind": "strawberry"},
+	{"uv": Vector2(0.73, 0.27), "kind": "strawberry"},
+	{"uv": Vector2(0.47, 0.36), "kind": "strawberry"},
+	{"uv": Vector2(0.64, 0.35), "kind": "strawberry"},
+	{"uv": Vector2(0.23, 0.64), "kind": "mushroom"},
+	{"uv": Vector2(0.34, 0.56), "kind": "mushroom"},
+	{"uv": Vector2(0.44, 0.69), "kind": "mushroom"},
+	{"uv": Vector2(0.66, 0.56), "kind": "hazelnut"},
+	{"uv": Vector2(0.75, 0.69), "kind": "hazelnut"},
+]
+
+
+# ==============================================================================
+# ROYAL STORYBOOK PROGRESS METER (WOOD & GOLD TRACK + AMBER-BERRY GLOW FILL)
+# ==============================================================================
+class _StorybookProgressMeter extends Control:
+	var progress: float = 0.0
+	var fill_color: Color = Color("#EB9E2C")
+	var fill_deep: Color = Color("#B8581C")
+	var fill_highlight: Color = Color("#FFF0A8")
+	var is_active: bool = false
+	var is_golden: bool = false
+	var _clock: float = 0.0
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(0.0, 18.0)
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func step_pulse(dt: float) -> void:
+		_clock += dt
+		if is_active or progress > 0.0:
+			queue_redraw()
+
+	func set_meter_state(pct: float, col: Color, deep_col: Color, hi_col: Color, active: bool, golden: bool) -> void:
+		progress = clampf(pct, 0.0, 100.0)
+		fill_color = col
+		fill_deep = deep_col
+		fill_highlight = hi_col
+		is_active = active
+		is_golden = golden
+		queue_redraw()
+
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		if w < 16.0 or h < 8.0:
+			return
+
+		# Subtle shadow beneath carved track
+		draw_rect(Rect2(1.0, 2.0, w - 2.0, h - 1.0), Color(0.12, 0.06, 0.02, 0.30))
+
+		# Carved dark walnut frame & recessed channel
+		draw_rect(Rect2(0.0, 0.0, w, h), Color("#3A1D0B"))
+		var inner := Rect2(3.0, 3.0, maxf(2.0, w - 6.0), maxf(2.0, h - 6.0))
+		draw_rect(inner, Color("#241106"))
+		# Recessed inner top bevel shadow & warm lower catch-light
+		draw_rect(Rect2(inner.position.x, inner.position.y, inner.size.x, 2.0), Color("#140903"))
+		draw_rect(Rect2(inner.position.x, inner.end.y - 1.0, inner.size.x, 1.0), Color(0.55, 0.34, 0.16, 0.50))
+
+		# Cozy subtle golden-wood inlay pattern when waiting at 0% (never a dead brown slab!)
+		var stripe_x: float = inner.position.x + 6.0
+		while stripe_x < inner.end.x - 4.0:
+			draw_line(
+				Vector2(stripe_x, inner.end.y - 1.0),
+				Vector2(minf(inner.end.x - 1.0, stripe_x + 5.0), inner.position.y + 1.0),
+				Color(0.58, 0.38, 0.18, 0.22),
+				1.5
+			)
+			stripe_x += 12.0
+
+		# Glowing amber-berry fill bar
+		var ratio: float = clampf(progress / 100.0, 0.0, 1.0)
+		var fw: float = inner.size.x * ratio
+		if fw >= 1.5:
+			var fill_rect := Rect2(inner.position.x, inner.position.y, fw, inner.size.y)
+			draw_rect(fill_rect, fill_deep)
+			var mid_h: float = maxf(2.0, inner.size.y * 0.72)
+			draw_rect(Rect2(fill_rect.position.x, fill_rect.position.y, fw, mid_h), fill_color)
+			# Warm glossy top highlight strip
+			draw_rect(Rect2(fill_rect.position.x + 1.0, fill_rect.position.y + 1.0, maxf(1.0, fw - 2.0), 3.0), Color(fill_highlight.r, fill_highlight.g, fill_highlight.b, 0.68))
+			# Shimmer gleam traveling along active fill
+			if is_active or is_golden:
+				var sweep: float = fmod(_clock * 0.55, 1.0)
+				var sx: float = inner.position.x + sweep * fw
+				var sw: float = minf(22.0, maxf(4.0, fw - (sx - inner.position.x)))
+				if sw > 2.0:
+					draw_rect(Rect2(sx, fill_rect.position.y + 1.0, sw, inner.size.y - 2.0), Color(1.0, 0.96, 0.80, 0.26))
+			# Bright golden leading tip spark
+			if ratio < 0.99:
+				draw_rect(Rect2(inner.position.x + fw - 2.0, inner.position.y, 2.5, inner.size.y), Color("#FFF7C8", 0.88))
+
+		# Subtle gold milestone ticks at 1/3 and 2/3 (★ / ★★ / ★★★)
+		for mi: int in range(1, 3):
+			var mx: float = floorf(inner.position.x + inner.size.x * (float(mi) / 3.0))
+			draw_line(Vector2(mx, inner.position.y), Vector2(mx, inner.end.y), Color(0.95, 0.76, 0.36, 0.48), 1.0)
+
+		# Royal gold outer bezel & 4 brass corner studs
+		var border_col: Color = Color("#FFE37A") if is_golden else Color("#D8A042")
+		draw_rect(Rect2(1.0, 1.0, w - 2.0, h - 2.0), border_col, false, 1.6)
+		var stud_col := Color("#FFF0A6")
+		draw_rect(Rect2(2.0, 2.0, 2.0, 2.0), stud_col)
+		draw_rect(Rect2(w - 4.0, 2.0, 2.0, 2.0), stud_col)
+		draw_rect(Rect2(2.0, h - 4.0, 2.0, 2.0), stud_col)
+		draw_rect(Rect2(w - 4.0, h - 4.0, 2.0, 2.0), stud_col)
 
 
 # ==============================================================================
@@ -201,13 +318,14 @@ class _StageTextOverlay extends Control:
 
 		# Mode-specific crisp labels on stage
 		if stage.mode_id == MODE_JAM:
-			# Heat thermometer caption on left
+			# Carved thermometer caption plaque cleanly above wood housing
 			if bold_font != null and stage.phase != "done":
 				var g_rect: Rect2 = stage.get_jam_gauge_rect()
 				var in_gold: bool = stage.is_jam_in_golden_zone()
-				var lbl_col: Color = Color("#FFE784") if in_gold else Color("#F5DFC0")
-				draw_string(bold_font, Vector2(g_rect.position.x - 10.0, g_rect.position.y - 6.0), "Жар", HORIZONTAL_ALIGNMENT_CENTER, g_rect.size.x + 20.0, 12, Color(0.06, 0.03, 0.01, 0.9))
-				draw_string(bold_font, Vector2(g_rect.position.x - 11.0, g_rect.position.y - 7.0), "Жар", HORIZONTAL_ALIGNMENT_CENTER, g_rect.size.x + 20.0, 12, lbl_col)
+				var jfill: Color = Color(0.38, 0.22, 0.04, 0.94) if in_gold else Color(0.18, 0.10, 0.04, 0.92)
+				var jborder: Color = Color("#FFE47A") if in_gold else Color("#D49F44")
+				var jtcol: Color = Color("#FFFBE0") if in_gold else Color("#F7E2BE")
+				_draw_plaque(Rect2(g_rect.position.x - 11.0, g_rect.position.y - 31.0, g_rect.size.x + 22.0, 20.0), jfill, jborder, "Жар", 11, jtcol)
 
 				# Label hovering near hovered foam bubble
 				if stage.hovered_foam_idx >= 0 and stage.hovered_foam_idx < stage.jam_foams.size():
@@ -247,10 +365,10 @@ class _StageTextOverlay extends Control:
 						)
 
 		elif stage.mode_id == MODE_PORRIDGE:
-			# Cheering duo name tags below their stage medallions
+			# Cheering duo name tags below their gold stage medallions
 			if bold_font != null:
-				_draw_plaque(Rect2(10.0, 70.0, 74.0, 20.0), Color(0.17, 0.10, 0.05, 0.90), Color("#D9A64C"), "Хозяин", 11, Color("#FFF2C8"))
-				_draw_plaque(Rect2(w - 84.0, 70.0, 74.0, 20.0), Color(0.17, 0.10, 0.05, 0.90), Color("#D9A64C"), "Дон", 11, Color("#FFF2C8"))
+				_draw_plaque(Rect2(10.0, 72.0, 72.0, 20.0), Color(0.17, 0.10, 0.05, 0.90), Color("#D9A64C"), "Хозяин", 11, Color("#FFF2C8"))
+				_draw_plaque(Rect2(w - 82.0, 72.0, 72.0, 20.0), Color(0.17, 0.10, 0.05, 0.90), Color("#D9A64C"), "Дон", 11, Color("#FFF2C8"))
 
 			# Ring ingredient callout when playing
 			if stage.phase == "playing" and stage.porridge_step < PORRIDGE_STEPS.size():
@@ -260,7 +378,8 @@ class _StageTextOverlay extends Control:
 				var pcol: Color = Color(0.36, 0.22, 0.04, 0.95) if in_perf else Color(0.18, 0.10, 0.05, 0.90)
 				var bcol: Color = Color("#FFE77C") if in_perf else Color("#D8A64E")
 				var call_txt: String = ("✦ СЕЙЧАС! %s ✦" % str(st_def["short"])) if in_perf else str(st_def["short"])
-				_draw_plaque(Rect2(rc.x - 104.0, rc.y - 96.0, 208.0, 24.0), pcol, bcol, call_txt, 12, Color("#FFF8D4"))
+				var call_y: float = maxf(46.0, rc.y - 98.0)
+				_draw_plaque(Rect2(rc.x - 104.0, call_y, 208.0, 24.0), pcol, bcol, call_txt, 12, Color("#FFF8D4"))
 
 		# Bottom idle/done cozy callout ribbon
 		if stage.phase == "idle":
@@ -362,16 +481,17 @@ class _CulinaryStageCanvas extends Control:
 
 	# Cached textures
 	var tex_bg_jam: Texture2D
-	var tex_bg_veranda: Texture2D
+	var tex_bg_solar: Texture2D
 	var tex_bg_hearth: Texture2D
-	var tex_kettle: Texture2D
+	var tex_prop_jam_basin: Texture2D
+	var tex_prop_solar_tray: Texture2D
+	var tex_prop_porridge_chugunok: Texture2D
+	var tex_pantry_jam_jars: Texture2D
+	var tex_pantry_dried_basket: Texture2D
 	var tex_frame_gold: Texture2D
 	var tex_don: Texture2D
 	var tex_swamp: Texture2D
-	var tex_strawberry: Texture2D
 	var tex_cloudberry: Texture2D
-	var tex_blueberry: Texture2D
-	var tex_hazelnut: Texture2D
 	var tex_honey: Texture2D
 	var tex_dish_jam: Texture2D
 	var tex_dish_solar: Texture2D
@@ -392,62 +512,66 @@ class _CulinaryStageCanvas extends Control:
 
 	func _init_solar_tray_slots() -> void:
 		solar_tray_slots.clear()
-		var pattern: Array[String] = [
-			"hazelnut", "strawberry", "cloudberry", "blueberry",
-			"cloudberry", "hazelnut", "blueberry", "strawberry",
-			"strawberry", "blueberry", "hazelnut", "cloudberry",
-		]
-		for i: int in range(12):
-			@warning_ignore("integer_division")
-			var row: int = i / 4
-			var col: int = i % 4
-			var ox: float = sin(float(i) * 1.9) * 8.0
-			var oy: float = cos(float(i) * 2.3) * 5.0
+		for i: int in range(SOLAR_TRAY_SLOTS_UV.size()):
+			var def: Dictionary = SOLAR_TRAY_SLOTS_UV[i]
 			solar_tray_slots.append({
 				"idx": i,
-				"row": row,
-				"col": col,
-				"kind": pattern[i],
-				"offset": Vector2(ox, oy),
+				"uv": def["uv"],
+				"kind": str(def["kind"]),
 				"toasted": false,
 				"toast_glow": 0.0,
 				"scorched_flash": 0.0,
 			})
 
-	func get_solar_slot_pos(slot_idx: int) -> Vector2:
-		var tray: Rect2 = get_solar_tray_rect()
-		var inner_x: float = tray.position.x + 48.0
-		var inner_y: float = tray.position.y + 42.0
-		var step_x: float = maxf(24.0, (tray.size.x - 96.0) / 3.0)
-		var step_y: float = maxf(24.0, (tray.size.y - 84.0) / 2.0)
-		@warning_ignore("integer_division")
-		var row: int = clampi(slot_idx / 4, 0, 2)
-		var col: int = clampi(slot_idx % 4, 0, 3)
-		var off: Vector2 = Vector2.ZERO
-		if slot_idx >= 0 and slot_idx < solar_tray_slots.size():
-			off = solar_tray_slots[slot_idx]["offset"]
-		return Vector2(inner_x + float(col) * step_x + off.x, inner_y + float(row) * step_y + off.y)
-
 	func get_solar_tray_rect() -> Rect2:
 		var w: float = maxf(size.x, 320.0)
 		var h: float = maxf(size.y, 260.0)
-		var tw: float = clampf(w * 0.78, 280.0, 396.0)
-		var th: float = clampf(h * 0.54, 176.0, 224.0)
-		return Rect2((w - tw) * 0.5, h * 0.56 - th * 0.5, tw, th)
+		var sc: float = clampf(minf(w / 500.0, h / 425.0), 0.78, 1.08)
+		var tw: float = 240.0 * sc
+		var th: float = 185.0 * sc
+		var cx: float = w * 0.50
+		var cy: float = h * 0.62
+		return Rect2(cx - tw * 0.5, cy - th * 0.5, tw, th)
+
+	func get_solar_slot_pos(slot_idx: int) -> Vector2:
+		var tray: Rect2 = get_solar_tray_rect()
+		var uv := Vector2(0.5, 0.5)
+		if slot_idx >= 0 and slot_idx < solar_tray_slots.size():
+			uv = solar_tray_slots[slot_idx]["uv"]
+		return Vector2(tray.position.x + tray.size.x * uv.x, tray.position.y + tray.size.y * uv.y)
 
 	func get_jam_basin_center() -> Vector2:
 		var w: float = maxf(size.x, 320.0)
 		var h: float = maxf(size.y, 260.0)
-		return Vector2(w * 0.55, h * 0.62)
+		return Vector2(w * 0.54, h * 0.61)
+
+	func get_jam_basin_rect() -> Rect2:
+		var w: float = maxf(size.x, 320.0)
+		var h: float = maxf(size.y, 260.0)
+		var sc: float = clampf(minf(w / 500.0, h / 425.0), 0.78, 1.08)
+		var bw: float = 248.0 * sc
+		var bh: float = 212.0 * sc
+		var bc: Vector2 = get_jam_basin_center()
+		return Rect2(bc.x - bw * 0.5, bc.y - bh * 0.5, bw, bh)
 
 	func get_jam_gauge_rect() -> Rect2:
 		var h: float = maxf(size.y, 260.0)
-		return Rect2(26.0, h * 0.24, 24.0, h * 0.52)
+		return Rect2(26.0, h * 0.22, 22.0, h * 0.48)
 
-	func get_porridge_ring_center() -> Vector2:
+	func get_porridge_pot_rect() -> Rect2:
 		var w: float = maxf(size.x, 320.0)
 		var h: float = maxf(size.y, 260.0)
-		return Vector2(w * 0.49, h * 0.41)
+		var sc: float = clampf(minf(w / 500.0, h / 425.0), 0.78, 1.08)
+		var pw: float = 204.0 * sc
+		var ph: float = 248.0 * sc
+		var pc := Vector2(w * 0.50, h * 0.61)
+		return Rect2(pc.x - pw * 0.5, pc.y - ph * 0.5, pw, ph)
+
+	func get_porridge_ring_center() -> Vector2:
+		var pot: Rect2 = get_porridge_pot_rect()
+		var h: float = maxf(size.y, 260.0)
+		var rim_y: float = pot.position.y + pot.size.y * 0.365
+		return Vector2(pot.position.x + pot.size.x * 0.50, clampf(rim_y, 138.0, h - 104.0))
 
 	func get_porridge_pulse_radius() -> float:
 		var wave: float = 0.5 - 0.5 * cos(porridge_ring_phase)
@@ -730,193 +854,134 @@ class _CulinaryStageCanvas extends Control:
 			else:
 				draw_circle(p["pos"], sz, Color(col.r, col.g, col.b, a))
 
+	func _draw_pixel_steam_wisps(origin: Vector2, spread_x: float, rise_h: float, count: int, speed: float, tint: Color = Color(1.0, 0.97, 0.90, 1.0)) -> void:
+		for wi: int in range(count):
+			var fw: float = float(wi)
+			var denom: float = maxf(1.0, float(count - 1))
+			var lane: float = (fw / denom) * 2.0 - 1.0 if count > 1 else 0.0
+			var life: float = fmod(clock * speed + fw * (1.0 / float(maxi(1, count))), 1.0)
+			var wx: float = floorf((origin.x + lane * spread_x + sin(clock * 2.6 + fw * 2.1 + life * 4.2) * 8.0) * 0.5) * 2.0
+			var wy: float = floorf((origin.y - life * rise_h) * 0.5) * 2.0
+			var alpha: float = sin(life * PI) * 0.34
+			if alpha <= 0.01:
+				continue
+			var sz: float = floorf(lerpf(6.0, 13.0, life))
+			var col_outer := Color(tint.r, tint.g, tint.b, alpha * 0.65)
+			var col_core := Color(1.0, 0.99, 0.95, alpha)
+			# Stepped pixel-art scalloped steam puff
+			draw_rect(Rect2(wx - sz, wy - sz * 0.4, sz * 2.0, sz * 0.8), col_outer)
+			draw_rect(Rect2(wx - sz * 0.65, wy - sz * 0.72, sz * 1.3, sz * 1.1), col_core)
+			draw_rect(Rect2(wx + sz * 0.30, wy - sz * 0.52, sz * 0.65, sz * 0.65), col_outer)
+
+	func _draw_completed_showcase_sprite(center: Vector2, sprite_tex: Texture2D, target_w: float, target_h: float) -> void:
+		var pop_sc: float = lerpf(0.72, 1.0, minf(1.0, done_anim * 1.25)) + sin(minf(done_anim, 1.0) * PI) * 0.07
+		var c: Vector2 = center + Vector2(0.0, sin(clock * 2.8) * 3.0)
+
+		# Soft warm spotlight behind trophy so 16-bit artwork pops vividly
+		draw_circle(c, 118.0 * pop_sc, Color(0.14, 0.07, 0.02, 0.38))
+		draw_circle(c, 98.0 * pop_sc, Color(1.0, 0.86, 0.38, 0.28))
+		draw_circle(c, 70.0 * pop_sc, Color(1.0, 0.94, 0.62, 0.24))
+
+		# Rotating golden radiant starburst rays
+		for ri: int in range(12):
+			var ra: float = clock * 0.48 + float(ri) * (TAU / 12.0)
+			var inner_r: float = (44.0 if ri % 2 == 0 else 52.0) * pop_sc
+			var outer_r: float = (106.0 if ri % 2 == 0 else 86.0) * pop_sc
+			var p1: Vector2 = c + Vector2(cos(ra), sin(ra)) * inner_r
+			var p2: Vector2 = c + Vector2(cos(ra), sin(ra)) * outer_r
+			draw_line(p1, p2, Color(1.0, 0.90, 0.48, 0.40 if ri % 2 == 0 else 0.26), 4.0 if ri % 2 == 0 else 2.5)
+
+		# Grounded cozy shadow underneath showcase
+		_draw_ellipse_filled(c + Vector2(0.0, target_h * 0.44 * pop_sc), target_w * 0.42 * pop_sc, 14.0 * pop_sc, Color(0.08, 0.04, 0.01, 0.46), 24)
+
+		if sprite_tex != null:
+			var dw: float = target_w * pop_sc
+			var dh: float = target_h * pop_sc
+			draw_texture_rect(sprite_tex, Rect2(c.x - dw * 0.5, c.y - dh * 0.5, dw, dh), false)
+
+		# Sparkling floating stars orbiting the finished culinary treasure
+		for si: int in range(6):
+			var sa: float = clock * 1.25 + float(si) * (TAU / 6.0)
+			var sp: Vector2 = c + Vector2(cos(sa) * (target_w * 0.56) * pop_sc, sin(sa) * (target_h * 0.48) * pop_sc)
+			var arm: float = (6.5 + 3.0 * sin(clock * 4.8 + float(si))) * pop_sc
+			_draw_star_4pt(sp, arm, Color("#FFE67A"), Color.WHITE)
+
 	# --------------------------------------------------------------------------
-	# SCENE 1: VARENICHEK'S COPPER JAM BASIN
+	# SCENE 1: VARENICHEK'S COPPER JAM BASIN (16-BIT HERO PROP)
 	# --------------------------------------------------------------------------
 	func _draw_jam_scene(w: float, h: float) -> void:
-		_draw_cover_bg(tex_bg_jam, Color(0.96, 0.92, 0.87, 1.0))
-		# Soft warm vignette so copper basin & foam pop cleanly
-		draw_rect(Rect2(0.0, 0.0, w, h), Color(0.14, 0.06, 0.02, 0.16))
+		_draw_cover_bg(tex_bg_jam, Color(0.98, 0.94, 0.90, 1.0))
+		# Soft warm ambient vignette keeping pantry shelves & braided rug cozy
+		draw_rect(Rect2(0.0, 0.0, w, h), Color(0.12, 0.05, 0.02, 0.10))
 
-		var bc: Vector2 = get_jam_basin_center()
-		var coal_y: float = bc.y + 84.0
+		var base_rect: Rect2 = get_jam_basin_rect()
 		var fire_pulse: float = 0.84 + 0.16 * sin(clock * 7.2) + 0.06 * cos(clock * 12.6)
-		var heat_mul: float = clampf(0.55 + jam_heat * 0.75, 0.55, 1.35)
+		var heat_mul: float = clampf(0.62 + jam_heat * 0.70, 0.62, 1.32)
 
-		# 1. Hearth hearthstone base & glowing coals under basin
-		_draw_ellipse_filled(Vector2(bc.x, coal_y + 10.0), 124.0, 26.0, Color(0.10, 0.05, 0.02, 0.56), 28)
-		_draw_ellipse_filled(Vector2(bc.x, coal_y + 4.0), 104.0, 22.0, Color("#3A1D12"), 24)
-		_draw_ellipse_filled(Vector2(bc.x, coal_y + 2.0), 92.0, 17.0, Color(1.0, 0.44, 0.08, 0.34 * fire_pulse * heat_mul), 24)
+		# Cozy simmer breathing & stir pulse when actively cooking
+		var simmer_sc: float = 1.0
+		var simmer_off := Vector2.ZERO
+		if phase == "playing":
+			simmer_sc = 1.0 + 0.008 * sin(clock * 6.4) + jam_stir_boost * 0.022
+			simmer_off = Vector2(sin(clock * 11.0) * 1.3 * jam_stir_boost, sin(clock * 7.8) * 1.4)
+		var dw: float = base_rect.size.x * simmer_sc
+		var dh: float = base_rect.size.y * simmer_sc
+		var center: Vector2 = base_rect.get_center() + simmer_off
+		var draw_rect_basin := Rect2(center.x - dw * 0.5, center.y - dh * 0.5, dw, dh)
 
-		# Glowing oak embers & charcoal chunks
-		for ci: int in range(9):
-			var fc: float = float(ci) - 4.0
-			var cx: float = bc.x + fc * 18.0 + sin(fc * 2.1) * 5.0
-			var cy: float = coal_y + cos(fc * 1.7) * 5.5
-			var cr: float = 9.0 + float(ci % 3) * 2.5
-			var glow: float = 0.65 + 0.35 * sin(clock * 5.5 + fc * 1.4)
-			_draw_ellipse_filled(Vector2(cx, cy), cr, cr * 0.62, Color("#2A130C"), 12)
-			_draw_ellipse_filled(Vector2(cx, cy - 1.0), cr * 0.72, cr * 0.42, Color(1.0, 0.36 + 0.34 * glow, 0.08, 0.85 * heat_mul), 12)
+		# 1. Grounded braided-rug shadow & warm pulsing hearth ember glow beneath trivet
+		var ember_pos := Vector2(draw_rect_basin.position.x + dw * 0.485, draw_rect_basin.position.y + dh * 0.845)
+		_draw_ellipse_filled(ember_pos + Vector2(0.0, 10.0), dw * 0.45, dh * 0.12, Color(0.09, 0.04, 0.02, 0.44), 28)
+		_draw_ellipse_filled(ember_pos + Vector2(0.0, 4.0), dw * 0.48, dh * 0.15, Color(1.0, 0.46, 0.10, 0.22 * fire_pulse * heat_mul), 28)
+		_draw_ellipse_filled(ember_pos, dw * 0.29, dh * 0.10, Color(1.0, 0.66, 0.18, 0.36 * fire_pulse * heat_mul), 24)
 
-		# Dancing warm flame licks under copper belly
-		for fi: int in range(5):
-			var ff: float = float(fi) - 2.0
-			var fx: float = bc.x + ff * 26.0 + sin(clock * 8.4 + ff * 1.9) * 3.5
-			var fh: float = (13.0 + 7.0 * sin(clock * 10.2 + ff * 2.3)) * heat_mul
-			var fy: float = coal_y - 2.0
-			var flame_pts := PackedVector2Array([
-				Vector2(fx - 8.0, fy),
-				Vector2(fx, fy - fh),
-				Vector2(fx + 8.0, fy),
-			])
-			draw_colored_polygon(flame_pts, Color(0.98, 0.42, 0.08, 0.78))
-			var core_pts := PackedVector2Array([
-				Vector2(fx - 4.0, fy),
-				Vector2(fx, fy - fh * 0.62),
-				Vector2(fx + 4.0, fy),
-			])
-			draw_colored_polygon(core_pts, Color(1.0, 0.86, 0.34, 0.88))
+		# 2. Crisp 16-bit Hammered Copper Jam Basin on Wrought-Iron Trivet
+		if tex_prop_jam_basin != null:
+			draw_texture_rect(tex_prop_jam_basin, draw_rect_basin, false)
 
-		# Rising ember sparks
-		for ei: int in range(6):
-			var fe: float = float(ei)
-			var el: float = fmod(clock * 0.55 + fe * 0.17, 1.0)
-			var ex: float = bc.x + sin(fe * 3.2 + clock * 2.4) * 95.0
-			var ey: float = coal_y - 6.0 - el * 95.0
-			var ea: float = sin(el * PI) * 0.85
-			draw_circle(Vector2(ex, ey), 2.0, Color(1.0, 0.76, 0.28, ea))
+		# 3. Subtle translucent glossy berry-glaze oval over ONLY the jam surface area
+		var jam_center := Vector2(draw_rect_basin.position.x + dw * 0.492, draw_rect_basin.position.y + dh * 0.382)
+		var jam_rx: float = dw * 0.300
+		var jam_ry: float = dh * 0.142
+		if berry_id == "cloudberry":
+			_draw_ellipse_filled(jam_center, jam_rx, jam_ry, Color("#F6AA1E", 0.48), 32)
+			_draw_ellipse_filled(jam_center - Vector2(dw * 0.04, dh * 0.02), jam_rx * 0.64, jam_ry * 0.56, Color("#FFE47E", 0.26), 24)
+		elif berry_id == "blueberry":
+			_draw_ellipse_filled(jam_center, jam_rx, jam_ry, Color("#3B2AA6", 0.50), 32)
+			_draw_ellipse_filled(jam_center - Vector2(dw * 0.04, dh * 0.02), jam_rx * 0.60, jam_ry * 0.54, Color("#A494FF", 0.24), 24)
+		elif berry_id == "assorted":
+			_draw_ellipse_filled(jam_center, jam_rx, jam_ry, Color("#BA2D7E", 0.30), 32)
+			_draw_ellipse_filled(jam_center - Vector2(dw * 0.05, dh * 0.02), jam_rx * 0.55, jam_ry * 0.48, Color("#FFB470", 0.16), 22)
+		else:
+			# Strawberry: whisper-light glossy ruby highlight preserving crisp 16-bit texture
+			_draw_ellipse_filled(jam_center - Vector2(dw * 0.03, dh * 0.02), jam_rx * 0.68, jam_ry * 0.55, Color("#FF94AC", 0.12), 24)
 
-		# Iron tripod legs cradling the copper basin
-		draw_line(Vector2(bc.x - 86.0, bc.y + 42.0), Vector2(bc.x - 98.0, coal_y + 14.0), Color("#2A1B16"), 6.0)
-		draw_line(Vector2(bc.x + 86.0, bc.y + 42.0), Vector2(bc.x + 98.0, coal_y + 14.0), Color("#2A1B16"), 6.0)
-		draw_line(Vector2(bc.x - 85.0, bc.y + 42.0), Vector2(bc.x - 97.0, coal_y + 14.0), Color("#59443C"), 2.0)
-		draw_line(Vector2(bc.x + 85.0, bc.y + 42.0), Vector2(bc.x + 97.0, coal_y + 14.0), Color("#59443C"), 2.0)
-
-		# 2. Hammered 16-bit Copper Jam Basin (Медный таз!)
-		var rim_y: float = bc.y - 22.0
-		var rim_rx: float = 114.0
-		var rim_ry: float = 34.0
-
-		# Brass side handles (left & right ears)
-		draw_arc(Vector2(bc.x - rim_rx - 2.0, rim_y + 16.0), 18.0, PI * 0.42, PI * 1.58, 16, Color("#3B1908"), 7.5)
-		draw_arc(Vector2(bc.x - rim_rx - 2.0, rim_y + 16.0), 18.0, PI * 0.42, PI * 1.58, 16, Color("#E8A446"), 4.0)
-		draw_arc(Vector2(bc.x + rim_rx + 2.0, rim_y + 16.0), 18.0, -PI * 0.58, PI * 0.58, 16, Color("#3B1908"), 7.5)
-		draw_arc(Vector2(bc.x + rim_rx + 2.0, rim_y + 16.0), 18.0, -PI * 0.58, PI * 0.58, 16, Color("#E8A446"), 4.0)
-
-		# Flared copper bowl silhouette
-		var bowl_pts := PackedVector2Array([
-			Vector2(bc.x - rim_rx, rim_y),
-			Vector2(bc.x - 98.0, bc.y + 34.0),
-			Vector2(bc.x - 76.0, bc.y + 62.0),
-			Vector2(bc.x - 38.0, bc.y + 74.0),
-			Vector2(bc.x + 38.0, bc.y + 74.0),
-			Vector2(bc.x + 76.0, bc.y + 62.0),
-			Vector2(bc.x + 98.0, bc.y + 34.0),
-			Vector2(bc.x + rim_rx, rim_y),
-		])
-		draw_colored_polygon(bowl_pts, Color("#9E421B"))
-
-		# Warm copper shading bands (left bright reflection, center warm copper, right deep bronze)
-		var mid_band := PackedVector2Array([
-			Vector2(bc.x - 94.0, rim_y + 6.0),
-			Vector2(bc.x - 82.0, bc.y + 34.0),
-			Vector2(bc.x - 56.0, bc.y + 62.0),
-			Vector2(bc.x + 28.0, bc.y + 64.0),
-			Vector2(bc.x + 56.0, bc.y + 34.0),
-			Vector2(bc.x + 68.0, rim_y + 6.0),
-		])
-		draw_colored_polygon(mid_band, Color("#C9652B"))
-
-		var spec_band := PackedVector2Array([
-			Vector2(bc.x - 76.0, rim_y + 10.0),
-			Vector2(bc.x - 66.0, bc.y + 36.0),
-			Vector2(bc.x - 42.0, bc.y + 58.0),
-			Vector2(bc.x - 16.0, bc.y + 58.0),
-			Vector2(bc.x - 30.0, bc.y + 34.0),
-			Vector2(bc.x - 42.0, rim_y + 10.0),
-		])
-		draw_colored_polygon(spec_band, Color("#EB9750", 0.85))
-
-		# Hammered copper dimple glints across the gleaming basin belly
-		for hi: int in range(10):
-			var fh: float = float(hi)
-			var hx: float = bc.x - 68.0 + fh * 15.2
-			var hy: float = bc.y + 26.0 + (10.0 if hi % 2 == 0 else 26.0)
-			var glint_col: Color = Color(1.0, 0.84, 0.56, 0.42) if hi < 5 else Color(0.42, 0.15, 0.05, 0.34)
-			_draw_ellipse_filled(Vector2(hx, hy), 6.5, 4.2, glint_col, 10)
-
-		# Firelight reflection kissing the copper underside
-		_draw_ellipse_filled(Vector2(bc.x, bc.y + 66.0), 58.0, 9.0, Color(1.0, 0.62, 0.22, 0.28 * fire_pulse), 18)
-
-		# Crisp espresso outline along the basin belly
-		var outline_pts := PackedVector2Array(bowl_pts)
-		draw_polyline(outline_pts, Color("#331307"), 2.8, true)
-
-		# Rolled copper lip rim
-		_draw_ellipse_filled(Vector2(bc.x, rim_y), rim_rx + 3.0, rim_ry + 4.0, Color("#3B1609"), 32)
-		_draw_ellipse_filled(Vector2(bc.x, rim_y), rim_rx, rim_ry + 1.5, Color("#D67736"), 32)
-		_draw_ellipse_outline(Vector2(bc.x, rim_y - 1.0), rim_rx - 2.0, rim_ry, Color("#FFD48E", 0.82), 2.0, 32)
-
-		# 3. Swirling Berry Jam Surface inside the basin
-		var pool_rx: float = rim_rx - 10.0
-		var pool_ry: float = rim_ry - 6.0
-		_draw_ellipse_filled(Vector2(bc.x, rim_y + 1.0), pool_rx, pool_ry, berry_deep, 32)
-		_draw_ellipse_filled(Vector2(bc.x, rim_y + 1.0), pool_rx * 0.94, pool_ry * 0.90, berry_color, 32)
-
-		# Glossy swirling jam ribbons
-		for si: int in range(3):
-			var sa: float = jam_stir_angle + float(si) * (TAU / 3.0)
-			var swirl_pts := PackedVector2Array()
-			for k: int in range(9):
-				var fk: float = float(k) / 8.0
-				var ang: float = sa + fk * 1.45
-				var rad: float = lerpf(0.22, 0.78, fk)
-				swirl_pts.append(Vector2(bc.x + cos(ang) * pool_rx * rad, rim_y + 1.0 + sin(ang) * pool_ry * rad))
-			draw_polyline(swirl_pts, Color(berry_highlight.r, berry_highlight.g, berry_highlight.b, 0.56), 3.0, true)
-
-		# Plump glazed berry morsels orbiting in the jam
-		var morsel_cols: Array[Color] = [berry_deep, berry_color.lightened(0.18), berry_highlight]
-		if berry_id == "assorted":
-			morsel_cols = [Color("#DC3B5E"), Color("#EE9C28"), Color("#5848B8")]
-		for mi: int in range(7):
-			var mang: float = jam_stir_angle * 0.85 + float(mi) * (TAU / 7.0)
-			var mrad: float = 0.42 + 0.30 * sin(float(mi) * 2.1 + clock * 0.8)
-			var mx: float = bc.x + cos(mang) * pool_rx * mrad
-			var my: float = rim_y + 1.0 + sin(mang) * pool_ry * mrad
-			var mcol: Color = morsel_cols[mi % morsel_cols.size()]
-			_draw_ellipse_filled(Vector2(mx, my), 6.5, 4.2, mcol.darkened(0.22), 10)
-			_draw_ellipse_filled(Vector2(mx - 1.0, my - 1.0), 4.8, 3.0, mcol, 10)
-			draw_circle(Vector2(mx - 2.0, my - 1.5), 1.4, Color(1.0, 0.96, 0.94, 0.78))
-
-		# Simmering surface bubble rings
-		for rbi: int in range(4):
+		# Subtle simmering surface ripple rings & warm glossy stir shimmer inside the jam surface
+		var ripple_cnt: int = 4 if phase == "playing" else 2
+		for rbi: int in range(ripple_cnt):
 			var fr: float = float(rbi)
-			var rl: float = fmod(clock * (0.75 + jam_heat * 0.55) + fr * 0.27, 1.0)
-			var rbx: float = bc.x + cos(fr * 2.4 + 0.5) * pool_rx * 0.55
-			var rby: float = rim_y + sin(fr * 3.1) * pool_ry * 0.45
-			draw_arc(Vector2(rbx, rby), 2.5 + rl * 5.5, 0.0, TAU, 14, Color(1.0, 0.95, 0.88, sin(rl * PI) * 0.65), 1.4)
+			var rl: float = fmod(clock * (0.72 + jam_heat * 0.52) + fr * 0.27, 1.0)
+			var rbx: float = jam_center.x + cos(fr * 2.4 + 0.5) * jam_rx * 0.55
+			var rby: float = jam_center.y + sin(fr * 3.1) * jam_ry * 0.45
+			draw_arc(Vector2(rbx, rby), 2.5 + rl * 5.2, 0.0, TAU, 14, Color(1.0, 0.96, 0.88, sin(rl * PI) * 0.52), 1.3)
 
-		# 4. Carved Wooden Stirring Spoon moving in circles inside the jam
-		var sp_x: float = bc.x + cos(jam_stir_angle) * (pool_rx * 0.44)
-		var sp_y: float = rim_y + sin(jam_stir_angle) * (pool_ry * 0.36)
-		var handle_top := Vector2(sp_x + 48.0 + sin(jam_stir_angle) * 14.0, sp_y - 84.0)
-		# Jam ripple ring around submerged spoon tip
-		_draw_ellipse_outline(Vector2(sp_x, sp_y), 11.0, 4.5, Color(1.0, 0.94, 0.86, 0.55), 1.6, 16)
-		# Spoon handle shadow & beechwood shaft
-		draw_line(Vector2(sp_x, sp_y), handle_top, Color("#3A1D0A"), 11.0)
-		draw_line(Vector2(sp_x, sp_y), handle_top, Color("#C68944"), 7.0)
-		draw_line(Vector2(sp_x - 1.0, sp_y - 2.0), handle_top - Vector2(1.0, 1.0), Color("#EDC17E"), 2.4)
-		draw_circle(handle_top, 5.5, Color("#3A1D0A"))
-		draw_circle(handle_top, 3.8, Color("#DCA058"))
+		var gleam_pos := Vector2(jam_center.x + cos(jam_stir_angle) * jam_rx * 0.34, jam_center.y + sin(jam_stir_angle) * jam_ry * 0.28)
+		_draw_ellipse_filled(gleam_pos, 10.0, 4.5, Color(berry_highlight.r, berry_highlight.g, berry_highlight.b, 0.22 if phase == "playing" else 0.12), 14)
 
-		# Warm fragrant jam steam wisps
-		for wi: int in range(4):
-			var fw: float = float(wi)
-			var wl: float = fmod(clock * 0.36 + fw * 0.25, 1.0)
-			var wx: float = bc.x + (fw - 1.5) * 34.0 + sin(clock * 2.2 + fw * 1.8) * 10.0
-			var wy: float = rim_y - 18.0 - wl * 96.0
-			var wa: float = sin(wl * PI) * 0.20
-			_draw_ellipse_filled(Vector2(wx, wy), 12.0 + wl * 14.0, 7.0 + wl * 9.0, Color(1.0, 0.96, 0.90, wa), 14)
+		if jam_stir_boost > 0.05:
+			_draw_ellipse_outline(jam_center, jam_rx * (0.55 + (1.0 - jam_stir_boost) * 0.25), jam_ry * 0.55, Color(1.0, 0.95, 0.84, jam_stir_boost * 0.48), 1.8, 26)
+
+		# Rising ember sparks drifting gently past the copper belly
+		for ei: int in range(5):
+			var fe: float = float(ei)
+			var el: float = fmod(clock * 0.52 + fe * 0.21, 1.0)
+			var ex: float = floorf(ember_pos.x + sin(fe * 3.4 + clock * 2.3) * (dw * 0.36))
+			var ey: float = floorf(ember_pos.y - 4.0 - el * (dh * 0.58))
+			var ea: float = sin(el * PI) * 0.82 * heat_mul
+			draw_rect(Rect2(ex, ey, 3.0, 3.0), Color(1.0, 0.78, 0.30, ea))
+
+		# 4. Soft pixel-art rising fragrant steam wisps
+		_draw_pixel_steam_wisps(Vector2(jam_center.x, jam_center.y - jam_ry * 0.75), jam_rx * 0.72, 86.0, 4, 0.34 if phase == "playing" else 0.24)
 
 		# 5. Interactive Rising Sweet Foam Bubbles («Пенка!»)
 		if phase == "playing":
@@ -934,10 +999,10 @@ class _CulinaryStageCanvas extends Control:
 					draw_circle(fpos, r + 9.0, Color(1.0, 0.88, 0.42, 0.34 * alpha))
 					draw_arc(fpos, r + 6.0, 0.0, TAU, 24, Color(1.0, 0.90, 0.44, 0.92 * alpha), 2.2)
 				else:
-					draw_arc(fpos, r + 3.0, 0.0, TAU, 20, Color(1.0, 0.86, 0.56, 0.45 * alpha), 1.4)
+					draw_arc(fpos, r + 3.0, 0.0, TAU, 20, Color(1.0, 0.86, 0.56, 0.48 * alpha), 1.4)
 
-				# Fluffy cloud-like sweet foam lobes (cream tinted softly by berry)
-				var foam_tint: Color = Color("#FFF6E8").lerp(berry_highlight, 0.26)
+				# Fluffy cloud-like sweet foam lobes (cream tinted softly by selected berry)
+				var foam_tint: Color = Color("#FFF6E8").lerp(berry_highlight, 0.24)
 				foam_tint.a = 0.95 * alpha
 				var rim_col: Color = berry_color.darkened(0.32)
 				rim_col.a = 0.85 * alpha
@@ -955,204 +1020,171 @@ class _CulinaryStageCanvas extends Control:
 				draw_circle(fpos + Vector2(-r * 0.24, -r * 0.30), r * 0.20, Color(1.0, 1.0, 1.0, 0.88 * alpha))
 				draw_circle(fpos + Vector2(r * 0.22, -r * 0.08), r * 0.12, Color(1.0, 1.0, 1.0, 0.72 * alpha))
 
-		# 6. Vertical Brass & Wood «Янтарный жар» Thermometer Gauge
+		# 6. Carved Wood-and-Brass Glass «Жар» Thermometer
 		if phase != "done":
 			_draw_jam_heat_gauge()
 
-		# 7. Sparkling Gingham-Capped Glass Jar Showcase on Completion!
+		# 7. Radiant 16-bit Gingham-Capped Jam Jars Showcase on Completion!
 		if phase == "done":
-			_draw_completed_jam_jar(Vector2(w * 0.50, h * 0.52))
+			_draw_completed_jam_jar(Vector2(w * 0.50, h * 0.50))
 
 	func _draw_jam_heat_gauge() -> void:
 		var gr: Rect2 = get_jam_gauge_rect()
-		# Wooden bezel
-		draw_rect(Rect2(gr.position.x - 4.0, gr.position.y - 4.0, gr.size.x + 8.0, gr.size.y + 8.0), Color("#3B1F0D"))
-		draw_rect(Rect2(gr.position.x - 2.0, gr.position.y - 2.0, gr.size.x + 4.0, gr.size.y + 4.0), Color("#C9913B"), false, 1.8)
-		draw_rect(gr, Color("#24130A"))
+		var cx: float = gr.position.x + gr.size.x * 0.5
+		var in_gold: bool = is_jam_in_golden_zone()
+		var is_hot: bool = jam_heat > JAM_HEAT_MAX_GOLD
+		var pulse: float = 0.85 + 0.15 * sin(clock * 6.5)
 
-		# Golden «Янтарный жар» sweet-zone band
+		# Carved walnut wood housing plaque behind glass tube
+		var plaque := Rect2(gr.position.x - 8.0, gr.position.y - 8.0, gr.size.x + 16.0, gr.size.y + 30.0)
+		draw_rect(Rect2(plaque.position + Vector2(2.0, 3.0), plaque.size), Color(0.06, 0.03, 0.01, 0.45))
+		draw_rect(plaque, Color("#3B1E0C"))
+		draw_rect(Rect2(plaque.position + Vector2(2.0, 2.0), plaque.size - Vector2(4.0, 4.0)), Color("#5A3015"))
+		draw_rect(Rect2(plaque.position + Vector2(2.0, 2.0), plaque.size - Vector2(4.0, 4.0)), Color("#C9943E"), false, 1.6)
+		# Brass corner rivets on wood plaque
+		for rv: Vector2 in [
+			Vector2(plaque.position.x + 5.0, plaque.position.y + 5.0),
+			Vector2(plaque.end.x - 5.0, plaque.position.y + 5.0),
+			Vector2(plaque.position.x + 5.0, plaque.end.y - 5.0),
+			Vector2(plaque.end.x - 5.0, plaque.end.y - 5.0),
+		]:
+			draw_circle(rv, 1.8, Color("#FFE288"))
+
+		# Recessed glass tube channel with rounded brass cap
+		var tube_w: float = 12.0
+		var tube := Rect2(cx - tube_w * 0.5, gr.position.y, tube_w, gr.size.y + 6.0)
+		draw_circle(Vector2(cx, tube.position.y), tube_w * 0.5 + 2.0, Color("#241106"))
+		draw_rect(Rect2(tube.position - Vector2(2.0, 0.0), tube.size + Vector2(4.0, 0.0)), Color("#241106"))
+		draw_circle(Vector2(cx, tube.position.y), tube_w * 0.5, Color("#1A0C05"))
+		draw_rect(tube, Color("#1A0C05"))
+
+		# Rich amber target zone glow (JAM_HEAT_MIN_GOLD..JAM_HEAT_MAX_GOLD)
 		var gold_top_y: float = gr.position.y + gr.size.y * (1.0 - JAM_HEAT_MAX_GOLD)
 		var gold_bot_y: float = gr.position.y + gr.size.y * (1.0 - JAM_HEAT_MIN_GOLD)
-		var in_gold: bool = is_jam_in_golden_zone()
-		var gold_a: float = 0.42 if in_gold else 0.24
-		draw_rect(Rect2(gr.position.x + 2.0, gold_top_y, gr.size.x - 4.0, gold_bot_y - gold_top_y), Color(1.0, 0.80, 0.24, gold_a))
-		draw_rect(Rect2(gr.position.x + 1.0, gold_top_y, gr.size.x - 2.0, gold_bot_y - gold_top_y), Color("#FFE278", 0.90), false, 1.6)
+		var gold_h: float = gold_bot_y - gold_top_y
+		var zone_a: float = (0.48 * pulse) if in_gold else 0.24
+		draw_rect(Rect2(tube.position.x - 4.0, gold_top_y, tube.size.x + 8.0, gold_h), Color(1.0, 0.80, 0.22, zone_a))
+		draw_rect(Rect2(tube.position.x - 4.0, gold_top_y, tube.size.x + 8.0, gold_h), Color("#FFE47A", 0.95 if in_gold else 0.65), false, 1.5)
 
-		# Filled amber heat column
-		var fill_h: float = gr.size.y * clampf(jam_heat, 0.04, 1.0)
-		var fill_col: Color = Color("#F5B82E") if in_gold else (Color("#E5462A") if jam_heat > JAM_HEAT_MAX_GOLD else Color("#9C7044"))
-		draw_rect(Rect2(gr.position.x + 5.0, gr.position.y + gr.size.y - fill_h, gr.size.x - 10.0, fill_h), fill_col)
+		# Liquid amber-ember mercury column rising from bulb
+		var fill_h: float = gr.size.y * clampf(jam_heat, 0.05, 1.0)
+		var liquid_top: float = gr.position.y + gr.size.y - fill_h
+		var fill_col: Color = Color("#F5B428") if in_gold else (Color("#E84726") if is_hot else Color("#C47A36"))
+		var fill_hi: Color = Color("#FFF0A6") if in_gold else (Color("#FFA876") if is_hot else Color("#ECC07E"))
+		draw_rect(Rect2(tube.position.x + 2.0, liquid_top, tube.size.x - 4.0, tube.end.y - liquid_top), fill_col)
+		draw_rect(Rect2(tube.position.x + 3.0, liquid_top, 2.5, tube.end.y - liquid_top), Color(fill_hi.r, fill_hi.g, fill_hi.b, 0.82))
 
-		# Pointer bead
+		# Glass specular reflection streak down left edge of tube
+		draw_rect(Rect2(tube.position.x + 1.5, tube.position.y + 2.0, 1.8, tube.size.y - 4.0), Color(1.0, 0.98, 0.92, 0.26))
+		# Brass collar ring at tube-to-bulb neck
+		draw_rect(Rect2(cx - 9.0, gr.end.y - 1.0, 18.0, 5.0), Color("#3A1A08"))
+		draw_rect(Rect2(cx - 8.0, gr.end.y, 16.0, 3.0), Color("#E3AE48"))
+
+		# Glowing warm ember bulb at base of thermometer
+		var bulb_c := Vector2(cx, gr.end.y + 11.0)
+		if in_gold or is_hot:
+			draw_circle(bulb_c, 16.5, Color(fill_col.r, fill_col.g, fill_col.b, 0.28 * pulse))
+		draw_circle(bulb_c, 12.5, Color("#331608"))
+		draw_circle(bulb_c, 10.8, Color("#C9923C"))
+		draw_circle(bulb_c, 8.8, fill_col.darkened(0.20))
+		draw_circle(bulb_c, 7.2, fill_col)
+		draw_circle(bulb_c - Vector2(2.2, 2.4), 3.2, Color(fill_hi.r, fill_hi.g, fill_hi.b, 0.92))
+		draw_circle(bulb_c - Vector2(3.2, 3.4), 1.4, Color(1.0, 1.0, 0.96, 0.90))
+
+		# Crisp brass tick marks along right side of tube
+		for ti: int in range(7):
+			var frac: float = float(ti) / 6.0
+			var ty: float = gr.position.y + gr.size.y * (1.0 - frac)
+			var is_major: bool = (ti == 0 or ti == 3 or ti == 6)
+			var tlen: float = 6.5 if is_major else 4.0
+			draw_line(Vector2(tube.end.x + 1.5, ty), Vector2(tube.end.x + 1.5 + tlen, ty), Color("#F0C565" if is_major else "#B88436"), 1.6 if is_major else 1.2)
+
+		# Gleaming brass needle pointer indicating exact heat level
 		var py: float = gr.position.y + gr.size.y * (1.0 - clampf(jam_heat, 0.0, 1.0))
-		draw_circle(Vector2(gr.position.x + gr.size.x * 0.5, py), 8.0, Color("#3A1A08"))
-		draw_circle(Vector2(gr.position.x + gr.size.x * 0.5, py), 6.0, Color("#FFF0A0") if in_gold else fill_col.lightened(0.25))
+		var tip_x: float = tube.end.x + 1.0
+		var needle_pts := PackedVector2Array([
+			Vector2(tip_x, py),
+			Vector2(tip_x + 11.0, py - 5.5),
+			Vector2(tip_x + 14.0, py),
+			Vector2(tip_x + 11.0, py + 5.5),
+		])
+		draw_colored_polygon(needle_pts, Color("#361808"))
+		var inner_needle := PackedVector2Array([
+			Vector2(tip_x + 2.0, py),
+			Vector2(tip_x + 10.2, py - 3.6),
+			Vector2(tip_x + 12.2, py),
+			Vector2(tip_x + 10.2, py + 3.6),
+		])
+		draw_colored_polygon(inner_needle, Color("#FFE47E") if in_gold else Color("#E5AC44"))
+		draw_circle(Vector2(tip_x + 9.5, py), 2.2, Color("#FFF9D4") if in_gold else fill_hi)
 
 	func _draw_completed_jam_jar(center: Vector2) -> void:
-		var pop_sc: float = lerpf(0.70, 1.0, minf(1.0, done_anim * 1.25)) + sin(minf(done_anim, 1.0) * PI) * 0.08
-		var c: Vector2 = center + Vector2(0.0, sin(clock * 2.8) * 3.0)
-
-		# Golden sunburst halo behind jar
-		draw_circle(c, 98.0 * pop_sc, Color(1.0, 0.86, 0.38, 0.24))
-		for ri: int in range(10):
-			var ra: float = clock * 0.55 + float(ri) * (TAU / 10.0)
-			var p1: Vector2 = c + Vector2(cos(ra), sin(ra)) * (48.0 * pop_sc)
-			var p2: Vector2 = c + Vector2(cos(ra), sin(ra)) * (92.0 * pop_sc)
-			draw_line(p1, p2, Color(1.0, 0.90, 0.50, 0.34), 4.0)
-
-		# Grounded shadow
-		_draw_ellipse_filled(c + Vector2(0.0, 62.0 * pop_sc), 52.0 * pop_sc, 12.0 * pop_sc, Color(0.10, 0.04, 0.02, 0.45), 20)
-
-		# Glass jar silhouette
-		var jw: float = 96.0 * pop_sc
-		var jh: float = 104.0 * pop_sc
-		var jrect := Rect2(c.x - jw * 0.5, c.y - jh * 0.40, jw, jh)
-		draw_rect(Rect2(jrect.position - Vector2(3.0, 3.0), jrect.size + Vector2(6.0, 6.0)), Color("#3B1B0C"))
-		draw_rect(jrect, Color(0.95, 0.97, 1.0, 0.88))
-
-		# Jam fill inside jar
-		var fill_rect := Rect2(jrect.position.x + 5.0, jrect.position.y + 14.0 * pop_sc, jrect.size.x - 10.0, jrect.size.y - 19.0 * pop_sc)
-		draw_rect(fill_rect, berry_color)
-		draw_rect(Rect2(fill_rect.position.x, fill_rect.position.y, fill_rect.size.x, 12.0 * pop_sc), berry_highlight.lerp(berry_color, 0.45))
-		# Glass reflection strip
-		draw_rect(Rect2(jrect.position.x + 10.0 * pop_sc, jrect.position.y + 10.0 * pop_sc, 9.0 * pop_sc, jrect.size.y - 20.0 * pop_sc), Color(1.0, 1.0, 1.0, 0.34))
-
-		# Cream parchment belly label + berry icon
-		var lbl_rect := Rect2(c.x - 32.0 * pop_sc, c.y - 4.0 * pop_sc, 64.0 * pop_sc, 44.0 * pop_sc)
-		draw_rect(lbl_rect, Color("#FAF0D6"))
-		draw_rect(lbl_rect, Color("#B97E34"), false, 2.0)
-		var ico: Texture2D = berry_icon_tex if berry_icon_tex != null else tex_dish_jam
-		if ico != null:
-			var isz: float = 30.0 * pop_sc
-			draw_texture_rect(ico, Rect2(c.x - isz * 0.5, c.y + 18.0 * pop_sc - isz * 0.5, isz, isz), false)
-
-		# Gingham-checked cloth lid cap (red & warm cream squares!)
-		var cap_w: float = 104.0 * pop_sc
-		var cap_h: float = 28.0 * pop_sc
-		var cap_r := Rect2(c.x - cap_w * 0.5, jrect.position.y - cap_h * 0.65, cap_w, cap_h)
-		draw_rect(Rect2(cap_r.position - Vector2(2.5, 2.5), cap_r.size + Vector2(5.0, 5.0)), Color("#3B180C"))
-		var sq: float = 10.0 * pop_sc
-		var cols: int = maxi(1, int(ceil(cap_r.size.x / sq)))
-		var rows: int = maxi(1, int(ceil(cap_r.size.y / sq)))
-		for ry_i: int in range(rows):
-			for rx_i: int in range(cols):
-				var sx: float = cap_r.position.x + float(rx_i) * sq
-				var sy: float = cap_r.position.y + float(ry_i) * sq
-				var sw: float = minf(sq, cap_r.end.x - sx)
-				var sh: float = minf(sq, cap_r.end.y - sy)
-				var chk_col: Color = Color("#D6394A") if ((rx_i + ry_i) % 2 == 0) else Color("#FFF5E2")
-				draw_rect(Rect2(sx, sy, sw, sh), chk_col)
-
-		# Golden twine tie & bow around jar neck
-		var tie_y: float = cap_r.end.y - 1.0
-		draw_line(Vector2(cap_r.position.x + 2.0, tie_y), Vector2(cap_r.end.x - 2.0, tie_y), Color("#5E3212"), 5.5)
-		draw_line(Vector2(cap_r.position.x + 2.0, tie_y), Vector2(cap_r.end.x - 2.0, tie_y), Color("#E8B24B"), 2.8)
-		_draw_ellipse_filled(Vector2(c.x - 9.0 * pop_sc, tie_y + 2.0), 8.0 * pop_sc, 4.5 * pop_sc, Color("#E8B24B"), 12)
-		_draw_ellipse_filled(Vector2(c.x + 9.0 * pop_sc, tie_y + 2.0), 8.0 * pop_sc, 4.5 * pop_sc, Color("#E8B24B"), 12)
-		draw_circle(Vector2(c.x, tie_y + 1.0), 3.6 * pop_sc, Color("#FFF0B2"))
-
-		# Sparkling stars orbiting the finished jar
-		for si: int in range(5):
-			var sa: float = clock * 1.4 + float(si) * (TAU / 5.0)
-			var sp: Vector2 = c + Vector2(cos(sa) * 76.0 * pop_sc, sin(sa) * 58.0 * pop_sc)
-			var arm: float = (6.0 + 3.0 * sin(clock * 5.0 + float(si))) * pop_sc
-			_draw_star_4pt(sp, arm, Color("#FFE67A"), Color.WHITE)
+		var showcase_tex: Texture2D = tex_pantry_jam_jars if tex_pantry_jam_jars != null else tex_dish_jam
+		_draw_completed_showcase_sprite(center, showcase_tex, 184.0, 164.0)
 
 	# --------------------------------------------------------------------------
-	# SCENE 2: OGONEK'S SOLAR DRYER RACK
+	# SCENE 2: OGONEK'S SOLAR DRYER ON SUN-HEATED RIVER STONES (16-BIT)
 	# --------------------------------------------------------------------------
 	func _draw_solar_scene(w: float, h: float) -> void:
-		_draw_cover_bg(tex_bg_veranda, Color(1.0, 0.96, 0.86, 1.0))
+		_draw_cover_bg(tex_bg_solar, Color(1.0, 0.99, 0.94, 1.0))
 
-		# Warm sunlit veranda diagonal sunbeam shafts
-		for bi: int in range(4):
+		# Gentle animated diagonal forest sunbeam shimmer complementing painted light shafts
+		for bi: int in range(3):
 			var fb: float = float(bi)
-			var sway: float = sin(clock * 0.7 + fb * 1.5) * 14.0
-			var bx0: float = -30.0 + fb * (w * 0.28) + sway
-			var beam_w: float = 54.0 + float(bi % 2) * 24.0
+			var sway: float = sin(clock * 0.65 + fb * 1.7) * 10.0
+			var bx0: float = 20.0 + fb * (w * 0.24) + sway
+			var beam_w: float = 42.0 + float(bi % 2) * 18.0
 			var beam_pts := PackedVector2Array([
 				Vector2(bx0, 0.0),
 				Vector2(bx0 + beam_w, 0.0),
-				Vector2(bx0 + beam_w + 135.0, h),
-				Vector2(bx0 + 135.0, h),
+				Vector2(bx0 + beam_w + 128.0, h),
+				Vector2(bx0 + 128.0, h),
 			])
-			var ba: float = 0.11 + 0.04 * sin(clock * 1.6 + fb)
-			draw_colored_polygon(beam_pts, Color(1.0, 0.93, 0.56, ba))
+			var ba: float = 0.055 + 0.025 * sin(clock * 1.5 + fb)
+			draw_colored_polygon(beam_pts, Color(1.0, 0.94, 0.58, ba))
 
-		# Floating golden sunlit pollen motes
-		for mi: int in range(10):
+		# Floating golden sunlit pollen motes across the clearing
+		for mi: int in range(9):
 			var fm: float = float(mi)
-			var mx: float = fmod(fm * 59.0 + clock * 14.0, w)
-			var my: float = fmod(fm * 41.0 + sin(clock * 1.4 + fm) * 18.0 + clock * 7.0, h)
-			var ma: float = 0.35 + 0.35 * sin(clock * 2.8 + fm)
-			draw_circle(Vector2(mx, my), 2.2, Color(1.0, 0.95, 0.68, ma))
+			var mx: float = fmod(fm * 61.0 + clock * 12.0, w)
+			var my: float = fmod(fm * 43.0 + sin(clock * 1.4 + fm) * 16.0 + clock * 6.0, h)
+			var ma: float = 0.30 + 0.30 * sin(clock * 2.6 + fm)
+			draw_circle(Vector2(mx, my), 2.0, Color(1.0, 0.96, 0.68, ma))
 
-		# Woven Willow Drying Rack
+		# 16-bit Hand-Woven Willow Drying Tray seated squarely on the central river stone
 		var tray: Rect2 = get_solar_tray_rect()
+		var tray_center: Vector2 = tray.get_center()
 
-		# Grounded shadow + wooden trestle legs
-		_draw_ellipse_filled(Vector2(tray.get_center().x, tray.end.y + 22.0), tray.size.x * 0.46, 18.0, Color(0.14, 0.08, 0.03, 0.36), 24)
-		draw_line(Vector2(tray.position.x + 28.0, tray.end.y - 4.0), Vector2(tray.position.x + 14.0, tray.end.y + 30.0), Color("#4E2B11"), 8.0)
-		draw_line(Vector2(tray.end.x - 28.0, tray.end.y - 4.0), Vector2(tray.end.x - 14.0, tray.end.y + 30.0), Color("#4E2B11"), 8.0)
-		draw_line(Vector2(tray.position.x + 28.0, tray.end.y - 4.0), Vector2(tray.position.x + 14.0, tray.end.y + 30.0), Color("#9E6830"), 4.0)
-		draw_line(Vector2(tray.end.x - 28.0, tray.end.y - 4.0), Vector2(tray.end.x - 14.0, tray.end.y + 30.0), Color("#9E6830"), 4.0)
+		# Soft grounded ambient shadow & warm sun-heated stone halo
+		_draw_ellipse_filled(tray_center + Vector2(2.0, tray.size.y * 0.36), tray.size.x * 0.48, tray.size.y * 0.22, Color(0.10, 0.06, 0.02, 0.38), 28)
+		_draw_ellipse_filled(tray_center + Vector2(0.0, 2.0), tray.size.x * 0.52, tray.size.y * 0.48, Color(1.0, 0.92, 0.54, 0.12 + 0.04 * sin(clock * 2.2)), 28)
 
-		# Outer braided willow frame
-		draw_rect(Rect2(tray.position - Vector2(6.0, 6.0), tray.size + Vector2(12.0, 12.0)), Color("#44240D"))
-		draw_rect(Rect2(tray.position - Vector2(3.0, 3.0), tray.size + Vector2(6.0, 6.0)), Color("#B27839"))
-		draw_rect(tray, Color("#6C421C"))
+		if tex_prop_solar_tray != null:
+			draw_texture_rect(tex_prop_solar_tray, tray, false)
 
-		# Inner cross-hatched woven willow lattice
-		var inner := Rect2(tray.position + Vector2(10.0, 10.0), tray.size - Vector2(20.0, 20.0))
-		draw_rect(inner, Color("#8D5B2B"))
-		var step_w: float = 18.0
-		var y_line: float = inner.position.y + 6.0
-		while y_line < inner.end.y - 4.0:
-			draw_rect(Rect2(inner.position.x, y_line, inner.size.x, 7.0), Color("#C9914A", 0.88))
-			draw_rect(Rect2(inner.position.x, y_line + 7.0, inner.size.x, 2.0), Color("#5E3614", 0.72))
-			y_line += step_w
-		var x_line: float = inner.position.x + 6.0
-		var col_parity: int = 0
-		while x_line < inner.end.x - 4.0:
-			var weave_col: Color = Color("#DFAB60", 0.74) if (col_parity % 2 == 0) else Color("#B57C3A", 0.78)
-			draw_rect(Rect2(x_line, inner.position.y, 7.0, inner.size.y), weave_col)
-			draw_rect(Rect2(x_line + 7.0, inner.position.y, 2.0, inner.size.y), Color("#583212", 0.55))
-			x_line += step_w
-			col_parity += 1
+		# Subtle warm dappled sunlight shimmer playing gently over the tray rim & produce
+		var dap1 := tray_center + Vector2(sin(clock * 0.9) * 28.0 - 24.0, cos(clock * 0.7) * 14.0 - 12.0)
+		var dap2 := tray_center + Vector2(cos(clock * 0.8) * 26.0 + 30.0, sin(clock * 1.0) * 12.0 + 14.0)
+		_draw_ellipse_filled(dap1, 34.0, 18.0, Color(1.0, 0.95, 0.64, 0.12 + 0.04 * sin(clock * 2.1)), 18)
+		_draw_ellipse_filled(dap2, 28.0, 15.0, Color(1.0, 0.93, 0.58, 0.10 + 0.04 * cos(clock * 1.8)), 18)
 
-		# Sunlit inner rim highlight
-		draw_rect(tray, Color("#E9BA70", 0.75), false, 2.0)
-
-		# 12 Plump hazelnuts & berries drying on the willow tray
+		# Golden honey-crunch sparkles on toasted fruits, berries, mushrooms & hazelnuts
 		for i: int in range(solar_tray_slots.size()):
 			var sl: Dictionary = solar_tray_slots[i]
 			var spos: Vector2 = get_solar_slot_pos(i)
 			var is_toasted: bool = bool(sl.get("toasted", false))
 			var tglow: float = float(sl.get("toast_glow", 0.0))
 			var sflash: float = float(sl.get("scorched_flash", 0.0))
-			var tex: Texture2D = _get_solar_kind_tex(str(sl.get("kind", "strawberry")))
 
-			# Soft shadow on willow lattice
-			_draw_ellipse_filled(spos + Vector2(2.0, 12.0), 17.0, 7.5, Color(0.16, 0.08, 0.02, 0.42), 14)
-
-			# Golden honey-crunch halo on toasted pieces
 			if is_toasted:
-				var shine: float = 0.24 + 0.12 * sin(clock * 3.8 + float(i)) + tglow * 0.45
-				draw_circle(spos, 22.0 + tglow * 6.0, Color(1.0, 0.84, 0.30, shine))
-				draw_arc(spos, 19.0, 0.0, TAU, 18, Color(1.0, 0.90, 0.44, 0.65), 1.4)
+				var shine: float = 0.20 + 0.10 * sin(clock * 3.8 + float(i)) + tglow * 0.45
+				draw_circle(spos, 15.0 + tglow * 6.0, Color(1.0, 0.88, 0.34, shine))
+				_draw_star_4pt(spos + Vector2(7.0, -7.0), 4.2 + 1.4 * sin(clock * 5.0 + float(i)), Color("#FFF094"), Color.WHITE)
 
 			if sflash > 0.0:
-				draw_circle(spos, 22.0, Color(0.95, 0.34, 0.14, 0.42 * sflash))
+				draw_circle(spos, 18.0, Color(0.95, 0.36, 0.14, 0.40 * sflash))
 
-			if tex != null:
-				var bob: float = sin(clock * 2.4 + float(i)) * 1.2
-				var mod_col: Color = Color(1.06, 0.98, 0.80, 1.0) if is_toasted else Color.WHITE
-				draw_texture_rect(tex, Rect2(spos.x - 19.0, spos.y - 19.0 + bob, 38.0, 38.0), false, mod_col)
-
-			if is_toasted:
-				_draw_star_4pt(spos + Vector2(12.0, -11.0), 4.5 + 1.5 * sin(clock * 5.0 + float(i)), Color("#FFF094"), Color.WHITE)
-
-		# Interactive Golden Sunbeam Spots drifting onto berries/nuts
+		# Interactive Golden Sunbeam Glints right over the apricots, berries, mushrooms & nuts
 		if phase == "playing":
 			for si: int in range(solar_spots.size()):
 				var sp: Dictionary = solar_spots[si]
@@ -1164,194 +1196,135 @@ class _CulinaryStageCanvas extends Control:
 				var is_hot: bool = prog > SOLAR_GOLD_END
 				var is_hov: bool = (si == hovered_spot_idx)
 
-				# Diagonal mini sun-shaft landing on this berry
+				# Diagonal mini sun-shaft landing directly on this item
 				var shaft := PackedVector2Array([
-					Vector2(pos.x - 54.0, 0.0),
+					Vector2(pos.x - 48.0, 0.0),
 					Vector2(pos.x - 14.0, 0.0),
-					Vector2(pos.x + 26.0, pos.y + 8.0),
-					Vector2(pos.x - 26.0, pos.y + 8.0),
+					Vector2(pos.x + 22.0, pos.y + 6.0),
+					Vector2(pos.x - 22.0, pos.y + 6.0),
 				])
-				var shaft_col: Color = Color(1.0, 0.88, 0.34, 0.24) if is_gold else (Color(1.0, 0.48, 0.22, 0.26) if is_hot else Color(1.0, 0.96, 0.72, 0.16))
+				var shaft_col: Color = Color(1.0, 0.88, 0.34, 0.24) if is_gold else (Color(1.0, 0.48, 0.22, 0.26) if is_hot else Color(1.0, 0.96, 0.72, 0.15))
 				draw_colored_polygon(shaft, shaft_col)
 
-				# Radiant sunspot disc & rotating sun-rays
-				var ring_r: float = 31.0 + (4.0 if is_hov else 0.0) + (2.5 * sin(clock * 9.0) if is_gold else 0.0)
-				var disc_col: Color = Color(1.0, 0.84, 0.26, 0.32) if is_gold else (Color(1.0, 0.36, 0.12, 0.34) if is_hot else Color(1.0, 0.96, 0.68, 0.20))
+				# Radiant tappable sunspot glint & rotating golden rays
+				var ring_r: float = 25.0 + (3.5 if is_hov else 0.0) + (2.2 * sin(clock * 9.0) if is_gold else 0.0)
+				var disc_col: Color = Color(1.0, 0.86, 0.28, 0.34) if is_gold else (Color(1.0, 0.36, 0.12, 0.34) if is_hot else Color(1.0, 0.96, 0.68, 0.22))
 				draw_circle(pos, ring_r, disc_col)
 
-				var ray_col: Color = Color("#FFE772", 0.92) if is_gold else (Color("#FF7A45", 0.92) if is_hot else Color("#FFF5B8", 0.68))
+				var ray_col: Color = Color("#FFE772", 0.95) if is_gold else (Color("#FF7A45", 0.94) if is_hot else Color("#FFF5B8", 0.72))
 				for ri: int in range(8):
-					var ra: float = clock * 1.9 + float(ri) * (TAU / 8.0)
-					draw_line(pos + Vector2(cos(ra), sin(ra)) * (ring_r - 3.0), pos + Vector2(cos(ra), sin(ra)) * (ring_r + 8.0), ray_col, 2.2)
+					var ra: float = clock * 2.0 + float(ri) * (TAU / 8.0)
+					draw_line(pos + Vector2(cos(ra), sin(ra)) * (ring_r - 2.0), pos + Vector2(cos(ra), sin(ra)) * (ring_r + 7.0), ray_col, 2.0)
 
 				# Ripening progress arc
-				draw_arc(pos, ring_r, 0.0, TAU, 28, Color(0.22, 0.12, 0.04, 0.48), 4.0)
-				draw_arc(pos, ring_r, -PI * 0.5, -PI * 0.5 + TAU * prog, 28, ray_col, 3.2)
+				draw_arc(pos, ring_r, 0.0, TAU, 28, Color(0.22, 0.12, 0.04, 0.52), 3.8)
+				draw_arc(pos, ring_r, -PI * 0.5, -PI * 0.5 + TAU * prog, 28, ray_col, 3.0)
+				if is_gold:
+					_draw_star_4pt(pos, 6.0 + 1.5 * sin(clock * 8.0), Color("#FFF4A8"), Color.WHITE)
 
-		# Completed Honey-Crunch Platter Showcase
+		# Completed Woven Basket of Dried Apricots, Nuts & Mushrooms Showcase
 		if phase == "done":
 			_draw_completed_solar_platter(Vector2(w * 0.50, h * 0.50))
 
-	func _get_solar_kind_tex(kind: String) -> Texture2D:
-		match kind:
-			"hazelnut":
-				return tex_hazelnut
-			"cloudberry":
-				return tex_cloudberry
-			"blueberry":
-				return tex_blueberry
-			_:
-				return tex_strawberry
-
 	func _draw_completed_solar_platter(center: Vector2) -> void:
-		var pop_sc: float = lerpf(0.72, 1.0, minf(1.0, done_anim * 1.25)) + sin(minf(done_anim, 1.0) * PI) * 0.07
-		var c: Vector2 = center + Vector2(0.0, sin(clock * 2.8) * 3.0)
-		draw_circle(c, 92.0 * pop_sc, Color(1.0, 0.88, 0.38, 0.28))
-		_draw_ellipse_filled(c + Vector2(0.0, 42.0 * pop_sc), 76.0 * pop_sc, 24.0 * pop_sc, Color(0.16, 0.08, 0.02, 0.42), 24)
-		# Woven golden serving basket
-		_draw_ellipse_filled(c + Vector2(0.0, 12.0 * pop_sc), 74.0 * pop_sc, 42.0 * pop_sc, Color("#4D2910"), 28)
-		_draw_ellipse_filled(c + Vector2(0.0, 10.0 * pop_sc), 69.0 * pop_sc, 37.0 * pop_sc, Color("#D69E52"), 28)
-		_draw_ellipse_filled(c + Vector2(0.0, 8.0 * pop_sc), 59.0 * pop_sc, 29.0 * pop_sc, Color("#FAF0D6"), 28)
-		if tex_dish_solar != null:
-			var sz: float = 82.0 * pop_sc
-			draw_texture_rect(tex_dish_solar, Rect2(c.x - sz * 0.5, c.y - sz * 0.52, sz, sz), false)
-		for si: int in range(6):
-			var sa: float = clock * 1.3 + float(si) * (TAU / 6.0)
-			_draw_star_4pt(c + Vector2(cos(sa) * 76.0 * pop_sc, sin(sa) * 52.0 * pop_sc), 7.0 * pop_sc, Color("#FFE778"), Color.WHITE)
+		var showcase_tex: Texture2D = tex_pantry_dried_basket if tex_pantry_dried_basket != null else tex_dish_solar
+		_draw_completed_showcase_sprite(center, showcase_tex, 184.0, 171.0)
 
 	# --------------------------------------------------------------------------
-	# SCENE 3: SWAMP MASTER & DON'S MORNING PORRIDGE
+	# SCENE 3: SWAMP MASTER & DON'S MORNING PORRIDGE (16-BIT CHUGUNOK)
 	# --------------------------------------------------------------------------
 	func _draw_porridge_scene(w: float, h: float) -> void:
-		_draw_cover_bg(tex_bg_hearth, Color(0.95, 0.92, 0.88, 1.0))
-		draw_rect(Rect2(0.0, 0.0, w, h), Color(0.10, 0.05, 0.02, 0.18))
+		_draw_cover_bg(tex_bg_hearth, Color(0.97, 0.94, 0.90, 1.0))
+		draw_rect(Rect2(0.0, 0.0, w, h), Color(0.10, 0.05, 0.02, 0.12))
 
-		# Cozy hearth kettle accent on right stone ledge
-		if tex_kettle != null:
-			var kw: float = 78.0
-			var kh: float = 74.0
-			var kx: float = w - kw - 18.0
-			var ky: float = h * 0.58
-			draw_texture_rect(tex_kettle, Rect2(kx, ky, kw, kh), false)
-			for ki: int in range(2):
-				var kl: float = fmod(clock * 0.45 + float(ki) * 0.5, 1.0)
-				_draw_ellipse_filled(Vector2(kx + 28.0 + sin(clock * 2.5 + float(ki)) * 4.0, ky - 4.0 - kl * 28.0), 6.0 + kl * 5.0, 4.0 + kl * 3.0, Color(1.0, 0.97, 0.90, sin(kl * PI) * 0.25), 10)
+		# Cheering Duo framed warm gold medallions in upper-left & upper-right corners
+		var bounce: float = -sin(porridge_cheer_bounce * PI) * 7.0
+		_draw_mini_cheer_portrait(Rect2(14.0, 10.0 + bounce, 64.0, 60.0), tex_swamp)
+		_draw_mini_cheer_portrait(Rect2(w - 78.0, 10.0 + bounce, 64.0, 60.0), tex_don)
 
-		# Cheering Duo framed medallions in upper-left & upper-right corners!
-		var bounce: float = -sin(porridge_cheer_bounce * PI) * 8.0
-		_draw_mini_cheer_portrait(Rect2(14.0, 12.0 + bounce, 66.0, 54.0), tex_swamp)
-		_draw_mini_cheer_portrait(Rect2(w - 80.0, 12.0 + bounce, 66.0, 54.0), tex_don)
+		# 16-bit Cast-Iron Chugunok centered on the stone hearth
+		var base_pot: Rect2 = get_porridge_pot_rect()
+		var fire_pulse: float = 0.84 + 0.16 * sin(clock * 7.4) + 0.05 * cos(clock * 11.8)
+		var pour_sc: float = 1.0 + sin(porridge_pour_anim * PI) * 0.028
+		var pw: float = base_pot.size.x * pour_sc
+		var ph: float = base_pot.size.y * pour_sc
+		var pc: Vector2 = base_pot.get_center()
+		var draw_pot := Rect2(pc.x - pw * 0.5, pc.y - ph * 0.5, pw, ph)
 
-		# Central cozy bubbling iron porridge pot
-		var pc := Vector2(w * 0.49, h * 0.67)
-		var fire_pulse: float = 0.84 + 0.16 * sin(clock * 7.5)
+		# Grounded hearthstone shadow & pulsing warm ember glow beneath chugunok
+		var ember_pos := Vector2(draw_pot.position.x + pw * 0.50, draw_pot.position.y + ph * 0.855)
+		_draw_ellipse_filled(ember_pos + Vector2(0.0, 10.0), pw * 0.52, ph * 0.10, Color(0.06, 0.03, 0.01, 0.52), 26)
+		_draw_ellipse_filled(ember_pos + Vector2(0.0, 4.0), pw * 0.56, ph * 0.14, Color(1.0, 0.48, 0.10, 0.24 * fire_pulse), 26)
+		_draw_ellipse_filled(ember_pos, pw * 0.32, ph * 0.08, Color(1.0, 0.68, 0.20, 0.40 * fire_pulse), 22)
 
-		# Hearth firelight & logs underneath pot
-		_draw_ellipse_filled(Vector2(pc.x, pc.y + 72.0), 104.0, 22.0, Color(0.08, 0.04, 0.02, 0.55), 24)
-		_draw_ellipse_filled(Vector2(pc.x, pc.y + 66.0), 86.0, 18.0, Color(1.0, 0.48, 0.10, 0.34 * fire_pulse), 24)
-		for fi: int in range(4):
-			var ff: float = float(fi) - 1.5
-			var fx: float = pc.x + ff * 24.0 + sin(clock * 8.0 + ff * 2.0) * 3.0
-			var fh: float = 14.0 + 6.0 * sin(clock * 9.5 + ff * 1.9)
-			var fy: float = pc.y + 66.0
-			draw_colored_polygon(PackedVector2Array([Vector2(fx - 7.0, fy), Vector2(fx, fy - fh), Vector2(fx + 7.0, fy)]), Color(0.98, 0.45, 0.10, 0.80))
-			draw_colored_polygon(PackedVector2Array([Vector2(fx - 3.5, fy), Vector2(fx, fy - fh * 0.58), Vector2(fx + 3.5, fy)]), Color(1.0, 0.88, 0.38, 0.88))
+		if tex_prop_porridge_chugunok != null:
+			draw_texture_rect(tex_prop_porridge_chugunok, draw_pot, false)
 
-		# Cast-iron porridge pot body & handles
-		var rim_y: float = pc.y - 24.0
-		var rim_rx: float = 86.0
-		var rim_ry: float = 26.0
-		draw_arc(Vector2(pc.x - rim_rx + 2.0, rim_y + 18.0), 16.0, PI * 0.45, PI * 1.55, 14, Color("#1A1514"), 7.0)
-		draw_arc(Vector2(pc.x - rim_rx + 2.0, rim_y + 18.0), 16.0, PI * 0.45, PI * 1.55, 14, Color("#605552"), 3.2)
-		draw_arc(Vector2(pc.x + rim_rx - 2.0, rim_y + 18.0), 16.0, -PI * 0.55, PI * 0.55, 14, Color("#1A1514"), 7.0)
-		draw_arc(Vector2(pc.x + rim_rx - 2.0, rim_y + 18.0), 16.0, -PI * 0.55, PI * 0.55, 14, Color("#605552"), 3.2)
+		# Porridge rim center for pour streams, shimmer & curling steam puffs
+		var rim_c := Vector2(draw_pot.position.x + pw * 0.50, draw_pot.position.y + ph * 0.365)
 
-		_draw_ellipse_filled(Vector2(pc.x, pc.y + 18.0), 92.0, 62.0, Color("#1C1716"), 32)
-		_draw_ellipse_filled(Vector2(pc.x, pc.y + 16.0), 87.0, 58.0, Color("#3B3332"), 32)
-		_draw_ellipse_filled(Vector2(pc.x - 24.0, pc.y + 10.0), 34.0, 38.0, Color("#574D4A", 0.72), 20)
-		_draw_ellipse_filled(Vector2(pc.x, pc.y + 62.0), 46.0, 8.0, Color(1.0, 0.56, 0.18, 0.25 * fire_pulse), 16)
-
-		# Iron rim
-		_draw_ellipse_filled(Vector2(pc.x, rim_y), rim_rx + 3.0, rim_ry + 3.5, Color("#1A1514"), 30)
-		_draw_ellipse_filled(Vector2(pc.x, rim_y), rim_rx, rim_ry + 1.0, Color("#564C49"), 30)
-
-		# Creamy porridge surface transforming with each step!
-		var base_col: Color = Color("#DEC89C") if porridge_step == 0 else Color("#FAF2DF")
-		var pool_rx: float = rim_rx - 9.0
-		var pool_ry: float = rim_ry - 5.0
-		_draw_ellipse_filled(Vector2(pc.x, rim_y + 1.0), pool_rx, pool_ry, base_col.darkened(0.14), 28)
-		_draw_ellipse_filled(Vector2(pc.x, rim_y + 1.0), pool_rx * 0.92, pool_ry * 0.88, base_col, 28)
-
-		# Step 1+: creamy oat-milk ripple highlights
+		# Subtle warm golden step shimmer glowing gently on the porridge surface
 		if porridge_step >= 1:
-			_draw_ellipse_filled(Vector2(pc.x - 16.0, rim_y), pool_rx * 0.42, pool_ry * 0.44, Color(1.0, 1.0, 0.98, 0.62), 18)
+			var step_alpha: float = 0.14 + 0.05 * float(porridge_step) + 0.04 * sin(clock * 4.0)
+			_draw_ellipse_filled(rim_c, pw * 0.27, ph * 0.09, Color(1.0, 0.90, 0.48, step_alpha), 24)
 
-		# Step 2+: golden honey spiral across the creamy porridge
-		if porridge_step >= 2:
-			var hpts := PackedVector2Array()
-			for k: int in range(18):
-				var fk: float = float(k) / 17.0
-				var ang: float = clock * 0.7 + fk * TAU * 1.4
-				var rr: float = lerpf(0.12, 0.72, fk)
-				hpts.append(Vector2(pc.x + cos(ang) * pool_rx * rr, rim_y + 1.0 + sin(ang) * pool_ry * rr))
-			draw_polyline(hpts, Color("#EFA824", 0.92), 4.0, true)
-			draw_polyline(hpts, Color("#FFE288", 0.75), 1.6, true)
-
-		# Step 3: plump golden cloudberries bobbing on the surface
-		if porridge_step >= 3:
-			var cb_offs: Array[Vector2] = [
-				Vector2(-28.0, -3.0), Vector2(0.0, 4.0), Vector2(26.0, -2.0), Vector2(-12.0, 6.0), Vector2(14.0, -6.0)
-			]
-			for ci: int in range(cb_offs.size()):
-				var cp: Vector2 = Vector2(pc.x, rim_y) + cb_offs[ci] + Vector2(0.0, sin(clock * 3.0 + float(ci)) * 1.4)
-				draw_circle(cp, 6.2, Color("#A8590C"))
-				draw_circle(cp, 4.8, Color("#F6A428"))
-				draw_circle(cp - Vector2(1.5, 1.5), 1.6, Color("#FFF0AA"))
-
-		# Gentle cozy simmering porridge bubbles
-		for bi: int in range(4):
-			var fb: float = float(bi)
-			var bl: float = fmod(clock * 0.72 + fb * 0.27, 1.0)
-			var bx: float = pc.x + (fb - 1.5) * 32.0
-			var by: float = rim_y + sin(fb * 2.5) * 7.0
-			draw_circle(Vector2(bx, by), 2.0 + sin(bl * PI) * 3.8, Color(1.0, 0.98, 0.92, sin(bl * PI) * 0.85))
-
-		# Animated ingredient pour stream when an ingredient is just added!
+		# Animated ingredient pour stream arcing into the chugunok rim
 		if porridge_pour_anim > 0.0:
 			var pt: float = 1.0 - porridge_pour_anim
-			var top_p := Vector2(pc.x + 18.0 * (1.0 - pt), rim_y - 94.0)
-			var bot_p := Vector2(pc.x, rim_y + 2.0)
-			draw_line(top_p, bot_p, Color(porridge_pour_color.r, porridge_pour_color.g, porridge_pour_color.b, porridge_pour_anim * 0.92), 9.0)
-			draw_line(top_p, bot_p, Color(1.0, 1.0, 0.96, porridge_pour_anim * 0.65), 3.5)
+			var top_p := Vector2(rim_c.x + 18.0 * (1.0 - pt), rim_c.y - 86.0)
+			var bot_p := rim_c + Vector2(0.0, 4.0)
+			draw_line(top_p, bot_p, Color(porridge_pour_color.r, porridge_pour_color.g, porridge_pour_color.b, porridge_pour_anim * 0.92), 8.5)
+			draw_line(top_p, bot_p, Color(1.0, 1.0, 0.96, porridge_pour_anim * 0.65), 3.2)
+			_draw_ellipse_outline(bot_p, lerpf(10.0, 34.0, pt), lerpf(4.0, 13.0, pt), Color(1.0, 0.96, 0.82, porridge_pour_anim * 0.72), 2.0, 20)
 
-		# Rising fragrant steam curls
-		for si: int in range(4):
-			var fs: float = float(si)
-			var sl: float = fmod(clock * 0.34 + fs * 0.25, 1.0)
-			var sx: float = pc.x + (fs - 1.5) * 26.0 + sin(clock * 2.0 + fs * 1.8) * 8.0
-			var sy: float = rim_y - 14.0 - sl * 84.0
-			_draw_ellipse_filled(Vector2(sx, sy), 10.0 + sl * 12.0, 6.0 + sl * 8.0, Color(1.0, 0.98, 0.92, sin(sl * PI) * 0.22), 14)
+		# Rising ember sparks around hearth base
+		for ei: int in range(4):
+			var fe: float = float(ei)
+			var el: float = fmod(clock * 0.48 + fe * 0.25, 1.0)
+			var ex: float = floorf(ember_pos.x + sin(fe * 3.1 + clock * 2.1) * (pw * 0.42))
+			var ey: float = floorf(ember_pos.y - 4.0 - el * (ph * 0.52))
+			draw_rect(Rect2(ex, ey, 3.0, 3.0), Color(1.0, 0.78, 0.30, sin(el * PI) * 0.78))
 
-		# Interactive Rhythmic Warmth Ring (during playing!)
+		# Soft curling pixel-art steam puffs rising from the hot chugunok
+		_draw_pixel_steam_wisps(Vector2(rim_c.x, rim_c.y - 16.0), pw * 0.24, 82.0, 4, 0.32)
+
+		# Interactive Golden Rhythm Warmth Ring expanding/contracting around the pot rim
 		if phase == "playing" and porridge_step < PORRIDGE_STEPS.size():
 			_draw_porridge_warmth_ring()
 
-		# Completed Steaming Wooden Porridge Bowl Showcase!
+		# Completed Radiant Chugunok Showcase!
 		if phase == "done":
-			_draw_completed_porridge_bowl(Vector2(w * 0.50, h * 0.52))
+			_draw_completed_porridge_bowl(Vector2(w * 0.50, h * 0.50))
 
 	func _draw_mini_cheer_portrait(rect: Rect2, port_tex: Texture2D) -> void:
-		draw_rect(Rect2(rect.position + Vector2(4.0, 4.0), rect.size - Vector2(8.0, 8.0)), PARCHMENT_PORTRAIT_BG)
+		# Soft drop shadow
+		draw_rect(Rect2(rect.position + Vector2(2.0, 3.0), rect.size), Color(0.08, 0.04, 0.01, 0.46))
+		# Warm recessed amber-cream medallion backdrop with rich carved brown-gold border
+		var inner := Rect2(rect.position + Vector2(4.0, 4.0), rect.size - Vector2(8.0, 8.0))
+		draw_rect(inner, PARCHMENT_PORTRAIT_BG)
+		draw_rect(Rect2(inner.position, Vector2(inner.size.x, inner.size.y * 0.42)), Color(1.0, 0.96, 0.86, 0.35))
+		draw_rect(inner, Color("#6F3E16"), false, 1.5)
+
 		if port_tex != null:
-			var inner := Rect2(rect.position + Vector2(6.0, 5.0), rect.size - Vector2(12.0, 10.0))
+			var pad := Vector2(2.0, 2.0)
+			var fit_rect := Rect2(inner.position + pad, inner.size - pad * 2.0)
 			var tw: float = maxf(1.0, float(port_tex.get_width()))
 			var th: float = maxf(1.0, float(port_tex.get_height()))
-			var sc: float = minf(inner.size.x / tw, inner.size.y / th)
+			var sc: float = minf(fit_rect.size.x / tw, fit_rect.size.y / th)
 			var dw: float = tw * sc
 			var dh: float = th * sc
-			draw_texture_rect(port_tex, Rect2(inner.position.x + (inner.size.x - dw) * 0.5, inner.position.y + (inner.size.y - dh) * 0.5, dw, dh), false)
+			var dest := Rect2(
+				fit_rect.position.x + (fit_rect.size.x - dw) * 0.5,
+				fit_rect.position.y + (fit_rect.size.y - dh) * 0.5,
+				dw,
+				dh
+			)
+			draw_texture_rect(port_tex, dest, false)
+
 		if tex_frame_gold != null:
 			draw_texture_rect(tex_frame_gold, rect, false)
+		else:
+			draw_rect(rect, Color("#D9A445"), false, 2.5)
 
 	func _draw_porridge_warmth_ring() -> void:
 		var rc: Vector2 = get_porridge_ring_center()
@@ -1359,15 +1332,15 @@ class _CulinaryStageCanvas extends Control:
 		var in_perf: bool = is_porridge_in_perfect_zone()
 		var in_good: bool = is_porridge_in_good_zone()
 
-		# Soft dark-warm contrast plate behind ring
-		draw_circle(rc, 86.0, Color(0.14, 0.08, 0.04, 0.30))
+		# Subtle warm contrast halo behind target ring (light enough to admire the porridge!)
+		draw_arc(rc, PORRIDGE_RING_TARGET_R, 0.0, TAU, 44, Color(0.14, 0.07, 0.02, 0.32), PORRIDGE_RING_PERFECT_TOL * 1.9)
 
 		# Golden target sweet-band
-		var band_a: float = 0.36 if in_perf else (0.20 if in_good else 0.12)
-		draw_arc(rc, PORRIDGE_RING_TARGET_R, 0.0, TAU, 40, Color(1.0, 0.84, 0.30, band_a), PORRIDGE_RING_PERFECT_TOL * 1.6)
-		draw_arc(rc, PORRIDGE_RING_TARGET_R, 0.0, TAU, 40, Color("#FFE478", 0.95 if in_perf else 0.68), 3.0 if in_perf else 2.0)
+		var band_a: float = 0.38 if in_perf else (0.22 if in_good else 0.14)
+		draw_arc(rc, PORRIDGE_RING_TARGET_R, 0.0, TAU, 44, Color(1.0, 0.84, 0.30, band_a), PORRIDGE_RING_PERFECT_TOL * 1.5)
+		draw_arc(rc, PORRIDGE_RING_TARGET_R, 0.0, TAU, 44, Color("#FFE478", 0.96 if in_perf else 0.72), 3.0 if in_perf else 2.0)
 
-		# 4 tiny cardinal diamond pips on target ring
+		# 4 cardinal star pips on golden target ring
 		for di: int in range(4):
 			var da: float = float(di) * (PI * 0.5)
 			var dp: Vector2 = rc + Vector2(cos(da), sin(da)) * PORRIDGE_RING_TARGET_R
@@ -1375,73 +1348,36 @@ class _CulinaryStageCanvas extends Control:
 
 		# Animated breathing bubble-beat pulse ring
 		var pulse_col: Color = Color("#FFF4A8") if in_perf else (Color("#F7C259") if in_good else Color("#E6C89E"))
-		draw_arc(rc, pulse_r, 0.0, TAU, 40, Color(0.16, 0.08, 0.02, 0.72), 6.0)
-		draw_arc(rc, pulse_r, 0.0, TAU, 40, pulse_col, 3.6)
+		draw_arc(rc, pulse_r, 0.0, TAU, 44, Color(0.16, 0.08, 0.02, 0.74), 5.8)
+		draw_arc(rc, pulse_r, 0.0, TAU, 44, pulse_col, 3.4)
 
-		# Center ingredient emblem medallion
-		var med_r: float = 25.0 + (2.0 if porridge_ring_hovered else 0.0)
+		# Compact royal center ingredient medallion
+		var med_r: float = 21.0 + (2.0 if porridge_ring_hovered else 0.0)
 		draw_circle(rc, med_r + 2.0, Color("#3B1F0C"))
 		draw_circle(rc, med_r, Color("#FAF0D6"))
 		draw_arc(rc, med_r, 0.0, TAU, 24, Color("#D89A32"), 2.0)
 
 		if porridge_step == 0:
-			# Hand-drawn glossy cream milk drop & tiny jug shimmer
 			var drop_pts := PackedVector2Array([
-				rc + Vector2(0.0, -14.0),
-				rc + Vector2(10.0, 2.0),
-				rc + Vector2(8.0, 11.0),
-				rc + Vector2(0.0, 14.0),
-				rc + Vector2(-8.0, 11.0),
-				rc + Vector2(-10.0, 2.0),
+				rc + Vector2(0.0, -12.0),
+				rc + Vector2(8.5, 2.0),
+				rc + Vector2(7.0, 9.5),
+				rc + Vector2(0.0, 12.0),
+				rc + Vector2(-7.0, 9.5),
+				rc + Vector2(-8.5, 2.0),
 			])
 			draw_colored_polygon(drop_pts, Color("#B4C8DE"))
-			draw_circle(rc + Vector2(0.0, 4.0), 9.5, Color("#FFFDF8"))
-			draw_colored_polygon(PackedVector2Array([rc + Vector2(0.0, -12.0), rc + Vector2(8.0, 2.0), rc + Vector2(-8.0, 2.0)]), Color("#FFFDF8"))
-			draw_circle(rc + Vector2(-3.0, 2.0), 2.5, Color("#DCEAF8"))
+			draw_circle(rc + Vector2(0.0, 3.5), 8.0, Color("#FFFDF8"))
+			draw_colored_polygon(PackedVector2Array([rc + Vector2(0.0, -10.5), rc + Vector2(7.0, 2.0), rc + Vector2(-7.0, 2.0)]), Color("#FFFDF8"))
+			draw_circle(rc + Vector2(-2.5, 2.0), 2.2, Color("#DCEAF8"))
 		elif porridge_step == 1 and tex_honey != null:
-			draw_texture_rect(tex_honey, Rect2(rc.x - 16.0, rc.y - 16.0, 32.0, 32.0), false)
+			draw_texture_rect(tex_honey, Rect2(rc.x - 14.0, rc.y - 14.0, 28.0, 28.0), false)
 		elif porridge_step == 2 and tex_cloudberry != null:
-			draw_texture_rect(tex_cloudberry, Rect2(rc.x - 16.0, rc.y - 16.0, 32.0, 32.0), false)
+			draw_texture_rect(tex_cloudberry, Rect2(rc.x - 14.0, rc.y - 14.0, 28.0, 28.0), false)
 
 	func _draw_completed_porridge_bowl(center: Vector2) -> void:
-		var pop_sc: float = lerpf(0.72, 1.0, minf(1.0, done_anim * 1.25)) + sin(minf(done_anim, 1.0) * PI) * 0.07
-		var c: Vector2 = center + Vector2(0.0, sin(clock * 2.8) * 3.0)
-		draw_circle(c, 94.0 * pop_sc, Color(1.0, 0.88, 0.42, 0.28))
-		_draw_ellipse_filled(c + Vector2(0.0, 48.0 * pop_sc), 66.0 * pop_sc, 16.0 * pop_sc, Color(0.10, 0.04, 0.02, 0.45), 22)
-
-		# Carved wooden bowl
-		_draw_ellipse_filled(c + Vector2(0.0, 14.0 * pop_sc), 70.0 * pop_sc, 42.0 * pop_sc, Color("#3B1C09"), 28)
-		_draw_ellipse_filled(c + Vector2(0.0, 11.0 * pop_sc), 65.0 * pop_sc, 38.0 * pop_sc, Color("#9F5F28"), 28)
-		_draw_ellipse_filled(c + Vector2(-14.0 * pop_sc, 12.0 * pop_sc), 34.0 * pop_sc, 24.0 * pop_sc, Color("#C68340", 0.65), 18)
-
-		# Steaming creamy porridge fill + honey swirl + cloudberries
-		var top_y: float = c.y - 8.0 * pop_sc
-		_draw_ellipse_filled(Vector2(c.x, top_y), 62.0 * pop_sc, 24.0 * pop_sc, Color("#562D10"), 28)
-		_draw_ellipse_filled(Vector2(c.x, top_y), 56.0 * pop_sc, 20.0 * pop_sc, Color("#FAF2DF"), 28)
-		# Golden honey spiral
-		var sw := PackedVector2Array()
-		for k: int in range(14):
-			var fk: float = float(k) / 13.0
-			var ang: float = fk * TAU * 1.25
-			sw.append(Vector2(c.x + cos(ang) * 36.0 * fk * pop_sc, top_y + sin(ang) * 12.0 * fk * pop_sc))
-		draw_polyline(sw, Color("#F0A824"), 3.5 * pop_sc, true)
-		# Plump cloudberries on top
-		for bi: int in range(5):
-			var ang: float = float(bi) * (TAU / 5.0) + 0.3
-			var bp := Vector2(c.x + cos(ang) * 26.0 * pop_sc, top_y + sin(ang) * 9.0 * pop_sc)
-			draw_circle(bp, 6.0 * pop_sc, Color("#A8580A"))
-			draw_circle(bp, 4.6 * pop_sc, Color("#F6A82C"))
-			draw_circle(bp - Vector2(1.4, 1.4), 1.5 * pop_sc, Color("#FFF4B2"))
-
-		# Wooden spoon tucked into the bowl
-		var s_in := Vector2(c.x + 28.0 * pop_sc, top_y - 2.0)
-		var s_out := Vector2(c.x + 64.0 * pop_sc, top_y - 38.0 * pop_sc)
-		draw_line(s_in, s_out, Color("#3B1C09"), 9.5 * pop_sc)
-		draw_line(s_in, s_out, Color("#D69B52"), 5.5 * pop_sc)
-
-		for si: int in range(5):
-			var sa: float = clock * 1.4 + float(si) * (TAU / 5.0)
-			_draw_star_4pt(c + Vector2(cos(sa) * 78.0 * pop_sc, sin(sa) * 52.0 * pop_sc), 6.5 * pop_sc, Color("#FFE67A"), Color.WHITE)
+		var showcase_tex: Texture2D = tex_prop_porridge_chugunok if tex_prop_porridge_chugunok != null else tex_dish_porridge
+		_draw_completed_showcase_sprite(center, showcase_tex, 174.0, 212.0)
 
 
 # ==============================================================================
@@ -1502,12 +1438,21 @@ var _porridge_step_lbls: Array[Label] = []
 
 var _status_title_lbl: Label
 var _status_counter_lbl: Label
-var _progress_bar: ProgressBar
+var _progress_meter: _StorybookProgressMeter
+var _star_goal_pills: Array[PanelContainer] = []
+var _star_goal_lbls: Array[Label] = []
 var _status_detail_lbl: Label
+
+var _pantry_summary_card: PanelContainer
+var _pantry_owned_lbl: Label
+var _pantry_best_lbl: Label
+var _pantry_reward_lbl: Label
+var _pantry_shelf_lbl: Label
+var _pantry_ready_lbl: Label
 
 var _primary_btn: Button
 var _serve_table_btn: Button
-var _pantry_badge_lbl: Label
+var _winter_pantry_btn: Button
 
 
 # ==============================================================================
@@ -1526,7 +1471,25 @@ func _init() -> void:
 
 func _ready() -> void:
 	_build_ui()
+	if EventBus != null:
+		if EventBus.has_signal("winter_pantry_updated") and not EventBus.winter_pantry_updated.is_connected(_on_external_pantry_updated):
+			EventBus.winter_pantry_updated.connect(_on_external_pantry_updated)
+		if EventBus.has_signal("culinary_updated") and not EventBus.culinary_updated.is_connected(_on_external_pantry_updated):
+			EventBus.culinary_updated.connect(_on_external_pantry_updated)
 	_switch_mode(MODE_JAM, true)
+
+
+func _exit_tree() -> void:
+	if EventBus != null:
+		if EventBus.has_signal("winter_pantry_updated") and EventBus.winter_pantry_updated.is_connected(_on_external_pantry_updated):
+			EventBus.winter_pantry_updated.disconnect(_on_external_pantry_updated)
+		if EventBus.has_signal("culinary_updated") and EventBus.culinary_updated.is_connected(_on_external_pantry_updated):
+			EventBus.culinary_updated.disconnect(_on_external_pantry_updated)
+
+
+func _on_external_pantry_updated() -> void:
+	if _ui_built:
+		_sync_all_ui()
 
 
 func _process(delta: float) -> void:
@@ -1544,6 +1507,8 @@ func _process(delta: float) -> void:
 
 	if _stage != null:
 		_stage.step_visuals(dt)
+	if _progress_meter != null:
+		_progress_meter.step_pulse(dt)
 
 
 # ==============================================================================
@@ -1697,16 +1662,17 @@ func _build_ui() -> void:
 	_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_stage.tex_bg_jam = _get_tex(PATH_BG_JAM)
-	_stage.tex_bg_veranda = _get_tex(PATH_BG_VERANDA)
+	_stage.tex_bg_solar = _get_tex(PATH_BG_SOLAR)
 	_stage.tex_bg_hearth = _get_tex(PATH_BG_HEARTH)
-	_stage.tex_kettle = _get_tex(PATH_PROP_HEARTH_KETTLE)
+	_stage.tex_prop_jam_basin = _get_tex(PATH_PROP_JAM_BASIN)
+	_stage.tex_prop_solar_tray = _get_tex(PATH_PROP_SOLAR_TRAY)
+	_stage.tex_prop_porridge_chugunok = _get_tex(PATH_PROP_PORRIDGE_CHUGUNOK)
+	_stage.tex_pantry_jam_jars = _get_tex(PATH_PROP_PANTRY_JAM_JARS)
+	_stage.tex_pantry_dried_basket = _get_tex(PATH_PROP_PANTRY_DRIED_BASKET)
 	_stage.tex_frame_gold = _get_tex(PATH_PORTRAIT_FRAME_GOLD)
 	_stage.tex_don = _get_tex(PATH_PORTRAIT_DON)
 	_stage.tex_swamp = _get_tex(PATH_PORTRAIT_SWAMP)
-	_stage.tex_strawberry = _get_tex(PATH_ICON_STRAWBERRY)
 	_stage.tex_cloudberry = _get_tex(PATH_ICON_CLOUDBERRY)
-	_stage.tex_blueberry = _get_tex(PATH_ICON_BLUEBERRY)
-	_stage.tex_hazelnut = _get_tex(PATH_ICON_HAZELNUT)
 	_stage.tex_honey = _get_tex(PATH_ICON_HONEY)
 	_stage.tex_dish_jam = _get_tex(PATH_ICON_JAM)
 	_stage.tex_dish_solar = _get_tex(PATH_ICON_SOLAR_MIX)
@@ -1718,12 +1684,12 @@ func _build_ui() -> void:
 	_stage.idle_stage_clicked.connect(_start_active_mode)
 	stage_frame.add_child(_stage)
 
-	# ---------------- RIGHT: SIDEBAR (~390px wide, strictly <= 448px tall) ----------------
+	# ---------------- RIGHT: SIDEBAR (~390px wide, strictly <= 440px tall) ----------------
 	var right_col := VBoxContainer.new()
 	right_col.custom_minimum_size = Vector2(390.0, 0.0)
 	right_col.size_flags_horizontal = Control.SIZE_SHRINK_END
 	right_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right_col.add_theme_constant_override("separation", 7)
+	right_col.add_theme_constant_override("separation", 5)
 	main_row.add_child(right_col)
 
 	# 1. Top Mode Pill Selector (3 crisp pills: Варенье | Сушилка | Каша)
@@ -1741,7 +1707,7 @@ func _build_ui() -> void:
 		var btn := Button.new()
 		btn.text = str(pdef["label"])
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_style_button(btn, mid == MODE_JAM, 13, Vector2(0.0, 34.0))
+		_style_button(btn, mid == MODE_JAM, 12, Vector2(0.0, 30.0))
 		btn.pressed.connect(func() -> void:
 			AudioSystem.play_ui_click()
 			_switch_mode(mid, false)
@@ -1749,33 +1715,37 @@ func _build_ui() -> void:
 		pill_row.add_child(btn)
 		_mode_btns[mid] = btn
 
-	# 2. Chef Tip Card with Gold Framed Portrait over Warm #F6EBD4 Parchment
+	# 2. Chef Portrait Card (72x72 recessed warm amber-cream frame + carved brown-gold border)
 	var chef_card := PanelContainer.new()
 	chef_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	chef_card.add_theme_stylebox_override("panel", _make_card_style("gold", 10, 8))
+	chef_card.add_theme_stylebox_override("panel", _make_card_style("gold", 9, 5))
 	right_col.add_child(chef_card)
 
 	var chef_row := HBoxContainer.new()
-	chef_row.add_theme_constant_override("separation", 10)
+	chef_row.add_theme_constant_override("separation", 9)
 	chef_card.add_child(chef_row)
 
-	# Gold Portrait Medallion (82 x 64)
 	var port_outer := Control.new()
-	port_outer.custom_minimum_size = Vector2(82.0, 64.0)
+	port_outer.custom_minimum_size = Vector2(72.0, 72.0)
 	port_outer.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	port_outer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chef_row.add_child(port_outer)
 
-	var port_bg := ColorRect.new()
-	port_bg.position = Vector2(5.0, 5.0)
-	port_bg.size = Vector2(72.0, 54.0)
-	port_bg.color = PARCHMENT_PORTRAIT_BG
-	port_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	port_outer.add_child(port_bg)
+	var port_backdrop := Panel.new()
+	port_backdrop.position = Vector2(3.0, 3.0)
+	port_backdrop.size = Vector2(66.0, 66.0)
+	port_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var port_bg_sb := StyleBoxFlat.new()
+	port_bg_sb.bg_color = PARCHMENT_PORTRAIT_BG
+	port_bg_sb.border_color = Color("#7A4519")
+	port_bg_sb.set_border_width_all(2)
+	port_bg_sb.set_corner_radius_all(5)
+	port_backdrop.add_theme_stylebox_override("panel", port_bg_sb)
+	port_outer.add_child(port_backdrop)
 
 	var port_clip := Control.new()
-	port_clip.position = Vector2(6.0, 5.0)
-	port_clip.size = Vector2(70.0, 54.0)
+	port_clip.position = Vector2(5.0, 5.0)
+	port_clip.size = Vector2(62.0, 62.0)
 	port_clip.clip_contents = true
 	port_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	port_outer.add_child(port_clip)
@@ -1783,17 +1753,24 @@ func _build_ui() -> void:
 	_chef_portrait_rect = TextureRect.new()
 	_chef_portrait_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_chef_portrait_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_chef_portrait_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_chef_portrait_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_chef_portrait_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	port_clip.add_child(_chef_portrait_rect)
 
-	var port_frame := TextureRect.new()
-	port_frame.texture = _get_tex(PATH_PORTRAIT_FRAME_GOLD)
-	port_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var port_frame_tex: Texture2D = _get_tex(PATH_PORTRAIT_FRAME_GOLD)
+	var port_frame := Panel.new()
 	port_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	port_frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	port_frame.stretch_mode = TextureRect.STRETCH_SCALE
+	port_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	port_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if port_frame_tex != null:
+		port_frame.add_theme_stylebox_override("panel", _make_9slice(port_frame_tex, 9, 9, 9, 9, 0, 0, 0, 0))
+	else:
+		var fb := StyleBoxFlat.new()
+		fb.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+		fb.border_color = Color("#D8A042")
+		fb.set_border_width_all(3)
+		fb.set_corner_radius_all(6)
+		port_frame.add_theme_stylebox_override("panel", fb)
 	port_outer.add_child(port_frame)
 
 	var chef_txt_col := VBoxContainer.new()
@@ -1802,39 +1779,39 @@ func _build_ui() -> void:
 	chef_txt_col.add_theme_constant_override("separation", 2)
 	chef_row.add_child(chef_txt_col)
 
-	_chef_title_lbl = PopuhovoTheme.make_label("Медный таз Вареничка", 14, INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_chef_title_lbl = PopuhovoTheme.make_label("Медный таз Вареничка", 13, INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	chef_txt_col.add_child(_chef_title_lbl)
 
-	_chef_tip_lbl = PopuhovoTheme.make_label("", 12, INK_WARM, HORIZONTAL_ALIGNMENT_LEFT, false, false)
+	_chef_tip_lbl = PopuhovoTheme.make_label("", 11, INK_WARM, HORIZONTAL_ALIGNMENT_LEFT, false, false)
 	_chef_tip_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_chef_tip_lbl.add_theme_constant_override("line_spacing", 1)
+	_chef_tip_lbl.add_theme_constant_override("line_spacing", 0)
 	chef_txt_col.add_child(_chef_tip_lbl)
 
-	# 3. Mode Options & Live Progress Card (fills middle cleanly)
+	# 3. Mode Options & Styled Royal Storybook Progress Meter Card
 	_options_card = PanelContainer.new()
 	_options_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_options_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_options_card.add_theme_stylebox_override("panel", _make_card_style("royal", 10, 8))
+	_options_card.add_theme_stylebox_override("panel", _make_card_style("royal", 9, 6))
 	right_col.add_child(_options_card)
 
 	var opt_vb := VBoxContainer.new()
 	opt_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	opt_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	opt_vb.add_theme_constant_override("separation", 7)
+	opt_vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	opt_vb.add_theme_constant_override("separation", 5)
 	_options_card.add_child(opt_vb)
 
 	# 3a. Jam Berry Base Selector (2x2 crisp berry buttons)
 	_jam_options_box = VBoxContainer.new()
-	_jam_options_box.add_theme_constant_override("separation", 4)
+	_jam_options_box.add_theme_constant_override("separation", 3)
 	opt_vb.add_child(_jam_options_box)
 
-	var berry_hdr := PopuhovoTheme.make_label("Ягодная основа из кладовой:", 12, INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	var berry_hdr := PopuhovoTheme.make_label("Ягодная основа из кладовой:", 11, INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	_jam_options_box.add_child(berry_hdr)
 
 	var berry_grid := GridContainer.new()
 	berry_grid.columns = 2
 	berry_grid.add_theme_constant_override("h_separation", 6)
-	berry_grid.add_theme_constant_override("v_separation", 5)
+	berry_grid.add_theme_constant_override("v_separation", 4)
 	_jam_options_box.add_child(berry_grid)
 
 	for bdef: Dictionary in BERRY_BASES:
@@ -1848,7 +1825,7 @@ func _build_ui() -> void:
 		var bico: Texture2D = _get_tex(str(bdef["icon"]))
 		if bico != null:
 			bbtn.icon = bico
-		_style_button(bbtn, bid == _selected_berry_id, 12, Vector2(0.0, 30.0))
+		_style_button(bbtn, bid == _selected_berry_id, 11, Vector2(0.0, 26.0))
 		bbtn.pressed.connect(func() -> void:
 			AudioSystem.play_ui_click()
 			_select_berry_base(bid)
@@ -1856,111 +1833,154 @@ func _build_ui() -> void:
 		berry_grid.add_child(bbtn)
 		_berry_btns[bid] = bbtn
 
-	# 3b. Solar Dryer Veranda Tray Ingredients Strip
+	# 3b. Solar Dryer River-Stone Tray Ingredients Strip
 	_solar_options_box = VBoxContainer.new()
-	_solar_options_box.add_theme_constant_override("separation", 5)
+	_solar_options_box.add_theme_constant_override("separation", 3)
 	_solar_options_box.visible = false
 	opt_vb.add_child(_solar_options_box)
 
-	var solar_hdr := PopuhovoTheme.make_label("На ивовой решётке веранды:", 12, INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	var solar_hdr := PopuhovoTheme.make_label("На ивовом подносе на камнях:", 11, INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	_solar_options_box.add_child(solar_hdr)
 
 	var solar_row := HBoxContainer.new()
-	solar_row.add_theme_constant_override("separation", 5)
+	solar_row.add_theme_constant_override("separation", 4)
 	_solar_options_box.add_child(solar_row)
 
 	for sitem: Dictionary in SOLAR_TRAY_ITEMS:
 		var chip := PanelContainer.new()
 		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		chip.add_theme_stylebox_override("panel", _make_inset_box(Color("#FAF1DC"), Color("#D2A458"), 4, 4))
+		chip.add_theme_stylebox_override("panel", _make_inset_box(Color("#FAF1DC"), Color("#D2A458"), 3, 3))
 		solar_row.add_child(chip)
 
 		var cv := VBoxContainer.new()
 		cv.alignment = BoxContainer.ALIGNMENT_CENTER
-		cv.add_theme_constant_override("separation", 2)
+		cv.add_theme_constant_override("separation", 1)
 		chip.add_child(cv)
 
 		var ic := TextureRect.new()
 		ic.texture = _get_tex(str(sitem["icon"]))
 		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		ic.custom_minimum_size = Vector2(22.0, 22.0)
+		ic.custom_minimum_size = Vector2(20.0, 20.0)
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		cv.add_child(ic)
 
-		var ilbl := PopuhovoTheme.make_label(str(sitem["label"]), 11, INK_WARM, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+		var ilbl := PopuhovoTheme.make_label(str(sitem["label"]), 10, INK_WARM, HORIZONTAL_ALIGNMENT_CENTER, false, true)
 		cv.add_child(ilbl)
 
-	var solar_note := PopuhovoTheme.make_label("Без жарки и сковородок — только ласковое солнце!", 11, INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, false)
+	var solar_note := PopuhovoTheme.make_label("Никаких сковородок — только солнце и тёплые камни!", 10, INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, false)
 	_solar_options_box.add_child(solar_note)
 
 	# 3c. Morning Porridge 3-Step Ingredient Checklist
 	_porridge_options_box = VBoxContainer.new()
-	_porridge_options_box.add_theme_constant_override("separation", 4)
+	_porridge_options_box.add_theme_constant_override("separation", 3)
 	_porridge_options_box.visible = false
 	opt_vb.add_child(_porridge_options_box)
 
-	var por_hdr := PopuhovoTheme.make_label("Порядок утренней каши:", 12, INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	var por_hdr := PopuhovoTheme.make_label("Порядок утренней каши:", 11, INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	_porridge_options_box.add_child(por_hdr)
 
 	_porridge_step_badges.clear()
 	_porridge_step_lbls.clear()
 	for sdef: Dictionary in PORRIDGE_STEPS:
 		var badge := PanelContainer.new()
-		badge.add_theme_stylebox_override("panel", _make_inset_box(Color("#FAF1DC"), Color("#C99E58"), 8, 3))
+		badge.add_theme_stylebox_override("panel", _make_inset_box(Color("#FAF1DC"), Color("#C99E58"), 7, 2))
 		_porridge_options_box.add_child(badge)
 
-		var slbl := PopuhovoTheme.make_label("○  %s" % str(sdef["short"]), 12, INK_WARM, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+		var slbl := PopuhovoTheme.make_label("○  %s" % str(sdef["short"]), 11, INK_WARM, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 		badge.add_child(slbl)
 		_porridge_step_badges.append(badge)
 		_porridge_step_lbls.append(slbl)
 
-	# 3d. Shared Warm Progress & Step Status Inset
+	# 3d. Royal Storybook Progress Meter + ★ / ★★ / ★★★ Goal Badges
 	var status_inset := PanelContainer.new()
-	status_inset.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	status_inset.add_theme_stylebox_override("panel", _make_inset_box(Color("#FAF2DF"), Color("#C99B4E"), 9, 6))
+	status_inset.add_theme_stylebox_override("panel", _make_inset_box(Color("#FAF2DF"), Color("#C99B4E"), 8, 5))
 	opt_vb.add_child(status_inset)
 
 	var st_vb := VBoxContainer.new()
-	st_vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	st_vb.add_theme_constant_override("separation", 4)
 	status_inset.add_child(st_vb)
 
 	var st_top := HBoxContainer.new()
 	st_vb.add_child(st_top)
 
-	_status_title_lbl = PopuhovoTheme.make_label("Готово к варке", 12, INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_status_title_lbl = PopuhovoTheme.make_label("Готово к варке", 11, INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	_status_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	st_top.add_child(_status_title_lbl)
 
-	_status_counter_lbl = PopuhovoTheme.make_label("0 / 5", 12, Color("#8A4E10"), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	_status_counter_lbl = PopuhovoTheme.make_label("0 / 5", 11, Color("#8A4E10"), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
 	st_top.add_child(_status_counter_lbl)
 
-	_progress_bar = ProgressBar.new()
-	_progress_bar.custom_minimum_size = Vector2(0.0, 14.0)
-	_progress_bar.min_value = 0.0
-	_progress_bar.max_value = 100.0
-	_progress_bar.value = 0.0
-	_progress_bar.show_percentage = false
-	var bar_styles: Dictionary = PopuhovoTheme.make_hud_bar_styles("ui_hud_bar_crown.png")
-	_progress_bar.add_theme_stylebox_override("background", bar_styles["bg"])
-	_progress_bar.add_theme_stylebox_override("fill", bar_styles["fill"])
-	st_vb.add_child(_progress_bar)
+	_progress_meter = _StorybookProgressMeter.new()
+	st_vb.add_child(_progress_meter)
 
-	_status_detail_lbl = PopuhovoTheme.make_label("Использует ягоды и овсянку из деревенской кладовой.", 11, INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, false)
+	var star_row := HBoxContainer.new()
+	star_row.add_theme_constant_override("separation", 4)
+	st_vb.add_child(star_row)
+
+	_star_goal_pills.clear()
+	_star_goal_lbls.clear()
+	for gi: int in range(3):
+		var gpill := PanelContainer.new()
+		gpill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		gpill.add_theme_stylebox_override("panel", _make_inset_box(Color("#F4E6C8"), Color("#C99E58"), 4, 1))
+		star_row.add_child(gpill)
+		var glbl := PopuhovoTheme.make_label("★", 10, INK_WARM, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+		gpill.add_child(glbl)
+		_star_goal_pills.append(gpill)
+		_star_goal_lbls.append(glbl)
+
+	_status_detail_lbl = PopuhovoTheme.make_label("Ягоды и крупа уже готовы — начинай в любой момент!", 10, INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, false)
 	_status_detail_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	st_vb.add_child(_status_detail_lbl)
 
-	# 4. Bottom Action Deck (Primary Gilded Action + Quick «На стол в гнезде!» Row)
+	# 4. Compact «Урожай и Зимняя кладовая» Storybook Summary Card
+	_pantry_summary_card = PanelContainer.new()
+	var sum_sb := _make_inset_box(Color("#FBF1DA"), Color("#C6913E"), 9, 5)
+	sum_sb.set_border_width_all(2)
+	sum_sb.set_corner_radius_all(7)
+	_pantry_summary_card.add_theme_stylebox_override("panel", sum_sb)
+	right_col.add_child(_pantry_summary_card)
+
+	var sum_vb := VBoxContainer.new()
+	sum_vb.add_theme_constant_override("separation", 2)
+	_pantry_summary_card.add_child(sum_vb)
+
+	var sum_r1 := HBoxContainer.new()
+	sum_vb.add_child(sum_r1)
+	var sum_hdr := PopuhovoTheme.make_label("Урожай и Зимняя кладовая", 11, INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	sum_hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sum_r1.add_child(sum_hdr)
+	_pantry_owned_lbl = PopuhovoTheme.make_label("В корзинке: 0", 11, Color("#8A4E10"), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	sum_r1.add_child(_pantry_owned_lbl)
+
+	var sum_r2 := HBoxContainer.new()
+	sum_vb.add_child(sum_r2)
+	_pantry_best_lbl = PopuhovoTheme.make_label("Лучший сорт: ещё нет", 11, Color("#8B4D0E"), HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_pantry_best_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sum_r2.add_child(_pantry_best_lbl)
+	_pantry_reward_lbl = PopuhovoTheme.make_label("До +7 пуг. · +14 пух", 10, INK_WARM, HORIZONTAL_ALIGNMENT_RIGHT, false, false)
+	sum_r2.add_child(_pantry_reward_lbl)
+
+	var sum_r3 := HBoxContainer.new()
+	sum_vb.add_child(sum_r3)
+	_pantry_shelf_lbl = PopuhovoTheme.make_label("Полка: 0 / 6", 11, INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, false)
+	_pantry_shelf_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pantry_shelf_lbl.clip_text = true
+	sum_r3.add_child(_pantry_shelf_lbl)
+	_pantry_ready_lbl = PopuhovoTheme.make_label("Кладовая: 0%", 11, Color("#2E6424"), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	sum_r3.add_child(_pantry_ready_lbl)
+
+	# 5. Bottom Action Deck (Primary Gilded Action + «На стол в гнезде!» & «В Зимнюю кладовую! (+1)»)
 	var action_vb := VBoxContainer.new()
-	action_vb.add_theme_constant_override("separation", 6)
+	action_vb.add_theme_constant_override("separation", 5)
 	right_col.add_child(action_vb)
 
 	_primary_btn = Button.new()
 	_primary_btn.text = "Поставить медный таз!"
 	_primary_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_button(_primary_btn, true, 14, Vector2(0.0, 40.0))
+	_style_button(_primary_btn, true, 13, Vector2(0.0, 36.0))
 	_primary_btn.pressed.connect(_on_primary_btn_pressed)
 	action_vb.add_child(_primary_btn)
 
@@ -1971,22 +1991,30 @@ func _build_ui() -> void:
 	_serve_table_btn = Button.new()
 	_serve_table_btn.text = "На стол в гнезде!"
 	_serve_table_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_serve_table_btn.size_flags_stretch_ratio = 0.88
 	_serve_table_btn.expand_icon = true
+	_serve_table_btn.clip_text = true
 	var tbl_ico: Texture2D = _get_tex(PATH_ICON_NEST_TABLE)
 	if tbl_ico != null:
 		_serve_table_btn.icon = tbl_ico
-	_style_button(_serve_table_btn, false, 12, Vector2(0.0, 34.0))
+	_style_button(_serve_table_btn, false, 11, Vector2(0.0, 32.0))
 	_serve_table_btn.disabled = true
 	_serve_table_btn.pressed.connect(_on_serve_table_pressed)
 	bottom_row.add_child(_serve_table_btn)
 
-	var pantry_pill := PanelContainer.new()
-	pantry_pill.custom_minimum_size = Vector2(126.0, 34.0)
-	pantry_pill.add_theme_stylebox_override("panel", _make_inset_box(Color("#F6E9CE"), Color("#C49448"), 8, 4))
-	bottom_row.add_child(pantry_pill)
-
-	_pantry_badge_lbl = PopuhovoTheme.make_label("Готово: 0", 12, INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, false, true)
-	pantry_pill.add_child(_pantry_badge_lbl)
+	_winter_pantry_btn = Button.new()
+	_winter_pantry_btn.text = "В Зимнюю кладовую! (+1)"
+	_winter_pantry_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_winter_pantry_btn.size_flags_stretch_ratio = 1.12
+	_winter_pantry_btn.expand_icon = true
+	_winter_pantry_btn.clip_text = true
+	var wp_ico: Texture2D = _get_tex(PATH_ICON_WINTER_PANTRY)
+	if wp_ico != null:
+		_winter_pantry_btn.icon = wp_ico
+	_style_button(_winter_pantry_btn, false, 11, Vector2(0.0, 32.0))
+	_winter_pantry_btn.disabled = true
+	_winter_pantry_btn.pressed.connect(_on_stock_winter_pantry_pressed)
+	bottom_row.add_child(_winter_pantry_btn)
 
 
 # ==============================================================================
@@ -2165,9 +2193,11 @@ func _step_jam_gameplay(dt: float) -> void:
 func _spawn_jam_foam() -> void:
 	if _stage == null:
 		return
-	var bc: Vector2 = _stage.get_jam_basin_center()
-	var base_x: float = bc.x + randf_range(-74.0, 74.0)
-	var start_y: float = bc.y - 34.0 + randf_range(-6.0, 6.0)
+	var br: Rect2 = _stage.get_jam_basin_rect()
+	var jam_cx: float = br.position.x + br.size.x * 0.492
+	var jam_cy: float = br.position.y + br.size.y * 0.375
+	var base_x: float = jam_cx + randf_range(-br.size.x * 0.25, br.size.x * 0.25)
+	var start_y: float = jam_cy + randf_range(-8.0, 8.0)
 	_stage.jam_foams.append({
 		"pos": Vector2(base_x, start_y),
 		"base_x": base_x,
@@ -2568,16 +2598,25 @@ func _on_primary_btn_pressed() -> void:
 
 
 func _on_serve_table_pressed() -> void:
-	if _last_result.is_empty() or _served_current_batch:
+	if _phase == "playing":
 		return
-	var item_id: String = str(_last_result.get("item_id", ""))
-	var stars: int = int(_last_result.get("stars", 1))
-	var dish_name: String = str(_last_result.get("dish_name", "Угощение"))
-	var meta: Dictionary = _last_result.get("meta", {})
+	var item_id: String = _get_active_item_id()
+	if _get_owned_dish_count(item_id) <= 0:
+		_sync_all_ui()
+		return
+
+	var has_matching_last: bool = (not _last_result.is_empty() and str(_last_result.get("item_id", "")) == item_id)
+	var dish_name: String = str(_last_result.get("dish_name", "")) if has_matching_last else _get_default_dish_title()
+	var stars: int = int(_last_result.get("stars", maxi(1, _get_dish_best_stars(item_id)))) if has_matching_last else maxi(1, _get_dish_best_stars(item_id))
+	var meta: Dictionary = (_last_result.get("meta", {}) as Dictionary) if has_matching_last else {}
 
 	var placed_via_fs: bool = _try_place_on_nest_table_safely(item_id, dish_name, meta)
-	_served_current_batch = true
+	if FluffSystem != null and FluffSystem.has_method("place_treat_on_nest_table") and not placed_via_fs:
+		_sync_all_ui()
+		return
 
+	if _phase == "done":
+		_served_current_batch = true
 	AudioSystem.play_nest_guest_bell()
 	if not placed_via_fs:
 		var stars_str: String = "★".repeat(clampi(stars, 1, 3))
@@ -2587,7 +2626,47 @@ func _on_serve_table_pressed() -> void:
 		_stage.show_bubble("Подано на стол в гнезде! Гости будут в восторге!", Vector2(_stage.size.x * 0.50, 74.0), 2.4)
 		_stage.spawn_burst(Vector2(_stage.size.x * 0.50, _stage.size.y * 0.50), GOLD_BRIGHT, Color("#FFBCE0"), 14, 92.0)
 
-	serve_on_table_requested.emit(_last_result)
+	var emit_payload: Dictionary = _last_result if has_matching_last else {
+		"item_id": item_id,
+		"dish_name": dish_name,
+		"stars": stars,
+		"mode": _active_mode,
+		"meta": meta,
+	}
+	serve_on_table_requested.emit(emit_payload)
+	_sync_all_ui()
+
+
+func _on_stock_winter_pantry_pressed() -> void:
+	if _phase == "playing":
+		return
+	var dish_id: String = _get_active_item_id()
+	var cat_id: String = _get_active_winter_pantry_cat_id()
+	if _get_owned_dish_count(dish_id) <= 0:
+		_sync_all_ui()
+		return
+	if FluffSystem == null or not FluffSystem.has_method("stock_winter_pantry_from_inventory"):
+		return
+
+	var ret: Variant = FluffSystem.call("stock_winter_pantry_from_inventory", cat_id, dish_id)
+	if ret is Dictionary:
+		var res: Dictionary = ret as Dictionary
+		if bool(res.get("ok", false)):
+			var new_stock: int = int(res.get("new_stock", 0))
+			var goal: int = int(res.get("goal", 6))
+			var shelf_info: Dictionary = _get_active_winter_pantry_shelf_info()
+			var shelf_title: String = str(shelf_info.get("title", "Зимняя кладовая"))
+			AudioSystem.play_pickup()
+			if _stage != null:
+				var sc := Vector2(_stage.size.x * 0.50, _stage.size.y * 0.48)
+				_stage.spawn_burst(sc, GOLD_BRIGHT, Color("#B8F2A0"), 14, 96.0)
+				_stage.add_float_popup("+1 в кладовую! ★", sc - Vector2(0.0, 22.0), Color("#FFF4A8"))
+				_stage.show_bubble("Уложено на полку «%s» (%d / %d)! +4 пуг." % [shelf_title, new_stock, goal], Vector2(_stage.size.x * 0.50, 74.0), 2.5)
+			_sync_all_ui()
+			return
+		var err_msg: String = str(res.get("msg", ""))
+		if not err_msg.is_empty() and _stage != null:
+			_stage.show_bubble(err_msg, Vector2(_stage.size.x * 0.50, 74.0), 2.0)
 	_sync_all_ui()
 
 
@@ -2601,7 +2680,7 @@ func _try_place_on_nest_table_safely(item_id: String, dish_title: String, meta: 
 
 
 # ==============================================================================
-# UI SYNCHRONIZATION
+# UI SYNCHRONIZATION & WINTER PANTRY HELPERS
 # ==============================================================================
 
 func _get_active_item_id() -> String:
@@ -2612,10 +2691,83 @@ func _get_active_item_id() -> String:
 	return "morning_milk_porridge"
 
 
+func _get_default_dish_title() -> String:
+	if _active_mode == MODE_JAM:
+		return "Янтарное варенье Вареничка"
+	if _active_mode == MODE_SOLAR:
+		return "Солнечная сушка Огонька"
+	return "Утренняя каша Хозяина и Дона"
+
+
+func _get_active_winter_pantry_cat_id() -> String:
+	if _active_mode == MODE_JAM:
+		return "jam_jars"
+	if _active_mode == MODE_SOLAR:
+		return "dried_nuts"
+	return "autumn_jelly"
+
+
+func _get_active_winter_pantry_shelf_info() -> Dictionary:
+	var cat_id: String = _get_active_winter_pantry_cat_id()
+	var fallback_title: String = "Ягодное варенье"
+	if _active_mode == MODE_SOLAR:
+		fallback_title = "Сухофрукты и орешки"
+	elif _active_mode == MODE_PORRIDGE:
+		fallback_title = "Осеннее желе"
+
+	var info: Dictionary = {
+		"id": cat_id,
+		"title": fallback_title,
+		"stock": 0,
+		"goal": 6,
+		"readiness_pct": 0,
+	}
+	if FluffSystem != null and FluffSystem.has_method("get_winter_pantry_categories"):
+		var cats_var: Variant = FluffSystem.call("get_winter_pantry_categories")
+		if cats_var is Array:
+			for c_var: Variant in (cats_var as Array):
+				if c_var is Dictionary:
+					var c: Dictionary = c_var as Dictionary
+					if str(c.get("id", "")) == cat_id:
+						info["title"] = str(c.get("title", fallback_title))
+						info["stock"] = int(c.get("stock", 0))
+						info["goal"] = maxi(1, int(c.get("goal", 6)))
+						break
+	if FluffSystem != null and FluffSystem.has_method("get_winter_pantry_summary"):
+		var sum_var: Variant = FluffSystem.call("get_winter_pantry_summary")
+		if sum_var is Dictionary:
+			info["readiness_pct"] = int((sum_var as Dictionary).get("readiness_pct", 0))
+	return info
+
+
+func _get_dish_best_stars(item_id: String) -> int:
+	if FluffSystem != null and FluffSystem.has_method("get_dish_best_stars"):
+		return clampi(int(FluffSystem.call("get_dish_best_stars", item_id)), 0, 3)
+	return 0
+
+
 func _get_owned_dish_count(item_id: String) -> int:
 	if FluffSystem != null and FluffSystem.has_method("get_item_count") and FluffSystem.has_method("record_culinary_dish"):
 		return int(FluffSystem.get_item_count(item_id))
 	return int(_session_cooked_counts.get(item_id, 0))
+
+
+func _set_chef_portrait_layout(tex_path: String, full_bleed_bust: bool, pixel_crisp: bool) -> void:
+	_chef_portrait_rect.texture = _get_tex(tex_path)
+	_chef_portrait_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if pixel_crisp else CanvasItem.TEXTURE_FILTER_LINEAR
+	if full_bleed_bust:
+		_chef_portrait_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		_chef_portrait_rect.offset_left = 0.0
+		_chef_portrait_rect.offset_top = 0.0
+		_chef_portrait_rect.offset_right = 0.0
+		_chef_portrait_rect.offset_bottom = 0.0
+	else:
+		# Generous centered framing for Ogonek so wings & head flame fill the warm medallion lushly
+		_chef_portrait_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_chef_portrait_rect.offset_left = -4.0
+		_chef_portrait_rect.offset_top = -1.0
+		_chef_portrait_rect.offset_right = 4.0
+		_chef_portrait_rect.offset_bottom = 1.0
 
 
 func _sync_all_ui() -> void:
@@ -2626,60 +2778,57 @@ func _sync_all_ui() -> void:
 	for mid: String in MODE_ORDER:
 		var btn: Button = _mode_btns.get(mid) as Button
 		if btn != null:
-			_style_button(btn, mid == _active_mode, 13, Vector2(0.0, 34.0))
+			_style_button(btn, mid == _active_mode, 12, Vector2(0.0, 30.0))
 
-	# 2. Chef portrait, title & lore-authentic tip
+	# 2. Chef portrait (lush full-bleed / generous framing!), title & lore-authentic tip
 	if _active_mode == MODE_JAM:
-		_chef_portrait_rect.texture = _get_tex(PATH_PORTRAIT_VARENICHEK)
-		_chef_portrait_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_set_chef_portrait_layout(PATH_PORTRAIT_VARENICHEK, true, false)
 		_chef_title_lbl.text = "Медный таз Вареничка"
 		if _phase == "idle":
-			_chef_tip_lbl.text = "«Выбери спелую ягодку и ставь медный таз! Снимай сладкую пенку, пока жар держится в янтарной зоне.»"
+			_chef_tip_lbl.text = "«Выбери ягоду и ставь медный таз! Снимай сладкую пенку, пока жар в янтарной зоне.»"
 		elif _phase == "playing":
-			_chef_tip_lbl.text = "«Кликай по облачкам пенки или жми [Пробел] — так варенье не убежит и станет густым, как янтарь!»"
+			_chef_tip_lbl.text = "«Кликай по облачкам пенки или жми [Пробел] — варенье станет густым, как янтарь!»"
 		else:
 			var st: int = int(_last_result.get("stars", 2))
 			if st >= 3:
-				_chef_tip_lbl.text = "«Ах, какое сияние! Янтарное варенье вышло на три звёздочки — хоть прямо сейчас на праздник!»"
+				_chef_tip_lbl.text = "«Какое сияние! Янтарное варенье на три звёздочки — хоть сразу в кладовую на зиму!»"
 			elif st == 2:
-				_chef_tip_lbl.text = "«Душистое, тягучее, с румяной пенкой! Попушки сбегутся на сладкий аромат со всей полянки.»"
+				_chef_tip_lbl.text = "«Душистое, тягучее, с румяной пенкой! Попушки сбегутся на сладкий аромат.»"
 			else:
-				_chef_tip_lbl.text = "«Тёплое домашнее варенье готово! В следующий раз сними ещё пару облачков пенки — будет чистый янтарь.»"
+				_chef_tip_lbl.text = "«Тёплое домашнее варенье готово! Сними ещё пару пенок в следующий раз — будет янтарь.»"
 
 	elif _active_mode == MODE_SOLAR:
-		_chef_portrait_rect.texture = _get_tex(PATH_PORTRAIT_OGONEK)
-		_chef_portrait_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_set_chef_portrait_layout(PATH_PORTRAIT_OGONEK, false, true)
 		_chef_title_lbl.text = "Солнечная сушилка Огонька"
 		if _phase == "idle":
-			_chef_tip_lbl.text = "«Хозяин болот запретил жарить на сковородках — вот я и сплёл солнечную сушилку! Лови золотые лучики!»"
+			_chef_tip_lbl.text = "«Никаких сковородок! На тёплых речных камнях ягодки и грибы сохнут под солнцем.»"
 		elif _phase == "playing":
-			_chef_tip_lbl.text = "«Жми на сияющий лучик (или [Пробел]), когда он станет медово-золотым — до сладкого хруста!»"
+			_chef_tip_lbl.text = "«Лови сияющий золотой лучик (или [Пробел]), пока плоды не перегрелись!»"
 		else:
 			var st2: int = int(_last_result.get("stars", 2))
 			if st2 >= 3:
-				_chef_tip_lbl.text = "«Хруст-хруст! Ни одна ягодка не подгорела — чистый медовый хруст, Хозяин точно одобрит!»"
+				_chef_tip_lbl.text = "«Хруст-хруст! Ни один кусочек не подгорел — чистый медовый хруст на всю зиму!»"
 			elif st2 == 2:
-				_chef_tip_lbl.text = "«Отличная горсть солнечной сушки! Орешки и ягодки пахнут тёплым летним полднем на веранде.»"
+				_chef_tip_lbl.text = "«Отличное лукошко сушки! Абрикосы, грибочки и орешки пахнут тёплым полднем.»"
 			else:
-				_chef_tip_lbl.text = "«Готово! Пара ягодок чуть подрумянилась, но с чаем в гнезде всё равно улетит за миг!»"
+				_chef_tip_lbl.text = "«Готово! Пара долек чуть подрумянилась, но с чаем в гнезде всё равно улетит за миг!»"
 
 	else:
-		_chef_portrait_rect.texture = _get_tex(PATH_PORTRAIT_DON)
-		_chef_portrait_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		_set_chef_portrait_layout(PATH_PORTRAIT_DON, true, false)
 		_chef_title_lbl.text = "Утренняя каша Хозяина и Дона"
 		if _phase == "idle":
-			_chef_tip_lbl.text = "«Мы с Хозяином начинаем утро с горячей молочной каши! Всыпь три добавки в такт золотому колечку пара.»"
+			_chef_tip_lbl.text = "«Начинаем утро с горячей каши в чугунке! Всыпь три добавки в такт золотому колечку.»"
 		elif _phase == "playing":
 			var sidx: int = clampi(_porridge_step, 0, PORRIDGE_STEPS.size() - 1)
 			_chef_tip_lbl.text = "«%s»" % str(PORRIDGE_STEPS[sidx]["tip"])
 		else:
 			var st3: int = int(_last_result.get("stars", 2))
 			if st3 >= 3:
-				_chef_tip_lbl.text = "«Хозяин одобрительно кивает над кружкой! Воздушная каша с медком и морошкой — идеальное утро!»"
+				_chef_tip_lbl.text = "«Хозяин кивает над кружкой! Воздушная каша с медком и морошкой — идеальное утро!»"
 			elif st3 == 2:
 				_chef_tip_lbl.text = "«Аромат на весь дом! И Дон, и Хозяин уже потянулись за деревянными ложками.»"
 			else:
-				_chef_tip_lbl.text = "«Горячая, сытная каша поспела! Попробуй поймать золотое колечко ещё точнее — выйдет чудо!»"
+				_chef_tip_lbl.text = "«Горячая сытная каша поспела! Поймай золотое колечко ещё точнее — выйдет чудо!»"
 
 	# 3. Mode-specific options block visibility
 	_jam_options_box.visible = (_active_mode == MODE_JAM)
@@ -2691,7 +2840,7 @@ func _sync_all_ui() -> void:
 			var bid: String = str(bdef["id"])
 			var bbtn: Button = _berry_btns.get(bid) as Button
 			if bbtn != null:
-				_style_button(bbtn, bid == _selected_berry_id, 12, Vector2(0.0, 30.0))
+				_style_button(bbtn, bid == _selected_berry_id, 11, Vector2(0.0, 26.0))
 				bbtn.disabled = (_phase == "playing")
 
 	elif _active_mode == MODE_PORRIDGE:
@@ -2700,24 +2849,47 @@ func _sync_all_ui() -> void:
 			var badge: PanelContainer = _porridge_step_badges[i]
 			var slbl: Label = _porridge_step_lbls[i]
 			if i < _porridge_step:
-				badge.add_theme_stylebox_override("panel", _make_inset_box(Color("#E5F4D8"), Color("#5A9B44"), 8, 3))
+				badge.add_theme_stylebox_override("panel", _make_inset_box(Color("#E5F4D8"), Color("#5A9B44"), 7, 2))
 				slbl.text = "✓  %s" % str(sdef["short"])
 				slbl.add_theme_color_override("font_color", Color("#22561B"))
 			elif _phase == "playing" and i == _porridge_step:
-				badge.add_theme_stylebox_override("panel", _make_inset_box(Color("#FFF2C2"), Color("#D99626"), 8, 3))
+				badge.add_theme_stylebox_override("panel", _make_inset_box(Color("#FFF2C2"), Color("#D99626"), 7, 2))
 				slbl.text = "▶  %s" % str(sdef["short"])
 				slbl.add_theme_color_override("font_color", INK_DARK)
 			else:
-				badge.add_theme_stylebox_override("panel", _make_inset_box(Color("#FAF1DC"), Color("#C99E58"), 8, 3))
+				badge.add_theme_stylebox_override("panel", _make_inset_box(Color("#FAF1DC"), Color("#C99E58"), 7, 2))
 				slbl.text = "○  %s" % str(sdef["short"])
 				slbl.add_theme_color_override("font_color", INK_WARM)
 
-	# 4. Primary action button + «На стол в гнезде!» button + pantry counter
+	# 4. Compact «Урожай и Зимняя кладовая» Summary Card
+	var active_item_id: String = _get_active_item_id()
+	var owned_cnt: int = _get_owned_dish_count(active_item_id)
+	var best_stars: int = _get_dish_best_stars(active_item_id)
+	var shelf_info: Dictionary = _get_active_winter_pantry_shelf_info()
+	var shelf_title: String = str(shelf_info.get("title", "Зимняя кладовая"))
+	var shelf_stock: int = int(shelf_info.get("stock", 0))
+	var shelf_goal: int = int(shelf_info.get("goal", 6))
+	var ready_pct: int = int(shelf_info.get("readiness_pct", 0))
+
+	_pantry_owned_lbl.text = "В корзинке: %d" % owned_cnt
+	if best_stars > 0:
+		var stars_vis: String = "★".repeat(best_stars) + "☆".repeat(3 - best_stars)
+		_pantry_best_lbl.text = "Лучший сорт: %s" % stars_vis
+		_pantry_best_lbl.add_theme_color_override("font_color", Color("#A4620A") if best_stars >= 3 else Color("#8B4D0E"))
+	else:
+		_pantry_best_lbl.text = "Лучший сорт: ещё нет"
+		_pantry_best_lbl.add_theme_color_override("font_color", INK_MUTED)
+	_pantry_reward_lbl.text = "До +7 пуг. · +14 пух"
+	_pantry_shelf_lbl.text = "Полка «%s»: %d / %d" % [shelf_title, shelf_stock, shelf_goal]
+	_pantry_ready_lbl.text = "Кладовая: %d%%" % ready_pct
+	_pantry_ready_lbl.add_theme_color_override("font_color", Color("#25641E") if ready_pct >= 50 else Color("#8A4E10"))
+
+	# 5. Primary action button + Bottom Row («На стол в гнезде!» + «В Зимнюю кладовую! (+1)»)
 	if _phase == "idle":
 		if _active_mode == MODE_JAM:
 			_primary_btn.text = "Поставить медный таз!"
 		elif _active_mode == MODE_SOLAR:
-			_primary_btn.text = "Разложить на солнце!"
+			_primary_btn.text = "Разложить на камнях!"
 		else:
 			_primary_btn.text = "Затопить очаг для каши!"
 	elif _phase == "playing":
@@ -2732,28 +2904,67 @@ func _sync_all_ui() -> void:
 		if _active_mode == MODE_JAM:
 			_primary_btn.text = "Сварить ещё баночку!"
 		elif _active_mode == MODE_SOLAR:
-			_primary_btn.text = "Подсушить ещё горсть!"
+			_primary_btn.text = "Подсушить ещё лукошко!"
 		else:
 			_primary_btn.text = "Сварить новую порцию!"
 
-	var can_serve: bool = (_phase == "done" and not _last_result.is_empty() and not _served_current_batch)
+	var can_serve: bool = (_phase != "playing" and owned_cnt > 0 and not (_phase == "done" and _served_current_batch))
 	_serve_table_btn.disabled = not can_serve
 	if _served_current_batch and _phase == "done":
-		_serve_table_btn.text = "На столе в гнезде! ✓"
-		_style_button(_serve_table_btn, false, 12, Vector2(0.0, 34.0))
+		_serve_table_btn.text = "На столе! ✓"
+		_style_button(_serve_table_btn, false, 11, Vector2(0.0, 32.0))
 	else:
 		_serve_table_btn.text = "На стол в гнезде!"
-		_style_button(_serve_table_btn, can_serve, 12, Vector2(0.0, 34.0))
+		_style_button(_serve_table_btn, can_serve and _phase == "done", 11, Vector2(0.0, 32.0))
 
-	var cnt: int = _get_owned_dish_count(_get_active_item_id())
-	_pantry_badge_lbl.text = "В кладовой: %d" % cnt
+	var can_stock_pantry: bool = (_phase != "playing" and owned_cnt >= 1 and FluffSystem != null and FluffSystem.has_method("stock_winter_pantry_from_inventory"))
+	_winter_pantry_btn.disabled = not can_stock_pantry
+	_winter_pantry_btn.text = "В Зимнюю кладовую! (+1)"
+	_style_button(_winter_pantry_btn, can_stock_pantry, 11, Vector2(0.0, 32.0))
 
 	_sync_live_progress_only()
+
+
+func _update_star_goal_badges(labels: Array[String], reached_stars: int) -> void:
+	for i: int in range(mini(3, _star_goal_pills.size())):
+		var pill: PanelContainer = _star_goal_pills[i]
+		var lbl: Label = _star_goal_lbls[i]
+		if i < labels.size():
+			lbl.text = labels[i]
+		var lit: bool = reached_stars >= (i + 1)
+		if lit:
+			pill.add_theme_stylebox_override("panel", _make_inset_box(Color("#FFF1BC"), Color("#D99626"), 4, 1))
+			lbl.add_theme_color_override("font_color", Color("#5C2D05"))
+		else:
+			pill.add_theme_stylebox_override("panel", _make_inset_box(Color("#F3E5C8"), Color("#C99E58"), 4, 1))
+			lbl.add_theme_color_override("font_color", INK_MUTED)
 
 
 func _sync_live_progress_only() -> void:
 	if not _ui_built:
 		return
+
+	var jam_goals: Array[String] = ["★ Уютно", "★★ 3+ пенки", "★★★ 5+ и жар"]
+	var solar_goals: Array[String] = ["★ Уютно", "★★ ≤2 подп.", "★★★ 4+ золот."]
+	var porridge_goals: Array[String] = ["★ Уютно", "★★ Вкусно", "★★★ 2+ точно"]
+	var active_goals: Array[String] = jam_goals if _active_mode == MODE_JAM else (solar_goals if _active_mode == MODE_SOLAR else porridge_goals)
+
+	var fill_col: Color = Color("#EB9E2C")
+	var deep_col: Color = Color("#B5551B")
+	var hi_col: Color = Color("#FFF0A6")
+	if _active_mode == MODE_JAM:
+		var bdef: Dictionary = _get_selected_berry_def()
+		fill_col = (bdef["color"] as Color).lerp(Color("#F2A832"), 0.35)
+		deep_col = bdef["deep"] as Color
+		hi_col = bdef["highlight"] as Color
+	elif _active_mode == MODE_SOLAR:
+		fill_col = Color("#F5B62C")
+		deep_col = Color("#C26E16")
+		hi_col = Color("#FFF4AE")
+	else:
+		fill_col = Color("#EAA832")
+		deep_col = Color("#A86018")
+		hi_col = Color("#FFF6C8")
 
 	if _phase == "done":
 		var stars: int = int(_last_result.get("stars", 1))
@@ -2768,11 +2979,12 @@ func _sync_live_progress_only() -> void:
 		else:
 			_status_title_lbl.text = "Угощение готово!"
 			_status_counter_lbl.text = stars_str
-		_progress_bar.value = 100.0
+		_progress_meter.set_meter_state(100.0, fill_col, deep_col, hi_col, false, stars >= 3)
+		_update_star_goal_badges(active_goals, stars)
 		if _served_current_batch:
-			_status_detail_lbl.text = "Уже подано на уютный столик в гнезде — можно сварить ещё!"
+			_status_detail_lbl.text = "Подано на столик в гнезде — можно сварить ещё или убрать в кладовую!"
 		else:
-			_status_detail_lbl.text = "Жми «На стол в гнезде!», чтобы угостить друзей, или вари новую порцию."
+			_status_detail_lbl.text = "Убери в Зимнюю кладовую (+4 пуг.) или подай на столик в гнезде!"
 		return
 
 	if _active_mode == MODE_JAM:
@@ -2780,38 +2992,60 @@ func _sync_live_progress_only() -> void:
 			var bname: String = str(_get_selected_berry_def().get("name", "Клубника"))
 			_status_title_lbl.text = "Основа: %s" % bname
 			_status_counter_lbl.text = "Цель: %d+ пенок" % JAM_TARGET_SKIMS
-			_progress_bar.value = 0.0
+			_progress_meter.set_meter_state(0.0, fill_col, deep_col, hi_col, false, false)
+			_update_star_goal_badges(active_goals, 0)
 			_status_detail_lbl.text = "Ягоды берутся из кладовой свободно — начинай в любой момент!"
 		else:
 			var pct: float = clampf((_jam_elapsed / JAM_DURATION_SEC) * 100.0, 0.0, 100.0)
 			var in_gold: bool = _jam_heat >= JAM_HEAT_MIN_GOLD and _jam_heat <= JAM_HEAT_MAX_GOLD
+			var gold_ratio: float = _jam_gold_time / maxf(0.1, _jam_elapsed)
+			var live_st: int = 1
+			if (_jam_skims >= JAM_TARGET_SKIMS and gold_ratio >= 0.55) or _jam_skims >= JAM_TARGET_SKIMS + 2:
+				live_st = 3
+			elif _jam_skims >= 3 or gold_ratio >= 0.45:
+				live_st = 2
 			_status_title_lbl.text = "Янтарный жар ✦" if in_gold else ("Слишком жарко!" if _jam_heat > JAM_HEAT_MAX_GOLD else "Прогревается...")
 			_status_counter_lbl.text = "Пенка: %d / %d" % [_jam_skims, JAM_TARGET_SKIMS]
-			_progress_bar.value = pct
+			_progress_meter.set_meter_state(pct, fill_col, deep_col, hi_col, true, in_gold)
+			_update_star_goal_badges(active_goals, live_st)
 			_status_detail_lbl.text = "Кликай по облачкам пенки над тазом или жми [Пробел]!"
 
 	elif _active_mode == MODE_SOLAR:
 		if _phase == "idle":
-			_status_title_lbl.text = "Солнечная веранда готова"
+			_status_title_lbl.text = "Полянка с тёплыми камнями"
 			_status_counter_lbl.text = "Цель: %d лучиков" % SOLAR_GOAL_TOASTS
-			_progress_bar.value = 0.0
-			_status_detail_lbl.text = "Орешки и лесные ягодки уже разложены на ивовой решётке."
+			_progress_meter.set_meter_state(0.0, fill_col, deep_col, hi_col, false, false)
+			_update_star_goal_badges(active_goals, 0)
+			_status_detail_lbl.text = "Абрикосы, земляника, грибочки и орешки уже на подносе."
 		else:
 			var pct_s: float = clampf((float(_solar_toasted) / float(SOLAR_GOAL_TOASTS)) * 100.0, 0.0, 100.0)
+			var live_st2: int = 1
+			if _solar_scorches == 0 and _solar_perfect_toasts >= 4:
+				live_st2 = 3
+			elif _solar_scorches <= 2 and _solar_toasted >= 2:
+				live_st2 = 2
 			_status_title_lbl.text = "Медовый хруст"
 			_status_counter_lbl.text = "Лучики: %d / %d" % [_solar_toasted, SOLAR_GOAL_TOASTS]
-			_progress_bar.value = pct_s
-			_status_detail_lbl.text = "Лови золотое сияние на ягодках, не давай им перегреться!"
+			_progress_meter.set_meter_state(pct_s, fill_col, deep_col, hi_col, true, _solar_scorches == 0 and _solar_perfect_toasts >= 2)
+			_update_star_goal_badges(active_goals, live_st2)
+			_status_detail_lbl.text = "Лови золотые лучики на подносе, не давай им перегреться!"
 
 	else:
 		if _phase == "idle":
-			_status_title_lbl.text = "Очаг и котелок согреты"
+			_status_title_lbl.text = "Очаг и чугунок согреты"
 			_status_counter_lbl.text = "3 добавки"
-			_progress_bar.value = 0.0
+			_progress_meter.set_meter_state(0.0, fill_col, deep_col, hi_col, false, false)
+			_update_star_goal_badges(active_goals, 0)
 			_status_detail_lbl.text = "Парное молочко, медок и морошка из кладовой уже под рукой."
 		else:
 			var pct_p: float = clampf((float(_porridge_step) / float(PORRIDGE_STEPS.size())) * 100.0, 0.0, 100.0)
+			var live_st3: int = 1
+			if _porridge_score >= 5 or _porridge_perfects >= 2:
+				live_st3 = 3
+			elif _porridge_score >= 3:
+				live_st3 = 2
 			_status_title_lbl.text = "Утренний ритм пара"
 			_status_counter_lbl.text = "Шаг: %d / 3" % mini(_porridge_step + 1, 3)
-			_progress_bar.value = pct_p
-			_status_detail_lbl.text = "Нажми на котелок или [Пробел], когда колечко станет золотым!"
+			_progress_meter.set_meter_state(pct_p, fill_col, deep_col, hi_col, true, _porridge_perfects >= 1)
+			_update_star_goal_badges(active_goals, live_st3)
+			_status_detail_lbl.text = "Нажми на чугунок или [Пробел], когда колечко станет золотым!"

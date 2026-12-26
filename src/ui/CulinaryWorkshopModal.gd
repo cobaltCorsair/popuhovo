@@ -2,16 +2,18 @@ class_name CulinaryWorkshopModal
 extends CanvasLayer
 
 ## «Кулинарная мастерская Попухово» — Unified Royal Storybook 16-bit culinary hub modal:
-##   Tab 0: «Пекарня в дупле»         -> BakeryInteractiveTab (custom cake builder + 6 recipes)
-##   Tab 1: «Мороженое Снежинки»      -> IceCreamParlorTab (snow sundae parlor & guest orders)
-##   Tab 2: «Варенье и Сушилка»       -> JamAndSolarTab (copper jam basin, solar dryer, morning porridge)
-##   Tab 3: «Книга дегустаций»        -> Tasting Book (8 canonical villagers) & Nest Treat Table
+##   Tab 0: «Пекарня»         -> BakeryInteractiveTab (custom cake builder + 6 recipes)
+##   Tab 1: «Мороженое»       -> IceCreamParlorTab (snow sundae parlor & guest orders)
+##   Tab 2: «Варенье и Каша»  -> JamAndSolarTab (copper jam basin, solar dryer, morning porridge)
+##   Tab 3: «На зиму»         -> WinterPantryTab (underground root cellar & winter canning)
+##   Tab 4: «Дегустации»      -> Tasting Book (canonical villagers) & Nest Treat Table
 
 const BASE_MODAL_SIZE: Vector2 = Vector2(980.0, 612.0)
 
 const BakeryTabScript: Script = preload("res://src/ui/BakeryInteractiveTab.gd")
 const IceCreamTabScript: Script = preload("res://src/ui/IceCreamParlorTab.gd")
 const JamTabScript: Script = preload("res://src/ui/JamAndSolarTab.gd")
+const WinterPantryTabScript: Script = preload("res://src/ui/WinterPantryTab.gd")
 
 const INK_WARM := Color("#4D2D15")
 
@@ -28,22 +30,27 @@ const PATH_BTN_PARCH_HOVER := "res://assets/original/ui/ui_btn_parchment_hover.p
 const PATH_ICON_CAKE := "res://assets/original/icons/dish_strawberry_cake.png"
 const PATH_ICON_ICECREAM := "res://assets/original/icons/dish_snow_icecream.png"
 const PATH_ICON_JAM := "res://assets/original/icons/dish_berry_jam.png"
+const PATH_ICON_WINTER_PANTRY := "res://assets/original/icons/icon_winter_pantry_jars.png"
 const PATH_ICON_TASTING := "res://assets/original/icons/icon_nest_guest_tea.png"
 const PATH_DEFAULT_PORTRAIT := "res://assets/original/ui/portrait_snezhik.png"
 
 const PARCHMENT_PORTRAIT_BG := Color("#F6EBD4")
+const PORTRAIT_MEDALLION_BG := Color("#EAD7B4")
+const PORTRAIT_MEDALLION_BORDER := Color("#9E6E28")
 
 const TAB_TITLES: Array[String] = [
-	"Пекарня в дупле",
-	"Мороженое Снежинки",
-	"Варенье и Сушилка",
-	"Книга дегустаций",
+	"Пекарня",
+	"Мороженое",
+	"Варенье и Каша",
+	"На зиму",
+	"Дегустации",
 ]
 
 const TAB_ICONS: Array[String] = [
 	PATH_ICON_CAKE,
 	PATH_ICON_ICECREAM,
 	PATH_ICON_JAM,
+	PATH_ICON_WINTER_PANTRY,
 	PATH_ICON_TASTING,
 ]
 
@@ -53,6 +60,9 @@ const CULINARY_DISH_IDS: Array[String] = [
 	"amber_berry_jam",
 	"solar_dried_mix",
 	"morning_milk_porridge",
+	"autumn_savory_jelly",
+	"cellar_potatoes_shrooms",
+	"frosted_winter_berries",
 	"berry_pie",
 	"strawberry_cake",
 	"berry_pancakes",
@@ -79,6 +89,7 @@ var _active_tab: int = 0
 var _bakery_tab: MarginContainer
 var _icecream_tab: MarginContainer
 var _jam_tab: MarginContainer
+var _winter_pantry_tab: Control
 var _tasting_tab_root: Control
 
 # Tab 3 («Книга дегустаций и Стол угощений») state & widgets
@@ -125,6 +136,8 @@ func _ready() -> void:
 		EventBus.culinary_kitchen_requested.connect(open_modal)
 	if not EventBus.culinary_updated.is_connected(_on_culinary_updated):
 		EventBus.culinary_updated.connect(_on_culinary_updated)
+	if not EventBus.winter_pantry_updated.is_connected(_on_winter_pantry_updated):
+		EventBus.winter_pantry_updated.connect(_on_winter_pantry_updated)
 	if not EventBus.nest_treat_table_changed.is_connected(_on_culinary_updated):
 		EventBus.nest_treat_table_changed.connect(_on_culinary_updated)
 	if not EventBus.return_to_title_requested.is_connected(close_modal):
@@ -145,6 +158,8 @@ func _exit_tree() -> void:
 		EventBus.culinary_kitchen_requested.disconnect(open_modal)
 	if EventBus.culinary_updated.is_connected(_on_culinary_updated):
 		EventBus.culinary_updated.disconnect(_on_culinary_updated)
+	if EventBus.winter_pantry_updated.is_connected(_on_winter_pantry_updated):
+		EventBus.winter_pantry_updated.disconnect(_on_winter_pantry_updated)
 	if EventBus.nest_treat_table_changed.is_connected(_on_culinary_updated):
 		EventBus.nest_treat_table_changed.disconnect(_on_culinary_updated)
 	if EventBus.return_to_title_requested.is_connected(close_modal):
@@ -209,9 +224,9 @@ func select_tab(tab_idx: int) -> void:
 		if btn == null:
 			continue
 		if i == _active_tab:
-			_style_gold_button(btn, 13, Vector2(150.0, 38.0))
+			_style_gold_button(btn, 13, Vector2(138.0, 38.0))
 		else:
-			_style_parchment_button(btn, 13, Vector2(150.0, 38.0))
+			_style_parchment_button(btn, 13, Vector2(138.0, 38.0))
 
 	if _active_tab == 0 and _bakery_tab != null and _bakery_tab.has_method("refresh_tab"):
 		_bakery_tab.call("refresh_tab")
@@ -219,7 +234,9 @@ func select_tab(tab_idx: int) -> void:
 		_icecream_tab.call("refresh_tab")
 	elif _active_tab == 2 and _jam_tab != null and _jam_tab.has_method("refresh_tab"):
 		_jam_tab.call("refresh_tab")
-	elif _active_tab == 3:
+	elif _active_tab == 3 and _winter_pantry_tab != null and _winter_pantry_tab.has_method("open_and_refresh"):
+		_winter_pantry_tab.call("open_and_refresh")
+	elif _active_tab == 4:
 		_ensure_best_selected_dish()
 		_refresh_tasting_tab()
 
@@ -246,12 +263,25 @@ func _on_state_reset() -> void:
 			_icecream_tab.call("refresh_tab")
 		if _jam_tab != null and _jam_tab.has_method("refresh_tab"):
 			_jam_tab.call("refresh_tab")
+		if _winter_pantry_tab != null and _winter_pantry_tab.has_method("open_and_refresh"):
+			_winter_pantry_tab.call("open_and_refresh")
 
 
 func _on_culinary_updated() -> void:
 	if not visible:
 		return
 	_refresh_header_stats()
+	_refresh_tasting_tab()
+
+
+func _on_winter_pantry_updated() -> void:
+	if not visible:
+		return
+	_refresh_header_stats()
+	if _winter_pantry_tab != null and _winter_pantry_tab.has_method("open_and_refresh"):
+		var busy: bool = _winter_pantry_tab.has_method("is_busy") and bool(_winter_pantry_tab.call("is_busy"))
+		if not busy:
+			_winter_pantry_tab.call("open_and_refresh")
 	_refresh_tasting_tab()
 
 
@@ -314,7 +344,11 @@ func _input(event: InputEvent) -> void:
 					if bool(_jam_tab.call("handle_action_key")):
 						get_viewport().set_input_as_handled()
 						return
-	elif _active_tab == 3 and (event is InputEventMouseButton or event is InputEventPanGesture):
+				elif _active_tab == 3 and _winter_pantry_tab != null and _winter_pantry_tab.has_method("handle_space_action"):
+					if bool(_winter_pantry_tab.call("handle_space_action")):
+						get_viewport().set_input_as_handled()
+						return
+	elif _active_tab == 4 and (event is InputEventMouseButton or event is InputEventPanGesture):
 		var vp: Viewport = get_viewport()
 		if vp != null:
 			var mpos: Vector2 = vp.get_mouse_position()
@@ -355,7 +389,7 @@ func _build_ui() -> void:
 	_scrim = ColorRect.new()
 	_scrim.name = "BackdropScrim"
 	_scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_scrim.color = Color(0.08, 0.05, 0.04, 0.62)
+	_scrim.color = Color(0.04, 0.02, 0.015, 0.72)
 	_scrim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_scrim.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton:
@@ -388,10 +422,10 @@ func _build_ui() -> void:
 	# 1. Header Banner (60px)
 	root_vbox.add_child(_build_header_banner())
 
-	# 2. 4-Tab Navigation Row (38px)
+	# 2. 5-Tab Navigation Row (38px)
 	root_vbox.add_child(_build_tab_bar())
 
-	# 3. Main Content Host (936x466 — fits all 4 tabs cleanly with zero clipping!)
+	# 3. Main Content Host (936x466 — fits all 5 tabs cleanly with zero clipping!)
 	var content_host := Control.new()
 	content_host.name = "TabContentHost"
 	content_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -420,12 +454,17 @@ func _build_ui() -> void:
 		_jam_tab.connect("treat_cooked", _on_tab_dish_crafted)
 	content_host.add_child(_jam_tab)
 
+	_winter_pantry_tab = WinterPantryTabScript.new() as Control
+	_winter_pantry_tab.name = "WinterPantryTab"
+	_winter_pantry_tab.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	content_host.add_child(_winter_pantry_tab)
+
 	_tasting_tab_root = _build_tasting_book_tab()
 	_tasting_tab_root.name = "TastingBookTab"
 	_tasting_tab_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	content_host.add_child(_tasting_tab_root)
 
-	_tab_panels = [_bakery_tab, _icecream_tab, _jam_tab, _tasting_tab_root]
+	_tab_panels = [_bakery_tab, _icecream_tab, _jam_tab, _winter_pantry_tab, _tasting_tab_root]
 	select_tab(0)
 	_refresh_header_stats()
 	_refresh_tasting_tab()
@@ -448,11 +487,11 @@ func _build_header_banner() -> PanelContainer:
 	row.add_theme_constant_override("separation", 10)
 	banner.add_child(row)
 
-	# Crisp 16-bit cake emblem over warm parchment medallion
+	# Crisp 16-bit cake emblem over warm tinted medallion
 	var ico_box := PanelContainer.new()
 	ico_box.custom_minimum_size = Vector2(44.0, 44.0)
 	ico_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	ico_box.add_theme_stylebox_override("panel", _make_inset_box(PARCHMENT_PORTRAIT_BG, Color("#D8A64A"), 4, 4, 8))
+	ico_box.add_theme_stylebox_override("panel", _make_inset_box(PORTRAIT_MEDALLION_BG, PORTRAIT_MEDALLION_BORDER, 4, 4, 8, 2))
 	row.add_child(ico_box)
 
 	var ico_rect := TextureRect.new()
@@ -485,7 +524,7 @@ func _build_header_banner() -> PanelContainer:
 	row.add_child(stats_pill)
 
 	_stats_pill_lbl = PopuhovoTheme.make_label(
-		"Блюд: 0 · Заказов: 0 · Штампов: 0",
+		"Блюд: 0 · Зима: 0% · Штампов: 0",
 		12,
 		Color("#FFE482"),
 		HORIZONTAL_ALIGNMENT_CENTER,
@@ -508,7 +547,7 @@ func _build_header_banner() -> PanelContainer:
 func _build_tab_bar() -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_theme_constant_override("separation", 7)
+	row.add_theme_constant_override("separation", 6)
 	_tab_buttons.clear()
 
 	for i: int in range(TAB_TITLES.size()):
@@ -519,7 +558,7 @@ func _build_tab_bar() -> HBoxContainer:
 		btn.add_theme_constant_override("icon_max_width", 22)
 		btn.add_theme_constant_override("h_separation", 6)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_style_parchment_button(btn, 13, Vector2(150.0, 38.0))
+		_style_parchment_button(btn, 13, Vector2(138.0, 38.0))
 		var idx_cap: int = i
 		btn.pressed.connect(func() -> void:
 			if AudioSystem != null and AudioSystem.has_method("play_ui_click"):
@@ -595,7 +634,7 @@ func _build_tasting_book_tab() -> Control:
 	var nt_ico_bg := PanelContainer.new()
 	nt_ico_bg.custom_minimum_size = Vector2(44.0, 44.0)
 	nt_ico_bg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	nt_ico_bg.add_theme_stylebox_override("panel", _make_inset_box(PARCHMENT_PORTRAIT_BG, Color("#c99d56"), 4, 4, 6))
+	nt_ico_bg.add_theme_stylebox_override("panel", _make_inset_box(PORTRAIT_MEDALLION_BG, PORTRAIT_MEDALLION_BORDER, 4, 4, 6))
 	nt_body.add_child(nt_ico_bg)
 
 	_nest_table_icon = TextureRect.new()
@@ -876,7 +915,7 @@ func _create_taster_card(taster: Dictionary) -> Dictionary:
 	var vport: String = str(taster.get("portrait", PATH_DEFAULT_PORTRAIT))
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(246.0, 108.0)
+	panel.custom_minimum_size = Vector2(248.0, 122.0)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	panel.add_theme_stylebox_override("panel", _make_card_style(PATH_CARD_WOOD, 9, 9, 8, 8))
@@ -887,14 +926,14 @@ func _create_taster_card(taster: Dictionary) -> Dictionary:
 	vbox.add_theme_constant_override("separation", 5)
 	panel.add_child(vbox)
 
-	# Top row: Framed portrait over #F6EBD4 parchment + name/stamps/subtitle
+	# Top row: Framed portrait over rich warm #EAD7B4 medallion + name/stamps/subtitle
 	var top_h := HBoxContainer.new()
 	top_h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_h.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	top_h.add_theme_constant_override("separation", 8)
 	vbox.add_child(top_h)
 
-	var port_holder: Dictionary = _build_framed_portrait(vport, 54.0)
+	var port_holder: Dictionary = _build_framed_portrait(vport, 58.0)
 	top_h.add_child(port_holder["root"] as Control)
 
 	var info_v := VBoxContainer.new()
@@ -936,11 +975,10 @@ func _create_taster_card(taster: Dictionary) -> Dictionary:
 		false
 	)
 	sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	sub_lbl.max_lines_visible = 2
-	sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	sub_lbl.add_theme_constant_override("line_spacing", 0)
 	info_v.add_child(sub_lbl)
 
-	# Bottom row: favorite dish hint + gilded «Угостить!» button
+	# Bottom row: favorite dish hint (clean 2-line wrap, zero truncation) + gilded «Угостить!» button
 	var bot_h := HBoxContainer.new()
 	bot_h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bot_h.add_theme_constant_override("separation", 6)
@@ -956,13 +994,14 @@ func _create_taster_card(taster: Dictionary) -> Dictionary:
 	)
 	fav_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fav_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	fav_lbl.clip_text = true
-	fav_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	fav_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	fav_lbl.add_theme_constant_override("line_spacing", 0)
 	bot_h.add_child(fav_lbl)
 
 	var taste_btn := Button.new()
 	taste_btn.text = "Угостить!"
-	_style_gold_button(taste_btn, 11, Vector2(86.0, 26.0))
+	taste_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_style_gold_button(taste_btn, 11, Vector2(82.0, 28.0))
 	var vid_cap: String = vid
 	taste_btn.pressed.connect(func() -> void:
 		_on_taste_with_villager_pressed(vid_cap)
@@ -979,19 +1018,35 @@ func _create_taster_card(taster: Dictionary) -> Dictionary:
 	}
 
 
+func _apply_portrait_framing(img: TextureRect, portrait_path: String) -> void:
+	if img == null:
+		return
+	img.texture = _get_tex(portrait_path)
+	img.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var lower: String = portrait_path.to_lower()
+	var is_bust_portrait: bool = (
+		lower.contains("larn")
+		or lower.contains("otsi")
+		or lower.contains("swamp_master")
+		or lower.contains("don_inventor")
+		or lower.contains("pirozhochek")
+	)
+	img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED if is_bust_portrait else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+
+
 func _build_framed_portrait(portrait_path: String, size_px: float) -> Dictionary:
 	var root := Control.new()
 	root.custom_minimum_size = Vector2(size_px, size_px)
 	root.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	var inset: float = 4.0
-	var bg := ColorRect.new()
-	bg.position = Vector2(inset, inset)
-	bg.size = Vector2(size_px - inset * 2.0, size_px - inset * 2.0)
-	bg.color = PARCHMENT_PORTRAIT_BG
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(bg)
+	var inset: float = 3.0
+	var bg_box := PanelContainer.new()
+	bg_box.position = Vector2(inset, inset)
+	bg_box.size = Vector2(size_px - inset * 2.0, size_px - inset * 2.0)
+	bg_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bg_box.add_theme_stylebox_override("panel", _make_inset_box(PORTRAIT_MEDALLION_BG, PORTRAIT_MEDALLION_BORDER, 0, 0, 4, 1))
+	root.add_child(bg_box)
 
 	var clip := Control.new()
 	clip.position = Vector2(inset + 1.0, inset + 1.0)
@@ -1001,12 +1056,11 @@ func _build_framed_portrait(portrait_path: String, size_px: float) -> Dictionary
 	root.add_child(clip)
 
 	var img := TextureRect.new()
-	img.texture = _get_tex(portrait_path)
-	img.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	img.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	img.position = Vector2(-1.0, -1.0)
+	img.size = clip.size + Vector2(2.0, 2.0)
 	img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	img.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_apply_portrait_framing(img, portrait_path)
 	clip.add_child(img)
 
 	var frame := TextureRect.new()
@@ -1095,9 +1149,10 @@ func _refresh_header_stats() -> void:
 	if _stats_pill_lbl == null:
 		return
 	var stamps_total: int = _count_total_stamps()
-	_stats_pill_lbl.text = "Блюд: %d · Заказов: %d · Штампов: %d" % [
+	var winter_pct: int = int(FluffSystem.get_winter_pantry_summary().get("readiness_pct", 0))
+	_stats_pill_lbl.text = "Блюд: %d · Зима: %d%% · Штампов: %d" % [
 		FluffSystem.culinary_total_cooked,
-		FluffSystem.culinary_orders_done,
+		winter_pct,
 		stamps_total,
 	]
 
@@ -1171,7 +1226,7 @@ func _refresh_tasting_tab() -> void:
 
 	# 4. Top Tasting Reaction Banner
 	if _last_tasting_result.is_empty():
-		_reaction_portrait_img.texture = _get_tex(PATH_DEFAULT_PORTRAIT)
+		_apply_portrait_framing(_reaction_portrait_img, PATH_DEFAULT_PORTRAIT)
 		_reaction_title_lbl.text = "Книга дегустаций Попухово"
 		_reaction_title_lbl.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
 		_reaction_reward_pill.visible = false
@@ -1186,7 +1241,7 @@ func _refresh_tasting_tab() -> void:
 		var r_fluff: int = int(_last_tasting_result.get("fluff", 0))
 		var r_hearts: int = int(_last_tasting_result.get("hearts_gain", 1))
 
-		_reaction_portrait_img.texture = _get_tex(r_port)
+		_apply_portrait_framing(_reaction_portrait_img, r_port)
 		var tag: String = "♥♥ Любимое блюдо!" if r_fav else "♥ Вкусная дегустация!"
 		if r_new:
 			tag += " · Новый штампик 🐾"
@@ -1231,11 +1286,11 @@ func _refresh_tasting_tab() -> void:
 		if sel_cnt > 0:
 			taste_btn.text = "Угостить!"
 			taste_btn.tooltip_text = "Угостить %s блюдом «%s»" % [str(taster.get("name", vid)), sel_title]
-			_style_gold_button(taste_btn, 11, Vector2(86.0, 26.0))
+			_style_gold_button(taste_btn, 11, Vector2(82.0, 28.0))
 		else:
 			taste_btn.text = "Нет блюда"
 			taste_btn.tooltip_text = "Сначала приготовь блюдо в мастерской"
-			_style_parchment_button(taste_btn, 10, Vector2(86.0, 26.0))
+			_style_parchment_button(taste_btn, 10, Vector2(82.0, 28.0))
 
 
 # ==============================================================================

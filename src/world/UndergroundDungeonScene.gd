@@ -24,6 +24,12 @@ const TEX_GEM_CRYSTAL: Texture2D = preload("res://assets/original/icons/icon_roc
 const TEX_GEM_GARNET: Texture2D = preload("res://assets/original/icons/icon_garnet_gem.png")
 const TEX_GEM_AMETHYST: Texture2D = preload("res://assets/original/icons/icon_amethyst_gem.png")
 const TEX_GEM_RAINBOW: Texture2D = preload("res://assets/original/icons/rainbow_pebble.png")
+const TEX_PANTRY_JAM_JARS: Texture2D = preload("res://assets/original/props/mw11_pantry_jam_jars.png")
+const TEX_PANTRY_DRIED_BASKET: Texture2D = preload("res://assets/original/props/mw11_pantry_dried_basket.png")
+const TEX_PANTRY_AUTUMN_JELLY: Texture2D = preload("res://assets/original/props/mw11_pantry_autumn_jelly.png")
+const TEX_PANTRY_POTATOES_SHROOMS: Texture2D = preload("res://assets/original/props/mw11_pantry_potatoes_shrooms.png")
+const TEX_PANTRY_FROST_BERRIES: Texture2D = preload("res://assets/original/props/mw11_pantry_frost_berries.png")
+const TEX_PANTRY_HONEY_HERBS: Texture2D = preload("res://assets/original/props/mw11_pantry_honey_herbs.png")
 
 const STONE_ORDER: Array[String] = ["stone_light", "stone_cold", "stone_warm", "stone_rainbow"]
 const TABLET_IDS: Array[String] = ["tablet_1", "tablet_2", "tablet_3", "tablet_4", "tablet_5", "tablet_6"]
@@ -58,6 +64,7 @@ var _shadow_entries: Array[Vector3] = []
 
 var _exit_stairs: TravelBackStairs
 var _cellar_stash: CellarPeaStashInteractable
+var _winter_shelves: UndergroundWinterShelvesInteractable
 var _thermal_bath: ThermalBathInteractable
 var _elder_mole: ElderMoleNpc
 var _gribunchik_npc: DungeonNpcPopushok
@@ -839,6 +846,228 @@ class CellarPeaStashInteractable extends StaticBody2D:
 	func interact(p: Node) -> void:
 		if owner_dungeon != null:
 			owner_dungeon.claim_pea_stash(self, p)
+
+
+class UndergroundWinterShelvesInteractable extends StaticBody2D:
+	## Double-tier dark-oak cellar stocking shelves in Chamber 2 ("Великая Прохладная Кладовая")
+	## displaying live 16-bit mini sprites for each stocked winter preserve category.
+	var owner_dungeon: UndergroundDungeonScene
+	var _clock: float = 0.0
+	var _burst: CPUParticles2D
+
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _ready() -> void:
+		collision_layer = 1
+		collision_mask = 0
+
+		var col := CollisionShape2D.new()
+		var sh := RectangleShape2D.new()
+		sh.size = Vector2(84.0, 14.0)
+		col.shape = sh
+		col.position = Vector2(0.0, -7.0)
+		add_child(col)
+
+		_burst = CPUParticles2D.new()
+		_burst.position = Vector2(0.0, -28.0)
+		_burst.one_shot = true
+		_burst.emitting = false
+		_burst.explosiveness = 0.88
+		_burst.amount = 20
+		_burst.lifetime = 1.05
+		_burst.gravity = Vector2(0.0, -8.0)
+		_burst.initial_velocity_min = 14.0
+		_burst.initial_velocity_max = 36.0
+		_burst.spread = 180.0
+		_burst.scale_amount_min = 1.3
+		_burst.scale_amount_max = 2.4
+		_burst.color = Color(1.0, 0.88, 0.44, 0.96)
+		add_child(_burst)
+
+		var area := Area2D.new()
+		area.collision_layer = 4
+		area.collision_mask = 0
+		var acol := CollisionShape2D.new()
+		var ash := CircleShape2D.new()
+		ash.radius = 44.0
+		acol.shape = ash
+		acol.position = Vector2(0.0, -8.0)
+		area.add_child(acol)
+		add_child(area)
+
+		if not EventBus.winter_pantry_updated.is_connected(_on_winter_pantry_updated):
+			EventBus.winter_pantry_updated.connect(_on_winter_pantry_updated)
+		queue_redraw()
+
+	func _exit_tree() -> void:
+		if EventBus.winter_pantry_updated.is_connected(_on_winter_pantry_updated):
+			EventBus.winter_pantry_updated.disconnect(_on_winter_pantry_updated)
+
+	func _on_winter_pantry_updated() -> void:
+		queue_redraw()
+
+	func refresh_visual() -> void:
+		queue_redraw()
+
+	func _process(delta: float) -> void:
+		_clock += delta
+		queue_redraw()
+
+	func get_prompt_text() -> String:
+		var summary: Dictionary = FluffSystem.get_winter_pantry_summary()
+		var pct: int = int(summary.get("readiness_pct", 0))
+		return "[E] Полки Зимних Заготовок (%d%%)" % pct
+
+	func get_prompt() -> String:
+		return get_prompt_text()
+
+	func interact(player_node: Node) -> void:
+		if player_node != null and player_node.has_method("play_interaction_emote"):
+			player_node.play_interaction_emote("greet", 0.75, global_position)
+		if _burst != null:
+			_burst.restart()
+			_burst.emitting = true
+		AudioSystem.play_ui_click()
+		EventBus.culinary_kitchen_requested.emit(3)
+
+	func _px(x: float, y: float, w: float, h: float, draw_col: Color) -> void:
+		if w > 0.0 and h > 0.0:
+			draw_rect(Rect2(floorf(x), floorf(y), w, h), draw_col)
+
+	func _draw_star4(center: Vector2, rad: float, star_col: Color) -> void:
+		var r: float = maxf(1.0, rad)
+		draw_line(center + Vector2(-r, 0.0), center + Vector2(r, 0.0), star_col, 1.0)
+		draw_line(center + Vector2(0.0, -r), center + Vector2(0.0, r), star_col, 1.0)
+		draw_rect(Rect2(floorf(center.x), floorf(center.y), 1.0, 1.0), Color(1.0, 1.0, 0.94, star_col.a))
+
+	func _draw() -> void:
+		var summary: Dictionary = FluffSystem.get_winter_pantry_summary()
+		var pct: int = int(summary.get("readiness_pct", 0))
+		var is_festive: bool = pct >= 100
+
+		var ol := Color("#1c110a")
+		var back_dk := Color("#26160d")
+		var back_plank := Color("#311d11")
+		var oak_dk := Color("#462a18")
+		var oak_md := Color("#663f24")
+		var oak_lt := Color("#8a5934")
+		var oak_hi := Color("#a87447")
+		var iron_dk := Color("#46505c")
+		var iron_lt := Color("#7d8b99")
+
+		# 16-bit dark-oak double-tier cellar rack (88x54 world px: x -44..44, y -54..0)
+		# Feet resting on cool stone floor
+		_px(-42.0, -4.0, 7.0, 4.0, ol)
+		_px(-41.0, -3.0, 5.0, 2.0, oak_dk)
+		_px(35.0, -4.0, 7.0, 4.0, ol)
+		_px(36.0, -3.0, 5.0, 2.0, oak_dk)
+
+		# Outer dark silhouette & carved back panel
+		_px(-44.0, -54.0, 88.0, 51.0, ol)
+		_px(-43.0, -53.0, 86.0, 49.0, oak_dk)
+
+		# Top cornice molding (warm dark oak with highlight bevel & iron corner plates)
+		_px(-45.0, -54.0, 90.0, 6.0, ol)
+		_px(-44.0, -53.0, 88.0, 4.0, oak_md)
+		_px(-43.0, -53.0, 86.0, 1.0, oak_hi)
+		_px(-43.0, -50.0, 86.0, 1.0, oak_dk)
+
+		# Left & right oak upright posts
+		_px(-43.0, -49.0, 5.0, 45.0, oak_md)
+		_px(-42.0, -49.0, 1.0, 44.0, oak_lt)
+		_px(38.0, -49.0, 5.0, 45.0, oak_md)
+		_px(39.0, -49.0, 1.0, 44.0, oak_lt)
+
+		# Iron corner brackets & studs
+		_px(-43.0, -53.0, 5.0, 4.0, iron_dk)
+		_px(-42.0, -52.0, 2.0, 1.0, iron_lt)
+		_px(38.0, -53.0, 5.0, 4.0, iron_dk)
+		_px(40.0, -52.0, 2.0, 1.0, iron_lt)
+		_px(-43.0, -8.0, 5.0, 4.0, iron_dk)
+		_px(38.0, -8.0, 5.0, 4.0, iron_dk)
+
+		# Upper & lower shadowed shelf bays with vertical wood backing slats
+		_px(-38.0, -48.0, 76.0, 20.0, back_dk)
+		_px(-38.0, -24.0, 76.0, 18.0, back_dk)
+		for slat_x in [-26.0, -13.0, 0.0, 13.0, 26.0]:
+			_px(slat_x, -48.0, 1.0, 20.0, back_plank)
+			_px(slat_x, -24.0, 1.0, 18.0, back_plank)
+
+		# Subtle vertical bay dividers (3 cozy cubbies per tier)
+		_px(-13.0, -48.0, 2.0, 20.0, oak_dk)
+		_px(12.0, -48.0, 2.0, 20.0, oak_dk)
+		_px(-13.0, -24.0, 2.0, 18.0, oak_dk)
+		_px(12.0, -24.0, 2.0, 18.0, oak_dk)
+
+		# Middle shelf plank (top tier floor) & bottom shelf plank
+		_px(-40.0, -28.0, 80.0, 4.0, ol)
+		_px(-39.0, -27.0, 78.0, 3.0, oak_md)
+		_px(-38.0, -27.0, 76.0, 1.0, oak_hi)
+		_px(-38.0, -24.0, 76.0, 2.0, Color(0.08, 0.04, 0.02, 0.55))
+
+		_px(-40.0, -7.0, 80.0, 4.0, ol)
+		_px(-39.0, -6.0, 78.0, 3.0, oak_md)
+		_px(-38.0, -6.0, 76.0, 1.0, oak_hi)
+
+		# Warm amber firefly glow tucked under top oak cornice
+		var glow_pulse: float = 0.76 + 0.24 * sin(_clock * 3.1)
+		for gx in [-31.0, 31.0]:
+			draw_circle(Vector2(gx, -46.0), 10.0, Color(1.0, 0.78, 0.30, 0.14 * glow_pulse))
+			draw_circle(Vector2(gx, -46.0), 4.0, Color(1.0, 0.90, 0.54, 0.28 * glow_pulse))
+			_px(gx - 1.0, -47.0, 2.0, 2.0, Color(1.0, 0.96, 0.78, 0.92))
+
+		# Live 16-bit mini sprites for the 6 winter preserve categories
+		var shelf_slots: Array[Dictionary] = [
+			{"key": "jam_jars", "tex": TEX_PANTRY_JAM_JARS, "cx": -25.0, "base_y": -27.0, "w": 20.0, "h": 18.0},
+			{"key": "dried_nuts", "tex": TEX_PANTRY_DRIED_BASKET, "cx": 0.0, "base_y": -27.0, "w": 20.0, "h": 18.0},
+			{"key": "autumn_jelly", "tex": TEX_PANTRY_AUTUMN_JELLY, "cx": 25.0, "base_y": -27.0, "w": 17.0, "h": 19.0},
+			{"key": "potato_shrooms", "tex": TEX_PANTRY_POTATOES_SHROOMS, "cx": -25.0, "base_y": -6.0, "w": 20.0, "h": 17.0},
+			{"key": "frost_berries", "tex": TEX_PANTRY_FROST_BERRIES, "cx": 0.0, "base_y": -6.0, "w": 20.0, "h": 17.0},
+			{"key": "honey_herbs", "tex": TEX_PANTRY_HONEY_HERBS, "cx": 25.0, "base_y": -6.0, "w": 20.0, "h": 16.0},
+		]
+
+		for slot_def: Dictionary in shelf_slots:
+			var slot_key: String = str(slot_def.get("key", ""))
+			var slot_stock: int = maxi(0, int(FluffSystem.winter_pantry_stocks.get(slot_key, 0)))
+			var cx: float = float(slot_def.get("cx", 0.0))
+			var base_y: float = float(slot_def.get("base_y", -6.0))
+			var sw: float = float(slot_def.get("w", 20.0))
+			var sh_px: float = float(slot_def.get("h", 17.0))
+			var slot_tex: Texture2D = slot_def.get("tex", null) as Texture2D
+
+			if slot_stock > 0 and slot_tex != null:
+				# Soft shelf shadow under stocked preserve
+				_px(cx - sw * 0.42, base_y - 2.0, sw * 0.84, 2.0, Color(0.08, 0.04, 0.02, 0.45))
+				var dst := Rect2(roundf(cx - sw * 0.5), roundf(base_y - sh_px - 0.5), sw, sh_px)
+				draw_texture_rect(slot_tex, dst, false)
+				if slot_stock >= 6:
+					# Tiny golden fullness glisten when shelf category is fully stocked
+					var full_tw: float = 0.65 + 0.35 * sin(_clock * 4.2 + cx * 0.15)
+					_px(cx + sw * 0.32, base_y - sh_px + 1.0, 2.0, 2.0, Color(1.0, 0.94, 0.54, full_tw))
+			else:
+				# Subtle recessed oak label groove on empty bay
+				_px(cx - 6.0, base_y - 5.0, 12.0, 2.0, Color(0.36, 0.24, 0.15, 0.55))
+
+		# Floating warm amber firefly motes across the cellar rack
+		for m_i in range(3):
+			var mp: float = fmod(_clock * 0.42 + float(m_i) * 0.33, 1.0)
+			var mx: float = -26.0 + float(m_i) * 26.0 + sin(_clock * 2.1 + float(m_i) * 2.0) * 5.0
+			var my: float = -16.0 - mp * 32.0
+			var ma: float = sin(mp * PI) * 0.82
+			draw_circle(Vector2(mx, my), 3.0, Color(1.0, 0.86, 0.38, ma * 0.34))
+			_px(mx, my, 1.0, 1.0, Color(1.0, 0.96, 0.72, ma))
+
+		# Festive golden sparkle shimmer when readiness_pct >= 100
+		if is_festive:
+			var shimmer_a: float = 0.20 + 0.12 * sin(_clock * 3.4)
+			draw_rect(Rect2(-43.0, -53.0, 86.0, 2.0), Color(1.0, 0.90, 0.44, shimmer_a * 2.4))
+			for s_i in range(5):
+				var sp: float = fmod(_clock * 0.72 + float(s_i) * 0.20, 1.0)
+				var sx: float = -34.0 + float(s_i) * 17.0 + sin(_clock * 2.6 + float(s_i) * 1.4) * 2.5
+				var sy: float = -48.0 - sp * 14.0
+				var sa: float = sin(sp * PI) * 0.95
+				_draw_star4(Vector2(sx, sy), 2.4 if (s_i % 2 == 0) else 1.7, Color(1.0, 0.92, 0.48, sa))
 
 
 class ThermalBathInteractable extends StaticBody2D:
@@ -1662,6 +1891,13 @@ func _spawn_chambers() -> void:
 	_spawn_lore_tablet("tablet_2", 2, Vector2(92.0, 232.0))
 	_spawn_gem_pickup("gem_crystal", "rock_crystal", TEX_GEM_CRYSTAL, Vector2(246.0, 234.0), Color(0.76, 0.96, 1.0), false)
 
+	_winter_shelves = UndergroundWinterShelvesInteractable.new()
+	_winter_shelves.name = "UndergroundWinterShelvesInteractable"
+	_winter_shelves.owner_dungeon = self
+	_winter_shelves.position = Vector2(174.0, 212.0)
+	_ysort.add_child(_winter_shelves)
+	_shadow_entries.append(Vector3(174.0, 213.0, 44.0))
+
 	# === Chamber 3: Подземные Зимние Баньки ===
 	_thermal_bath = ThermalBathInteractable.new()
 	_thermal_bath.name = "ThermalBathInteractable"
@@ -2168,6 +2404,8 @@ func _sync_all_dungeon_state() -> void:
 	if _foreground_fx_layer != null:
 		_foreground_fx_layer.shrine_awakened = awakened
 		_foreground_fx_layer.queue_redraw()
+	if _winter_shelves != null and is_instance_valid(_winter_shelves):
+		_winter_shelves.refresh_visual()
 
 	if _trepuh_king_npc != null and is_instance_valid(_trepuh_king_npc):
 		if is_trepuh_rescued():
@@ -2511,9 +2749,15 @@ func _update_lighting_shader() -> void:
 	_append_light(candidates, Vector2(742.0, 152.0), 112.0, 0.92, Vector4(1.0, 0.56, 0.42, 1.0), cam_center, true, 2.2)
 	_append_light(candidates, THERMAL_POOL_POS, 118.0, 0.92, Vector4(0.42, 0.94, 0.98, 1.0), cam_center, true, 3.1)
 
-	# 4. Cool Cellar frosty ambient lanterns on barrels
+	# 4. Cool Cellar frosty ambient lanterns on barrels + warm amber firefly shelf glow
 	_append_light(candidates, Vector2(118.0, 134.0), 96.0, 0.78, Vector4(0.62, 0.88, 1.0, 1.0), cam_center, false, 0.0)
 	_append_light(candidates, Vector2(232.0, 134.0), 74.0, 0.62, Vector4(0.64, 0.88, 1.0, 1.0), cam_center, false, 0.0)
+	if _winter_shelves != null and is_instance_valid(_winter_shelves):
+		var shelf_summary: Dictionary = FluffSystem.get_winter_pantry_summary()
+		var shelf_pct: int = int(shelf_summary.get("readiness_pct", 0))
+		var shelf_rad: float = 96.0 if shelf_pct >= 100 else 78.0
+		var shelf_int: float = 0.88 if shelf_pct >= 100 else 0.70
+		_append_light(candidates, _winter_shelves.global_position + Vector2(0.0, -28.0), shelf_rad, shelf_int, Vector4(1.0, 0.84, 0.44, 1.0), cam_center, true, 3.6)
 
 	# 5. Moon-Mushroom bioluminescence
 	for s_i in range(_shroom_nodes.size()):

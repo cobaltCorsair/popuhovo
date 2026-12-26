@@ -28,6 +28,10 @@ const TEX_FEST_TREAT_STALL: Texture2D = preload("res://assets/original/festivals
 const TEX_ICON_BABY_RATTLE: Texture2D = preload("res://assets/original/icons/icon_baby_rattle.png")
 const TEX_ICON_HUMAN_BELL: Texture2D = preload("res://assets/original/icons/icon_human_bell.png")
 const TEX_ICON_ICE_SKATES: Texture2D = preload("res://assets/original/icons/icon_ice_skates.png")
+const TEX_WINTER_ROOT_CELLAR: Texture2D = preload("res://assets/original/props/mw11_village_root_cellar.png")
+const TEX_PANTRY_JAM_JARS: Texture2D = preload("res://assets/original/props/mw11_pantry_jam_jars.png")
+const TEX_PANTRY_POTATOES_SHROOMS: Texture2D = preload("res://assets/original/props/mw11_pantry_potatoes_shrooms.png")
+const TEX_PANTRY_FROST_BERRIES: Texture2D = preload("res://assets/original/props/mw11_pantry_frost_berries.png")
 const VillageSocialDirectorScript := preload("res://src/world/VillageSocialDirector.gd")
 
 const GIFT_BOOTH_POS := Vector2(964.0, 604.0)
@@ -39,6 +43,7 @@ const FESTIVAL_FEAST_STALL_POS := Vector2(716.0, 558.0)
 const HUMAN_ALTAR_GIFT_POS := Vector2(798.0, 194.0)
 const WINTER_ICE_RINK_POS := Vector2(1356.0, 618.0)
 const ICE_RINK_INTERACT_POS := Vector2(1332.0, 622.0)
+const WINTER_ROOT_CELLAR_POS := Vector2(1312.0, 366.0)
 
 const FESTIVAL_GUEST_DIALOGUES: Dictionary = {
 	"strawberry_popuh": "festival_guest_strawberry",
@@ -137,6 +142,7 @@ var _festival_arch_node: PlazaFestivalArch
 var _festival_feast_stall_node: FestivalFeastStallInteractable
 var _plaza_north_fence: StaticBody2D
 var _gift_booth_node: GiftBoothInteractable
+var _winter_root_cellar_node: WinterRootCellarInteractable
 var _fireflies: CPUParticles2D
 var _falling_leaves: CPUParticles2D
 var _wildlife: AmbientWildlife
@@ -2732,6 +2738,8 @@ func _ready() -> void:
 		_sync_companion()
 		_sync_calendar_plaza_props()
 		_sync_festival_guests(FluffSystem.is_any_festival_active())
+		if _winter_root_cellar_node != null and is_instance_valid(_winter_root_cellar_node):
+			_winter_root_cellar_node.refresh_pantry_visual()
 	)
 	EventBus.companion_changed.connect(func(_cid: String) -> void: _sync_companion())
 	EventBus.festival_changed.connect(_on_festival_changed)
@@ -2797,6 +2805,8 @@ func _on_new_game_reset_story() -> void:
 	if _snezhinka_npc != null and is_instance_valid(_snezhinka_npc):
 		_snezhinka_npc.reset_to_wild_trepuh()
 	_sync_calendar_plaza_props()
+	if _winter_root_cellar_node != null and is_instance_valid(_winter_root_cellar_node):
+		_winter_root_cellar_node.refresh_pantry_visual()
 	_sync_festival_guests(FluffSystem.is_any_festival_active())
 
 
@@ -3958,6 +3968,167 @@ class SimpleWorldPortalInteractable extends Node2D:
 			draw_texture_rect(_tex, draw_rect_local, false)
 
 
+class WinterRootCellarInteractable extends StaticBody2D:
+	## Cozy hobbit-style woodland root cellar ("Зимняя кладовая · Улица Кладовая")
+	## that fills dynamically with winter preserves as village readiness rises.
+	var owner_village: PopuhovoVillageScene
+	var _clock: float = 0.0
+	var _readiness_pct: int = 0
+	var _cellar_sprite: Sprite2D
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		collision_layer = 1
+		collision_mask = 0
+
+		var col := CollisionShape2D.new()
+		var body_shape := RectangleShape2D.new()
+		body_shape.size = Vector2(54.0, 20.0)
+		col.shape = body_shape
+		col.position = Vector2(0.0, -10.0)
+		add_child(col)
+
+		var shadow := GroundShadowOval.new()
+		shadow.position = Vector2(0.0, -2.0)
+		shadow.rx = 36.0
+		shadow.ry = 11.0
+		shadow.alpha = 0.26
+		shadow.z_index = -1
+		shadow.show_behind_parent = true
+		add_child(shadow)
+
+		_cellar_sprite = Sprite2D.new()
+		_cellar_sprite.texture = TEX_WINTER_ROOT_CELLAR
+		_cellar_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_cellar_sprite.scale = Vector2(0.56, 0.56)
+		_cellar_sprite.position = Vector2(0.0, -32.0)
+		_cellar_sprite.show_behind_parent = true
+		add_child(_cellar_sprite)
+
+		var area := Area2D.new()
+		area.collision_layer = 4
+		area.collision_mask = 0
+		var acol := CollisionShape2D.new()
+		var ashape := CircleShape2D.new()
+		ashape.radius = 38.0
+		acol.shape = ashape
+		acol.position = Vector2(0.0, -6.0)
+		area.add_child(acol)
+		add_child(area)
+
+		refresh_pantry_visual()
+		if not EventBus.winter_pantry_updated.is_connected(_on_winter_pantry_updated):
+			EventBus.winter_pantry_updated.connect(_on_winter_pantry_updated)
+
+	func _exit_tree() -> void:
+		if EventBus.winter_pantry_updated.is_connected(_on_winter_pantry_updated):
+			EventBus.winter_pantry_updated.disconnect(_on_winter_pantry_updated)
+
+	func _on_winter_pantry_updated() -> void:
+		refresh_pantry_visual()
+
+	func refresh_pantry_visual() -> void:
+		var summary: Dictionary = FluffSystem.get_winter_pantry_summary()
+		_readiness_pct = int(summary.get("readiness_pct", 0))
+		queue_redraw()
+
+	func _process(delta: float) -> void:
+		_clock += delta
+		queue_redraw()
+
+	func get_prompt_text() -> String:
+		var summary: Dictionary = FluffSystem.get_winter_pantry_summary()
+		var pct: int = int(summary.get("readiness_pct", 0))
+		return "[E] Зимняя кладовая Попухово (%d%%)" % pct
+
+	func get_prompt() -> String:
+		return get_prompt_text()
+
+	func interact(player_node: Node) -> void:
+		if player_node != null and player_node.has_method("play_interaction_emote"):
+			player_node.play_interaction_emote("greet", 0.75, global_position)
+		AudioSystem.play_ui_click()
+		if owner_village != null:
+			owner_village._spawn_landmark_burst(global_position + Vector2(0.0, -26.0), Color(1.0, 0.86, 0.44, 0.96))
+		EventBus.culinary_kitchen_requested.emit(3)
+
+	func get_dynamic_light() -> Dictionary:
+		var flk: float = 0.90 + 0.10 * sin(_clock * 4.2)
+		var is_festive: bool = _readiness_pct >= 100
+		return {
+			"world": global_position + Vector2(16.0, -25.0),
+			"rad": 68.0 if is_festive else 56.0,
+			"inten": (0.96 if is_festive else 0.84) * flk,
+			"col": Vector4(1.0, 0.80, 0.36, 1.0),
+		}
+
+	func _draw_prop_shadow(center: Vector2, rx: float, ry: float) -> void:
+		var pts := PackedVector2Array()
+		for i in range(12):
+			var ang: float = TAU * float(i) / 12.0
+			pts.append(Vector2(center.x + cos(ang) * rx, center.y + sin(ang) * ry))
+		draw_colored_polygon(pts, Color(0.08, 0.05, 0.03, 0.26))
+
+	func _draw_star4(center: Vector2, rad: float, star_col: Color) -> void:
+		var r: float = maxf(1.0, rad)
+		draw_line(center + Vector2(-r, 0.0), center + Vector2(r, 0.0), star_col, 1.0)
+		draw_line(center + Vector2(0.0, -r), center + Vector2(0.0, r), star_col, 1.0)
+		draw_rect(Rect2(floorf(center.x), floorf(center.y), 1.0, 1.0), Color(1.0, 1.0, 0.94, star_col.a))
+
+	func _draw() -> void:
+		# Subtle pulsing warm amber halo at the hanging lantern (16, -25) & round jam window (-1, -29)
+		var lantern_pulse: float = 0.78 + 0.22 * sin(_clock * 3.6)
+		var lantern_pos := Vector2(16.0, -25.0)
+		draw_circle(lantern_pos, 15.0 + 1.4 * sin(_clock * 2.4), Color(1.0, 0.72, 0.24, 0.13 * lantern_pulse))
+		draw_circle(lantern_pos, 8.0, Color(1.0, 0.84, 0.42, 0.22 * lantern_pulse))
+		draw_circle(lantern_pos, 3.2, Color(1.0, 0.96, 0.76, 0.34 * lantern_pulse))
+		draw_circle(Vector2(-1.0, -28.8), 7.5, Color(1.0, 0.78, 0.34, 0.10 * lantern_pulse))
+
+		# Dynamic stocked winter-preserve props beside the cellar arch as readiness climbs
+		if _readiness_pct >= 25:
+			_draw_prop_shadow(Vector2(-34.0, -1.0), 10.5, 3.4)
+			draw_texture_rect(TEX_PANTRY_JAM_JARS, Rect2(-44.0, -18.0, 20.0, 18.0), false)
+
+		if _readiness_pct >= 50:
+			_draw_prop_shadow(Vector2(35.0, -1.0), 11.5, 3.6)
+			draw_texture_rect(TEX_PANTRY_POTATOES_SHROOMS, Rect2(24.0, -19.0, 22.0, 19.0), false)
+
+		if _readiness_pct >= 75:
+			_draw_prop_shadow(Vector2(-24.0, 8.0), 10.5, 3.4)
+			draw_texture_rect(TEX_PANTRY_FROST_BERRIES, Rect2(-34.0, -8.0, 20.0, 17.0), false)
+
+		if _readiness_pct >= 100:
+			# Golden festive garland draped across the stone arch with warm twinkling shimmer
+			var garland_pts := PackedVector2Array([
+				Vector2(-18.0, -34.0),
+				Vector2(-11.0, -44.0),
+				Vector2(-2.0, -48.0),
+				Vector2(7.0, -44.0),
+				Vector2(13.0, -34.0),
+			])
+			draw_polyline(garland_pts, Color(0.96, 0.78, 0.28, 0.92), 1.4, false)
+			var bead_cols: Array[Color] = [
+				Color(1.0, 0.88, 0.34, 1.0),
+				Color(0.98, 0.44, 0.46, 1.0),
+				Color(1.0, 0.94, 0.56, 1.0),
+				Color(0.56, 0.94, 0.78, 1.0),
+				Color(1.0, 0.86, 0.34, 1.0),
+			]
+			for i in range(garland_pts.size()):
+				var gp: Vector2 = garland_pts[i]
+				var tw: float = 0.60 + 0.40 * sin(_clock * 4.4 + float(i) * 1.25)
+				var bc: Color = bead_cols[i]
+				draw_circle(gp, 3.6, Color(bc.r, bc.g, bc.b, 0.22 * tw))
+				draw_circle(gp, 1.6, Color(bc.r, bc.g, bc.b, 0.95))
+			# Gentle drifting golden festive star glints
+			for s_i in range(4):
+				var phase: float = fmod(_clock * 0.65 + float(s_i) * 0.25, 1.0)
+				var sx: float = -22.0 + float(s_i) * 15.0 + sin(_clock * 2.2 + float(s_i) * 1.7) * 3.0
+				var sy: float = -44.0 - phase * 18.0
+				var sa: float = sin(phase * PI) * 0.92
+				_draw_star4(Vector2(sx, sy), 2.2 if (s_i % 2 == 0) else 1.6, Color(1.0, 0.92, 0.48, sa))
+
+
 func _setup_mega_wave_8_world() -> void:
 	# 1. Don's Railway, Pumpkin Steam Train, Watermill & Soap Trap in open east-south meadow
 	var don_script: Script = load("res://src/world/DonRailwayLayer.gd") as Script
@@ -4063,6 +4234,13 @@ func _setup_mega_wave_8_world() -> void:
 		snow_icecream_stand.on_interact = func(_p: Node) -> void:
 			EventBus.culinary_kitchen_requested.emit(1)
 		_ysort.add_child(snow_icecream_stand)
+
+		var root_cellar := WinterRootCellarInteractable.new()
+		root_cellar.name = "WinterRootCellar"
+		root_cellar.owner_village = self
+		root_cellar.position = WINTER_ROOT_CELLAR_POS
+		_ysort.add_child(root_cellar)
+		_winter_root_cellar_node = root_cellar
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -4803,6 +4981,10 @@ func _update_lighting_shader() -> void:
 		var hg_light: Dictionary = _human_altar_gift_node.get_dynamic_light()
 		if not hg_light.is_empty():
 			_append_dynamic_lights(candidates, focus, [hg_light])
+	if _winter_root_cellar_node != null and is_instance_valid(_winter_root_cellar_node):
+		var cellar_light: Dictionary = _winter_root_cellar_node.get_dynamic_light()
+		if not cellar_light.is_empty():
+			_append_dynamic_lights(candidates, focus, [cellar_light])
 	if _winter_pond_rink != null and is_instance_valid(_winter_pond_rink) and _winter_pond_rink.has_method("get_dynamic_lights"):
 		var rink_lights_raw: Variant = _winter_pond_rink.call("get_dynamic_lights")
 		if typeof(rink_lights_raw) == TYPE_ARRAY:

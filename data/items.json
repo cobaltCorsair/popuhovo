@@ -1165,6 +1165,54 @@
       "resets_streak": true,
       "crown_bonus": 2,
       "gift_value": 4
+    },
+    "autumn_savory_jelly": {
+      "name_key": "ITEM_AUTUMN_SAVORY_JELLY",
+      "desc_key": "ITEM_AUTUMN_SAVORY_JELLY_DESC",
+      "icon": "res://assets/original/icons/dish_autumn_savory_jelly.png",
+      "category": "dish",
+      "usable": true,
+      "is_fruit": false,
+      "is_pea": false,
+      "hunger": 42,
+      "energy": 26,
+      "fluff_delta": 22,
+      "resets_streak": true,
+      "crown_bonus": 1,
+      "gift_value": 3,
+      "sell_buttons": 6
+    },
+    "cellar_potatoes_shrooms": {
+      "name_key": "ITEM_CELLAR_POTATOES_SHROOMS",
+      "desc_key": "ITEM_CELLAR_POTATOES_SHROOMS_DESC",
+      "icon": "res://assets/original/icons/dish_cellar_potatoes_shrooms.png",
+      "category": "dish",
+      "usable": true,
+      "is_fruit": false,
+      "is_pea": false,
+      "hunger": 46,
+      "energy": 30,
+      "fluff_delta": 20,
+      "resets_streak": true,
+      "crown_bonus": 2,
+      "gift_value": 4,
+      "sell_buttons": 6
+    },
+    "frosted_winter_berries": {
+      "name_key": "ITEM_FROSTED_WINTER_BERRIES",
+      "desc_key": "ITEM_FROSTED_WINTER_BERRIES_DESC",
+      "icon": "res://assets/original/icons/dish_frosted_winter_berries.png",
+      "category": "dish",
+      "usable": true,
+      "is_fruit": false,
+      "is_pea": false,
+      "hunger": 34,
+      "energy": 28,
+      "fluff_delta": 26,
+      "resets_streak": true,
+      "crown_bonus": 1,
+      "gift_value": 3,
+      "sell_buttons": 5
     }
   }
 }

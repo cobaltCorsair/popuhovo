@@ -23,7 +23,12 @@ const WHISK_GOAL := 3
 const PATH_BG_BAKERY := "res://assets/original/interior/bakery_rect_interior_base.png"
 const PATH_PROP_OVEN := "res://assets/original/interior/prop_bakery_oven.png"
 const PATH_PROP_TABLE := "res://assets/original/interior/prop_bakery_dough_table.png"
-const PATH_PIROZHOCHEK := "res://assets/original/ui/portrait_teacher_pirozhochek.png"
+const PATH_VARENICHEK_PORTRAIT := "res://assets/original/ui/mw11_varenichek_portrait.png"
+
+const PATH_CAKE_HONEY := "res://assets/original/props/mw11_cake_honey_berry.png"
+const PATH_CAKE_CHOCO := "res://assets/original/props/mw11_cake_royal_choco.png"
+const PATH_CAKE_BERRY := "res://assets/original/props/mw11_cake_berry_cream.png"
+const PATH_MIXING_BOWL := "res://assets/original/props/mw11_mixing_bowl_whisk.png"
 
 const PATH_CARD_WOOD := "res://assets/original/ui/ui_card_frame_wood.png"
 const PATH_CARD_GOLD := "res://assets/original/ui/ui_card_frame_gold.png"
@@ -239,8 +244,10 @@ class BakeryStageCanvas extends Control:
 
 	var oven_tex: Texture2D
 	var table_tex: Texture2D
-	var pirozhochek_tex: Texture2D
 	var classic_dish_tex: Texture2D
+	var mixing_bowl_tex: Texture2D
+	var cake_textures: Dictionary = {}
+	var topping_textures: Dictionary = {}
 
 	var mode: int = MODE_CUSTOM
 	var phase: int = PHASE_IDLE
@@ -264,10 +271,73 @@ class BakeryStageCanvas extends Control:
 	var flour_puffs: Array[Dictionary] = []
 	var sparkles: Array[Dictionary] = []
 
+	var _back_layer: _BakeryBackLayer
+	var _hero_layer: _BakeryHeroLayer
+	var _fx_layer: _BakeryFxLayer
+
+	class _BakeryBackLayer extends Control:
+		var owner_stage: BakeryStageCanvas
+
+		func _init() -> void:
+			set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			mouse_filter = Control.MOUSE_FILTER_IGNORE
+			texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+		func _draw() -> void:
+			if owner_stage != null:
+				owner_stage._draw_back_layer(self)
+
+	class _BakeryHeroLayer extends Control:
+		var owner_stage: BakeryStageCanvas
+
+		func _init() -> void:
+			set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			mouse_filter = Control.MOUSE_FILTER_IGNORE
+			texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+
+		func _draw() -> void:
+			if owner_stage != null:
+				owner_stage._draw_hero_layer(self)
+
+	class _BakeryFxLayer extends Control:
+		var owner_stage: BakeryStageCanvas
+
+		func _init() -> void:
+			set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			mouse_filter = Control.MOUSE_FILTER_IGNORE
+			texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+		func _draw() -> void:
+			if owner_stage != null:
+				owner_stage._draw_fx_layer(self)
+
 	func _init() -> void:
 		clip_contents = true
-		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		mouse_filter = Control.MOUSE_FILTER_PASS
+
+	func _ready() -> void:
+		_back_layer = _BakeryBackLayer.new()
+		_back_layer.owner_stage = self
+		add_child(_back_layer)
+
+		_hero_layer = _BakeryHeroLayer.new()
+		_hero_layer.owner_stage = self
+		add_child(_hero_layer)
+
+		_fx_layer = _BakeryFxLayer.new()
+		_fx_layer.owner_stage = self
+		add_child(_fx_layer)
+
+		resized.connect(redraw_all)
+		redraw_all()
+
+	func redraw_all() -> void:
+		if _back_layer != null:
+			_back_layer.queue_redraw()
+		if _hero_layer != null:
+			_hero_layer.queue_redraw()
+		if _fx_layer != null:
+			_fx_layer.queue_redraw()
 
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton:
@@ -277,33 +347,82 @@ class BakeryStageCanvas extends Control:
 					stage_clicked.emit()
 					accept_event()
 
+	func _get_stage_layout(s: Vector2) -> Dictionary:
+		var oven_w: float = 140.0
+		var oven_h: float = 172.0
+		var oven_x: float = floorf(s.x * 0.785 - oven_w * 0.5)
+		var oven_y: float = floorf(s.y * 0.945 - oven_h)
+		var fb_cx: float = oven_x + oven_w * 0.44
+		var fb_cy: float = oven_y + oven_h * 0.545
+
+		var tbl_w: float = 198.0
+		var tbl_h: float = 148.0
+		var tbl_x: float = floorf(s.x * 0.355 - tbl_w * 0.5)
+		var tbl_y: float = floorf(s.y * 0.985 - tbl_h)
+
+		var table_anchor := Vector2(tbl_x + tbl_w * 0.50, tbl_y + 62.0)
+		var oven_anchor := Vector2(fb_cx - 2.0, fb_cy + 14.0)
+		var ease_t: float = smoothstep(0.0, 1.0, oven_slide_t)
+		var arc_lift: float = sin(ease_t * PI) * -22.0
+		var dish_pos: Vector2 = table_anchor.lerp(oven_anchor, ease_t) + Vector2(0.0, arc_lift)
+
+		var pop_scale: float = 1.0 + sin(clampf(preview_pop, 0.0, 1.0) * PI) * 0.12
+		var dish_scale: float = lerpf(1.0, 0.56, ease_t) * pop_scale
+		var result_bob: float = sin(clock * 3.6) * 3.5 if phase == PHASE_RESULT else 0.0
+
+		return {
+			"oven_w": oven_w,
+			"oven_h": oven_h,
+			"oven_x": oven_x,
+			"oven_y": oven_y,
+			"fb_cx": fb_cx,
+			"fb_cy": fb_cy,
+			"tbl_w": tbl_w,
+			"tbl_h": tbl_h,
+			"tbl_x": tbl_x,
+			"tbl_y": tbl_y,
+			"table_anchor": table_anchor,
+			"oven_anchor": oven_anchor,
+			"ease_t": ease_t,
+			"dish_pos": dish_pos,
+			"dish_scale": dish_scale,
+			"result_bob": result_bob,
+		}
+
 	func trigger_preview_pop() -> void:
 		preview_pop = 1.0
 		var s: Vector2 = size
 		if s.x > 16.0 and s.y > 16.0:
-			var dish_pos := Vector2(s.x * 0.43, s.y * 0.61)
-			spawn_sparkles(dish_pos, 7, false)
+			var lay: Dictionary = _get_stage_layout(s)
+			var anchor: Vector2 = lay["table_anchor"] as Vector2
+			spawn_sparkles(anchor + Vector2(0.0, -56.0), 8, false)
 
 	func trigger_whisk_burst(new_count: int) -> void:
 		whisk_count = new_count
 		whisk_anim = 1.0
 		pirozh_hop = 0.85
 		var s: Vector2 = size
-		var cx: float = s.x * 0.43 if s.x > 16.0 else 210.0
-		var cy: float = s.y * 0.62 if s.y > 16.0 else 186.0
-		for i: int in range(14):
-			var ang: float = TAU * float(i) / 14.0 + randf_range(-0.22, 0.22)
-			var spd: float = randf_range(34.0, 92.0)
+		var cx: float = s.x * 0.355 if s.x > 16.0 else 170.0
+		var cy: float = s.y * 0.56 if s.y > 16.0 else 166.0
+		if s.x > 16.0 and s.y > 16.0:
+			var lay: Dictionary = _get_stage_layout(s)
+			var anc: Vector2 = lay["table_anchor"] as Vector2
+			cx = anc.x
+			cy = anc.y - 44.0
+		for i: int in range(16):
+			var ang: float = TAU * float(i) / 16.0 + randf_range(-0.22, 0.22)
+			var spd: float = randf_range(38.0, 98.0)
 			flour_puffs.append({
-				"x": cx + cos(ang) * randf_range(4.0, 14.0),
-				"y": cy + sin(ang) * randf_range(2.0, 8.0),
+				"x": cx + cos(ang) * randf_range(6.0, 20.0),
+				"y": cy + sin(ang) * randf_range(2.0, 10.0),
 				"vx": cos(ang) * spd,
-				"vy": sin(ang) * spd * 0.65 - randf_range(18.0, 42.0),
-				"r": randf_range(3.0, 6.0),
+				"vy": sin(ang) * spd * 0.62 - randf_range(22.0, 50.0),
+				"r": randf_range(3.5, 6.8),
 				"age": 0.0,
-				"life": randf_range(0.45, 0.82),
+				"life": randf_range(0.45, 0.85),
+				"warm": (i % 3 == 0),
 			})
-		spawn_sparkles(Vector2(cx, cy - 8.0), 8, false)
+		spawn_sparkles(Vector2(cx, cy - 10.0), 10, true)
 
 	func trigger_result_celebration(stars: int) -> void:
 		result_stars = stars
@@ -311,21 +430,26 @@ class BakeryStageCanvas extends Control:
 		pirozh_hop = 1.15
 		preview_pop = 1.0
 		var s: Vector2 = size
-		var cx: float = s.x * 0.44 if s.x > 16.0 else 215.0
-		var cy: float = s.y * 0.58 if s.y > 16.0 else 174.0
-		spawn_sparkles(Vector2(cx, cy), 12 + stars * 6, stars >= 3)
+		var cx: float = s.x * 0.355 if s.x > 16.0 else 170.0
+		var cy: float = s.y * 0.50 if s.y > 16.0 else 150.0
+		if s.x > 16.0 and s.y > 16.0:
+			var lay: Dictionary = _get_stage_layout(s)
+			var anc: Vector2 = lay["table_anchor"] as Vector2
+			cx = anc.x
+			cy = anc.y - 62.0
+		spawn_sparkles(Vector2(cx, cy), 14 + stars * 6, stars >= 3)
 
 	func spawn_sparkles(origin: Vector2, count: int, royal: bool) -> void:
 		for i: int in range(count):
 			var ang: float = TAU * float(i) / float(maxi(1, count)) + randf_range(-0.3, 0.3)
-			var spd: float = randf_range(28.0, 88.0 if royal else 68.0)
+			var spd: float = randf_range(28.0, 92.0 if royal else 70.0)
 			sparkles.append({
-				"x": origin.x + randf_range(-10.0, 10.0),
-				"y": origin.y + randf_range(-10.0, 8.0),
+				"x": origin.x + randf_range(-14.0, 14.0),
+				"y": origin.y + randf_range(-14.0, 10.0),
 				"vx": cos(ang) * spd,
 				"vy": sin(ang) * spd * 0.72 - randf_range(22.0, 48.0),
 				"age": 0.0,
-				"life": randf_range(0.55, 1.10),
+				"life": randf_range(0.55, 1.12),
 				"arm": randf_range(3.0, 5.5 if royal else 4.2),
 				"gold": royal or (i % 2 == 0),
 			})
@@ -344,16 +468,35 @@ class BakeryStageCanvas extends Control:
 
 		if phase == PHASE_RESULT:
 			result_timer += delta
-			if result_stars >= 2 and randf() < delta * (4.2 if result_stars >= 3 else 2.2):
+			if result_stars >= 2 and randf() < delta * (4.6 if result_stars >= 3 else 2.4):
 				var s: Vector2 = size
+				if s.x > 16.0 and s.y > 16.0:
+					var lay: Dictionary = _get_stage_layout(s)
+					var anc: Vector2 = lay["table_anchor"] as Vector2
+					sparkles.append({
+						"x": anc.x + randf_range(-52.0, 52.0),
+						"y": anc.y - 54.0 + randf_range(-34.0, 18.0),
+						"vx": randf_range(-12.0, 12.0),
+						"vy": randf_range(-36.0, -18.0),
+						"age": 0.0,
+						"life": randf_range(0.65, 1.05),
+						"arm": randf_range(3.0, 4.8),
+						"gold": true,
+					})
+		elif phase == PHASE_OVEN and randf() < delta * (7.5 + oven_sweet_proximity * 6.0):
+			var s2: Vector2 = size
+			if s2.x > 16.0 and s2.y > 16.0:
+				var lay2: Dictionary = _get_stage_layout(s2)
+				var fb_cx: float = float(lay2["fb_cx"])
+				var fb_cy: float = float(lay2["fb_cy"])
 				sparkles.append({
-					"x": s.x * 0.44 + randf_range(-44.0, 44.0),
-					"y": s.y * 0.60 + randf_range(-28.0, 12.0),
-					"vx": randf_range(-12.0, 12.0),
-					"vy": randf_range(-34.0, -18.0),
+					"x": fb_cx + randf_range(-26.0, 26.0),
+					"y": fb_cy - randf_range(4.0, 26.0),
+					"vx": randf_range(-10.0, 10.0),
+					"vy": randf_range(-42.0, -20.0),
 					"age": 0.0,
-					"life": randf_range(0.65, 1.05),
-					"arm": randf_range(3.0, 4.8),
+					"life": randf_range(0.60, 1.05),
+					"arm": randf_range(2.6, 4.5),
 					"gold": true,
 				})
 
@@ -381,9 +524,9 @@ class BakeryStageCanvas extends Control:
 				sp["vx"] = float(sp["vx"]) * (1.0 - delta * 1.8)
 				sp["vy"] = float(sp["vy"]) - 6.0 * delta
 
-		queue_redraw()
+		redraw_all()
 
-	func _draw_ellipse(center: Vector2, rx: float, ry: float, col: Color, segs: int = 20) -> void:
+	func _draw_ellipse(canvas: Control, center: Vector2, rx: float, ry: float, col: Color, segs: int = 20) -> void:
 		if rx <= 0.3 or ry <= 0.3 or col.a <= 0.004:
 			return
 		var pts := PackedVector2Array()
@@ -391,17 +534,17 @@ class BakeryStageCanvas extends Control:
 		for i: int in range(segs):
 			var a: float = TAU * float(i) / float(segs)
 			pts[i] = Vector2(center.x + cos(a) * rx, center.y + sin(a) * ry)
-		draw_colored_polygon(pts, col)
+		canvas.draw_colored_polygon(pts, col)
 
-	func _draw_star_4pt(px: float, py: float, arm: float, col: Color, core_col: Color) -> void:
+	func _draw_star_4pt(canvas: Control, px: float, py: float, arm: float, col: Color, core_col: Color) -> void:
 		var sx: float = floorf(px)
 		var sy: float = floorf(py)
 		var h: float = maxf(1.0, floorf(arm))
-		draw_rect(Rect2(sx - 1.0, sy - h, 2.0, h * 2.0), col)
-		draw_rect(Rect2(sx - h, sy - 1.0, h * 2.0, 2.0), col)
-		draw_rect(Rect2(sx - 1.0, sy - 1.0, 2.0, 2.0), core_col)
+		canvas.draw_rect(Rect2(sx - 1.0, sy - h, 2.0, h * 2.0), col)
+		canvas.draw_rect(Rect2(sx - h, sy - 1.0, h * 2.0, 2.0), col)
+		canvas.draw_rect(Rect2(sx - 1.0, sy - 1.0, 2.0, 2.0), core_col)
 
-	func _draw_pixel_star_5pt(center: Vector2, outer_r: float, fill_col: Color, outline_col: Color) -> void:
+	func _draw_pixel_star_5pt(canvas: Control, center: Vector2, outer_r: float, fill_col: Color, outline_col: Color) -> void:
 		var pts := PackedVector2Array()
 		pts.resize(10)
 		var inner_r: float = outer_r * 0.46
@@ -409,434 +552,366 @@ class BakeryStageCanvas extends Control:
 			var ang: float = -PI * 0.5 + float(i) * PI / 5.0
 			var rad: float = outer_r if (i % 2 == 0) else inner_r
 			pts[i] = Vector2(center.x + cos(ang) * rad, center.y + sin(ang) * rad)
-		draw_colored_polygon(pts, fill_col)
+		canvas.draw_colored_polygon(pts, fill_col)
 		var closed := PackedVector2Array(pts)
 		closed.append(pts[0])
-		draw_polyline(closed, outline_col, 1.5)
+		canvas.draw_polyline(closed, outline_col, 1.5)
 
-	func _draw() -> void:
-		var s: Vector2 = size
+	func _get_active_cake_tex() -> Texture2D:
+		var sp_id: String = str(SPONGE_DEFS[clampi(sponge_idx, 0, SPONGE_DEFS.size() - 1)]["id"])
+		if cake_textures.has(sp_id):
+			return cake_textures[sp_id] as Texture2D
+		return null
+
+	func _draw_back_layer(canvas: Control) -> void:
+		var s: Vector2 = canvas.size
 		if s.x <= 12.0 or s.y <= 12.0:
 			return
+		var lay: Dictionary = _get_stage_layout(s)
+		var oven_w: float = float(lay["oven_w"])
+		var oven_h: float = float(lay["oven_h"])
+		var oven_x: float = float(lay["oven_x"])
+		var oven_y: float = float(lay["oven_y"])
+		var fb_cx: float = float(lay["fb_cx"])
+		var fb_cy: float = float(lay["fb_cy"])
+		var tbl_w: float = float(lay["tbl_w"])
+		var tbl_h: float = float(lay["tbl_h"])
+		var tbl_x: float = float(lay["tbl_x"])
+		var tbl_y: float = float(lay["tbl_y"])
+		var ease_t: float = float(lay["ease_t"])
+		var dish_pos: Vector2 = lay["dish_pos"] as Vector2
+		var dish_scale: float = float(lay["dish_scale"])
+		var result_bob: float = float(lay["result_bob"])
 
 		# === 1. Brick Hearth Oven (Right Side) ===
-		var oven_w: float = 132.0
-		var oven_h: float = 162.0
-		var oven_x: float = floorf(s.x * 0.80 - oven_w * 0.5)
-		var oven_y: float = floorf(s.y * 0.905 - oven_h)
+		_draw_ellipse(canvas, Vector2(oven_x + oven_w * 0.48, oven_y + oven_h - 4.0), oven_w * 0.48, 12.0, Color(0.16, 0.08, 0.03, 0.34), 22)
 
-		# Grounded oven floor shadow
-		_draw_ellipse(Vector2(oven_x + oven_w * 0.48, oven_y + oven_h - 4.0), oven_w * 0.47, 11.0, Color(0.16, 0.08, 0.03, 0.34), 22)
+		# Warm pulsing amber glow rings around the oven dome during PHASE_OVEN!
+		if phase == PHASE_OVEN or ease_t > 0.05:
+			var intensity: float = clampf((0.68 + oven_sweet_proximity * 0.55) * maxf(ease_t, 0.7 if phase == PHASE_OVEN else 0.0), 0.0, 1.2)
+			for ring_i: int in range(3):
+				var rp: float = fmod(clock * 0.85 + float(ring_i) / 3.0, 1.0)
+				var rx: float = 34.0 + rp * 54.0
+				var ry: float = 28.0 + rp * 44.0
+				var ra: float = sin(rp * PI) * 0.26 * intensity
+				_draw_ellipse(canvas, Vector2(fb_cx, fb_cy - 6.0), rx, ry, Color(1.0, 0.68, 0.20, ra), 26)
+				canvas.draw_arc(Vector2(fb_cx, fb_cy - 6.0), rx * 0.88, 0.0, TAU, 28, Color(1.0, 0.86, 0.38, ra * 1.4), 2.0)
 
-		# Gentle chimney smoke puffs rising from the brick chimney top
+		# Gentle chimney smoke puffs rising from brick chimney top
 		var chim_x: float = oven_x + oven_w * 0.44
 		var chim_y: float = oven_y + 4.0
 		for ci: int in range(4):
-			var clife: float = fmod(clock * (0.58 if phase == PHASE_OVEN else 0.34) + float(ci) * 0.25, 1.0)
+			var clife: float = fmod(clock * (0.62 if phase == PHASE_OVEN else 0.34) + float(ci) * 0.25, 1.0)
 			var cx_p: float = chim_x + sin(clock * 2.2 + float(ci) * 1.9) * (6.0 + clife * 9.0)
-			var cy_p: float = chim_y - clife * 40.0
+			var cy_p: float = chim_y - clife * 42.0
 			var cr: float = 4.5 + clife * 8.0
-			var ca: float = sin(clife * PI) * (0.36 if phase == PHASE_OVEN else 0.24)
-			_draw_ellipse(Vector2(cx_p, cy_p), cr * 1.2, cr * 0.85, Color(1.0, 0.96, 0.88, ca), 14)
+			var ca: float = sin(clife * PI) * (0.38 if phase == PHASE_OVEN else 0.24)
+			_draw_ellipse(canvas, Vector2(cx_p, cy_p), cr * 1.2, cr * 0.85, Color(1.0, 0.96, 0.88, ca), 14)
 
 		if oven_tex != null:
-			draw_texture_rect(oven_tex, Rect2(oven_x, oven_y, oven_w, oven_h), false)
+			canvas.draw_texture_rect(oven_tex, Rect2(oven_x, oven_y, oven_w, oven_h), false)
 
 		# Animated warm flickering fire embers strictly inside the oven's brick firebox arch
-		var fb_cx: float = oven_x + oven_w * 0.44
-		var fb_cy: float = oven_y + oven_h * 0.545
-		var heat_boost: float = 1.0 + (0.65 + oven_sweet_proximity * 0.55 if phase == PHASE_OVEN else 0.0)
+		var heat_boost: float = 1.0 + (0.72 + oven_sweet_proximity * 0.62 if phase == PHASE_OVEN else 0.0)
 		var flicker: float = 0.82 + 0.18 * sin(clock * 9.4) + 0.08 * sin(clock * 16.3)
 
 		_draw_ellipse(
+			canvas,
 			Vector2(fb_cx, fb_cy + 1.0),
-			24.0 * heat_boost * 0.85,
-			15.0 * heat_boost * 0.78,
-			Color(1.0, 0.48, 0.08, clampf(0.24 * flicker * heat_boost, 0.0, 0.56)),
+			26.0 * heat_boost * 0.85,
+			16.0 * heat_boost * 0.78,
+			Color(1.0, 0.48, 0.08, clampf(0.26 * flicker * heat_boost, 0.0, 0.58)),
 			20
 		)
 		_draw_ellipse(
+			canvas,
 			Vector2(fb_cx, fb_cy + 2.0),
-			15.0,
-			9.0,
-			Color(1.0, 0.78, 0.22, clampf(0.45 * flicker, 0.0, 0.78)),
+			16.0,
+			9.5,
+			Color(1.0, 0.80, 0.24, clampf(0.48 * flicker, 0.0, 0.82)),
 			16
 		)
-		# Crisp dancing pixel flames inside the brick firebox
 		for fi: int in range(3):
 			var ff: float = float(fi - 1)
 			var fx: float = floorf(fb_cx + ff * 6.5 + sin(clock * 8.2 + ff * 2.1) * 1.6)
-			var fh: float = floorf((8.0 + 3.5 * sin(clock * 11.4 + ff * 1.7)) * (1.28 if phase == PHASE_OVEN else 0.95))
-			draw_rect(Rect2(fx - 2.0, floorf(fb_cy + 5.0 - fh), 4.0, fh), Color(0.98, 0.40, 0.08, 0.86))
+			var fh: float = floorf((8.0 + 3.5 * sin(clock * 11.4 + ff * 1.7)) * (1.32 if phase == PHASE_OVEN else 0.95))
+			canvas.draw_rect(Rect2(fx - 2.0, floorf(fb_cy + 5.0 - fh), 4.0, fh), Color(0.98, 0.40, 0.08, 0.88))
 			var inner_h: float = maxf(3.0, fh - 3.0)
-			draw_rect(Rect2(fx - 1.0, floorf(fb_cy + 5.0 - inner_h), 2.0, inner_h), Color(1.0, 0.92, 0.42, 0.95))
+			canvas.draw_rect(Rect2(fx - 1.0, floorf(fb_cy + 5.0 - inner_h), 2.0, inner_h), Color(1.0, 0.92, 0.42, 0.96))
 
-		# Tiny glowing ember sparks floating out of firebox
-		var ember_cnt: int = 7 if phase == PHASE_OVEN else 4
+		# Glowing ember sparks floating from firebox
+		var ember_cnt: int = 8 if phase == PHASE_OVEN else 4
 		for ei: int in range(ember_cnt):
 			var fe: float = float(ei)
-			var elife: float = fmod(clock * (0.95 if phase == PHASE_OVEN else 0.55) + fe * 0.17, 1.0)
-			var ex: float = floorf(fb_cx + sin(clock * 3.8 + fe * 2.5) * 15.0 + (fe - float(ember_cnt) * 0.5) * 2.6)
-			var ey: float = floorf(fb_cy + 2.0 - elife * (38.0 if phase == PHASE_OVEN else 24.0))
-			var ea: float = sin(elife * PI) * 0.92
-			var ecol: Color = Color(1.0, 0.86, 0.34, ea) if (ei % 2 == 0) else Color(1.0, 0.48, 0.12, ea)
-			draw_rect(Rect2(ex, ey, 2.0, 2.0), ecol)
+			var elife: float = fmod(clock * (0.98 if phase == PHASE_OVEN else 0.55) + fe * 0.17, 1.0)
+			var ex: float = floorf(fb_cx + sin(clock * 3.8 + fe * 2.5) * 16.0 + (fe - float(ember_cnt) * 0.5) * 2.8)
+			var ey: float = floorf(fb_cy + 2.0 - elife * (44.0 if phase == PHASE_OVEN else 24.0))
+			var ea: float = sin(elife * PI) * 0.94
+			var ecol: Color = Color(1.0, 0.88, 0.36, ea) if (ei % 2 == 0) else Color(1.0, 0.48, 0.12, ea)
+			canvas.draw_rect(Rect2(ex, ey, 2.0, 2.0), ecol)
 
-		# === 2. Baker Teacher Pirozhochek (Left Side, gently cheering!) ===
-		var pir_sz: float = 104.0
-		var bob: float = sin(clock * 2.6) * 2.0
-		var hop_y: float = -sin(clampf(pirozh_hop, 0.0, 1.0) * PI) * 13.0
-		var pir_x: float = floorf(s.x * 0.14 - pir_sz * 0.5)
-		var pir_y: float = floorf(s.y * 0.915 - pir_sz + bob + hop_y)
-
-		_draw_ellipse(Vector2(pir_x + pir_sz * 0.50, s.y * 0.905), 32.0, 8.0, Color(0.18, 0.09, 0.03, 0.30), 18)
-		if pirozhochek_tex != null:
-			draw_texture_rect(pirozhochek_tex, Rect2(pir_x, pir_y, pir_sz, pir_sz), false)
-
-		# === 3. Wooden Flour-Dusted Dough Table (Center-Left Foreground) ===
-		var tbl_w: float = 174.0
-		var tbl_h: float = 130.0
-		var tbl_x: float = floorf(s.x * 0.445 - tbl_w * 0.5)
-		var tbl_y: float = floorf(s.y * 0.96 - tbl_h)
-
-		_draw_ellipse(Vector2(tbl_x + tbl_w * 0.5, tbl_y + tbl_h - 4.0), tbl_w * 0.48, 11.0, Color(0.16, 0.08, 0.03, 0.34), 22)
+		# === 2. Wooden Flour-Dusted Dough Table (Left-Center Foreground, clean & open!) ===
+		_draw_ellipse(canvas, Vector2(tbl_x + tbl_w * 0.5, tbl_y + tbl_h - 4.0), tbl_w * 0.48, 12.0, Color(0.16, 0.08, 0.03, 0.34), 22)
 		if table_tex != null:
-			draw_texture_rect(table_tex, Rect2(tbl_x, tbl_y, tbl_w, tbl_h), false)
+			canvas.draw_texture_rect(table_tex, Rect2(tbl_x, tbl_y, tbl_w, tbl_h), false)
 
-		# === 4. Active Dish / Custom 16-bit Cake / Dough Bowl ===
-		var table_anchor := Vector2(tbl_x + tbl_w * 0.50, tbl_y + 28.0)
-		var oven_anchor := Vector2(fb_cx - 2.0, fb_cy + 14.0)
-		var ease_t: float = smoothstep(0.0, 1.0, oven_slide_t)
-		var arc_lift: float = sin(ease_t * PI) * -20.0
-		var dish_pos: Vector2 = table_anchor.lerp(oven_anchor, ease_t) + Vector2(0.0, arc_lift)
-
-		var pop_scale: float = 1.0 + sin(clampf(preview_pop, 0.0, 1.0) * PI) * 0.14
-		var dish_scale: float = lerpf(1.12, 0.80, ease_t) * pop_scale
-
-		# During Oven phase: draw wooden baker's peel beneath the dish
+		# === 3. Baker's Peel & Celebration Halo Behind Dish ===
 		if ease_t > 0.02:
-			_draw_bakers_peel(dish_pos + Vector2(0.0, 8.0), ease_t)
+			_draw_bakers_peel(canvas, dish_pos + Vector2(0.0, 4.0), ease_t)
 
-		# Result celebration sunburst glow behind dish
+		# Soft cream-tinted ambient glow behind the custom cake (subtle, luminous, tasteful!)
+		if phase != PHASE_WHISK and mode == MODE_CUSTOM:
+			var cr: Dictionary = CREAM_DEFS[clampi(cream_idx, 0, CREAM_DEFS.size() - 1)]
+			var cr_col: Color = cr["color"] as Color
+			var aura_pulse: float = 0.85 + 0.15 * sin(clock * 2.8)
+			var aura_a: float = 0.22 * aura_pulse if phase != PHASE_OVEN else 0.14
+			_draw_ellipse(canvas, dish_pos + Vector2(0.0, -58.0 * dish_scale + result_bob), 66.0 * dish_scale, 56.0 * dish_scale, Color(cr_col.r, cr_col.g, cr_col.b, aura_a), 24)
+
 		if phase == PHASE_RESULT:
-			var halo_pulse: float = 0.85 + 0.15 * sin(clock * 4.6)
-			var halo_col: Color = Color(1.0, 0.88, 0.34, 0.30 * halo_pulse) if result_stars >= 3 else Color(1.0, 0.82, 0.48, 0.20 * halo_pulse)
-			_draw_ellipse(dish_pos + Vector2(0.0, -14.0), 54.0 * halo_pulse, 42.0 * halo_pulse, halo_col, 24)
+			var halo_pulse: float = 0.86 + 0.14 * sin(clock * 4.6)
+			var halo_center: Vector2 = dish_pos + Vector2(0.0, -56.0 + result_bob)
+			var halo_col: Color = Color(1.0, 0.88, 0.34, 0.34 * halo_pulse) if result_stars >= 3 else Color(1.0, 0.82, 0.48, 0.24 * halo_pulse)
+			_draw_ellipse(canvas, halo_center, 74.0 * halo_pulse, 62.0 * halo_pulse, halo_col, 26)
 			if result_stars >= 3:
-				for ray_i: int in range(8):
-					var ang: float = clock * 0.7 + float(ray_i) * TAU / 8.0
-					var p1: Vector2 = dish_pos + Vector2(0.0, -16.0) + Vector2(cos(ang), sin(ang)) * 18.0
-					var p2: Vector2 = dish_pos + Vector2(0.0, -16.0) + Vector2(cos(ang), sin(ang)) * 46.0
-					draw_line(p1, p2, Color(1.0, 0.94, 0.56, 0.34), 2.0)
+				for ray_i: int in range(10):
+					var ang: float = clock * 0.72 + float(ray_i) * TAU / 10.0
+					var p1: Vector2 = halo_center + Vector2(cos(ang), sin(ang)) * 28.0
+					var p2: Vector2 = halo_center + Vector2(cos(ang), sin(ang)) * 72.0
+					canvas.draw_line(p1, p2, Color(1.0, 0.94, 0.56, 0.38), 2.0)
+
+		# Classic recipe dish stays crisp NEAREST on the back layer (32x32 pixel icons upscaled cleanly)
+		if phase != PHASE_WHISK and mode == MODE_CLASSIC:
+			_draw_classic_dish(canvas, dish_pos + Vector2(0.0, result_bob), dish_scale * 1.15)
+
+	func _draw_hero_layer(canvas: Control) -> void:
+		var s: Vector2 = canvas.size
+		if s.x <= 12.0 or s.y <= 12.0:
+			return
+		var lay: Dictionary = _get_stage_layout(s)
+		var table_anchor: Vector2 = lay["table_anchor"] as Vector2
+		var dish_pos: Vector2 = lay["dish_pos"] as Vector2
+		var dish_scale: float = float(lay["dish_scale"])
+		var result_bob: float = float(lay["result_bob"])
 
 		if phase == PHASE_WHISK:
-			_draw_whisking_bowl(table_anchor)
-		else:
-			if mode == MODE_CUSTOM:
-				_draw_custom_cake(dish_pos, dish_scale)
-			else:
-				_draw_classic_dish(dish_pos, dish_scale)
+			_draw_whisking_bowl_sprite(canvas, table_anchor)
+		elif mode == MODE_CUSTOM:
+			_draw_custom_cake_sprite(canvas, dish_pos + Vector2(0.0, result_bob), dish_scale)
 
-			# Warm golden crust aura when inside oven sweet spot
-			if phase == PHASE_OVEN and oven_sweet_proximity > 0.15:
-				var aura_a: float = clampf(oven_sweet_proximity * 0.45, 0.0, 0.45) * (0.85 + 0.15 * sin(clock * 12.0))
-				_draw_ellipse(dish_pos + Vector2(0.0, -12.0), 34.0, 26.0, Color(1.0, 0.90, 0.36, aura_a), 20)
+	func _draw_whisking_bowl_sprite(canvas: Control, anchor: Vector2) -> void:
+		var squish: float = sin(clampf(whisk_anim, 0.0, 1.0) * PI)
+		var rock_x: float = sin(whisk_anim * PI * 3.0) * 6.5
+		var puff_growth: float = 1.0 + float(whisk_count) * 0.045
+		var scale_x: float = puff_growth * (1.0 + squish * 0.13)
+		var scale_y: float = puff_growth * (1.0 - squish * 0.10)
+		var bounce_y: float = -squish * 5.0
+
+		# Soft warm drop shadow under wooden mixing bowl
+		_draw_ellipse(canvas, Vector2(anchor.x, anchor.y + 4.0), 56.0 * scale_x, 12.0, Color(0.18, 0.09, 0.03, 0.36), 22)
+		_draw_ellipse(canvas, Vector2(anchor.x, anchor.y + 3.0), 42.0 * scale_x, 8.0, Color(0.12, 0.05, 0.01, 0.38), 18)
+
+		# Subtle warm batter aroma halo behind the bowl matching chosen sponge/dough color
+		var dough_col: Color = (SPONGE_DEFS[clampi(sponge_idx, 0, SPONGE_DEFS.size() - 1)]["color"] as Color) if mode == MODE_CUSTOM else classic_dough_color
+		_draw_ellipse(canvas, Vector2(anchor.x, anchor.y - 54.0), 54.0 * puff_growth, 34.0 * puff_growth, Color(dough_col.r, dough_col.g, dough_col.b, 0.22 + squish * 0.16), 20)
+
+		if mixing_bowl_tex != null:
+			var tsz: Vector2 = mixing_bowl_tex.get_size()
+			var base_h: float = clampf(size.y * 0.41, 114.0, 128.0)
+			var base_w: float = base_h * (tsz.x / maxf(1.0, tsz.y))
+			var draw_w: float = base_w * scale_x
+			var draw_h: float = base_h * scale_y
+			var rect := Rect2(
+				anchor.x - draw_w * 0.5 + rock_x,
+				anchor.y + 8.0 - draw_h + bounce_y,
+				draw_w,
+				draw_h
+			)
+			canvas.draw_texture_rect(mixing_bowl_tex, rect, false)
+
+	func _draw_custom_cake_sprite(canvas: Control, pos: Vector2, sc: float) -> void:
+		var cake_tex: Texture2D = _get_active_cake_tex()
+		if cake_tex == null:
+			return
+		var tsz: Vector2 = cake_tex.get_size()
+		var base_h: float = clampf(size.y * 0.44, 128.0, 138.0)
+		var draw_h: float = base_h * sc
+		var draw_w: float = draw_h * (tsz.x / maxf(1.0, tsz.y))
+
+		# Soft warm elliptical drop shadow anchored right beneath the porcelain cake stand / plate
+		var sh_y: float = pos.y + 4.0 * sc
+		_draw_ellipse(canvas, Vector2(pos.x, sh_y), draw_w * 0.42, 11.5 * sc, Color(0.18, 0.08, 0.03, 0.34), 22)
+		_draw_ellipse(canvas, Vector2(pos.x, sh_y - 1.0 * sc), draw_w * 0.28, 7.0 * sc, Color(0.12, 0.05, 0.02, 0.40), 18)
+
+		# Subtle luminous cream glaze modulation (very delicate 7% tint so sprite colors stay crisp & rich!)
+		var cr: Dictionary = CREAM_DEFS[clampi(cream_idx, 0, CREAM_DEFS.size() - 1)]
+		var cr_col: Color = cr["color"] as Color
+		var cake_tint: Color = Color.WHITE.lerp(cr_col, 0.07)
+
+		var dst := Rect2(pos.x - draw_w * 0.5, pos.y + 6.0 * sc - draw_h, draw_w, draw_h)
+		canvas.draw_texture_rect(cake_tex, dst, false, cake_tint)
+
+	func _draw_fx_layer(canvas: Control) -> void:
+		var s: Vector2 = canvas.size
+		if s.x <= 12.0 or s.y <= 12.0:
+			return
+		var lay: Dictionary = _get_stage_layout(s)
+		var dish_pos: Vector2 = lay["dish_pos"] as Vector2
+		var dish_scale: float = float(lay["dish_scale"])
+		var result_bob: float = float(lay["result_bob"])
+		var ease_t: float = float(lay["ease_t"])
+		var fb_cx: float = float(lay["fb_cx"])
+		var fb_cy: float = float(lay["fb_cy"])
+
+		var active_pos: Vector2 = dish_pos + Vector2(0.0, result_bob)
+
+		# Tasteful cream motes & miniature 16-bit topping emblem accent (only when custom cake is on table!)
+		if phase != PHASE_WHISK and mode == MODE_CUSTOM and ease_t < 0.35:
+			var accent_a: float = clampf(1.0 - ease_t / 0.35, 0.0, 1.0)
+			_draw_cream_and_topping_accents(canvas, active_pos, dish_scale, accent_a)
+
+		# Warm golden crust aura & rising aroma sparkles when inside oven sweet spot
+		if phase == PHASE_OVEN:
+			if oven_sweet_proximity > 0.15:
+				var aura_a: float = clampf(oven_sweet_proximity * 0.42, 0.0, 0.42) * (0.85 + 0.15 * sin(clock * 12.0))
+				_draw_ellipse(canvas, Vector2(fb_cx, fb_cy - 2.0), 38.0, 28.0, Color(1.0, 0.90, 0.36, aura_a), 20)
+			# Rising golden aroma glints above the brick oven arch
+			for ai: int in range(5):
+				var alife: float = fmod(clock * 0.78 + float(ai) * 0.20, 1.0)
+				var ax: float = fb_cx + sin(clock * 2.6 + float(ai) * 1.7) * 20.0 + float(ai - 2) * 7.0
+				var ay: float = fb_cy - 18.0 - alife * 56.0
+				var aa: float = sin(alife * PI) * (0.65 + oven_sweet_proximity * 0.35)
+				_draw_star_4pt(canvas, ax, ay, 2.5 + sin(alife * PI) * 2.0, Color(1.0, 0.88, 0.38, aa), Color(1.0, 0.98, 0.86, aa))
 
 		# Warm rising steam ribbons when baking or freshly baked
 		if phase == PHASE_OVEN or phase == PHASE_RESULT:
-			var steam_origin: Vector2 = dish_pos + Vector2(0.0, -48.0 if mode == MODE_CUSTOM else -34.0)
+			var steam_h: float = 112.0 * dish_scale if mode == MODE_CUSTOM else 58.0 * dish_scale
+			var steam_origin: Vector2 = active_pos + Vector2(0.0, -steam_h)
 			for si: int in range(3):
 				var slife: float = fmod(clock * 0.65 + float(si) * 0.33, 1.0)
-				var sx_s: float = steam_origin.x + float(si - 1) * 16.0 + sin(clock * 3.2 + float(si) * 2.1 + slife * 4.0) * 5.0
-				var sy_s: float = steam_origin.y - slife * 32.0
+				var sx_s: float = steam_origin.x + float(si - 1) * 18.0 + sin(clock * 3.2 + float(si) * 2.1 + slife * 4.0) * 5.0
+				var sy_s: float = steam_origin.y - slife * 30.0
 				var sa: float = sin(slife * PI) * 0.52
-				_draw_ellipse(Vector2(sx_s, sy_s), 5.0 + slife * 4.0, 3.0 + slife * 2.5, Color(1.0, 0.98, 0.92, sa), 12)
+				_draw_ellipse(canvas, Vector2(sx_s, sy_s), 5.0 + slife * 4.0, 3.0 + slife * 2.5, Color(1.0, 0.98, 0.92, sa), 12)
 
-		# Floating earned stars above dish during Result Celebration (cleanly above crown/berries!)
+		# Floating earned stars above dish during Result Celebration
 		if phase == PHASE_RESULT and result_stars > 0:
-			var star_y_base: float = dish_pos.y - (88.0 if mode == MODE_CUSTOM else 68.0)
+			var cake_top_y: float = active_pos.y - (clampf(s.y * 0.44, 128.0, 138.0) if mode == MODE_CUSTOM else 76.0)
+			var star_y_base: float = maxf(76.0, cake_top_y - 12.0)
 			for st_i: int in range(result_stars):
 				var offset_idx: float = float(st_i) - float(result_stars - 1) * 0.5
-				var sx_st: float = dish_pos.x + offset_idx * 26.0
+				var sx_st: float = active_pos.x + offset_idx * 28.0
 				var sy_st: float = star_y_base - absf(offset_idx) * 4.0 + sin(clock * 4.0 + float(st_i) * 1.1) * 3.0
 				var enter_sc: float = clampf((result_timer - float(st_i) * 0.09) * 5.0, 0.0, 1.0)
 				if enter_sc > 0.05:
-					var rad: float = (11.0 if result_stars >= 3 else 9.5) * (0.5 + 0.5 * enter_sc)
-					_draw_pixel_star_5pt(Vector2(sx_st, sy_st), rad, Color("#FFE15A"), Color("#8A4E0B"))
+					var rad: float = (11.5 if result_stars >= 3 else 9.5) * (0.5 + 0.5 * enter_sc)
+					_draw_pixel_star_5pt(canvas, Vector2(sx_st, sy_st), rad, Color("#FFE15A"), Color("#8A4E0B"))
 
-		# === 5. Flour Cloud Puffs & Celebration Sparkles ===
+		# === Flour Cloud Puffs & Celebration Sparkles ===
 		for p: Dictionary in flour_puffs:
 			var prog: float = float(p["age"]) / maxf(0.01, float(p["life"]))
 			var alpha: float = (1.0 - prog) * 0.88
 			var rad: float = float(p["r"]) * (0.7 + prog * 0.95)
-			_draw_ellipse(Vector2(float(p["x"]), float(p["y"])), rad * 1.15, rad * 0.9, Color(1.0, 0.98, 0.93, alpha), 10)
+			var is_warm: bool = bool(p.get("warm", false))
+			var pcol: Color = Color(1.0, 0.92, 0.68, alpha) if is_warm else Color(1.0, 0.98, 0.93, alpha)
+			_draw_ellipse(canvas, Vector2(float(p["x"]), float(p["y"])), rad * 1.15, rad * 0.9, pcol, 10)
 
 		for sp: Dictionary in sparkles:
 			var prog: float = float(sp["age"]) / maxf(0.01, float(sp["life"]))
 			var alpha: float = sin(prog * PI) * 0.95
 			var arm: float = float(sp["arm"]) * (0.7 + 0.4 * sin(prog * PI))
 			var col: Color = Color(1.0, 0.86, 0.32, alpha) if bool(sp["gold"]) else Color(1.0, 0.78, 0.86, alpha)
-			_draw_star_4pt(float(sp["x"]), float(sp["y"]), arm, col, Color(1.0, 1.0, 0.96, alpha))
+			_draw_star_4pt(canvas, float(sp["x"]), float(sp["y"]), arm, col, Color(1.0, 1.0, 0.96, alpha))
 
-		# Subtle warm darkwood inner border around stage
-		draw_rect(Rect2(1.0, 1.0, s.x - 2.0, s.y - 2.0), Color("#5a3214"), false, 2.0)
+		# Crisp warm darkwood inner border around stage
+		canvas.draw_rect(Rect2(1.0, 1.0, s.x - 2.0, s.y - 2.0), Color("#5a3214"), false, 2.0)
 
-	func _draw_bakers_peel(pos: Vector2, alpha_t: float) -> void:
+	func _draw_cream_and_topping_accents(canvas: Control, pos: Vector2, sc: float, alpha_mul: float) -> void:
+		var cr: Dictionary = CREAM_DEFS[clampi(cream_idx, 0, CREAM_DEFS.size() - 1)]
+		var cr_id: String = str(cr["id"])
+		var top_id: String = str(TOPPING_DEFS[clampi(topping_idx, 0, TOPPING_DEFS.size() - 1)]["id"])
+
+		var mote_col: Color = Color("#FFE394")
+		if cr_id == "strawberry":
+			mote_col = Color("#FF9EC0")
+		elif cr_id == "snow":
+			mote_col = Color("#BEEFFF")
+
+		# 5 delicate floating cream motes drifting gracefully around the cake silhouette
+		var cake_mid_y: float = pos.y - 62.0 * sc
+		for mi: int in range(5):
+			var fm: float = float(mi)
+			var mlife: float = fmod(clock * 0.42 + fm * 0.20, 1.0)
+			var angle: float = fm * 1.35 + clock * 0.55
+			var mx: float = pos.x + cos(angle) * (54.0 + 10.0 * sin(mlife * PI)) * sc
+			var my: float = cake_mid_y + 24.0 * sc - mlife * 76.0 * sc
+			var ma: float = sin(mlife * PI) * 0.85 * alpha_mul
+			var mc := Color(mote_col.r, mote_col.g, mote_col.b, ma)
+			if cr_id == "snow":
+				_draw_star_4pt(canvas, mx, my, 3.0, mc, Color(1.0, 1.0, 1.0, ma))
+			else:
+				_draw_star_4pt(canvas, mx, my, 2.4 + 1.1 * sin(clock * 4.0 + fm), mc, Color(1.0, 0.99, 0.92, ma))
+
+		# Gleaming crown/berry sparkles right above the cake peak
+		var peak_y: float = pos.y - clampf(size.y * 0.44, 128.0, 138.0) * sc + 4.0
+		var top_spark_col: Color = Color("#FFE25C") if top_id == "crown" else (Color("#FFBA42") if top_id == "cloudberry" else Color("#FF6E8E"))
+		for ti: int in range(3):
+			var ft: float = float(ti - 1)
+			var tw: float = 0.55 + 0.45 * sin(clock * 4.4 + ft * 1.9)
+			var tx: float = pos.x + ft * 22.0 * sc
+			var ty: float = peak_y - (4.0 if ti == 1 else 0.0) + sin(clock * 2.8 + ft) * 2.5
+			_draw_star_4pt(
+				canvas,
+				tx,
+				ty,
+				(3.6 if top_id == "crown" else 2.8) * tw,
+				Color(top_spark_col.r, top_spark_col.g, top_spark_col.b, tw * alpha_mul),
+				Color(1.0, 1.0, 0.95, tw * alpha_mul)
+			)
+
+		# Tasteful miniature 16-bit topping emblem medallion tucked at upper-right shoulder of the cake
+		var badge_center := Vector2(pos.x + 62.0 * sc, pos.y - 104.0 * sc + sin(clock * 2.6) * 2.0)
+		var badge_r: float = 15.0 * sc
+		var cr_rim_col: Color = cr["color"] as Color
+		canvas.draw_circle(badge_center + Vector2(0.0, 2.0), badge_r + 1.5, Color(0.18, 0.08, 0.02, 0.32 * alpha_mul))
+		canvas.draw_circle(badge_center, badge_r + 2.0, Color(0.35, 0.18, 0.07, 0.95 * alpha_mul))
+		canvas.draw_circle(badge_center, badge_r, Color(0.89, 0.69, 0.27, 0.96 * alpha_mul))
+		canvas.draw_circle(badge_center, badge_r - 2.0, Color(cr_rim_col.r, cr_rim_col.g, cr_rim_col.b, 0.94 * alpha_mul))
+
+		if topping_textures.has(top_id):
+			var t_tex: Texture2D = topping_textures[top_id] as Texture2D
+			if t_tex != null:
+				var ico_sz: float = floorf(20.0 * sc)
+				canvas.draw_texture_rect(
+					t_tex,
+					Rect2(floorf(badge_center.x - ico_sz * 0.5), floorf(badge_center.y - ico_sz * 0.5), ico_sz, ico_sz),
+					false,
+					Color(1.0, 1.0, 1.0, alpha_mul)
+				)
+
+	func _draw_bakers_peel(canvas: Control, pos: Vector2, alpha_t: float) -> void:
 		var a: float = clampf(alpha_t * 2.0, 0.0, 1.0)
-		# Wooden handle pointing toward the dough table
-		draw_line(pos + Vector2(-42.0, 10.0), pos + Vector2(-12.0, 2.0), Color(0.56, 0.34, 0.16, a), 5.0)
-		draw_line(pos + Vector2(-42.0, 9.0), pos + Vector2(-12.0, 1.0), Color(0.76, 0.52, 0.28, a), 2.0)
-		# Flat wooden paddle beneath the pastry
-		_draw_ellipse(pos + Vector2(0.0, 2.0), 32.0, 9.0, Color(0.45, 0.25, 0.11, a), 18)
-		_draw_ellipse(pos, 30.0, 7.5, Color(0.75, 0.50, 0.26, a), 18)
+		canvas.draw_line(pos + Vector2(-46.0, 10.0), pos + Vector2(-12.0, 2.0), Color(0.56, 0.34, 0.16, a), 5.0)
+		canvas.draw_line(pos + Vector2(-46.0, 9.0), pos + Vector2(-12.0, 1.0), Color(0.76, 0.52, 0.28, a), 2.0)
+		_draw_ellipse(canvas, pos + Vector2(0.0, 2.0), 34.0, 9.5, Color(0.45, 0.25, 0.11, a), 18)
+		_draw_ellipse(canvas, pos, 31.0, 8.0, Color(0.75, 0.50, 0.26, a), 18)
 
-	func _draw_whisking_bowl(anchor: Vector2) -> void:
-		var p: float = 2.0
-		var squish: float = sin(clampf(whisk_anim, 0.0, 1.0) * PI) * 0.18
-		var puff_growth: float = float(whisk_count) * 4.5
-		var bx: float = floorf(anchor.x)
-		var by: float = floorf(anchor.y + 4.0)
-
-		# Bowl shadow
-		_draw_ellipse(Vector2(bx, by + 10.0), 34.0, 8.0, Color(0.20, 0.10, 0.04, 0.32), 18)
-
-		# Puffy dough mound rising higher with each whisk tap!
-		var dough_col: Color = SPONGE_DEFS[clampi(sponge_idx, 0, SPONGE_DEFS.size() - 1)]["color"] if mode == MODE_CUSTOM else classic_dough_color
-		var dough_hi: Color = dough_col.lightened(0.28)
-		var dough_rx: float = (22.0 + puff_growth * 0.55) * (1.0 + squish)
-		var dough_ry: float = (11.0 + puff_growth * 0.72) * (1.0 - squish * 0.5)
-		var dough_y: float = by - 12.0 - puff_growth * 0.55
-		_draw_ellipse(Vector2(bx, dough_y), dough_rx + 2.0, dough_ry + 2.0, Color("#5a3319"), 20)
-		_draw_ellipse(Vector2(bx, dough_y), dough_rx, dough_ry, dough_col, 20)
-		_draw_ellipse(Vector2(bx - 5.0, dough_y - dough_ry * 0.28), dough_rx * 0.45, dough_ry * 0.38, dough_hi, 14)
-
-		# Cozy ceramic honey-glazed mixing bowl (16-bit stepped pixels)
-		var bowl_out := Color("#542d16")
-		var bowl_main := Color("#f5dfb4")
-		var bowl_stripe := Color("#d85c54")
-		var bowl_shade := Color("#d5b683")
-		draw_rect(Rect2(bx - 30.0, by - 12.0, 60.0, 4.0), bowl_out)
-		draw_rect(Rect2(bx - 28.0, by - 10.0, 56.0, 10.0), bowl_main)
-		draw_rect(Rect2(bx - 26.0, by, 52.0, 8.0), bowl_main)
-		draw_rect(Rect2(bx - 22.0, by + 8.0, 44.0, 4.0), bowl_shade)
-		draw_rect(Rect2(bx - 27.0, by - 4.0, 54.0, 3.0), bowl_stripe)
-		# Crisp pixel rim highlight & outline
-		draw_rect(Rect2(bx - 28.0, by - 10.0, 56.0, p), Color("#fff9ea"))
-		draw_rect(Rect2(bx - 30.0, by - 10.0, p, 12.0), bowl_out)
-		draw_rect(Rect2(bx + 28.0, by - 10.0, p, 12.0), bowl_out)
-		draw_rect(Rect2(bx - 26.0, by + 2.0, p, 8.0), bowl_out)
-		draw_rect(Rect2(bx + 24.0, by + 2.0, p, 8.0), bowl_out)
-		draw_rect(Rect2(bx - 22.0, by + 10.0, 44.0, p), bowl_out)
-
-		# Animated wooden-handle balloon whisk swinging briskly on each tap!
-		var swing: float = sin(whisk_anim * PI * 3.0) * 16.0 + sin(clock * 3.4) * 2.5
-		var w_base := Vector2(bx + 6.0 + swing * 0.55, dough_y - 2.0)
-		var w_top := Vector2(bx + 24.0 + swing, dough_y - 34.0)
-		# Wire loops dipping into the batter
-		var wire_col := Color("#dce3eb")
-		var wire_dark := Color("#667382")
-		for wi: int in range(-1, 2):
-			var off_x: float = float(wi) * 5.0
-			draw_line(w_base + Vector2(off_x, 2.0), w_base.lerp(w_top, 0.44) + Vector2(off_x * 0.35, 0.0), wire_dark, 3.0)
-			draw_line(w_base + Vector2(off_x, 2.0), w_base.lerp(w_top, 0.44) + Vector2(off_x * 0.35, 0.0), wire_col, 1.5)
-		# Warm oak handle
-		var h_start: Vector2 = w_base.lerp(w_top, 0.42)
-		draw_line(h_start, w_top, Color("#4b260f"), 7.0)
-		draw_line(h_start, w_top, Color("#b9743a"), 4.0)
-		draw_line(h_start + Vector2(-1.0, 0.0), w_top + Vector2(-1.0, 0.0), Color("#e5a560"), 1.5)
-
-	func _draw_classic_dish(pos: Vector2, sc: float) -> void:
+	func _draw_classic_dish(canvas: Control, pos: Vector2, sc: float) -> void:
 		var cx: float = floorf(pos.x)
 		var cy: float = floorf(pos.y)
-		# Grounded plate shadow & ruffled porcelain dish
-		_draw_ellipse(Vector2(cx, cy + 8.0 * sc), 34.0 * sc, 9.0 * sc, Color(0.18, 0.09, 0.03, 0.30), 18)
-		_draw_ellipse(Vector2(cx, cy + 4.0 * sc), 32.0 * sc, 10.0 * sc, Color("#6b4423"), 20)
-		_draw_ellipse(Vector2(cx, cy + 2.5 * sc), 29.0 * sc, 8.5 * sc, Color("#fff7e8"), 20)
-		_draw_ellipse(Vector2(cx, cy + 2.5 * sc), 22.0 * sc, 6.0 * sc, Color("#f2dfbe"), 18)
+		_draw_ellipse(canvas, Vector2(cx, cy + 7.0 * sc), 38.0 * sc, 10.0 * sc, Color(0.18, 0.09, 0.03, 0.32), 18)
+		_draw_ellipse(canvas, Vector2(cx, cy + 3.0 * sc), 35.0 * sc, 11.0 * sc, Color("#6b4423"), 20)
+		_draw_ellipse(canvas, Vector2(cx, cy + 1.5 * sc), 32.0 * sc, 9.5 * sc, Color("#fff7e8"), 20)
+		_draw_ellipse(canvas, Vector2(cx, cy + 1.5 * sc), 24.0 * sc, 6.8 * sc, Color("#f2dfbe"), 18)
 
-		# Real 16-bit dish icon crisp NEAREST-scaled
-		var ico_sz: float = floorf(56.0 * sc)
+		var ico_sz: float = floorf(64.0 * sc)
 		if classic_dish_tex != null:
-			draw_texture_rect(
+			canvas.draw_texture_rect(
 				classic_dish_tex,
-				Rect2(floorf(cx - ico_sz * 0.5), floorf(cy - ico_sz * 0.78), ico_sz, ico_sz),
+				Rect2(floorf(cx - ico_sz * 0.5), floorf(cy - ico_sz * 0.80), ico_sz, ico_sz),
 				false
 			)
 		else:
-			_draw_ellipse(Vector2(cx, cy - 12.0 * sc), 20.0 * sc, 12.0 * sc, classic_dough_color, 16)
-
-	func _draw_custom_cake(pos: Vector2, sc: float) -> void:
-		var p: float = maxf(1.5, 2.0 * sc)
-		var cx: float = floorf(pos.x)
-		var cy: float = floorf(pos.y + 3.0 * sc)
-
-		var sp: Dictionary = SPONGE_DEFS[clampi(sponge_idx, 0, SPONGE_DEFS.size() - 1)]
-		var cr: Dictionary = CREAM_DEFS[clampi(cream_idx, 0, CREAM_DEFS.size() - 1)]
-		var top_id: String = str(TOPPING_DEFS[clampi(topping_idx, 0, TOPPING_DEFS.size() - 1)]["id"])
-
-		var sp_col: Color = sp["color"]
-		var sp_hi: Color = sp["hi"]
-		var sp_sh: Color = sp["shade"]
-		var sp_cr: Color = sp["crumb"]
-
-		var cr_col: Color = cr["color"]
-		var cr_hi: Color = cr["hi"]
-		var cr_sh: Color = cr["shade"]
-
-		var outline := Color("#462311")
-
-		# 1. Porcelain cake stand & scalloped doily plate
-		_draw_ellipse(Vector2(cx, cy + 4.5 * p), 21.0 * p, 5.2 * p, Color(0.16, 0.08, 0.03, 0.30), 20)
-		_draw_ellipse(Vector2(cx, cy + 2.5 * p), 19.5 * p, 5.4 * p, outline, 22)
-		_draw_ellipse(Vector2(cx, cy + 1.8 * p), 18.2 * p, 4.6 * p, Color("#fff8eb"), 22)
-		_draw_ellipse(Vector2(cx, cy + 1.8 * p), 14.5 * p, 3.4 * p, Color("#f2dfb8"), 18)
-
-		# 2. Bottom Sponge Tier
-		var b_w: float = 28.0 * p
-		var b_h: float = 11.0 * p
-		var b_x: float = floorf(cx - b_w * 0.5)
-		var b_y: float = floorf(cy - b_h + 1.0 * p)
-
-		draw_rect(Rect2(b_x - p, b_y - p, b_w + 2.0 * p, b_h + 2.0 * p), outline)
-		draw_rect(Rect2(b_x, b_y, b_w, b_h), sp_col)
-		# Left sunlit highlight & right shading for rich 16-bit depth
-		draw_rect(Rect2(b_x, b_y, 5.0 * p, b_h), sp_hi)
-		draw_rect(Rect2(b_x + b_w - 6.0 * p, b_y, 6.0 * p, b_h), sp_sh)
-		# Middle cream filling layer stripe
-		var fill_y: float = floorf(b_y + b_h * 0.52)
-		draw_rect(Rect2(b_x, fill_y, b_w, 2.0 * p), cr_col)
-		draw_rect(Rect2(b_x + b_w - 6.0 * p, fill_y, 6.0 * p, 2.0 * p), cr_sh)
-		# Tiny sponge crumb pixels
-		draw_rect(Rect2(b_x + 7.0 * p, b_y + 7.5 * p, p, p), sp_cr)
-		draw_rect(Rect2(b_x + 15.0 * p, b_y + 8.0 * p, p, p), sp_cr)
-		draw_rect(Rect2(b_x + 20.0 * p, b_y + 7.5 * p, p, p), sp_cr)
-
-		# 3. Bottom Tier Scalloped Dripping Cream Blanket
-		var drip_depths: Array[float] = [3.0, 5.0, 3.5, 5.5, 3.0, 4.5, 3.5]
-		var seg_w: float = b_w / float(drip_depths.size())
-		draw_rect(Rect2(b_x - p, b_y - 2.0 * p, b_w + 2.0 * p, 3.0 * p), outline)
-		draw_rect(Rect2(b_x, b_y - p, b_w, 2.5 * p), cr_hi)
-		for di: int in range(drip_depths.size()):
-			var dx: float = floorf(b_x + float(di) * seg_w)
-			var dh: float = drip_depths[di] * p
-			var d_col: Color = cr_sh if di >= drip_depths.size() - 2 else cr_col
-			draw_rect(Rect2(dx, b_y + p, ceilf(seg_w), dh), d_col)
-			draw_rect(Rect2(dx, b_y + p + dh, ceilf(seg_w), p * 0.75), outline)
-			if di < 2:
-				draw_rect(Rect2(dx + p * 0.5, b_y + p, p, dh * 0.5), cr_hi)
-
-		# 4. Upper Sponge Tier
-		var u_w: float = 20.0 * p
-		var u_h: float = 9.0 * p
-		var u_x: float = floorf(cx - u_w * 0.5)
-		var u_y: float = floorf(b_y - u_h - p)
-
-		draw_rect(Rect2(u_x - p, u_y - p, u_w + 2.0 * p, u_h + 2.0 * p), outline)
-		draw_rect(Rect2(u_x, u_y, u_w, u_h), sp_col)
-		draw_rect(Rect2(u_x, u_y, 4.0 * p, u_h), sp_hi)
-		draw_rect(Rect2(u_x + u_w - 4.5 * p, u_y, 4.5 * p, u_h), sp_sh)
-		var u_fill_y: float = floorf(u_y + u_h * 0.54)
-		draw_rect(Rect2(u_x, u_fill_y, u_w, 1.5 * p), cr_col)
-		draw_rect(Rect2(u_x + u_w - 4.5 * p, u_fill_y, 4.5 * p, 1.5 * p), cr_sh)
-
-		# 5. Upper Tier Lush Frosting Crown & Piped Cream Swirls
-		var u_drips: Array[float] = [2.5, 4.2, 2.8, 4.4, 2.6]
-		var u_seg_w: float = u_w / float(u_drips.size())
-		draw_rect(Rect2(u_x - p, u_y - 2.5 * p, u_w + 2.0 * p, 3.5 * p), outline)
-		draw_rect(Rect2(u_x, u_y - 1.5 * p, u_w, 3.0 * p), cr_hi)
-		for ui: int in range(u_drips.size()):
-			var ux: float = floorf(u_x + float(ui) * u_seg_w)
-			var udh: float = u_drips[ui] * p
-			var u_dcol: Color = cr_sh if ui == u_drips.size() - 1 else cr_col
-			draw_rect(Rect2(ux, u_y + p, ceilf(u_seg_w), udh), u_dcol)
-			draw_rect(Rect2(ux, u_y + p + udh, ceilf(u_seg_w), p * 0.75), outline)
-
-		# Little piped cream dollops along lower ledge
-		for pi: int in range(3):
-			var px_d: float = b_x + (2.2 + float(pi) * 11.8) * p
-			if pi == 1:
-				continue
-			_draw_ellipse(Vector2(px_d, b_y - 1.2 * p), 2.3 * p, 1.8 * p, outline, 10)
-			_draw_ellipse(Vector2(px_d, b_y - 1.5 * p), 1.8 * p, 1.3 * p, cr_hi, 10)
-
-		# 6. Signature 16-bit Pixel Topping!
-		var top_y: float = floorf(u_y - 2.0 * p)
-		match top_id:
-			"strawberry":
-				_draw_pixel_strawberry(Vector2(cx - 5.5 * p, top_y - 1.5 * p), p * 0.92)
-				_draw_pixel_strawberry(Vector2(cx + 5.5 * p, top_y - 1.5 * p), p * 0.92)
-				_draw_pixel_strawberry(Vector2(cx, top_y - 3.6 * p), p * 1.12)
-			"cloudberry":
-				_draw_pixel_cloudberry(Vector2(cx - 5.5 * p, top_y - 1.4 * p), p * 0.92)
-				_draw_pixel_cloudberry(Vector2(cx + 5.5 * p, top_y - 1.4 * p), p * 0.92)
-				_draw_pixel_cloudberry(Vector2(cx, top_y - 3.4 * p), p * 1.12)
-			"crown":
-				_draw_pixel_gold_crown(Vector2(cx, top_y - 1.0 * p), p, cr_hi)
-
-	func _draw_pixel_strawberry(center: Vector2, p: float) -> void:
-		var x: float = floorf(center.x)
-		var y: float = floorf(center.y)
-		# Emerald pixel leaves at base
-		draw_rect(Rect2(x - 3.2 * p, y - 0.5 * p, 6.4 * p, 1.8 * p), Color("#266024"))
-		draw_rect(Rect2(x - 2.6 * p, y - 0.2 * p, 5.2 * p, 1.2 * p), Color("#4eb545"))
-		# Plump ruby berry body
-		draw_rect(Rect2(x - 2.6 * p, y - 3.8 * p, 5.2 * p, 4.2 * p), Color("#6d0e22"))
-		draw_rect(Rect2(x - 2.0 * p, y - 3.4 * p, 4.0 * p, 3.4 * p), Color("#e42c49"))
-		draw_rect(Rect2(x - 1.4 * p, y - 4.4 * p, 2.8 * p, 1.4 * p), Color("#e42c49"))
-		# Bright gloss & tiny golden strawberry seeds
-		draw_rect(Rect2(x - 1.4 * p, y - 3.2 * p, 1.2 * p, 1.2 * p), Color("#ff9bb0"))
-		draw_rect(Rect2(x + 0.5 * p, y - 2.6 * p, 0.8 * p, 0.8 * p), Color("#ffe47c"))
-		draw_rect(Rect2(x - 0.8 * p, y - 1.4 * p, 0.8 * p, 0.8 * p), Color("#ffe47c"))
-		draw_rect(Rect2(x + 0.9 * p, y - 1.2 * p, 0.8 * p, 0.8 * p), Color("#ffe47c"))
-
-	func _draw_pixel_cloudberry(center: Vector2, p: float) -> void:
-		var x: float = floorf(center.x)
-		var y: float = floorf(center.y)
-		# Mint-green northern leaves
-		draw_rect(Rect2(x - 3.4 * p, y - 0.4 * p, 6.8 * p, 1.8 * p), Color("#2d6330"))
-		draw_rect(Rect2(x - 2.8 * p, y - 0.1 * p, 5.6 * p, 1.1 * p), Color("#59b45a"))
-		# Clustered amber-gold drupelets (characteristic cloudberry silhouette!)
-		var drups: Array[Vector2] = [
-			Vector2(-1.6, -1.2), Vector2(0.0, -1.0), Vector2(1.6, -1.2),
-			Vector2(-1.1, -2.8), Vector2(1.1, -2.8), Vector2(0.0, -3.7),
-		]
-		for d: Vector2 in drups:
-			draw_rect(Rect2(x + (d.x - 1.1) * p, y + (d.y - 1.1) * p, 2.2 * p, 2.2 * p), Color("#8c4308"))
-		for d: Vector2 in drups:
-			draw_rect(Rect2(x + (d.x - 0.8) * p, y + (d.y - 0.8) * p, 1.6 * p, 1.6 * p), Color("#ffad2b"))
-			draw_rect(Rect2(x + (d.x - 0.6) * p, y + (d.y - 0.6) * p, 0.7 * p, 0.7 * p), Color("#fff09c"))
-
-	func _draw_pixel_gold_crown(base: Vector2, p: float, cushion_col: Color) -> void:
-		var x: float = floorf(base.x)
-		var y: float = floorf(base.y)
-		# Soft whipped cream cushion under crown
-		_draw_ellipse(Vector2(x, y - 0.5 * p), 6.2 * p, 2.2 * p, Color("#462311"), 12)
-		_draw_ellipse(Vector2(x, y - 0.8 * p), 5.5 * p, 1.8 * p, cushion_col, 12)
-		# Royal golden crown outline + body
-		var out_c := Color("#613506")
-		var gold_d := Color("#cc8412")
-		var gold_m := Color("#ffd447")
-		var gold_h := Color("#fff7b8")
-		# Base band
-		draw_rect(Rect2(x - 6.0 * p, y - 4.2 * p, 12.0 * p, 3.4 * p), out_c)
-		draw_rect(Rect2(x - 5.2 * p, y - 3.6 * p, 10.4 * p, 2.2 * p), gold_m)
-		draw_rect(Rect2(x + 2.0 * p, y - 3.6 * p, 3.2 * p, 2.2 * p), gold_d)
-		# 3 Royal spires
-		draw_rect(Rect2(x - 6.0 * p, y - 7.4 * p, 2.8 * p, 3.8 * p), out_c)
-		draw_rect(Rect2(x - 5.2 * p, y - 6.8 * p, 1.6 * p, 3.4 * p), gold_h)
-		draw_rect(Rect2(x - 1.8 * p, y - 8.8 * p, 3.6 * p, 5.2 * p), out_c)
-		draw_rect(Rect2(x - 1.1 * p, y - 8.0 * p, 2.2 * p, 4.6 * p), gold_m)
-		draw_rect(Rect2(x - 1.1 * p, y - 8.0 * p, 1.0 * p, 4.0 * p), gold_h)
-		draw_rect(Rect2(x + 3.2 * p, y - 7.4 * p, 2.8 * p, 3.8 * p), out_c)
-		draw_rect(Rect2(x + 3.8 * p, y - 6.8 * p, 1.6 * p, 3.4 * p), gold_d)
-		# Crown pearls on spire tips & ruby center jewel
-		draw_rect(Rect2(x - 5.2 * p, y - 8.0 * p, 1.4 * p, 1.4 * p), Color("#fffcf0"))
-		draw_rect(Rect2(x - 0.7 * p, y - 9.6 * p, 1.5 * p, 1.5 * p), Color("#fffcf0"))
-		draw_rect(Rect2(x + 3.8 * p, y - 8.0 * p, 1.4 * p, 1.4 * p), Color("#fffcf0"))
-		draw_rect(Rect2(x - 1.0 * p, y - 3.2 * p, 2.0 * p, 1.5 * p), Color("#e62b4f"))
-		# Animated royal twinkle glint
-		var glint: float = 0.55 + 0.45 * sin(clock * 4.8)
-		_draw_star_4pt(x - 0.5 * p, y - 9.2 * p, 2.4 * p * glint, Color(1.0, 0.96, 0.60, glint), Color(1.0, 1.0, 1.0, glint))
+			_draw_ellipse(canvas, Vector2(cx, cy - 14.0 * sc), 22.0 * sc, 13.0 * sc, classic_dough_color, 16)
 
 
 # ==============================================================================
@@ -853,10 +928,28 @@ class OvenTimingBar extends Control:
 	var clock: float = 0.0
 	var locked_pos: float = -1.0
 
+	var _outer_box: StyleBoxFlat
+	var _brass_box: StyleBoxFlat
+
 	func _init() -> void:
-		custom_minimum_size = Vector2(260.0, 42.0)
+		custom_minimum_size = Vector2(260.0, 44.0)
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+
+		_outer_box = StyleBoxFlat.new()
+		_outer_box.bg_color = Color("#3a1e0b")
+		_outer_box.border_color = Color("#d9a342")
+		_outer_box.set_border_width_all(2)
+		_outer_box.set_corner_radius_all(6)
+		_outer_box.shadow_color = Color(0.14, 0.06, 0.01, 0.35)
+		_outer_box.shadow_size = 2
+
+		_brass_box = StyleBoxFlat.new()
+		_brass_box.bg_color = Color("#5d3415")
+		_brass_box.border_color = Color("#f6cf6b")
+		_brass_box.set_border_width_all(1)
+		_brass_box.set_corner_radius_all(4)
 
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton:
@@ -887,75 +980,106 @@ class OvenTimingBar extends Control:
 		if w <= 16.0 or h <= 10.0:
 			return
 
-		var pad_x: float = 10.0
-		var track_y: float = 13.0
-		var track_h: float = h - 22.0
+		var pad_x: float = 14.0
+		var track_y: float = 14.0
+		var track_h: float = maxf(16.0, h - 22.0)
 		var track_w: float = w - pad_x * 2.0
 
-		# Carved oak outer bezel
-		draw_rect(Rect2(pad_x - 3.0, track_y - 3.0, track_w + 6.0, track_h + 6.0), Color("#4c2810"))
-		draw_rect(Rect2(pad_x - 2.0, track_y - 2.0, track_w + 4.0, track_h + 4.0), Color("#8c5729"))
+		# Carved walnut & warm brass outer instrument housing
+		draw_style_box(_outer_box, Rect2(pad_x - 6.0, track_y - 4.0, track_w + 12.0, track_h + 8.0))
+		draw_style_box(_brass_box, Rect2(pad_x - 3.0, track_y - 2.0, track_w + 6.0, track_h + 4.0))
 
-		# Base warm-to-toasted hearth gradient segments (pale dough -> toasted crust)
-		draw_rect(Rect2(pad_x, track_y, track_w * 0.5, track_h), Color("#e5cca0"))
-		draw_rect(Rect2(pad_x + track_w * 0.5, track_y, track_w * 0.5, track_h), Color("#b56c3b"))
+		# Smooth warm hearth gradient across the baking track (dough -> golden crust -> toasted edge)
+		var segs: int = 24
+		var seg_w: float = track_w / float(segs)
+		for si: int in range(segs):
+			var t: float = (float(si) + 0.5) / float(segs)
+			var col: Color
+			if t < 0.5:
+				col = Color("#ead3a4").lerp(Color("#cc8a43"), t * 2.0)
+			else:
+				col = Color("#cc8a43").lerp(Color("#8c4820"), (t - 0.5) * 2.0)
+			draw_rect(Rect2(pad_x + float(si) * seg_w, track_y, ceilf(seg_w) + 0.5, track_h), col)
 
-		# ★★ Румяный amber band
+		# ★★ Румяный warm honey-amber band
 		var a_l: float = clampf(sweet_center - amber_half, 0.0, 1.0)
 		var a_r: float = clampf(sweet_center + amber_half, 0.0, 1.0)
-		draw_rect(Rect2(pad_x + a_l * track_w, track_y, (a_r - a_l) * track_w, track_h), Color("#e8a43c"))
+		var ax: float = pad_x + a_l * track_w
+		var aw: float = (a_r - a_l) * track_w
+		draw_rect(Rect2(ax, track_y, aw, track_h), Color("#e69b32"))
+		draw_rect(Rect2(ax, track_y, aw, 4.0), Color("#f8c96b", 0.72))
 
-		# ★★★ Королевский сорт radiant golden honey sweet spot
+		# ★★★ Королевский сорт radiant golden-honey sweet spot
 		var g_l: float = clampf(sweet_center - gold_half, 0.0, 1.0)
 		var g_r: float = clampf(sweet_center + gold_half, 0.0, 1.0)
 		var gx: float = pad_x + g_l * track_w
 		var gw: float = (g_r - g_l) * track_w
-		var shimmer: float = 0.85 + 0.15 * sin(clock * 6.0)
-		draw_rect(Rect2(gx, track_y, gw, track_h), Color(1.0, 0.88 * shimmer + 0.12, 0.34, 1.0))
-		draw_rect(Rect2(gx + 2.0, track_y + 2.0, maxf(2.0, gw - 4.0), 4.0), Color(1.0, 0.98, 0.78, 0.88))
-		# Crisp gold sweet-spot edge ticks
-		draw_line(Vector2(gx, track_y), Vector2(gx, track_y + track_h), Color("#8a4b09"), 1.5)
-		draw_line(Vector2(gx + gw, track_y), Vector2(gx + gw, track_y + track_h), Color("#8a4b09"), 1.5)
+		var shimmer: float = 0.86 + 0.14 * sin(clock * 6.5)
+		draw_rect(Rect2(gx, track_y, gw, track_h), Color(1.0, 0.86 * shimmer + 0.14, 0.30, 1.0))
+		draw_rect(Rect2(gx + 2.0, track_y + 1.0, maxf(2.0, gw - 4.0), 5.0), Color(1.0, 0.98, 0.80, 0.90))
 
-		# Subtle top glass sheen on the whole track
-		draw_rect(Rect2(pad_x, track_y, track_w, 3.0), Color(1.0, 0.97, 0.88, 0.25))
+		# Subtle glass sheen & bottom depth shadow across whole track
+		draw_rect(Rect2(pad_x, track_y, track_w, 3.0), Color(1.0, 0.98, 0.90, 0.28))
+		draw_rect(Rect2(pad_x, track_y + track_h - 3.0, track_w, 3.0), Color(0.24, 0.11, 0.03, 0.25))
 
-		# Center crown pip above sweet spot
-		var scx: float = pad_x + sweet_center * track_w
-		draw_colored_polygon(
-			PackedVector2Array([
-				Vector2(scx, track_y - 2.0),
-				Vector2(scx - 5.0, track_y - 9.0),
-				Vector2(scx + 5.0, track_y - 9.0),
-			]),
-			Color("#ffd84a")
-		)
+		# Crisp golden brass tick dividers for ★ / ★★ / ★★★
+		for tx: float in [ax, ax + aw]:
+			draw_line(Vector2(tx, track_y - 2.0), Vector2(tx, track_y + track_h + 2.0), Color("#5c2d08"), 3.0)
+			draw_line(Vector2(tx, track_y - 2.0), Vector2(tx, track_y + track_h + 2.0), Color("#f2c258"), 1.5)
+		for gx_edge: float in [gx, gx + gw]:
+			draw_line(Vector2(gx_edge, track_y - 3.0), Vector2(gx_edge, track_y + track_h + 3.0), Color("#4f2405"), 3.5)
+			draw_line(Vector2(gx_edge, track_y - 3.0), Vector2(gx_edge, track_y + track_h + 3.0), Color("#fff199"), 1.8)
+
+		# Riveted brass endcaps on left & right edges
+		for side_x: float in [pad_x - 3.0, pad_x + track_w + 3.0]:
+			draw_circle(Vector2(side_x, track_y + track_h * 0.5), 3.0, Color("#b57c24"))
+			draw_circle(Vector2(side_x - 0.5, track_y + track_h * 0.5 - 0.5), 1.5, Color("#ffe99c"))
+
+		# Crisp golden ★ / ★★ / ★★★ zone labels above the track
+		var font: Font = PopuhovoTheme.get_bold_font()
+		if font != null:
+			var lbl_y: float = track_y - 4.0
+			var left_star_x: float = pad_x + a_l * track_w * 0.5
+			var mid_l_x: float = (ax + gx) * 0.5
+			var mid_r_x: float = (gx + gw + ax + aw) * 0.5
+			var right_star_x: float = pad_x + (a_r + 1.0) * 0.5 * track_w
+			var scx_lbl: float = pad_x + sweet_center * track_w
+			draw_string(font, Vector2(left_star_x - 10.0, lbl_y), "★", HORIZONTAL_ALIGNMENT_CENTER, 20.0, 10, Color("#8b5a22"))
+			draw_string(font, Vector2(right_star_x - 10.0, lbl_y), "★", HORIZONTAL_ALIGNMENT_CENTER, 20.0, 10, Color("#8b5a22"))
+			if gx - ax >= 24.0:
+				draw_string(font, Vector2(mid_l_x - 14.0, lbl_y), "★★", HORIZONTAL_ALIGNMENT_CENTER, 28.0, 10, Color("#9c580b"))
+			if (ax + aw) - (gx + gw) >= 24.0:
+				draw_string(font, Vector2(mid_r_x - 14.0, lbl_y), "★★", HORIZONTAL_ALIGNMENT_CENTER, 28.0, 10, Color("#9c580b"))
+			draw_string(font, Vector2(scx_lbl - 20.0, lbl_y), "★★★", HORIZONTAL_ALIGNMENT_CENTER, 40.0, 11, Color("#b86b04"))
 
 		# Gliding brass & flame heat pointer
 		var px: float = pad_x + clampf(pointer_pos, 0.0, 1.0) * track_w
 		var in_gold: bool = absf(pointer_pos - sweet_center) <= gold_half
-		var ptr_col: Color = Color("#fff4a3") if in_gold else Color("#ff8a2b")
+		var ptr_col: Color = Color("#fff6ad") if in_gold else Color("#ff9836")
 		var ptr_rim := Color("#461e06")
 
-		# Pointer vertical glowing bar
+		if in_gold:
+			draw_circle(Vector2(px, track_y + track_h * 0.5), 11.0, Color(1.0, 0.92, 0.42, 0.34))
+
+		# Pointer vertical glowing brass shaft
 		draw_rect(Rect2(px - 3.5, track_y - 3.0, 7.0, track_h + 6.0), ptr_rim)
 		draw_rect(Rect2(px - 2.0, track_y - 2.0, 4.0, track_h + 4.0), ptr_col)
 
-		# Pointer top & bottom triangular brass nibs
+		# Pointer top & bottom beveled brass nibs
 		draw_colored_polygon(
-			PackedVector2Array([Vector2(px, track_y + 1.0), Vector2(px - 7.0, track_y - 8.0), Vector2(px + 7.0, track_y - 8.0)]),
+			PackedVector2Array([Vector2(px, track_y + 1.0), Vector2(px - 7.0, track_y - 7.0), Vector2(px + 7.0, track_y - 7.0)]),
 			ptr_rim
 		)
 		draw_colored_polygon(
-			PackedVector2Array([Vector2(px, track_y - 1.0), Vector2(px - 5.0, track_y - 7.0), Vector2(px + 5.0, track_y - 7.0)]),
+			PackedVector2Array([Vector2(px, track_y - 1.0), Vector2(px - 5.0, track_y - 6.0), Vector2(px + 5.0, track_y - 6.0)]),
 			ptr_col
 		)
 		draw_colored_polygon(
-			PackedVector2Array([Vector2(px, track_y + track_h - 1.0), Vector2(px - 6.0, track_y + track_h + 7.0), Vector2(px + 6.0, track_y + track_h + 7.0)]),
+			PackedVector2Array([Vector2(px, track_y + track_h - 1.0), Vector2(px - 6.0, track_y + track_h + 6.0), Vector2(px + 6.0, track_y + track_h + 6.0)]),
 			ptr_rim
 		)
 		draw_colored_polygon(
-			PackedVector2Array([Vector2(px, track_y + track_h + 1.0), Vector2(px - 4.0, track_y + track_h + 6.0), Vector2(px + 4.0, track_y + track_h + 6.0)]),
+			PackedVector2Array([Vector2(px, track_y + track_h + 1.0), Vector2(px - 4.0, track_y + track_h + 5.0), Vector2(px + 4.0, track_y + track_h + 5.0)]),
 			ptr_col
 		)
 
@@ -1296,31 +1420,81 @@ func _build_ui() -> void:
 	_stage = BakeryStageCanvas.new()
 	_stage.oven_tex = _get_tex(PATH_PROP_OVEN)
 	_stage.table_tex = _get_tex(PATH_PROP_TABLE)
-	_stage.pirozhochek_tex = _get_tex(PATH_PIROZHOCHEK)
+	_stage.mixing_bowl_tex = _get_tex(PATH_MIXING_BOWL)
+	_stage.cake_textures = {
+		"honey": _get_tex(PATH_CAKE_HONEY),
+		"chocolate": _get_tex(PATH_CAKE_CHOCO),
+		"berry": _get_tex(PATH_CAKE_BERRY),
+	}
+	_stage.topping_textures = {
+		"strawberry": _get_tex(PATH_ICON_STRAWBERRY),
+		"cloudberry": _get_tex(PATH_ICON_CLOUDBERRY),
+		"crown": _get_tex(PATH_ICON_CROWN),
+	}
 	_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_stage.stage_clicked.connect(_on_stage_clicked)
 	stage_holder.add_child(_stage)
 
-	# Top overlay bar inside stage (Pirozhochek speech tip + current dish tag)
+	# Top overlay bar inside stage (52x52 carved gold Chef Medallion + Speech Bubble + Live Dish Tag)
 	var overlay_margin := MarginContainer.new()
 	overlay_margin.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	overlay_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	overlay_margin.add_theme_constant_override("margin_left", 8)
-	overlay_margin.add_theme_constant_override("margin_right", 8)
-	overlay_margin.add_theme_constant_override("margin_top", 7)
+	overlay_margin.add_theme_constant_override("margin_left", 7)
+	overlay_margin.add_theme_constant_override("margin_right", 7)
+	overlay_margin.add_theme_constant_override("margin_top", 6)
 	stage_holder.add_child(overlay_margin)
 
 	var overlay_hb := HBoxContainer.new()
 	overlay_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	overlay_hb.add_theme_constant_override("separation", 6)
+	overlay_hb.add_theme_constant_override("separation", 7)
 	overlay_margin.add_child(overlay_hb)
+
+	# Carved dark-wood & gold 52x52 portrait medallion framing our full-bleed 16-bit Chef portrait
+	var chef_medallion := PanelContainer.new()
+	chef_medallion.custom_minimum_size = Vector2(52.0, 52.0)
+	chef_medallion.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	chef_medallion.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var med_sb := StyleBoxFlat.new()
+	med_sb.bg_color = Color("#3b1e0c")
+	med_sb.border_color = Color("#e3b04b")
+	med_sb.set_border_width_all(2)
+	med_sb.set_corner_radius_all(10)
+	med_sb.shadow_color = Color(0.12, 0.05, 0.01, 0.45)
+	med_sb.shadow_size = 3
+	med_sb.content_margin_left = 2
+	med_sb.content_margin_right = 2
+	med_sb.content_margin_top = 2
+	med_sb.content_margin_bottom = 2
+	chef_medallion.add_theme_stylebox_override("panel", med_sb)
+	overlay_hb.add_child(chef_medallion)
+
+	var chef_mask := Panel.new()
+	chef_mask.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	chef_mask.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	chef_mask.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+	chef_mask.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mask_sb := StyleBoxFlat.new()
+	mask_sb.bg_color = Color.WHITE
+	mask_sb.set_corner_radius_all(8)
+	chef_mask.add_theme_stylebox_override("panel", mask_sb)
+	chef_medallion.add_child(chef_mask)
+
+	var chef_portrait := TextureRect.new()
+	chef_portrait.texture = _get_tex(PATH_VARENICHEK_PORTRAIT)
+	chef_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	chef_portrait.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	chef_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	chef_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	chef_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chef_mask.add_child(chef_portrait)
 
 	var speech_pill := PanelContainer.new()
 	speech_pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	speech_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	speech_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	speech_pill.add_theme_stylebox_override(
 		"panel",
-		_make_inset_style(Color(0.99, 0.95, 0.85, 0.92), Color("#8c5625"), 9, 4, 8)
+		_make_inset_style(Color(0.99, 0.95, 0.85, 0.93), Color("#8c5625"), 9, 5, 8)
 	)
 	overlay_hb.add_child(speech_pill)
 
@@ -1330,11 +1504,11 @@ func _build_ui() -> void:
 	speech_pill.add_child(_speech_lbl)
 
 	var tag_pill := PanelContainer.new()
-	tag_pill.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	tag_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tag_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tag_pill.add_theme_stylebox_override(
 		"panel",
-		_make_inset_style(Color(0.24, 0.13, 0.06, 0.90), Color("#d7a347"), 8, 4, 7)
+		_make_inset_style(Color(0.24, 0.13, 0.06, 0.92), Color("#d7a347"), 8, 5, 7)
 	)
 	overlay_hb.add_child(tag_pill)
 
@@ -2153,7 +2327,7 @@ func _sync_stage_preview() -> void:
 	var rdef: Dictionary = CLASSIC_RECIPES[_sel_classic_idx]
 	_stage.classic_dish_tex = _get_tex(str(rdef["icon"]))
 	_stage.classic_dough_color = rdef["dough_color"] as Color
-	_stage.queue_redraw()
+	_stage.redraw_all()
 
 
 func _refresh_mode_tabs() -> void:
