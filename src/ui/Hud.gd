@@ -541,8 +541,8 @@ func _build_ui() -> void:
 	_clock_card.offset_left = -472.0
 	_clock_card.offset_right = -10.0
 	_clock_card.offset_top = 8.0
-	_clock_card.offset_bottom = 224.0
-	_clock_card.custom_minimum_size = Vector2(462, 216)
+	_clock_card.offset_bottom = 256.0
+	_clock_card.custom_minimum_size = Vector2(462, 248)
 	add_child(_clock_card)
 
 	# 2a. Left Carved Birch Time, Weather & Season Plaque (tucked seamlessly behind right Celestial Medallion)
@@ -1033,6 +1033,84 @@ func _build_ui() -> void:
 				ql.add_theme_constant_override("outline_size", 1)
 
 	_sync_mw7_quick_bar()
+
+	# 2f. Compact Mega-Wave 8 Quick-Ribbon: Дон · Шалости · Сирень ♥ · Розовый Замок
+	var mw8_row := HBoxContainer.new()
+	mw8_row.position = Vector2(0, 218)
+	mw8_row.size = Vector2(462, 28)
+	mw8_row.custom_minimum_size = Vector2(462, 28)
+	mw8_row.add_theme_constant_override("separation", 4)
+	mw8_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_clock_card.add_child(mw8_row)
+
+	var don_btn := PopuhovoTheme.make_hud_pill_button(
+		"Дон",
+		"res://assets/original/icons/icon_deep_relic_musicbox.png",
+		11,
+		Vector2(92, 28),
+		true,
+		6,
+		false
+	)
+	_set_dock_icon_size(don_btn, 15)
+	don_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	don_btn.tooltip_text = "Мастерская Дона: музыкальная шкатулка, тыквенный паровозик, мельница и мыльная ловушка"
+	don_btn.pressed.connect(func() -> void: EventBus.don_workshop_requested.emit())
+	mw8_row.add_child(don_btn)
+
+	var mischief_btn := PopuhovoTheme.make_hud_pill_button(
+		"Шалости",
+		"res://assets/original/icons/dish_berry_jam.png",
+		11,
+		Vector2(106, 28),
+		true,
+		6,
+		false
+	)
+	_set_dock_icon_size(mischief_btn, 15)
+	mischief_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mischief_btn.tooltip_text = "Озорные происшествия: спаси попушка из банки с вареньем и поймай с люстры!"
+	mischief_btn.pressed.connect(func() -> void: EventBus.mischief_event_requested.emit(""))
+	mw8_row.add_child(mischief_btn)
+
+	var lilac_btn := PopuhovoTheme.make_hud_pill_button(
+		"Сирень ♥",
+		"res://assets/original/icons/heart_candied_berry.png",
+		11,
+		Vector2(108, 28),
+		true,
+		6,
+		false
+	)
+	_set_dock_icon_size(lilac_btn, 15)
+	lilac_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lilac_btn.tooltip_text = "Свидания в сирени для 4 канонических пар Попухово"
+	lilac_btn.pressed.connect(func() -> void: EventBus.lilac_date_requested.emit(""))
+	mw8_row.add_child(lilac_btn)
+
+	var rose_btn := PopuhovoTheme.make_hud_pill_button(
+		"Розовый Замок",
+		"res://assets/original/icons/clue_snowflake.png",
+		11,
+		Vector2(138, 28),
+		true,
+		6,
+		false
+	)
+	_set_dock_icon_size(rose_btn, 15)
+	rose_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rose_btn.tooltip_text = "Северное Королевство Альтаира — Замок из розового камня"
+	rose_btn.pressed.connect(func() -> void: EventBus.rose_kingdom_travel_requested.emit())
+	mw8_row.add_child(rose_btn)
+
+	for qb8 in [don_btn, mischief_btn, lilac_btn, rose_btn]:
+		if qb8 != null and qb8.has_meta("pill_label"):
+			var ql8_v: Variant = qb8.get_meta("pill_label")
+			if ql8_v is Label:
+				var ql8 := ql8_v as Label
+				ql8.add_theme_color_override("font_color", PopuhovoTheme.CREAM_LIGHT)
+				ql8.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.01, 0.94))
+				ql8.add_theme_constant_override("outline_size", 1)
 
 	_sync_weather_btn()
 	_sync_season_btn()

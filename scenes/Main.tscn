@@ -1,4 +1,4 @@
-[gd_scene load_steps=37 format=3]
+[gd_scene load_steps=41 format=3]
 
 [ext_resource type="Script" path="res://src/world/PopuhovoVillageScene.gd" id="1_village"]
 [ext_resource type="Script" path="res://src/ui/Hud.gd" id="2_hud"]
@@ -35,6 +35,10 @@
 [ext_resource type="Script" path="res://src/ui/VillageUpgradeModal.gd" id="33_village_upgrade"]
 [ext_resource type="Script" path="res://src/ui/MuseumDonateModal.gd" id="34_museum_donate"]
 [ext_resource type="Script" path="res://src/ui/CompanionFlockModal.gd" id="35_companion_flock"]
+[ext_resource type="Script" path="res://src/ui/DonWorkshopModal.gd" id="36_don_workshop"]
+[ext_resource type="Script" path="res://src/ui/SpiritWitchModal.gd" id="37_spirit_witch"]
+[ext_resource type="Script" path="res://src/ui/LilacDatesModal.gd" id="38_lilac_dates"]
+[ext_resource type="Script" path="res://src/ui/MischiefEventsOverlay.gd" id="39_mischief_events"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_light"]
 shader = ExtResource("4_light_sh")
@@ -355,3 +359,15 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("35_companion_flock")
+
+[node name="DonWorkshopModal" type="CanvasLayer" parent="."]
+script = ExtResource("36_don_workshop")
+
+[node name="SpiritWitchModal" type="CanvasLayer" parent="."]
+script = ExtResource("37_spirit_witch")
+
+[node name="LilacDatesModal" type="CanvasLayer" parent="."]
+script = ExtResource("38_lilac_dates")
+
+[node name="MischiefEventsOverlay" type="CanvasLayer" parent="."]
+script = ExtResource("39_mischief_events")

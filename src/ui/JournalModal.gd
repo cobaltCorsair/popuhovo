@@ -42,6 +42,7 @@ const MAP_TEXTURES := {
 	"human_edge": "res://assets/original/ui/map_human_edge_illustrated.png",
 	"snow_peaks": "res://assets/original/ui/map_snow_peaks_illustrated.png",
 	"dragon_castle": "res://assets/original/ui/map_dragon_castle_illustrated.png",
+	"rose_kingdom": "res://assets/original/ui/map_rose_kingdom_illustrated.png",
 }
 const MAP_ZONE_SPECS := [
 	{"id": "village", "title": "Попухово", "arc": 1},
@@ -53,6 +54,7 @@ const MAP_ZONE_SPECS := [
 	{"id": "human_edge", "title": "Опушка", "full_title": "Опушка Деревни людей — за Барьером", "arc": 1},
 	{"id": "snow_peaks", "title": "Снежные пики", "arc": 5},
 	{"id": "dragon_castle", "title": "Замок Ларна", "arc": 6},
+	{"id": "rose_kingdom", "title": "Розовый Замок", "full_title": "Северное Королевство Альтаира — Замок из розового камня", "arc": 1},
 ]
 
 const TAB_BASKET := 0
@@ -1282,6 +1284,8 @@ func _detect_current_zone() -> String:
 		return "snow_peaks"
 	if root.find_child("DragonCastleScene", true, false) != null:
 		return "dragon_castle"
+	if root.find_child("RoseKingdomScene", true, false) != null:
+		return "rose_kingdom"
 	if root.find_child("MagicMarshesScene", true, false) != null:
 		return "magic_marshes"
 	if root.find_child("BrambleThicketScene", true, false) != null:
@@ -1308,6 +1312,7 @@ func _find_zone_player(zone_id: String) -> Node2D:
 		"human_edge": "HumanEdgeScene",
 		"snow_peaks": "SnowPeaksScene",
 		"dragon_castle": "DragonCastleScene",
+		"rose_kingdom": "RoseKingdomScene",
 	}.get(zone_id, ""))
 	if scene_name != "":
 		var zone_node := root.find_child(scene_name, true, false)
@@ -1359,6 +1364,10 @@ func _select_map_zone(zone_id: String) -> void:
 		_load_map_nests()
 	elif target == "underground_dungeon":
 		_map_pixel_size = Vector2(960.0, 640.0)
+		_map_canvas.map_pixel_size = _map_pixel_size
+		_populate_remote_zone_pins(target)
+	elif target == "rose_kingdom":
+		_map_pixel_size = Vector2(640.0, 400.0)
 		_map_canvas.map_pixel_size = _map_pixel_size
 		_populate_remote_zone_pins(target)
 	else:
@@ -1428,6 +1437,7 @@ func _on_map_portal_clicked(pin_id: String) -> void:
 		"human_edge_gate": "human_edge",
 		"snow_peaks_gate": "snow_peaks",
 		"dragon_castle_gate": "dragon_castle",
+		"rose_kingdom_gate": "rose_kingdom",
 		"travel_arch": "village",
 	}
 	var dest := str(dest_map.get(pin_id, ""))
@@ -1501,6 +1511,13 @@ func _populate_remote_zone_pins(zone_id: String) -> void:
 			{"id": "puhpuh_bush", "pos": Vector2(332, 246), "label": "Куст Древнего Пух-пуха", "kind": "landmark", "offset": Vector2(0, 16)},
 			{"id": "cheese_trap", "pos": Vector2(424, 326), "label": "Полянка сырной ловушки", "kind": "landmark", "offset": Vector2(0, 14)},
 			{"id": "human_fence", "pos": Vector2(548, 210), "label": "Забор Деревни людей", "kind": "landmark", "offset": Vector2(-34, -16)},
+		]
+	elif zone_id == "rose_kingdom":
+		raw_pins = [
+			{"id": "travel_arch", "pos": Vector2(320, 368), "label": "Южная арка в Попухово", "kind": "portal", "offset": Vector2(0, -18)},
+			{"id": "altair", "pos": Vector2(320, 146), "label": "Принц Альтаир", "kind": "nest", "offset": Vector2(0, -18)},
+			{"id": "memory_crystal", "pos": Vector2(136, 212), "label": "Кристалл памяти Снежинки", "kind": "landmark", "offset": Vector2(18, 16)},
+			{"id": "crown_altar", "pos": Vector2(504, 212), "label": "Алтарь Ледяной Короны", "kind": "landmark", "offset": Vector2(-18, 16)},
 		]
 	elif zone_id == "underground_dungeon":
 		raw_pins = [

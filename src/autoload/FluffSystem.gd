@@ -595,6 +595,25 @@ var world_adventure_stats: Dictionary = {
 }
 var companion_flock: Array[String] = []
 
+# --- Mega-Wave 8: Legends & Masters of Popuhandia State ---
+var don_train_rides: int = 0
+var don_music_boxes: Array[Dictionary] = []
+var don_soap_trap_catches: int = 0
+var don_watermill_flour: int = 0
+var rose_kingdom_stage: int = 0 # 0=arrived, 1=met_altair, 2=memory_crystal, 3=crown_forged, 4=finale_done
+var has_ice_crown: bool = false
+var wigwam_tea_count: int = 0
+var witch_potions_brewed: Array[String] = []
+var spirit_blessing_id: String = ""
+var spirit_blessing_day: int = -1
+var bathhouse_buff_day: int = -1
+var bathhouse_visits: int = 0
+var mischief_rescues: Dictionary = {"jam_jar": 0, "coffee_chandelier": 0}
+var lilac_dates_done: Array[String] = []
+var mole_complaints_resolved: int = 0
+var krasotun_makeovers: int = 0
+var mnemopuh_memories: Array[String] = []
+
 const PERSONAL_STORY_ARCS: Array[Dictionary] = [
 	{
 		"id": "arc_larn_otsi",
@@ -1081,7 +1100,8 @@ func _process(delta: float) -> void:
 			zero_count += 1
 
 	if neglected_count > 0:
-		_fluff_drift_accum += delta * float(neglected_count + zero_count)
+		var silk_scale: float = 0.25 if has_bathhouse_silk_buff() else 1.0
+		_fluff_drift_accum += delta * float(neglected_count + zero_count) * silk_scale
 		if _fluff_drift_accum >= 3.5:
 			var steps := int(floor(_fluff_drift_accum / 3.5))
 			_fluff_drift_accum -= float(steps) * 3.5
@@ -6127,6 +6147,23 @@ func reset_for_new_game() -> void:
 	museum_donated = {"terrarium": [], "aquarium": [], "relics": [], "trophies": []}
 	world_adventure_stats = {"rings_done": 0, "stars_caught": 0, "peas_caught": 0, "treasures_dug": 0}
 	companion_flock.clear()
+	don_train_rides = 0
+	don_music_boxes.clear()
+	don_soap_trap_catches = 0
+	don_watermill_flour = 0
+	rose_kingdom_stage = 0
+	has_ice_crown = false
+	wigwam_tea_count = 0
+	witch_potions_brewed.clear()
+	spirit_blessing_id = ""
+	spirit_blessing_day = -1
+	bathhouse_buff_day = -1
+	bathhouse_visits = 0
+	mischief_rescues = {"jam_jar": 0, "coffee_chandelier": 0}
+	lilac_dates_done.clear()
+	mole_complaints_resolved = 0
+	krasotun_makeovers = 0
+	mnemopuh_memories.clear()
 	_active_dialogue_id = ""
 	_sandbox_buff_broadcast_accum = 0.0
 	ensure_active_orders()
@@ -6364,6 +6401,23 @@ func export_state() -> Dictionary:
 		"museum_donated": museum_donated.duplicate(true),
 		"world_adventure_stats": world_adventure_stats.duplicate(true),
 		"companion_flock": companion_flock.duplicate(),
+		"don_train_rides": don_train_rides,
+		"don_music_boxes": don_music_boxes.duplicate(true),
+		"don_soap_trap_catches": don_soap_trap_catches,
+		"don_watermill_flour": don_watermill_flour,
+		"rose_kingdom_stage": rose_kingdom_stage,
+		"has_ice_crown": has_ice_crown,
+		"wigwam_tea_count": wigwam_tea_count,
+		"witch_potions_brewed": witch_potions_brewed.duplicate(),
+		"spirit_blessing_id": spirit_blessing_id,
+		"spirit_blessing_day": spirit_blessing_day,
+		"bathhouse_buff_day": bathhouse_buff_day,
+		"bathhouse_visits": bathhouse_visits,
+		"mischief_rescues": mischief_rescues.duplicate(true),
+		"lilac_dates_done": lilac_dates_done.duplicate(),
+		"mole_complaints_resolved": mole_complaints_resolved,
+		"krasotun_makeovers": krasotun_makeovers,
+		"mnemopuh_memories": mnemopuh_memories.duplicate(),
 	}
 
 
@@ -6918,6 +6972,50 @@ func import_state(data: Dictionary) -> void:
 				companion_flock.append(cfs)
 	if companion_flock.is_empty() and not active_companion_id.is_empty():
 		companion_flock.append(active_companion_id)
+	don_train_rides = maxi(0, int(data.get("don_train_rides", 0)))
+	don_music_boxes.clear()
+	var saved_dmb: Variant = data.get("don_music_boxes", [])
+	if typeof(saved_dmb) == TYPE_ARRAY:
+		for box_v in (saved_dmb as Array):
+			if typeof(box_v) == TYPE_DICTIONARY:
+				don_music_boxes.append((box_v as Dictionary).duplicate(true))
+	don_soap_trap_catches = maxi(0, int(data.get("don_soap_trap_catches", 0)))
+	don_watermill_flour = maxi(0, int(data.get("don_watermill_flour", 0)))
+	rose_kingdom_stage = clampi(int(data.get("rose_kingdom_stage", 0)), 0, 4)
+	has_ice_crown = bool(data.get("has_ice_crown", false))
+	wigwam_tea_count = maxi(0, int(data.get("wigwam_tea_count", 0)))
+	witch_potions_brewed.clear()
+	var saved_wpb: Variant = data.get("witch_potions_brewed", [])
+	if typeof(saved_wpb) == TYPE_ARRAY:
+		for pv in (saved_wpb as Array):
+			var ps: String = str(pv)
+			if not ps.is_empty() and not witch_potions_brewed.has(ps):
+				witch_potions_brewed.append(ps)
+	spirit_blessing_id = str(data.get("spirit_blessing_id", ""))
+	spirit_blessing_day = int(data.get("spirit_blessing_day", -1))
+	bathhouse_buff_day = int(data.get("bathhouse_buff_day", -1))
+	bathhouse_visits = maxi(0, int(data.get("bathhouse_visits", 0)))
+	mischief_rescues = {"jam_jar": 0, "coffee_chandelier": 0}
+	var saved_mr: Variant = data.get("mischief_rescues", {})
+	if typeof(saved_mr) == TYPE_DICTIONARY:
+		for mk in mischief_rescues.keys():
+			mischief_rescues[mk] = maxi(0, int((saved_mr as Dictionary).get(mk, 0)))
+	lilac_dates_done.clear()
+	var saved_ld: Variant = data.get("lilac_dates_done", [])
+	if typeof(saved_ld) == TYPE_ARRAY:
+		for lv in (saved_ld as Array):
+			var ls: String = str(lv)
+			if not ls.is_empty() and not lilac_dates_done.has(ls):
+				lilac_dates_done.append(ls)
+	mole_complaints_resolved = maxi(0, int(data.get("mole_complaints_resolved", 0)))
+	krasotun_makeovers = maxi(0, int(data.get("krasotun_makeovers", 0)))
+	mnemopuh_memories.clear()
+	var saved_mm: Variant = data.get("mnemopuh_memories", [])
+	if typeof(saved_mm) == TYPE_ARRAY:
+		for mv in (saved_mm as Array):
+			var ms: String = str(mv)
+			if not ms.is_empty() and not mnemopuh_memories.has(ms):
+				mnemopuh_memories.append(ms)
 	_active_dialogue_id = ""
 	ensure_daily_orders_and_gazette()
 	ensure_active_baby()
@@ -7461,4 +7559,136 @@ func get_flock_speed_multiplier() -> float:
 		mult += 0.08
 	if get_village_upgrade_level("pond") >= 3:
 		mult += 0.12
+	if has_spirit_blessing("wind_whisper"):
+		mult += 0.10
 	return mult
+
+
+# ============================================================
+# MEGA-WAVE 8: LEGENDS & MASTERS OF POPUHANDIA HELPERS
+# ============================================================
+
+func _current_calendar_day_index() -> int:
+	return int(TimeSystem.total_days)
+
+
+func has_bathhouse_silk_buff() -> bool:
+	return bathhouse_buff_day == _current_calendar_day_index()
+
+
+func apply_bathhouse_silk_buff() -> void:
+	bathhouse_buff_day = _current_calendar_day_index()
+	bathhouse_visits += 1
+	change_fluffiness(25)
+	cleanliness = 100.0
+	groom = 100.0
+	energy = clampf(energy + 25.0, 0.0, 100.0)
+	add_crown_progress(4)
+	_broadcast()
+	EventBus.canon_expansion_updated.emit()
+
+
+func has_spirit_blessing(check_id: String = "") -> bool:
+	if spirit_blessing_id.is_empty() or spirit_blessing_day != _current_calendar_day_index():
+		return false
+	return check_id.is_empty() or spirit_blessing_id == check_id
+
+
+func apply_spirit_blessing(blessing_id: String) -> void:
+	spirit_blessing_id = blessing_id
+	spirit_blessing_day = _current_calendar_day_index()
+	wigwam_tea_count += 1
+	change_fluffiness(12)
+	add_crown_progress(3)
+	EventBus.canon_expansion_updated.emit()
+
+
+func record_don_activity(kind: String, payload: Dictionary = {}) -> void:
+	match kind:
+		"train_ride":
+			don_train_rides += 1
+			change_fluffiness(10)
+			add_crown_progress(3)
+			add_rainbow_buttons(3)
+		"music_box":
+			var entry: Dictionary = {
+				"title": str(payload.get("title", "Мелодия Попухово")),
+				"notes": payload.get("notes", []),
+			}
+			don_music_boxes.append(entry)
+			if don_music_boxes.size() > 8:
+				don_music_boxes.pop_front()
+			change_fluffiness(12)
+			add_crown_progress(4)
+			add_rainbow_buttons(5)
+		"soap_trap":
+			don_soap_trap_catches += 1
+			change_fluffiness(14)
+			add_crown_progress(4)
+			add_rainbow_buttons(6)
+		"watermill":
+			don_watermill_flour += 1
+			add_item("fluff_berry", 1)
+			add_rainbow_buttons(4)
+			add_crown_progress(2)
+	EventBus.canon_expansion_updated.emit()
+
+
+func advance_rose_kingdom(new_stage: int) -> void:
+	if new_stage > rose_kingdom_stage:
+		rose_kingdom_stage = clampi(new_stage, 0, 4)
+		add_crown_progress(6)
+		add_rainbow_buttons(8)
+	if rose_kingdom_stage >= 3 and not has_ice_crown:
+		has_ice_crown = true
+		add_crown_progress(10)
+	EventBus.canon_expansion_updated.emit()
+
+
+func record_witch_potion(potion_id: String) -> void:
+	if not potion_id.is_empty() and not witch_potions_brewed.has(potion_id):
+		witch_potions_brewed.append(potion_id)
+	change_fluffiness(16)
+	add_crown_progress(4)
+	add_rainbow_buttons(5)
+	EventBus.canon_expansion_updated.emit()
+
+
+func record_mischief_rescue(event_id: String) -> void:
+	mischief_rescues[event_id] = int(mischief_rescues.get(event_id, 0)) + 1
+	change_fluffiness(15)
+	add_crown_progress(5)
+	add_rainbow_buttons(7)
+	EventBus.canon_expansion_updated.emit()
+
+
+func complete_lilac_date(couple_id: String) -> void:
+	if not couple_id.is_empty() and not lilac_dates_done.has(couple_id):
+		lilac_dates_done.append(couple_id)
+		add_crown_progress(6)
+		add_rainbow_buttons(8)
+	else:
+		add_crown_progress(2)
+		add_rainbow_buttons(3)
+	change_fluffiness(10)
+	EventBus.canon_expansion_updated.emit()
+
+
+func record_canon_villager_deed(villager_id: String, detail: String = "") -> void:
+	match villager_id:
+		"krasotun":
+			krasotun_makeovers += 1
+			change_fluffiness(15)
+			groom = 100.0
+			add_crown_progress(3)
+		"mnemopuh":
+			if not detail.is_empty() and not mnemopuh_memories.has(detail):
+				mnemopuh_memories.append(detail)
+			add_crown_progress(4)
+			add_rainbow_buttons(4)
+		"mole":
+			mole_complaints_resolved += 1
+			add_item("mint_leaf", 1)
+			add_rainbow_buttons(5)
+			add_crown_progress(3)
+	EventBus.canon_expansion_updated.emit()

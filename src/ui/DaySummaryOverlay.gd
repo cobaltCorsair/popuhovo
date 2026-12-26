@@ -1,10 +1,12 @@
 class_name DaySummaryOverlay
 extends Control
 
-## «Итоги дня в Попухово» — cozy storybook end-of-day ledger with animated ticking tallies,
-## golden «Завтра в Попухово...» preview card, and smooth morning wake-up handoff.
+## «Итоги дня в Попухово» — Illustrated 16-bit Royal Chronicle End-of-Day Ledger
+## with symmetrical velvet banner, balanced 2x3 framed stat cards with ticking tallies,
+## featured royal «Завтра в Попухово...» preview, morning passive income callout,
+## gilded portrait quote, and «Новый рассвет!» CTA seal.
 
-const CARD_SIZE := Vector2(760.0, 544.0)
+const CARD_SIZE := Vector2(896.0, 624.0)
 const TICK_DURATION: float = 0.85
 const TICK_SFX_COOLDOWN: float = 0.068
 const OPEN_INPUT_GUARD: float = 0.24
@@ -19,6 +21,16 @@ const ICON_PUFF := "res://assets/original/ui/icon_action_puff.png"
 const ICON_STAR_DUST := "res://assets/original/icons/treasure_star_dust.png"
 const ICON_RAINBOW_BTN := "res://assets/original/icons/icon_rainbow_button.png"
 const ICON_FLUFF := "res://assets/original/ui/icon_hud_fluff.png"
+
+const PATH_CARD_WOOD := "res://assets/original/ui/ui_card_frame_wood.png"
+const PATH_CARD_GOLD := "res://assets/original/ui/ui_card_frame_gold.png"
+const PATH_CARD_ROYAL := "res://assets/original/ui/ui_card_frame_royal.png"
+const PATH_WING_BANNER_BG := "res://assets/original/ui/museum_wing_banner_bg.png"
+const PATH_PORTRAIT_FRAME_GOLD := "res://assets/original/ui/ui_flock_portrait_frame_gold.png"
+const PATH_BTN_GOLD_NORMAL := "res://assets/original/ui/museum_btn_gold_normal.png"
+const PATH_BTN_GOLD_HOVER := "res://assets/original/ui/museum_btn_gold_hover.png"
+const PATH_BADGE_IN_HALL := "res://assets/original/ui/museum_badge_in_hall.png"
+const PATH_BADGE_LOCKED := "res://assets/original/ui/museum_badge_locked.png"
 
 const NIGHT_QUOTES: Array[Dictionary] = [
 	{
@@ -50,6 +62,8 @@ var _date_label: Label
 var _tally_rows: Array[Dictionary] = []
 var _hooks_list: VBoxContainer
 var _tomorrow_card: PanelContainer
+var _passive_callout_panel: PanelContainer
+var _passive_callout_lbl: Label
 var _buttons_total_lbl: Label
 var _fluff_total_lbl: Label
 var _quote_portrait: TextureRect
@@ -73,10 +87,41 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
 	_build_ui()
+
 	if not EventBus.day_summary_requested.is_connected(open_summary):
 		EventBus.day_summary_requested.connect(open_summary)
 	if not EventBus.return_to_title_requested.is_connected(_on_return_to_title):
 		EventBus.return_to_title_requested.connect(_on_return_to_title)
+
+	var vp: Viewport = get_viewport()
+	if vp != null and not vp.size_changed.is_connected(_sync_layout):
+		vp.size_changed.connect(_sync_layout)
+	if not resized.is_connected(_sync_layout):
+		resized.connect(_sync_layout)
+	call_deferred("_sync_layout")
+
+
+func _exit_tree() -> void:
+	if EventBus.day_summary_requested.is_connected(open_summary):
+		EventBus.day_summary_requested.disconnect(open_summary)
+	if EventBus.return_to_title_requested.is_connected(_on_return_to_title):
+		EventBus.return_to_title_requested.disconnect(_on_return_to_title)
+	var vp: Viewport = get_viewport()
+	if vp != null and vp.size_changed.is_connected(_sync_layout):
+		vp.size_changed.disconnect(_sync_layout)
+
+
+func _sync_layout() -> void:
+	if _card == null:
+		return
+	var vp_size: Vector2 = get_viewport_rect().size
+	if vp_size.x <= 0.0 or vp_size.y <= 0.0:
+		return
+	var target_w: float = minf(CARD_SIZE.x, maxf(760.0, vp_size.x - 36.0))
+	var target_h: float = minf(CARD_SIZE.y, maxf(520.0, vp_size.y - 36.0))
+	_card.custom_minimum_size = Vector2(target_w, target_h)
+	_card.size = Vector2(target_w, target_h)
+	_card.pivot_offset = Vector2(target_w, target_h) * 0.5
 
 
 func _load_tex(path: String) -> Texture2D:
@@ -99,6 +144,118 @@ func _load_tex(path: String) -> Texture2D:
 			_tex_cache[path] = tex
 			return tex
 	return null
+
+
+func _make_9slice(
+	tex: Texture2D,
+	ml: float,
+	mr: float,
+	mt: float,
+	mb: float,
+	cl: float,
+	cr: float,
+	ct: float,
+	cb: float
+) -> StyleBoxTexture:
+	var s := StyleBoxTexture.new()
+	s.texture = tex
+	s.texture_margin_left = ml
+	s.texture_margin_right = mr
+	s.texture_margin_top = mt
+	s.texture_margin_bottom = mb
+	s.content_margin_left = cl
+	s.content_margin_right = cr
+	s.content_margin_top = ct
+	s.content_margin_bottom = cb
+	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	return s
+
+
+func _make_card_frame_style(kind: String, pad_x: float = 14.0, pad_y: float = 12.0) -> StyleBox:
+	var path: String = PATH_CARD_WOOD
+	if kind == "royal":
+		path = PATH_CARD_ROYAL
+	elif kind == "gold":
+		path = PATH_CARD_GOLD
+	var tex: Texture2D = _load_tex(path)
+	if tex != null:
+		return _make_9slice(tex, 20.0, 20.0, 20.0, 20.0, pad_x, pad_x, pad_y, pad_y)
+	return PopuhovoTheme.make_wood_box(int(pad_x), int(pad_y))
+
+
+func _make_banner_style(pad_x: float = 20.0, pad_y: float = 10.0) -> StyleBox:
+	var tex: Texture2D = _load_tex(PATH_WING_BANNER_BG)
+	if tex != null:
+		return _make_9slice(tex, 16.0, 16.0, 16.0, 16.0, pad_x, pad_x, pad_y, pad_y)
+	return PopuhovoTheme.make_wood_box(int(pad_x), int(pad_y))
+
+
+func _make_badge_style(active: bool) -> StyleBox:
+	var tex: Texture2D = _load_tex(PATH_BADGE_IN_HALL if active else PATH_BADGE_LOCKED)
+	if tex != null:
+		return _make_9slice(tex, 12.0, 12.0, 8.0, 8.0, 12.0, 12.0, 6.0, 6.0)
+	return PopuhovoTheme.make_wood_box(12, 6)
+
+
+func _make_uniform_inset(bg_col: Color, border_col: Color, pad_x: int = 8, pad_y: int = 8) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg_col
+	sb.border_color = border_col
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(6)
+	sb.content_margin_left = pad_x
+	sb.content_margin_right = pad_x
+	sb.content_margin_top = pad_y
+	sb.content_margin_bottom = pad_y
+	return sb
+
+
+func _style_gilded_cta(btn: Button, label_text: String, icon_path: String, font_size: int = 17, min_sz: Vector2 = Vector2(316.0, 44.0)) -> void:
+	btn.text = ""
+	btn.custom_minimum_size = min_sz
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var t_norm: Texture2D = _load_tex(PATH_BTN_GOLD_NORMAL)
+	var t_hov: Texture2D = _load_tex(PATH_BTN_GOLD_HOVER)
+	if t_norm != null:
+		btn.add_theme_stylebox_override("normal", _make_9slice(t_norm, 12.0, 12.0, 10.0, 10.0, 16.0, 16.0, 8.0, 8.0))
+		btn.add_theme_stylebox_override("pressed", _make_9slice(t_norm, 12.0, 12.0, 10.0, 10.0, 16.0, 16.0, 9.0, 7.0))
+	if t_hov != null:
+		btn.add_theme_stylebox_override("hover", _make_9slice(t_hov, 12.0, 12.0, 10.0, 10.0, 16.0, 16.0, 8.0, 8.0))
+
+	var content_hb := HBoxContainer.new()
+	content_hb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	content_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	content_hb.add_theme_constant_override("separation", 8)
+	content_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(content_hb)
+
+	var ico: Texture2D = _load_tex(icon_path)
+	if ico != null:
+		var ico_rect := TextureRect.new()
+		ico_rect.texture = ico
+		ico_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ico_rect.custom_minimum_size = Vector2(22.0, 22.0)
+		ico_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ico_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ico_rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ico_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		content_hb.add_child(ico_rect)
+
+	var lbl: Label = PopuhovoTheme.make_label(
+		label_text,
+		font_size,
+		Color("#2D1404"),
+		HORIZONTAL_ALIGNMENT_CENTER,
+		true
+	)
+	lbl.add_theme_color_override("font_outline_color", Color(1.0, 0.97, 0.78, 0.78))
+	lbl.add_theme_constant_override("outline_size", 1)
+	lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content_hb.add_child(lbl)
 
 
 func _make_icon_rect(path: String, px: int) -> TextureRect:
@@ -126,10 +283,11 @@ func _build_ui() -> void:
 	add_child(center)
 
 	_card = PanelContainer.new()
+	_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_card.custom_minimum_size = CARD_SIZE
 	_card.pivot_offset = CARD_SIZE * 0.5
 	_card.mouse_filter = Control.MOUSE_FILTER_STOP
-	_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_journal_box(34, 28))
+	_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_journal_box(34, 24))
 	center.add_child(_card)
 
 	var root_vb := VBoxContainer.new()
@@ -138,30 +296,31 @@ func _build_ui() -> void:
 	root_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_card.add_child(root_vb)
 
-	# --- 1. Header Banner ---
+	# --- 1. Symmetrical Royal Chronicle Header Banner ---
 	var header_panel := PanelContainer.new()
-	header_panel.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(16, 8))
+	header_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	header_panel.add_theme_stylebox_override("panel", _make_banner_style(20.0, 10.0))
 	header_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root_vb.add_child(header_panel)
 
 	var header_hb := HBoxContainer.new()
-	header_hb.add_theme_constant_override("separation", 10)
+	header_hb.add_theme_constant_override("separation", 12)
 	header_hb.alignment = BoxContainer.ALIGNMENT_CENTER
 	header_panel.add_child(header_hb)
 
-	_header_icon = _make_icon_rect(ICON_SLEEP, 28)
+	_header_icon = _make_icon_rect(ICON_SLEEP, 30)
 	header_hb.add_child(_header_icon)
 
 	var title_vb := VBoxContainer.new()
-	title_vb.add_theme_constant_override("separation", 0)
+	title_vb.add_theme_constant_override("separation", 1)
 	title_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header_hb.add_child(title_vb)
 
-	var title_lbl := PopuhovoTheme.make_label(
+	var title_lbl: Label = PopuhovoTheme.make_label(
 		"«Итоги дня в Попухово»",
-		22,
-		PopuhovoTheme.GOLD_ACCENT,
-		HORIZONTAL_ALIGNMENT_LEFT,
+		21,
+		Color("#FFE47A"),
+		HORIZONTAL_ALIGNMENT_CENTER,
 		true
 	)
 	title_lbl.add_theme_color_override("font_outline_color", Color(0.11, 0.04, 0.01, 0.95))
@@ -169,47 +328,54 @@ func _build_ui() -> void:
 	title_vb.add_child(title_lbl)
 
 	_date_label = PopuhovoTheme.make_label(
-		"Лето, день 1 · Год 1",
+		"✦ Лето, день 1 · Год 1 ✦",
 		13,
-		PopuhovoTheme.CREAM_LIGHT,
-		HORIZONTAL_ALIGNMENT_LEFT,
+		Color("#FFF7DE"),
+		HORIZONTAL_ALIGNMENT_CENTER,
 		false,
 		true
 	)
 	title_vb.add_child(_date_label)
 
-	var sun_icon := _make_icon_rect(ICON_MORNING, 26)
+	var sun_icon: TextureRect = _make_icon_rect(ICON_MORNING, 30)
 	header_hb.add_child(sun_icon)
 
-	# --- 2. Two-Column Body ---
+	# --- 2. Balanced Two-Column Chronicle Body ---
 	var body_hb := HBoxContainer.new()
 	body_hb.add_theme_constant_override("separation", 14)
 	body_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body_hb.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root_vb.add_child(body_hb)
 
-	# Left Column: Animated Ticking Daily Tallies
+	# Left Column: Balanced 2x3 Grid of Illustrated 16-bit Stat Cards
 	var left_col := VBoxContainer.new()
-	left_col.add_theme_constant_override("separation", 6)
-	left_col.custom_minimum_size = Vector2(372.0, 0.0)
+	left_col.add_theme_constant_override("separation", 7)
+	left_col.custom_minimum_size = Vector2(436.0, 0.0)
 	left_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body_hb.add_child(left_col)
 
-	var left_hdr := PopuhovoTheme.make_label(
-		"✦ Подвиги и сборы дня",
+	var left_hdr: Label = PopuhovoTheme.make_label(
+		"✦ Летопись подвигов и сборов дня",
 		14,
-		PopuhovoTheme.INK_MUTED,
+		Color("#4A2508"),
 		HORIZONTAL_ALIGNMENT_LEFT,
-		false,
 		true
 	)
 	left_col.add_child(left_hdr)
 
+	var stats_grid := GridContainer.new()
+	stats_grid.columns = 2
+	stats_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stats_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stats_grid.add_theme_constant_override("h_separation", 10)
+	stats_grid.add_theme_constant_override("v_separation", 10)
+	left_col.add_child(stats_grid)
+
 	var tally_defs: Array[Dictionary] = [
 		{"id": "berries", "label": "Собрано ягод и находок", "icon": ICON_STRAWBERRY, "kind": "int"},
 		{"id": "dishes", "label": "Испечено и приготовлено", "icon": ICON_BERRY_PIE, "kind": "int"},
-		{"id": "fair", "label": "Обслужено на Пух-ярмарке", "icon": ICON_BELYASH, "kind": "fair"},
+		{"id": "fair", "label": "Гостей на Пух-ярмарке", "icon": ICON_BELYASH, "kind": "fair"},
 		{"id": "buttons", "label": "Получено радужных пуговок", "icon": ICON_CROWN_GOLD, "kind": "plus"},
 		{"id": "combo", "label": "Рекорд «Пушистого потока»", "icon": ICON_PUFF, "kind": "combo"},
 		{"id": "wonders", "label": "Зал Чудес и приключения", "icon": ICON_STAR_DUST, "kind": "int"},
@@ -218,55 +384,65 @@ func _build_ui() -> void:
 	_tally_rows.clear()
 	for i: int in range(tally_defs.size()):
 		var tdef: Dictionary = tally_defs[i]
-		var row_card := PanelContainer.new()
-		row_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row_card.custom_minimum_size = Vector2(0.0, 46.0)
-		var rsb := StyleBoxFlat.new()
-		rsb.bg_color = Color(0.98, 0.93, 0.83, 0.92)
-		rsb.border_color = Color(0.64, 0.46, 0.28, 0.72)
-		rsb.set_border_width_all(1)
-		rsb.set_corner_radius_all(8)
-		rsb.content_margin_left = 10
-		rsb.content_margin_right = 12
-		rsb.content_margin_top = 5
-		rsb.content_margin_bottom = 5
-		row_card.add_theme_stylebox_override("panel", rsb)
-		left_col.add_child(row_card)
+		var stat_card := PanelContainer.new()
+		stat_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		stat_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		stat_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		stat_card.custom_minimum_size = Vector2(204.0, 114.0)
+		stat_card.add_theme_stylebox_override("panel", _make_card_frame_style("wood", 14.0, 12.0))
+		stats_grid.add_child(stat_card)
 
-		var rhb := HBoxContainer.new()
-		rhb.add_theme_constant_override("separation", 8)
-		row_card.add_child(rhb)
+		var cvb := VBoxContainer.new()
+		cvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cvb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		cvb.alignment = BoxContainer.ALIGNMENT_CENTER
+		cvb.add_theme_constant_override("separation", 6)
+		stat_card.add_child(cvb)
 
-		var rico := _make_icon_rect(str(tdef.get("icon", "")), 24)
-		rhb.add_child(rico)
+		var ctop := HBoxContainer.new()
+		ctop.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ctop.add_theme_constant_override("separation", 8)
+		cvb.add_child(ctop)
 
-		var rname := PopuhovoTheme.make_label(
+		var ico_box := PanelContainer.new()
+		ico_box.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ico_box.custom_minimum_size = Vector2(42.0, 42.0)
+		ico_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ico_box.add_theme_stylebox_override("panel", _make_uniform_inset(Color("#FAF0D6"), Color("#A88250"), 7, 7))
+		ctop.add_child(ico_box)
+
+		var rico: TextureRect = _make_icon_rect(str(tdef.get("icon", "")), 26)
+		rico.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		ico_box.add_child(rico)
+
+		var rval: Label = PopuhovoTheme.make_label(
+			"0",
+			19,
+			PopuhovoTheme.INK_MUTED,
+			HORIZONTAL_ALIGNMENT_RIGHT,
+			true
+		)
+		rval.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rval.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ctop.add_child(rval)
+
+		var rname: Label = PopuhovoTheme.make_label(
 			str(tdef.get("label", "")),
-			14,
+			12,
 			PopuhovoTheme.INK_DARK,
 			HORIZONTAL_ALIGNMENT_LEFT,
 			false,
-			false
-		)
-		rname.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		rname.clip_text = true
-		rhb.add_child(rname)
-
-		var rval := PopuhovoTheme.make_label(
-			"0",
-			16,
-			PopuhovoTheme.INK_MUTED,
-			HORIZONTAL_ALIGNMENT_RIGHT,
-			false,
 			true
 		)
-		rval.custom_minimum_size = Vector2(78.0, 0.0)
-		rhb.add_child(rval)
+		rname.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rname.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cvb.add_child(rname)
 
 		_tally_rows.append({
 			"id": str(tdef.get("id", "")),
 			"kind": str(tdef.get("kind", "int")),
-			"panel": row_card,
+			"panel": stat_card,
+			"ico_box": ico_box,
 			"value_lbl": rval,
 			"target_a": 0,
 			"target_b": 0,
@@ -275,31 +451,20 @@ func _build_ui() -> void:
 			"delay": float(i) * 0.055,
 		})
 
-	# Right Column: «Завтра в Попухово...» + Totals Badge + Cozy Quote
+	# Right Column: Royal «Завтра в Попухово...» + Treasury Strip + Gilded Quote Card
 	var right_col := VBoxContainer.new()
 	right_col.add_theme_constant_override("separation", 8)
-	right_col.custom_minimum_size = Vector2(302.0, 0.0)
+	right_col.custom_minimum_size = Vector2(368.0, 0.0)
 	right_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body_hb.add_child(right_col)
 
-	# Glowing Golden Parchment Card
+	# Featured Royal Tomorrow Chronicle Card
 	_tomorrow_card = PanelContainer.new()
+	_tomorrow_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_tomorrow_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tomorrow_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var tsb := StyleBoxFlat.new()
-	tsb.bg_color = Color(1.0, 0.96, 0.82, 0.97)
-	tsb.border_color = Color(0.88, 0.66, 0.18, 0.98)
-	tsb.set_border_width_all(2)
-	tsb.set_corner_radius_all(10)
-	tsb.content_margin_left = 12
-	tsb.content_margin_right = 12
-	tsb.content_margin_top = 10
-	tsb.content_margin_bottom = 10
-	tsb.shadow_color = Color(0.98, 0.80, 0.28, 0.32)
-	tsb.shadow_size = 6
-	tsb.shadow_offset = Vector2(0.0, 1.0)
-	_tomorrow_card.add_theme_stylebox_override("panel", tsb)
+	_tomorrow_card.add_theme_stylebox_override("panel", _make_card_frame_style("royal", 14.0, 12.0))
 	right_col.add_child(_tomorrow_card)
 
 	var tomorrow_vb := VBoxContainer.new()
@@ -312,11 +477,11 @@ func _build_ui() -> void:
 	tomorrow_hdr.add_theme_constant_override("separation", 6)
 	tomorrow_vb.add_child(tomorrow_hdr)
 
-	tomorrow_hdr.add_child(_make_icon_rect(ICON_MORNING, 20))
-	var tomorrow_title := PopuhovoTheme.make_label(
+	tomorrow_hdr.add_child(_make_icon_rect(ICON_MORNING, 22))
+	var tomorrow_title: Label = PopuhovoTheme.make_label(
 		"Завтра в Попухово...",
 		16,
-		Color(0.44, 0.24, 0.04, 1.0),
+		Color("#4A2406"),
 		HORIZONTAL_ALIGNMENT_LEFT,
 		true
 	)
@@ -324,25 +489,51 @@ func _build_ui() -> void:
 
 	var divider := ColorRect.new()
 	divider.custom_minimum_size = Vector2(0.0, 1.0)
-	divider.color = Color(0.84, 0.64, 0.24, 0.55)
+	divider.color = Color(0.80, 0.60, 0.24, 0.58)
 	divider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tomorrow_vb.add_child(divider)
+
+	# Dedicated Morning Passive Income Callout
+	_passive_callout_panel = PanelContainer.new()
+	_passive_callout_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_passive_callout_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_passive_callout_panel.add_theme_stylebox_override("panel", _make_badge_style(false))
+	tomorrow_vb.add_child(_passive_callout_panel)
+
+	var passive_hb := HBoxContainer.new()
+	passive_hb.add_theme_constant_override("separation", 7)
+	_passive_callout_panel.add_child(passive_hb)
+
+	passive_hb.add_child(_make_icon_rect(ICON_RAINBOW_BTN, 20))
+
+	_passive_callout_lbl = PopuhovoTheme.make_label(
+		"",
+		11,
+		PopuhovoTheme.INK_DARK,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		false,
+		true
+	)
+	_passive_callout_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_passive_callout_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	passive_hb.add_child(_passive_callout_lbl)
 
 	var hooks_scroll := ScrollContainer.new()
 	hooks_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hooks_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	hooks_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	PopuhovoTheme.style_scroll_container(hooks_scroll, 6)
+	PopuhovoTheme.style_scroll_container(hooks_scroll, 4)
 	tomorrow_vb.add_child(hooks_scroll)
 
 	_hooks_list = VBoxContainer.new()
 	_hooks_list.add_theme_constant_override("separation", 6)
 	_hooks_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	PopuhovoTheme.add_scroll_child(hooks_scroll, _hooks_list, 6)
+	PopuhovoTheme.add_scroll_child(hooks_scroll, _hooks_list, 4)
 
-	# Total Rainbow Buttons & Fluffiness Badge
+	# Symmetrical Royal Velvet Treasury & Fluffiness Strip
 	var totals_badge := PanelContainer.new()
-	totals_badge.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(12, 7))
+	totals_badge.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	totals_badge.add_theme_stylebox_override("panel", _make_banner_style(16.0, 8.0))
 	totals_badge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_col.add_child(totals_badge)
 
@@ -352,7 +543,7 @@ func _build_ui() -> void:
 	totals_badge.add_child(totals_hb)
 
 	var btn_stat_hb := HBoxContainer.new()
-	btn_stat_hb.add_theme_constant_override("separation", 5)
+	btn_stat_hb.add_theme_constant_override("separation", 6)
 	btn_stat_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn_stat_hb.alignment = BoxContainer.ALIGNMENT_CENTER
 	totals_hb.add_child(btn_stat_hb)
@@ -360,65 +551,92 @@ func _build_ui() -> void:
 	_buttons_total_lbl = PopuhovoTheme.make_label(
 		"0 пуг.",
 		14,
-		PopuhovoTheme.GOLD_ACCENT,
+		Color("#FFE070"),
 		HORIZONTAL_ALIGNMENT_LEFT,
 		false,
 		true
 	)
 	btn_stat_hb.add_child(_buttons_total_lbl)
 
-	var sep_dot := PopuhovoTheme.make_label("·", 14, Color(0.86, 0.74, 0.56, 0.7), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	var sep_dot: Label = PopuhovoTheme.make_label("·", 14, Color(0.90, 0.78, 0.56, 0.75), HORIZONTAL_ALIGNMENT_CENTER, false, true)
 	totals_hb.add_child(sep_dot)
 
 	var fluff_stat_hb := HBoxContainer.new()
-	fluff_stat_hb.add_theme_constant_override("separation", 5)
+	fluff_stat_hb.add_theme_constant_override("separation", 6)
 	fluff_stat_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fluff_stat_hb.alignment = BoxContainer.ALIGNMENT_CENTER
 	totals_hb.add_child(fluff_stat_hb)
 	fluff_stat_hb.add_child(_make_icon_rect(ICON_FLUFF, 20))
 	_fluff_total_lbl = PopuhovoTheme.make_label(
-		"Пух 85%",
+		"Пушёность 85%",
 		14,
-		PopuhovoTheme.CREAM_LIGHT,
+		Color("#FFF7DE"),
 		HORIZONTAL_ALIGNMENT_LEFT,
 		false,
 		true
 	)
 	fluff_stat_hb.add_child(_fluff_total_lbl)
 
-	# Cozy Quote Card from Gnezdyuh / Larn
+	# Warm Story Quote Card with Native 90x70 Framed Portrait
 	var quote_card := PanelContainer.new()
+	quote_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	quote_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var qsb := StyleBoxFlat.new()
-	qsb.bg_color = Color(0.95, 0.89, 0.77, 0.90)
-	qsb.border_color = Color(0.66, 0.50, 0.33, 0.65)
-	qsb.set_border_width_all(1)
-	qsb.set_corner_radius_all(8)
-	qsb.content_margin_left = 10
-	qsb.content_margin_right = 10
-	qsb.content_margin_top = 7
-	qsb.content_margin_bottom = 7
-	quote_card.add_theme_stylebox_override("panel", qsb)
+	quote_card.add_theme_stylebox_override("panel", _make_card_frame_style("wood", 14.0, 10.0))
 	right_col.add_child(quote_card)
 
 	var quote_hb := HBoxContainer.new()
-	quote_hb.add_theme_constant_override("separation", 8)
+	quote_hb.add_theme_constant_override("separation", 10)
 	quote_card.add_child(quote_hb)
 
-	_quote_portrait = _make_icon_rect(PopuhovoTheme.get_portrait_path("gnezdyuh"), 36)
-	quote_hb.add_child(_quote_portrait)
+	# Native 90x70 gilded portrait medallion (zero clipping!)
+	var port_outer := Control.new()
+	port_outer.custom_minimum_size = Vector2(90.0, 70.0)
+	port_outer.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	port_outer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	quote_hb.add_child(port_outer)
+
+	var port_bg := ColorRect.new()
+	port_bg.position = Vector2(5.0, 5.0)
+	port_bg.size = Vector2(80.0, 60.0)
+	port_bg.color = Color("#F5E7C8")
+	port_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	port_outer.add_child(port_bg)
+
+	var port_clip := Control.new()
+	port_clip.position = Vector2(6.0, 6.0)
+	port_clip.size = Vector2(78.0, 58.0)
+	port_clip.clip_contents = true
+	port_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	port_outer.add_child(port_clip)
+
+	var port_center := CenterContainer.new()
+	port_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	port_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	port_clip.add_child(port_center)
+
+	_quote_portrait = _make_icon_rect(PopuhovoTheme.get_portrait_path("gnezdyuh"), 54)
+	port_center.add_child(_quote_portrait)
+
+	var port_frame := TextureRect.new()
+	port_frame.texture = _load_tex(PATH_PORTRAIT_FRAME_GOLD)
+	port_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	port_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	port_frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	port_frame.stretch_mode = TextureRect.STRETCH_SCALE
+	port_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	port_outer.add_child(port_frame)
 
 	var quote_vb := VBoxContainer.new()
-	quote_vb.add_theme_constant_override("separation", 2)
+	quote_vb.add_theme_constant_override("separation", 3)
 	quote_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	quote_vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	quote_hb.add_child(quote_vb)
 
 	_quote_speaker_lbl = PopuhovoTheme.make_label(
-		"Гнездюх",
-		12,
-		Color(0.45, 0.25, 0.08, 1.0),
+		"✦ Гнездюх",
+		13,
+		Color("#5C2D08"),
 		HORIZONTAL_ALIGNMENT_LEFT,
-		false,
 		true
 	)
 	quote_vb.add_child(_quote_speaker_lbl)
@@ -434,21 +652,18 @@ func _build_ui() -> void:
 	_quote_text_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	quote_vb.add_child(_quote_text_lbl)
 
-	# --- 3. Bottom Wake-Up CTA ---
+	# --- 3. Bottom Gilded «Новый рассвет!» CTA Seal ---
 	var cta_row := HBoxContainer.new()
 	cta_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	cta_row.add_theme_constant_override("separation", 12)
 	root_vb.add_child(cta_row)
 
-	_wake_btn = PopuhovoTheme.make_button(
-		"Проснуться в новое утро! ★",
-		ICON_MORNING,
-		18,
-		Vector2(340.0, 48.0),
-		24,
-		true
+	_wake_btn = Button.new()
+	_style_gilded_cta(_wake_btn, "★ Новый рассвет! ★", ICON_MORNING, 17, Vector2(316.0, 44.0))
+	_wake_btn.pressed.connect(func() -> void:
+		AudioSystem.play_ui_click()
+		close_summary()
 	)
-	_wake_btn.pressed.connect(close_summary)
 	cta_row.add_child(_wake_btn)
 
 
@@ -463,7 +678,7 @@ func open_summary(summary: Dictionary = {}) -> void:
 
 	var day_label: String = str(data.get("day_label", TimeSystem.get_date_label()))
 	var year_num: int = maxi(1, int(data.get("year", TimeSystem.year)))
-	_date_label.text = "%s · Год %d" % [day_label, year_num]
+	_date_label.text = "✦ %s · Год %d ✦" % [day_label, year_num]
 	_header_icon.texture = _load_tex(ICON_SLEEP if TimeSystem.is_night() else ICON_MORNING)
 
 	var raw_stats: Variant = data.get("stats", {})
@@ -475,6 +690,7 @@ func open_summary(summary: Dictionary = {}) -> void:
 	var buttons_earned: int = maxi(0, int(stats.get("buttons_earned", 0)))
 	var combo_best: int = maxi(1, int(stats.get("combo_best", 1)))
 	var wonders: int = maxi(0, int(stats.get("museum_donated", 0))) + maxi(0, int(stats.get("adventures_done", 0)))
+	var passive_today: int = maxi(0, int(stats.get("morning_passive_buttons", 0)))
 
 	for row: Dictionary in _tally_rows:
 		var rid: String = str(row.get("id", ""))
@@ -501,13 +717,16 @@ func open_summary(summary: Dictionary = {}) -> void:
 				row["target_b"] = 0
 		_render_tally_row(row, int(row["shown_a"]), int(row["shown_b"]), false)
 
+	# Update dedicated Morning Passive Income Callout
+	_update_passive_income_callout(passive_today)
+
 	# Populate «Завтра в Попухово...» hooks
-	for ch in _hooks_list.get_children():
+	for ch: Node in _hooks_list.get_children():
 		ch.queue_free()
 	var raw_hooks: Variant = data.get("tomorrow_hooks", [])
 	var hooks: Array[String] = []
 	if typeof(raw_hooks) == TYPE_ARRAY:
-		for hv in (raw_hooks as Array):
+		for hv: Variant in (raw_hooks as Array):
 			var hs: String = str(hv).strip_edges()
 			if not hs.is_empty():
 				hooks.append(hs)
@@ -523,11 +742,11 @@ func open_summary(summary: Dictionary = {}) -> void:
 		var item_hb := HBoxContainer.new()
 		item_hb.add_theme_constant_override("separation", 6)
 		item_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var bullet := PopuhovoTheme.make_label("★", 13, Color(0.78, 0.50, 0.06, 1.0), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+		var bullet: Label = PopuhovoTheme.make_label("★", 13, Color(0.76, 0.48, 0.06, 1.0), HORIZONTAL_ALIGNMENT_CENTER, false, true)
 		bullet.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		bullet.custom_minimum_size = Vector2(14.0, 0.0)
 		item_hb.add_child(bullet)
-		var hlbl := PopuhovoTheme.make_label(clean_text, 13, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, false)
+		var hlbl: Label = PopuhovoTheme.make_label(clean_text, 12, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, false)
 		hlbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		hlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hlbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
@@ -551,18 +770,45 @@ func open_summary(summary: Dictionary = {}) -> void:
 	_tick_active = true
 	PopuhovoTheme.sync_modal_lock(get_parent())
 	EventBus.ui_modal_changed.emit(true)
+	call_deferred("_sync_layout")
 
 	# Gentle storybook open animation
 	if _active_tween != null and _active_tween.is_valid():
 		_active_tween.kill()
 	_backdrop.modulate.a = 0.0
 	_card.modulate.a = 0.0
-	_card.scale = Vector2(0.94, 0.94)
+	_card.scale = Vector2(0.95, 0.95)
 	_active_tween = create_tween()
 	_active_tween.set_parallel(true)
 	_active_tween.tween_property(_backdrop, "modulate:a", 1.0, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_active_tween.tween_property(_card, "modulate:a", 1.0, 0.24).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_active_tween.tween_property(_card, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _update_passive_income_callout(passive_today: int) -> void:
+	if _passive_callout_panel == null or _passive_callout_lbl == null:
+		return
+	var bakery_lv: int = FluffSystem.get_village_upgrade_level("bakery")
+	var green_lv: int = FluffSystem.get_village_upgrade_level("greenhouse")
+	var perks: Array[String] = []
+	if bakery_lv >= 3:
+		perks.append("+8 пуг. от Пекарни")
+	if green_lv >= 2:
+		perks.append("авто-полив Оранжереи")
+
+	if not perks.is_empty():
+		_passive_callout_panel.add_theme_stylebox_override("panel", _make_badge_style(true))
+		var today_note: String = " · сегодня +%d" % passive_today if passive_today > 0 else ""
+		_passive_callout_lbl.text = "✓ Утром: %s%s" % [" · ".join(perks), today_note]
+		_passive_callout_lbl.add_theme_color_override("font_color", Color("#FFF9DF"))
+	elif passive_today > 0:
+		_passive_callout_panel.add_theme_stylebox_override("panel", _make_badge_style(true))
+		_passive_callout_lbl.text = "✓ Утренний доход деревни сегодня: +%d пуг." % passive_today
+		_passive_callout_lbl.add_theme_color_override("font_color", Color("#FFF9DF"))
+	else:
+		_passive_callout_panel.add_theme_stylebox_override("panel", _make_badge_style(false))
+		_passive_callout_lbl.text = "✦ Утренний доход: улучши Пекарню (Ур. III) для +8 пуг. каждое утро!"
+		_passive_callout_lbl.add_theme_color_override("font_color", Color("#4A2F16"))
 
 
 func close_summary() -> void:
@@ -592,7 +838,7 @@ func _on_return_to_title() -> void:
 
 
 func _render_tally_row(row: Dictionary, val_a: int, val_b: int, is_final: bool) -> void:
-	var lbl := row.get("value_lbl", null) as Label
+	var lbl: Label = row.get("value_lbl", null) as Label
 	if lbl == null:
 		return
 	var kind: String = str(row.get("kind", "int"))
@@ -600,7 +846,7 @@ func _render_tally_row(row: Dictionary, val_a: int, val_b: int, is_final: bool) 
 	match kind:
 		"fair":
 			if val_b > 0:
-				lbl.text = "%d (%d пуг.)" % [val_a, val_b]
+				lbl.text = "%d (+%d)" % [val_a, val_b]
 			else:
 				lbl.text = str(val_a)
 			active_highlight = (val_a > 0 or val_b > 0)
@@ -615,9 +861,28 @@ func _render_tally_row(row: Dictionary, val_a: int, val_b: int, is_final: bool) 
 			active_highlight = val_a > 0
 
 	if active_highlight:
-		lbl.add_theme_color_override("font_color", Color(0.58, 0.29, 0.04, 1.0) if is_final else Color(0.42, 0.21, 0.06, 1.0))
+		lbl.add_theme_color_override("font_color", Color("#8C4206") if is_final else Color("#5C2D0A"))
 	else:
 		lbl.add_theme_color_override("font_color", PopuhovoTheme.INK_MUTED)
+
+	var stat_panel: PanelContainer = row.get("panel", null) as PanelContainer
+	var ico_box: PanelContainer = row.get("ico_box", null) as PanelContainer
+	if stat_panel != null:
+		stat_panel.add_theme_stylebox_override(
+			"panel",
+			_make_card_frame_style("gold" if (is_final and active_highlight) else "wood", 14.0, 12.0)
+		)
+	if ico_box != null:
+		var use_gold: bool = is_final and active_highlight
+		ico_box.add_theme_stylebox_override(
+			"panel",
+			_make_uniform_inset(
+				Color("#FFF3C8") if use_gold else Color("#FAF0D6"),
+				Color("#D4962A") if use_gold else Color("#A88250"),
+				7,
+				7
+			)
+		)
 
 
 func _process(delta: float) -> void:
@@ -628,8 +893,8 @@ func _process(delta: float) -> void:
 
 	_glow_clock += delta
 	if _tomorrow_card != null:
-		var pulse: float = 0.97 + 0.03 * sin(_glow_clock * 2.8)
-		_tomorrow_card.modulate = Color(1.0, pulse, 0.93 + 0.07 * pulse, 1.0)
+		var pulse: float = 0.985 + 0.015 * sin(_glow_clock * 2.6)
+		_tomorrow_card.modulate = Color(1.0, pulse, 0.96 + 0.04 * pulse, 1.0)
 
 	if not _tick_active:
 		return

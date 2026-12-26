@@ -288,8 +288,13 @@ class NestTransitionController extends Node:
 		EventBus.nest_enter_requested.connect(_on_enter_requested)
 		EventBus.school_classroom_enter_requested.connect(_on_school_classroom_enter_requested)
 		EventBus.museum_enter_requested.connect(_on_museum_enter_requested)
+		EventBus.wigwam_enter_requested.connect(_on_wigwam_enter_requested)
+		EventBus.hot_springs_enter_requested.connect(_on_hot_springs_enter_requested)
 		EventBus.nest_exit_requested.connect(_on_exit_requested)
 		EventBus.museum_exit_requested.connect(_on_exit_requested)
+		EventBus.wigwam_exit_requested.connect(_on_exit_requested)
+		EventBus.hot_springs_exit_requested.connect(_on_exit_requested)
+		EventBus.rose_kingdom_travel_requested.connect(func() -> void: _on_fast_travel_requested("rose_kingdom"))
 		EventBus.travel_requested.connect(_on_travel_requested)
 		EventBus.fast_travel_requested.connect(_on_fast_travel_requested)
 		EventBus.new_game_started.connect(_on_new_game_started)
@@ -349,6 +354,9 @@ class NestTransitionController extends Node:
 		EventBus.dialogue_requested.emit("intro_wings_ready", null)
 
 	func _on_enter_requested(nest_id: String, variant: String, return_pos: Vector2) -> void:
+		if nest_id == "wigwam":
+			_on_wigwam_enter_requested(return_pos)
+			return
 		if _busy or _interior != null or village == null:
 			return
 		_busy = true
@@ -437,6 +445,68 @@ class NestTransitionController extends Node:
 		await tw_in.finished
 		_busy = false
 
+	func _on_wigwam_enter_requested(return_pos: Vector2) -> void:
+		if _busy or _interior != null or village == null:
+			return
+		_busy = true
+		_return_pos = return_pos if return_pos != Vector2.ZERO else Vector2(1012.0, 294.0)
+		EventBus.interact_prompt_changed.emit("")
+		AudioSystem.play_ui_click()
+
+		var tw := create_tween()
+		tw.tween_property(_fade_rect, "color:a", 1.0, 0.22)
+		await tw.finished
+
+		village.set_village_active(false)
+		var wig_script: Script = load("res://src/world/SpiritWigwamScene.gd") as Script
+		if wig_script != null:
+			var wig_inst: Variant = wig_script.new()
+			if wig_inst is Node2D:
+				var wig_node: Node2D = wig_inst as Node2D
+				wig_node.name = "SpiritWigwamScene"
+				if wig_node.has_method("setup_wigwam"):
+					wig_node.call("setup_wigwam", _return_pos)
+				_interior = wig_node
+				village.get_parent().add_child(_interior)
+				if village.get_parent() != null:
+					village.get_parent().move_child(_interior, 1)
+
+		var tw_in := create_tween()
+		tw_in.tween_property(_fade_rect, "color:a", 0.0, 0.22)
+		await tw_in.finished
+		_busy = false
+
+	func _on_hot_springs_enter_requested(return_pos: Vector2) -> void:
+		if _busy or _interior != null or village == null:
+			return
+		_busy = true
+		_return_pos = return_pos if return_pos != Vector2.ZERO else Vector2(1284.0, 274.0)
+		EventBus.interact_prompt_changed.emit("")
+		AudioSystem.play_ui_click()
+
+		var tw := create_tween()
+		tw.tween_property(_fade_rect, "color:a", 1.0, 0.22)
+		await tw.finished
+
+		village.set_village_active(false)
+		var hs_script: Script = load("res://src/world/HotSpringsScene.gd") as Script
+		if hs_script != null:
+			var hs_inst: Variant = hs_script.new()
+			if hs_inst is Node2D:
+				var hs_node: Node2D = hs_inst as Node2D
+				hs_node.name = "HotSpringsScene"
+				if hs_node.has_method("setup_hot_springs"):
+					hs_node.call("setup_hot_springs", _return_pos)
+				_interior = hs_node
+				village.get_parent().add_child(_interior)
+				if village.get_parent() != null:
+					village.get_parent().move_child(_interior, 1)
+
+		var tw_in := create_tween()
+		tw_in.tween_property(_fade_rect, "color:a", 0.0, 0.22)
+		await tw_in.finished
+		_busy = false
+
 	func _on_exit_requested() -> void:
 		if _busy or _interior == null or village == null:
 			return
@@ -477,6 +547,7 @@ class NestTransitionController extends Node:
 			"human_edge": Vector2(180.0, 456.0),
 			"underground_dungeon": Vector2(592.0, 332.0),
 			"endless_burrows": Vector2(592.0, 332.0),
+			"rose_kingdom": Vector2(660.0, 212.0),
 		}
 		var ret: Vector2 = _travel_return_pos
 		if zone_id != "village":
@@ -487,7 +558,7 @@ class NestTransitionController extends Node:
 	func _decorate_remote_zone(zone: Node) -> void:
 		if zone == null:
 			return
-		if _remote_zone_id != "underground_dungeon" and _remote_zone_id != "endless_burrows" and _remote_zone_id != "sea_grotto" and _remote_zone_id != "human_edge":
+		if _remote_zone_id != "underground_dungeon" and _remote_zone_id != "endless_burrows" and _remote_zone_id != "sea_grotto" and _remote_zone_id != "human_edge" and _remote_zone_id != "rose_kingdom":
 			var w_ov := WeatherOverlay.new()
 			w_ov.setup(Vector2(640.0, 440.0))
 			zone.add_child(w_ov)
@@ -563,6 +634,16 @@ class NestTransitionController extends Node:
 			var edge_script: Script = load(edge_path) as Script
 			if edge_script != null:
 				var inst: Variant = edge_script.new()
+				if inst is Node2D:
+					return inst as Node2D
+		return null
+
+	func _instantiate_rose_kingdom() -> Node2D:
+		var rose_path: String = "res://src/world/RoseKingdomScene.gd"
+		if ResourceLoader.exists(rose_path):
+			var rose_script: Script = load(rose_path) as Script
+			if rose_script != null:
+				var inst: Variant = rose_script.new()
 				if inst is Node2D:
 					return inst as Node2D
 		return null
@@ -669,10 +750,26 @@ class NestTransitionController extends Node:
 			else:
 				_remote_zone_id = ""
 				village.set_village_active(true, Vector2(180.0, 456.0))
+		elif dest_id == "rose_kingdom":
+			var rose_node: Node2D = _instantiate_rose_kingdom()
+			if rose_node != null:
+				_remote_zone = rose_node
+				_remote_zone.name = "RoseKingdomScene"
+				_remote_zone_id = "rose_kingdom"
+				if rose_node.has_method("setup_rose_kingdom"):
+					rose_node.call("setup_rose_kingdom", Vector2(660.0, 212.0))
+				village.get_parent().add_child(_remote_zone)
+				if village.get_parent() != null:
+					village.get_parent().move_child(_remote_zone, 1)
+				_decorate_remote_zone(_remote_zone)
+				EventBus.zone_changed.emit("rose_kingdom")
+			else:
+				_remote_zone_id = ""
+				village.set_village_active(true, Vector2(660.0, 212.0))
 		else:
 			_remote_zone_id = ""
 			var was_subterranean: bool = prev_remote_id == "underground_dungeon" or prev_remote_id == "endless_burrows"
-			var fallback_pos: Vector2 = Vector2(592.0, 332.0) if was_subterranean else (Vector2(180.0, 456.0) if prev_remote_id == "human_edge" else (Vector2(1506.0, 560.0) if prev_remote_id == "sea_grotto" else Vector2(1542.0, 560.0)))
+			var fallback_pos: Vector2 = Vector2(592.0, 332.0) if was_subterranean else (Vector2(660.0, 212.0) if prev_remote_id == "rose_kingdom" else (Vector2(180.0, 456.0) if prev_remote_id == "human_edge" else (Vector2(1506.0, 560.0) if prev_remote_id == "sea_grotto" else Vector2(1542.0, 560.0))))
 			village.set_village_active(true, _travel_return_pos if _travel_return_pos != Vector2.ZERO else fallback_pos)
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_TRAVEL_ARRIVED_VILLAGE"))
 
@@ -682,10 +779,12 @@ class NestTransitionController extends Node:
 			or dest_id == "endless_burrows"
 			or dest_id == "sea_grotto"
 			or dest_id == "human_edge"
+			or dest_id == "rose_kingdom"
 			or (_remote_zone_id == "underground_dungeon" and dest_id == "village")
 			or _remote_zone_id == "endless_burrows"
 			or (_remote_zone_id == "sea_grotto" and (dest_id == "crystal_shore" or dest_id == "village"))
 			or (_remote_zone_id == "human_edge" and dest_id == "village")
+			or (_remote_zone_id == "rose_kingdom" and dest_id == "village")
 		)
 		if _busy or _travel != null or village == null:
 			return
@@ -811,6 +910,7 @@ class DialogueInteractable extends Node2D:
 				return DataRegistry.loc("PROMPT_WASH_TREPUH_SPRING")
 			if FluffSystem.fire_spring_quest_stage == 1:
 				return DataRegistry.loc("PROMPT_WARM_SPRING_STONE")
+			return "[E] Войти в Горячие источники и Пушистую сушилку"
 		elif dialogue_id == "magic_pond_shore" and FluffSystem.school_book_quest_stage == 1:
 			return DataRegistry.loc("PROMPT_POND_SEARCH_BOOK")
 		elif dialogue_id == "stage_teatralnaya":
@@ -842,6 +942,11 @@ class DialogueInteractable extends Node2D:
 					owner_village._spawn_landmark_burst(focus_pos + Vector2(0.0, -24.0), Color(1.0, 0.78, 0.34, 0.96))
 				EventBus.dialogue_requested.emit("fire_spring_warm_stone", self)
 				return
+			var hs_ret: Vector2 = (player as Node2D).global_position if player is Node2D else Vector2(1244.0, 256.0)
+			if owner_village != null:
+				owner_village._spawn_landmark_burst(focus_pos + Vector2(0.0, -24.0), Color(0.54, 0.94, 0.92, 0.96))
+			EventBus.hot_springs_enter_requested.emit(hs_ret)
+			return
 		if player != null and player.has_method("play_interaction_emote"):
 			var anim := "peek"
 			match dialogue_id:
@@ -3795,6 +3900,149 @@ func _setup_mega_wave_7_directors() -> void:
 		flock_bell.owner_village = self
 		flock_bell.position = Vector2(726.0, 524.0)
 		_ysort.add_child(flock_bell)
+
+	_setup_mega_wave_8_world()
+
+
+class SimpleWorldPortalInteractable extends Node2D:
+	var owner_village: PopuhovoVillageScene
+	var prompt_label: String = ""
+	var tex_path: String = ""
+	var draw_rect_local: Rect2 = Rect2(-32.0, -64.0, 64.0, 66.0)
+	var glow_color: Color = Color(1.0, 0.86, 0.56, 0.22)
+	var interact_radius: float = 32.0
+	var on_interact: Callable = Callable()
+	var _tex: Texture2D
+	var _t: float = 0.0
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		if not tex_path.is_empty() and ResourceLoader.exists(tex_path):
+			_tex = load(tex_path)
+		var area := Area2D.new()
+		area.collision_layer = 4
+		area.collision_mask = 0
+		var shape := CollisionShape2D.new()
+		var circ := CircleShape2D.new()
+		circ.radius = interact_radius
+		shape.shape = circ
+		area.add_child(shape)
+		add_child(area)
+
+	func _process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
+
+	func get_prompt() -> String:
+		return prompt_label
+
+	func interact(player_node: Node) -> void:
+		AudioSystem.play_ui_click()
+		if owner_village != null:
+			owner_village._spawn_landmark_burst(global_position + Vector2(0.0, -22.0), Color(glow_color.r, glow_color.g, glow_color.b, 0.96))
+		if on_interact.is_valid():
+			on_interact.call(player_node)
+
+	func _draw() -> void:
+		draw_circle(Vector2(0.0, 2.0), 22.0, Color(0.08, 0.05, 0.04, 0.22))
+		var pulse: float = 0.72 + 0.28 * sin(_t * 2.4)
+		draw_circle(Vector2(0.0, -28.0), 18.0, Color(glow_color.r, glow_color.g, glow_color.b, glow_color.a * pulse))
+		if _tex != null:
+			draw_texture_rect(_tex, draw_rect_local, false)
+
+
+func _setup_mega_wave_8_world() -> void:
+	# 1. Don's Railway, Pumpkin Steam Train, Watermill & Soap Trap in open east-south meadow
+	var don_script: Script = load("res://src/world/DonRailwayLayer.gd") as Script
+	if don_script != null:
+		var don_node: Node2D = don_script.new() as Node2D
+		if don_node != null:
+			don_node.name = "DonRailwayLayer"
+			don_node.set("hub_origin", Vector2(1265.0, 818.0))
+			add_child(don_node)
+			if _ysort != null:
+				var don_inter := SimpleWorldPortalInteractable.new()
+				don_inter.name = "DonWorkshopInteractable"
+				don_inter.owner_village = self
+				don_inter.position = Vector2(1265.0, 750.0)
+				don_inter.interact_radius = 64.0
+				don_inter.prompt_label = "[E] Мастерская Дона (Паровозик, Мельница и Шкатулка)"
+				don_inter.glow_color = Color(1.0, 0.82, 0.42, 0.14)
+				don_inter.on_interact = func(_p: Node) -> void:
+					EventBus.don_workshop_requested.emit()
+				_ysort.add_child(don_inter)
+
+	# 2. Missing Iconic Canon Villagers: Krasotun, Mnemopuh & Mole Villager
+	var canon_script: Script = load("res://src/world/CanonVillagersExpansion.gd") as Script
+	if canon_script != null:
+		var canon_node: Node2D = canon_script.new() as Node2D
+		if canon_node != null:
+			canon_node.name = "CanonVillagersExpansion"
+			if _ysort != null:
+				_ysort.add_child(canon_node)
+			else:
+				add_child(canon_node)
+			if canon_node.has_method("set_resident_positions"):
+				canon_node.call("set_resident_positions", {
+					"krasotun": Vector2(436.0, 774.0),
+					"mnemopuh": Vector2(196.0, 456.0),
+					"mole": Vector2(522.0, 336.0),
+				})
+
+	# 3. Walkable Portals & Lore Trigger Spots
+	if _ysort != null:
+		var rose_gate := SimpleWorldPortalInteractable.new()
+		rose_gate.name = "RoseKingdomGate"
+		rose_gate.owner_village = self
+		rose_gate.position = Vector2(660.0, 174.0)
+		rose_gate.tex_path = "res://assets/original/props/mw8_rose_gate.png"
+		rose_gate.draw_rect_local = Rect2(-36.0, -68.0, 72.0, 70.0)
+		rose_gate.glow_color = Color(0.96, 0.66, 0.86, 0.24)
+		rose_gate.interact_radius = 36.0
+		rose_gate.prompt_label = "[E] Замок Розового Камня (Принц Альтаир)"
+		rose_gate.on_interact = func(_p: Node) -> void:
+			EventBus.rose_kingdom_travel_requested.emit()
+		_ysort.add_child(rose_gate)
+
+		var bath_pavilion := SimpleWorldPortalInteractable.new()
+		bath_pavilion.name = "HotSpringsPavilion"
+		bath_pavilion.owner_village = self
+		bath_pavilion.position = Vector2(1308.0, 248.0)
+		bath_pavilion.tex_path = "res://assets/original/props/mw8_bathhouse_arch.png"
+		bath_pavilion.draw_rect_local = Rect2(-36.0, -64.0, 72.0, 66.0)
+		bath_pavilion.glow_color = Color(0.56, 0.94, 0.92, 0.24)
+		bath_pavilion.interact_radius = 36.0
+		bath_pavilion.prompt_label = "[E] Войти в Горячие источники и Пушистую сушилку"
+		bath_pavilion.on_interact = func(p: Node) -> void:
+			var ret_p: Vector2 = (p as Node2D).global_position if p is Node2D else Vector2(1296.0, 282.0)
+			EventBus.hot_springs_enter_requested.emit(ret_p)
+		_ysort.add_child(bath_pavilion)
+
+		var lilac_bench := SimpleWorldPortalInteractable.new()
+		lilac_bench.name = "LilacDateArbor"
+		lilac_bench.owner_village = self
+		lilac_bench.position = Vector2(782.0, 626.0)
+		lilac_bench.tex_path = "res://assets/original/props/prop_lilac_bush_spring.png"
+		lilac_bench.draw_rect_local = Rect2(-26.0, -44.0, 52.0, 48.0)
+		lilac_bench.glow_color = Color(0.86, 0.64, 1.0, 0.26)
+		lilac_bench.interact_radius = 34.0
+		lilac_bench.prompt_label = "[E] Сиреневая беседка · Свидания для пар ♥"
+		lilac_bench.on_interact = func(_p: Node) -> void:
+			EventBus.lilac_date_requested.emit("")
+		_ysort.add_child(lilac_bench)
+
+		var mischief_spot := SimpleWorldPortalInteractable.new()
+		mischief_spot.name = "MischiefNoticePost"
+		mischief_spot.owner_village = self
+		mischief_spot.position = Vector2(922.0, 476.0)
+		mischief_spot.tex_path = "res://assets/original/icons/dish_berry_jam.png"
+		mischief_spot.draw_rect_local = Rect2(-14.0, -28.0, 28.0, 28.0)
+		mischief_spot.glow_color = Color(1.0, 0.56, 0.66, 0.24)
+		mischief_spot.interact_radius = 30.0
+		mischief_spot.prompt_label = "[E] Озорные шалости: Варенье и Кофе на люстре!"
+		mischief_spot.on_interact = func(_p: Node) -> void:
+			EventBus.mischief_event_requested.emit("")
+		_ysort.add_child(mischief_spot)
 
 
 func _unhandled_input(event: InputEvent) -> void:

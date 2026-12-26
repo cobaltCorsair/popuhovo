@@ -6,7 +6,7 @@ extends Control
 ## special VIP visitors (Оци, Дракон Ларн, Хозяин болот), real inventory ×2 tip synergy,
 ## «АНШЛАГ!» fever streaks, and village/flock/museum perk bonuses.
 
-const PANEL_SIZE := Vector2(968.0, 616.0)
+const PANEL_SIZE := Vector2(968.0, 614.0)
 const STAGE_SIZE := Vector2(876.0, 290.0)
 const SHIFT_DURATION := 45.0
 const ANSHLAG_STREAK := 3
@@ -14,7 +14,19 @@ const COUNTER_TOP_Y := 214.0
 const LANE_XS: Array[float] = [245.0, 438.0, 631.0]
 const CUSTOMER_Y := 196.0
 
-# Verified pixel-art assets (loaded safely with runtime Image fallback)
+# Symmetrical 16-bit storybook UI assets
+const PATH_CARD_WOOD := "res://assets/original/ui/ui_card_frame_wood.png"
+const PATH_CARD_GOLD := "res://assets/original/ui/ui_card_frame_gold.png"
+const PATH_CARD_ROYAL := "res://assets/original/ui/ui_card_frame_royal.png"
+const PATH_WING_BANNER_BG := "res://assets/original/ui/museum_wing_banner_bg.png"
+const PATH_BTN_GOLD_NORMAL := "res://assets/original/ui/museum_btn_gold_normal.png"
+const PATH_BTN_GOLD_HOVER := "res://assets/original/ui/museum_btn_gold_hover.png"
+const PATH_BTN_PARCH_NORMAL := "res://assets/original/ui/ui_btn_parchment_normal.png"
+const PATH_BTN_PARCH_HOVER := "res://assets/original/ui/ui_btn_parchment_hover.png"
+const PATH_BADGE_IN_HALL := "res://assets/original/ui/museum_badge_in_hall.png"
+const PATH_BADGE_LOCKED := "res://assets/original/ui/museum_badge_locked.png"
+
+# Verified storybook counter & dish assets (loaded safely with runtime Image fallback)
 const PATH_RAINBOW_BTN := "res://assets/original/icons/icon_rainbow_button.png"
 const PATH_STAR_TROPHY := "res://assets/original/icons/icon_star_trophy.png"
 const PATH_BELL_ICON := "res://assets/original/icons/icon_human_bell.png"
@@ -1493,11 +1505,20 @@ class MorningFairStageCanvas extends Control:
 		var inv_has: bool = FluffSystem.get_item_count(dish_id) > 0
 		var is_hl: bool = (hovered_lane == lane_idx) or (not highlight_dish_id.is_empty() and highlight_dish_id == dish_id)
 
-		var fill_c: Color = Color(1.0, 0.96, 0.84, 0.97) if is_vip else Color(0.99, 0.96, 0.89, 0.96)
-		var border_c: Color = Color("#f6c238") if (is_hl or is_vip or inv_has) else Color("#b88238")
+		var fill_c: Color = Color(1.0, 0.96, 0.84, 0.98) if (is_vip or inv_has) else Color(0.99, 0.96, 0.89, 0.97)
+		var border_c: Color = Color("#f6c43c") if (is_hl or is_vip or inv_has) else Color("#c28e3e")
 		FairArt.draw_walnut_plaque(self, br, fill_c, border_c, 1.0)
+		# Symmetrical royal corner accents matching our 16-bit card frames
+		var gem_col: Color = Color("#e4483a") if (is_vip or inv_has) else Color("#4fa85a")
+		for gp: Vector2 in [
+			Vector2(br.position.x + 3.0, br.position.y + 3.0),
+			Vector2(br.position.x + br.size.x - 6.0, br.position.y + 3.0),
+			Vector2(br.position.x + 3.0, br.position.y + br.size.y - 6.0),
+			Vector2(br.position.x + br.size.x - 6.0, br.position.y + br.size.y - 6.0),
+		]:
+			draw_rect(Rect2(gp.x, gp.y, 3.0, 3.0), gem_col)
 		if is_hl:
-			draw_rect(Rect2(br.position.x - 2.0, br.position.y - 2.0, br.size.x + 4.0, br.size.y + 4.0), Color("#ffe86e", 0.78), false, 2.0)
+			draw_rect(Rect2(br.position.x - 2.0, br.position.y - 2.0, br.size.x + 4.0, br.size.y + 4.0), Color("#ffe86e", 0.82), false, 2.0)
 
 		# Little downward speech tail pointing straight at customer
 		var lx: float = LANE_XS[lane_idx]
@@ -1515,11 +1536,11 @@ class MorningFairStageCanvas extends Control:
 		draw_colored_polygon(tail_ol, Color(0.24, 0.12, 0.05, 0.96))
 		draw_colored_polygon(tail_in, fill_c)
 
-		# Crisp 36x36 dish pixel icon inside warm wooden/golden medallion
+		# Crisp 36x36 dish sprite inside symmetrical 1px-bordered warm cream medallion
 		var ico_box := Rect2(br.position.x + 8.0, br.position.y + 7.0, 38.0, 38.0)
-		var ico_bg: Color = Color("#fff0b8") if inv_has else Color("#efe0c0")
+		var ico_bg: Color = Color("#fff3c6") if (inv_has or is_vip) else Color("#f4e8cd")
 		draw_rect(ico_box, ico_bg)
-		draw_rect(ico_box, Color("#d4962e") if inv_has else Color("#a67840"), false, 1.5)
+		draw_rect(ico_box, Color("#d4962e") if (inv_has or is_vip) else Color("#a67840"), false, 1.0)
 		var dtex: Texture2D = FairArt.get_dish_tex(dish_id)
 		if dtex != null:
 			draw_texture_rect(dtex, Rect2(ico_box.position.x + 1.0, ico_box.position.y + 1.0, 36.0, 36.0), false)
@@ -1616,21 +1637,24 @@ class MorningFairStageCanvas extends Control:
 
 
 # ==============================================================================
-# MODAL CONTROLLER & HUD / COUNTER TRAY / READY & FINISHED CARDS
+# MODAL CONTROLLER & SYMMETRICAL 16-BIT STORYBOOK CHROME / COUNTER TRAY
 # ==============================================================================
 
 var _book: PanelContainer
 var _stage: MorningFairStageCanvas
 
-# Top HUD widgets
+# Top Royal Banner Telemetry
 var _timer_lbl: Label
+var _timer_bar: ProgressBar
+var _timer_fill_style: StyleBoxFlat
 var _score_lbl: Label
 var _combo_panel: PanelContainer
 var _combo_lbl: Label
+var _combo_was_fever: bool = false
 var _perks_row: HBoxContainer
 var _status_hint_lbl: Label
 
-# Stage overlays (READY intro card & FINISHED results card)
+# Stage overlays (READY intro card & FINISHED summary card)
 var _ready_overlay: CenterContainer
 var _ready_record_lbl: Label
 var _ready_perks_lbl: Label
@@ -1638,16 +1662,22 @@ var _start_bell_btn: Button
 
 var _result_overlay: CenterContainer
 var _result_title_lbl: Label
+var _result_served_val: Label
+var _result_streak_val: Label
+var _result_score_val: Label
 var _result_stats_lbl: Label
+var _result_reward_panel: PanelContainer
 var _result_reward_lbl: Label
 var _result_replay_btn: Button
 
 # Bottom 6-slot serving counter tray
-var _tray_slots: Array[Dictionary] = []  # {btn, count_lbl, tag_lbl, dish_id, wobble_t, base_x}
-var _slot_style_normal: StyleBoxTexture
-var _slot_style_inv_gold: StyleBoxTexture
-var _slot_style_hover: StyleBoxTexture
-var _slot_style_pressed: StyleBoxTexture
+var _tray_slots: Array[Dictionary] = []  # {btn, hk_lbl, demand_lbl, ico_box, name_lbl, tag_lbl, dish_id, wobble_t}
+var _slot_style_parch_normal: StyleBox
+var _slot_style_parch_hover: StyleBox
+var _slot_style_gold_normal: StyleBox
+var _slot_style_gold_hover: StyleBox
+var _combo_style_normal: StyleBox
+var _combo_style_fever: StyleBox
 
 
 func _init() -> void:
@@ -1670,6 +1700,13 @@ func _ready() -> void:
 	if not EventBus.new_game_started.is_connected(_on_state_reset):
 		EventBus.new_game_started.connect(_on_state_reset)
 
+	var vp: Viewport = get_viewport()
+	if vp != null and not vp.size_changed.is_connected(_sync_layout):
+		vp.size_changed.connect(_sync_layout)
+	if not resized.is_connected(_sync_layout):
+		resized.connect(_sync_layout)
+	call_deferred("_sync_layout")
+
 
 func _exit_tree() -> void:
 	if EventBus.morning_fair_requested.is_connected(open_fair):
@@ -1680,6 +1717,168 @@ func _exit_tree() -> void:
 		EventBus.game_loaded.disconnect(_on_state_reset)
 	if EventBus.new_game_started.is_connected(_on_state_reset):
 		EventBus.new_game_started.disconnect(_on_state_reset)
+	var vp: Viewport = get_viewport()
+	if vp != null and vp.size_changed.is_connected(_sync_layout):
+		vp.size_changed.disconnect(_sync_layout)
+
+
+func _sync_layout() -> void:
+	if _book == null:
+		return
+	var vp_size: Vector2 = get_viewport_rect().size
+	if vp_size.x <= 0.0 or vp_size.y <= 0.0:
+		return
+	var target_w: float = minf(PANEL_SIZE.x, maxf(910.0, vp_size.x - 28.0))
+	var target_h: float = minf(PANEL_SIZE.y, maxf(590.0, vp_size.y - 28.0))
+	_book.custom_minimum_size = Vector2(target_w, target_h)
+	_book.size = Vector2(target_w, target_h)
+
+
+func _make_9slice(
+	tex: Texture2D,
+	ml: float,
+	mr: float,
+	mt: float,
+	mb: float,
+	cl: float,
+	cr: float,
+	ct: float,
+	cb: float
+) -> StyleBoxTexture:
+	var s := StyleBoxTexture.new()
+	s.texture = tex
+	s.texture_margin_left = ml
+	s.texture_margin_right = mr
+	s.texture_margin_top = mt
+	s.texture_margin_bottom = mb
+	s.content_margin_left = cl
+	s.content_margin_right = cr
+	s.content_margin_top = ct
+	s.content_margin_bottom = cb
+	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	return s
+
+
+func _make_card_frame_style(kind: String, pad_x: float = 14.0, pad_y: float = 12.0) -> StyleBox:
+	var path: String = PATH_CARD_WOOD
+	if kind == "royal":
+		path = PATH_CARD_ROYAL
+	elif kind == "gold":
+		path = PATH_CARD_GOLD
+	var tex: Texture2D = FairArt.load_tex(path)
+	if tex != null:
+		return _make_9slice(tex, 20.0, 20.0, 20.0, 20.0, pad_x, pad_x, pad_y, pad_y)
+	return PopuhovoTheme.make_wood_box(int(pad_x), int(pad_y))
+
+
+func _make_banner_style(pad_x: float = 20.0, pad_y: float = 10.0) -> StyleBox:
+	var tex: Texture2D = FairArt.load_tex(PATH_WING_BANNER_BG)
+	if tex != null:
+		return _make_9slice(tex, 16.0, 16.0, 16.0, 16.0, pad_x, pad_x, pad_y, pad_y)
+	return PopuhovoTheme.make_wood_box(int(pad_x), int(pad_y))
+
+
+func _make_badge_style(active: bool, pad_x: float = 11.0, pad_y: float = 4.0) -> StyleBox:
+	var tex: Texture2D = FairArt.load_tex(PATH_BADGE_IN_HALL if active else PATH_BADGE_LOCKED)
+	if tex != null:
+		return _make_9slice(tex, 12.0, 12.0, 8.0, 8.0, pad_x, pad_x, pad_y, pad_y)
+	return PopuhovoTheme.make_wood_box(int(pad_x), int(pad_y))
+
+
+func _make_uniform_inset(bg_col: Color, border_col: Color, pad_x: int = 8, pad_y: int = 5) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg_col
+	sb.border_color = border_col
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(6)
+	sb.content_margin_left = pad_x
+	sb.content_margin_right = pad_x
+	sb.content_margin_top = pad_y
+	sb.content_margin_bottom = pad_y
+	return sb
+
+
+func _style_gilded_button(
+	btn: Button,
+	icon_path: String = "",
+	font_size: int = 14,
+	min_sz: Vector2 = Vector2(220.0, 40.0)
+) -> void:
+	btn.custom_minimum_size = min_sz
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	btn.add_theme_font_override("font", PopuhovoTheme.get_bold_font())
+	btn.add_theme_font_size_override("font_size", font_size)
+	btn.add_theme_color_override("font_color", Color("#2D1404"))
+	btn.add_theme_color_override("font_hover_color", Color("#1C0B02"))
+	btn.add_theme_color_override("font_pressed_color", Color("#2D1404"))
+	btn.add_theme_color_override("font_outline_color", Color(1.0, 0.97, 0.78, 0.72))
+	btn.add_theme_constant_override("outline_size", 1)
+	btn.add_theme_constant_override("h_separation", 7)
+	var t_norm: Texture2D = FairArt.load_tex(PATH_BTN_GOLD_NORMAL)
+	var t_hov: Texture2D = FairArt.load_tex(PATH_BTN_GOLD_HOVER)
+	if t_norm != null:
+		btn.add_theme_stylebox_override("normal", _make_9slice(t_norm, 12.0, 12.0, 10.0, 10.0, 14.0, 14.0, 7.0, 7.0))
+		btn.add_theme_stylebox_override("pressed", _make_9slice(t_norm, 12.0, 12.0, 10.0, 10.0, 14.0, 14.0, 8.0, 6.0))
+	if t_hov != null:
+		btn.add_theme_stylebox_override("hover", _make_9slice(t_hov, 12.0, 12.0, 10.0, 10.0, 14.0, 14.0, 7.0, 7.0))
+	if not icon_path.is_empty():
+		var ico: Texture2D = FairArt.load_tex(icon_path)
+		if ico != null:
+			var label_txt: String = btn.text
+			btn.text = ""
+			var hb := HBoxContainer.new()
+			hb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			hb.alignment = BoxContainer.ALIGNMENT_CENTER
+			hb.add_theme_constant_override("separation", 8)
+			hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			btn.add_child(hb)
+
+			var ico_r := TextureRect.new()
+			ico_r.texture = ico
+			ico_r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			ico_r.custom_minimum_size = Vector2(20.0, 20.0)
+			ico_r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ico_r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ico_r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			ico_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			hb.add_child(ico_r)
+
+			var lbl: Label = PopuhovoTheme.make_label(label_txt, font_size, Color("#2D1404"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+			lbl.add_theme_color_override("font_outline_color", Color(1.0, 0.97, 0.78, 0.74))
+			lbl.add_theme_constant_override("outline_size", 1)
+			lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			hb.add_child(lbl)
+	btn.pressed.connect(func() -> void: AudioSystem.play_ui_click())
+
+
+func _style_parchment_button(
+	btn: Button,
+	font_size: int = 13,
+	min_sz: Vector2 = Vector2(124.0, 36.0)
+) -> void:
+	btn.custom_minimum_size = min_sz
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	btn.add_theme_font_override("font", PopuhovoTheme.get_bold_font())
+	btn.add_theme_font_size_override("font_size", font_size)
+	btn.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
+	btn.add_theme_color_override("font_hover_color", Color("#1C0B02"))
+	btn.add_theme_color_override("font_pressed_color", PopuhovoTheme.INK_DARK)
+	btn.add_theme_color_override("font_outline_color", Color(1.0, 0.96, 0.86, 0.55))
+	btn.add_theme_constant_override("outline_size", 1)
+	var t_norm: Texture2D = FairArt.load_tex(PATH_BTN_PARCH_NORMAL)
+	var t_hov: Texture2D = FairArt.load_tex(PATH_BTN_PARCH_HOVER)
+	if t_norm != null:
+		btn.add_theme_stylebox_override("normal", _make_9slice(t_norm, 14.0, 14.0, 10.0, 10.0, 14.0, 14.0, 7.0, 7.0))
+		btn.add_theme_stylebox_override("pressed", _make_9slice(t_norm, 14.0, 14.0, 10.0, 10.0, 14.0, 14.0, 8.0, 6.0))
+	if t_hov != null:
+		btn.add_theme_stylebox_override("hover", _make_9slice(t_hov, 14.0, 14.0, 10.0, 10.0, 14.0, 14.0, 7.0, 7.0))
+	btn.pressed.connect(func() -> void: AudioSystem.play_ui_click())
 
 
 func _on_state_reset() -> void:
@@ -1714,6 +1913,7 @@ func open_fair() -> void:
 	_refresh_tray_slots()
 	PopuhovoTheme.sync_modal_lock(get_parent())
 	EventBus.ui_modal_changed.emit(true)
+	call_deferred("_sync_layout")
 
 
 func close_fair() -> void:
@@ -1791,14 +1991,14 @@ func _key_to_dish_slot(phys: Key, logk: Key) -> int:
 
 
 # ==============================================================================
-# UI CONSTRUCTION (FITS CLEANLY INSIDE 1280×720)
+# UI CONSTRUCTION (SYMMETRICAL 16-BIT STORYBOOK LAYOUT INSIDE 1280x720)
 # ==============================================================================
 
 func _build_ui() -> void:
 	# Warm sunrise dusk backdrop scrim
 	var scrim := ColorRect.new()
 	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	scrim.color = Color(0.10, 0.05, 0.04, 0.64)
+	scrim.color = Color(0.08, 0.04, 0.03, 0.66)
 	add_child(scrim)
 
 	var center := CenterContainer.new()
@@ -1812,81 +2012,142 @@ func _build_ui() -> void:
 	center.add_child(_book)
 
 	var root_vb := VBoxContainer.new()
-	root_vb.add_theme_constant_override("separation", 6)
+	root_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root_vb.add_theme_constant_override("separation", 7)
 	_book.add_child(root_vb)
 
-	# ── 1. Top HUD Header Row ──
+	# ── 1. Royal Velvet & Gold Header Strip with Clean Timer Bar & Score Cluster ──
+	var hdr_banner := PanelContainer.new()
+	hdr_banner.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	hdr_banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr_banner.add_theme_stylebox_override("panel", _make_banner_style(16.0, 8.0))
+	root_vb.add_child(hdr_banner)
+
 	var hdr := HBoxContainer.new()
-	hdr.add_theme_constant_override("separation", 8)
-	root_vb.add_child(hdr)
+	hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr.add_theme_constant_override("separation", 10)
+	hdr_banner.add_child(hdr)
 
 	var pie_ico := TextureRect.new()
 	pie_ico.texture = FairArt.load_tex(PATH_HEADER_PIE)
 	pie_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	pie_ico.custom_minimum_size = Vector2(30, 30)
+	pie_ico.custom_minimum_size = Vector2(28.0, 28.0)
 	pie_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pie_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	pie_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hdr.add_child(pie_ico)
 
-	var title_lbl := PopuhovoTheme.make_label(
-		"Утренняя пух-ярмарка у Пекарни Гнездюха",
-		17,
-		PopuhovoTheme.INK_DARK,
+	var title_lbl: Label = PopuhovoTheme.make_label(
+		"«Утренняя пух-ярмарка»",
+		18,
+		Color("#FFF7DE"),
 		HORIZONTAL_ALIGNMENT_LEFT,
 		true
 	)
+	title_lbl.add_theme_color_override("font_outline_color", Color(0.11, 0.04, 0.01, 0.92))
+	title_lbl.add_theme_constant_override("outline_size", 1)
 	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hdr.add_child(title_lbl)
 
-	# Countdown Timer Pill (45.0с)
-	var timer_pill := PanelContainer.new()
-	timer_pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	timer_pill.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(10, 5))
-	timer_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hdr.add_child(timer_pill)
-	_timer_lbl = PopuhovoTheme.make_label("45.0с", 14, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_CENTER, false, true)
-	_timer_lbl.custom_minimum_size = Vector2(54, 0)
-	timer_pill.add_child(_timer_lbl)
+	# Symmetrical Timer & Smooth Progress Bar Capsule
+	var timer_box := PanelContainer.new()
+	timer_box.custom_minimum_size = Vector2(118.0, 36.0)
+	timer_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	timer_box.add_theme_stylebox_override(
+		"panel",
+		_make_uniform_inset(Color(0.16, 0.08, 0.08, 0.90), Color("#C99944"), 9, 3)
+	)
+	hdr.add_child(timer_box)
 
-	# Score & Served Pill
+	var timer_vb := VBoxContainer.new()
+	timer_vb.add_theme_constant_override("separation", 2)
+	timer_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	timer_box.add_child(timer_vb)
+
+	var timer_top := HBoxContainer.new()
+	timer_top.alignment = BoxContainer.ALIGNMENT_CENTER
+	timer_top.add_theme_constant_override("separation", 6)
+	timer_vb.add_child(timer_top)
+
+	var timer_cap: Label = PopuhovoTheme.make_label("Время", 10, Color("#E5D0AC"), HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	timer_top.add_child(timer_cap)
+
+	_timer_lbl = PopuhovoTheme.make_label("45.0с", 12, Color("#FFF7DE"), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	_timer_lbl.custom_minimum_size = Vector2(42.0, 0.0)
+	timer_top.add_child(_timer_lbl)
+
+	_timer_bar = ProgressBar.new()
+	_timer_bar.min_value = 0.0
+	_timer_bar.max_value = SHIFT_DURATION
+	_timer_bar.value = SHIFT_DURATION
+	_timer_bar.show_percentage = false
+	_timer_bar.custom_minimum_size = Vector2(96.0, 6.0)
+	var bar_bg := StyleBoxFlat.new()
+	bar_bg.bg_color = Color(0.09, 0.04, 0.04, 0.95)
+	bar_bg.border_color = Color("#8C6232")
+	bar_bg.set_border_width_all(1)
+	bar_bg.set_corner_radius_all(3)
+	_timer_fill_style = StyleBoxFlat.new()
+	_timer_fill_style.bg_color = Color("#58C96D")
+	_timer_fill_style.set_corner_radius_all(2)
+	_timer_bar.add_theme_stylebox_override("background", bar_bg)
+	_timer_bar.add_theme_stylebox_override("fill", _timer_fill_style)
+	timer_vb.add_child(_timer_bar)
+
+	# Score & Guests Telemetry Pill
 	var score_pill := PanelContainer.new()
-	score_pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	score_pill.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(10, 5))
+	score_pill.custom_minimum_size = Vector2(0.0, 36.0)
 	score_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	score_pill.add_theme_stylebox_override(
+		"panel",
+		_make_uniform_inset(Color(0.16, 0.08, 0.08, 0.90), Color("#C99944"), 10, 5)
+	)
 	hdr.add_child(score_pill)
-	_score_lbl = PopuhovoTheme.make_label("Счёт: 0 · Гостей: 0", 13, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	_score_lbl = PopuhovoTheme.make_label("Счёт: 0 · Гостей: 0", 13, Color("#FFE070"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
 	score_pill.add_child(_score_lbl)
 
-	# Combo Flame Badge Pill (×1 -> ★ АНШЛАГ! ×2 чаевые)
+	# Combo / АНШЛАГ! Status Badge (flips to gleaming gold during fever!)
+	_combo_style_normal = _make_uniform_inset(Color(0.16, 0.08, 0.08, 0.90), Color("#9B7A52"), 10, 5)
+	var t_gold_combo: Texture2D = FairArt.load_tex(PATH_BTN_GOLD_NORMAL)
+	if t_gold_combo != null:
+		_combo_style_fever = _make_9slice(t_gold_combo, 12.0, 12.0, 8.0, 8.0, 11.0, 11.0, 5.0, 5.0)
+	else:
+		_combo_style_fever = _make_uniform_inset(Color("#F0C244"), Color("#4A2504"), 10, 5)
+
 	_combo_panel = PanelContainer.new()
 	_combo_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_combo_panel.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(10, 5))
+	_combo_panel.custom_minimum_size = Vector2(0.0, 36.0)
 	_combo_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_combo_panel.add_theme_stylebox_override("panel", _combo_style_normal)
 	hdr.add_child(_combo_panel)
-	_combo_lbl = PopuhovoTheme.make_label("✦ ×1", 13, Color("#d8ccb4"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	_combo_lbl = PopuhovoTheme.make_label("✦ ×1", 12, Color("#E5D4B8"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
 	_combo_panel.add_child(_combo_lbl)
 
-	var close_btn := _make_compact_btn("✕ [Esc]", Vector2(78, 34), 12)
+	# Secondary Parchment Close Button
+	var close_btn := Button.new()
+	close_btn.text = "Закрыть [Esc]"
 	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_style_parchment_button(close_btn, 13, Vector2(118.0, 36.0))
 	close_btn.pressed.connect(close_fair)
 	hdr.add_child(close_btn)
 
-	# ── 2. Active Upgrades & Flock Bonuses Bar ──
+	# ── 2. Active Upgrades & Flock Bonuses Bar (Symmetrical Emerald / Stone Badges) ──
 	_perks_row = HBoxContainer.new()
-	_perks_row.add_theme_constant_override("separation", 6)
-	_perks_row.custom_minimum_size = Vector2(0, 26)
+	_perks_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_perks_row.add_theme_constant_override("separation", 7)
+	_perks_row.custom_minimum_size = Vector2(0.0, 28.0)
 	root_vb.add_child(_perks_row)
 
-	# ── 3. Center Interactive Pixel-Art Counter Stage (in carved walnut bezel) ──
+	# ── 3. Center Interactive Counter Stage (in Symmetrical Carved Bezel) ──
 	var stage_center := CenterContainer.new()
 	stage_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root_vb.add_child(stage_center)
 
 	var stage_bezel := PanelContainer.new()
 	stage_bezel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	stage_bezel.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(12, 9))
+	stage_bezel.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(10, 8))
 	stage_center.add_child(stage_bezel)
 
 	var stage_stack := Control.new()
@@ -1901,7 +2162,7 @@ func _build_ui() -> void:
 	_stage.shift_finished.connect(_on_shift_finished)
 	stage_stack.add_child(_stage)
 
-	# ── 3A. READY State Intro Banner right over the stage ──
+	# ── 3A. READY State Royal Storybook Intro Card ──
 	_ready_overlay = CenterContainer.new()
 	_ready_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ready_overlay.visible = true
@@ -1910,24 +2171,38 @@ func _build_ui() -> void:
 
 	var ready_card := PanelContainer.new()
 	ready_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	ready_card.custom_minimum_size = Vector2(586.0, 214.0)
-	ready_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(22, 14))
+	ready_card.custom_minimum_size = Vector2(616.0, 232.0)
+	ready_card.add_theme_stylebox_override("panel", _make_card_frame_style("royal", 16.0, 12.0))
 	_ready_overlay.add_child(ready_card)
 
 	var ready_vb := VBoxContainer.new()
+	ready_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ready_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	ready_vb.add_theme_constant_override("separation", 7)
 	ready_vb.alignment = BoxContainer.ALIGNMENT_CENTER
 	ready_card.add_child(ready_vb)
 
-	var r_title := PopuhovoTheme.make_label("★ Утренняя пух-ярмарка открывается! ★", 19, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_CENTER, true)
+	var ready_hdr_banner := PanelContainer.new()
+	ready_hdr_banner.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ready_hdr_banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ready_hdr_banner.add_theme_stylebox_override("panel", _make_banner_style(16.0, 6.0))
+	ready_vb.add_child(ready_hdr_banner)
+
+	var r_title: Label = PopuhovoTheme.make_label(
+		"★ Утренняя пух-ярмарка открывается! ★",
+		17,
+		Color("#FFE47A"),
+		HORIZONTAL_ALIGNMENT_CENTER,
+		true
+	)
 	r_title.add_theme_color_override("font_outline_color", Color(0.14, 0.06, 0.02, 0.95))
 	r_title.add_theme_constant_override("outline_size", 2)
-	ready_vb.add_child(r_title)
+	ready_hdr_banner.add_child(r_title)
 
-	var r_desc := PopuhovoTheme.make_label(
-		"Угощай попушков и VIP-гостей 45 секунд! Жми [1]–[6], кнопки на прилавке или кликай прямо по гостю.\nБлюда из твоей корзинки дают ×2 чаевые · 3 гостя подряд включают ★ АНШЛАГ! ×2 чаевые!",
-		13,
-		PopuhovoTheme.CREAM_LIGHT,
+	var r_desc: Label = PopuhovoTheme.make_label(
+		"Угощай попушков и VIP-гостей 45 секунд! Жми [1]–[6], карточки или кликай по гостю.\nУгощения из корзинки дают ×2 чаевые · 3 гостя подряд включают ★ АНШЛАГ! ×2!",
+		12,
+		PopuhovoTheme.INK_DARK,
 		HORIZONTAL_ALIGNMENT_CENTER,
 		false,
 		false
@@ -1935,29 +2210,36 @@ func _build_ui() -> void:
 	r_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ready_vb.add_child(r_desc)
 
-	_ready_record_lbl = PopuhovoTheme.make_label("Рекорд: 0 · Смен проведено: 0", 13, Color("#ffe88a"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
-	ready_vb.add_child(_ready_record_lbl)
+	var ready_info_box := PanelContainer.new()
+	ready_info_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ready_info_box.add_theme_stylebox_override(
+		"panel",
+		_make_uniform_inset(Color("#FAF1DC"), Color("#C69B56"), 12, 6)
+	)
+	ready_vb.add_child(ready_info_box)
 
-	_ready_perks_lbl = PopuhovoTheme.make_label("", 12, Color("#c7f2be"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	var ready_info_vb := VBoxContainer.new()
+	ready_info_vb.add_theme_constant_override("separation", 3)
+	ready_info_box.add_child(ready_info_vb)
+
+	_ready_record_lbl = PopuhovoTheme.make_label("Личный рекорд: 0 · Смен: 0", 12, Color("#613008"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	ready_info_vb.add_child(_ready_record_lbl)
+
+	_ready_perks_lbl = PopuhovoTheme.make_label("", 11, Color("#1D5C27"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
 	_ready_perks_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ready_vb.add_child(_ready_perks_lbl)
+	ready_info_vb.add_child(_ready_perks_lbl)
 
 	var start_row := HBoxContainer.new()
 	start_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	ready_vb.add_child(start_row)
 
-	_start_bell_btn = PopuhovoTheme.make_button(
-		"Позвонить в колокольчик! [Space]",
-		PATH_BELL_ICON,
-		15,
-		Vector2(328, 44),
-		18,
-		false
-	)
+	_start_bell_btn = Button.new()
+	_start_bell_btn.text = "★ Позвонить в колокольчик! [Space]"
+	_style_gilded_button(_start_bell_btn, PATH_BELL_ICON, 14, Vector2(328.0, 40.0))
 	_start_bell_btn.pressed.connect(_on_start_shift_pressed)
 	start_row.add_child(_start_bell_btn)
 
-	# ── 3B. FINISHED State Results Card right inside modal ──
+	# ── 3B. FINISHED State Royal Completion Summary Card ──
 	_result_overlay = CenterContainer.new()
 	_result_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_result_overlay.visible = false
@@ -1966,38 +2248,71 @@ func _build_ui() -> void:
 
 	var res_card := PanelContainer.new()
 	res_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	res_card.custom_minimum_size = Vector2(560.0, 224.0)
-	res_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(22, 14))
+	res_card.custom_minimum_size = Vector2(610.0, 250.0)
+	res_card.add_theme_stylebox_override("panel", _make_card_frame_style("royal", 16.0, 12.0))
 	_result_overlay.add_child(res_card)
 
 	var res_vb := VBoxContainer.new()
-	res_vb.add_theme_constant_override("separation", 8)
+	res_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	res_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	res_vb.add_theme_constant_override("separation", 7)
 	res_vb.alignment = BoxContainer.ALIGNMENT_CENTER
 	res_card.add_child(res_vb)
 
-	_result_title_lbl = PopuhovoTheme.make_label("★ Славная ярмарочная смена! ★", 20, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_CENTER, true)
+	var res_hdr_banner := PanelContainer.new()
+	res_hdr_banner.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	res_hdr_banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	res_hdr_banner.add_theme_stylebox_override("panel", _make_banner_style(16.0, 6.0))
+	res_vb.add_child(res_hdr_banner)
+
+	_result_title_lbl = PopuhovoTheme.make_label("★ Славная ярмарочная смена! ★", 18, Color("#FFE47A"), HORIZONTAL_ALIGNMENT_CENTER, true)
 	_result_title_lbl.add_theme_color_override("font_outline_color", Color(0.14, 0.06, 0.02, 0.95))
 	_result_title_lbl.add_theme_constant_override("outline_size", 2)
-	res_vb.add_child(_result_title_lbl)
+	res_hdr_banner.add_child(_result_title_lbl)
 
-	_result_stats_lbl = PopuhovoTheme.make_label("", 13, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	# Balanced 3-Column Completion Stat Cards
+	var res_grid := GridContainer.new()
+	res_grid.columns = 3
+	res_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	res_grid.add_theme_constant_override("h_separation", 8)
+	res_vb.add_child(res_grid)
+
+	var stat_served_bundle: Dictionary = _make_result_stat_cell("Обслужено гостей")
+	_result_served_val = stat_served_bundle.get("val", null) as Label
+	res_grid.add_child(stat_served_bundle.get("panel", null) as PanelContainer)
+
+	var stat_streak_bundle: Dictionary = _make_result_stat_cell("Макс. серия")
+	_result_streak_val = stat_streak_bundle.get("val", null) as Label
+	res_grid.add_child(stat_streak_bundle.get("panel", null) as PanelContainer)
+
+	var stat_score_bundle: Dictionary = _make_result_stat_cell("Итоговый счёт")
+	_result_score_val = stat_score_bundle.get("val", null) as Label
+	res_grid.add_child(stat_score_bundle.get("panel", null) as PanelContainer)
+
+	_result_stats_lbl = PopuhovoTheme.make_label("", 11, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, true)
 	_result_stats_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	res_vb.add_child(_result_stats_lbl)
+
+	_result_reward_panel = PanelContainer.new()
+	_result_reward_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_result_reward_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_result_reward_panel.add_theme_stylebox_override("panel", _make_badge_style(true, 14.0, 5.0))
+	res_vb.add_child(_result_reward_panel)
 
 	var rew_row := HBoxContainer.new()
 	rew_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	rew_row.add_theme_constant_override("separation", 8)
-	res_vb.add_child(rew_row)
+	_result_reward_panel.add_child(rew_row)
 
 	var rew_ico := TextureRect.new()
 	rew_ico.texture = FairArt.load_tex(PATH_RAINBOW_BTN)
 	rew_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	rew_ico.custom_minimum_size = Vector2(22, 22)
+	rew_ico.custom_minimum_size = Vector2(20.0, 20.0)
 	rew_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	rew_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	rew_row.add_child(rew_ico)
 
-	_result_reward_lbl = PopuhovoTheme.make_label("", 15, Color("#ffe878"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	_result_reward_lbl = PopuhovoTheme.make_label("", 14, Color("#FFF9DF"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
 	rew_row.add_child(_result_reward_lbl)
 
 	var res_btns := HBoxContainer.new()
@@ -2005,30 +2320,36 @@ func _build_ui() -> void:
 	res_btns.add_theme_constant_override("separation", 12)
 	res_vb.add_child(res_btns)
 
-	_result_replay_btn = _make_compact_btn("Ещё одна смена! [Space]", Vector2(214, 40), 14)
+	_result_replay_btn = Button.new()
+	_result_replay_btn.text = "★ Ещё одна смена! [Space]"
+	_style_gilded_button(_result_replay_btn, "", 14, Vector2(236.0, 38.0))
 	_result_replay_btn.pressed.connect(_on_start_shift_pressed)
 	res_btns.add_child(_result_replay_btn)
 
-	var res_close_btn := _make_compact_btn("Закрыть [Esc]", Vector2(142, 40), 14)
+	var res_close_btn := Button.new()
+	res_close_btn.text = "Закрыть [Esc]"
+	_style_parchment_button(res_close_btn, 14, Vector2(150.0, 38.0))
 	res_close_btn.pressed.connect(close_fair)
 	res_btns.add_child(res_close_btn)
 
-	# ── 4. Bottom Serving Counter Tray (6 Dish Slots with [1]–[6] Hotkeys) ──
-	_slot_style_normal = PopuhovoTheme.make_button_style("ui_btn_compact_normal.png", 8, 6, true)
-	_slot_style_inv_gold = PopuhovoTheme.make_slot_style(true)
-	_slot_style_inv_gold.content_margin_left = 8
-	_slot_style_inv_gold.content_margin_right = 8
-	_slot_style_inv_gold.content_margin_top = 6
-	_slot_style_inv_gold.content_margin_bottom = 6
-	_slot_style_hover = PopuhovoTheme.make_button_style("ui_btn_compact_hover.png", 8, 6, true)
-	_slot_style_pressed = PopuhovoTheme.make_button_style("ui_btn_compact_pressed.png", 8, 6, true)
+	# ── 4. Bottom 6-Slot Symmetrical Serving Counter Tray ──
+	var t_pn: Texture2D = FairArt.load_tex(PATH_BTN_PARCH_NORMAL)
+	var t_ph: Texture2D = FairArt.load_tex(PATH_BTN_PARCH_HOVER)
+	var t_gn: Texture2D = FairArt.load_tex(PATH_BTN_GOLD_NORMAL)
+	var t_gh: Texture2D = FairArt.load_tex(PATH_BTN_GOLD_HOVER)
+	_slot_style_parch_normal = _make_9slice(t_pn, 14.0, 14.0, 10.0, 10.0, 8.0, 8.0, 6.0, 6.0) if t_pn != null else PopuhovoTheme.make_button_style("ui_btn_compact_normal.png", 8, 6, true)
+	_slot_style_parch_hover = _make_9slice(t_ph, 14.0, 14.0, 10.0, 10.0, 8.0, 8.0, 6.0, 6.0) if t_ph != null else PopuhovoTheme.make_button_style("ui_btn_compact_hover.png", 8, 6, true)
+	_slot_style_gold_normal = _make_9slice(t_gn, 12.0, 12.0, 10.0, 10.0, 8.0, 8.0, 6.0, 6.0) if t_gn != null else PopuhovoTheme.make_slot_style(true)
+	_slot_style_gold_hover = _make_9slice(t_gh, 12.0, 12.0, 10.0, 10.0, 8.0, 8.0, 6.0, 6.0) if t_gh != null else PopuhovoTheme.make_slot_style(true)
 
 	var tray_panel := PanelContainer.new()
 	tray_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	tray_panel.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(10, 8))
+	tray_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tray_panel.add_theme_stylebox_override("panel", _make_banner_style(12.0, 8.0))
 	root_vb.add_child(tray_panel)
 
 	var tray_hbox := HBoxContainer.new()
+	tray_hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tray_hbox.add_theme_constant_override("separation", 8)
 	tray_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	tray_panel.add_child(tray_hbox)
@@ -2037,9 +2358,9 @@ func _build_ui() -> void:
 	for i: int in range(MENU_DISHES.size()):
 		var d: Dictionary = MENU_DISHES[i]
 		var dish_id: String = str(d.get("id", ""))
-		var dname: String = str(d.get("name", ""))
+		var dname: String = str(d.get("short", str(d.get("name", ""))))
 		var slot_wrap := Control.new()
-		slot_wrap.custom_minimum_size = Vector2(138.0, 108.0)
+		slot_wrap.custom_minimum_size = Vector2(138.0, 110.0)
 		slot_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tray_hbox.add_child(slot_wrap)
 
@@ -2049,18 +2370,18 @@ func _build_ui() -> void:
 		btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		btn.focus_mode = Control.FOCUS_NONE
-		btn.add_theme_stylebox_override("normal", _slot_style_normal)
-		btn.add_theme_stylebox_override("hover", _slot_style_hover)
-		btn.add_theme_stylebox_override("pressed", _slot_style_pressed)
-		btn.add_theme_stylebox_override("disabled", _slot_style_normal)
+		btn.add_theme_stylebox_override("normal", _slot_style_parch_normal)
+		btn.add_theme_stylebox_override("hover", _slot_style_parch_hover)
+		btn.add_theme_stylebox_override("pressed", _slot_style_parch_normal)
+		btn.add_theme_stylebox_override("disabled", _slot_style_parch_normal)
 		slot_wrap.add_child(btn)
 
 		var inner_vb := VBoxContainer.new()
 		inner_vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		inner_vb.offset_left = 10
 		inner_vb.offset_right = -10
-		inner_vb.offset_top = 8
-		inner_vb.offset_bottom = -8
+		inner_vb.offset_top = 7
+		inner_vb.offset_bottom = -7
 		inner_vb.add_theme_constant_override("separation", 2)
 		inner_vb.alignment = BoxContainer.ALIGNMENT_CENTER
 		inner_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2071,11 +2392,11 @@ func _build_ui() -> void:
 		top_row.add_theme_constant_override("separation", 4)
 		inner_vb.add_child(top_row)
 
-		var hk_lbl := PopuhovoTheme.make_label("[%d]" % (i + 1), 11, Color("#6b3812"), HORIZONTAL_ALIGNMENT_LEFT, false, true)
+		var hk_lbl: Label = PopuhovoTheme.make_label("[%d]" % (i + 1), 11, Color("#5E300E"), HORIZONTAL_ALIGNMENT_LEFT, false, true)
 		hk_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		top_row.add_child(hk_lbl)
 
-		var demand_lbl := PopuhovoTheme.make_label("", 11, Color("#b53418"), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+		var demand_lbl: Label = PopuhovoTheme.make_label("", 10, Color("#B52B14"), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
 		demand_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		demand_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		top_row.add_child(demand_lbl)
@@ -2084,20 +2405,30 @@ func _build_ui() -> void:
 		ico_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		inner_vb.add_child(ico_holder)
 
+		var ico_box := PanelContainer.new()
+		ico_box.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ico_box.custom_minimum_size = Vector2(42.0, 42.0)
+		ico_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ico_box.add_theme_stylebox_override("panel", _make_uniform_inset(Color("#FAF1DA"), Color("#A9814D"), 4, 4))
+		ico_holder.add_child(ico_box)
+
 		var ico := TextureRect.new()
 		ico.texture = FairArt.get_dish_tex(dish_id)
 		ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		ico.custom_minimum_size = Vector2(36, 36)
+		ico.custom_minimum_size = Vector2(32.0, 32.0)
 		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ico.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ico_holder.add_child(ico)
+		ico_box.add_child(ico)
 
-		var name_lbl := PopuhovoTheme.make_label(dname, 11, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+		var name_lbl: Label = PopuhovoTheme.make_label(dname, 12, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+		name_lbl.clip_text = true
 		name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		inner_vb.add_child(name_lbl)
 
-		var tag_lbl := PopuhovoTheme.make_label("От Гнездюха", 10, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+		var tag_lbl: Label = PopuhovoTheme.make_label("От Гнездюха", 10, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, true)
 		tag_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		inner_vb.add_child(tag_lbl)
 
@@ -2110,6 +2441,7 @@ func _build_ui() -> void:
 			"btn": btn,
 			"hk_lbl": hk_lbl,
 			"demand_lbl": demand_lbl,
+			"ico_box": ico_box,
 			"name_lbl": name_lbl,
 			"tag_lbl": tag_lbl,
 			"wobble_t": 0.0,
@@ -2117,7 +2449,7 @@ func _build_ui() -> void:
 
 	# ── 5. Compact Bottom Hint Strip ──
 	_status_hint_lbl = PopuhovoTheme.make_label(
-		"Клавиши [1]–[6] или клик по гостю подают блюдо мгновенно · Золотые слоты берут угощение из твоей корзинки за ×2 чаевые!",
+		"Клавиши [1]–[6] или клик по гостю подают угощение мгновенно · Золотые карточки берут блюдо из корзинки за ×2 чаевые!",
 		12,
 		PopuhovoTheme.INK_MUTED,
 		HORIZONTAL_ALIGNMENT_CENTER,
@@ -2127,49 +2459,41 @@ func _build_ui() -> void:
 	root_vb.add_child(_status_hint_lbl)
 
 
-func _make_compact_btn(text: String, min_size: Vector2 = Vector2(120, 38), font_size: int = 14) -> Button:
-	var btn := Button.new()
-	btn.text = text
-	btn.custom_minimum_size = min_size
-	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.add_theme_font_override("font", PopuhovoTheme.get_bold_font())
-	btn.add_theme_font_size_override("font_size", font_size)
-	btn.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
-	btn.add_theme_color_override("font_hover_color", Color(0.08, 0.03, 0.01, 1.0))
-	btn.add_theme_color_override("font_pressed_color", PopuhovoTheme.INK_DARK)
-	btn.add_theme_color_override("font_disabled_color", Color(0.36, 0.25, 0.16, 0.78))
-	btn.add_theme_color_override("font_outline_color", Color(1.0, 0.96, 0.86, 0.45))
-	btn.add_theme_constant_override("outline_size", 1)
-	btn.add_theme_stylebox_override("normal", PopuhovoTheme.make_button_style("ui_btn_compact_normal.png", 12, 7, true))
-	btn.add_theme_stylebox_override("hover", PopuhovoTheme.make_button_style("ui_btn_compact_hover.png", 12, 7, true))
-	var p_st := PopuhovoTheme.make_button_style("ui_btn_compact_pressed.png", 12, 7, true)
-	p_st.content_margin_top += 1
-	p_st.content_margin_bottom = maxf(6.0, p_st.content_margin_bottom - 1.0)
-	btn.add_theme_stylebox_override("pressed", p_st)
-	btn.add_theme_stylebox_override("disabled", PopuhovoTheme.make_button_style("ui_btn_compact_disabled.png", 12, 7, true))
-	btn.pressed.connect(func() -> void: AudioSystem.play_ui_click())
-	return btn
+func _make_result_stat_cell(caption: String) -> Dictionary:
+	var panel := PanelContainer.new()
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.add_theme_stylebox_override(
+		"panel",
+		_make_uniform_inset(Color("#FAF1DC"), Color("#C69B56"), 10, 6)
+	)
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 2)
+	panel.add_child(vb)
+
+	var val_lbl: Label = PopuhovoTheme.make_label("0", 17, Color("#4D2404"), HORIZONTAL_ALIGNMENT_CENTER, true)
+	vb.add_child(val_lbl)
+
+	var cap_lbl: Label = PopuhovoTheme.make_label(caption, 11, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	vb.add_child(cap_lbl)
+
+	return {"panel": panel, "val": val_lbl}
 
 
 func _make_perk_chip(text: String, active: bool) -> PanelContainer:
 	var pill := PanelContainer.new()
 	pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var s := PopuhovoTheme.make_wood_box(8, 3)
-	s.content_margin_left = 10
-	s.content_margin_right = 10
-	s.content_margin_top = 3
-	s.content_margin_bottom = 3
-	pill.add_theme_stylebox_override("panel", s)
-	var col: Color = Color("#ffe87a") if active else Color("#b8a890")
-	var lbl := PopuhovoTheme.make_label(text, 11, col, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pill.add_theme_stylebox_override("panel", _make_badge_style(active, 10.0, 4.0))
+	var col: Color = Color("#FFF9DF") if active else Color("#5A422B")
+	var lbl: Label = PopuhovoTheme.make_label(text, 11, col, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	lbl.clip_text = true
 	pill.add_child(lbl)
 	return pill
 
 
 # ==============================================================================
-# ACTIONS, PERK DISPLAY & HUD REFRESH
+# ACTIONS, PERK DISPLAY & TELEMETRY REFRESH
 # ==============================================================================
 
 func _on_start_shift_pressed() -> void:
@@ -2242,25 +2566,25 @@ func _refresh_perks_and_records() -> void:
 		for ch: Node in _perks_row.get_children():
 			ch.queue_free()
 
-		var rec_chip := _make_perk_chip("★ Рекорд: %d · Смен: %d" % [FluffSystem.morning_fair_best_score, FluffSystem.morning_fair_shifts_done], true)
+		var rec_chip: PanelContainer = _make_perk_chip("★ Рекорд: %d · Смен: %d" % [FluffSystem.morning_fair_best_score, FluffSystem.morning_fair_shifts_done], true)
 		_perks_row.add_child(rec_chip)
 
 		if bakery_lv >= 3:
-			_perks_row.add_child(_make_perk_chip("★ Пекарня ур.3: +25% чаевых · чаще VIP!", true))
+			_perks_row.add_child(_make_perk_chip("✓ Пекарня Ур. III: +25% · VIP чаще", true))
 		elif bakery_lv >= 2:
-			_perks_row.add_child(_make_perk_chip("★ Пекарня ур.2: +25% чаевых", true))
+			_perks_row.add_child(_make_perk_chip("✓ Пекарня Ур. II: +25% чаевых", true))
 		else:
-			_perks_row.add_child(_make_perk_chip("· Пекарня ур.2+: +25% чаевых", false))
+			_perks_row.add_child(_make_perk_chip("✦ Пекарня Ур. II: +25% чаевых", false))
 
 		if has_strawberry:
-			_perks_row.add_child(_make_perk_chip("♥ Клубничка: +20% терпения, +15% чаевых", true))
+			_perks_row.add_child(_make_perk_chip("♥ Клубничка: +20% терп., +15% чаев.", true))
 		else:
-			_perks_row.add_child(_make_perk_chip("· Клубничка в стайке: +20% терпения", false))
+			_perks_row.add_child(_make_perk_chip("✦ Клубничка в стайке: +20% терп.", false))
 
 		if has_feast:
-			_perks_row.add_child(_make_perk_chip("✦ Королевский пир: +25% чаевых", true))
+			_perks_row.add_child(_make_perk_chip("✓ Королевский пир: +25% чаевых", true))
 		else:
-			_perks_row.add_child(_make_perk_chip("· Зал Чудес (Пир): +25% чаевых", false))
+			_perks_row.add_child(_make_perk_chip("✦ Зал Чудес (Пир): +25% чаевых", false))
 
 	if _ready_record_lbl != null:
 		_ready_record_lbl.text = "Личный рекорд: %d · Смен: %d · Всего обслужено: %d" % [
@@ -2278,11 +2602,11 @@ func _refresh_perks_and_records() -> void:
 		if has_feast:
 			active_notes.append("Королевский пир (+25% чаевых)")
 		if active_notes.is_empty():
-			_ready_perks_lbl.text = "Совет: возьми Клубничку в стайку или улучши Пекарню для бонусных чаевых!"
-			_ready_perks_lbl.add_theme_color_override("font_color", Color("#ded1b6"))
+			_ready_perks_lbl.text = "Совет: позови Клубничку в стайку или улучши Пекарню для бонусных чаевых!"
+			_ready_perks_lbl.add_theme_color_override("font_color", PopuhovoTheme.INK_MUTED)
 		else:
-			_ready_perks_lbl.text = "★ Активные бонусы: %s" % " · ".join(active_notes)
-			_ready_perks_lbl.add_theme_color_override("font_color", Color("#c7f5b8"))
+			_ready_perks_lbl.text = "✓ Активные бонусы: %s" % " · ".join(active_notes)
+			_ready_perks_lbl.add_theme_color_override("font_color", Color("#1D5C27"))
 
 
 func _refresh_hud() -> void:
@@ -2291,25 +2615,41 @@ func _refresh_hud() -> void:
 	if _timer_lbl != null:
 		_timer_lbl.text = "%.1fс" % _stage.time_left
 		if _stage.phase == "running" and _stage.time_left <= 8.0:
-			_timer_lbl.add_theme_color_override("font_color", Color("#ff8c72"))
+			_timer_lbl.add_theme_color_override("font_color", Color("#FF947A"))
 		elif _stage.phase == "running" and _stage.time_left <= 15.0:
-			_timer_lbl.add_theme_color_override("font_color", Color("#ffe070"))
+			_timer_lbl.add_theme_color_override("font_color", Color("#FFE070"))
 		else:
-			_timer_lbl.add_theme_color_override("font_color", PopuhovoTheme.CREAM_LIGHT)
+			_timer_lbl.add_theme_color_override("font_color", Color("#FFF7DE"))
+
+	if _timer_bar != null:
+		_timer_bar.value = clampf(_stage.time_left, 0.0, SHIFT_DURATION)
+		if _timer_fill_style != null:
+			var ratio: float = clampf(_stage.time_left / SHIFT_DURATION, 0.0, 1.0)
+			if ratio > 0.45:
+				_timer_fill_style.bg_color = Color("#E8BE3E").lerp(Color("#58C96D"), (ratio - 0.45) / 0.55)
+			elif ratio > 0.20:
+				_timer_fill_style.bg_color = Color("#E86148").lerp(Color("#E8BE3E"), (ratio - 0.20) / 0.25)
+			else:
+				_timer_fill_style.bg_color = Color("#E8523E")
 
 	if _score_lbl != null:
 		_score_lbl.text = "Счёт: %d · Гостей: %d" % [_stage.score, _stage.served_count]
 
+	var is_fever: bool = _stage.streak >= ANSHLAG_STREAK
+	if _combo_panel != null and is_fever != _combo_was_fever:
+		_combo_was_fever = is_fever
+		_combo_panel.add_theme_stylebox_override("panel", _combo_style_fever if is_fever else _combo_style_normal)
+
 	if _combo_lbl != null:
-		if _stage.streak >= ANSHLAG_STREAK:
-			_combo_lbl.text = "★ АНШЛАГ! ×2 чаевые (×%d)" % _stage.streak
-			_combo_lbl.add_theme_color_override("font_color", Color("#ffe868"))
+		if is_fever:
+			_combo_lbl.text = "★ АНШЛАГ! ×2 (×%d)" % _stage.streak
+			_combo_lbl.add_theme_color_override("font_color", Color("#2D1404"))
 		elif _stage.streak > 0:
-			_combo_lbl.text = "✦ ×1 · Серия %d/%d" % [_stage.streak, ANSHLAG_STREAK]
-			_combo_lbl.add_theme_color_override("font_color", Color("#f2dfb2"))
+			_combo_lbl.text = "✦ Серия %d/%d" % [_stage.streak, ANSHLAG_STREAK]
+			_combo_lbl.add_theme_color_override("font_color", Color("#FFE49A"))
 		else:
 			_combo_lbl.text = "✦ ×1"
-			_combo_lbl.add_theme_color_override("font_color", Color("#c9bda8"))
+			_combo_lbl.add_theme_color_override("font_color", Color("#E5D4B8"))
 
 
 func _refresh_tray_slots() -> void:
@@ -2318,67 +2658,64 @@ func _refresh_tray_slots() -> void:
 	for slot: Dictionary in _tray_slots:
 		var dish_id: String = str(slot.get("dish_id", ""))
 		var inv_cnt: int = FluffSystem.get_item_count(dish_id)
+		var has_inv: bool = inv_cnt > 0
 		var is_wanted: bool = running and waiting_ids.has(dish_id)
 		var btn_v: Variant = slot.get("btn", null)
 		var hk_v: Variant = slot.get("hk_lbl", null)
 		var demand_v: Variant = slot.get("demand_lbl", null)
+		var ico_box_v: Variant = slot.get("ico_box", null)
 		var tag_v: Variant = slot.get("tag_lbl", null)
 		var name_v: Variant = slot.get("name_lbl", null)
 
 		if btn_v is Button:
 			var btn: Button = btn_v as Button
-			btn.add_theme_stylebox_override("normal", _slot_style_inv_gold if inv_cnt > 0 else _slot_style_normal)
+			btn.add_theme_stylebox_override("normal", _slot_style_gold_normal if has_inv else _slot_style_parch_normal)
+			btn.add_theme_stylebox_override("hover", _slot_style_gold_hover if has_inv else _slot_style_parch_hover)
+			btn.add_theme_stylebox_override("pressed", _slot_style_gold_normal if has_inv else _slot_style_parch_normal)
 			if is_wanted:
-				btn.modulate = Color(1.08, 1.04, 0.94, 1.0)
+				btn.modulate = Color(1.07, 1.04, 0.94, 1.0)
 			else:
 				btn.modulate = Color.WHITE
 
+		if ico_box_v is PanelContainer:
+			var ibox: PanelContainer = ico_box_v as PanelContainer
+			ibox.add_theme_stylebox_override(
+				"panel",
+				_make_uniform_inset(
+					Color("#FFF7DC") if (has_inv or is_wanted) else Color("#FAF1DA"),
+					Color("#9C5808") if has_inv else (Color("#C8461C") if is_wanted else Color("#A9814D")),
+					4,
+					4
+				)
+			)
+
 		if hk_v is Label:
 			var hkl: Label = hk_v as Label
-			if inv_cnt > 0:
-				hkl.add_theme_color_override("font_color", PopuhovoTheme.GOLD_ACCENT)
-				hkl.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.01, 0.95))
-				hkl.add_theme_constant_override("outline_size", 2)
-			else:
-				hkl.add_theme_color_override("font_color", Color("#6b3812"))
-				hkl.add_theme_constant_override("outline_size", 0)
+			hkl.add_theme_color_override("font_color", Color("#2D1404") if has_inv else Color("#5E300E"))
 
 		if demand_v is Label:
 			var dl: Label = demand_v as Label
 			if is_wanted:
 				dl.text = "★ Ждёт!"
-				dl.add_theme_color_override("font_color", Color("#ffe466") if inv_cnt > 0 else Color("#b82b12"))
-				dl.add_theme_color_override("font_outline_color", Color(0.14, 0.04, 0.01, 0.95))
-				dl.add_theme_constant_override("outline_size", 2 if inv_cnt > 0 else 0)
-			elif inv_cnt > 0:
+				dl.add_theme_color_override("font_color", Color("#8A1A0A"))
+			elif has_inv:
 				dl.text = "×%d" % inv_cnt
-				dl.add_theme_color_override("font_color", Color("#ffe58a"))
-				dl.add_theme_color_override("font_outline_color", Color(0.12, 0.05, 0.01, 0.96))
-				dl.add_theme_constant_override("outline_size", 2)
+				dl.add_theme_color_override("font_color", Color("#3B1C06"))
 			else:
 				dl.text = ""
 
 		if name_v is Label:
 			var nl: Label = name_v as Label
-			if inv_cnt > 0:
-				nl.add_theme_color_override("font_color", PopuhovoTheme.CREAM_LIGHT)
-				nl.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.01, 0.96))
-				nl.add_theme_constant_override("outline_size", 2)
-			else:
-				nl.add_theme_color_override("font_color", PopuhovoTheme.INK_DARK)
-				nl.add_theme_constant_override("outline_size", 0)
+			nl.add_theme_color_override("font_color", Color("#2D1404") if has_inv else PopuhovoTheme.INK_DARK)
 
 		if tag_v is Label:
 			var tl: Label = tag_v as Label
-			if inv_cnt > 0:
+			if has_inv:
 				tl.text = "★ Из корзинки ×2"
-				tl.add_theme_color_override("font_color", PopuhovoTheme.GOLD_ACCENT)
-				tl.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.01, 0.96))
-				tl.add_theme_constant_override("outline_size", 2)
+				tl.add_theme_color_override("font_color", Color("#4A2004"))
 			else:
 				tl.text = "От Гнездюха"
 				tl.add_theme_color_override("font_color", PopuhovoTheme.INK_MUTED)
-				tl.add_theme_constant_override("outline_size", 0)
 
 
 func _on_shift_finished(stats: Dictionary) -> void:
@@ -2396,27 +2733,39 @@ func _on_shift_finished(stats: Dictionary) -> void:
 	if _result_title_lbl != null:
 		if served >= 15 or final_score >= 600:
 			_result_title_lbl.text = "★ Легенда Утренней пух-ярмарки! ★"
-			_result_title_lbl.add_theme_color_override("font_color", Color("#ffe868"))
+			_result_title_lbl.add_theme_color_override("font_color", Color("#FFE868"))
 		elif served >= 8:
 			_result_title_lbl.text = "★ Славная смена у Пекарни Гнездюха! ★"
-			_result_title_lbl.add_theme_color_override("font_color", Color("#c4f5a8"))
+			_result_title_lbl.add_theme_color_override("font_color", Color("#C4F5A8"))
 		else:
 			_result_title_lbl.text = "♥ Уютное ярмарочное утро! ♥"
-			_result_title_lbl.add_theme_color_override("font_color", Color("#ffd4a4"))
+			_result_title_lbl.add_theme_color_override("font_color", Color("#FFD8A8"))
+
+	if _result_served_val != null:
+		_result_served_val.text = "%d" % served
+	if _result_streak_val != null:
+		_result_streak_val.text = "×%d" % max_strk
+	if _result_score_val != null:
+		_result_score_val.text = "%d" % final_score
 
 	if _result_stats_lbl != null:
+		var details: Array[String] = ["VIP-гостей: %d" % vip_served]
+		if inv_served > 0:
+			details.append("Из корзинки: %d" % inv_served)
+		details.append("Личный рекорд: %d" % best_now)
 		var best_tag: String = "  ★ НОВЫЙ РЕКОРД!" if is_new_best else ""
-		var inv_part: String = " · Из корзинки: %d" % inv_served if inv_served > 0 else ""
-		_result_stats_lbl.text = (
-			"Обслужено гостей: %d%s · VIP-гостей: %d\n"
-			+ "Макс. серия: %d · Итоговый счёт: %d (Рекорд: %d)%s"
-		) % [served, inv_part, vip_served, max_strk, final_score, best_now, best_tag]
+		_result_stats_lbl.text = "%s%s" % [" · ".join(details), best_tag]
+
+	if _result_reward_panel != null:
+		_result_reward_panel.add_theme_stylebox_override("panel", _make_badge_style(buttons_reward > 0, 14.0, 5.0))
 
 	if _result_reward_lbl != null:
 		if buttons_reward > 0:
-			_result_reward_lbl.text = "Награда смены: +%d радужных пуговок!" % buttons_reward
+			_result_reward_lbl.text = "★ Награда смены: +%d радужных пуговок!" % buttons_reward
+			_result_reward_lbl.add_theme_color_override("font_color", Color("#FFF9DF"))
 		else:
 			_result_reward_lbl.text = "Гости уже выстроились к следующей смене — попробуй ещё раз!"
+			_result_reward_lbl.add_theme_color_override("font_color", Color("#4A2F16"))
 
 	if _result_overlay != null:
 		_result_overlay.visible = true
