@@ -16,10 +16,11 @@ const MAX_LIGHTS: int = 32
 const PLAYER_SCRIPT_PATH: String = "res://src/entities/PlayerPopushok.gd"
 const MODAL_SCRIPT_PATH: String = "res://src/ui/SpiritWitchModal.gd"
 const PATH_WIGWAM_BG: String = "res://assets/original/interior/wigwam_spirits_bg.png"
+const PATH_WIGWAM_ARCH_FG: String = "res://assets/original/interior/wigwam_arch_overlay.png"
 const PATH_WITCH_NPC: String = "res://assets/original/props/mw8_witch_npc.png"
 const PATH_TEA_ICON: String = "res://assets/original/icons/craft_aurora_tea.png"
 
-const PLAYER_SPAWN_POS: Vector2 = Vector2(270.0, 268.0)
+const PLAYER_SPAWN_POS: Vector2 = Vector2(270.0, 244.0)
 const HEARTH_SPIRIT_CENTER: Vector2 = Vector2(270.0, 174.0)
 const HEARTH_INTERACT_POS: Vector2 = Vector2(270.0, 184.0)
 const WEST_TEA_POS: Vector2 = Vector2(104.0, 172.0)
@@ -615,6 +616,19 @@ func _ready() -> void:
 	bg_sprite.z_index = -20
 	add_child(bg_sprite)
 
+	# Foreground wooden archway lintel & pillars so the Popushok genuinely walks UNDERNEATH the arch!
+	var arch_tex: Texture2D = load_texture_safe(PATH_WIGWAM_ARCH_FG)
+	if arch_tex != null:
+		var arch_fg := Sprite2D.new()
+		arch_fg.name = "WigwamArchForeground"
+		arch_fg.texture = arch_tex
+		arch_fg.centered = false
+		arch_fg.position = Vector2(205.0, 240.0)
+		arch_fg.scale = Vector2(0.5, 0.5)
+		arch_fg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		arch_fg.z_index = 8
+		add_child(arch_fg)
+
 	_ysort = Node2D.new()
 	_ysort.name = "WigwamYSort"
 	_ysort.y_sort_enabled = true
@@ -677,6 +691,8 @@ func _build_room_collisions() -> void:
 		Rect2(516.0, 82.0, 24.0, ROOM_H - 82.0), # East wall (x >= 516)
 		Rect2(24.0, 318.0, 212.0, 22.0),         # South-West wall (x: 24..236)
 		Rect2(304.0, 318.0, 212.0, 22.0),        # South-East wall (x: 304..516)
+		Rect2(216.0, 286.0, 18.0, 44.0),         # Left carved wooden doorway pillar
+		Rect2(306.0, 286.0, 18.0, 44.0),         # Right carved wooden doorway pillar
 		Rect2(236.0, 326.0, 68.0, 14.0),         # South doorway outer stopper behind auto-exit
 		# Compact sanctuary furniture footprints so Popushok walks smoothly around them
 		Rect2(86.0, 158.0, 36.0, 22.0),          # West Firefly Tea Table
