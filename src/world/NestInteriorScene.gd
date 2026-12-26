@@ -26,6 +26,7 @@ const TEX_GUEST_SWAMP_MASTER: Texture2D = preload("res://assets/original/sprites
 const ICON_NEST_GUEST_TEA_PATH := "res://assets/original/icons/icon_nest_guest_tea.png"
 const ICON_NEST_THEME_PATH := "res://assets/original/ui/icon_sandbox_build.png"
 const NEST_GUEST_POS := Vector2(174.0, 122.0)
+const NEST_TREAT_TABLE_POS := Vector2(155.0, 133.0)
 const ANNUAL_TROPHY_POS := Vector2(130.0, 94.0)
 const NEST_LEFT_WINDOW_POS := Vector2(111.0, 45.0)
 const NEST_RIGHT_WINDOW_POS := Vector2(203.0, 45.0)
@@ -103,6 +104,7 @@ var _gnezdyuh_npc: NpcPopushok
 var _snezhinka_npc: NpcPopushok
 var _companion_npc: NpcPopushok
 var _nest_guest_npc: NestGuestNpc
+var _treat_table_node: NestTreatTableDisplay = null
 var _annual_trophy_node: AnnualTrophyPedestal
 var _cam: Camera2D
 var _zoom_level: float = 3.2
@@ -153,7 +155,9 @@ var _furniture_nodes: Array[Node] = []
 var _trophy_lights: Array[Array] = []
 var _furniture_lights: Array[Array] = []
 var _annual_trophy_lights: Array[Array] = []
+var _treat_table_lights: Array[Array] = []
 var _decor_lights: Array[Array] = []
+var _last_treat_sig: String = ""
 var _furn_melody_idx: int = 0
 var _furn_book_idx: int = 0
 var _lullaby_layer: CanvasLayer
@@ -405,6 +409,111 @@ class GuestTeaBurstFx extends Node2D:
 			var col := Color(1.0, 0.92, 0.50, sa) if (j % 2 == 0) else Color(1.0, 0.98, 0.84, sa)
 			draw_rect(Rect2(sx, sy - 1.0, 1.0, 3.0), col)
 			draw_rect(Rect2(sx - 1.0, sy, 3.0, 1.0), col)
+
+
+class TreatNibbleBurstFx extends Node2D:
+	var crumb_color: Color = Color("#F4C464")
+	var radiant_gold: bool = false
+	var _t: float = 0.0
+	const DURATION := 1.45
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _process(delta: float) -> void:
+		_t += delta
+		if _t >= DURATION:
+			queue_free()
+			return
+		queue_redraw()
+
+	func _draw_pixel_heart(center: Vector2, col: Color) -> void:
+		var cx: float = floorf(center.x)
+		var cy: float = floorf(center.y)
+		draw_rect(Rect2(cx - 2.0, cy - 1.0, 2.0, 1.0), col)
+		draw_rect(Rect2(cx + 1.0, cy - 1.0, 2.0, 1.0), col)
+		draw_rect(Rect2(cx - 2.0, cy, 5.0, 1.0), col)
+		draw_rect(Rect2(cx - 1.0, cy + 1.0, 3.0, 1.0), col)
+		draw_rect(Rect2(cx, cy + 2.0, 1.0, 1.0), col)
+
+	func _draw() -> void:
+		var p: float = clampf(_t / DURATION, 0.0, 1.0)
+		# Floating happy pixel hearts
+		for i in range(3):
+			var fi: float = float(i)
+			var lp: float = clampf((_t - fi * 0.12) / 1.05, 0.0, 1.0)
+			if lp <= 0.0 or lp >= 1.0:
+				continue
+			var ha: float = sin(lp * PI) * 0.95
+			var hx: float = -7.0 + fi * 7.0 + sin(_t * 4.0 + fi * 1.7) * 2.2
+			var hy: float = -6.0 - lp * 20.0
+			var hcol := Color(1.0, 0.44, 0.66, ha) if (i != 1 or not radiant_gold) else Color(1.0, 0.84, 0.30, ha)
+			_draw_pixel_heart(Vector2(hx, hy), hcol)
+
+		# Playful tumbling pastry/cake crumbs
+		for c in range(7):
+			var fc: float = float(c)
+			var cp: float = clampf(_t / 0.72, 0.0, 1.0)
+			if cp >= 1.0:
+				continue
+			var ang: float = -2.6 + fc * 0.34
+			var spd: float = 11.0 + fmod(fc * 5.7, 9.0)
+			var cx: float = floorf(cos(ang) * spd * cp)
+			var cy: float = floorf(sin(ang) * spd * cp + 22.0 * cp * cp)
+			var ca: float = (1.0 - cp) * 0.96
+			var ccol: Color = crumb_color if (c % 2 == 0) else crumb_color.lightened(0.28)
+			ccol.a = ca
+			draw_rect(Rect2(cx, cy, 2.0 if c % 3 == 0 else 1.0, 1.0), ccol)
+
+		# Golden star sparkles
+		var sparkle_n: int = 6 if radiant_gold else 4
+		for s in range(sparkle_n):
+			var fs: float = float(s)
+			var sp: float = clampf((_t - fs * 0.09) / 1.10, 0.0, 1.0)
+			if sp <= 0.0 or sp >= 1.0:
+				continue
+			var sa: float = sin(sp * PI) * (1.0 - p * 0.25)
+			var sx: float = floorf(-11.0 + fs * (22.0 / maxf(1.0, float(sparkle_n - 1))) + cos(_t * 3.8 + fs) * 2.0)
+			var sy: float = floorf(-4.0 - sp * 22.0)
+			var scol := Color(1.0, 0.92, 0.44, sa) if (s % 2 == 0) else Color(1.0, 0.98, 0.86, sa)
+			draw_rect(Rect2(sx, sy - 1.0, 1.0, 3.0), scol)
+			draw_rect(Rect2(sx - 1.0, sy, 3.0, 1.0), scol)
+
+
+class GuestTreatHeartFx extends Node2D:
+	var _t: float = 0.0
+	const DURATION := 1.65
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _process(delta: float) -> void:
+		_t += delta
+		if _t >= DURATION:
+			queue_free()
+			return
+		queue_redraw()
+
+	func _draw_pixel_heart(center: Vector2, col: Color) -> void:
+		var cx: float = floorf(center.x)
+		var cy: float = floorf(center.y)
+		draw_rect(Rect2(cx - 2.0, cy - 1.0, 2.0, 1.0), col)
+		draw_rect(Rect2(cx + 1.0, cy - 1.0, 2.0, 1.0), col)
+		draw_rect(Rect2(cx - 2.0, cy, 5.0, 1.0), col)
+		draw_rect(Rect2(cx - 1.0, cy + 1.0, 3.0, 1.0), col)
+		draw_rect(Rect2(cx, cy + 2.0, 1.0, 1.0), col)
+
+	func _draw() -> void:
+		for i in range(3):
+			var fi: float = float(i)
+			var lp: float = clampf((_t - fi * 0.22) / 1.15, 0.0, 1.0)
+			if lp <= 0.0 or lp >= 1.0:
+				continue
+			var ha: float = sin(lp * PI) * 0.95
+			var hx: float = -6.0 + fi * 6.0 + sin(_t * 3.2 + fi * 1.5) * 2.4
+			var hy: float = -4.0 - lp * 18.0
+			var col := Color(1.0, 0.46, 0.68, ha) if (i != 2) else Color(1.0, 0.86, 0.42, ha)
+			_draw_pixel_heart(Vector2(hx, hy), col)
 
 
 class NestWeatherWindow extends Node2D:
@@ -1288,6 +1397,12 @@ class NestGuestNpc extends StaticBody2D:
 	var _ambient_idx: int = 0
 	var _chat_idx: int = 0
 	var _interact_cd: float = 0.0
+	var _home_pos: Vector2 = NEST_GUEST_POS
+	var _stroll_state: int = 0 # 0=home, 1=walking_to_treat, 2=admiring_treat, 3=returning_home
+	var _stroll_target: Vector2 = NEST_GUEST_POS
+	var _stroll_dwell: float = 0.0
+	var _treat_visit_cd: float = 6.5
+	var _treat_praise_idx: int = 0
 
 	func setup(gdata: Dictionary, scene_ref: NestInteriorScene) -> void:
 		guest_data = gdata
@@ -1332,6 +1447,8 @@ class NestGuestNpc extends StaticBody2D:
 		return loaded as Texture2D if loaded is Texture2D else null
 
 	func _ready() -> void:
+		_home_pos = position
+		_treat_visit_cd = randf_range(5.5, 9.5)
 		collision_layer = 1
 		collision_mask = 0
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -1423,6 +1540,45 @@ class NestGuestNpc extends StaticBody2D:
 			_rig.trigger_hop_squash(0.92, 1.08)
 		_say_line(_pick_arrival_line(), 3.8)
 
+	func react_to_fresh_treat() -> void:
+		if FluffSystem.nest_treat_table.is_empty():
+			return
+		_treat_visit_cd = 0.45
+		if _stroll_state == 2:
+			_stroll_dwell = 3.4
+			_spawn_treat_heart_reaction()
+			_say_line(_pick_treat_praise_line(), 4.2)
+
+	func react_to_player_nibble() -> void:
+		_celebrate_timer = maxf(_celebrate_timer, 0.9)
+		if _rig != null:
+			_rig.trigger_hop_squash(0.93, 1.07)
+
+	func _spawn_treat_heart_reaction() -> void:
+		var fx := GuestTreatHeartFx.new()
+		fx.position = Vector2(-4.0, -48.0 if _is_humanoid else -22.0)
+		fx.z_index = 26
+		add_child(fx)
+
+	func _pick_treat_praise_line() -> String:
+		var treat_title: String = str(FluffSystem.nest_treat_table.get("title", "угощение")).strip_edges()
+		if treat_title.is_empty():
+			treat_title = "угощение"
+		var stars: int = clampi(int(FluffSystem.nest_treat_table.get("stars", 1)), 1, 3)
+		var lines: Array[String] = [
+			"Ах, какой аромат! Твоё угощение «%s» выглядит просто сказочно!" % treat_title,
+			"Ммм! «%s» на столике так и манит — у тебя золотые лапки, настоящий кондитер!" % treat_title,
+			"Пиии! Можно любоваться «%s» хоть целый день — пахнет на всё гнёздышко!" % treat_title,
+		]
+		if stars >= 3:
+			if guest_id == "larn" or guest_id == "otsi":
+				lines.append("Ого, «%s» на все три звезды! Даже в Замке Дракона такого шедевра не сыскать!" % treat_title)
+			else:
+				lines.append("Целых три звезды у «%s»! Это самое вкусное чудо во всём Попухово!" % treat_title)
+		var picked: String = lines[_treat_praise_idx % lines.size()]
+		_treat_praise_idx += 1
+		return picked
+
 	func _pick_arrival_line() -> String:
 		match guest_id:
 			"larn":
@@ -1444,30 +1600,97 @@ class NestGuestNpc extends StaticBody2D:
 		if _celebrate_timer > 0.0:
 			_celebrate_timer = maxf(0.0, _celebrate_timer - delta)
 
-		# Warmly turn in true 3D toward the player when approached inside the nest
-		if _rig != null and owner_scene != null and owner_scene.player != null and is_instance_valid(owner_scene.player):
-			var to_player: Vector2 = owner_scene.player.global_position - global_position
-			var dist: float = to_player.length()
-			if dist < 82.0:
-				var desired_yaw: float = clampf(to_player.x / 36.0, -0.78, 0.78)
-				if absf(to_player.x) < 10.0 and to_player.y > 0.0:
-					desired_yaw = clampf(to_player.x * 0.025, -0.18, 0.18)
-				if not _rig.is_spinning():
-					_rig.target_yaw = desired_yaw
-					if absf(desired_yaw) > 0.04:
-						_rig.facing_sign = 1.0 if desired_yaw >= 0.0 else -1.0
-			elif not _rig.is_spinning():
-				_rig.target_yaw = -0.44 + sin(_clock * 0.65) * 0.14
+		var ui_paused: bool = owner_scene != null and (owner_scene._ui_locked or owner_scene._busy)
+		var has_treat: bool = not FluffSystem.nest_treat_table.is_empty() and int(FluffSystem.nest_treat_table.get("servings", 0)) > 0
+		var stroll_vel: Vector2 = Vector2.ZERO
+
+		if not ui_paused:
+			if not has_treat and (_stroll_state == 1 or _stroll_state == 2):
+				_stroll_state = 3
+				_stroll_target = _home_pos
+			if _stroll_state == 0 and has_treat:
+				_treat_visit_cd -= delta
+				if _treat_visit_cd <= 0.0:
+					var admire_spot: Vector2 = NEST_TREAT_TABLE_POS + Vector2(21.0 if _is_humanoid else 17.0, -1.0)
+					var blocked_by_player: bool = (
+						owner_scene != null
+						and owner_scene.player != null
+						and is_instance_valid(owner_scene.player)
+						and owner_scene.player.position.distance_to(admire_spot) < 15.0
+					)
+					if blocked_by_player:
+						_treat_visit_cd = 2.0
+					else:
+						_stroll_target = admire_spot
+						_stroll_state = 1
+			elif _stroll_state == 1 and _celebrate_timer <= 0.0:
+				var to_spot: Vector2 = _stroll_target - position
+				var step_d: float = 22.0 * delta
+				if to_spot.length() <= maxf(1.2, step_d):
+					position = _stroll_target
+					_stroll_state = 2
+					_stroll_dwell = randf_range(3.4, 4.6)
+					_celebrate_timer = maxf(_celebrate_timer, 1.05)
+					if _rig != null:
+						_rig.trigger_hop_squash(0.92, 1.08)
+					_spawn_treat_heart_reaction()
+					_say_line(_pick_treat_praise_line(), 4.2)
+					_ambient_cd = maxf(_ambient_cd, 6.2)
+				else:
+					var dir_v: Vector2 = to_spot.normalized()
+					position += dir_v * step_d
+					stroll_vel = dir_v * 22.0
+			elif _stroll_state == 2:
+				_stroll_dwell -= delta
+				if _stroll_dwell <= 0.0:
+					_stroll_state = 3
+					_stroll_target = _home_pos
+			elif _stroll_state == 3 and _celebrate_timer <= 0.0:
+				var to_home: Vector2 = _home_pos - position
+				var step_h: float = 20.0 * delta
+				if to_home.length() <= maxf(1.2, step_h):
+					position = _home_pos
+					_stroll_state = 0
+					_treat_visit_cd = randf_range(13.5, 20.5)
+				else:
+					var dir_h: Vector2 = to_home.normalized()
+					position += dir_h * step_h
+					stroll_vel = dir_h * 20.0
+
+		# Warmly turn in true 3D toward the player when approached inside the nest, or toward the treat table when admiring
+		if _rig != null:
+			if _stroll_state == 2 and not _rig.is_spinning():
+				_rig.target_yaw = -0.68
 				_rig.facing_sign = -1.0
+			elif stroll_vel.length_squared() > 1.0 and not _rig.is_spinning():
+				var desired_walk_yaw: float = clampf(stroll_vel.x / 28.0, -0.72, 0.72)
+				_rig.target_yaw = desired_walk_yaw if absf(desired_walk_yaw) > 0.10 else (-0.42 if _stroll_state == 1 else 0.28)
+				_rig.facing_sign = 1.0 if _rig.target_yaw >= 0.0 else -1.0
+			elif owner_scene != null and owner_scene.player != null and is_instance_valid(owner_scene.player):
+				var to_player: Vector2 = owner_scene.player.global_position - global_position
+				var dist: float = to_player.length()
+				if dist < 82.0:
+					var desired_yaw: float = clampf(to_player.x / 36.0, -0.78, 0.78)
+					if absf(to_player.x) < 10.0 and to_player.y > 0.0:
+						desired_yaw = clampf(to_player.x * 0.025, -0.18, 0.18)
+					if not _rig.is_spinning():
+						_rig.target_yaw = desired_yaw
+						if absf(desired_yaw) > 0.04:
+							_rig.facing_sign = 1.0 if desired_yaw >= 0.0 else -1.0
+				elif not _rig.is_spinning():
+					_rig.target_yaw = -0.44 + sin(_clock * 0.65) * 0.14
+					_rig.facing_sign = -1.0
 
 		var anim_mode: String = "idle"
-		if _celebrate_timer > 0.0:
+		if stroll_vel.length_squared() > 1.0:
+			anim_mode = "walk"
+		elif _celebrate_timer > 0.0:
 			anim_mode = "hop" if not _is_humanoid else "sing"
 		elif _speech_bubble != null and _speech_bubble.visible:
 			anim_mode = "sing"
 
 		if _rig != null:
-			_rig.step(delta, Vector2.INF, anim_mode, 0.0)
+			_rig.step(delta, stroll_vel if stroll_vel.length_squared() > 1.0 else Vector2.INF, anim_mode, stroll_vel.length())
 
 		if _is_humanoid:
 			if _is_grid_anim_sheet:
@@ -1605,6 +1828,13 @@ class NestGuestNpc extends StaticBody2D:
 		var theme_id: String = FluffSystem.nest_theme
 		var wall_photo: Dictionary = FluffSystem.get_wall_photo()
 
+		# 0. Home Nest Treat Table dish praise
+		if not FluffSystem.nest_treat_table.is_empty() and int(FluffSystem.nest_treat_table.get("servings", 0)) > 0:
+			var treat_title: String = str(FluffSystem.nest_treat_table.get("title", "угощение")).strip_edges()
+			if not treat_title.is_empty():
+				pool.append("А какое дивное угощение на столике — «%s»! К чаю лучшего не придумаешь!" % treat_title)
+				pool.append("От твоего «%s» на всё гнёздышко такой сладкий аромат — у тебя талант кондитера!" % treat_title)
+
 		# 1. Framed wall photo praise
 		if not wall_photo.is_empty():
 			var photo_cap: String = str(wall_photo.get("caption", "")).strip_edges()
@@ -1671,6 +1901,9 @@ class NestGuestNpc extends StaticBody2D:
 		return "Какой чудесный чай и уютнейшее гнёздышко! Прими гостинец на память!"
 
 	func _pick_ambient_line() -> String:
+		if not FluffSystem.nest_treat_table.is_empty() and int(FluffSystem.nest_treat_table.get("servings", 0)) > 0 and (_ambient_idx % 2 == 0):
+			_ambient_idx += 1
+			return _pick_treat_praise_line()
 		if tea_served and randf() < 0.55:
 			var post_line: String = POST_TEA_LINES[_ambient_idx % POST_TEA_LINES.size()]
 			_ambient_idx += 1
@@ -1896,6 +2129,443 @@ class AnnualTrophyPedestal extends Node2D:
 		EventBus.endless_hub_requested.emit(2)
 
 
+class TreatPillBadge extends Node2D:
+	var stars_text: String = "★★★"
+	var servings_text: String = "3 порции"
+	var badge_alpha: float = 0.0
+	var _font: Font = null
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		scale = Vector2(0.25, 0.25)
+		_font = PopuhovoTheme.get_bold_font()
+
+	func set_badge(stars_count: int, servings_count: int) -> void:
+		stars_text = "★".repeat(clampi(stars_count, 1, 3))
+		servings_text = _format_servings(servings_count)
+		queue_redraw()
+
+	static func _format_servings(n: int) -> String:
+		var m10: int = n % 10
+		var m100: int = n % 100
+		if m10 == 1 and m100 != 11:
+			return "%d порция" % n
+		if m10 >= 2 and m10 <= 4 and (m100 < 12 or m100 > 14):
+			return "%d порции" % n
+		return "%d порций" % n
+
+	func _draw() -> void:
+		if badge_alpha <= 0.02:
+			return
+		if _font == null:
+			_font = PopuhovoTheme.get_bold_font()
+		if _font == null:
+			return
+		var fsize: int = 18
+		var sep_text: String = " · %s" % servings_text
+		var stars_sz: Vector2 = _font.get_string_size(stars_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fsize)
+		var sep_sz: Vector2 = _font.get_string_size(sep_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fsize)
+		var total_w: float = stars_sz.x + sep_sz.x
+		var pad_x: float = 14.0
+		var box_w: float = total_w + pad_x * 2.0
+		var box_h: float = 30.0
+		var x0: float = -box_w * 0.5
+		var y0: float = -box_h
+		var a: float = clampf(badge_alpha, 0.0, 1.0)
+
+		# Storybook dark walnut pill with antique gold rim
+		draw_rect(Rect2(x0 + 2.0, y0 + 4.0, box_w, box_h), Color(0.10, 0.04, 0.02, 0.34 * a))
+		draw_rect(Rect2(x0 + 4.0, y0, box_w - 8.0, box_h), Color(0.16, 0.08, 0.04, 0.94 * a))
+		draw_rect(Rect2(x0, y0 + 4.0, box_w, box_h - 8.0), Color(0.16, 0.08, 0.04, 0.94 * a))
+		draw_rect(Rect2(x0 + 4.0, y0 + 3.0, box_w - 8.0, box_h - 6.0), Color(0.24, 0.13, 0.07, 0.96 * a))
+		draw_rect(Rect2(x0 + 3.0, y0 + 4.0, box_w - 6.0, box_h - 8.0), Color(0.24, 0.13, 0.07, 0.96 * a))
+		draw_rect(Rect2(x0 + 6.0, y0 + 2.0, box_w - 12.0, 2.0), Color(0.96, 0.80, 0.34, 0.95 * a))
+		draw_rect(Rect2(x0 + 6.0, y0 + box_h - 4.0, box_w - 12.0, 2.0), Color(0.76, 0.54, 0.20, 0.90 * a))
+		draw_rect(Rect2(-4.0, y0 + box_h - 2.0, 8.0, 4.0), Color(0.16, 0.08, 0.04, 0.94 * a))
+		draw_rect(Rect2(-2.0, y0 + box_h + 2.0, 4.0, 2.0), Color(0.16, 0.08, 0.04, 0.94 * a))
+
+		var baseline_y: float = y0 + 21.0
+		var tx: float = -total_w * 0.5
+		draw_string(_font, Vector2(tx, baseline_y), stars_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fsize, Color(1.0, 0.86, 0.34, a))
+		draw_string(_font, Vector2(tx + stars_sz.x, baseline_y), sep_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fsize, Color(1.0, 0.96, 0.86, a))
+
+
+class NestTreatTableDisplay extends Node2D:
+	var owner_scene: NestInteriorScene = null
+	var _item_id: String = ""
+	var _title: String = ""
+	var _stars: int = 1
+	var _servings: int = 0
+	var _max_servings: int = 3
+	var _custom_spec: Dictionary = {}
+	var _t: float = 0.0
+	var _interact_cd: float = 0.0
+	var _dish_spr: Sprite2D = null
+	var _sparkle_fx: CPUParticles2D = null
+	var _pill_badge: TreatPillBadge = null
+	var _area: Area2D = null
+
+	func _ready() -> void:
+		name = "NestTreatTableDisplay"
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+		var shadow := PropShadowOval.new()
+		shadow.position = Vector2(0.0, -1.0)
+		shadow.rx = 11.5
+		shadow.ry = 4.0
+		shadow.z_index = -1
+		add_child(shadow)
+
+		_dish_spr = Sprite2D.new()
+		_dish_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_dish_spr.scale = Vector2(0.58, 0.58)
+		_dish_spr.position = Vector2(0.0, -21.0)
+		_dish_spr.visible = false
+		add_child(_dish_spr)
+
+		_sparkle_fx = CPUParticles2D.new()
+		_sparkle_fx.position = Vector2(0.0, -22.0)
+		_sparkle_fx.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+		_sparkle_fx.emission_sphere_radius = 9.0
+		_sparkle_fx.amount = 6
+		_sparkle_fx.lifetime = 1.45
+		_sparkle_fx.gravity = Vector2(0.0, -8.0)
+		_sparkle_fx.initial_velocity_min = 1.0
+		_sparkle_fx.initial_velocity_max = 3.2
+		_sparkle_fx.scale_amount_min = 0.85
+		_sparkle_fx.scale_amount_max = 1.55
+		_sparkle_fx.color = Color(1.0, 0.92, 0.44, 0.90)
+		_sparkle_fx.emitting = false
+		add_child(_sparkle_fx)
+
+		_pill_badge = TreatPillBadge.new()
+		_pill_badge.position = Vector2(0.0, -34.0)
+		_pill_badge.z_index = 35
+		add_child(_pill_badge)
+
+		_area = Area2D.new()
+		_area.collision_layer = 4
+		_area.collision_mask = 0
+		var col := CollisionShape2D.new()
+		var shape := CircleShape2D.new()
+		shape.radius = 17.5
+		col.shape = shape
+		col.position = Vector2(0.0, 2.0)
+		_area.add_child(col)
+		add_child(_area)
+
+		refresh_from_state()
+
+	func refresh_from_state() -> void:
+		var treat: Dictionary = FluffSystem.nest_treat_table
+		if treat.is_empty() or int(treat.get("servings", 0)) <= 0:
+			_item_id = ""
+			_title = ""
+			_stars = 1
+			_servings = 0
+			_max_servings = 3
+			_custom_spec = {}
+			if _dish_spr != null:
+				_dish_spr.visible = false
+			if _sparkle_fx != null:
+				_sparkle_fx.emitting = false
+			if _area != null:
+				_area.set_deferred("monitorable", false)
+			visible = false
+			return
+
+		visible = true
+		if _area != null:
+			_area.set_deferred("monitorable", true)
+
+		_item_id = str(treat.get("item_id", ""))
+		_title = str(treat.get("title", "")).strip_edges()
+		var idef: Dictionary = DataRegistry.get_item(_item_id)
+		if _title.is_empty():
+			_title = DataRegistry.loc(str(idef.get("name_key", _item_id)))
+		_stars = clampi(int(treat.get("stars", 1)), 1, 3)
+		_servings = maxi(1, int(treat.get("servings", 1)))
+		_max_servings = maxi(_servings, int(treat.get("max_servings", _servings)))
+		var spec_v: Variant = treat.get("custom_spec", {})
+		_custom_spec = (spec_v as Dictionary).duplicate(true) if typeof(spec_v) == TYPE_DICTIONARY else {}
+
+		if _dish_spr != null:
+			if _item_id == "custom_royal_cake":
+				_dish_spr.visible = false
+				_dish_spr.texture = null
+			else:
+				var icon_path: String = str(idef.get("icon", ""))
+				if icon_path.is_empty():
+					icon_path = str(treat.get("icon", ""))
+				if icon_path.is_empty():
+					icon_path = "res://assets/original/icons/dish_berry_pie.png"
+				var tex: Texture2D = owner_scene._load_texture_safe(icon_path) if owner_scene != null else (load(icon_path) as Texture2D if ResourceLoader.exists(icon_path) else null)
+				if tex == null:
+					tex = owner_scene._load_texture_safe("res://assets/original/icons/dish_berry_pie.png") if owner_scene != null else null
+				_dish_spr.texture = tex
+				_dish_spr.visible = (tex != null)
+
+		if _sparkle_fx != null:
+			if _stars >= 3:
+				_sparkle_fx.amount = 7
+				_sparkle_fx.color = Color(1.0, 0.90, 0.42, 0.92)
+				_sparkle_fx.emitting = true
+			elif _stars == 2:
+				_sparkle_fx.amount = 3
+				_sparkle_fx.color = Color(1.0, 0.95, 0.72, 0.78)
+				_sparkle_fx.emitting = true
+			else:
+				_sparkle_fx.emitting = false
+
+		if _pill_badge != null:
+			_pill_badge.set_badge(_stars, _servings)
+		queue_redraw()
+
+	func _process(delta: float) -> void:
+		_t += delta
+		if _interact_cd > 0.0:
+			_interact_cd = maxf(0.0, _interact_cd - delta)
+
+		if _pill_badge != null:
+			var show_pill: bool = false
+			if visible and owner_scene != null and owner_scene.player != null and is_instance_valid(owner_scene.player) and not owner_scene._ui_locked:
+				show_pill = owner_scene.player.global_position.distance_to(global_position) <= 46.0
+			var target_a: float = 1.0 if show_pill else 0.0
+			_pill_badge.badge_alpha = move_toward(_pill_badge.badge_alpha, target_a, delta * 5.2)
+			_pill_badge.position.y = -34.0 + sin(_t * 2.6) * 0.9
+			_pill_badge.queue_redraw()
+
+		queue_redraw()
+
+	func _resolve_sponge_palette() -> Array[Color]:
+		var sid: String = str(_custom_spec.get("sponge", "honey"))
+		match sid:
+			"chocolate":
+				return [Color("#6B3A26"), Color("#91573E"), Color("#452113")]
+			"berry":
+				return [Color("#D46888"), Color("#F094AF"), Color("#9E3D5C")]
+			"honey":
+				return [Color("#E5A852"), Color("#F8CF82"), Color("#B67628")]
+		var hex: String = str(_custom_spec.get("sponge_color", ""))
+		if not hex.is_empty():
+			var base_c: Color = Color.from_string(hex, Color("#E5A852"))
+			return [base_c, base_c.lightened(0.24), base_c.darkened(0.26)]
+		return [Color("#E5A852"), Color("#F8CF82"), Color("#B67628")]
+
+	func _resolve_cream_palette() -> Array[Color]:
+		var cid: String = str(_custom_spec.get("cream", "vanilla"))
+		match cid:
+			"strawberry":
+				return [Color("#FFB8CE"), Color("#FFE2EC"), Color("#DD82A0")]
+			"snow":
+				return [Color("#DDF6FF"), Color("#FFFFFF"), Color("#A3D8EE")]
+			"vanilla":
+				return [Color("#FFF6DF"), Color("#FFFFFF"), Color("#E5D1A8")]
+		var hex: String = str(_custom_spec.get("cream_color", ""))
+		if not hex.is_empty():
+			var base_c: Color = Color.from_string(hex, Color("#FFF6DF"))
+			return [base_c, base_c.lightened(0.22), base_c.darkened(0.18)]
+		return [Color("#FFF6DF"), Color("#FFFFFF"), Color("#E5D1A8")]
+
+	func _draw_custom_royal_cake() -> void:
+		var sp_pal: Array[Color] = _resolve_sponge_palette()
+		var cr_pal: Array[Color] = _resolve_cream_palette()
+		var sp_base: Color = sp_pal[0]
+		var sp_hi: Color = sp_pal[1]
+		var sp_sh: Color = sp_pal[2]
+		var cr_base: Color = cr_pal[0]
+		var cr_hi: Color = cr_pal[1]
+		var cr_sh: Color = cr_pal[2]
+		var ol := Color("#2B160C")
+
+		# Soft shadow right beneath the cake on the lace doily
+		draw_rect(Rect2(-7.0, -14.0, 14.0, 1.0), Color(0.22, 0.12, 0.06, 0.34))
+
+		# Outer dark chocolate pixel outline for crisp 16-bit silhouette
+		draw_rect(Rect2(-7.0, -24.0, 14.0, 10.0), ol)
+		draw_rect(Rect2(-6.0, -25.0, 12.0, 1.0), ol)
+
+		# Bottom sponge tier
+		draw_rect(Rect2(-6.0, -17.0, 12.0, 3.0), sp_base)
+		draw_rect(Rect2(-6.0, -17.0, 3.0, 3.0), sp_hi)
+		draw_rect(Rect2(4.0, -17.0, 2.0, 3.0), sp_sh)
+
+		# Middle cream filling band
+		draw_rect(Rect2(-6.0, -19.0, 12.0, 2.0), cr_base)
+		draw_rect(Rect2(-6.0, -19.0, 4.0, 1.0), cr_hi)
+		draw_rect(Rect2(3.0, -18.0, 3.0, 1.0), cr_sh)
+
+		# Upper sponge tier
+		draw_rect(Rect2(-6.0, -22.0, 12.0, 3.0), sp_base)
+		draw_rect(Rect2(-6.0, -22.0, 3.0, 3.0), sp_hi)
+		draw_rect(Rect2(4.0, -22.0, 2.0, 3.0), sp_sh)
+		draw_rect(Rect2(-2.0, -20.0, 1.0, 1.0), sp_sh)
+		draw_rect(Rect2(2.0, -16.0, 1.0, 1.0), sp_sh)
+
+		# Lush frosting top & scalloped drips
+		draw_rect(Rect2(-6.0, -24.0, 12.0, 2.0), cr_base)
+		draw_rect(Rect2(-5.0, -24.0, 8.0, 1.0), cr_hi)
+		draw_rect(Rect2(-5.0, -22.0, 2.0, 2.0), cr_base)
+		draw_rect(Rect2(-1.0, -22.0, 2.0, 1.0), cr_base)
+		draw_rect(Rect2(3.0, -22.0, 2.0, 2.0), cr_sh)
+		draw_rect(Rect2(-4.0, -22.0, 1.0, 1.0), cr_hi)
+
+		# Topper matching custom_spec["topping"]
+		var topping_id: String = str(_custom_spec.get("topping", "strawberry"))
+		if topping_id == "crown":
+			# Miniature gleaming 3-prong golden royal crown
+			var cr_ol := Color("#5C310C")
+			var gold := Color("#F4C444")
+			var gold_hi := Color("#FFF6A8")
+			var ruby := Color("#E2385A")
+			draw_rect(Rect2(-5.0, -28.0, 10.0, 4.0), cr_ol)
+			draw_rect(Rect2(-4.0, -27.0, 8.0, 2.0), gold)
+			draw_rect(Rect2(-4.0, -28.0, 2.0, 1.0), gold_hi)
+			draw_rect(Rect2(-1.0, -29.0, 2.0, 2.0), gold_hi)
+			draw_rect(Rect2(2.0, -28.0, 2.0, 1.0), gold)
+			draw_rect(Rect2(-1.0, -26.0, 2.0, 1.0), ruby)
+		elif topping_id == "cloudberry":
+			# Plump amber-gold Nordic cloudberries
+			for bx: float in [-4.0, 0.0, 4.0]:
+				var by: float = -27.0 if bx == 0.0 else -26.0
+				draw_rect(Rect2(bx - 1.0, by, 3.0, 2.0), Color("#D87B16"))
+				draw_rect(Rect2(bx - 1.0, by, 2.0, 1.0), Color("#FFCB46"))
+				draw_rect(Rect2(bx, by, 1.0, 1.0), Color("#FFF2A8"))
+				draw_rect(Rect2(bx, by - 1.0, 1.0, 1.0), Color("#58A644"))
+		else:
+			# Fresh ruby strawberries with green calyx leaf
+			for bx: float in [-4.0, 0.0, 4.0]:
+				var by: float = -27.0 if bx == 0.0 else -26.0
+				draw_rect(Rect2(bx - 1.0, by, 3.0, 2.0), Color("#C9243E"))
+				draw_rect(Rect2(bx - 1.0, by, 2.0, 1.0), Color("#F04660"))
+				draw_rect(Rect2(bx - 1.0, by, 1.0, 1.0), Color("#FFA4B4"))
+				draw_rect(Rect2(bx, by - 1.0, 1.0, 1.0), Color("#4CA642"))
+
+	func _draw() -> void:
+		if not visible or _servings <= 0:
+			return
+		# Cozy carved honey-oak serving stand & scalloped lace cake-platter pedestal
+		var ol := Color("#2B160C")
+		var oak_dk := Color("#6E4121")
+		var oak_md := Color("#9A6134")
+		var oak_lt := Color("#CE8F4C")
+		var brass := Color("#E8BC4A")
+		var doily := Color("#FFF7E6")
+		var doily_sh := Color("#E2CEA8")
+
+		# Carved wooden pedestal feet & turned center leg
+		draw_rect(Rect2(-8.0, -3.0, 16.0, 3.0), ol)
+		draw_rect(Rect2(-7.0, -2.0, 14.0, 2.0), oak_dk)
+		draw_rect(Rect2(-5.0, -2.0, 4.0, 1.0), oak_md)
+		draw_rect(Rect2(-4.0, -11.0, 8.0, 8.0), ol)
+		draw_rect(Rect2(-3.0, -10.0, 6.0, 7.0), oak_md)
+		draw_rect(Rect2(-2.0, -10.0, 2.0, 7.0), oak_lt)
+
+		# Round oak platter tabletop with brass trim & scalloped ivory doily
+		draw_rect(Rect2(-11.0, -15.0, 22.0, 5.0), ol)
+		draw_rect(Rect2(-10.0, -14.0, 20.0, 3.0), oak_md)
+		draw_rect(Rect2(-9.0, -14.0, 18.0, 1.0), oak_lt)
+		draw_rect(Rect2(-10.0, -12.0, 20.0, 1.0), oak_dk)
+		draw_rect(Rect2(-9.0, -15.0, 18.0, 2.0), doily)
+		draw_rect(Rect2(-8.0, -14.0, 16.0, 1.0), doily_sh)
+		# Delicate scalloped lace trim & tiny gold rim glints
+		for lx: float in [-8.0, -4.0, 0.0, 4.0, 7.0]:
+			draw_rect(Rect2(lx, -13.0, 2.0, 1.0), doily)
+		draw_rect(Rect2(-10.0, -14.0, 1.0, 1.0), brass)
+		draw_rect(Rect2(9.0, -14.0, 1.0, 1.0), brass)
+
+		# Subtle tasty crumbs on the doily once a slice has been nibbled
+		if _servings < _max_servings:
+			draw_rect(Rect2(-8.0, -14.0, 1.0, 1.0), Color("#D89640"))
+			draw_rect(Rect2(7.0, -14.0, 1.0, 1.0), Color("#C67C32"))
+			draw_rect(Rect2(5.0, -13.0, 1.0, 1.0), Color("#E6B05C"))
+
+		# Subtle warm golden aura behind 3-star culinary masterpieces
+		if _stars >= 3:
+			var halo_a: float = 0.12 + 0.07 * sin(_t * 3.0)
+			draw_circle(Vector2(0.0, -21.0), 11.5, Color(1.0, 0.90, 0.42, halo_a))
+
+		if _item_id == "custom_royal_cake":
+			_draw_custom_royal_cake()
+
+		# Gentle aroma steam curls (or cool frosty shimmer for ice cream / sundae)
+		var is_chilled: bool = _item_id.contains("icecream") or _item_id.contains("sundae")
+		var steam_count: int = 3 if _stars >= 3 else 2
+		for k in range(steam_count):
+			var fk: float = float(k)
+			var p: float = fmod(_t * 0.58 + fk * (1.0 / float(steam_count)), 1.0)
+			var a: float = sin(p * PI) * (0.64 if _stars >= 3 else 0.46)
+			if a <= 0.08:
+				continue
+			var sx: float = floorf(-4.0 + fk * 4.0 + sin(p * TAU + fk * 1.4) * 1.8)
+			var sy: float = floorf(-25.0 - p * 9.0)
+			var st_col := Color(0.82, 0.96, 1.0, a) if is_chilled else Color(1.0, 0.97, 0.88, a)
+			draw_rect(Rect2(sx, sy, 1.0, 2.0), st_col)
+			draw_rect(Rect2(sx + 1.0, sy - 1.0, 1.0, 1.0), Color(st_col.r, st_col.g, st_col.b, a * 0.65))
+
+		# Twinkling golden sparkles (3-star dishes get radiant golden crown sparkles!)
+		var star_glints: int = 3 if _stars >= 3 else (2 if _stars == 2 else 1)
+		for g in range(star_glints):
+			var fg: float = float(g)
+			var gp: float = fmod(_t * (0.95 if _stars >= 3 else 0.65) + fg * 0.37, 1.0)
+			var ga: float = sin(gp * PI)
+			if ga <= 0.16:
+				continue
+			var gx: float = floorf(-8.0 + fg * 8.0 + sin(_t * 1.8 + fg) * 1.5)
+			var gy: float = floorf(-27.0 - (fg * 2.5) + cos(_t * 2.2 + fg) * 1.2)
+			var gcol := Color(1.0, 0.93, 0.44, ga * 0.95) if _stars >= 3 else Color(1.0, 0.97, 0.76, ga * 0.80)
+			draw_rect(Rect2(gx, gy - 1.0, 1.0, 3.0), gcol)
+			draw_rect(Rect2(gx - 1.0, gy, 3.0, 1.0), gcol)
+			if _stars >= 3 and ga > 0.72:
+				draw_rect(Rect2(gx, gy, 1.0, 1.0), Color(1.0, 1.0, 0.92, ga))
+
+	func get_prompt() -> String:
+		if not visible or FluffSystem.nest_treat_table.is_empty() or _servings <= 0:
+			return ""
+		return "[E] Полакомиться: %s (%d порц.)" % [_title, _servings]
+
+	func interact(p: Node) -> void:
+		if _interact_cd > 0.0 or not visible or FluffSystem.nest_treat_table.is_empty():
+			return
+		_interact_cd = 0.45
+		var world_pos: Vector2 = global_position
+		var scene_ref: NestInteriorScene = owner_scene
+		var crumb_col: Color = _resolve_sponge_palette()[0] if _item_id == "custom_royal_cake" else Color("#F4C464")
+		var res: Dictionary = FluffSystem.nibble_nest_treat(false)
+		if not bool(res.get("ok", false)):
+			return
+
+		var dish_title: String = str(res.get("title", _title))
+		var dish_stars: int = clampi(int(res.get("stars", _stars)), 1, 3)
+		var remaining: int = int(res.get("servings_left", res.get("remaining", 0)))
+		var fluff_gain: int = int(res.get("fluff", 10))
+		var stars_str: String = "★".repeat(dish_stars)
+
+		if p != null and p.has_method("play_interaction_emote"):
+			p.play_interaction_emote("eat", 1.1, world_pos)
+		AudioSystem.play_belyash_bite()
+		AudioSystem.play_chirp("player_baby")
+		if dish_stars >= 3:
+			AudioSystem.play_celebrate_chord()
+
+		if scene_ref != null and is_instance_valid(scene_ref):
+			var fx_pos: Vector2 = world_pos + Vector2(0.0, -18.0)
+			scene_ref._spawn_burst(fx_pos, Color(1.0, 0.90, 0.44, 0.96) if dish_stars >= 3 else Color(1.0, 0.84, 0.62, 0.94))
+			var nibble_fx := TreatNibbleBurstFx.new()
+			nibble_fx.crumb_color = crumb_col
+			nibble_fx.radiant_gold = (dish_stars >= 3)
+			nibble_fx.position = fx_pos
+			nibble_fx.z_index = 26
+			scene_ref.add_child(nibble_fx)
+			if scene_ref._nest_guest_npc != null and is_instance_valid(scene_ref._nest_guest_npc):
+				scene_ref._nest_guest_npc.react_to_player_nibble()
+
+		var tail_str: String = " (осталось %d порц.)" % remaining if remaining > 0 else " (до последней крошки!)"
+		EventBus.toast_message.emit("Ммм! %s (%s) — +%d пушёности!%s" % [dish_title, stars_str, fluff_gain, tail_str])
+		if p != null and p.has_method("_refresh_prompt"):
+			p.call_deferred("_refresh_prompt")
+
+
 static func get_furniture_scale(furn_id: String) -> float:
 	return float(FURNITURE_SCALES.get(furn_id, 0.68))
 
@@ -1945,6 +2615,7 @@ func _ready() -> void:
 	EventBus.year_ended.connect(_on_year_ended)
 	EventBus.nest_guest_hosted.connect(_on_nest_guest_hosted)
 	EventBus.nest_guest_invited.connect(_on_nest_guest_invited)
+	EventBus.nest_treat_table_changed.connect(_on_nest_treat_table_changed)
 	EventBus.wall_photo_changed.connect(_on_wall_photo_changed)
 	EventBus.weather_changed.connect(_on_world_weather_changed)
 	EventBus.season_changed.connect(_on_world_season_changed)
@@ -1979,6 +2650,8 @@ func _exit_tree() -> void:
 		EventBus.nest_guest_hosted.disconnect(_on_nest_guest_hosted)
 	if EventBus.nest_guest_invited.is_connected(_on_nest_guest_invited):
 		EventBus.nest_guest_invited.disconnect(_on_nest_guest_invited)
+	if EventBus.nest_treat_table_changed.is_connected(_on_nest_treat_table_changed):
+		EventBus.nest_treat_table_changed.disconnect(_on_nest_treat_table_changed)
 	if EventBus.wall_photo_changed.is_connected(_on_wall_photo_changed):
 		EventBus.wall_photo_changed.disconnect(_on_wall_photo_changed)
 	if EventBus.weather_changed.is_connected(_on_world_weather_changed):
@@ -2042,6 +2715,35 @@ func _on_wall_photo_changed(_entry: Dictionary) -> void:
 		_spawn_burst(NEST_WALL_PHOTO_POS, Color(1.0, 0.92, 0.56, 0.95))
 
 
+func _get_treat_signature() -> String:
+	var t: Dictionary = FluffSystem.nest_treat_table
+	if t.is_empty() or int(t.get("servings", 0)) <= 0:
+		return ""
+	return "%s|%s|%d|%d" % [
+		str(t.get("item_id", "")),
+		str(t.get("title", "")),
+		int(t.get("stars", 1)),
+		int(t.get("placed_day", 0)),
+	]
+
+
+func _on_nest_treat_table_changed() -> void:
+	var prev_sig: String = _last_treat_sig
+	var new_sig: String = _get_treat_signature()
+	if nest_id != "royal" or _current_floor != 1:
+		_last_treat_sig = new_sig
+		return
+	var freshly_placed: bool = (not new_sig.is_empty()) and (new_sig != prev_sig)
+	_spawn_royal_treat_table()
+	_update_lighting()
+	if freshly_placed:
+		_spawn_burst(NEST_TREAT_TABLE_POS + Vector2(0.0, -18.0), Color(1.0, 0.90, 0.44, 0.96))
+		if _nest_guest_npc != null and is_instance_valid(_nest_guest_npc):
+			_nest_guest_npc.react_to_fresh_treat()
+	if player != null and player.has_method("_refresh_prompt"):
+		player.call_deferred("_refresh_prompt")
+
+
 func _on_world_weather_changed(_weather_id: String) -> void:
 	for win: NestWeatherWindow in _weather_windows:
 		if is_instance_valid(win):
@@ -2061,6 +2763,7 @@ func _on_game_loaded() -> void:
 		_apply_nest_theme()
 		if _current_floor == 1:
 			_spawn_royal_guest_and_trophy()
+			_spawn_royal_treat_table()
 			if _wall_photo_frame != null and is_instance_valid(_wall_photo_frame):
 				_wall_photo_frame.refresh_photo()
 			_sync_interior_companion()
@@ -2654,6 +3357,8 @@ func _rebuild_decor_lights() -> void:
 		_decor_lights.append(fl)
 	for al: Array in _annual_trophy_lights:
 		_decor_lights.append(al)
+	for ttl: Array in _treat_table_lights:
+		_decor_lights.append(ttl)
 
 
 func _clear_decor_nodes() -> void:
@@ -2698,8 +3403,10 @@ func _clear_floor_nodes() -> void:
 	_snezhinka_npc = null
 	_companion_npc = null
 	_nest_guest_npc = null
+	_treat_table_node = null
 	_annual_trophy_node = null
 	_annual_trophy_lights.clear()
+	_treat_table_lights.clear()
 	_rebuild_decor_lights()
 	_hearth_pos = Vector2(160.0, 95.0)
 	_mirror_pos = Vector2.ZERO
@@ -2756,6 +3463,7 @@ func _build_floor(floor_idx: int, spawn_pos: Vector2, show_floor_only: bool = tr
 	_spawn_royal_furniture(_current_floor)
 	_spawn_interior_npcs()
 	_spawn_royal_guest_and_trophy()
+	_spawn_royal_treat_table()
 	if player != null:
 		var safe_spawn: Vector2 = spawn_pos
 		if has_exit and room_file in RECT_GROUND_ROOM_SPRITES and safe_spawn.y > 154.0:
@@ -2941,6 +3649,57 @@ func _spawn_royal_guest_and_trophy() -> void:
 	_rebuild_decor_lights()
 
 
+func _spawn_royal_treat_table() -> void:
+	_last_treat_sig = _get_treat_signature()
+	_treat_table_lights.clear()
+	var has_treat: bool = (
+		nest_id == "royal"
+		and _current_floor == 1
+		and _ysort != null
+		and not FluffSystem.nest_treat_table.is_empty()
+		and int(FluffSystem.nest_treat_table.get("servings", 0)) > 0
+	)
+	if not has_treat:
+		if _treat_table_node != null and is_instance_valid(_treat_table_node):
+			if _treat_table_node._area != null:
+				_treat_table_node._area.set_deferred("monitorable", false)
+			_floor_nodes.erase(_treat_table_node)
+			if _treat_table_node.get_parent() != null:
+				_treat_table_node.get_parent().remove_child(_treat_table_node)
+			_treat_table_node.queue_free()
+		_treat_table_node = null
+		_rebuild_decor_lights()
+		return
+
+	if _treat_table_node == null or not is_instance_valid(_treat_table_node):
+		var display := NestTreatTableDisplay.new()
+		display.owner_scene = self
+		display.position = NEST_TREAT_TABLE_POS
+		_ysort.add_child(display)
+		_floor_nodes.append(display)
+		_treat_table_node = display
+	else:
+		_treat_table_node.position = NEST_TREAT_TABLE_POS
+		_treat_table_node.refresh_from_state()
+
+	var stars: int = clampi(int(FluffSystem.nest_treat_table.get("stars", 1)), 1, 3)
+	if stars >= 3:
+		_treat_table_lights.append([
+			NEST_TREAT_TABLE_POS + Vector2(0.0, -20.0),
+			52.0,
+			0.82,
+			Vector4(1.0, 0.88, 0.44, 1.0),
+		])
+	elif stars == 2:
+		_treat_table_lights.append([
+			NEST_TREAT_TABLE_POS + Vector2(0.0, -20.0),
+			38.0,
+			0.56,
+			Vector4(1.0, 0.90, 0.60, 1.0),
+		])
+	_rebuild_decor_lights()
+
+
 func _sync_interior_companion() -> void:
 	if _companion_npc != null and is_instance_valid(_companion_npc):
 		_floor_nodes.erase(_companion_npc)
@@ -3123,6 +3882,13 @@ func _spawn_props(cfg: Dictionary) -> void:
 
 		var inter := InteriorPropInteractable.new()
 		inter.prompt_key = str(p.get("prompt_key", "PROMPT_TEA"))
+		if nest_id == "stump_bakery":
+			if act == "bake_bakery_oven":
+				inter.prompt_text = "[E] Печка-дупло · Испечь торт и пироги"
+			elif act == "knead_dough":
+				inter.prompt_text = "[E] Стол для теста · Пекарня в дупле"
+			elif act == "taste_jam":
+				inter.prompt_text = "[E] Полка с баночками · Варенье и Сушка"
 		inter.action = act
 		inter.diary_id = str(p.get("diary_id", "nest_diary_%s" % nest_id))
 		inter.target_floor = int(p.get("target_floor", 1))
@@ -3185,6 +3951,32 @@ func _spawn_props(cfg: Dictionary) -> void:
 			sparks.scale_amount_max = 1.5
 			sparks.color = Color(1.0, 0.78, 0.34, 0.85)
 			body.add_child(sparks)
+		elif act == "knead_dough":
+			var flour_fx := CPUParticles2D.new()
+			flour_fx.position = Vector2(0.0, -20.0)
+			flour_fx.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+			flour_fx.emission_rect_extents = Vector2(10.0, 3.0)
+			flour_fx.amount = 4
+			flour_fx.lifetime = 1.5
+			flour_fx.gravity = Vector2(0.0, -4.5)
+			flour_fx.initial_velocity_min = 0.6
+			flour_fx.initial_velocity_max = 2.0
+			flour_fx.scale_amount_min = 0.8
+			flour_fx.scale_amount_max = 1.3
+			flour_fx.color = Color(1.0, 0.96, 0.84, 0.72)
+			body.add_child(flour_fx)
+		elif act == "taste_jam" and nest_id == "stump_bakery":
+			var jam_fx := CPUParticles2D.new()
+			jam_fx.position = Vector2(0.0, -24.0)
+			jam_fx.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+			jam_fx.emission_rect_extents = Vector2(8.0, 4.0)
+			jam_fx.amount = 4
+			jam_fx.lifetime = 1.6
+			jam_fx.gravity = Vector2(0.0, -5.0)
+			jam_fx.scale_amount_min = 0.8
+			jam_fx.scale_amount_max = 1.35
+			jam_fx.color = Color(1.0, 0.74, 0.36, 0.78)
+			body.add_child(jam_fx)
 		elif act == "brew_herbal_balm":
 			var herbs := CPUParticles2D.new()
 			herbs.position = Vector2(-4.0, -26.0)
@@ -3712,6 +4504,8 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		AudioSystem.play_ui_click()
 		_spawn_burst(burst_pos, Color(1.0, 0.62, 0.36, 0.95))
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_TASTED_JAM"))
+		if nest_id == "stump_bakery":
+			EventBus.culinary_kitchen_requested.emit(2)
 	elif act == "take_cellar_fruit":
 		if _cellar_picks < 3:
 			_emote_player("pick", 0.85, prop_pos)
@@ -3811,7 +4605,7 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		else:
 			AudioSystem.play_ui_click()
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_BAKERY_OVEN_WARM"))
-		EventBus.crafting_station_requested.emit("bakery")
+		EventBus.culinary_kitchen_requested.emit(0)
 	elif act == "inspect_bakery_counter":
 		_emote_player("sniff", 1.1, prop_pos)
 		FluffSystem.change_fluffiness(15)
@@ -3888,7 +4682,7 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		AudioSystem.play_ui_click()
 		_spawn_burst(burst_pos, Color(1.0, 0.95, 0.82, 0.96))
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_BAKERY_DOUGH"))
-		EventBus.crafting_station_requested.emit("bakery")
+		EventBus.culinary_kitchen_requested.emit(0)
 	elif act == "inspect_herb_rack":
 		_emote_player("sniff", 1.15, prop_pos)
 		FluffSystem.change_fluffiness(15)

@@ -900,7 +900,7 @@ func _build_ui() -> void:
 	_menu_drawer = PanelContainer.new()
 	_menu_drawer.name = "TopRightMenuDrawer"
 	_menu_drawer.position = Vector2(0, 152)
-	_menu_drawer.size = Vector2(462, 154)
+	_menu_drawer.size = Vector2(462, 182)
 	_menu_drawer.custom_minimum_size = Vector2(462, 0)
 	_menu_drawer.visible = false
 	_menu_drawer.modulate.a = 0.0
@@ -1051,7 +1051,7 @@ func _build_ui() -> void:
 	)
 	row_core.add_child(_lore_btn)
 
-	# Drawer Row 2: Ярмарка · Развитие · Зал Чудес · Стайка
+	# Drawer Row 2: Кулинария · Ярмарка · Развитие
 	var mw7_row := HBoxContainer.new()
 	mw7_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mw7_row.custom_minimum_size = Vector2(0, 28)
@@ -1059,11 +1059,29 @@ func _build_ui() -> void:
 	mw7_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	drawer_vbox.add_child(mw7_row)
 
+	var culinary_btn := PopuhovoTheme.make_hud_pill_button(
+		"Кулинария",
+		"res://assets/original/icons/dish_strawberry_cake.png",
+		11,
+		Vector2(138, 28),
+		true,
+		6,
+		false
+	)
+	_set_dock_icon_size(culinary_btn, 15)
+	culinary_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	culinary_btn.tooltip_text = "Кулинарная мастерская: Пекарня, Мороженое Снежинки, Варенье и Книга дегустаций"
+	culinary_btn.pressed.connect(func() -> void:
+		set_menu_drawer_open(false)
+		EventBus.culinary_kitchen_requested.emit(0)
+	)
+	mw7_row.add_child(culinary_btn)
+
 	_fair_btn = PopuhovoTheme.make_hud_pill_button(
 		"Ярмарка",
 		"res://assets/original/icons/dish_berry_pie.png",
 		11,
-		Vector2(96, 28),
+		Vector2(138, 28),
 		true,
 		6,
 		false
@@ -1081,7 +1099,7 @@ func _build_ui() -> void:
 		"Развитие",
 		"%sicon_hud_crown_gold.png" % PopuhovoTheme.UI_DIR,
 		11,
-		Vector2(104, 28),
+		Vector2(138, 28),
 		true,
 		6,
 		false
@@ -1095,11 +1113,19 @@ func _build_ui() -> void:
 	)
 	mw7_row.add_child(_upgrades_btn)
 
+	# Drawer Row 3: Зал Чудес · Стайка · Дон
+	var mw8_row := HBoxContainer.new()
+	mw8_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mw8_row.custom_minimum_size = Vector2(0, 28)
+	mw8_row.add_theme_constant_override("separation", 4)
+	mw8_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	drawer_vbox.add_child(mw8_row)
+
 	_museum_btn = PopuhovoTheme.make_hud_pill_button(
 		"Зал Чудес",
 		"res://assets/original/icons/treasure_star_dust.png",
 		11,
-		Vector2(108, 28),
+		Vector2(138, 28),
 		true,
 		6,
 		false
@@ -1111,13 +1137,13 @@ func _build_ui() -> void:
 		set_menu_drawer_open(false)
 		EventBus.museum_donate_requested.emit()
 	)
-	mw7_row.add_child(_museum_btn)
+	mw8_row.add_child(_museum_btn)
 
 	_flock_btn = PopuhovoTheme.make_hud_pill_button(
 		"Стайка 0/2",
 		"%sicon_action_puff.png" % PopuhovoTheme.UI_DIR,
 		11,
-		Vector2(108, 28),
+		Vector2(138, 28),
 		true,
 		6,
 		false
@@ -1129,21 +1155,13 @@ func _build_ui() -> void:
 		set_menu_drawer_open(false)
 		EventBus.companion_flock_requested.emit()
 	)
-	mw7_row.add_child(_flock_btn)
-
-	# Drawer Row 3: Дон · Шалости · Сирень ♥ · Розовый Замок
-	var mw8_row := HBoxContainer.new()
-	mw8_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mw8_row.custom_minimum_size = Vector2(0, 28)
-	mw8_row.add_theme_constant_override("separation", 4)
-	mw8_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	drawer_vbox.add_child(mw8_row)
+	mw8_row.add_child(_flock_btn)
 
 	var don_btn := PopuhovoTheme.make_hud_pill_button(
 		"Дон",
 		"res://assets/original/icons/icon_deep_relic_musicbox.png",
 		11,
-		Vector2(86, 28),
+		Vector2(138, 28),
 		true,
 		6,
 		false
@@ -1157,11 +1175,19 @@ func _build_ui() -> void:
 	)
 	mw8_row.add_child(don_btn)
 
+	# Drawer Row 4: Шалости · Сирень ♥ · Розовый Замок
+	var mw9_row := HBoxContainer.new()
+	mw9_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mw9_row.custom_minimum_size = Vector2(0, 28)
+	mw9_row.add_theme_constant_override("separation", 4)
+	mw9_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	drawer_vbox.add_child(mw9_row)
+
 	var mischief_btn := PopuhovoTheme.make_hud_pill_button(
 		"Шалости",
 		"res://assets/original/icons/dish_berry_jam.png",
 		11,
-		Vector2(100, 28),
+		Vector2(138, 28),
 		true,
 		6,
 		false
@@ -1173,13 +1199,13 @@ func _build_ui() -> void:
 		set_menu_drawer_open(false)
 		EventBus.mischief_event_requested.emit("")
 	)
-	mw8_row.add_child(mischief_btn)
+	mw9_row.add_child(mischief_btn)
 
 	var lilac_btn := PopuhovoTheme.make_hud_pill_button(
 		"Сирень ♥",
 		"res://assets/original/icons/heart_candied_berry.png",
 		11,
-		Vector2(104, 28),
+		Vector2(138, 28),
 		true,
 		6,
 		false
@@ -1191,13 +1217,13 @@ func _build_ui() -> void:
 		set_menu_drawer_open(false)
 		EventBus.lilac_date_requested.emit("")
 	)
-	mw8_row.add_child(lilac_btn)
+	mw9_row.add_child(lilac_btn)
 
 	var rose_btn := PopuhovoTheme.make_hud_pill_button(
 		"Розовый Замок",
 		"res://assets/original/icons/clue_snowflake.png",
 		11,
-		Vector2(130, 28),
+		Vector2(138, 28),
 		true,
 		6,
 		false
@@ -1209,9 +1235,9 @@ func _build_ui() -> void:
 		set_menu_drawer_open(false)
 		EventBus.rose_kingdom_travel_requested.emit()
 	)
-	mw8_row.add_child(rose_btn)
+	mw9_row.add_child(rose_btn)
 
-	for qb in [_fair_btn, _upgrades_btn, _museum_btn, _flock_btn, don_btn, mischief_btn, lilac_btn, rose_btn]:
+	for qb in [culinary_btn, _fair_btn, _upgrades_btn, _museum_btn, _flock_btn, don_btn, mischief_btn, lilac_btn, rose_btn]:
 		if qb != null and qb.has_meta("pill_label"):
 			var ql_v: Variant = qb.get_meta("pill_label")
 			if ql_v is Label:

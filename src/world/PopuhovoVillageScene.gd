@@ -3917,8 +3917,15 @@ class SimpleWorldPortalInteractable extends Node2D:
 
 	func _ready() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		if not tex_path.is_empty() and ResourceLoader.exists(tex_path):
-			_tex = load(tex_path)
+		if not tex_path.is_empty():
+			if ResourceLoader.exists(tex_path):
+				_tex = load(tex_path) as Texture2D
+			if _tex == null:
+				var abs_p: String = ProjectSettings.globalize_path(tex_path)
+				if FileAccess.file_exists(abs_p):
+					var img := Image.new()
+					if img.load(abs_p) == OK:
+						_tex = ImageTexture.create_from_image(img)
 		var area := Area2D.new()
 		area.collision_layer = 4
 		area.collision_mask = 0
@@ -4043,6 +4050,19 @@ func _setup_mega_wave_8_world() -> void:
 		mischief_spot.on_interact = func(_p: Node) -> void:
 			EventBus.mischief_event_requested.emit("")
 		_ysort.add_child(mischief_spot)
+
+		var snow_icecream_stand := SimpleWorldPortalInteractable.new()
+		snow_icecream_stand.name = "SnowIceCreamStand"
+		snow_icecream_stand.owner_village = self
+		snow_icecream_stand.position = Vector2(976.0, 542.0)
+		snow_icecream_stand.tex_path = "res://assets/original/props/mw10_icecream_stand.png"
+		snow_icecream_stand.draw_rect_local = Rect2(-32.0, -56.0, 64.0, 62.0)
+		snow_icecream_stand.glow_color = Color(0.60, 0.92, 1.0, 0.24)
+		snow_icecream_stand.interact_radius = 34.0
+		snow_icecream_stand.prompt_label = "[E] Снежная лавка мороженого Снежинки"
+		snow_icecream_stand.on_interact = func(_p: Node) -> void:
+			EventBus.culinary_kitchen_requested.emit(1)
+		_ysort.add_child(snow_icecream_stand)
 
 
 func _unhandled_input(event: InputEvent) -> void:

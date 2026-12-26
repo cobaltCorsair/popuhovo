@@ -286,6 +286,12 @@ signal mischief_event_requested(event_id: String)
 signal lilac_date_requested(couple_id: String)
 @warning_ignore("unused_signal")
 signal canon_expansion_updated()
+@warning_ignore("unused_signal")
+signal culinary_kitchen_requested(tab_idx: int)
+@warning_ignore("unused_signal")
+signal culinary_updated()
+@warning_ignore("unused_signal")
+signal nest_treat_table_changed()
 
 
 func _enter_tree() -> void:

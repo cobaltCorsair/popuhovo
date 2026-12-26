@@ -192,6 +192,30 @@
       "result_count": 1,
       "ingredients": { "deep_medicinal_root": 1, "mint": 1 },
       "crown_first_bonus": 2
+    },
+    {
+      "id": "amber_berry_jam",
+      "station": "hearth",
+      "result_item": "amber_berry_jam",
+      "result_count": 1,
+      "ingredients": { "cloudberry": 2, "raspberry": 1, "clover": 1 },
+      "crown_first_bonus": 3
+    },
+    {
+      "id": "solar_dried_mix",
+      "station": "camp",
+      "result_item": "solar_dried_mix",
+      "result_count": 1,
+      "ingredients": { "hazelnut": 2, "lingonberry": 1, "cranberry": 1 },
+      "crown_first_bonus": 2
+    },
+    {
+      "id": "morning_milk_porridge",
+      "station": "hearth",
+      "result_item": "morning_milk_porridge",
+      "result_count": 1,
+      "ingredients": { "cloudberry": 1, "hazelnut": 1, "clover": 2 },
+      "crown_first_bonus": 3
     }
   ]
 }

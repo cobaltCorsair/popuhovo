@@ -614,6 +614,15 @@ var mole_complaints_resolved: int = 0
 var krasotun_makeovers: int = 0
 var mnemopuh_memories: Array[String] = []
 
+# --- Culinary Workshop & Nest Treat Table State ---
+var dish_best_stars: Dictionary = {}
+var culinary_tastings: Dictionary = {}
+var culinary_total_cooked: int = 0
+var culinary_orders_done: int = 0
+var culinary_daily_order_idx: int = 0
+var custom_cake_spec: Dictionary = {"sponge": "honey", "cream": "strawberry", "topping": "crown", "title": "Королевский ягодный торт"}
+var nest_treat_table: Dictionary = {}
+
 const PERSONAL_STORY_ARCS: Array[Dictionary] = [
 	{
 		"id": "arc_larn_otsi",
@@ -1893,10 +1902,22 @@ func use_item(item_id: String) -> bool:
 		if cg > 0.0:
 			restore_cleanliness(cg)
 		var delta := int(item_def.get("fluff_delta", 0))
+		var dish_stars := 0
+		if str(item_def.get("category", "")) == "dish":
+			dish_stars = get_dish_best_stars(item_id)
+			if dish_stars == 2:
+				delta += 5
+			elif dish_stars >= 3:
+				delta += 11
+			if item_id == "custom_royal_cake" and not str(custom_cake_spec.get("title", "")).strip_edges().is_empty():
+				item_name = str(custom_cake_spec.get("title", item_name)).strip_edges()
 		if is_well_rested() and delta > 0:
 			delta = int(round(float(delta) * 1.5))
 		if delta != 0:
 			change_fluffiness(delta)
+		var crown_b := int(item_def.get("crown_bonus", 0))
+		if crown_b > 0:
+			add_crown_progress(crown_b)
 		var cured := bool(item_def.get("cures_trepuh", false))
 		var cured_biology_toast := false
 		if is_soothing_tea:
@@ -1949,6 +1970,8 @@ func use_item(item_id: String) -> bool:
 			pass
 		elif bool(item_def.get("is_pea", false)):
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_ATE_PEA"))
+		elif dish_stars >= 2:
+			EventBus.toast_message.emit("%s · %s (+%d пушёности)!" % [item_name, get_dish_quality_label(dish_stars), delta])
 		else:
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_USED_ITEM") % item_name)
 
@@ -6164,6 +6187,13 @@ func reset_for_new_game() -> void:
 	mole_complaints_resolved = 0
 	krasotun_makeovers = 0
 	mnemopuh_memories.clear()
+	dish_best_stars.clear()
+	culinary_tastings.clear()
+	culinary_total_cooked = 0
+	culinary_orders_done = 0
+	culinary_daily_order_idx = 0
+	custom_cake_spec = {"sponge": "honey", "cream": "strawberry", "topping": "crown", "title": "Королевский ягодный торт"}
+	nest_treat_table.clear()
 	_active_dialogue_id = ""
 	_sandbox_buff_broadcast_accum = 0.0
 	ensure_active_orders()
@@ -6221,6 +6251,8 @@ func _broadcast() -> void:
 	EventBus.human_edge_changed.emit()
 	EventBus.museum_updated.emit()
 	EventBus.companion_flock_changed.emit(companion_flock.duplicate())
+	EventBus.culinary_updated.emit()
+	EventBus.nest_treat_table_changed.emit()
 	_emit_biology_status_changed()
 	_emit_needs()
 
@@ -6418,6 +6450,13 @@ func export_state() -> Dictionary:
 		"mole_complaints_resolved": mole_complaints_resolved,
 		"krasotun_makeovers": krasotun_makeovers,
 		"mnemopuh_memories": mnemopuh_memories.duplicate(),
+		"dish_best_stars": dish_best_stars.duplicate(),
+		"culinary_tastings": culinary_tastings.duplicate(true),
+		"culinary_total_cooked": culinary_total_cooked,
+		"culinary_orders_done": culinary_orders_done,
+		"culinary_daily_order_idx": culinary_daily_order_idx,
+		"custom_cake_spec": custom_cake_spec.duplicate(true),
+		"nest_treat_table": nest_treat_table.duplicate(true),
 	}
 
 
@@ -7016,6 +7055,51 @@ func import_state(data: Dictionary) -> void:
 			var ms: String = str(mv)
 			if not ms.is_empty() and not mnemopuh_memories.has(ms):
 				mnemopuh_memories.append(ms)
+	dish_best_stars.clear()
+	var saved_dbs: Variant = data.get("dish_best_stars", {})
+	if typeof(saved_dbs) == TYPE_DICTIONARY:
+		for dbs_k in (saved_dbs as Dictionary).keys():
+			var dbs_id: String = str(dbs_k)
+			if not dbs_id.is_empty():
+				dish_best_stars[dbs_id] = clampi(int((saved_dbs as Dictionary)[dbs_k]), 1, 3)
+	culinary_tastings.clear()
+	var saved_ct: Variant = data.get("culinary_tastings", {})
+	if typeof(saved_ct) == TYPE_DICTIONARY:
+		for ct_k in (saved_ct as Dictionary).keys():
+			var ct_key: String = str(ct_k)
+			if not ct_key.is_empty():
+				var ct_val: Variant = (saved_ct as Dictionary)[ct_k]
+				if typeof(ct_val) == TYPE_DICTIONARY:
+					culinary_tastings[ct_key] = clampi(int((ct_val as Dictionary).get("stars", 1)), 1, 3)
+				elif typeof(ct_val) == TYPE_BOOL:
+					if bool(ct_val):
+						culinary_tastings[ct_key] = 1
+				else:
+					culinary_tastings[ct_key] = clampi(int(ct_val), 1, 3)
+	culinary_total_cooked = maxi(0, int(data.get("culinary_total_cooked", 0)))
+	culinary_orders_done = maxi(0, int(data.get("culinary_orders_done", 0)))
+	culinary_daily_order_idx = maxi(0, int(data.get("culinary_daily_order_idx", 0)))
+	custom_cake_spec = {"sponge": "honey", "cream": "strawberry", "topping": "crown", "title": "Королевский ягодный торт"}
+	var saved_ccs: Variant = data.get("custom_cake_spec", {})
+	if typeof(saved_ccs) == TYPE_DICTIONARY and not (saved_ccs as Dictionary).is_empty():
+		var ccsd: Dictionary = saved_ccs as Dictionary
+		for ccs_k in ccsd.keys():
+			custom_cake_spec[str(ccs_k)] = ccsd[ccs_k]
+		custom_cake_spec["sponge"] = str(custom_cake_spec.get("sponge", "honey"))
+		custom_cake_spec["cream"] = str(custom_cake_spec.get("cream", "strawberry"))
+		custom_cake_spec["topping"] = str(custom_cake_spec.get("topping", "crown"))
+		custom_cake_spec["title"] = str(custom_cake_spec.get("title", "Королевский ягодный торт"))
+	nest_treat_table.clear()
+	var saved_ntt: Variant = data.get("nest_treat_table", {})
+	if typeof(saved_ntt) == TYPE_DICTIONARY and not (saved_ntt as Dictionary).is_empty():
+		var nttd: Dictionary = saved_ntt as Dictionary
+		var ntt_item: String = str(nttd.get("item_id", ""))
+		var ntt_servings: int = maxi(0, int(nttd.get("servings", 0)))
+		if not ntt_item.is_empty() and ntt_servings > 0:
+			nest_treat_table = nttd.duplicate(true)
+			nest_treat_table["item_id"] = ntt_item
+			nest_treat_table["servings"] = ntt_servings
+			nest_treat_table["stars"] = clampi(int(nttd.get("stars", 1)), 1, 3)
 	_active_dialogue_id = ""
 	ensure_daily_orders_and_gazette()
 	ensure_active_baby()
@@ -7692,3 +7776,329 @@ func record_canon_villager_deed(villager_id: String, detail: String = "") -> voi
 			add_rainbow_buttons(5)
 			add_crown_progress(3)
 	EventBus.canon_expansion_updated.emit()
+
+
+# ============================================================
+# CULINARY WORKSHOP: STAR QUALITY, TASTINGS & NEST TREAT TABLE
+# ============================================================
+
+func get_dish_best_stars(item_id: String) -> int:
+	return clampi(int(dish_best_stars.get(item_id, 0)), 0, 3)
+
+
+func get_dish_quality_label(stars: int) -> String:
+	match clampi(stars, 1, 3):
+		1:
+			return "★ Обычный"
+		2:
+			return "★★ Румяный"
+		_:
+			return "★★★ Королевский сорт"
+
+
+func record_culinary_dish(item_id: String, stars: int, station_id: String, custom_spec: Dictionary = {}, order_matched: bool = false) -> Dictionary:
+	var s: int = clampi(stars, 1, 3)
+	add_item(item_id, 1, true)
+	_inc_year_stat("dishes", 1)
+	if DataRegistry.recipes_by_id.has(item_id) and not crafted_recipes.has(item_id):
+		crafted_recipes.append(item_id)
+
+	var prev_best: int = get_dish_best_stars(item_id)
+	var is_new_best: bool = s > prev_best
+	if is_new_best:
+		dish_best_stars[item_id] = s
+
+	culinary_total_cooked += 1
+	if order_matched:
+		culinary_orders_done += 1
+		culinary_daily_order_idx += 1
+
+	if item_id == "custom_royal_cake" and not custom_spec.is_empty():
+		var merged_spec: Dictionary = custom_cake_spec.duplicate(true)
+		for k in custom_spec.keys():
+			merged_spec[str(k)] = custom_spec[k]
+		custom_cake_spec = merged_spec
+
+	var btn_reward: int = (2 if s == 1 else (4 if s == 2 else 7)) + (4 if order_matched else 0)
+	var fluff_reward: int = 4 if s == 1 else (8 if s == 2 else 14)
+	var crown_reward: int = 1 if s == 1 else (2 if s == 2 else 3)
+
+	add_rainbow_buttons(btn_reward)
+	change_fluffiness(fluff_reward)
+	add_crown_progress(crown_reward)
+
+	var qlabel: String = get_dish_quality_label(s)
+	var idef: Dictionary = DataRegistry.get_item(item_id)
+	var dish_name: String = DataRegistry.loc(str(idef.get("name_key", item_id)))
+	if item_id == "custom_royal_cake" and not str(custom_cake_spec.get("title", "")).strip_edges().is_empty():
+		dish_name = str(custom_cake_spec.get("title", dish_name)).strip_edges()
+
+	EventBus.culinary_updated.emit()
+	EventBus.toast_message.emit("%s · %s (+%d пуг., +%d пух)" % [dish_name, qlabel, btn_reward, fluff_reward])
+
+	return {
+		"item_id": item_id,
+		"stars": s,
+		"station_id": station_id,
+		"is_new_best": is_new_best,
+		"buttons": btn_reward,
+		"fluff": fluff_reward,
+		"crown": crown_reward,
+		"quality_label": qlabel,
+		"order_matched": order_matched,
+	}
+
+
+func get_culinary_tasters() -> Array[Dictionary]:
+	return [
+		{
+			"id": "snezhik",
+			"name": "Снежинка",
+			"subtitle": "Хозяйка лавки пломбира и снежных виражей",
+			"portrait": "res://assets/original/ui/portrait_snezhik.png",
+			"favorites": ["snezhinka_sundae", "snow_icecream", "frost_cookie", "aurora_tea"],
+			"love_line": "П-пи-и!! Снежинка над ушками прямо зазвенела от восторга! Этот холодок и ягодный сироп — чистая магия Севера!",
+			"happy_line": "Ой, как нежно и вкусно! Я даже плащик Супер-Снежа поправила от удовольствия, спасибо!",
+		},
+		{
+			"id": "healer_popuh",
+			"name": "Такаши",
+			"subtitle": "Стеснительный целитель · успокаивается пломбиром с орешками",
+			"portrait": "res://assets/original/ui/portrait_healer_popuh.png",
+			"favorites": ["snezhinka_sundae", "snow_icecream", "solar_dried_mix", "mint_balm"],
+			"love_line": "Кхм... я вообще-то собирался тихонько сбежать, но пломбир с орешками мгновенно успокоил мои нервы! Блестящая работа.",
+			"happy_line": "Очень сбалансированно для животика и пуха. Спасибо, что угостил без лишнего шума, дружочек.",
+		},
+		{
+			"id": "fire_popuh",
+			"name": "Огонёчек",
+			"subtitle": "Изобретатель Солнечной сушилки · вечный искро-шеф",
+			"portrait": "res://assets/original/ui/portrait_fire_popuh.png",
+			"favorites": ["solar_dried_mix", "berry_pancakes", "snezhinka_sundae", "warm_bun"],
+			"love_line": "ПШШШ-УРА!! Хрустит так, что у меня на ушках искры запрыгали! Без капли масла, а вкус — чистый фейерверк!",
+			"happy_line": "Ух ты, тёпленько и аппетитно! Ещё чуть-чуть — и я сам попрошу добавки у печки!",
+		},
+		{
+			"id": "strawberry_popuh",
+			"name": "Клубничка",
+			"subtitle": "Королева оранжереи и ягодных десертов",
+			"portrait": "res://assets/original/ui/portrait_strawberry_popuh.png",
+			"favorites": ["custom_royal_cake", "strawberry_cake", "birthday_cake", "heart_candied_berry"],
+			"love_line": "Ах, какой сказочный ягодный шедевр!! Хоть сейчас отправляй на обложку Журнала мод — у меня даже бантик расцвёл!",
+			"happy_line": "Какая прелесть! Чувствуется, что ты готовил с теплом и заботой — очень нежно!",
+		},
+		{
+			"id": "gnezdyuh",
+			"name": "Гнездюх",
+			"subtitle": "Добрый воспитатель садика · знаток сытной выпечки",
+			"portrait": "res://assets/original/ui/portrait_gnezdyuh.png",
+			"favorites": ["berry_pie", "morning_milk_porridge", "warm_bun", "maslenitsa_blini"],
+			"love_line": "Ох-хо-хо, вот это да!.. Запах прямо как в садике перед тихим часом! Даже глаза от уюта слипаются — высший балл «Мух!»",
+			"happy_line": "Славное угощение, уголёк! Малыши под моим хвостом точно бы похвалили такого повара!",
+		},
+		{
+			"id": "larn",
+			"name": "Дракон Ларн",
+			"subtitle": "Владыка Замка Драконов · ценитель пирогов и чая",
+			"portrait": "res://assets/original/ui/portrait_larn.png",
+			"favorites": ["berry_pie", "custom_royal_cake", "mushroom_pie", "aurora_tea"],
+			"love_line": "Хм... Признаю: ради такого королевского лакомства я готов отложить даже старинную летопись. Оци, ты обязан это попробовать!",
+			"happy_line": "Весьма достойно для замкового стола. Благодарю, юный король — твоя кухня внушает уважение.",
+		},
+		{
+			"id": "otsi",
+			"name": "Принц Оци",
+			"subtitle": "Главный сладкоежка Замка и мастер ягодных пирогов",
+			"portrait": "res://assets/original/ui/portrait_otsi.png",
+			"favorites": ["custom_royal_cake", "amber_berry_jam", "berry_pie", "birthday_cake"],
+			"love_line": "Ого-о-о!! Вот это вкус — я сейчас прямо на косе вприпрыжку поскачу от радости! Срочно неси вторую ложечку!",
+			"happy_line": "Ммм, а ты и правда умеешь удивить! Ларн притворяется строгим, но половину порции уже глазами съел!",
+		},
+		{
+			"id": "swamp_master",
+			"name": "Хозяин Болот",
+			"subtitle": "Хранитель Барьера и знаток большого котла с Доном",
+			"portrait": "res://assets/original/ui/portrait_swamp_master.png",
+			"favorites": ["morning_milk_porridge", "amber_berry_jam", "solar_dried_mix", "marsh_pudding"],
+			"love_line": "Мух-ха-ха! Семьсот лет брожу по болотам, а от такого вкуса даже рога зазвенели от удовольствия! Настоящая сила леса!",
+			"happy_line": "Добротное угощение — и душу согреет, и после кофейной смены на ноги поставит. Спасибо, малыш!",
+		},
+	]
+
+
+func taste_dish_with_villager(villager_id: String, item_id: String) -> Dictionary:
+	if item_id.is_empty() or get_item_count(item_id) <= 0:
+		return {"ok": false, "reason": "no_item", "msg": "В корзинке пока нет этого блюда!"}
+
+	var canonical_id: String = canonical_villager_id(villager_id)
+	var taster: Dictionary = {}
+	for t in get_culinary_tasters():
+		var tid: String = str(t.get("id", ""))
+		if tid == villager_id or tid == canonical_id:
+			taster = t
+			break
+	var resolved_vid: String = str(taster.get("id", canonical_id))
+	if resolved_vid.is_empty():
+		resolved_vid = villager_id
+
+	if not remove_item(item_id, 1):
+		return {"ok": false, "reason": "remove_failed", "msg": "Не удалось достать блюдо из корзинки."}
+
+	var stars: int = maxi(1, get_dish_best_stars(item_id))
+	var favs: Array = taster.get("favorites", []) as Array if typeof(taster.get("favorites", [])) == TYPE_ARRAY else []
+	var is_favorite: bool = favs.has(item_id)
+
+	var stamp_key: String = "%s:%s" % [villager_id, item_id]
+	var prev_stamp: int = int(culinary_tastings.get(stamp_key, 0))
+	var is_new_stamp: bool = prev_stamp <= 0
+	culinary_tastings[stamp_key] = maxi(prev_stamp, stars)
+
+	if is_favorite:
+		var disc_favs: Array = get_discovered_favorites(resolved_vid).duplicate()
+		if not disc_favs.has(item_id):
+			disc_favs.append(item_id)
+			discovered_favorites[resolved_vid] = disc_favs
+
+	var hearts_gain: int = (2 if is_favorite else 1) + (1 if stars >= 3 else 0)
+	var new_hearts: int = add_villager_hearts(resolved_vid, hearts_gain)
+	record_day_stat("hearts_gained", hearts_gain)
+
+	var base_buttons: int = 3 if stars == 1 else (4 if stars == 2 else 6)
+	var btn_reward: int = clampi(base_buttons + (2 if is_favorite else 0), 3, 8)
+	var base_fluff: int = 5 if stars == 1 else (7 if stars == 2 else 9)
+	var fluff_reward: int = clampi(base_fluff + (3 if is_favorite else 0), 5, 12)
+	var crown_reward: int = 2 if (is_favorite and stars >= 3) else 1
+
+	add_rainbow_buttons(btn_reward)
+	change_fluffiness(fluff_reward)
+	add_crown_progress(crown_reward)
+
+	var reaction_line: String = str(taster.get("love_line", "Ммм, невероятно вкусно!")) if is_favorite else str(taster.get("happy_line", "Очень вкусно, спасибо, пушочек!"))
+	var tname: String = str(taster.get("name", _resolve_villager_display_name(resolved_vid)))
+	var qlabel: String = get_dish_quality_label(stars)
+
+	EventBus.culinary_updated.emit()
+	var mark: String = "♥♥ Любимое блюдо!" if is_favorite else "♥ Дегустация!"
+	EventBus.toast_message.emit("%s · %s (+%d пуг., +%d пух)" % [tname, mark, btn_reward, fluff_reward])
+
+	return {
+		"ok": true,
+		"villager_id": resolved_vid,
+		"villager_name": tname,
+		"portrait": str(taster.get("portrait", "")),
+		"item_id": item_id,
+		"stars": stars,
+		"quality_label": qlabel,
+		"is_favorite": is_favorite,
+		"is_new_stamp": is_new_stamp,
+		"stamp_key": stamp_key,
+		"hearts_gain": hearts_gain,
+		"hearts": new_hearts,
+		"buttons": btn_reward,
+		"fluff": fluff_reward,
+		"crown": crown_reward,
+		"line": reaction_line,
+		"reply": reaction_line,
+	}
+
+
+func place_treat_on_nest_table(item_id: String, custom_title: String = "", custom_spec: Dictionary = {}) -> bool:
+	if item_id.is_empty() or get_item_count(item_id) <= 0:
+		return false
+	var idef: Dictionary = DataRegistry.get_item(item_id)
+	if not remove_item(item_id, 1):
+		return false
+
+	var stars: int = maxi(1, get_dish_best_stars(item_id))
+	var spec: Dictionary = {}
+	if not custom_spec.is_empty():
+		spec = custom_spec.duplicate(true)
+	elif item_id == "custom_royal_cake":
+		spec = custom_cake_spec.duplicate(true)
+
+	var title: String = custom_title.strip_edges()
+	if title.is_empty() and not str(spec.get("title", "")).strip_edges().is_empty():
+		title = str(spec.get("title", "")).strip_edges()
+	if title.is_empty():
+		title = DataRegistry.loc(str(idef.get("name_key", item_id)))
+
+	var max_servings: int = 4 if (stars >= 3 or item_id.contains("cake") or item_id.contains("pie")) else 3
+	nest_treat_table = {
+		"item_id": item_id,
+		"title": title,
+		"stars": stars,
+		"quality_label": get_dish_quality_label(stars),
+		"servings": max_servings,
+		"max_servings": max_servings,
+		"icon": str(idef.get("icon", "res://assets/original/icons/dish_berry_pie.png")),
+		"custom_spec": spec,
+		"placed_day": TimeSystem.total_days,
+	}
+	EventBus.nest_treat_table_changed.emit()
+	EventBus.culinary_updated.emit()
+	EventBus.toast_message.emit("★ На столик в гнёздышке поставлено: %s (%d порц.)!" % [title, max_servings])
+	return true
+
+
+func nibble_nest_treat(is_guest: bool = false) -> Dictionary:
+	if nest_treat_table.is_empty() or int(nest_treat_table.get("servings", 0)) <= 0:
+		return {"ok": false, "empty": true, "msg": "На столике в гнёздышке пока нет угощения."}
+
+	var item_id: String = str(nest_treat_table.get("item_id", ""))
+	var title: String = str(nest_treat_table.get("title", "Угощение"))
+	var stars: int = clampi(int(nest_treat_table.get("stars", 1)), 1, 3)
+	var servings_left: int = maxi(0, int(nest_treat_table.get("servings", 1)) - 1)
+	var idef: Dictionary = DataRegistry.get_item(item_id)
+	var qlabel: String = get_dish_quality_label(stars)
+
+	var fluff_gain: int = 0
+	var btn_gain: int = 0
+	var msg: String = ""
+
+	if is_guest:
+		fluff_gain = 10 if stars == 1 else (14 if stars == 2 else 18)
+		btn_gain = 2 + stars
+		restore_hunger(14.0)
+		restore_energy(12.0)
+		change_fluffiness(fluff_gain)
+		add_rainbow_buttons(btn_gain)
+		var guest_id: String = get_today_nest_guest()
+		if not guest_id.is_empty():
+			add_villager_hearts(guest_id, 1)
+			record_day_stat("hearts_gained", 1)
+		msg = "Гость в восторге от кусочка «%s» (%s)! +%d пуг., +%d пух" % [title, qlabel, btn_gain, fluff_gain]
+	else:
+		fruit_streak = 0
+		var hg: float = maxf(18.0, float(idef.get("hunger", 32.0)) * 0.55)
+		var eg: float = maxf(14.0, float(idef.get("energy", 24.0)) * 0.55)
+		restore_hunger(hg)
+		restore_energy(eg)
+		var star_bonus: int = 5 if stars == 2 else (11 if stars >= 3 else 0)
+		fluff_gain = maxi(10, int(round(float(idef.get("fluff_delta", 20)) * 0.55))) + star_bonus
+		change_fluffiness(fluff_gain)
+		msg = "Ням! Угощение со столика: «%s» (%s) · +%d пух" % [title, qlabel, fluff_gain]
+
+	var finished: bool = servings_left <= 0
+	if finished:
+		nest_treat_table.clear()
+	else:
+		nest_treat_table["servings"] = servings_left
+
+	_emit_needs()
+	EventBus.nest_treat_table_changed.emit()
+	EventBus.culinary_updated.emit()
+	EventBus.toast_message.emit(msg)
+
+	return {
+		"ok": true,
+		"item_id": item_id,
+		"title": title,
+		"stars": stars,
+		"quality_label": qlabel,
+		"servings_left": servings_left,
+		"finished": finished,
+		"is_guest": is_guest,
+		"fluff": fluff_gain,
+		"buttons": btn_gain,
+		"msg": msg,
+	}
