@@ -266,10 +266,11 @@ class CuratorDeskProp extends Node2D:
 
 	func _draw() -> void:
 		if _tex_desk != null:
-			draw_texture(_tex_desk, Vector2(-43.0, -24.0))
+			draw_texture_rect(_tex_desk, Rect2(-43.0, -24.0, 86.0, 44.0), false)
 		var lamp_glow: float = 0.82 + 0.18 * sin(_clock * 4.2)
-		draw_circle(Vector2(27.0, -16.0), 11.0, Color(0.55, 0.96, 0.72, 0.18 * lamp_glow))
-		draw_circle(Vector2(27.0, -15.0), 5.0, Color(1.0, 0.96, 0.72, 0.22 * lamp_glow))
+		var lg_pos := Vector2(-24.0, -14.0)
+		draw_texture_rect(SparkleFx.TEX_ORB, Rect2(lg_pos - Vector2(15.0, 15.0), Vector2(30.0, 30.0)), false, Color(0.55, 0.98, 0.72, 0.30 * lamp_glow))
+		draw_texture_rect(SparkleFx.TEX_ORB, Rect2(lg_pos - Vector2(7.0, 7.0), Vector2(14.0, 14.0)), false, Color(1.0, 0.98, 0.78, 0.32 * lamp_glow))
 
 
 class CuratorAlertStar extends Node2D:
@@ -370,7 +371,7 @@ class TerrariumWingDisplay extends Node2D:
 
 		# 1. Back conservatory interior, mossy branches, ferns & carved walnut cabinet
 		if _tex_back != null:
-			draw_texture(_tex_back, Vector2(-58.0, -50.0))
+			draw_texture_rect(_tex_back, Rect2(-58.0, -50.0, 116.0, 78.0), false)
 
 		# 2. Glowing golden status jewels inside the 5 recessed cabinet wells
 		for si in range(5):
@@ -419,7 +420,7 @@ class TerrariumWingDisplay extends Node2D:
 
 		# 4. Front wrought-brass glass dome overlay, curved mullions & specular glare!
 		if _tex_front != null:
-			draw_texture(_tex_front, Vector2(-58.0, -50.0))
+			draw_texture_rect(_tex_front, Rect2(-58.0, -50.0, 116.0, 78.0), false)
 
 
 class AquariumWingDisplay extends Node2D:
@@ -469,7 +470,7 @@ class AquariumWingDisplay extends Node2D:
 
 		# 1. Back crystal ocean tank, sunken archway ruin, coral reef & carved walnut cabinet
 		if _tex_back != null:
-			draw_texture(_tex_back, Vector2(-58.0, -50.0))
+			draw_texture_rect(_tex_back, Rect2(-58.0, -50.0, 116.0, 78.0), false)
 
 		# 2. Glowing turquoise status jewels inside the 5 recessed cabinet wells
 		for si in range(5):
@@ -587,7 +588,7 @@ class AquariumWingDisplay extends Node2D:
 
 		# 5. Front carved antique-brass canopy, turned corner pillars & diagonal glass specular!
 		if _tex_front != null:
-			draw_texture(_tex_front, Vector2(-58.0, -50.0))
+			draw_texture_rect(_tex_front, Rect2(-58.0, -50.0, 116.0, 78.0), false)
 
 	func _draw_pixel_fish(pos: Vector2, dir_x: float, body_col: Color, fin_col: Color) -> void:
 		var fx: float = floorf(pos.x)
@@ -701,7 +702,7 @@ class RelicsWingDisplay extends Node2D:
 			draw_colored_polygon(cone, Color(1.0, 0.94, 0.68, spot_a))
 
 			if _tex_pedestal != null:
-				draw_texture(_tex_pedestal, p + Vector2(-14.0, -16.0))
+				draw_texture_rect(_tex_pedestal, Rect2(p.x - 15.0, p.y - 17.0, 30.0, 30.0), false)
 
 			if is_don:
 				var sp: float = 0.5 + 0.5 * sin(clock * 4.4 + float(i) * 1.5)
@@ -721,7 +722,7 @@ class TrophiesGlassOverlay extends Node2D:
 	var host: TrophiesWingDisplay
 
 	func _init() -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		z_index = 3
 
 	func _draw() -> void:
@@ -729,7 +730,7 @@ class TrophiesGlassOverlay extends Node2D:
 			return
 		for i in range(5):
 			var c: Vector2 = TrophiesWingDisplay.CASE_OFFSETS[i]
-			draw_texture(host._tex_case_glass, c + Vector2(-14.0, -26.0))
+			draw_texture_rect(host._tex_case_glass, Rect2(c.x - 14.0, c.y - 26.0, 28.0, 38.0), false)
 			var is_don: bool = false
 			if i < host.catalog_entries.size():
 				is_don = host.donated_ids.has(str(host.catalog_entries[i].get("id", "")))
@@ -838,7 +839,7 @@ class TrophiesWingDisplay extends Node2D:
 			if i < catalog_entries.size():
 				is_don = donated_ids.has(str(catalog_entries[i].get("id", "")))
 			if _tex_case_base != null:
-				draw_texture(_tex_case_base, c + Vector2(-14.0, -26.0))
+				draw_texture_rect(_tex_case_base, Rect2(c.x - 14.0, c.y - 26.0, 28.0, 38.0), false)
 			if is_don:
 				var gl: float = 0.5 + 0.5 * sin(clock * 3.2 + float(i) * 1.4)
 				draw_circle(c + Vector2(0.0, -11.0), 8.0, Color(1.0, 0.88, 0.36, 0.18 + 0.10 * gl))

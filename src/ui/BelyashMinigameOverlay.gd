@@ -7,6 +7,7 @@ extends Control
 
 const PANEL_SIZE := Vector2(980.0, 600.0)
 const STAGE_SIZE := Vector2(880.0, 340.0)
+const TEX_BELYASH_PANORAMA: Texture2D = preload("res://assets/original/ui/minigame_belyash_bg.png")
 const COURSE_DURATION := 28.0
 const MAX_BITES := 4
 const RESIST_COOLDOWN_SEC := 0.55
@@ -1139,37 +1140,20 @@ class BelyashFlightStageCanvas extends Control:
 		if w <= 8.0 or h <= 8.0:
 			return
 
-		# 1. Bespoke 16-bit golden-morning Popuhovo sky + volumetric clouds + misty fairy peaks
-		var sky_tex: Texture2D = BelyashArt.get_sky_bg_tex()
-		if sky_tex != null:
-			draw_texture_rect(sky_tex, Rect2(0.0, 0.0, w, h), false)
+		# 1. Lush seamless 16-bit sunlit Popuhovo storybook village panorama (golden sky, clouds, cottages, cobblestone lane!)
+		if TEX_BELYASH_PANORAMA != null:
+			var pan_w: float = maxf(w, h * (float(TEX_BELYASH_PANORAMA.get_width()) / maxf(1.0, float(TEX_BELYASH_PANORAMA.get_height()))))
+			var bg_shift: float = fmod(distance_px * 0.42, pan_w)
+			draw_texture_rect(TEX_BELYASH_PANORAMA, Rect2(-bg_shift, 0.0, pan_w, h), false)
+			draw_texture_rect(TEX_BELYASH_PANORAMA, Rect2(pan_w - bg_shift, 0.0, pan_w, h), false)
 		else:
 			draw_rect(Rect2(0.0, 0.0, w, h), Color("#8ecce6"))
 
-		# Subtle animated warm golden sun pulse over the painted sun
-		var sun_pos := Vector2(w * (358.0 / 440.0), h * (52.0 / 170.0))
-		var sun_pulse: float = 0.85 + 0.15 * sin(clock * 2.0)
-		draw_circle(sun_pos, 42.0 * sun_pulse, Color(1.0, 0.96, 0.72, 0.12))
-
-		# 2. Seamlessly tiling midground rolling emerald woodland hills (parallax 0.28x)
-		var hills_tex: Texture2D = BelyashArt.get_hills_mid_tex()
-		if hills_tex != null:
-			var hill_w: float = w
-			var hill_h: float = 208.0
-			var hill_y: float = h - hill_h
-			var hill_shift: float = fmod(distance_px * 0.28, hill_w)
-			draw_texture_rect(hills_tex, Rect2(-hill_shift, hill_y, hill_w, hill_h), false)
-			draw_texture_rect(hills_tex, Rect2(hill_w - hill_shift, hill_y, hill_w, hill_h), false)
-
-		# 3. Foreground lush 16-bit meadow strip & cobblestone Popuhovo lane (parallax 1.0x)
-		var ground_tex: Texture2D = BelyashArt.get_ground_strip_tex()
-		if ground_tex != null:
-			var g_w: float = w
-			var g_h: float = 108.0
-			var g_y: float = h - g_h
-			var g_shift: float = fmod(distance_px * 1.0, g_w)
-			draw_texture_rect(ground_tex, Rect2(-g_shift, g_y, g_w, g_h), false)
-			draw_texture_rect(ground_tex, Rect2(g_w - g_shift, g_y, g_w, g_h), false)
+		# Subtle animated warm golden sun glow drifting gently over the sunlit morning horizon
+		var sun_pos := Vector2(w * 0.50, h * 0.36)
+		var sun_pulse: float = 0.86 + 0.14 * sin(clock * 1.9)
+		var sun_r: float = 68.0 * sun_pulse
+		draw_texture_rect(SparkleFx.TEX_ORB, Rect2(sun_pos - Vector2(sun_r, sun_r), Vector2(sun_r * 2.0, sun_r * 2.0)), false, Color(1.0, 0.94, 0.68, 0.20))
 
 		# 4. REAL Hand-Pixelled Popuhovo Village Skyline (trees, lanterns & canonical nests!)
 		var ridge_y: float = h - 76.0
@@ -1219,8 +1203,9 @@ class BelyashFlightStageCanvas extends Control:
 				var sp: float = fmod(clock * 0.35 + float(s_i) * 0.25, 1.0)
 				var smx: float = bakery_x - 16.0 + sin(clock * 2.2 + float(s_i)) * 4.0 - sp * 14.0
 				var smy: float = by - bh + 10.0 - sp * 34.0
-				var sm_a: float = sin(sp * PI) * 0.58
-				draw_circle(Vector2(smx, smy), 4.0 + sp * 5.0, Color(1.0, 0.97, 0.88, sm_a))
+				var sm_a: float = sin(sp * PI) * 0.56
+				var sr: float = 6.0 + sp * 8.0
+				draw_texture_rect(SparkleFx.TEX_STEAM, Rect2(smx - sr, smy - sr, sr * 2.0, sr * 2.0), false, Color(1.0, 0.97, 0.90, sm_a))
 
 		# 6. Destination Puhsteval Square (REAL stage_teatralnaya.png + feast table + lanterns + bunting!)
 		if sq_x < w + 160.0:
@@ -1293,15 +1278,11 @@ class BelyashFlightStageCanvas extends Control:
 				draw_set_transform(Vector2(floorf(sx), floorf(sy)), tilt, Vector2.ONE)
 				draw_texture_rect(star_tex, Rect2(-15.0, -15.0, 30.0, 30.0), false)
 				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-			# Tiny twinkling 4-point pixel sparkle crosses around the star so it pops vividly against the sky
+			# Crisp 16-bit twinkling star glints around the golden star-berry
 			var sp_a1: float = clampf(0.55 + 0.45 * sin(ph * 2.4), 0.0, 1.0)
-			var sp1 := Vector2(floorf(sx - 12.0), floorf(sy - 11.0))
-			draw_rect(Rect2(sp1.x - 1.0, sp1.y - 3.0, 2.0, 7.0), Color(1.0, 0.98, 0.76, sp_a1))
-			draw_rect(Rect2(sp1.x - 3.0, sp1.y - 1.0, 7.0, 2.0), Color(1.0, 0.98, 0.76, sp_a1))
+			SparkleFx.draw_star_glint(self, Vector2(sx - 12.0, sy - 11.0), 8.5, Color(1.0, 0.98, 0.76, sp_a1), true)
 			var sp_a2: float = clampf(0.45 + 0.50 * cos(ph * 2.1), 0.0, 1.0)
-			var sp2 := Vector2(floorf(sx + 12.0), floorf(sy + 9.0))
-			draw_rect(Rect2(sp2.x, sp2.y - 2.0, 2.0, 5.0), Color(1.0, 1.0, 0.90, sp_a2))
-			draw_rect(Rect2(sp2.x - 2.0, sp2.y, 5.0, 2.0), Color(1.0, 1.0, 0.90, sp_a2))
+			SparkleFx.draw_star_glint(self, Vector2(sx + 12.0, sy + 9.0), 6.5, Color(1.0, 1.0, 0.90, sp_a2), false)
 
 		# 10. Cheeky Gliding Pine-Cones & Hand-Pixelled Leafy Oak Twigs
 		var branch_tex: Texture2D = BelyashArt.get_branch_prop_tex()

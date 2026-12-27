@@ -19,6 +19,17 @@ const TEX_EXIT_STAIRS: Texture2D = preload("res://assets/original/dungeon/dungeo
 const TEX_GLOW_SHROOMS: Texture2D = preload("res://assets/original/dungeon/dungeon_glow_shrooms.png")
 const TEX_THERMAL_TUB: Texture2D = preload("res://assets/original/dungeon/dungeon_thermal_tub.png")
 
+const TEX_FLOOR_MOSSY: Texture2D = preload("res://assets/original/burrows/burrow_floor_mossy.png")
+const TEX_FLOOR_CRYSTAL: Texture2D = preload("res://assets/original/burrows/burrow_floor_crystal.png")
+const TEX_FLOOR_AMBER: Texture2D = preload("res://assets/original/burrows/burrow_floor_amber.png")
+const TEX_FLOOR_STARLIGHT: Texture2D = preload("res://assets/original/burrows/burrow_floor_starlight.png")
+const TEX_CLIFF_WALL: Texture2D = preload("res://assets/original/burrows/burrow_cliff_wall.png")
+const TEX_CHEST_CLOSED: Texture2D = preload("res://assets/original/burrows/burrow_chest_closed.png")
+const TEX_CHEST_OPEN: Texture2D = preload("res://assets/original/burrows/burrow_chest_open.png")
+const TEX_GLOW_STONE: Texture2D = preload("res://assets/original/burrows/burrow_glow_stone.png")
+const TEX_CRYSTAL_VEIN: Texture2D = preload("res://assets/original/burrows/burrow_crystal_vein.png")
+const TEX_RELIC_PEDESTAL: Texture2D = preload("res://assets/original/burrows/burrow_relic_pedestal.png")
+
 const TEX_ICON_BUTTON: Texture2D = preload("res://assets/original/icons/icon_rainbow_button.png")
 const TEX_ICON_AMETHYST: Texture2D = preload("res://assets/original/icons/icon_amethyst_gem.png")
 const TEX_ICON_CRYSTAL: Texture2D = preload("res://assets/original/icons/icon_rock_crystal.png")
@@ -357,7 +368,7 @@ class BurrowFloorCanvas extends Node2D:
 	var _puddles: Array[Dictionary] = []
 
 	func _init() -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 	func _px(x: float, y: float, w: float, h: float, col: Color) -> void:
 		if w > 0.0 and h > 0.0:
@@ -462,168 +473,134 @@ class BurrowFloorCanvas extends Node2D:
 		# 1. Deep cavern solid surround (with generous camera padding)
 		_px(-240.0, -180.0, MAP_W + 480.0, MAP_H + 360.0, wall_deep)
 
-		# 2. Pass 1: Walkable textured stone flagstones & organic mossy seams
+		var biome_id: String = str(_palette.get("id", "mossy_roots"))
+		var floor_tex: Texture2D = TEX_FLOOR_MOSSY
+		var wall_tint := Color(1.0, 1.0, 1.0, 1.0)
+		var rim_tint := Color(0.76, 0.72, 0.68, 1.0)
+		match biome_id:
+			"crystal_grotto":
+				floor_tex = TEX_FLOOR_CRYSTAL
+				wall_tint = Color(0.68, 0.78, 1.0, 1.0)
+				rim_tint = Color(0.54, 0.64, 0.88, 1.0)
+			"amber_veins":
+				floor_tex = TEX_FLOOR_AMBER
+				wall_tint = Color(1.0, 0.82, 0.60, 1.0)
+				rim_tint = Color(0.84, 0.62, 0.44, 1.0)
+			"starlight_depth":
+				floor_tex = TEX_FLOOR_STARLIGHT
+				wall_tint = Color(0.66, 0.58, 0.94, 1.0)
+				rim_tint = Color(0.48, 0.42, 0.76, 1.0)
+
+		# 2. Pass 1: Continuous seamless 16-bit painted cavern flagstone floor (zero blocky tile seams!)
+		var ftw: float = float(floor_tex.get_width()) if floor_tex != null else 256.0
+		var fth: float = float(floor_tex.get_height()) if floor_tex != null else 256.0
+		var tile_src: float = 64.0
 		for y in range(GRID_H):
-			var row_v: Array = _tile_variants[y] as Array
 			for x in range(GRID_W):
 				if not _is_walkable(x, y):
 					continue
 				var px: float = float(x) * TILE
 				var py: float = float(y) * TILE
-				var v: int = int(row_v[x])
-				var base_col: Color = floor_a if (v % 3 == 0) else (floor_b if (v % 3 == 1) else floor_c)
-
-				# Mortar background
-				_px(px, py, TILE, TILE, mortar)
-
-				# 2-3 handcrafted stone slabs per tile with bevel highlight + shadow
-				if v % 2 == 0:
-					# Split top/bottom offset flagstones
-					var split_x: float = 15.0 if (v == 0) else 19.0
-					_draw_slab(px + 1.0, py + 1.0, split_x - 2.0, 14.0, base_col)
-					_draw_slab(px + split_x, py + 1.0, TILE - split_x - 1.0, 14.0, floor_b if v == 0 else floor_c)
-					var split_x2: float = 12.0 if (v == 2) else 21.0
-					_draw_slab(px + 1.0, py + 16.0, split_x2 - 2.0, 15.0, floor_c if v == 0 else base_col)
-					_draw_slab(px + split_x2, py + 16.0, TILE - split_x2 - 1.0, 15.0, base_col)
+				if floor_tex != null:
+					var sx: float = fposmod(float(x) * tile_src, ftw)
+					var sy: float = fposmod(float(y) * tile_src, fth)
+					draw_texture_rect_region(
+						floor_tex,
+						Rect2(px, py, TILE, TILE),
+						Rect2(sx, sy, tile_src, tile_src)
+					)
 				else:
-					# Large cozy flagstone + side corner blocks
-					_draw_slab(px + 1.0, py + 1.0, 20.0, 19.0, base_col)
-					_draw_slab(px + 22.0, py + 1.0, 9.0, 19.0, floor_c)
-					_draw_slab(px + 1.0, py + 21.0, 13.0, 10.0, floor_b)
-					_draw_slab(px + 15.0, py + 21.0, 16.0, 10.0, base_col)
+					_px(px, py, TILE, TILE, floor_a)
 
-				# Mossy / biome edge tufts where floor borders rock walls
+				# Soft ambient-occlusion shadow gradient where floor meets raised cavern rock walls
 				if not _is_walkable(x, y - 1):
-					_px(px, py, TILE, 4.0, Color(0.05, 0.03, 0.03, 0.34))
-					_px(px + 3.0, py + 1.0, 8.0, 2.0, cap_dk)
-					_px(px + 17.0, py + 1.0, 10.0, 2.0, cap_dk)
+					draw_rect(Rect2(px, py, TILE, 7.0), Color(0.04, 0.03, 0.04, 0.36))
+					draw_rect(Rect2(px, py, TILE, 3.0), Color(0.03, 0.02, 0.03, 0.32))
 				if not _is_walkable(x - 1, y):
-					_px(px, py, 3.0, TILE, Color(0.06, 0.04, 0.03, 0.28))
-					_px(px + 1.0, py + 6.0, 2.0, 9.0, cap_dk)
+					draw_rect(Rect2(px, py, 6.0, TILE), Color(0.04, 0.03, 0.04, 0.28))
 				if not _is_walkable(x + 1, y):
-					_px(px + TILE - 3.0, py, 3.0, TILE, Color(0.06, 0.04, 0.03, 0.28))
-					_px(px + TILE - 3.0, py + 10.0, 2.0, 9.0, cap_dk)
+					draw_rect(Rect2(px + TILE - 6.0, py, 6.0, TILE), Color(0.04, 0.03, 0.04, 0.28))
 				if not _is_walkable(x, y + 1):
-					_px(px + 4.0, py + TILE - 3.0, 9.0, 2.0, cap_dk)
-					_px(px + 19.0, py + TILE - 3.0, 8.0, 2.0, cap_dk)
+					draw_rect(Rect2(px, py + TILE - 5.0, TILE, 5.0), Color(0.04, 0.03, 0.04, 0.24))
 
-		# 3. Stepping stones & floor pebbles
-		for st: Dictionary in _step_stones:
-			var sx: float = float(st["x"])
-			var sy: float = float(st["y"])
-			var sw: float = float(st["w"])
-			var sh: float = float(st["h"])
-			_px(sx, sy + 1.0, sw, sh, mortar)
-			_px(sx + 1.0, sy, sw - 2.0, sh - 1.0, step_col)
-			_px(sx + 2.0, sy, sw - 4.0, 1.0, step_col.lightened(0.22))
-
-		for pb: Dictionary in _pebbles:
-			var px: float = float(pb["x"])
-			var py: float = float(pb["y"])
-			var pw: float = float(pb["w"])
-			var ph: float = float(pb["h"])
-			var pcol: Color = step_col.darkened(0.18) if int(pb["tone"]) == 0 else cap_lt.darkened(0.25)
-			_px(px, py + 1.0, pw, ph, mortar)
-			_px(px, py, pw, maxf(1.0, ph - 1.0), pcol)
-
-		# 4. Shallow cozy damp puddles with animated concentric ripples
+		# 3. Shallow cozy damp puddles with animated concentric ripples & soft SparkleFx glints
 		for pd_i in range(_puddles.size()):
 			var pd: Dictionary = _puddles[pd_i]
 			var center: Vector2 = pd["pos"] as Vector2
 			var rx: float = float(pd["rx"])
 			var ry: float = float(pd["ry"])
 			draw_set_transform(center, 0.0, Vector2(1.0, ry / maxf(1.0, rx)))
-			draw_circle(Vector2.ZERO, rx + 2.0, Color(mortar.r, mortar.g, mortar.b, 0.65))
-			draw_circle(Vector2.ZERO, rx, Color(puddle_core.r, puddle_core.g, puddle_core.b, 0.86))
-			draw_circle(Vector2(-rx * 0.14, -rx * 0.14), rx * 0.68, Color(puddle_rim.r, puddle_rim.g, puddle_rim.b, 0.28))
-			draw_arc(Vector2.ZERO, rx - 0.5, 0.0, TAU, 24, Color(puddle_rim.r, puddle_rim.g, puddle_rim.b, 0.62), 1.2)
-			# Animated ripple ring
+			draw_circle(Vector2.ZERO, rx + 2.0, Color(mortar.r, mortar.g, mortar.b, 0.45))
+			draw_circle(Vector2.ZERO, rx, Color(puddle_core.r, puddle_core.g, puddle_core.b, 0.72))
+			draw_circle(Vector2(-rx * 0.14, -rx * 0.14), rx * 0.65, Color(puddle_rim.r, puddle_rim.g, puddle_rim.b, 0.24))
+			draw_arc(Vector2.ZERO, rx - 0.5, 0.0, TAU, 24, Color(puddle_rim.r, puddle_rim.g, puddle_rim.b, 0.52), 1.1)
 			var rp: float = fmod(clock * 0.48 + float(pd_i) * 0.45, 1.0)
 			var r_rad: float = 3.0 + rp * (rx - 4.0)
-			var r_a: float = sin(rp * PI) * 0.55
-			draw_arc(Vector2.ZERO, r_rad, 0.0, TAU, 20, Color(0.88, 0.99, 1.0, r_a), 1.1)
+			var r_a: float = sin(rp * PI) * 0.50
+			draw_arc(Vector2.ZERO, r_rad, 0.0, TAU, 20, Color(0.88, 0.99, 1.0, r_a), 1.0)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-			# Crisp water specular pixels
-			var tw: float = 0.40 + 0.60 * (0.5 + 0.5 * sin(clock * 3.1 + float(pd_i) * 1.9))
-			_px(center.x - rx * 0.42, center.y - ry * 0.28, 3.0, 1.0, Color(0.92, 1.0, 1.0, 0.78 * tw))
-			_px(center.x + rx * 0.18, center.y + ry * 0.16, 2.0, 1.0, Color(0.92, 1.0, 1.0, 0.62 * tw))
+			var tw: float = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(clock * 3.1 + float(pd_i) * 1.9), 2.0)
+			SparkleFx.draw_star_glint(self, center + Vector2(-rx * 0.32, -ry * 0.20), 4.0 + tw * 2.5, Color(0.88, 1.0, 1.0, 0.75 * tw), false)
 
-		# 5. Twinkling starlight pebbles (Biome 3) & glowing floor crystal veins
+		# 4. Twinkling starlight pebbles (Biome 3) & glowing wall-edge crystal glints
 		for ss: Dictionary in _star_specks:
-			var tw: float = 0.28 + 0.72 * (0.5 + 0.5 * sin(clock * 2.8 + float(ss["phase"])))
+			var tw: float = 0.24 + 0.76 * pow(0.5 + 0.5 * sin(clock * 2.8 + float(ss["phase"])), 2.0)
 			var scol: Color = crystal_a if int(ss["alt"]) == 0 else crystal_b
-			_px(float(ss["x"]), float(ss["y"]), 2.0, 2.0, Color(scol.r, scol.g, scol.b, 0.85 * tw))
+			SparkleFx.draw_star_glint(self, Vector2(float(ss["x"]), float(ss["y"])), 3.2 + tw * 2.4, Color(scol.r, scol.g, scol.b, 0.80 * tw), false)
 
 		for cr: Dictionary in _crystals:
 			var cx: float = float(cr["x"])
 			var cy: float = float(cr["y"])
 			var pulse: float = 0.50 + 0.50 * sin(clock * 3.0 + float(cr["phase"]))
 			var ccol: Color = crystal_a if int(cr["alt"]) == 0 else crystal_b
-			draw_circle(Vector2(cx + 1.5, cy + 1.0), 4.5 + pulse * 1.4, Color(ccol.r, ccol.g, ccol.b, 0.18 + 0.12 * pulse))
-			_px(cx, cy, 3.0, 4.0, ccol.darkened(0.25))
-			_px(cx + 1.0, cy - 1.0, 2.0, 3.0, ccol)
-			_px(cx + 1.0, cy - 1.0, 1.0, 1.0, Color(1.0, 1.0, 1.0, 0.85 + 0.15 * pulse))
+			var glow_r: float = 7.0 + pulse * 2.5
+			draw_texture_rect(SparkleFx.TEX_ORB, Rect2(cx - glow_r, cy - glow_r, glow_r * 2.0, glow_r * 2.0), false, Color(ccol.r, ccol.g, ccol.b, 0.26 + 0.14 * pulse))
+			SparkleFx.draw_star_glint(self, Vector2(cx, cy), 4.2 + pulse * 2.2, Color(ccol.r, ccol.g, ccol.b, 0.85), false)
 
-		# 6. Pass 2: 3D Raised Cavern Cliff Walls, sculpted stone rims & hanging roots
+		# 5. Pass 2: Hand-painted 16-bit Gnarled Root & Cavern Cliff Walls
+		var cw_w: float = float(TEX_CLIFF_WALL.get_width()) if TEX_CLIFF_WALL != null else 128.0
+		var cw_h: float = float(TEX_CLIFF_WALL.get_height()) if TEX_CLIFF_WALL != null else 44.0
 		for y in range(GRID_H):
-			var row_v: Array = _tile_variants[y] as Array
 			for x in range(GRID_W):
 				if _is_walkable(x, y):
 					continue
 				var px: float = float(x) * TILE
 				var py: float = float(y) * TILE
-				var v: int = int(row_v[x])
 				var floor_south: bool = _is_walkable(x, y + 1)
 				var floor_north: bool = _is_walkable(x, y - 1)
 				var floor_west: bool = _is_walkable(x - 1, y)
 				var floor_east: bool = _is_walkable(x + 1, y)
 
 				if floor_south:
-					# Full 3D vertical cliff face with moss/root crest + carved stone strata!
-					_px(px, py + 6.0, TILE, 5.0, wall_rim)
-					_px(px, py + 9.0, TILE, 21.0, cliff_mid)
-					_px(px, py + 28.0, TILE, 4.0, cliff_sh)
-					# Carved rock column grooves & highlights
-					for col_i in range(4):
-						var rx: float = px + float(col_i) * 8.0
-						var h_off: float = float((v + col_i) % 3)
-						_px(rx + 1.0, py + 11.0 + h_off, 5.0, 16.0 - h_off, cliff_hi if (col_i % 2 == 0) else cliff_mid)
-						_px(rx, py + 10.0, 1.0, 20.0, cliff_sh)
-						_px(rx + 2.0, py + 12.0 + h_off, 2.0, 3.0, cliff_hi.lightened(0.14))
-					# Top moss / frost / lichen overhang crest
-					_px(px, py + 5.0, TILE, 4.0, cap_dk)
-					_px(px + 2.0, py + 5.0, 10.0, 3.0, cap_lt)
-					_px(px + 16.0, py + 6.0, 12.0, 2.0, cap_lt)
-					_px(px + 5.0, py + 9.0, 5.0, 3.0, cap_dk)
-					_px(px + 21.0, py + 9.0, 6.0, 3.0, cap_dk)
-					# Gnarled hanging roots draping down the cliff face
-					if v % 2 == 0:
-						_px(px + 9.0, py + 7.0, 2.0, 13.0, root_col)
-						_px(px + 11.0, py + 14.0, 2.0, 7.0, root_col.darkened(0.18))
-						_px(px + 24.0, py + 8.0, 2.0, 10.0, root_col)
+					if TEX_CLIFF_WALL != null:
+						var src_x: float = fposmod(float(x) * 64.0, cw_w)
+						draw_texture_rect_region(
+							TEX_CLIFF_WALL,
+							Rect2(px, py - 4.0, TILE, TILE + 6.0),
+							Rect2(src_x, 0.0, 64.0, cw_h),
+							wall_tint
+						)
 					else:
-						_px(px + 14.0, py + 6.0, 3.0, 11.0, root_col)
-						_px(px + 13.0, py + 17.0, 2.0, 6.0, root_col.darkened(0.20))
-					# Tiny glowing crystal embedded in cliff wall
-					if v == 1 or v == 4:
-						var c_glow: Color = crystal_a if v == 1 else crystal_b
-						_px(px + 19.0, py + 18.0, 3.0, 4.0, c_glow)
-						_px(px + 20.0, py + 18.0, 1.0, 2.0, Color(1.0, 1.0, 1.0, 0.90))
+						_px(px, py + 6.0, TILE, TILE - 6.0, cliff_mid)
 				else:
-					# Sculpted cavern edges bordering walkable rooms on N / W / E
+					# Sculpted cavern edges bordering walkable rooms on N / W / E using painted rock slices
 					if floor_north:
-						_px(px, py, TILE, 5.0, wall_rim)
-						_px(px + 2.0, py, TILE - 4.0, 3.0, cap_dk)
-						_px(px + 6.0, py, 8.0, 2.0, cap_lt)
-						_px(px + 20.0, py + 1.0, 7.0, 2.0, root_col)
+						if TEX_CLIFF_WALL != null:
+							var src_xn: float = fposmod(float(x) * 64.0, cw_w)
+							draw_texture_rect_region(
+								TEX_CLIFF_WALL,
+								Rect2(px, py - 2.0, TILE, 10.0),
+								Rect2(src_xn, 0.0, 64.0, 14.0),
+								rim_tint
+							)
+						else:
+							_px(px, py, TILE, 5.0, wall_rim)
 					if floor_west:
-						_px(px, py, 6.0, TILE, wall_rim)
-						_px(px, py + 3.0, 4.0, TILE - 6.0, cliff_mid)
-						_px(px, py + 8.0, 3.0, 10.0, cap_dk)
+						draw_rect(Rect2(px, py, 7.0, TILE), Color(wall_rim.r, wall_rim.g, wall_rim.b, 0.92))
+						draw_rect(Rect2(px, py, 3.0, TILE), Color(cap_dk.r, cap_dk.g, cap_dk.b, 0.55))
 					if floor_east:
-						_px(px + TILE - 6.0, py, 6.0, TILE, wall_rim)
-						_px(px + TILE - 4.0, py + 3.0, 4.0, TILE - 6.0, cliff_mid)
-						_px(px + TILE - 3.0, py + 10.0, 3.0, 10.0, cap_dk)
+						draw_rect(Rect2(px + TILE - 7.0, py, 7.0, TILE), Color(wall_rim.r, wall_rim.g, wall_rim.b, 0.92))
+						draw_rect(Rect2(px + TILE - 3.0, py, 3.0, TILE), Color(cap_dk.r, cap_dk.g, cap_dk.b, 0.55))
 
 	func _draw_slab(x: float, y: float, w: float, h: float, col: Color) -> void:
 		if w <= 1.0 or h <= 1.0:
@@ -641,7 +618,7 @@ class BurrowSporeLayer extends Node2D:
 	var _motes: Array[Dictionary] = []
 
 	func _init() -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 	func setup(walkable_cells: Array[Vector2i], col: Color, seed_val: int) -> void:
 		spore_color = col
@@ -669,9 +646,8 @@ class BurrowSporeLayer extends Node2D:
 			var ph: float = float(m["phase"])
 			var px: float = base_p.x + cos(clock * spd + ph) * rad
 			var py: float = base_p.y + sin(clock * spd * 1.2 + ph * 1.3) * (rad * 0.55)
-			var tw: float = 0.25 + 0.75 * (0.5 + 0.5 * sin(clock * 2.6 + ph))
-			draw_circle(Vector2(px, py), 3.0, Color(spore_color.r, spore_color.g, spore_color.b, 0.16 * tw))
-			draw_rect(Rect2(floorf(px), floorf(py), 2.0, 2.0), Color(spore_color.r, spore_color.g, spore_color.b, 0.80 * tw))
+			var tw: float = 0.25 + 0.75 * pow(0.5 + 0.5 * sin(clock * 2.6 + ph), 2.0)
+			SparkleFx.draw_star_glint(self, Vector2(px, py), 4.0 + tw * 3.0, Color(spore_color.r, spore_color.g, spore_color.b, 0.78 * tw), false)
 
 
 class BurrowExitStairs extends Node2D:
@@ -728,7 +704,7 @@ class BurrowDescentPortal extends StaticBody2D:
 	var _burst: CPUParticles2D
 
 	func _init() -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 	func _ready() -> void:
 		collision_layer = 1
@@ -832,7 +808,7 @@ class BurrowGlowStone extends StaticBody2D:
 	var _burst: CPUParticles2D
 
 	func _init() -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 	func _ready() -> void:
 		collision_layer = 1
@@ -911,58 +887,32 @@ class BurrowGlowStone extends StaticBody2D:
 	func _draw() -> void:
 		var pulse: float = 0.5 + 0.5 * sin(_clock * (3.6 if is_lit else 1.9))
 		var orb_col: Color = lit_color if is_lit else dim_color
-		var orb_hi: Color = orb_col.lerp(Color(1.0, 1.0, 1.0, 1.0), 0.55 if is_lit else 0.22)
-		var orb_sh: Color = orb_col.darkened(0.36)
+		var sw: float = 24.0
+		var sh: float = 39.0
+		var tint: Color = Color(1.0, 1.0, 1.0, 1.0) if is_lit else Color(0.76, 0.80, 0.86, 1.0)
 
-		var st_ol := Color("#211b17")
-		var st_dk := Color("#50463e")
-		var st_md := Color("#756a60")
-		var st_lt := Color("#9c9082")
+		# Soft glowing aura behind/around the rune stone crystal
+		var gem_pos := Vector2(0.0, -30.0)
+		var aura_r: float = (20.0 + pulse * 5.0) if is_lit else (11.0 + pulse * 2.0)
+		draw_texture_rect(
+			SparkleFx.TEX_ORB,
+			Rect2(gem_pos - Vector2(aura_r, aura_r), Vector2(aura_r * 2.0, aura_r * 2.0)),
+			false,
+			Color(orb_col.r, orb_col.g, orb_col.b, (0.42 + 0.18 * pulse) if is_lit else (0.20 + 0.10 * pulse))
+		)
 
-		# 16-bit carved stone pedestal
-		_px(-10.0, -5.0, 20.0, 6.0, st_ol)
-		_px(-9.0, -4.0, 18.0, 4.0, st_dk)
-		_px(-8.0, -4.0, 16.0, 2.0, st_md)
+		if TEX_GLOW_STONE != null:
+			draw_texture_rect(TEX_GLOW_STONE, Rect2(-sw * 0.5, -sh + 2.0, sw, sh), false, tint)
 
-		_px(-7.0, -14.0, 14.0, 10.0, st_ol)
-		_px(-6.0, -13.0, 12.0, 8.0, st_md)
-		_px(-5.0, -13.0, 9.0, 2.0, st_lt)
-		_px(2.0, -12.0, 4.0, 7.0, st_dk)
-
-		var rune_col: Color = lit_color if is_lit else Color(dim_color.r, dim_color.g, dim_color.b, 0.60 + 0.25 * pulse)
-		_px(-1.0, -11.0, 2.0, 4.0, rune_col)
-		_px(-2.0, -9.0, 4.0, 1.0, rune_col)
-
-		_px(-8.0, -17.0, 16.0, 4.0, st_ol)
-		_px(-7.0, -16.0, 14.0, 2.0, st_lt)
-
-		# Hovering crystal orb
-		var bob_y: float = -23.0 - (sin(_clock * 3.1) * 2.0 if is_lit else sin(_clock * 1.6) * 0.6)
-		var orb_c := Vector2(0.0, bob_y)
-		if is_lit:
-			draw_circle(orb_c, 12.0 + pulse * 3.0, Color(orb_col.r, orb_col.g, orb_col.b, 0.22 + 0.10 * pulse))
-			draw_circle(orb_c, 7.5 + pulse * 1.5, Color(orb_hi.r, orb_hi.g, orb_hi.b, 0.34))
-		else:
-			draw_circle(orb_c, 6.5 + pulse * 1.0, Color(dim_color.r, dim_color.g, dim_color.b, 0.14 + 0.08 * pulse))
-
-		var cy: float = floorf(bob_y)
-		_px(-4.0, cy - 5.0, 8.0, 10.0, st_ol)
-		_px(-5.0, cy - 3.0, 10.0, 6.0, st_ol)
-		_px(-2.0, cy - 6.0, 4.0, 12.0, st_ol)
-
-		_px(-3.0, cy - 4.0, 6.0, 8.0, orb_col)
-		_px(-4.0, cy - 2.0, 8.0, 4.0, orb_col)
-		_px(-1.0, cy - 5.0, 2.0, 10.0, orb_col)
-		_px(1.0, cy - 2.0, 3.0, 4.0, orb_sh)
-		_px(-3.0, cy - 3.0, 3.0, 3.0, orb_hi)
-		_px(-2.0, cy - 4.0, 2.0, 1.0, Color(1.0, 1.0, 1.0, 0.92 if is_lit else 0.45))
-
-		# Subtle glint above dormant stone so players notice it easily
-		if not is_lit:
-			var gy: float = cy - 10.0 - sin(_clock * 3.2) * 1.4
-			var ga: float = 0.45 + 0.45 * pulse
-			_px(0.0, gy - 2.0, 1.0, 5.0, Color(lit_color.r, lit_color.g, lit_color.b, ga))
-			_px(-2.0, gy, 5.0, 1.0, Color(lit_color.r, lit_color.g, lit_color.b, ga))
+		# Twinkling beacon star glint over the rune crystal
+		var gy: float = -34.0 - sin(_clock * 3.0) * 1.6
+		SparkleFx.draw_star_glint(
+			self,
+			Vector2(0.0, gy),
+			(9.5 + pulse * 3.5) if is_lit else (6.0 + pulse * 2.0),
+			Color(lit_color.r, lit_color.g, lit_color.b, (0.95 if is_lit else 0.72)),
+			is_lit
+		)
 
 	func get_prompt() -> String:
 		if is_lit:
@@ -985,7 +935,7 @@ class BurrowTreasureNode extends StaticBody2D:
 	var _burst: CPUParticles2D
 
 	func _init() -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 	func _ready() -> void:
 		collision_layer = 1
@@ -1060,72 +1010,26 @@ class BurrowTreasureNode extends StaticBody2D:
 
 	func _draw() -> void:
 		var pulse: float = 0.5 + 0.5 * sin(_clock * 3.4)
-		var ol := Color("#231710")
-
 		if variant_kind == "chest":
-			var wood_dk := Color("#5e361c")
-			var wood_md := Color("#87512b")
-			var wood_lt := Color("#ab6d3d")
-			var gold_dk := Color("#ba8226")
-			var gold_lt := Color("#ffdd66")
-
 			if not opened:
-				draw_circle(Vector2(0.0, -10.0), 14.0 + pulse * 2.0, Color(1.0, 0.88, 0.44, 0.14 + 0.08 * pulse))
-				# Closed banded wooden chest
-				_px(-11.0, -17.0, 22.0, 17.0, ol)
-				_px(-10.0, -16.0, 20.0, 6.0, wood_lt)
-				_px(-10.0, -10.0, 20.0, 9.0, wood_md)
-				_px(-10.0, -4.0, 20.0, 3.0, wood_dk)
-				# Iron/gold bands
-				_px(-8.0, -16.0, 2.0, 15.0, gold_dk)
-				_px(6.0, -16.0, 2.0, 15.0, gold_dk)
-				_px(-10.0, -11.0, 20.0, 2.0, gold_dk)
-				# Gleaming center clasp
-				_px(-2.0, -12.0, 4.0, 5.0, ol)
-				_px(-1.0, -11.0, 2.0, 3.0, gold_lt)
-				_px(-1.0, -11.0, 1.0, 1.0, Color(1.0, 1.0, 1.0, 0.92))
+				var glow_r: float = 19.0 + pulse * 3.0
+				draw_texture_rect(SparkleFx.TEX_ORB, Rect2(-glow_r, -12.0 - glow_r, glow_r * 2.0, glow_r * 2.0), false, Color(1.0, 0.88, 0.44, 0.28 + 0.12 * pulse))
+				if TEX_CHEST_CLOSED != null:
+					draw_texture_rect(TEX_CHEST_CLOSED, Rect2(-15.0, -24.0, 30.0, 27.0), false)
+				SparkleFx.draw_star_glint(self, Vector2(6.0, -21.0), 6.0 + pulse * 2.5, Color(1.0, 0.95, 0.65, 0.88), false)
 			else:
-				# Open chest with soft lingering shimmer
-				_px(-11.0, -19.0, 22.0, 7.0, ol)
-				_px(-10.0, -18.0, 20.0, 5.0, wood_dk)
-				_px(-11.0, -12.0, 22.0, 12.0, ol)
-				_px(-10.0, -11.0, 20.0, 4.0, Color("#2e1c12"))
-				_px(-10.0, -7.0, 20.0, 6.0, wood_md)
-				_px(-8.0, -7.0, 2.0, 6.0, gold_dk)
-				_px(6.0, -7.0, 2.0, 6.0, gold_dk)
+				if TEX_CHEST_OPEN != null:
+					draw_texture_rect(TEX_CHEST_OPEN, Rect2(-15.0, -27.0, 30.0, 31.0), false)
 		else:
-			# Glowing 16-bit crystal vein cluster
-			var rock_dk := Color("#3d3531")
-			var rock_md := Color("#61564f")
-			var c_hi: Color = accent_color.lerp(Color.WHITE, 0.45)
-			var c_sh: Color = accent_color.darkened(0.32)
-
-			# Rocky base mound
-			_px(-11.0, -7.0, 22.0, 7.0, ol)
-			_px(-10.0, -6.0, 20.0, 5.0, rock_md)
-			_px(-8.0, -4.0, 16.0, 3.0, rock_dk)
-
 			if not opened:
-				draw_circle(Vector2(0.0, -12.0), 14.0 + pulse * 2.5, Color(accent_color.r, accent_color.g, accent_color.b, 0.20 + 0.10 * pulse))
-				# Left spire
-				_px(-8.0, -15.0, 5.0, 10.0, ol)
-				_px(-7.0, -14.0, 3.0, 8.0, accent_color)
-				_px(-7.0, -14.0, 1.0, 5.0, c_hi)
-				# Center tall spire
-				_px(-3.0, -21.0, 6.0, 16.0, ol)
-				_px(-2.0, -20.0, 4.0, 14.0, accent_color)
-				_px(0.0, -18.0, 2.0, 11.0, c_sh)
-				_px(-2.0, -20.0, 2.0, 7.0, c_hi)
-				_px(-1.0, -19.0, 1.0, 2.0, Color(1.0, 1.0, 1.0, 0.94))
-				# Right spire
-				_px(3.0, -16.0, 5.0, 11.0, ol)
-				_px(4.0, -15.0, 3.0, 9.0, accent_color)
-				_px(4.0, -15.0, 1.0, 5.0, c_hi)
+				var glow_r: float = 20.0 + pulse * 3.5
+				draw_texture_rect(SparkleFx.TEX_ORB, Rect2(-glow_r, -14.0 - glow_r, glow_r * 2.0, glow_r * 2.0), false, Color(accent_color.r, accent_color.g, accent_color.b, 0.34 + 0.14 * pulse))
+				if TEX_CRYSTAL_VEIN != null:
+					draw_texture_rect(TEX_CRYSTAL_VEIN, Rect2(-16.0, -28.0, 32.0, 31.0), false)
+				SparkleFx.draw_star_glint(self, Vector2(-1.0, -25.0), 7.5 + pulse * 3.0, Color(1.0, 0.98, 0.86, 0.92), true)
 			else:
-				# Harvested crystal stubs
-				_px(-6.0, -9.0, 3.0, 3.0, c_sh)
-				_px(-1.0, -10.0, 3.0, 4.0, c_sh)
-				_px(4.0, -9.0, 3.0, 3.0, c_sh)
+				if TEX_CRYSTAL_VEIN != null:
+					draw_texture_rect(TEX_CRYSTAL_VEIN, Rect2(-13.0, -17.0, 26.0, 19.0), false, Color(0.55, 0.58, 0.64, 0.72))
 
 	func get_prompt() -> String:
 		if opened:
