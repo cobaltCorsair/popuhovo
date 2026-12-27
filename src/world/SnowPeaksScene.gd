@@ -52,22 +52,34 @@ class AuroraRibbonLayer extends Node2D:
 	var lit: bool = false
 
 	func _draw() -> void:
-		var alpha_mult := 1.0 if lit else 0.42
-		var c1 := Color(0.32, 0.96, 0.84, 0.20 * alpha_mult)
-		var c2 := Color(0.56, 0.72, 1.0, 0.16 * alpha_mult)
-		for band in range(2):
-			var y_base := 52.0 if band == 0 else 86.0
-			var col := c1 if band == 0 else c2
-			var pts := PackedVector2Array()
-			for i in range(22):
-				var px_x := float(i) * 32.0
-				var py := y_base + sin(phase * 1.1 + float(i) * 0.45 + float(band)) * 11.0
-				pts.append(Vector2(px_x, py))
-			for i in range(21, -1, -1):
-				var px_x := float(i) * 32.0
-				var py := y_base + 24.0 + sin(phase * 1.1 + float(i) * 0.45 + float(band)) * 11.0
-				pts.append(Vector2(px_x, py))
-			draw_colored_polygon(pts, col)
+		var alpha_mult: float = 0.92 if lit else 0.44
+		# Soft multi-pass northern lights shimmer confined strictly to the upper cliff sky edge
+		var orb_tex: Texture2D = SparkleFx.TEX_ORB
+		for band: int in range(2):
+			var y_base: float = 10.0 if band == 0 else 24.0
+			var base_col: Color = Color(0.36, 0.96, 0.84, 0.075 * alpha_mult) if band == 0 else Color(0.58, 0.74, 1.0, 0.060 * alpha_mult)
+			for pass_i: int in range(3):
+				var spread: float = 8.0 + float(pass_i) * 9.0
+				var c := Color(base_col.r, base_col.g, base_col.b, base_col.a * (1.0 - float(pass_i) * 0.26))
+				var pts := PackedVector2Array()
+				for i: int in range(22):
+					var px_x: float = float(i) * 32.0
+					var py: float = y_base + sin(phase * 0.9 + float(i) * 0.42 + float(band) * 1.4) * 5.0
+					pts.append(Vector2(px_x, maxf(0.0, py - spread * 0.35)))
+				for i: int in range(21, -1, -1):
+					var px_x: float = float(i) * 32.0
+					var py: float = y_base + sin(phase * 0.9 + float(i) * 0.42 + float(band) * 1.4) * 5.0
+					pts.append(Vector2(px_x, py + spread))
+				draw_colored_polygon(pts, c)
+		# Delicate twinkling aurora star glints along the upper ridge
+		for si: int in range(12):
+			var sx: float = fposmod(float(si) * 54.0 + sin(phase * 0.3 + float(si)) * 8.0, 640.0)
+			var sy: float = 12.0 + fposmod(float(si) * 17.3, 34.0) + cos(phase * 0.8 + float(si)) * 3.0
+			var tw: float = 0.25 + 0.75 * pow(0.5 + 0.5 * sin(phase * 2.2 + float(si) * 1.7), 2.0)
+			if orb_tex != null:
+				var glow_r: float = 7.0 + tw * 5.0
+				draw_texture_rect(orb_tex, Rect2(sx - glow_r, sy - glow_r, glow_r * 2.0, glow_r * 2.0), false, Color(0.46, 0.98, 0.88, 0.14 * tw * alpha_mult))
+			SparkleFx.draw_star_glint(self, Vector2(sx, sy), 5.0 + tw * 3.0, Color(0.84, 1.0, 0.96, 0.65 * tw * alpha_mult), si % 2 == 0)
 
 
 class TravelBackArch extends Node2D:
@@ -386,44 +398,32 @@ func _exit_tree() -> void:
 
 
 func _build_ground_and_waters() -> void:
-	var ts := TileSet.new()
-	ts.tile_size = Vector2i(16, 16)
-	var atlas := TileSetAtlasSource.new()
-	atlas.texture = load(GLADE_DIR + "glade_meadow_tiles.png")
-	atlas.texture_region_size = Vector2i(16, 16)
-	for ty in range(6):
-		for tx in range(6):
-			atlas.create_tile(Vector2i(tx, ty))
-	ts.add_source(atlas, 0)
-
-	var snow_ground := TileMapLayer.new()
-	snow_ground.name = "SnowMeadowLayer"
-	snow_ground.tile_set = ts
-	snow_ground.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	snow_ground.modulate = Color(0.92, 0.96, 1.0, 1.0)
-	snow_ground.z_index = -30
-	for y in range(-6, 34):
-		for x in range(-8, 48):
-			snow_ground.set_cell(Vector2i(x, y), 0, Vector2i(posmod(x, 6), posmod(y, 6)))
-	add_child(snow_ground)
-
-	# Crisp winter snow cover tint over tile variation
-	var snow_wash := Polygon2D.new()
-	snow_wash.z_index = -25
-	snow_wash.color = Color(0.86, 0.94, 1.0, 0.78)
-	snow_wash.polygon = PackedVector2Array([
-		Vector2(-120, -100), Vector2(MAP_W + 120, -100),
-		Vector2(MAP_W + 120, MAP_H + 100), Vector2(-120, MAP_H + 100),
+	# Soft snow surround beyond map bounds for clean camera edge padding
+	var surround := Polygon2D.new()
+	surround.name = "SnowSurroundBackdrop"
+	surround.z_index = -30
+	surround.color = Color("#d2e3f4")
+	surround.polygon = PackedVector2Array([
+		Vector2(-240.0, -200.0), Vector2(MAP_W + 240.0, -200.0),
+		Vector2(MAP_W + 240.0, MAP_H + 200.0), Vector2(-240.0, MAP_H + 200.0),
 	])
-	add_child(snow_wash)
+	add_child(surround)
 
-	var overlay_spr := Sprite2D.new()
-	overlay_spr.name = "SnowPeaksOverlay"
-	overlay_spr.texture = load(SNOW_DIR + "snow_peaks_overlay.png")
-	overlay_spr.centered = false
-	overlay_spr.z_index = -20
-	overlay_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	add_child(overlay_spr)
+	# Full painted 16-bit northern snow sanctuary terrain (1280x880 @ 0.5x = 640x440 world)
+	var bg_tex: Texture2D = load(SNOW_DIR + "snow_peaks_bg.png") as Texture2D
+	var bg_spr := Sprite2D.new()
+	bg_spr.name = "SnowPeaksTerrain"
+	if bg_tex != null:
+		bg_spr.texture = bg_tex
+		bg_spr.scale = Vector2(MAP_W / float(bg_tex.get_width()), MAP_H / float(bg_tex.get_height()))
+		bg_spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	else:
+		bg_spr.texture = load(SNOW_DIR + "snow_peaks_overlay.png") as Texture2D
+		bg_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	bg_spr.centered = false
+	bg_spr.position = Vector2.ZERO
+	bg_spr.z_index = -25
+	add_child(bg_spr)
 
 	_aurora_layer = AuroraRibbonLayer.new()
 	_aurora_layer.z_index = -18
@@ -435,7 +435,7 @@ func _build_ground_and_waters() -> void:
 	bridge_spr.name = "FrozenBridge"
 	bridge_spr.texture = bridge_tex
 	bridge_spr.centered = false
-	bridge_spr.position = Vector2(332.0, 200.0)
+	bridge_spr.position = Vector2(334.0, 198.0)
 	bridge_spr.z_index = -16
 	bridge_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(bridge_spr)
@@ -448,23 +448,27 @@ func _build_ground_and_waters() -> void:
 		br_rail.centered = false
 		br_rail.region_enabled = true
 		br_rail.region_rect = Rect2(0.0, 38.0, float(bridge_tex.get_width()), float(bridge_tex.get_height()) - 38.0)
-		br_rail.position = Vector2(332.0, 200.0 + 38.0)
+		br_rail.position = Vector2(334.0, 198.0 + 38.0)
 		br_rail.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		br_rail.z_as_relative = false
 		br_rail.z_index = 8
 		add_child(br_rail)
 
-	for rx_y in [
-		Vector2(376.0, 74.0), Vector2(382.0, 140.0), Vector2(384.0, 294.0),
-		Vector2(378.0, 362.0), Vector2(368.0, 178.0),
+	# Delicate 16-bit crystalline sparkle glints shimmering along the glacial brook
+	var star_tex: Texture2D = SparkleFx.TEX_STAR
+	for rx_y: Vector2 in [
+		Vector2(382.0, 68.0), Vector2(374.0, 128.0), Vector2(388.0, 168.0),
+		Vector2(390.0, 286.0), Vector2(374.0, 344.0), Vector2(384.0, 398.0),
 	]:
-		var rip := Polygon2D.new()
-		rip.z_index = -15
-		rip.color = Color(0.76, 0.98, 1.0, 0.56)
-		rip.polygon = PackedVector2Array([Vector2(-5, -0.5), Vector2(5, -0.5), Vector2(5, 0.5), Vector2(-5, 0.5)])
-		rip.position = rx_y
-		add_child(rip)
-		_ripples.append({"node": rip, "base_x": rx_y.x, "phase": rx_y.y * 0.08})
+		var glint := Sprite2D.new()
+		glint.z_index = -15
+		glint.texture = star_tex
+		glint.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		glint.scale = Vector2(0.28, 0.28)
+		glint.modulate = Color(0.84, 0.99, 1.0, 0.72)
+		glint.position = rx_y
+		add_child(glint)
+		_ripples.append({"node": glint, "base_x": rx_y.x, "base_y": rx_y.y, "phase": rx_y.y * 0.08})
 
 
 func _finalize_shadows() -> void:
@@ -770,7 +774,13 @@ func _process(delta: float) -> void:
 	for r in _ripples:
 		var n := r["node"] as Node2D
 		if is_instance_valid(n):
-			n.position.x = float(r["base_x"]) + sin(_clock * 1.5 + float(r["phase"])) * 3.0
+			var ph: float = float(r["phase"])
+			var tw: float = 0.25 + 0.75 * pow(0.5 + 0.5 * sin(_clock * 2.4 + ph), 2.0)
+			n.position.x = float(r["base_x"]) + sin(_clock * 1.1 + ph) * 2.2
+			n.position.y = float(r.get("base_y", n.position.y)) + cos(_clock * 0.9 + ph) * 1.4
+			var sc: float = 0.18 + tw * 0.22
+			n.scale = Vector2(sc, sc)
+			n.modulate = Color(0.86, 0.99, 1.0, 0.22 + tw * 0.62)
 	_update_lighting_shader()
 
 

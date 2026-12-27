@@ -310,6 +310,8 @@ class OriginStoryCanvas extends Control:
 	var _px_meadow: Array[Texture2D] = []
 	var _px_bramble: Array[Texture2D] = []
 	var _tex_snow_sky: Texture2D
+	var _tex_horizon_bg: Texture2D
+	var _tex_tea_set: Texture2D
 	var _tex_castle_terrace: Texture2D
 	var _tex_castle_hall: Texture2D
 	var _tex_dragon_arch: Texture2D
@@ -374,6 +376,8 @@ class OriginStoryCanvas extends Control:
 		_px_meadow = CutsceneStageArt._load_parallax_layers("res://assets/original/parallax/")
 		_px_bramble = CutsceneStageArt._load_parallax_layers("res://assets/original/parallax_bramble/")
 		_tex_snow_sky = CutsceneStageArt._safe_load_tex("res://assets/original/parallax_snow/layer_0_sky.png")
+		_tex_horizon_bg = CutsceneStageArt._safe_load_tex("res://assets/original/ui/cutscene_origin_horizon_bg.png")
+		_tex_tea_set = CutsceneStageArt._safe_load_tex("res://assets/original/sandbox/sandbox_tea_set.png")
 		_tex_castle_terrace = CutsceneStageArt._safe_load_tex("res://assets/original/puhflix/bg_cosmos.png")
 		_tex_castle_hall = CutsceneStageArt._safe_load_tex("res://assets/original/ui/minigame_castle_ballroom_bg.png")
 		_tex_dragon_arch = CutsceneStageArt._safe_load_tex("res://assets/original/buildings/dragon_castle_arch.png")
@@ -617,22 +621,22 @@ class OriginStoryCanvas extends Control:
 			_rig_trepuh_b.step(dt, _trepuh_b_pos, "hop")
 
 		elif slide_idx == 3:
-			# Journey Beyond — Marshes & Dragon Castle: Swamp Master left, Larn & Otsi right, Royal Popushok flying across!
-			_swamp_pos = Vector2(w * 0.18, h * 0.67)
+			# Journey Beyond — Marshes & Dragon Castle: Swamp Master on left willow bank, Larn & Otsi on right stone terrace, Hero flying across aurora!
+			_swamp_pos = Vector2(w * 0.19, h * 0.70)
 			_rig_swamp.set_facing(1.0, 0.42 + sin(slide_t * 1.1) * 0.14)
 			_rig_swamp.step(dt, _swamp_pos, "idle")
 
-			_larn_pos = Vector2(w * 0.74, h * 0.67)
+			_larn_pos = Vector2(w * 0.72, h * 0.66)
 			_rig_larn.set_facing(-1.0, 0.40 + cos(slide_t * 0.9) * 0.12)
 			_rig_larn.step(dt, _larn_pos, "idle")
 
-			_otsi_pos = Vector2(w * 0.86, h * 0.68)
+			_otsi_pos = Vector2(w * 0.83, h * 0.67)
 			_rig_otsi.set_facing(-1.0, 0.48 + sin(slide_t * 1.2) * 0.14)
 			_rig_otsi.step(dt, _otsi_pos, "idle")
 
 			var fly_p: float = fmod(slide_t * 0.16 + 0.12, 1.0)
 			var px: float = lerpf(w * 0.16, w * 0.84, fly_p)
-			var py: float = h * 0.34 - sin(fly_p * PI) * 26.0 + sin(slide_t * 3.1) * 5.0
+			var py: float = h * 0.30 - sin(fly_p * PI) * 22.0 + sin(slide_t * 3.1) * 5.0
 			_hero_pos = Vector2(px, py)
 			_rig_hero.set_facing(1.0, 1.54)
 			_rig_hero.step(dt, _hero_pos, "fly")
@@ -1174,55 +1178,42 @@ class OriginStoryCanvas extends Control:
 		_draw_fireflies(w, h, 14, Color(0.68, 0.56, 1.0), Color(0.92, 0.88, 1.0))
 
 	func _draw_origin_s3_horizon(w: float, h: float) -> void:
-		# Dusk aurora skyline: Swamp Master brewing glowing tea on left, Larn & Otsi beneath aurora on right, Hero flying across!
-		_draw_sky_gradient(w, h, Color(0.06, 0.08, 0.22), Color(0.14, 0.18, 0.36), Color(0.24, 0.22, 0.34))
-		if _tex_snow_sky != null:
-			_draw_cover_bg(_tex_snow_sky, w, h, 1.04, Vector2(-sin(t * 0.25) * 10.0, 0.0), Color(1.0, 1.0, 1.0, 0.65))
-		CutsceneStageArt._draw_aurora_ribbons_at(self, w, h, t, 0.08, 1.25)
+		# Dusk aurora skyline: full painted 16-bit panorama with willow marsh left, moonlit lake center, stone castle terrace right
+		if _tex_horizon_bg != null:
+			_draw_cover_bg(_tex_horizon_bg, w, h, 1.04, Vector2(-sin(t * 0.25) * 8.0, 0.0))
+		else:
+			_draw_sky_gradient(w, h, Color(0.06, 0.08, 0.22), Color(0.14, 0.18, 0.36), Color(0.24, 0.22, 0.34))
+			if _tex_snow_sky != null:
+				_draw_cover_bg(_tex_snow_sky, w, h, 1.04, Vector2(-sin(t * 0.25) * 10.0, 0.0), Color(1.0, 1.0, 1.0, 0.65))
 
-		# Distant dusk mountains
-		if _px_meadow.size() >= 2:
-			CutsceneStageArt._draw_tiled_parallax_layer(self, _px_meadow[1], w, h, -t * 3.0, Color(0.36, 0.42, 0.64, 0.86))
+		# Delicate shimmering aurora & lake reflections via crisp 16-bit sparkle textures
+		var orb_tex: Texture2D = SparkleFx.TEX_ORB
+		var steam_tex: Texture2D = SparkleFx.TEX_STEAM
+		for gi: int in range(6):
+			var gx: float = w * (0.41 + float(gi) * 0.036) + sin(t * 1.2 + float(gi) * 1.3) * 6.0
+			var gy: float = h * (0.66 + float(gi % 3) * 0.095)
+			var tw: float = 0.25 + 0.75 * pow(0.5 + 0.5 * sin(t * 2.3 + float(gi) * 1.5), 2.0)
+			SparkleFx.draw_star_glint(self, Vector2(gx, gy), 5.5 + tw * 4.5, Color(0.68, 0.98, 0.90, 0.56 * tw), gi % 2 == 0)
 
-		# Left marsh silhouette ground & right castle cliff terrace
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(0.0, h * 0.76),
-			Vector2(w * 0.38, h * 0.78),
-			Vector2(w * 0.45, h),
-			Vector2(0.0, h),
-		]), Color(0.11, 0.22, 0.20, 1.0))
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(w * 0.58, h * 0.77),
-			Vector2(w, h * 0.74),
-			Vector2(w, h),
-			Vector2(w * 0.52, h),
-		]), Color(0.14, 0.16, 0.28, 1.0))
-		# Shimmering dusk lake between Marshes & Dragon Castle
-		draw_rect(Rect2(w * 0.36, h * 0.82, w * 0.28, h * 0.18), Color(0.10, 0.18, 0.30, 0.92))
-		for ref_i: int in range(5):
-			var ry: float = h * (0.85 + float(ref_i) * 0.028)
-			var rw: float = 34.0 + sin(t * 2.0 + float(ref_i)) * 12.0
-			draw_rect(Rect2(w * 0.50 - rw * 0.5, ry, rw, 2.0), Color(0.42, 0.94, 0.84, 0.26))
-
-		# Left landmark: Swamp Master Hut + reeds + glowing tea brew
-		CutsceneStageArt._draw_spr_pixel(self, _tex_swamp_hut, Vector2(w * 0.08, h * 0.62), Vector2(0.88, 0.88))
-		CutsceneStageArt._draw_spr_pixel(self, _tex_reeds, Vector2(w * 0.31, h * 0.78), Vector2(1.25, 1.25))
-		# Right landmark: Dragon Castle Arch beneath aurora
-		CutsceneStageArt._draw_spr_pixel(self, _tex_dragon_arch, Vector2(w * 0.91, h * 0.61), Vector2(1.18, 1.18), false, Color(0.82, 0.88, 1.0))
-
-		# Swamp Master brewing glowing emerald tea on left bank
+		# Swamp Master brewing glowing emerald tea on the left mossy willow bank
 		var sm_frame: int = int(floor(t * 2.2)) % 4
-		var brew_pos: Vector2 = _swamp_pos + Vector2(36.0, 18.0)
-		var brew_p: float = 0.80 + 0.20 * sin(t * 3.4)
-		draw_circle(brew_pos, 28.0 * brew_p, Color(0.36, 0.98, 0.78, 0.22 * brew_p))
-		# Cozy pixel tea kettle/pot with glowing steam
-		draw_circle(brew_pos + Vector2(0.0, 4.0), 9.0, Color(0.18, 0.24, 0.26, 0.96))
-		draw_rect(Rect2(brew_pos.x - 6.0, brew_pos.y - 3.0, 12.0, 4.0), Color(0.44, 0.98, 0.80, 0.92))
+		var brew_pos: Vector2 = _swamp_pos + Vector2(38.0, 26.0)
+		var brew_p: float = 0.82 + 0.18 * sin(t * 3.4)
+		if orb_tex != null:
+			var glow_r: float = 30.0 * brew_p
+			draw_texture_rect(orb_tex, Rect2(brew_pos - Vector2(glow_r, glow_r), Vector2(glow_r * 2.0, glow_r * 2.0)), false, Color(0.34, 0.98, 0.78, 0.32 * brew_p))
+		if _tex_tea_set != null:
+			CutsceneStageArt._draw_spr_pixel(self, _tex_tea_set, brew_pos, Vector2(1.15, 1.15), false, Color(0.92, 1.0, 0.96, 1.0))
 		for st_i: int in range(4):
-			var sp: float = fmod(t * 0.55 + float(st_i) * 0.25, 1.0)
-			var sx: float = brew_pos.x + sin(t * 2.8 + float(st_i) * 1.7) * 7.0
-			var sy: float = brew_pos.y - 6.0 - sp * 36.0
-			draw_circle(Vector2(sx, sy), 3.2 - sp * 1.4, Color(0.62, 1.0, 0.88, sin(sp * PI) * 0.72))
+			var sp: float = fmod(t * 0.48 + float(st_i) * 0.25, 1.0)
+			var sx: float = brew_pos.x + sin(t * 2.4 + float(st_i) * 1.7) * 7.0
+			var sy: float = brew_pos.y - 10.0 - sp * 34.0
+			var st_alpha: float = sin(sp * PI) * 0.62
+			if steam_tex != null:
+				var sr: float = 6.5 + sp * 7.5
+				draw_texture_rect(steam_tex, Rect2(sx - sr, sy - sr, sr * 2.0, sr * 2.0), false, Color(0.62, 1.0, 0.88, st_alpha))
+			else:
+				draw_circle(Vector2(sx, sy), 3.0 - sp * 1.2, Color(0.62, 1.0, 0.88, st_alpha))
 
 		Popushok3DAnimator.draw_sheet_actor_3d(
 			self,
@@ -1232,16 +1223,19 @@ class OriginStoryCanvas extends Control:
 			4,
 			1,
 			_swamp_pos,
-			Vector2(68.0, 90.0),
+			Vector2(66.0, 88.0),
 			_rig_swamp,
 			{"default_faces_right": true, "draw_shadow": true, "slices": 6}
 		)
 
-		# Dragon Larn & Otsi moonlit/silhouetted beneath northern lights on right!
+		# Dragon Larn & Otsi standing on the ancient mossy stone terrace beneath the northern lights
 		var larn_col: int = int(floor(t * 1.8)) % 4
 		var otsi_col: int = 1 if fmod(t, 3.0) < 1.5 else 2
-		draw_circle(_larn_pos + Vector2(-12.0, -10.0), 22.0, Color(0.46, 0.88, 1.0, 0.18 + 0.06 * sin(t * 2.4)))
-		draw_circle(_otsi_pos + Vector2(-10.0, -8.0), 18.0, Color(1.0, 0.62, 0.28, 0.16 + 0.06 * cos(t * 3.1)))
+		if orb_tex != null:
+			var lg_r: float = 34.0 + 4.0 * sin(t * 2.4)
+			var og_r: float = 30.0 + 4.0 * cos(t * 3.1)
+			draw_texture_rect(orb_tex, Rect2(_larn_pos + Vector2(-8.0, -8.0) - Vector2(lg_r, lg_r), Vector2(lg_r * 2.0, lg_r * 2.0)), false, Color(0.46, 0.88, 1.0, 0.22))
+			draw_texture_rect(orb_tex, Rect2(_otsi_pos + Vector2(-6.0, -6.0) - Vector2(og_r, og_r), Vector2(og_r * 2.0, og_r * 2.0)), false, Color(1.0, 0.66, 0.34, 0.20))
 		Popushok3DAnimator.draw_sheet_actor_3d(
 			self,
 			_tex_larn_sheet,
@@ -1250,9 +1244,9 @@ class OriginStoryCanvas extends Control:
 			4,
 			4,
 			_larn_pos,
-			Vector2(76.0, 102.0),
+			Vector2(72.0, 96.0),
 			_rig_larn,
-			{"default_faces_right": true, "draw_shadow": true, "slices": 6, "modulate": Color(0.76, 0.86, 1.0, 1.0)}
+			{"default_faces_right": true, "draw_shadow": true, "slices": 6, "modulate": Color(0.84, 0.90, 1.0, 1.0)}
 		)
 		Popushok3DAnimator.draw_sheet_actor_3d(
 			self,
@@ -1262,9 +1256,9 @@ class OriginStoryCanvas extends Control:
 			4,
 			4,
 			_otsi_pos,
-			Vector2(76.0, 102.0),
+			Vector2(72.0, 96.0),
 			_rig_otsi,
-			{"default_faces_right": true, "draw_shadow": true, "slices": 6, "modulate": Color(0.80, 0.84, 0.98, 1.0)}
+			{"default_faces_right": true, "draw_shadow": true, "slices": 6, "modulate": Color(0.88, 0.90, 1.0, 1.0)}
 		)
 
 		# Royal Popushok flying gracefully across the aurora horizon with stardust trail!

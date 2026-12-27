@@ -504,10 +504,11 @@ class LilacStageCanvas extends Control:
 			return
 
 		# Crisp illustrated twilight lilac grove backdrop (aspect-preserving cover, zero horizontal stretch)
-		draw_rect(Rect2(0.0, 0.0, w, h), Color("#3b2c5c"))
-		var lamp_x_l: float = w * 0.285
-		var lamp_x_r: float = w * 0.715
-		var lamp_y: float = h * 0.54
+		draw_rect(Rect2(0.0, 0.0, w, h), Color("#2a1e44"))
+		var lamp_x_l: float = w * 0.256
+		var lamp_x_r: float = w * 0.744
+		var lamp_y: float = h * 0.39
+		var bench_seat_y: float = h * 0.69
 		if tex_bg != null:
 			var tw: float = maxf(1.0, float(tex_bg.get_width()))
 			var th: float = maxf(1.0, float(tex_bg.get_height()))
@@ -515,40 +516,43 @@ class LilacStageCanvas extends Control:
 			var src_w: float = w / sc
 			var src_h: float = h / sc
 			var src_x: float = (tw - src_w) * 0.5
-			var src_y: float = (th - src_h) * 0.5
+			# Slight downward vertical bias (0.60) so the moon, twin lamps, AND carved oak bench all frame harmoniously!
+			var src_y: float = (th - src_h) * 0.58
 			draw_texture_rect_region(tex_bg, Rect2(0.0, 0.0, w, h), Rect2(src_x, src_y, src_w, src_h))
-			lamp_x_l = (0.285 * tw - src_x) * sc
-			lamp_x_r = (0.715 * tw - src_x) * sc
-			lamp_y = (0.54 * th - src_y) * sc
+			lamp_x_l = (0.256 * tw - src_x) * sc
+			lamp_x_r = (0.744 * tw - src_x) * sc
+			lamp_y = (0.395 * th - src_y) * sc
+			bench_seat_y = clampf((0.715 * th - src_y) * sc, h * 0.58, h * 0.76)
 
 		# Soft glowing lantern halos matching the twin lamp posts in lilac_date_bg.png
 		var lamp_pulse: float = 0.5 + 0.5 * sin(clock * 3.8)
-		_draw_ellipse_fill(Vector2(lamp_x_l, lamp_y), 26.0 + lamp_pulse * 4.0, 20.0 + lamp_pulse * 3.0, Color(1.0, 0.86, 0.44, 0.16))
-		_draw_ellipse_fill(Vector2(lamp_x_r, lamp_y), 26.0 + lamp_pulse * 4.0, 20.0 + lamp_pulse * 3.0, Color(1.0, 0.86, 0.44, 0.16))
+		var l_halo_sz: float = 42.0 + lamp_pulse * 8.0
+		draw_texture_rect(SparkleFx.TEX_ORB, Rect2(lamp_x_l - l_halo_sz * 0.5, lamp_y - l_halo_sz * 0.5, l_halo_sz, l_halo_sz), false, Color(1.0, 0.88, 0.48, 0.28 + 0.08 * lamp_pulse))
+		draw_texture_rect(SparkleFx.TEX_ORB, Rect2(lamp_x_r - l_halo_sz * 0.5, lamp_y - l_halo_sz * 0.5, l_halo_sz, l_halo_sz), false, Color(1.0, 0.88, 0.48, 0.28 + 0.08 * lamp_pulse))
 
-		# Drifting lilac petals behind characters
+		# Drifting 16-bit lilac petals behind characters
 		for pt: Dictionary in petals:
 			var px: float = float(pt.get("x", 0.5)) * w
 			var py: float = float(pt.get("y", 0.5)) * h + sin(clock * 2.4 + float(pt.get("phase", 0.0))) * 4.0
 			var pc: Color = pt.get("col", Color("#e4b4ff")) as Color
-			draw_rect(Rect2(floorf(px), floorf(py), 3.0, 2.0), pc)
+			draw_texture_rect(SparkleFx.TEX_PETAL, Rect2(floorf(px - 3.0), floorf(py - 3.0), 6.0, 6.0), false, pc)
 
 		# Partners sitting cozy side-by-side on the wooden lilac bench (scoot closer as romance blooms!)
 		var closeness: float = 1.0 if epilogue_mode else (float(beat_index) / 3.0)
 		var sep_px: float = lerpf(42.0, 28.0, closeness)
-		var bench_y: float = h * 0.65
-		var bob_l: float = sin(clock * 3.2) * 2.2
-		var bob_r: float = sin(clock * 3.2 + 1.2) * 2.2
+		var bench_y: float = bench_seat_y
+		var bob_l: float = sin(clock * 3.2) * 2.0
+		var bob_r: float = sin(clock * 3.2 + 1.2) * 2.0
 		var left_center := Vector2(w * 0.5 - sep_px, bench_y + bob_l)
 		var right_center := Vector2(w * 0.5 + sep_px, bench_y + bob_r)
 
 		# Soft romantic aura glows behind each partner on the bench
-		_draw_ellipse_fill(left_center, 34.0, 26.0, Color(aura_left.r, aura_left.g, aura_left.b, 0.26 if epilogue_mode else 0.18))
-		_draw_ellipse_fill(right_center, 34.0, 26.0, Color(aura_right.r, aura_right.g, aura_right.b, 0.26 if epilogue_mode else 0.18))
+		_draw_ellipse_fill(left_center, 34.0, 26.0, Color(aura_left.r, aura_left.g, aura_left.b, 0.24 if epilogue_mode else 0.16))
+		_draw_ellipse_fill(right_center, 34.0, 26.0, Color(aura_right.r, aura_right.g, aura_right.b, 0.24 if epilogue_mode else 0.16))
 
 		# Grounded bench seat shadows
-		_draw_ellipse_fill(Vector2(left_center.x, h * 0.77), 24.0, 5.0, Color(0.14, 0.07, 0.12, 0.34))
-		_draw_ellipse_fill(Vector2(right_center.x, h * 0.77), 24.0, 5.0, Color(0.14, 0.07, 0.12, 0.34))
+		_draw_ellipse_fill(Vector2(left_center.x, bench_seat_y + 18.0), 22.0, 4.5, Color(0.14, 0.07, 0.12, 0.34))
+		_draw_ellipse_fill(Vector2(right_center.x, bench_seat_y + 18.0), 22.0, 4.5, Color(0.14, 0.07, 0.12, 0.34))
 
 		# Partner sprites drawn crisp & aspect-preserved right on the bench
 		var max_spr_w: float = 68.0

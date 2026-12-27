@@ -105,12 +105,13 @@ static func _make_ellipse_pts(center: Vector2, rx: float, ry: float, angle: floa
 class IceRinkSurfaceLayer extends Node2D:
 	var owner_ctrl: WinterPondRinkController
 	var pond_sprite: Sprite2D
+	var south_pond_sprite: Sprite2D
 
 	func _init() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		z_index = -14
 
-	func setup_sprite(pond_center: Vector2, tex: Texture2D) -> void:
+	func setup_sprite(pond_center: Vector2, south_center: Vector2, tex: Texture2D) -> void:
 		if pond_sprite == null:
 			pond_sprite = Sprite2D.new()
 			pond_sprite.name = "FrozenMainPondSprite"
@@ -120,6 +121,18 @@ class IceRinkSurfaceLayer extends Node2D:
 		pond_sprite.texture = tex
 		pond_sprite.position = pond_center
 
+		if south_pond_sprite == null:
+			south_pond_sprite = Sprite2D.new()
+			south_pond_sprite.name = "FrozenSouthPondSprite"
+			south_pond_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			south_pond_sprite.centered = true
+			south_pond_sprite.flip_h = true
+			add_child(south_pond_sprite)
+		south_pond_sprite.texture = tex
+		south_pond_sprite.position = south_center
+		south_pond_sprite.scale = Vector2(0.54, 0.54)
+		south_pond_sprite.rotation = SOUTH_POND_ANGLE - MAIN_POND_ANGLE
+
 	func _draw() -> void:
 		if owner_ctrl == null or not is_instance_valid(owner_ctrl) or not owner_ctrl._is_winter:
 			return
@@ -128,38 +141,22 @@ class IceRinkSurfaceLayer extends Node2D:
 		var sc: Vector2 = owner_ctrl._south_pond_center
 		var bp: Vector2 = owner_ctrl._bench_pos
 
-		# 1. Subtle snow-packed skating apron linking the bench onto the southwest ice
-		var apron_c: Vector2 = bp + Vector2(22.0, -8.0)
-		var apron_snow: PackedVector2Array = owner_ctrl.make_ellipse_pts(apron_c, 28.0, 14.0, -0.18, 22)
-		var apron_ice: PackedVector2Array = owner_ctrl.make_ellipse_pts(apron_c + Vector2(5.0, -3.0), 21.0, 10.0, -0.18, 20)
-		draw_colored_polygon(apron_snow, Color(0.84, 0.94, 0.99, 0.48))
-		draw_colored_polygon(apron_ice, Color(0.68, 0.90, 0.98, 0.56))
+		# 1. Soft snow-frosted entry glow linking the skate bench to the southwest ice edge
+		var orb_tex: Texture2D = SparkleFx.TEX_ORB
+		if orb_tex != null:
+			var apron_c: Vector2 = bp + Vector2(22.0, -8.0)
+			draw_texture_rect(orb_tex, Rect2(apron_c - Vector2(30.0, 16.0), Vector2(60.0, 32.0)), false, Color(0.86, 0.96, 1.0, 0.34))
+			draw_texture_rect(orb_tex, Rect2(apron_c + Vector2(5.0, -3.0) - Vector2(22.0, 11.0), Vector2(44.0, 22.0)), false, Color(0.72, 0.93, 1.0, 0.32))
 
-		# 2. Matching 16-bit frozen crystalline surface + snowbank rim over magic_pond_south
-		var south_rim: PackedVector2Array = owner_ctrl.make_ellipse_pts(sc, 56.0, 34.0, SOUTH_POND_ANGLE, 30)
-		var south_snow: PackedVector2Array = owner_ctrl.make_ellipse_pts(sc, 54.0, 32.0, SOUTH_POND_ANGLE, 30)
-		var south_edge: PackedVector2Array = owner_ctrl.make_ellipse_pts(sc, 49.0, 27.0, SOUTH_POND_ANGLE, 28)
-		var south_mid: PackedVector2Array = owner_ctrl.make_ellipse_pts(sc, 40.0, 21.0, SOUTH_POND_ANGLE, 24)
-		var south_core: PackedVector2Array = owner_ctrl.make_ellipse_pts(sc + Vector2(-2.0, -2.0), 26.0, 13.0, SOUTH_POND_ANGLE, 20)
-		draw_colored_polygon(south_rim, Color("#527590"))
-		draw_colored_polygon(south_snow, Color("#dff2fc"))
-		draw_colored_polygon(south_edge, Color("#5ba8cc"))
-		draw_colored_polygon(south_mid, Color("#87d4eb"))
-		draw_colored_polygon(south_core, Color("#cceeff"))
-		# Diagonal crystal sheen streaks on south pond
-		var shimmer: float = 0.72 + 0.28 * sin(t * 2.4 + 1.1)
-		var sheen := Color(0.95, 0.99, 1.0, 0.52 * shimmer)
-		draw_line(sc + Vector2(-24.0, 6.0), sc + Vector2(6.0, -11.0), sheen, 3.0)
-		draw_line(sc + Vector2(-8.0, 13.0), sc + Vector2(22.0, -4.0), sheen, 2.0)
-		# Tiny etched skate curl on south pond
+		# 2. Subtle etched figure-skating curl over the 16-bit painted south frozen pond sprite
 		var curl := PackedVector2Array()
 		for i: int in range(18):
 			var ct: float = float(i) * 0.34
 			var cr: float = 3.0 + float(i) * 0.65
 			curl.append(sc + Vector2(cos(ct) * cr * 1.25, sin(ct) * cr * 0.65))
-		draw_polyline(curl, Color(1.0, 1.0, 1.0, 0.58), 1.0)
+		draw_polyline(curl, Color(1.0, 1.0, 1.0, 0.36), 1.0)
 
-		# 3. Twinkling animated 16-bit frost-crystal diamond glints across both ponds
+		# 3. Twinkling 16-bit crystalline star glints across both frozen ponds
 		var glints: Array[Vector2] = [
 			pc + Vector2(-58.0, -18.0),
 			pc + Vector2(-22.0, -28.0),
@@ -169,22 +166,21 @@ class IceRinkSurfaceLayer extends Node2D:
 			pc + Vector2(8.0, 18.0),
 			pc + Vector2(54.0, 24.0),
 			pc + Vector2(-82.0, 6.0),
-			sc + Vector2(-16.0, -4.0),
-			sc + Vector2(18.0, 6.0),
+			sc + Vector2(-18.0, -5.0),
+			sc + Vector2(16.0, 5.0),
+			sc + Vector2(2.0, -10.0),
 		]
 		for i: int in range(glints.size()):
 			var tw: float = 0.22 + 0.78 * pow(0.5 + 0.5 * sin(t * 3.1 + float(i) * 1.37), 2.0)
-			if tw < 0.32:
+			if tw < 0.34:
 				continue
-			var gp: Vector2 = glints[i]
-			var gx: float = floorf(gp.x)
-			var gy: float = floorf(gp.y)
-			var arm: float = 2.0 if tw > 0.72 else 1.0
-			var c_core := Color(1.0, 1.0, 1.0, 0.92 * tw)
-			var c_tip := Color(0.76, 0.96, 1.0, 0.65 * tw)
-			draw_rect(Rect2(gx, gy - arm, 1.0, arm * 2.0 + 1.0), c_tip)
-			draw_rect(Rect2(gx - arm, gy, arm * 2.0 + 1.0, 1.0), c_tip)
-			draw_rect(Rect2(gx, gy, 1.0, 1.0), c_core)
+			SparkleFx.draw_star_glint(
+				self,
+				glints[i],
+				5.5 + tw * 4.0,
+				Color(0.88, 0.98, 1.0, 0.85 * tw),
+				i % 3 == 0
+			)
 
 
 # ==============================================================================
@@ -648,7 +644,7 @@ func make_ellipse_pts(center: Vector2, rx: float, ry: float, angle: float, steps
 func _ensure_built() -> void:
 	if _nodes_built:
 		if _surface_layer != null:
-			_surface_layer.setup_sprite(_pond_center, _load_tex_safe(TEX_POND_RINK))
+			_surface_layer.setup_sprite(_pond_center, _south_pond_center, _load_tex_safe(TEX_POND_RINK))
 		if _bench_node != null:
 			_bench_node.position = _bench_pos
 		return
@@ -657,7 +653,7 @@ func _ensure_built() -> void:
 	_surface_layer = IceRinkSurfaceLayer.new()
 	_surface_layer.name = "IceRinkSurfaceLayer"
 	_surface_layer.owner_ctrl = self
-	_surface_layer.setup_sprite(_pond_center, _load_tex_safe(TEX_POND_RINK))
+	_surface_layer.setup_sprite(_pond_center, _south_pond_center, _load_tex_safe(TEX_POND_RINK))
 	add_child(_surface_layer)
 
 	_trails_layer = IceTrailsAndRingsLayer.new()

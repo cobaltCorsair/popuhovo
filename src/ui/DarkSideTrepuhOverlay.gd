@@ -1170,10 +1170,17 @@ class DarkSideStageCanvas extends Control:
 		else:
 			draw_rect(Rect2(0.0, 0.0, w, h), Color("#2a3d33"))
 
-		# Subtle warm lantern shimmer pulses matching the 3 painted fence lanterns (x=80, 208, 336 in 440px -> 2x!)
+		# Subtle warm lantern shimmer pulses matching the 3 painted fence lanterns in minigame_darkside_bg.png
 		var lantern_pulse: float = 0.84 + 0.16 * sin(clock * 3.1)
-		for lx_bg: float in [80.0, 208.0, 336.0]:
-			draw_circle(Vector2(lx_bg * 2.0, 68.0), 28.0 * lantern_pulse, Color(1.0, 0.82, 0.42, 0.08))
+		var l_sz: float = 48.0 * lantern_pulse
+		for lx_frac: float in [0.248, 0.500, 0.752]:
+			var lpos := Vector2(w * lx_frac, h * 0.185)
+			draw_texture_rect(
+				SparkleFx.TEX_ORB,
+				Rect2(lpos - Vector2(l_sz * 0.5, l_sz * 0.5), Vector2(l_sz, l_sz)),
+				false,
+				Color(1.0, 0.86, 0.44, 0.30 * lantern_pulse)
+			)
 
 		# 2. Sparkling Collectible Berry Stashes
 		var berry_tex: Texture2D = DarkSideArt.get_berry_stash_tex()
