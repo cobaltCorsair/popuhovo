@@ -31,26 +31,31 @@ const ORIGIN_SLIDES: Array[Dictionary] = [
 	{
 		"title_key": "CUTSCENE_ORIGIN_S0_TITLE",
 		"body_key": "CUTSCENE_ORIGIN_S0_BODY",
+		"image": "res://assets/original/cutscenes/origin_0.png",
 		"mood": "meadow_gold",
 	},
 	{
 		"title_key": "CUTSCENE_ORIGIN_S1_TITLE",
 		"body_key": "CUTSCENE_ORIGIN_S1_BODY",
+		"image": "res://assets/original/cutscenes/origin_1.png",
 		"mood": "oak_glade",
 	},
 	{
 		"title_key": "CUTSCENE_ORIGIN_S2_TITLE",
 		"body_key": "CUTSCENE_ORIGIN_S2_BODY",
+		"image": "res://assets/original/cutscenes/origin_2.png",
 		"mood": "bramble_gloom",
 	},
 	{
 		"title_key": "CUTSCENE_ORIGIN_S3_TITLE",
 		"body_key": "CUTSCENE_ORIGIN_S3_BODY",
+		"image": "res://assets/original/cutscenes/origin_3.png",
 		"mood": "dusk_horizon",
 	},
 	{
 		"title_key": "CUTSCENE_ORIGIN_S4_TITLE",
 		"body_key": "CUTSCENE_ORIGIN_S4_BODY",
+		"image": "res://assets/original/cutscenes/origin_4.png",
 		"mood": "dawn_legend",
 	},
 ]
@@ -306,6 +311,9 @@ class OriginStoryCanvas extends Control:
 	var _tex_otsi_sheet: Texture2D
 	var _tex_swamp_sheet: Texture2D
 
+	# Static watercolor storybook plates for the Popuhovo Origin intro (5 canonical illustrations)
+	var _origin_static_textures: Array[Texture2D] = []
+
 	# 16-bit parallax layers & scenery props
 	var _px_meadow: Array[Texture2D] = []
 	var _px_bramble: Array[Texture2D] = []
@@ -373,6 +381,10 @@ class OriginStoryCanvas extends Control:
 		_tex_otsi_sheet = CutsceneStageArt._safe_load_tex("res://assets/original/sprites/species/otsi_anim_sheet.png")
 		_tex_swamp_sheet = CutsceneStageArt._safe_load_tex("res://assets/original/sprites/species/swamp_master_48x64.png")
 
+		_origin_static_textures.clear()
+		for ospec: Dictionary in ORIGIN_SLIDES:
+			_origin_static_textures.append(CutsceneStageArt._safe_load_tex(str(ospec.get("image", ""))))
+
 		_px_meadow = CutsceneStageArt._load_parallax_layers("res://assets/original/parallax/")
 		_px_bramble = CutsceneStageArt._load_parallax_layers("res://assets/original/parallax_bramble/")
 		_tex_snow_sky = CutsceneStageArt._safe_load_tex("res://assets/original/parallax_snow/layer_0_sky.png")
@@ -420,6 +432,7 @@ class OriginStoryCanvas extends Control:
 
 	func set_cutscene(cid: String, slides: Array[Dictionary], slide_dur: float) -> void:
 		cutscene_id = cid
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if cid == CUTSCENE_ORIGIN else CanvasItem.TEXTURE_FILTER_NEAREST
 		set_slides(slides, slide_dur)
 
 	func _reset_all_rigs() -> void:
@@ -991,16 +1004,7 @@ class OriginStoryCanvas extends Control:
 		draw_rect(Rect2(0.0, 0.0, w, h), Color(0.07, 0.06, 0.09, 1.0))
 
 		if cutscene_id == CUTSCENE_ORIGIN:
-			if slide_idx == 0:
-				_draw_origin_s0_meadow(w, h)
-			elif slide_idx == 1:
-				_draw_origin_s1_glade(w, h)
-			elif slide_idx == 2:
-				_draw_origin_s2_bramble(w, h)
-			elif slide_idx == 3:
-				_draw_origin_s3_horizon(w, h)
-			else:
-				_draw_origin_s4_dawn(w, h)
+			_draw_origin_static_plate(w, h)
 		elif cutscene_id == CUTSCENE_CORONATION:
 			if slide_idx == 0:
 				_draw_coronation_s0_gathering(w, h)
@@ -1018,8 +1022,21 @@ class OriginStoryCanvas extends Control:
 
 		_draw_storybook_vignette(w, h)
 
-		if fade_alpha > 0.01:
+		if fade_alpha > 0.01 and cutscene_id != CUTSCENE_ORIGIN:
 			draw_rect(Rect2(0.0, 0.0, w, h), Color(0.10, 0.07, 0.05, fade_alpha * 0.65))
+
+	func _draw_origin_static_plate(w: float, h: float) -> void:
+		# Crisp static watercolor storybook plate (exact 16:9, zero Ken Burns distortion or sprite puppets)
+		var cur_tex: Texture2D = _origin_static_textures[slide_idx] if (slide_idx >= 0 and slide_idx < _origin_static_textures.size()) else null
+		if cur_tex != null:
+			_draw_cover_bg(cur_tex, w, h, 1.0, Vector2.ZERO, Color.WHITE)
+		# Smooth gentle book-page cross-fade when turning between intro slides
+		if fade_alpha > 0.01 and prev_slide_idx >= 0 and prev_slide_idx < _origin_static_textures.size() and prev_slide_idx != slide_idx:
+			var prev_tex: Texture2D = _origin_static_textures[prev_slide_idx]
+			if prev_tex != null:
+				_draw_cover_bg(prev_tex, w, h, 1.0, Vector2.ZERO, Color(1.0, 1.0, 1.0, fade_alpha))
+		# Subtle golden storybook plate hairline border inside the wooden frame
+		draw_rect(Rect2(2.0, 2.0, w - 4.0, h - 4.0), Color(0.96, 0.86, 0.62, 0.28), false, 1.5)
 
 	# ==========================================================================
 	# CUTSCENE 1: POPUHOVO ORIGIN (5 LIVING 16-BIT CHAPTERS)
@@ -2336,7 +2353,7 @@ func _build_cutscene_modal() -> void:
 	screen_box.add_child(_canvas)
 
 	_origin_canvas = OriginStoryCanvas.new()
-	_origin_canvas.custom_minimum_size = Vector2(624, 316)
+	_origin_canvas.custom_minimum_size = Vector2(624, 351)
 	_origin_canvas.visible = false
 	screen_box.add_child(_origin_canvas)
 
