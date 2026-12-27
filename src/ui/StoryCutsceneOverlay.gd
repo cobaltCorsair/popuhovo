@@ -2521,7 +2521,7 @@ func _on_story_arc_changed(current_arc: int, completed_arc: int) -> void:
 		_queue_or_play_cutscene(CUTSCENE_MARSH)
 	elif (
 		completed_arc == 6
-		and FluffSystem.crown_progress >= FluffSystem.GOLD_CROWN_THRESHOLD
+		and FluffSystem.is_gold_crown()
 		and not FluffSystem.seen_cutscenes.has(CUTSCENE_CORONATION)
 	):
 		_queue_or_play_cutscene(CUTSCENE_CORONATION)

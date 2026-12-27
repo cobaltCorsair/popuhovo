@@ -4224,7 +4224,7 @@ func _refresh_chapters() -> void:
 	# Grand Finale Coronation Cutscene Replay Card
 	var can_watch_coronation := (
 		FluffSystem.seen_cutscenes.has("royal_coronation")
-		or FluffSystem.crown_progress >= 85
+		or FluffSystem.is_gold_crown()
 		or FluffSystem.story_arc >= 7
 	)
 	var coron_card := PanelContainer.new()
@@ -4266,13 +4266,13 @@ func _refresh_chapters() -> void:
 	var coron_desc_text := (
 		"Трёхактный иллюстрированный финал Золотой Короны с Гнездюхом, Хозяином болот, Ларном, Оци и Снежинкой."
 		if can_watch_coronation
-		else "Откроется при достижении Золотой Короны (85%%) или после завершения главы VI (%d%% / 85%%)." % FluffSystem.crown_progress
+		else "Откроется при наполнении Золотой Короны (100%%) или после завершения всех глав (%d%% / 100%%)." % FluffSystem.crown_progress
 	)
 	var coron_desc := PopuhovoTheme.make_label(coron_desc_text, 14, PopuhovoTheme.INK_MUTED)
 	coron_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	coron_txt.add_child(coron_desc)
 
-	var coron_btn_txt := "★ Посмотреть Коронацию" if can_watch_coronation else "◆ Коронация (85% Короны)"
+	var coron_btn_txt := "★ Посмотреть Коронацию" if can_watch_coronation else "◆ Коронация (100% Короны)"
 	var coron_btn := PopuhovoTheme.make_button(coron_btn_txt, "", 15, Vector2(276, 46), 24)
 	coron_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	coron_btn.disabled = not can_watch_coronation

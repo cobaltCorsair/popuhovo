@@ -275,7 +275,7 @@ func _refresh_save_preview() -> void:
 	if not exists:
 		return
 
-	var crown_progress: int = int(meta.get("crown_progress", 5))
+	var crown_progress: int = int(meta.get("crown_progress", 0))
 	var fluffiness: int = int(meta.get("fluffiness", 85))
 	var story_arc: int = int(meta.get("story_arc", 1))
 	var is_gold_crown: bool = bool(meta.get("is_gold_crown", false))

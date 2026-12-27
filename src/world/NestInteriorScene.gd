@@ -3847,7 +3847,7 @@ func _spawn_props(cfg: Dictionary) -> void:
 				var hearth_fx := NestLiveHearthFx.new()
 				hearth_fx.name = "NestLiveHearthFx"
 				hearth_fx.is_bakery_oven = false
-				hearth_fx.z_index = 2
+				hearth_fx.z_index = 0
 				body.add_child(hearth_fx)
 				_live_hearth_fx = hearth_fx
 			var steam := CPUParticles2D.new()
@@ -3881,7 +3881,7 @@ func _spawn_props(cfg: Dictionary) -> void:
 			var oven_fx := NestLiveHearthFx.new()
 			oven_fx.name = "NestLiveHearthFx"
 			oven_fx.is_bakery_oven = true
-			oven_fx.z_index = 2
+			oven_fx.z_index = 0
 			body.add_child(oven_fx)
 			_live_hearth_fx = oven_fx
 			var sparks := CPUParticles2D.new()

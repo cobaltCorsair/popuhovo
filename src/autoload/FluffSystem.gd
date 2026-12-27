@@ -6,8 +6,10 @@ extends Node
 const TREPUH_THRESHOLD := 35
 const CRITICAL_TREPUH_THRESHOLD := 10
 const NEED_LOW_THRESHOLD := 25
-const GOLD_CROWN_THRESHOLD := 70
-const FLIGHT_CROWN_THRESHOLD := 40
+const GOLD_CROWN_THRESHOLD := 100
+const FLIGHT_CROWN_THRESHOLD := 20
+const CROWN_XP_PER_RANK: float = 420.0
+const DAILY_REPEATABLE_CROWN_XP_CAP: float = 6.0
 const YARD_DECOR_LIMIT: int = 48
 const STORY_BERRY_GOAL := 3
 const WILD_TREPUH_SPECIES: Array[String] = [
@@ -503,7 +505,10 @@ const HUMAN_ALTAR_NOTES: Array[String] = [
 
 var fluffiness: int = 85
 var fruit_streak: int = 0
-var crown_progress: int = 5
+var crown_progress: int = 0
+var crown_xp: float = 0.0
+var _crown_daily_xp_key: String = ""
+var _crown_daily_xp_earned: float = 0.0
 var hunger: float = 85.0
 var groom: float = 85.0
 var cleanliness: float = 90.0
@@ -1463,7 +1468,7 @@ func is_critical_trepuh() -> bool:
 
 
 func is_gold_crown() -> bool:
-	return crown_prestige_level >= 1 or crown_progress >= 70
+	return crown_prestige_level >= 1 or crown_progress >= GOLD_CROWN_THRESHOLD
 
 
 func is_coronated() -> bool:
@@ -1512,7 +1517,7 @@ func award_crown_milestone(milestone_id: String, delta: int) -> bool:
 	if awarded_crown_milestones.has(milestone_id):
 		return false
 	awarded_crown_milestones.append(milestone_id)
-	add_crown_progress(delta)
+	add_crown_progress(delta, true)
 	return true
 
 
@@ -3767,23 +3772,41 @@ func wash_wild_trepuh(npc_id: String) -> void:
 	EventBus.toast_message.emit(DataRegistry.loc("TOAST_TREPUH_WASHED"))
 
 
-func add_crown_progress(delta: int) -> void:
+func add_crown_progress(delta: int, is_milestone: bool = false) -> void:
+	if delta == 0:
+		return
 	var was_coronated: bool = is_coronated()
+	var was_gold: bool = is_gold_crown()
 	var prestiged: bool = false
-	if delta > 0 and crown_progress + delta >= 100:
-		var overflow: int = crown_progress + delta
-		while overflow >= 100:
-			overflow -= 100
+	if delta > 0:
+		var gain: float = float(delta)
+		if not is_milestone:
+			var day_key: String = "%d_%s_%d" % [TimeSystem.year, TimeSystem.season_id, TimeSystem.day_of_season]
+			if day_key != _crown_daily_xp_key:
+				_crown_daily_xp_key = day_key
+				_crown_daily_xp_earned = 0.0
+			var room: float = maxf(0.0, DAILY_REPEATABLE_CROWN_XP_CAP - _crown_daily_xp_earned)
+			gain = minf(gain, room)
+			if gain <= 0.0:
+				return
+			_crown_daily_xp_earned += gain
+		crown_xp += gain
+		while crown_xp >= CROWN_XP_PER_RANK:
+			crown_xp -= CROWN_XP_PER_RANK
 			crown_prestige_level += 1
 			prestiged = true
 			add_rainbow_buttons(5)
-		crown_progress = clampi(overflow, 0, 99)
+		crown_progress = clampi(int(floor(crown_xp * 100.0 / CROWN_XP_PER_RANK)), 0, 99)
 	else:
-		crown_progress = clampi(crown_progress + delta, 0, 100)
+		crown_xp = maxf(0.0, crown_xp + float(delta))
+		crown_progress = clampi(int(floor(crown_xp * 100.0 / CROWN_XP_PER_RANK)), 0, 99)
 	EventBus.crown_changed.emit(crown_progress, is_gold_crown())
 	if prestiged:
 		EventBus.crown_prestige_up.emit(crown_prestige_level)
-		EventBus.toast_message.emit("★ Корона вознеслась до ранга %s! (+5 Радужных пуговок)" % get_crown_roman_numeral())
+		if not was_gold:
+			EventBus.toast_message.emit("★ Свершилось! Серебряная корона наполнилась и засияла ЗОЛОТОМ! (+5 Радужных пуговок)")
+		else:
+			EventBus.toast_message.emit("★ Корона вознеслась до ранга %s! (+5 Радужных пуговок)" % get_crown_roman_numeral())
 		check_achievements()
 	if not was_coronated and is_coronated():
 		EventBus.coronation_state_changed.emit(true)
@@ -6019,7 +6042,10 @@ func change_fluffiness(delta: int) -> void:
 func reset_for_new_game() -> void:
 	fluffiness = 85
 	fruit_streak = 0
-	crown_progress = 5
+	crown_progress = 0
+	crown_xp = 0.0
+	_crown_daily_xp_key = ""
+	_crown_daily_xp_earned = 0.0
 	hunger = 85.0
 	groom = 85.0
 	cleanliness = 90.0
@@ -6300,6 +6326,7 @@ func export_state() -> Dictionary:
 		"bellyache_timer": bellyache_timer,
 		"fluff_stress_timer": fluff_stress_timer,
 		"crown_progress": crown_progress,
+		"crown_xp": crown_xp,
 		"hunger": hunger,
 		"groom": groom,
 		"cleanliness": cleanliness,
@@ -6508,7 +6535,14 @@ func import_state(data: Dictionary) -> void:
 	fluff_stress_timer = clampf(float(data.get("fluff_stress_timer", 0.0)), 0.0, FLUFF_STRESS_MAX_SEC)
 	_weather_paw_accum = 0.0
 	_footwear_warmth_accum = 0.0
-	crown_progress = int(data.get("crown_progress", 5))
+	crown_progress = clampi(int(data.get("crown_progress", 0)), 0, 100)
+	if data.has("crown_xp"):
+		crown_xp = maxf(0.0, float(data.get("crown_xp", 0.0)))
+		crown_progress = clampi(int(floor(crown_xp * 100.0 / CROWN_XP_PER_RANK)), 0, 99)
+	else:
+		crown_xp = float(crown_progress) * (CROWN_XP_PER_RANK / 100.0)
+	_crown_daily_xp_key = ""
+	_crown_daily_xp_earned = 0.0
 	hunger = clampf(float(data.get("hunger", 85.0)), 0.0, 100.0)
 	groom = clampf(float(data.get("groom", 85.0)), 0.0, 100.0)
 	cleanliness = clampf(float(data.get("cleanliness", 90.0)), 0.0, 100.0)

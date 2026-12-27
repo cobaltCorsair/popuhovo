@@ -50,7 +50,8 @@ func peek_save_metadata() -> Dictionary:
 	if typeof(eq_raw) == TYPE_DICTIONARY:
 		for slot_k in ["head", "neck", "face", "aura"]:
 			eq_d[slot_k] = str((eq_raw as Dictionary).get(slot_k, ""))
-	var crown_pct := int(fluff_d.get("crown_progress", 5))
+	var crown_pct := int(fluff_d.get("crown_progress", 0))
+	var crown_prestige := int(fluff_d.get("crown_prestige_level", 0))
 	var seen_raw: Variant = fluff_d.get("seen_cutscenes", [])
 	var seen_coronated := false
 	if typeof(seen_raw) == TYPE_ARRAY:
@@ -69,8 +70,8 @@ func peek_save_metadata() -> Dictionary:
 		"fluffiness": int(fluff_d.get("fluffiness", 85)),
 		"story_arc": int(fluff_d.get("story_arc", 1)),
 		"equipped_wardrobe": eq_d,
-		"is_gold_crown": crown_pct >= FluffSystem.GOLD_CROWN_THRESHOLD,
-		"is_coronated": seen_coronated or crown_pct >= 100,
+		"is_gold_crown": crown_prestige >= 1 or crown_pct >= FluffSystem.GOLD_CROWN_THRESHOLD,
+		"is_coronated": seen_coronated or crown_prestige >= 1 or crown_pct >= 100,
 		"season_id": season_val,
 		"day_of_season": clampi(int(time_d.get("day_of_season", 1)), 1, TimeSystem.DAYS_PER_SEASON),
 		"year": maxi(1, int(time_d.get("year", 1))),
