@@ -369,7 +369,7 @@ func _build_ui() -> void:
 	title_col.add_child(title_lbl)
 
 	var sub_lbl := PopuhovoTheme.make_label(
-		"Тёплые весточки от друзей из Попухово и подарки в корзинку",
+		"Тёплые весточки, приглашения в гости и редкие гостинцы от друзей",
 		12,
 		Color("#F2DFBA"),
 		HORIZONTAL_ALIGNMENT_LEFT,
@@ -707,7 +707,26 @@ func _refresh_list(unlocked: Array[Dictionary]) -> void:
 		_list_vbox.remove_child(ch)
 		ch.queue_free()
 
-	for ld: Dictionary in unlocked:
+	var ordered: Array[Dictionary] = []
+	var unread_list: Array[Dictionary] = []
+	var gift_list: Array[Dictionary] = []
+	var read_list: Array[Dictionary] = []
+	for ld_raw: Dictionary in unlocked:
+		var lid_raw := str(ld_raw.get("id", ""))
+		var g_raw := str(ld_raw.get("gift_item", ""))
+		var u_raw := not FluffSystem.read_letter_ids.has(lid_raw)
+		var c_raw := (not g_raw.is_empty()) and (not FluffSystem.claimed_letter_ids.has(lid_raw))
+		if u_raw:
+			unread_list.append(ld_raw)
+		elif c_raw:
+			gift_list.append(ld_raw)
+		else:
+			read_list.append(ld_raw)
+	ordered.append_array(unread_list)
+	ordered.append_array(gift_list)
+	ordered.append_array(read_list)
+
+	for ld: Dictionary in ordered:
 		var lid := str(ld.get("id", ""))
 		var sender := str(ld.get("sender", ""))
 		var title := str(ld.get("title", ""))

@@ -3294,6 +3294,10 @@ func is_letter_unlocked(letter_id: String) -> bool:
 		return festival_active or festival_celebrated
 	if rule.begins_with("arc:"):
 		return story_arc >= int(rule.substr(4))
+	if rule.begins_with("stage:"):
+		return story_stage >= int(rule.substr(6)) or story_arc >= 2
+	if rule.begins_with("met:"):
+		return is_villager_met(rule.substr(4))
 	if rule.begins_with("milestone:"):
 		return awarded_crown_milestones.has(rule.substr(10))
 	if rule.begins_with("crown:"):
@@ -3349,6 +3353,8 @@ func claim_letter_gift(letter_id: String) -> Dictionary:
 		return {"ok": false}
 	var ld := DataRegistry.get_letter(letter_id)
 	var item_id := str(ld.get("gift_item", ""))
+	if item_id.is_empty():
+		return {"ok": false}
 	var qty := maxi(1, int(ld.get("gift_amount", 1)))
 	mark_letter_read(letter_id)
 	claimed_letter_ids.append(letter_id)
