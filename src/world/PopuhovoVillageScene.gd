@@ -280,6 +280,7 @@ class NestTransitionController extends Node:
 	var _return_pos: Vector2 = Vector2.ZERO
 	var _travel_return_pos: Vector2 = Vector2(1542.0, 560.0)
 	var _first_exit_hint_pending: bool = false
+	var _discover_accum: float = 0.0
 
 	func _ready() -> void:
 		var layer := CanvasLayer.new()
@@ -305,6 +306,7 @@ class NestTransitionController extends Node:
 		EventBus.rose_kingdom_travel_requested.connect(_on_rose_kingdom_travel_requested)
 		EventBus.travel_requested.connect(_on_travel_requested)
 		EventBus.fast_travel_requested.connect(_on_fast_travel_requested)
+		EventBus.map_teleport_requested.connect(_on_map_teleport_requested)
 		EventBus.new_game_started.connect(_on_new_game_started)
 		EventBus.game_loaded.connect(_exit_immediate)
 		EventBus.return_to_title_requested.connect(_exit_immediate)
@@ -335,6 +337,8 @@ class NestTransitionController extends Node:
 			EventBus.travel_requested.disconnect(_on_travel_requested)
 		if EventBus.fast_travel_requested.is_connected(_on_fast_travel_requested):
 			EventBus.fast_travel_requested.disconnect(_on_fast_travel_requested)
+		if EventBus.map_teleport_requested.is_connected(_on_map_teleport_requested):
+			EventBus.map_teleport_requested.disconnect(_on_map_teleport_requested)
 		if EventBus.new_game_started.is_connected(_on_new_game_started):
 			EventBus.new_game_started.disconnect(_on_new_game_started)
 		if EventBus.game_loaded.is_connected(_exit_immediate):
@@ -343,6 +347,37 @@ class NestTransitionController extends Node:
 			EventBus.return_to_title_requested.disconnect(_exit_immediate)
 		if EventBus.companion_changed.is_connected(_on_remote_companion_changed):
 			EventBus.companion_changed.disconnect(_on_remote_companion_changed)
+
+	func _process(delta: float) -> void:
+		if _busy or _travel != null or _interior != null or village == null:
+			return
+		_discover_accum += delta
+		if _discover_accum < 0.25:
+			return
+		_discover_accum = 0.0
+		var zid: String = ""
+		var zp: Node2D = null
+		if _remote_zone != null and is_instance_valid(_remote_zone) and not _remote_zone_id.is_empty():
+			if _remote_zone_id == "endless_burrows":
+				return
+			zid = _remote_zone_id
+			var zp_var: Variant = _remote_zone.get("player")
+			if zp_var is Node2D and is_instance_valid(zp_var as Node2D):
+				zp = zp_var as Node2D
+		elif village.visible and village.player != null and is_instance_valid(village.player):
+			zid = "village"
+			zp = village.player
+		if zp == null or zid.is_empty():
+			return
+		for pin: Dictionary in WorldMapRegistry.get_zone_pins(zid):
+			var pid: String = str(pin.get("id", ""))
+			if pid.is_empty() or FluffSystem.is_map_spot_discovered(zid, pid):
+				continue
+			var wpos: Vector2 = pin.get("world_pos", Vector2.ZERO) as Vector2
+			var rad: float = float(pin.get("discover_radius", 92.0))
+			if zp.position.distance_to(wpos) <= rad:
+				FluffSystem.discover_map_spot(zid, pid, str(pin.get("label", pid)), false)
+				break
 
 	func _on_rose_kingdom_travel_requested() -> void:
 		_on_fast_travel_requested("rose_kingdom")
@@ -404,6 +439,15 @@ class NestTransitionController extends Node:
 			return
 		if _busy or _interior != null or village == null:
 			return
+		var pin_map: Dictionary = {
+			"greenhouse": "magic_greenhouse",
+			"salon": "salon_puhmuh",
+			"wigwam": "spirit_wigwam",
+			"school": "school_house",
+		}
+		var disc_pin_id: String = str(pin_map.get(nest_id, nest_id))
+		if not WorldMapRegistry.get_pin("village", disc_pin_id).is_empty():
+			FluffSystem.discover_map_spot("village", disc_pin_id, "", false)
 		_busy = true
 		_return_pos = return_pos
 		EventBus.interact_prompt_changed.emit("")
@@ -431,6 +475,7 @@ class NestTransitionController extends Node:
 	func _on_school_classroom_enter_requested(return_pos: Vector2) -> void:
 		if _busy or _interior != null or village == null:
 			return
+		FluffSystem.discover_map_spot("village", "school_house", "", false)
 		_busy = true
 		_return_pos = return_pos if return_pos != Vector2.ZERO else Vector2(370.0, 232.0)
 		EventBus.interact_prompt_changed.emit("")
@@ -493,6 +538,7 @@ class NestTransitionController extends Node:
 	func _on_wigwam_enter_requested(return_pos: Vector2) -> void:
 		if _busy or _interior != null or village == null:
 			return
+		FluffSystem.discover_map_spot("village", "spirit_wigwam", "", false)
 		_busy = true
 		_return_pos = return_pos if return_pos != Vector2.ZERO else Vector2(1012.0, 294.0)
 		EventBus.interact_prompt_changed.emit("")
@@ -524,6 +570,7 @@ class NestTransitionController extends Node:
 	func _on_hot_springs_enter_requested(return_pos: Vector2) -> void:
 		if _busy or _interior != null or village == null:
 			return
+		FluffSystem.discover_map_spot("village", "hot_spring", "", false)
 		_busy = true
 		_return_pos = return_pos if return_pos != Vector2.ZERO else Vector2(1284.0, 274.0)
 		EventBus.interact_prompt_changed.emit("")
@@ -817,6 +864,97 @@ class NestTransitionController extends Node:
 			var fallback_pos: Vector2 = Vector2(592.0, 332.0) if was_subterranean else (Vector2(660.0, 212.0) if prev_remote_id == "rose_kingdom" else (Vector2(180.0, 456.0) if prev_remote_id == "human_edge" else (Vector2(1506.0, 560.0) if prev_remote_id == "sea_grotto" else Vector2(1542.0, 560.0))))
 			village.set_village_active(true, _travel_return_pos if _travel_return_pos != Vector2.ZERO else fallback_pos)
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_TRAVEL_ARRIVED_VILLAGE"))
+		if _remote_zone != null and not _remote_zone_id.is_empty() and _remote_zone_id != "endless_burrows":
+			FluffSystem.discover_zone(_remote_zone_id, false)
+
+	func _on_map_teleport_requested(zone_id: String, spot_id: String) -> void:
+		if _busy or _travel != null or village == null:
+			return
+		if not FluffSystem.is_zone_discovered(zone_id):
+			return
+		if not spot_id.is_empty() and not FluffSystem.is_map_spot_discovered(zone_id, spot_id):
+			return
+		var pin: Dictionary = WorldMapRegistry.get_pin(zone_id, spot_id)
+		var tp_pos: Vector2 = pin.get("tp_pos", Vector2.ZERO) as Vector2
+		var label: String = str(pin.get("label", WorldMapRegistry.get_zone_title(zone_id)))
+		_busy = true
+		EventBus.interact_prompt_changed.emit("")
+		AudioSystem.play_ui_click()
+
+		var tw := create_tween()
+		tw.tween_property(_fade_rect, "color:a", 1.0, 0.18)
+		await tw.finished
+
+		var cur_zone: String = _remote_zone_id if (_remote_zone != null and not _remote_zone_id.is_empty()) else "village"
+		if _interior != null:
+			_interior.queue_free()
+			_interior = null
+
+		if zone_id == "village":
+			if _remote_zone != null:
+				_remote_zone.queue_free()
+				_remote_zone = null
+				_remote_zone_id = ""
+			var dest_pos: Vector2 = tp_pos if tp_pos != Vector2.ZERO else Vector2(582.0, 506.0)
+			if not village.visible:
+				village.set_village_active(true, dest_pos)
+			elif village.player != null:
+				if village.player.is_napping:
+					village.player.wake_from_nap()
+				village.player.set_flying(false, false)
+				village.player.position = dest_pos
+				village._cam_pan_offset = Vector2.ZERO
+				if village._snezhinka_npc != null and is_instance_valid(village._snezhinka_npc) and village._snezhinka_npc.is_following_player:
+					village._snezhinka_npc.position = dest_pos + Vector2(-20.0, 4.0)
+				village._snap_active_companion_to_player()
+				village._update_lighting_shader()
+			AudioSystem.play_chirp("player_baby")
+			EventBus.toast_message.emit("✦ Телепортировались: «%s»!" % label)
+		else:
+			var gate_returns: Dictionary = {
+				"crystal_shore": Vector2(1506.0, 560.0),
+				"sea_grotto": Vector2(1506.0, 560.0),
+				"bramble_thicket": Vector2(1460.0, 932.0),
+				"magic_marshes": Vector2(1490.0, 210.0),
+				"snow_peaks": Vector2(560.0, 196.0),
+				"dragon_castle": Vector2(302.0, 360.0),
+				"human_edge": Vector2(180.0, 456.0),
+				"underground_dungeon": Vector2(592.0, 332.0),
+				"rose_kingdom": Vector2(660.0, 212.0),
+			}
+			_travel_return_pos = gate_returns.get(zone_id, Vector2(832.0, 576.0)) as Vector2
+			if cur_zone != zone_id or _remote_zone == null:
+				village.set_village_active(false)
+				if _remote_zone != null:
+					_remote_zone.queue_free()
+					_remote_zone = null
+					_remote_zone_id = ""
+				_activate_destination(zone_id, cur_zone)
+			if _remote_zone != null and is_instance_valid(_remote_zone):
+				var zp_var: Variant = _remote_zone.get("player")
+				if zp_var is Node2D and is_instance_valid(zp_var as Node2D):
+					var zp: Node2D = zp_var as Node2D
+					if tp_pos != Vector2.ZERO:
+						if zp.has_method("wake_from_nap") and bool(zp.get("is_napping")):
+							zp.call("wake_from_nap")
+						if zp.has_method("set_flying"):
+							zp.call("set_flying", false, false)
+						zp.position = tp_pos
+						var ysort_val: Variant = _remote_zone.get("_ysort")
+						var host: Node = (ysort_val as Node) if ysort_val is Node else _remote_zone
+						for ch in host.get_children():
+							if ch is Node2D and ch.name.begins_with("Companion_"):
+								(ch as Node2D).position = tp_pos + Vector2(-22.0, 4.0)
+						var cam_var: Variant = _remote_zone.get("_cam")
+						if cam_var is Camera2D and is_instance_valid(cam_var as Camera2D):
+							(cam_var as Camera2D).reset_smoothing()
+			AudioSystem.play_chirp("player_baby")
+			EventBus.toast_message.emit("✦ Телепортировались: «%s»!" % label)
+
+		var tw_in := create_tween()
+		tw_in.tween_property(_fade_rect, "color:a", 0.0, 0.22)
+		await tw_in.finished
+		_busy = false
 
 	func _on_travel_requested(dest_id: String, return_pos: Vector2) -> void:
 		var is_subterranean: bool = (

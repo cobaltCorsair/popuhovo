@@ -104,6 +104,8 @@ var _active_station: String = "camp"
 var _craft_filter: String = "all"
 var _craft_filter_btns: Dictionary = {}
 
+var _map_bg_canvas: MapBackdropCanvas
+var _map_fog_rect: ColorRect
 var _map_canvas: VillageMapCanvas
 var _map_body: HBoxContainer
 var _map_aspect: AspectRatioContainer
@@ -121,6 +123,8 @@ var _map_travel_btn: Button
 var _map_mail_btn: Button
 var _map_hint_lbl: Label
 var _active_map_zone: String = "village"
+var _active_zone_total_pins: int = 0
+var _map_fog_time: float = 0.0
 var _folk_scroll: ScrollContainer
 var _folk_grid: GridContainer
 var _folk_date_lbl: Label
@@ -147,8 +151,61 @@ var _scroll_tweens: Dictionary = {}
 var _scroll_targets: Dictionary = {}
 
 
+class MapBackdropCanvas extends Control:
+	var meadow_tex: Texture2D
+	var paths_tex: Texture2D
+	var illustrated_map_tex: Texture2D
+	var fallback_zone_id: String = ""
+
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var s := size
+		if s.x <= 2.0 or s.y <= 2.0:
+			return
+		if illustrated_map_tex != null:
+			draw_texture_rect(illustrated_map_tex, Rect2(Vector2.ZERO, s), false)
+		elif fallback_zone_id == "human_edge":
+			_draw_human_edge_fallback_map(s)
+		else:
+			if meadow_tex != null:
+				draw_texture_rect(meadow_tex, Rect2(Vector2.ZERO, s), true)
+			if paths_tex != null:
+				draw_texture_rect(paths_tex, Rect2(Vector2.ZERO, s), false)
+
+	func _draw_human_edge_fallback_map(s: Vector2) -> void:
+		var w: float = s.x
+		var h: float = s.y
+		draw_rect(Rect2(0.0, 0.0, w, h), Color(0.56, 0.67, 0.48, 1.0))
+		draw_rect(Rect2(0.0, 0.0, w * 0.22, h), Color(0.38, 0.56, 0.54, 0.62))
+		draw_rect(Rect2(w * 0.78, 0.0, w * 0.22, h), Color(0.66, 0.60, 0.45, 0.58))
+		var path_pts := PackedVector2Array([
+			Vector2(w * 0.10, h * 0.51),
+			Vector2(w * 0.28, h * 0.44),
+			Vector2(w * 0.48, h * 0.54),
+			Vector2(w * 0.68, h * 0.60),
+			Vector2(w * 0.85, h * 0.48),
+		])
+		draw_polyline(path_pts, Color(0.76, 0.66, 0.47, 0.92), 18.0, true)
+		draw_polyline(path_pts, Color(0.84, 0.76, 0.58, 0.85), 11.0, true)
+		for i in range(6):
+			var by: float = h * (0.12 + float(i) * 0.15)
+			draw_circle(Vector2(w * 0.12, by), 26.0, Color(0.62, 0.92, 0.86, 0.22))
+		var fx: float = w * 0.85
+		draw_line(Vector2(fx, h * 0.14), Vector2(fx, h * 0.86), Color(0.42, 0.28, 0.16, 0.90), 4.0)
+		for p_i in range(7):
+			var py: float = h * (0.16 + float(p_i) * 0.11)
+			draw_rect(Rect2(fx - 4.0, py - 6.0, 8.0, 12.0), Color(0.52, 0.35, 0.20, 0.95))
+		draw_circle(Vector2(w * 0.33, h * 0.30), 34.0, Color(0.28, 0.48, 0.26, 0.78))
+		draw_circle(Vector2(w * 0.52, h * 0.56), 24.0, Color(0.32, 0.50, 0.28, 0.76))
+		draw_circle(Vector2(w * 0.66, h * 0.74), 22.0, Color(0.74, 0.64, 0.42, 0.65))
+
+
 class VillageMapCanvas extends Control:
-	signal portal_clicked(pin_id: String)
+	signal pin_selected(pin_idx: int)
+	signal pin_teleport_requested(pin_id: String)
 	var show_player_marker: bool = true
 	var meadow_tex: Texture2D
 	var paths_tex: Texture2D
@@ -180,6 +237,9 @@ class VillageMapCanvas extends Control:
 			_selected_idx = idx
 			queue_redraw()
 
+	func get_selected_idx() -> int:
+		return _selected_idx
+
 	func _get_active_highlight_idx() -> int:
 		if _hovered_idx >= 0 and _hovered_idx < all_pins.size():
 			return _hovered_idx
@@ -206,17 +266,29 @@ class VillageMapCanvas extends Control:
 					best_idx = i
 			if best_idx != _hovered_idx:
 				_hovered_idx = best_idx
+				mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if best_idx >= 0 else Control.CURSOR_ARROW
 				queue_redraw()
 		elif event is InputEventMouseButton:
 			var mb := event as InputEventMouseButton
-			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and _hovered_idx >= 0 and _hovered_idx < all_pins.size():
-				var pin: Dictionary = all_pins[_hovered_idx]
-				if str(pin.get("kind", "")) == "portal":
-					portal_clicked.emit(str(pin.get("id", "")))
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				if _hovered_idx >= 0 and _hovered_idx < all_pins.size():
+					var pin: Dictionary = all_pins[_hovered_idx]
+					var pid: String = str(pin.get("id", ""))
+					if mb.double_click or _hovered_idx == _selected_idx:
+						pin_teleport_requested.emit(pid)
+					else:
+						_selected_idx = _hovered_idx
+						pin_selected.emit(_selected_idx)
+						queue_redraw()
+				elif _selected_idx != -1:
+					_selected_idx = -1
+					pin_selected.emit(-1)
+					queue_redraw()
 
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_MOUSE_EXIT and _hovered_idx != -1:
 			_hovered_idx = -1
+			mouse_default_cursor_shape = Control.CURSOR_ARROW
 			queue_redraw()
 
 	func _draw() -> void:
@@ -225,37 +297,28 @@ class VillageMapCanvas extends Control:
 			return
 		var sx := s.x / maxf(1.0, map_pixel_size.x)
 		var sy := s.y / maxf(1.0, map_pixel_size.y)
-		if illustrated_map_tex != null:
-			draw_texture_rect(illustrated_map_tex, Rect2(Vector2.ZERO, s), false)
-		elif fallback_zone_id == "human_edge":
-			_draw_human_edge_fallback_map(s)
-		else:
-			if meadow_tex != null:
-				draw_texture_rect(meadow_tex, Rect2(Vector2.ZERO, s), true)
-			if paths_tex != null:
-				draw_texture_rect(paths_tex, Rect2(Vector2.ZERO, s), false)
 
 		# Subtle warm antique inner map frame hairline
 		draw_rect(Rect2(1.0, 1.0, s.x - 2.0, s.y - 2.0), Color(0.28, 0.16, 0.08, 0.55), false, 2.0)
 
-		# Pass 1: cartographic pins (non-hovered first, hovered/highlighted last)
+		# Pass 1: discovered cartographic pins (non-highlighted first, highlighted last)
 		var active_idx: int = _get_active_highlight_idx()
 		for i in range(all_pins.size()):
 			if i == active_idx:
 				continue
-			_draw_pin(all_pins[i], sx, sy, false)
+			_draw_pin(all_pins[i], sx, sy, false, i == _selected_idx)
 		if active_idx >= 0 and active_idx < all_pins.size():
-			_draw_pin(all_pins[active_idx], sx, sy, true)
+			_draw_pin(all_pins[active_idx], sx, sy, true, active_idx == _selected_idx)
 
-		# Pass 2: parchment callout labels (non-hovered first, hovered/highlighted last)
+		# Pass 2: parchment callout labels (non-highlighted first, highlighted last)
 		var font := PopuhovoTheme.get_bold_font()
 		if font != null:
 			for i in range(all_pins.size()):
 				if i == active_idx:
 					continue
-				_draw_label_tag(all_pins[i], sx, sy, s, font, false)
+				_draw_label_tag(all_pins[i], sx, sy, s, font, false, i == _selected_idx)
 			if active_idx >= 0 and active_idx < all_pins.size():
-				_draw_label_tag(all_pins[active_idx], sx, sy, s, font, true)
+				_draw_label_tag(all_pins[active_idx], sx, sy, s, font, true, active_idx == _selected_idx)
 
 		# Live pulsing Popushok medallion
 		if show_player_marker:
@@ -273,39 +336,7 @@ class VillageMapCanvas extends Control:
 				draw_circle(mp, 5.2, Color(1.0, 0.96, 0.82, 1.0))
 			WardrobeArt.draw_medallion_overlay(self, mp, equipped_wardrobe, pulse)
 
-	func _draw_human_edge_fallback_map(s: Vector2) -> void:
-		var w: float = s.x
-		var h: float = s.y
-		# Warm twilight parchment clearing between the Barrier mist and Human Village fence
-		draw_rect(Rect2(0.0, 0.0, w, h), Color(0.56, 0.67, 0.48, 1.0))
-		draw_rect(Rect2(0.0, 0.0, w * 0.22, h), Color(0.38, 0.56, 0.54, 0.62))
-		draw_rect(Rect2(w * 0.78, 0.0, w * 0.22, h), Color(0.66, 0.60, 0.45, 0.58))
-		# Soft winding forest footpath across the borderland clearing
-		var path_pts := PackedVector2Array([
-			Vector2(w * 0.10, h * 0.51),
-			Vector2(w * 0.28, h * 0.44),
-			Vector2(w * 0.48, h * 0.54),
-			Vector2(w * 0.68, h * 0.60),
-			Vector2(w * 0.85, h * 0.48),
-		])
-		draw_polyline(path_pts, Color(0.76, 0.66, 0.47, 0.92), 18.0, true)
-		draw_polyline(path_pts, Color(0.84, 0.76, 0.58, 0.85), 11.0, true)
-		# Shimmering Barrier veil line on the west
-		for i in range(6):
-			var by: float = h * (0.12 + float(i) * 0.15)
-			draw_circle(Vector2(w * 0.12, by), 26.0, Color(0.62, 0.92, 0.86, 0.22))
-		# Cozy wooden village fence along the east edge
-		var fx: float = w * 0.85
-		draw_line(Vector2(fx, h * 0.14), Vector2(fx, h * 0.86), Color(0.42, 0.28, 0.16, 0.90), 4.0)
-		for p_i in range(7):
-			var py: float = h * (0.16 + float(p_i) * 0.11)
-			draw_rect(Rect2(fx - 4.0, py - 6.0, 8.0, 12.0), Color(0.52, 0.35, 0.20, 0.95))
-		# Stylized foliage tufts for oak & Puh-Puh bush
-		draw_circle(Vector2(w * 0.33, h * 0.30), 34.0, Color(0.28, 0.48, 0.26, 0.78))
-		draw_circle(Vector2(w * 0.52, h * 0.56), 24.0, Color(0.32, 0.50, 0.28, 0.76))
-		draw_circle(Vector2(w * 0.66, h * 0.74), 22.0, Color(0.74, 0.64, 0.42, 0.65))
-
-	func _draw_pin(pin: Dictionary, sx: float, sy: float, hovered: bool) -> void:
+	func _draw_pin(pin: Dictionary, sx: float, sy: float, hovered: bool, selected: bool = false) -> void:
 		var wp := pin["pos"] as Vector2
 		var lp := Vector2(wp.x * sx, wp.y * sy)
 		var kind := str(pin.get("kind", "landmark"))
@@ -314,8 +345,12 @@ class VillageMapCanvas extends Control:
 			jewel = Color("e05844")
 		elif kind == "portal":
 			jewel = Color("44d4b4")
-		var r := 6.5 if hovered else 4.5
-		if hovered:
+		var r := 6.8 if (hovered or selected) else 4.8
+		if selected:
+			var sel_r: float = r + 6.5 + 2.6 * sin(pulse * 6.0)
+			draw_circle(lp, sel_r, Color(1.0, 0.90, 0.42, 0.40))
+			draw_arc(lp, sel_r, 0.0, TAU, 28, Color(0.96, 0.72, 0.16, 0.95), 2.2)
+		elif hovered:
 			var halo_r: float = r + 5.0 + 2.0 * sin(pulse * 5.2)
 			draw_circle(lp, halo_r, Color(1.0, 0.88, 0.38, 0.34))
 			draw_arc(lp, halo_r, 0.0, TAU, 24, Color(0.98, 0.78, 0.24, 0.85), 1.6)
@@ -324,10 +359,11 @@ class VillageMapCanvas extends Control:
 		draw_circle(lp, r, jewel)
 		draw_circle(lp + Vector2(-r * 0.28, -r * 0.28), maxf(1.2, r * 0.32), Color(1.0, 0.98, 0.90, 0.88))
 
-	func _draw_label_tag(pin: Dictionary, sx: float, sy: float, s: Vector2, font: Font, hovered: bool) -> void:
-		var lbl := str(pin.get("label", ""))
-		if lbl.is_empty():
+	func _draw_label_tag(pin: Dictionary, sx: float, sy: float, s: Vector2, font: Font, hovered: bool, selected: bool = false) -> void:
+		var base_lbl := str(pin.get("label", ""))
+		if base_lbl.is_empty():
 			return
+		var lbl := ("✦ " + base_lbl) if selected else base_lbl
 		var wp := pin["pos"] as Vector2
 		var lp := Vector2(wp.x * sx, wp.y * sy)
 		var off := pin.get("offset", Vector2(0.0, 8.0)) as Vector2
@@ -344,9 +380,9 @@ class VillageMapCanvas extends Control:
 			var anchor := Vector2(clampf(lp.x, bx + 4.0, bx + box_w - 4.0), clampf(lp.y, by + 2.0, by + box_h - 2.0))
 			draw_line(lp, anchor, Color(0.28, 0.16, 0.08, 0.65), 1.2)
 
-		var fill := Color(1.0, 0.96, 0.86, 0.98) if hovered else Color(0.97, 0.92, 0.80, 0.90)
-		var bd_col := Color("c98b24") if hovered else Color("7d5328")
-		var bd_w := 1.8 if hovered else 1.2
+		var fill := Color(1.0, 0.95, 0.78, 0.99) if selected else (Color(1.0, 0.96, 0.86, 0.98) if hovered else Color(0.97, 0.92, 0.80, 0.92))
+		var bd_col := Color("b57314") if selected else (Color("c98b24") if hovered else Color("7d5328"))
+		var bd_w := 2.2 if selected else (1.8 if hovered else 1.2)
 		draw_rect(Rect2(bx + 1.0, by + 1.5, box_w, box_h), Color(0.14, 0.08, 0.03, 0.28))
 		draw_rect(Rect2(bx, by, box_w, box_h), fill)
 		draw_rect(Rect2(bx, by, box_w, box_h), bd_col, false, bd_w)
@@ -481,11 +517,19 @@ func _ready() -> void:
 	EventBus.school_stamp_earned.connect(_on_school_stamp_earned)
 	EventBus.otsi_epilogue_unlocked.connect(_on_otsi_epilogue_unlocked)
 	EventBus.personal_story_updated.connect(_on_personal_story_updated)
+	EventBus.map_spot_discovered.connect(_on_map_spot_discovered)
 
 
 func _exit_tree() -> void:
 	if EventBus.personal_story_updated.is_connected(_on_personal_story_updated):
 		EventBus.personal_story_updated.disconnect(_on_personal_story_updated)
+	if EventBus.map_spot_discovered.is_connected(_on_map_spot_discovered):
+		EventBus.map_spot_discovered.disconnect(_on_map_spot_discovered)
+
+
+func _on_map_spot_discovered(_zone_id: String, _spot_id: String, _label: String) -> void:
+	if visible and _active_tab == TAB_MAP:
+		_select_map_zone(_active_map_zone)
 
 
 func _build_ui() -> void:
@@ -791,14 +835,37 @@ func _build_ui() -> void:
 	map_frame.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(12, 12))
 	_map_aspect.add_child(map_frame)
 
+	var map_stack := Control.new()
+	map_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	map_stack.clip_contents = true
+	map_frame.add_child(map_stack)
+
+	_map_bg_canvas = MapBackdropCanvas.new()
+	_map_bg_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_map_bg_canvas.illustrated_map_tex = load(ILLUSTRATED_MAP_PATH) if ResourceLoader.exists(ILLUSTRATED_MAP_PATH) else null
+	_map_bg_canvas.meadow_tex = load(MEADOW_TILE_PATH)
+	_map_bg_canvas.paths_tex = load(PATHS_OVERLAY_PATH)
+	map_stack.add_child(_map_bg_canvas)
+
+	_map_fog_rect = ColorRect.new()
+	_map_fog_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_map_fog_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_map_fog_rect.color = Color.WHITE
+	if ResourceLoader.exists("res://shaders/map_fog.gdshader"):
+		var fog_mat := ShaderMaterial.new()
+		fog_mat.shader = load("res://shaders/map_fog.gdshader") as Shader
+		_map_fog_rect.material = fog_mat
+	map_stack.add_child(_map_fog_rect)
+
 	_map_canvas = VillageMapCanvas.new()
-	_map_canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_map_canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_map_canvas.illustrated_map_tex = load(ILLUSTRATED_MAP_PATH) if ResourceLoader.exists(ILLUSTRATED_MAP_PATH) else null
-	_map_canvas.meadow_tex = load(MEADOW_TILE_PATH)
-	_map_canvas.paths_tex = load(PATHS_OVERLAY_PATH)
-	_map_canvas.portal_clicked.connect(_on_map_portal_clicked)
-	map_frame.add_child(_map_canvas)
+	_map_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_map_canvas.illustrated_map_tex = _map_bg_canvas.illustrated_map_tex
+	_map_canvas.meadow_tex = _map_bg_canvas.meadow_tex
+	_map_canvas.paths_tex = _map_bg_canvas.paths_tex
+	_map_canvas.pin_selected.connect(_on_map_pin_selected)
+	_map_canvas.pin_teleport_requested.connect(_teleport_to_map_pin)
+	map_stack.add_child(_map_canvas)
 
 	# Right: Cozy Royal Parchment «Путеводитель по краю» Zone Legend Card
 	var legend_card := PanelContainer.new()
@@ -1435,10 +1502,7 @@ func _refresh_map_player_icon() -> void:
 
 
 func _is_map_zone_unlocked(zone_id: String) -> bool:
-	for zspec: Dictionary in MAP_ZONE_SPECS:
-		if str(zspec["id"]) == zone_id:
-			return FluffSystem.is_gate_unlocked(int(zspec.get("arc", 1)))
-	return zone_id == "village"
+	return FluffSystem.is_zone_discovered(zone_id)
 
 
 func _detect_current_zone() -> String:
@@ -1560,7 +1624,11 @@ func _refresh_map_zone_tabs() -> void:
 			btn.tooltip_text = full_t
 		else:
 			btn.text = "◆ " + str(zspec["title"])
-			btn.tooltip_text = "Откроется в Главе %d" % int(zspec.get("arc", 1))
+			var req_arc: int = int(zspec.get("arc", 1))
+			if not FluffSystem.is_gate_unlocked(req_arc):
+				btn.tooltip_text = "Откроется в Главе %d — исследуй мир, чтобы открыть карту" % req_arc
+			else:
+				btn.tooltip_text = "Неизведанный край — найди проход и побывай здесь впервые"
 		if is_active:
 			btn.add_theme_stylebox_override("normal", active_sb)
 			btn.add_theme_stylebox_override("hover", active_hov_sb)
@@ -1633,11 +1701,13 @@ func _refresh_map_legend_card(zone_id: String, is_here: bool) -> void:
 		ch.queue_free()
 
 	var pin_count: int = _map_canvas.all_pins.size() if _map_canvas != null else 0
+	var total_count: int = maxi(pin_count, _active_zone_total_pins)
 	if _map_landmarks_count_lbl != null:
-		_map_landmarks_count_lbl.text = "%d шт." % pin_count
+		_map_landmarks_count_lbl.text = "Открыто: %d / %d" % [pin_count, total_count]
 
 	if _map_canvas == null or _map_canvas.all_pins.is_empty():
-		var empty_lbl := PopuhovoTheme.make_label("Нет отмеченных ориентиров", 12, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+		var empty_lbl := PopuhovoTheme.make_label("Пока не открыто ни одного местечка — прогуляйся по краю!", 12, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+		empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_map_landmarks_vbox.add_child(empty_lbl)
 		return
 
@@ -1671,12 +1741,36 @@ func _refresh_map_legend_card(zone_id: String, is_here: bool) -> void:
 	item_prs.content_margin_top = 4
 	item_prs.content_margin_bottom = 4
 
+	var tp_norm := StyleBoxFlat.new()
+	tp_norm.bg_color = Color("#FBE6AE")
+	tp_norm.border_color = Color("#B87E1E")
+	tp_norm.set_border_width_all(1)
+	tp_norm.set_corner_radius_all(5)
+	tp_norm.content_margin_left = 4
+	tp_norm.content_margin_right = 4
+	tp_norm.content_margin_top = 2
+	tp_norm.content_margin_bottom = 2
+
+	var tp_hov := StyleBoxFlat.new()
+	tp_hov.bg_color = Color("#FFE288")
+	tp_hov.border_color = Color("#9E6410")
+	tp_hov.set_border_width_all(1)
+	tp_hov.set_corner_radius_all(5)
+	tp_hov.content_margin_left = 4
+	tp_hov.content_margin_right = 4
+	tp_hov.content_margin_top = 2
+	tp_hov.content_margin_bottom = 2
+
 	for i in range(_map_canvas.all_pins.size()):
 		var pin: Dictionary = _map_canvas.all_pins[i]
 		var pin_idx: int = i
 		var pin_id: String = str(pin.get("id", ""))
 		var pin_label: String = str(pin.get("label", ""))
 		var pin_kind: String = str(pin.get("kind", "landmark"))
+
+		var row_hbox := HBoxContainer.new()
+		row_hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row_hbox.add_theme_constant_override("separation", 4)
 
 		var row_btn := Button.new()
 		row_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1692,22 +1786,22 @@ func _refresh_map_legend_card(zone_id: String, is_here: bool) -> void:
 		row_btn.add_theme_stylebox_override("hover", item_hov)
 		row_btn.add_theme_stylebox_override("pressed", item_prs)
 
-		var dot_prefix: String = "● "
+		var dot_prefix: String = "• "
 		var text_col: Color = PopuhovoTheme.INK_DARK
 		if pin_kind == "portal":
 			dot_prefix = "✦ "
 			text_col = Color("#1B6B5A")
-			row_btn.text = "%s%s  →" % [dot_prefix, pin_label]
-			row_btn.tooltip_text = "Нажми, чтобы перелететь через «%s»" % pin_label
+			row_btn.text = "%s%s" % [dot_prefix, pin_label]
+			row_btn.tooltip_text = "Выбрать «%s» (повторный клик — телепорт)" % pin_label
 		elif pin_kind == "nest":
 			dot_prefix = "♦ "
 			text_col = Color("#8C2E20")
 			row_btn.text = "%s%s" % [dot_prefix, pin_label]
-			row_btn.tooltip_text = "Подсветить на карте: %s" % pin_label
+			row_btn.tooltip_text = "Выбрать «%s» (повторный клик — телепорт)" % pin_label
 		else:
 			dot_prefix = "• "
 			row_btn.text = "%s%s" % [dot_prefix, pin_label]
-			row_btn.tooltip_text = "Подсветить на карте: %s" % pin_label
+			row_btn.tooltip_text = "Выбрать «%s» (повторный клик — телепорт)" % pin_label
 
 		row_btn.add_theme_color_override("font_color", text_col)
 		row_btn.add_theme_color_override("font_hover_color", Color("#261004"))
@@ -1724,11 +1818,54 @@ func _refresh_map_legend_card(zone_id: String, is_here: bool) -> void:
 		row_btn.pressed.connect(func() -> void:
 			AudioSystem.play_ui_click()
 			if _map_canvas != null:
-				_map_canvas.set_selected_pin(pin_idx)
-			if pin_kind == "portal":
-				_on_map_portal_clicked(pin_id)
+				if _map_canvas.get_selected_idx() == pin_idx:
+					_teleport_to_map_pin(pin_id)
+				else:
+					_map_canvas.set_selected_pin(pin_idx)
+					_sync_map_selection_ui()
 		)
-		_map_landmarks_vbox.add_child(row_btn)
+		row_hbox.add_child(row_btn)
+
+		var tp_btn := Button.new()
+		tp_btn.text = "✦"
+		tp_btn.custom_minimum_size = Vector2(34.0, 28.0)
+		tp_btn.focus_mode = Control.FOCUS_NONE
+		tp_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		tp_btn.tooltip_text = "Телепортироваться: «%s»" % pin_label
+		tp_btn.add_theme_font_override("font", PopuhovoTheme.get_bold_font())
+		tp_btn.add_theme_font_size_override("font_size", 13)
+		tp_btn.add_theme_stylebox_override("normal", tp_norm)
+		tp_btn.add_theme_stylebox_override("hover", tp_hov)
+		tp_btn.add_theme_stylebox_override("pressed", item_prs)
+		tp_btn.add_theme_color_override("font_color", Color("#6A3F06"))
+		tp_btn.add_theme_color_override("font_hover_color", Color("#3B2002"))
+		tp_btn.mouse_entered.connect(func() -> void:
+			if _map_canvas != null:
+				_map_canvas.set_external_hover(pin_idx)
+		)
+		tp_btn.mouse_exited.connect(func() -> void:
+			if _map_canvas != null and _map_canvas._external_hovered_idx == pin_idx:
+				_map_canvas.set_external_hover(-1)
+		)
+		tp_btn.pressed.connect(func() -> void:
+			AudioSystem.play_ui_click()
+			_teleport_to_map_pin(pin_id)
+		)
+		row_hbox.add_child(tp_btn)
+
+		_map_landmarks_vbox.add_child(row_hbox)
+
+	var remaining: int = total_count - pin_count
+	if remaining > 0:
+		var rem_lbl := PopuhovoTheme.make_label(
+			"Ещё не открыто: %d — прогуляйся по краю, чтобы открыть новые местечки!" % remaining,
+			11,
+			PopuhovoTheme.INK_MUTED,
+			HORIZONTAL_ALIGNMENT_CENTER
+		)
+		rem_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		rem_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_map_landmarks_vbox.add_child(rem_lbl)
 
 	PopuhovoTheme.set_scroll_children_pass(_map_landmarks_vbox)
 	if _map_landmarks_scroll != null:
@@ -1746,34 +1883,41 @@ func _select_map_zone(zone_id: String) -> void:
 	if _map_canvas == null:
 		return
 	var tex_path := str(MAP_TEXTURES.get(target, ILLUSTRATED_MAP_PATH))
+	var map_tex: Texture2D = load(tex_path) if ResourceLoader.exists(tex_path) else null
+	var meadow_t: Texture2D = load(MEADOW_TILE_PATH) if target == "village" else null
+	var paths_t: Texture2D = load(PATHS_OVERLAY_PATH) if target == "village" else null
 	_map_canvas.fallback_zone_id = target
-	_map_canvas.illustrated_map_tex = load(tex_path) if ResourceLoader.exists(tex_path) else null
-	_map_canvas.meadow_tex = load(MEADOW_TILE_PATH) if target == "village" else null
-	_map_canvas.paths_tex = load(PATHS_OVERLAY_PATH) if target == "village" else null
+	_map_canvas.illustrated_map_tex = map_tex
+	_map_canvas.meadow_tex = meadow_t
+	_map_canvas.paths_tex = paths_t
+	if _map_bg_canvas != null:
+		_map_bg_canvas.fallback_zone_id = target
+		_map_bg_canvas.illustrated_map_tex = map_tex
+		_map_bg_canvas.meadow_tex = meadow_t
+		_map_bg_canvas.paths_tex = paths_t
+		_map_bg_canvas.queue_redraw()
 	_map_canvas.nest_items.clear()
 	_map_canvas.landmark_items.clear()
 	_map_canvas.all_pins.clear()
 	_map_canvas._hovered_idx = -1
 	_map_canvas._external_hovered_idx = -1
 	_map_canvas._selected_idx = -1
-	if target == "village":
-		_map_pixel_size = Vector2(1664.0, 1152.0)
-		_load_map_nests()
-	elif target == "underground_dungeon":
-		_map_pixel_size = Vector2(960.0, 640.0)
-		_map_canvas.map_pixel_size = _map_pixel_size
-		_populate_remote_zone_pins(target)
-	elif target == "rose_kingdom":
-		_map_pixel_size = Vector2(640.0, 400.0)
-		_map_canvas.map_pixel_size = _map_pixel_size
-		_populate_remote_zone_pins(target)
-	else:
-		_map_pixel_size = Vector2(640.0, 440.0)
-		_map_canvas.map_pixel_size = _map_pixel_size
-		_populate_remote_zone_pins(target)
-	if _map_canvas.illustrated_map_tex != null:
-		var tex_w: float = float(_map_canvas.illustrated_map_tex.get_width())
-		var tex_h: float = float(_map_canvas.illustrated_map_tex.get_height())
+	_map_pixel_size = WorldMapRegistry.get_zone_map_size(target)
+	_map_canvas.map_pixel_size = _map_pixel_size
+	var full_pins: Array[Dictionary] = WorldMapRegistry.get_zone_pins(target)
+	_active_zone_total_pins = full_pins.size()
+	for pin: Dictionary in full_pins:
+		var pid: String = str(pin.get("id", ""))
+		if not FluffSystem.is_map_spot_discovered(target, pid):
+			continue
+		if str(pin.get("kind", "landmark")) == "nest":
+			_map_canvas.nest_items.append(pin)
+		else:
+			_map_canvas.landmark_items.append(pin)
+		_map_canvas.all_pins.append(pin)
+	if map_tex != null:
+		var tex_w: float = float(map_tex.get_width())
+		var tex_h: float = float(map_tex.get_height())
 		_map_tex_aspect = tex_w / maxf(1.0, tex_h) if (tex_w > 0.0 and tex_h > 0.0) else (_map_pixel_size.x / maxf(1.0, _map_pixel_size.y))
 	else:
 		_map_tex_aspect = _map_pixel_size.x / maxf(1.0, _map_pixel_size.y)
@@ -1781,50 +1925,112 @@ func _select_map_zone(zone_id: String) -> void:
 	var cur_zone := _detect_current_zone()
 	var is_here := (target == cur_zone)
 	_map_canvas.show_player_marker = is_here
-	_refresh_map_legend_card(target, is_here)
-	var target_full: String = ""
-	for zspec_t: Dictionary in MAP_ZONE_SPECS:
-		if str(zspec_t["id"]) == target:
-			target_full = str(zspec_t.get("full_title", ""))
-			break
 	if is_here:
 		var zp := _find_zone_player(target)
 		if zp != null:
+			var ws: Vector2 = WorldMapRegistry.get_zone_world_size(target)
 			_map_canvas.player_norm = Vector2(
-				clampf(zp.position.x / maxf(1.0, _map_pixel_size.x), 0.0, 1.0),
-				clampf(zp.position.y / maxf(1.0, _map_pixel_size.y), 0.0, 1.0)
+				clampf(zp.position.x / maxf(1.0, ws.x), 0.0, 1.0),
+				clampf(zp.position.y / maxf(1.0, ws.y), 0.0, 1.0)
 			)
 		elif target != "village":
 			_map_canvas.player_norm = Vector2(0.18, 0.54)
-		if _map_hint_lbl != null:
-			if not target_full.is_empty():
-				_map_hint_lbl.text = "%s · Медальон с попушком показывает, где ты сейчас" % target_full
-			else:
-				_map_hint_lbl.text = "Медальон с попушком — где ты сейчас · Наведи на метку для подсветки"
-	else:
-		var cur_title: String = "Бесконечные Корневые Норы" if cur_zone == "endless_burrows" else "Попухово"
-		for zspec: Dictionary in MAP_ZONE_SPECS:
-			if str(zspec["id"]) == cur_zone:
-				cur_title = str(zspec.get("full_title", zspec["title"]))
-				break
-		if _map_hint_lbl != null:
-			if not target_full.is_empty():
-				_map_hint_lbl.text = "%s · Сейчас ты здесь: «%s»" % [target_full, cur_title]
-			else:
-				_map_hint_lbl.text = "Сейчас ты здесь: «%s» · Наведи на метку на карте" % cur_title
-	if _map_travel_btn != null:
-		var can_fly := (target != cur_zone) and _is_map_zone_unlocked(target)
-		_map_travel_btn.disabled = not can_fly
-		_map_travel_btn.text = DataRegistry.loc("MAP_BTN_FAST_TRAVEL") if target != cur_zone else "Ты уже здесь"
+	_update_map_fog_uniforms()
+	_refresh_map_legend_card(target, is_here)
+	_sync_map_selection_ui()
 	if _map_mail_btn != null:
 		var unread := FluffSystem.get_unread_letter_count()
 		_map_mail_btn.text = "%s (%d)" % [DataRegistry.loc("JOURNAL_BTN_POSTBOX"), unread] if unread > 0 else DataRegistry.loc("JOURNAL_BTN_POSTBOX")
 	_refresh_map_player_icon()
 
 
-func _trigger_map_fast_travel() -> void:
+func _update_map_fog_uniforms() -> void:
+	if _map_fog_rect == null or not (_map_fog_rect.material is ShaderMaterial):
+		return
+	var mat := _map_fog_rect.material as ShaderMaterial
+	var reveals: Array[Vector4] = []
+	var map_sz: Vector2 = _map_pixel_size
+	var discovered_cnt: int = _map_canvas.all_pins.size() if _map_canvas != null else 0
+	var all_clear: bool = (_active_zone_total_pins > 0 and discovered_cnt >= _active_zone_total_pins)
+	if not all_clear and _map_canvas != null:
+		for pin: Dictionary in _map_canvas.all_pins:
+			if reveals.size() >= 32:
+				break
+			var wp: Vector2 = pin.get("pos", Vector2.ZERO) as Vector2
+			var uv_x: float = clampf(wp.x / maxf(1.0, map_sz.x), 0.0, 1.0)
+			var uv_y: float = clampf(wp.y / maxf(1.0, map_sz.y), 0.0, 1.0)
+			var rad: float = float(pin.get("fog_radius", 0.16))
+			reveals.append(Vector4(uv_x, uv_y, rad, 0.075))
+		if _map_canvas.show_player_marker and reveals.size() < 32:
+			reveals.append(Vector4(_map_canvas.player_norm.x, _map_canvas.player_norm.y, 0.11, 0.06))
+	var reveal_count: int = reveals.size()
+	while reveals.size() < 32:
+		reveals.append(Vector4.ZERO)
+	mat.set_shader_parameter("u_all_revealed", 1.0 if all_clear else 0.0)
+	mat.set_shader_parameter("u_reveal_count", reveal_count)
+	mat.set_shader_parameter("u_reveals", reveals)
+	mat.set_shader_parameter("u_aspect", _map_tex_aspect)
+	mat.set_shader_parameter("u_time", _map_fog_time)
+
+
+func _on_map_pin_selected(_pin_idx: int) -> void:
+	_sync_map_selection_ui()
+
+
+func _sync_map_selection_ui() -> void:
 	var cur_zone := _detect_current_zone()
-	if _active_map_zone == cur_zone or not _is_map_zone_unlocked(_active_map_zone):
+	var sel_idx: int = _map_canvas.get_selected_idx() if _map_canvas != null else -1
+	var has_sel: bool = (_map_canvas != null and sel_idx >= 0 and sel_idx < _map_canvas.all_pins.size())
+	var target_full: String = ""
+	for zspec_t: Dictionary in MAP_ZONE_SPECS:
+		if str(zspec_t["id"]) == _active_map_zone:
+			target_full = str(zspec_t.get("full_title", ""))
+			break
+	if has_sel:
+		var sel_pin: Dictionary = _map_canvas.all_pins[sel_idx]
+		var sel_label: String = str(sel_pin.get("label", ""))
+		if _map_travel_btn != null:
+			_map_travel_btn.disabled = false
+			_map_travel_btn.text = "✦ Телепортироваться"
+			_map_travel_btn.tooltip_text = "Телепортироваться в «%s»" % sel_label
+		if _map_hint_lbl != null:
+			_map_hint_lbl.text = "Выбрано: «%s» · Нажми «Телепортироваться» или кликни по метке ещё раз" % sel_label
+	elif _active_map_zone != cur_zone and FluffSystem.is_zone_discovered(_active_map_zone):
+		if _map_travel_btn != null:
+			_map_travel_btn.disabled = false
+			_map_travel_btn.text = DataRegistry.loc("MAP_BTN_FAST_TRAVEL")
+			_map_travel_btn.tooltip_text = "Перелететь в край: «%s»" % WorldMapRegistry.get_zone_title(_active_map_zone)
+		if _map_hint_lbl != null:
+			_map_hint_lbl.text = "%s · Выбери открытую метку или перелети в этот край" % target_full
+	else:
+		if _map_travel_btn != null:
+			_map_travel_btn.disabled = true
+			_map_travel_btn.text = "Выбери метку"
+			_map_travel_btn.tooltip_text = "Выбери открытое местечко на карте или справа"
+		if _map_hint_lbl != null:
+			_map_hint_lbl.text = "Нажми на открытую метку на карте или «✦» справа, чтобы телепортироваться"
+
+
+func _teleport_to_map_pin(pin_id: String) -> void:
+	if pin_id.is_empty():
+		return
+	if not FluffSystem.is_zone_discovered(_active_map_zone):
+		return
+	if not FluffSystem.is_map_spot_discovered(_active_map_zone, pin_id):
+		return
+	var dest_zone: String = _active_map_zone
+	_close_journal()
+	EventBus.map_teleport_requested.emit(dest_zone, pin_id)
+
+
+func _trigger_map_fast_travel() -> void:
+	var sel_idx: int = _map_canvas.get_selected_idx() if _map_canvas != null else -1
+	if _map_canvas != null and sel_idx >= 0 and sel_idx < _map_canvas.all_pins.size():
+		var sel_id: String = str(_map_canvas.all_pins[sel_idx].get("id", ""))
+		_teleport_to_map_pin(sel_id)
+		return
+	var cur_zone := _detect_current_zone()
+	if _active_map_zone == cur_zone or not FluffSystem.is_zone_discovered(_active_map_zone):
 		return
 	var dest := _active_map_zone
 	_close_journal()
@@ -5241,11 +5447,15 @@ func _process(delta: float) -> void:
 	if not visible or _active_tab != TAB_MAP or _map_canvas == null:
 		return
 	_map_canvas.pulse += delta
+	_map_fog_time += delta
+	if _map_fog_rect != null and _map_fog_rect.material is ShaderMaterial:
+		(_map_fog_rect.material as ShaderMaterial).set_shader_parameter("u_time", _map_fog_time)
 	if _map_canvas.show_player_marker:
 		var zone_player := _find_zone_player(_active_map_zone)
 		if zone_player != null:
+			var ws: Vector2 = WorldMapRegistry.get_zone_world_size(_active_map_zone)
 			_map_canvas.player_norm = Vector2(
-				clampf(zone_player.position.x / maxf(1.0, _map_pixel_size.x), 0.0, 1.0),
-				clampf(zone_player.position.y / maxf(1.0, _map_pixel_size.y), 0.0, 1.0)
+				clampf(zone_player.position.x / maxf(1.0, ws.x), 0.0, 1.0),
+				clampf(zone_player.position.y / maxf(1.0, ws.y), 0.0, 1.0)
 			)
 	_map_canvas.queue_redraw()

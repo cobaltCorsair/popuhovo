@@ -642,6 +642,8 @@ var winter_pantry_stocks: Dictionary = {
 var winter_pantry_milestones_claimed: Array[int] = []
 var winter_pantry_last_ration_day: int = -1
 var winter_pantry_total_canned: int = 0
+var discovered_zones: Array[String] = ["village"]
+var discovered_map_spots: Array[String] = ["village:kindergarten"]
 
 const PERSONAL_STORY_ARCS: Array[Dictionary] = [
 	{
@@ -1617,6 +1619,62 @@ func is_arc_completed(arc_num: int) -> bool:
 
 func is_gate_unlocked(required_arc: int) -> bool:
 	return story_arc >= required_arc
+
+
+func is_zone_discovered(zone_id: String) -> bool:
+	return zone_id == "village" or discovered_zones.has(zone_id)
+
+
+func discover_zone(zone_id: String, silent: bool = false) -> bool:
+	if zone_id.is_empty() or discovered_zones.has(zone_id):
+		return false
+	discovered_zones.append(zone_id)
+	if zone_id != "village":
+		var arch_key: String = WorldMapRegistry.make_spot_key(zone_id, "travel_arch")
+		if not discovered_map_spots.has(arch_key):
+			discovered_map_spots.append(arch_key)
+	var title: String = WorldMapRegistry.get_zone_title(zone_id)
+	EventBus.map_spot_discovered.emit(zone_id, "", title)
+	if not silent:
+		AudioSystem.play_ui_click()
+		EventBus.toast_message.emit(
+			"Открыта карта края: «%s»! Теперь сюда можно телепортироваться по карте." % title
+		)
+	return true
+
+
+func is_map_spot_discovered(zone_id: String, spot_id: String) -> bool:
+	return discovered_map_spots.has(WorldMapRegistry.make_spot_key(zone_id, spot_id))
+
+
+func discover_map_spot(zone_id: String, spot_id: String, display_label: String = "", silent: bool = false) -> bool:
+	if zone_id.is_empty() or spot_id.is_empty():
+		return false
+	if not discovered_zones.has(zone_id):
+		discovered_zones.append(zone_id)
+	var key: String = WorldMapRegistry.make_spot_key(zone_id, spot_id)
+	if discovered_map_spots.has(key):
+		return false
+	discovered_map_spots.append(key)
+	var lbl: String = display_label
+	if lbl.is_empty():
+		var pin: Dictionary = WorldMapRegistry.get_pin(zone_id, spot_id)
+		lbl = str(pin.get("label", spot_id))
+	EventBus.map_spot_discovered.emit(zone_id, spot_id, lbl)
+	if not silent:
+		EventBus.toast_message.emit(
+			"На карте открыто местечко: «%s» — теперь сюда можно телепортироваться!" % lbl
+		)
+	return true
+
+
+func get_discovered_spots_in_zone(zone_id: String) -> Array[String]:
+	var prefix: String = zone_id + ":"
+	var out: Array[String] = []
+	for k: String in discovered_map_spots:
+		if k.begins_with(prefix):
+			out.append(k.substr(prefix.length()))
+	return out
 
 
 func mark_arc_flag(flag: String) -> void:
@@ -6260,6 +6318,8 @@ func reset_for_new_game() -> void:
 	winter_pantry_milestones_claimed.clear()
 	winter_pantry_last_ration_day = -1
 	winter_pantry_total_canned = 0
+	discovered_zones = ["village"]
+	discovered_map_spots = ["village:kindergarten"]
 	_active_dialogue_id = ""
 	_sandbox_buff_broadcast_accum = 0.0
 	ensure_active_orders()
@@ -6529,6 +6589,8 @@ func export_state() -> Dictionary:
 		"winter_pantry_milestones_claimed": winter_pantry_milestones_claimed.duplicate(),
 		"winter_pantry_last_ration_day": winter_pantry_last_ration_day,
 		"winter_pantry_total_canned": winter_pantry_total_canned,
+		"discovered_zones": discovered_zones.duplicate(),
+		"discovered_map_spots": discovered_map_spots.duplicate(),
 	}
 
 
@@ -7223,6 +7285,56 @@ func import_state(data: Dictionary) -> void:
 		arc_flags["arc3_shrine_rung"] = true
 	if awarded_crown_milestones.has("marsh_heart"):
 		arc_flags["arc4_willow_lit"] = true
+	discovered_zones.clear()
+	if data.has("discovered_zones") and data.get("discovered_zones") is Array:
+		for dz_val in (data.get("discovered_zones") as Array):
+			var dz: String = str(dz_val)
+			if not dz.is_empty() and not discovered_zones.has(dz):
+				discovered_zones.append(dz)
+		if not discovered_zones.has("village"):
+			discovered_zones.insert(0, "village")
+	else:
+		discovered_zones.append("village")
+		if dungeon_visited:
+			discovered_zones.append("underground_dungeon")
+		if sea_grotto_visited:
+			discovered_zones.append("sea_grotto")
+		if story_arc > 2 and not discovered_zones.has("crystal_shore"):
+			discovered_zones.append("crystal_shore")
+		if story_arc > 3 and not discovered_zones.has("bramble_thicket"):
+			discovered_zones.append("bramble_thicket")
+		if story_arc > 4 and not discovered_zones.has("magic_marshes"):
+			discovered_zones.append("magic_marshes")
+		if story_arc > 5 and not discovered_zones.has("snow_peaks"):
+			discovered_zones.append("snow_peaks")
+		if story_arc > 6 and not discovered_zones.has("dragon_castle"):
+			discovered_zones.append("dragon_castle")
+		if rose_kingdom_stage > 0 and not discovered_zones.has("rose_kingdom"):
+			discovered_zones.append("rose_kingdom")
+		if not human_edge_state.is_empty():
+			var any_he: bool = false
+			for he_k in human_edge_state.keys():
+				var he_v: Variant = human_edge_state[he_k]
+				if (typeof(he_v) == TYPE_BOOL and bool(he_v)) or (typeof(he_v) == TYPE_INT and int(he_v) > 0):
+					any_he = true
+					break
+			if any_he and not discovered_zones.has("human_edge"):
+				discovered_zones.append("human_edge")
+	discovered_map_spots.clear()
+	if data.has("discovered_map_spots") and data.get("discovered_map_spots") is Array:
+		for ds_val in (data.get("discovered_map_spots") as Array):
+			var ds: String = str(ds_val)
+			if not ds.is_empty() and not discovered_map_spots.has(ds):
+				discovered_map_spots.append(ds)
+		if not discovered_map_spots.has("village:kindergarten"):
+			discovered_map_spots.insert(0, "village:kindergarten")
+	else:
+		discovered_map_spots.append("village:kindergarten")
+		for dz_m: String in discovered_zones:
+			if dz_m != "village":
+				var arch_key: String = WorldMapRegistry.make_spot_key(dz_m, "travel_arch")
+				if not discovered_map_spots.has(arch_key):
+					discovered_map_spots.append(arch_key)
 	trepuh_leading_to_bath = bool(data.get("trepuh_leading_to_bath", false)) and not is_snezhinka_rescued()
 	_was_trepuh = is_trepuh_state()
 	_fluff_drift_accum = 0.0
