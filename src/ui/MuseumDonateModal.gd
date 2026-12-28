@@ -179,6 +179,7 @@ const PATH_BTN_GOLD_HOVER: String = "res://assets/original/ui/museum_btn_gold_ho
 const PATH_BADGE_IN_HALL: String = "res://assets/original/ui/museum_badge_in_hall.png"
 const PATH_BADGE_LOCKED: String = "res://assets/original/ui/museum_badge_locked.png"
 
+var _why_banner: PanelContainer
 var _panel: PanelContainer
 var _total_progress_lbl: Label
 var _donate_all_btn: Button
@@ -336,6 +337,7 @@ func open_modal() -> void:
 				_active_wing_id = first_wing
 
 	_sync_panel_size()
+	PopuhovoTheme.sync_why_tip_banner(_why_banner, "why_museum")
 	_refresh()
 	PopuhovoTheme.sync_modal_lock(get_parent())
 	EventBus.ui_modal_changed.emit(true)
@@ -418,6 +420,13 @@ func _build_ui() -> void:
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 10)
 	root_vbox.add_child(header)
+
+	_why_banner = PopuhovoTheme.make_why_tip_banner(
+		"why_museum",
+		"Зал Чудес",
+		"Сдавай редкие находки, сокровища и блюда в коллекцию музея — за витрины дают награды, наряды и славу деревне."
+	)
+	root_vbox.add_child(_why_banner)
 
 	var title_ico := TextureRect.new()
 	title_ico.texture = TEX_STAR_TROPHY

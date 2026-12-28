@@ -36,6 +36,7 @@ var _satiety_pill: PanelContainer
 var _pips: Array[TextureRect] = []
 var _rested_wrap: HBoxContainer
 var _rested_label: Label
+var _needs_row: HBoxContainer
 var _need_badges: Dictionary = {}
 var _hunger_lbl: Label
 var _groom_lbl: Label
@@ -58,12 +59,26 @@ var _day_btn: Button
 var _sound_btn: Button
 var _weather_btn: Button
 var _season_btn: Button
+var _journal_btn: Button
+var _mail_wrap: Control
 var _mail_btn: Button
 var _mail_badge_wrap: Control
 var _mail_badge_label: Label
+var _gazette_wrap: Control
 var _gazette_btn: Button
 var _gazette_dot: Panel
 var _gazette_pulse_t: float = 0.0
+var _album_btn: Button
+var _photo_btn: Button
+var _culinary_btn: Button
+var _don_btn: Button
+var _mischief_btn: Button
+var _lilac_btn: Button
+var _rose_btn: Button
+var _drawer_row_core: HBoxContainer
+var _drawer_row_mw7: HBoxContainer
+var _drawer_row_mw8: HBoxContainer
+var _drawer_row_mw9: HBoxContainer
 var _buttons_pill: Button
 var _calendar_btn: Button
 var _lore_btn: Button
@@ -71,11 +86,15 @@ var _fair_btn: Button
 var _upgrades_btn: Button
 var _museum_btn: Button
 var _flock_btn: Button
+var _menu_wrap: Control
 var _menu_toggle_btn: Button
 var _menu_toggle_dot: Panel
 var _menu_drawer: PanelContainer
 var _menu_drawer_open: bool = false
 var _menu_drawer_tween: Tween
+var _controls_help_btn: Button
+var _controls_help_panel: PanelContainer
+var _controls_help_body: Label
 
 var _prompt_panel: PanelContainer
 var _prompt_key_badge: PanelContainer
@@ -87,8 +106,14 @@ var _combo_pill: PanelContainer
 var _combo_label: Label
 var _combo_pulse_t: float = 0.0
 var _bottom_bar: PanelContainer
+var _puff_btn: Button
+var _groom_btn: Button
+var _nap_btn: Button
 var _flight_btn: Button
 var _sandbox_btn: Button
+var _crest_divider: Control
+var _hotbar_hbox: HBoxContainer
+var _stage0_hint_lbl: Label
 var _sandbox_buff_pill: PanelContainer
 var _sandbox_buff_lbl: Label
 var _bio_status_row: HBoxContainer
@@ -165,6 +190,7 @@ func _ready() -> void:
 	EventBus.museum_updated.connect(_sync_mw7_quick_bar)
 	EventBus.story_stage_changed.connect(_on_hud_story_stage_changed)
 	EventBus.story_arc_changed.connect(_on_hud_story_arc_changed)
+	EventBus.onboarding_progression_changed.connect(_sync_onboarding_hud)
 	EventBus.needs_changed.connect(_on_needs_changed)
 	EventBus.trepuh_collapse_triggered.connect(_on_hud_trepuh_collapse)
 	EventBus.rainbow_buttons_changed.connect(_on_hud_rainbow_buttons_changed)
@@ -178,6 +204,8 @@ func _ready() -> void:
 	_quest_panel.resized.connect(_sync_toast_pos)
 	_refresh()
 	_sync_gazette_and_buttons()
+	_sync_onboarding_hud()
+	call_deferred("_sync_onboarding_hud")
 
 
 func _build_ui() -> void:
@@ -402,13 +430,13 @@ func _build_ui() -> void:
 		_pips.append(pip)
 
 	# 1c. Bottom 4 Carved Birch & Brass Needs Badges (392x34, flush beneath Hero Crest)
-	var needs_row := HBoxContainer.new()
-	needs_row.position = Vector2(0, 132)
-	needs_row.size = Vector2(392, 34)
-	needs_row.custom_minimum_size = Vector2(392, 34)
-	needs_row.add_theme_constant_override("separation", 5)
-	needs_row.alignment = BoxContainer.ALIGNMENT_BEGIN
-	_hero_wrap.add_child(needs_row)
+	_needs_row = HBoxContainer.new()
+	_needs_row.position = Vector2(0, 132)
+	_needs_row.size = Vector2(392, 34)
+	_needs_row.custom_minimum_size = Vector2(392, 34)
+	_needs_row.add_theme_constant_override("separation", 5)
+	_needs_row.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_hero_wrap.add_child(_needs_row)
 
 	var need_specs := [
 		["hunger", DataRegistry.loc("HUD_NEED_HUNGER"), "icon_need_hunger.png", "ui_hud_bar_crown.png"],
@@ -423,7 +451,7 @@ func _build_ui() -> void:
 		badge.custom_minimum_size = Vector2(86, 34)
 		badge.mouse_filter = Control.MOUSE_FILTER_STOP
 		badge.add_theme_stylebox_override("panel", PopuhovoTheme.make_hud_pill_style("ui_hud_pill_normal.png", 6, 4))
-		needs_row.add_child(badge)
+		_needs_row.add_child(badge)
 		_need_badges[str(spec[0])] = badge
 
 		var nhbox := HBoxContainer.new()
@@ -750,34 +778,34 @@ func _build_ui() -> void:
 	dock_row.alignment = BoxContainer.ALIGNMENT_END
 	_clock_card.add_child(dock_row)
 
-	var journal_btn := PopuhovoTheme.make_hud_pill_button(
+	_journal_btn = PopuhovoTheme.make_hud_pill_button(
 		_clean_hud_text(DataRegistry.loc("HUD_BTN_JOURNAL")),
 		"%sicon_hud_journal.png" % PopuhovoTheme.UI_DIR,
 		12,
-		Vector2(114, 34),
+		Vector2(104, 34),
 		false,
 		6
 	)
-	_set_dock_icon_size(journal_btn, 18)
-	journal_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	journal_btn.tooltip_text = "Дневник Попухово [J / Tab]"
-	journal_btn.pressed.connect(func() -> void:
+	_set_dock_icon_size(_journal_btn, 18)
+	_journal_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_journal_btn.tooltip_text = "Дневник Попухово [J / Tab]"
+	_journal_btn.pressed.connect(func() -> void:
 		set_menu_drawer_open(false)
 		_on_journal_btn_pressed()
 	)
-	dock_row.add_child(journal_btn)
+	dock_row.add_child(_journal_btn)
 
-	var mail_wrap := Control.new()
-	mail_wrap.custom_minimum_size = Vector2(100, 34)
-	mail_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mail_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dock_row.add_child(mail_wrap)
+	_mail_wrap = Control.new()
+	_mail_wrap.custom_minimum_size = Vector2(92, 34)
+	_mail_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_mail_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dock_row.add_child(_mail_wrap)
 
 	_mail_btn = PopuhovoTheme.make_hud_pill_button(
 		_clean_hud_text(DataRegistry.loc("JOURNAL_BTN_POSTBOX")),
 		"%sicon_hud_mail.png" % PopuhovoTheme.UI_DIR,
 		12,
-		Vector2(100, 34),
+		Vector2(92, 34),
 		false,
 		6
 	)
@@ -788,7 +816,7 @@ func _build_ui() -> void:
 		set_menu_drawer_open(false)
 		_on_mail_btn_pressed()
 	)
-	mail_wrap.add_child(_mail_btn)
+	_mail_wrap.add_child(_mail_btn)
 
 	_mail_badge_wrap = Control.new()
 	_mail_badge_wrap.anchor_left = 1.0
@@ -800,7 +828,7 @@ func _build_ui() -> void:
 	_mail_badge_wrap.offset_top = -6.0
 	_mail_badge_wrap.offset_bottom = 16.0
 	_mail_badge_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mail_wrap.add_child(_mail_badge_wrap)
+	_mail_wrap.add_child(_mail_badge_wrap)
 
 	var seal_tex := TextureRect.new()
 	seal_tex.texture = load("%sui_mail_seal_badge.png" % PopuhovoTheme.UI_DIR)
@@ -823,7 +851,7 @@ func _build_ui() -> void:
 		"0",
 		"res://assets/original/icons/icon_rainbow_button.png",
 		13,
-		Vector2(86, 34),
+		Vector2(76, 34),
 		true,
 		7,
 		false
@@ -843,17 +871,17 @@ func _build_ui() -> void:
 	)
 	dock_row.add_child(_buttons_pill)
 
-	var menu_wrap := Control.new()
-	menu_wrap.custom_minimum_size = Vector2(142, 34)
-	menu_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	menu_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dock_row.add_child(menu_wrap)
+	_menu_wrap = Control.new()
+	_menu_wrap.custom_minimum_size = Vector2(130, 34)
+	_menu_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_menu_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dock_row.add_child(_menu_wrap)
 
 	_menu_toggle_btn = PopuhovoTheme.make_hud_pill_button(
 		"Разделы ▾",
 		"res://assets/original/icons/icon_larn_storybook.png",
 		12,
-		Vector2(142, 34),
+		Vector2(130, 34),
 		true,
 		7,
 		false
@@ -869,7 +897,7 @@ func _build_ui() -> void:
 			mt_lbl.add_theme_constant_override("outline_size", 1)
 	_menu_toggle_btn.tooltip_text = "Раскрыть или свернуть панель разделов и занятий Попухово"
 	_menu_toggle_btn.pressed.connect(_on_menu_toggle_pressed)
-	menu_wrap.add_child(_menu_toggle_btn)
+	_menu_wrap.add_child(_menu_toggle_btn)
 
 	_menu_toggle_dot = Panel.new()
 	_menu_toggle_dot.anchor_left = 1.0
@@ -888,7 +916,98 @@ func _build_ui() -> void:
 	mdot_sb.set_border_width_all(2)
 	mdot_sb.set_corner_radius_all(6)
 	_menu_toggle_dot.add_theme_stylebox_override("panel", mdot_sb)
-	menu_wrap.add_child(_menu_toggle_dot)
+	_menu_wrap.add_child(_menu_toggle_dot)
+
+	# Always-visible compact '?' Controls Help toggle button
+	_controls_help_btn = PopuhovoTheme.make_hud_pill_button(
+		"?",
+		"",
+		14,
+		Vector2(34, 34),
+		false,
+		6,
+		false
+	)
+	_controls_help_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_controls_help_btn.tooltip_text = "Подсказка по управлению (какие кнопки уже открыты)"
+	_controls_help_btn.pressed.connect(_on_controls_help_toggle_pressed)
+	dock_row.add_child(_controls_help_btn)
+
+	# Collapsible Parchment Controls Help Card
+	_controls_help_panel = PanelContainer.new()
+	_controls_help_panel.name = "ControlsHelpPanel"
+	_controls_help_panel.position = Vector2(118, 152)
+	_controls_help_panel.size = Vector2(344, 0)
+	_controls_help_panel.custom_minimum_size = Vector2(344, 0)
+	_controls_help_panel.visible = false
+	_controls_help_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	var help_sb := StyleBoxFlat.new()
+	help_sb.bg_color = Color(0.98, 0.95, 0.87, 0.97)
+	help_sb.border_color = Color(0.68, 0.46, 0.20, 0.95)
+	help_sb.set_border_width_all(2)
+	help_sb.set_corner_radius_all(10)
+	help_sb.content_margin_left = 12
+	help_sb.content_margin_right = 12
+	help_sb.content_margin_top = 10
+	help_sb.content_margin_bottom = 10
+	help_sb.shadow_color = Color(0.05, 0.02, 0.01, 0.42)
+	help_sb.shadow_size = 6
+	help_sb.shadow_offset = Vector2(0, 3)
+	_controls_help_panel.add_theme_stylebox_override("panel", help_sb)
+	_clock_card.add_child(_controls_help_panel)
+
+	var help_vbox := VBoxContainer.new()
+	help_vbox.add_theme_constant_override("separation", 6)
+	_controls_help_panel.add_child(help_vbox)
+
+	var help_hdr := HBoxContainer.new()
+	help_vbox.add_child(help_hdr)
+	var help_title := Label.new()
+	help_title.text = "✦ Управление"
+	help_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	help_title.add_theme_font_size_override("font_size", 14)
+	help_title.add_theme_color_override("font_color", Color("#5b3416"))
+	help_hdr.add_child(help_title)
+	var help_close := Button.new()
+	help_close.text = "×"
+	help_close.custom_minimum_size = Vector2(26, 24)
+	help_close.focus_mode = Control.FOCUS_NONE
+	help_close.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	help_close.add_theme_font_size_override("font_size", 15)
+	help_close.add_theme_color_override("font_color", Color("#5b3416"))
+	help_close.add_theme_color_override("font_hover_color", Color("#2a1504"))
+	var hc_norm := StyleBoxFlat.new()
+	hc_norm.bg_color = Color("#f3dfb0")
+	hc_norm.border_color = Color("#a87836")
+	hc_norm.set_border_width_all(1)
+	hc_norm.set_corner_radius_all(5)
+	hc_norm.content_margin_left = 4
+	hc_norm.content_margin_right = 4
+	hc_norm.content_margin_top = 0
+	hc_norm.content_margin_bottom = 1
+	var hc_hov := hc_norm.duplicate() as StyleBoxFlat
+	hc_hov.bg_color = Color("#ffecc0")
+	help_close.add_theme_stylebox_override("normal", hc_norm)
+	help_close.add_theme_stylebox_override("hover", hc_hov)
+	help_close.add_theme_stylebox_override("pressed", hc_norm)
+	help_close.pressed.connect(func() -> void:
+		AudioSystem.play_ui_click()
+		_controls_help_panel.visible = false
+	)
+	help_hdr.add_child(help_close)
+
+	_controls_help_body = Label.new()
+	_controls_help_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_controls_help_body.add_theme_font_size_override("font_size", 12)
+	_controls_help_body.add_theme_color_override("font_color", Color("#3f2918"))
+	help_vbox.add_child(_controls_help_body)
+
+	var help_foot := Label.new()
+	help_foot.text = "Остальные кнопки открываются постепенно по главам (или сразу в Паузе → Открыть всю песочницу)."
+	help_foot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	help_foot.add_theme_font_size_override("font_size", 11)
+	help_foot.add_theme_color_override("font_color", Color("#7c5838"))
+	help_vbox.add_child(help_foot)
 
 	# 2d. Collapsible 16-bit Storybook Dropdown Drawer (collapsed by default to keep screen open!)
 	_menu_drawer = PanelContainer.new()
@@ -945,17 +1064,17 @@ func _build_ui() -> void:
 	drawer_vbox.add_child(_calendar_btn)
 
 	# Drawer Row 1: Вестник · Альбом · Фото · Хроники [L]
-	var row_core := HBoxContainer.new()
-	row_core.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row_core.custom_minimum_size = Vector2(0, 30)
-	row_core.add_theme_constant_override("separation", 4)
-	drawer_vbox.add_child(row_core)
+	_drawer_row_core = HBoxContainer.new()
+	_drawer_row_core.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_drawer_row_core.custom_minimum_size = Vector2(0, 30)
+	_drawer_row_core.add_theme_constant_override("separation", 4)
+	drawer_vbox.add_child(_drawer_row_core)
 
-	var gazette_wrap := Control.new()
-	gazette_wrap.custom_minimum_size = Vector2(102, 30)
-	gazette_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	gazette_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row_core.add_child(gazette_wrap)
+	_gazette_wrap = Control.new()
+	_gazette_wrap.custom_minimum_size = Vector2(102, 30)
+	_gazette_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_gazette_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_drawer_row_core.add_child(_gazette_wrap)
 
 	_gazette_btn = PopuhovoTheme.make_hud_pill_button(
 		"Вестник",
@@ -972,7 +1091,7 @@ func _build_ui() -> void:
 		set_menu_drawer_open(false)
 		_on_gazette_btn_pressed()
 	)
-	gazette_wrap.add_child(_gazette_btn)
+	_gazette_wrap.add_child(_gazette_btn)
 
 	_gazette_dot = Panel.new()
 	_gazette_dot.anchor_left = 1.0
@@ -992,9 +1111,9 @@ func _build_ui() -> void:
 	dot_sb.set_border_width_all(2)
 	dot_sb.set_corner_radius_all(6)
 	_gazette_dot.add_theme_stylebox_override("panel", dot_sb)
-	gazette_wrap.add_child(_gazette_dot)
+	_gazette_wrap.add_child(_gazette_dot)
 
-	var album_btn := PopuhovoTheme.make_hud_pill_button(
+	_album_btn = PopuhovoTheme.make_hud_pill_button(
 		_clean_hud_text(DataRegistry.loc("HUD_BTN_ALBUM")),
 		"%sicon_hud_album.png" % PopuhovoTheme.UI_DIR,
 		11,
@@ -1002,16 +1121,16 @@ func _build_ui() -> void:
 		false,
 		6
 	)
-	_set_dock_icon_size(album_btn, 16)
-	album_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	album_btn.tooltip_text = "Альбом достижений и коллекций"
-	album_btn.pressed.connect(func() -> void:
+	_set_dock_icon_size(_album_btn, 16)
+	_album_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_album_btn.tooltip_text = "Альбом достижений и коллекций"
+	_album_btn.pressed.connect(func() -> void:
 		set_menu_drawer_open(false)
 		_on_album_btn_pressed()
 	)
-	row_core.add_child(album_btn)
+	_drawer_row_core.add_child(_album_btn)
 
-	var photo_btn := PopuhovoTheme.make_hud_pill_button(
+	_photo_btn = PopuhovoTheme.make_hud_pill_button(
 		_clean_hud_text(DataRegistry.loc("HUD_BTN_PHOTO")),
 		"%sicon_hud_camera.png" % PopuhovoTheme.UI_DIR,
 		11,
@@ -1019,14 +1138,14 @@ func _build_ui() -> void:
 		false,
 		6
 	)
-	_set_dock_icon_size(photo_btn, 16)
-	photo_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	photo_btn.tooltip_text = "Сказочный фоторежим [P]"
-	photo_btn.pressed.connect(func() -> void:
+	_set_dock_icon_size(_photo_btn, 16)
+	_photo_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_photo_btn.tooltip_text = "Сказочный фоторежим [P]"
+	_photo_btn.pressed.connect(func() -> void:
 		set_menu_drawer_open(false)
 		_on_photo_btn_pressed()
 	)
-	row_core.add_child(photo_btn)
+	_drawer_row_core.add_child(_photo_btn)
 
 	_lore_btn = PopuhovoTheme.make_hud_pill_button(
 		"Хроники [L]",
@@ -1043,17 +1162,17 @@ func _build_ui() -> void:
 		set_menu_drawer_open(false)
 		_on_lore_btn_pressed()
 	)
-	row_core.add_child(_lore_btn)
+	_drawer_row_core.add_child(_lore_btn)
 
 	# Drawer Row 2: Кулинария · Ярмарка · Развитие
-	var mw7_row := HBoxContainer.new()
-	mw7_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mw7_row.custom_minimum_size = Vector2(0, 28)
-	mw7_row.add_theme_constant_override("separation", 4)
-	mw7_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	drawer_vbox.add_child(mw7_row)
+	_drawer_row_mw7 = HBoxContainer.new()
+	_drawer_row_mw7.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_drawer_row_mw7.custom_minimum_size = Vector2(0, 28)
+	_drawer_row_mw7.add_theme_constant_override("separation", 4)
+	_drawer_row_mw7.alignment = BoxContainer.ALIGNMENT_CENTER
+	drawer_vbox.add_child(_drawer_row_mw7)
 
-	var culinary_btn := PopuhovoTheme.make_hud_pill_button(
+	_culinary_btn = PopuhovoTheme.make_hud_pill_button(
 		"Кулинария",
 		"res://assets/original/icons/dish_strawberry_cake.png",
 		11,
@@ -1062,14 +1181,14 @@ func _build_ui() -> void:
 		6,
 		false
 	)
-	_set_dock_icon_size(culinary_btn, 15)
-	culinary_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	culinary_btn.tooltip_text = "Кулинарная мастерская: Пекарня, Мороженое Снежинки, Варенье и Книга дегустаций"
-	culinary_btn.pressed.connect(func() -> void:
+	_set_dock_icon_size(_culinary_btn, 15)
+	_culinary_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_culinary_btn.tooltip_text = "Кулинарная мастерская: Пекарня, Мороженое Снежинки, Варенье и Книга дегустаций"
+	_culinary_btn.pressed.connect(func() -> void:
 		set_menu_drawer_open(false)
 		EventBus.culinary_kitchen_requested.emit(0)
 	)
-	mw7_row.add_child(culinary_btn)
+	_drawer_row_mw7.add_child(_culinary_btn)
 
 	_fair_btn = PopuhovoTheme.make_hud_pill_button(
 		"Ярмарка",
@@ -1087,7 +1206,7 @@ func _build_ui() -> void:
 		set_menu_drawer_open(false)
 		EventBus.morning_fair_requested.emit()
 	)
-	mw7_row.add_child(_fair_btn)
+	_drawer_row_mw7.add_child(_fair_btn)
 
 	_upgrades_btn = PopuhovoTheme.make_hud_pill_button(
 		"Развитие",
@@ -1105,15 +1224,15 @@ func _build_ui() -> void:
 		set_menu_drawer_open(false)
 		EventBus.village_upgrades_requested.emit()
 	)
-	mw7_row.add_child(_upgrades_btn)
+	_drawer_row_mw7.add_child(_upgrades_btn)
 
 	# Drawer Row 3: Зал Чудес · Стайка · Дон
-	var mw8_row := HBoxContainer.new()
-	mw8_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mw8_row.custom_minimum_size = Vector2(0, 28)
-	mw8_row.add_theme_constant_override("separation", 4)
-	mw8_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	drawer_vbox.add_child(mw8_row)
+	_drawer_row_mw8 = HBoxContainer.new()
+	_drawer_row_mw8.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_drawer_row_mw8.custom_minimum_size = Vector2(0, 28)
+	_drawer_row_mw8.add_theme_constant_override("separation", 4)
+	_drawer_row_mw8.alignment = BoxContainer.ALIGNMENT_CENTER
+	drawer_vbox.add_child(_drawer_row_mw8)
 
 	_museum_btn = PopuhovoTheme.make_hud_pill_button(
 		"Зал Чудес",
@@ -1131,7 +1250,7 @@ func _build_ui() -> void:
 		set_menu_drawer_open(false)
 		EventBus.museum_donate_requested.emit()
 	)
-	mw8_row.add_child(_museum_btn)
+	_drawer_row_mw8.add_child(_museum_btn)
 
 	_flock_btn = PopuhovoTheme.make_hud_pill_button(
 		"Стайка 0/2",
@@ -1149,9 +1268,9 @@ func _build_ui() -> void:
 		set_menu_drawer_open(false)
 		EventBus.companion_flock_requested.emit()
 	)
-	mw8_row.add_child(_flock_btn)
+	_drawer_row_mw8.add_child(_flock_btn)
 
-	var don_btn := PopuhovoTheme.make_hud_pill_button(
+	_don_btn = PopuhovoTheme.make_hud_pill_button(
 		"Дон",
 		"res://assets/original/icons/icon_deep_relic_musicbox.png",
 		11,
@@ -1160,24 +1279,24 @@ func _build_ui() -> void:
 		6,
 		false
 	)
-	_set_dock_icon_size(don_btn, 15)
-	don_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	don_btn.tooltip_text = "Мастерская Дона: музыкальная шкатулка, тыквенный паровозик, мельница и мыльная ловушка"
-	don_btn.pressed.connect(func() -> void:
+	_set_dock_icon_size(_don_btn, 15)
+	_don_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_don_btn.tooltip_text = "Мастерская Дона: музыкальная шкатулка, тыквенный паровозик, мельница и мыльная ловушка"
+	_don_btn.pressed.connect(func() -> void:
 		set_menu_drawer_open(false)
 		EventBus.don_workshop_requested.emit()
 	)
-	mw8_row.add_child(don_btn)
+	_drawer_row_mw8.add_child(_don_btn)
 
 	# Drawer Row 4: Шалости · Сирень ♥ · Розовый Замок
-	var mw9_row := HBoxContainer.new()
-	mw9_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mw9_row.custom_minimum_size = Vector2(0, 28)
-	mw9_row.add_theme_constant_override("separation", 4)
-	mw9_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	drawer_vbox.add_child(mw9_row)
+	_drawer_row_mw9 = HBoxContainer.new()
+	_drawer_row_mw9.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_drawer_row_mw9.custom_minimum_size = Vector2(0, 28)
+	_drawer_row_mw9.add_theme_constant_override("separation", 4)
+	_drawer_row_mw9.alignment = BoxContainer.ALIGNMENT_CENTER
+	drawer_vbox.add_child(_drawer_row_mw9)
 
-	var mischief_btn := PopuhovoTheme.make_hud_pill_button(
+	_mischief_btn = PopuhovoTheme.make_hud_pill_button(
 		"Шалости",
 		"res://assets/original/icons/dish_berry_jam.png",
 		11,
@@ -1186,16 +1305,16 @@ func _build_ui() -> void:
 		6,
 		false
 	)
-	_set_dock_icon_size(mischief_btn, 15)
-	mischief_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mischief_btn.tooltip_text = "Озорные происшествия: спаси попушка из банки с вареньем и поймай с люстры!"
-	mischief_btn.pressed.connect(func() -> void:
+	_set_dock_icon_size(_mischief_btn, 15)
+	_mischief_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_mischief_btn.tooltip_text = "Озорные происшествия: спаси попушка из банки с вареньем и поймай с люстры!"
+	_mischief_btn.pressed.connect(func() -> void:
 		set_menu_drawer_open(false)
 		EventBus.mischief_event_requested.emit("")
 	)
-	mw9_row.add_child(mischief_btn)
+	_drawer_row_mw9.add_child(_mischief_btn)
 
-	var lilac_btn := PopuhovoTheme.make_hud_pill_button(
+	_lilac_btn = PopuhovoTheme.make_hud_pill_button(
 		"Сирень ♥",
 		"res://assets/original/icons/heart_candied_berry.png",
 		11,
@@ -1204,16 +1323,16 @@ func _build_ui() -> void:
 		6,
 		false
 	)
-	_set_dock_icon_size(lilac_btn, 15)
-	lilac_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lilac_btn.tooltip_text = "Свидания в сирени для 4 влюблённых пар Попухово"
-	lilac_btn.pressed.connect(func() -> void:
+	_set_dock_icon_size(_lilac_btn, 15)
+	_lilac_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lilac_btn.tooltip_text = "Свидания в сирени для 4 влюблённых пар Попухово"
+	_lilac_btn.pressed.connect(func() -> void:
 		set_menu_drawer_open(false)
 		EventBus.lilac_date_requested.emit("")
 	)
-	mw9_row.add_child(lilac_btn)
+	_drawer_row_mw9.add_child(_lilac_btn)
 
-	var rose_btn := PopuhovoTheme.make_hud_pill_button(
+	_rose_btn = PopuhovoTheme.make_hud_pill_button(
 		"Розовый Замок",
 		"res://assets/original/icons/clue_snowflake.png",
 		11,
@@ -1222,16 +1341,16 @@ func _build_ui() -> void:
 		6,
 		false
 	)
-	_set_dock_icon_size(rose_btn, 15)
-	rose_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rose_btn.tooltip_text = "Северное Королевство Альтаира — Замок из розового камня"
-	rose_btn.pressed.connect(func() -> void:
+	_set_dock_icon_size(_rose_btn, 15)
+	_rose_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_rose_btn.tooltip_text = "Северное Королевство Альтаира — Замок из розового камня"
+	_rose_btn.pressed.connect(func() -> void:
 		set_menu_drawer_open(false)
 		EventBus.rose_kingdom_travel_requested.emit()
 	)
-	mw9_row.add_child(rose_btn)
+	_drawer_row_mw9.add_child(_rose_btn)
 
-	for qb in [culinary_btn, _fair_btn, _upgrades_btn, _museum_btn, _flock_btn, don_btn, mischief_btn, lilac_btn, rose_btn]:
+	for qb in [_culinary_btn, _fair_btn, _upgrades_btn, _museum_btn, _flock_btn, _don_btn, _mischief_btn, _lilac_btn, _rose_btn]:
 		if qb != null and qb.has_meta("pill_label"):
 			var ql_v: Variant = qb.get_meta("pill_label")
 			if ql_v is Label:
@@ -1402,35 +1521,35 @@ func _build_ui() -> void:
 	actions_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	bar_hbox.add_child(actions_hbox)
 
-	var puff_btn := _make_dock_action_btn(
+	_puff_btn = _make_dock_action_btn(
 		DataRegistry.loc("HUD_BTN_PUFF"),
 		"Прб",
 		"%sicon_action_pi.png" % PopuhovoTheme.UI_DIR,
 		Vector2(66, 56),
 		"Пискнуть и позвать друзей [Пробел]"
 	)
-	puff_btn.pressed.connect(_trigger_player_puff)
-	actions_hbox.add_child(puff_btn)
+	_puff_btn.pressed.connect(_trigger_player_puff)
+	actions_hbox.add_child(_puff_btn)
 
-	var groom_btn := _make_dock_action_btn(
+	_groom_btn = _make_dock_action_btn(
 		DataRegistry.loc("HUD_BTN_GROOM"),
 		"R",
 		"%sicon_action_puff.png" % PopuhovoTheme.UI_DIR,
 		Vector2(66, 56),
 		"Подпушиться и расчесаться [R]"
 	)
-	groom_btn.pressed.connect(_trigger_player_groom)
-	actions_hbox.add_child(groom_btn)
+	_groom_btn.pressed.connect(_trigger_player_groom)
+	actions_hbox.add_child(_groom_btn)
 
-	var nap_btn := _make_dock_action_btn(
+	_nap_btn = _make_dock_action_btn(
 		DataRegistry.loc("HUD_BTN_NAP"),
 		"Z",
 		"%sicon_action_sleep.png" % PopuhovoTheme.UI_DIR,
 		Vector2(66, 56),
 		"Вздремнуть на мягком мху [Z] (только не в колючках!)"
 	)
-	nap_btn.pressed.connect(_trigger_player_nap)
-	actions_hbox.add_child(nap_btn)
+	_nap_btn.pressed.connect(_trigger_player_nap)
+	actions_hbox.add_child(_nap_btn)
 
 	_flight_btn = _make_dock_action_btn(
 		DataRegistry.loc("HUD_BTN_FLY"),
@@ -1439,7 +1558,7 @@ func _build_ui() -> void:
 		Vector2(76, 56),
 		"Переключить полёт / ходьбу [F]"
 	)
-	_flight_btn.visible = FluffSystem.flight_unlocked
+	_flight_btn.visible = true
 	_flight_btn.pressed.connect(_trigger_toggle_flight)
 	actions_hbox.add_child(_flight_btn)
 
@@ -1453,30 +1572,45 @@ func _build_ui() -> void:
 	_sandbox_btn.pressed.connect(_trigger_toggle_sandbox)
 	actions_hbox.add_child(_sandbox_btn)
 
+	# Calm Stage-0 Controls Hint Strip (shown beside Flight [F] while hotbar is hidden)
+	_stage0_hint_lbl = PopuhovoTheme.make_label(
+		"WASD / стрелки — ходить  ·  E — поговорить или выйти  ·  F — полёт",
+		13,
+		Color(0.96, 0.90, 0.75, 1.0),
+		HORIZONTAL_ALIGNMENT_CENTER,
+		false,
+		true
+	)
+	_stage0_hint_lbl.add_theme_color_override("font_outline_color", Color(0.12, 0.05, 0.02, 0.90))
+	_stage0_hint_lbl.add_theme_constant_override("outline_size", 1)
+	_stage0_hint_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage0_hint_lbl.visible = false
+	bar_hbox.add_child(_stage0_hint_lbl)
+
 	# Center Ornamental Pawprint & Brass Divider Crest
-	var crest_divider := TextureRect.new()
-	crest_divider.texture = load("%sicon_dock_crest.png" % PopuhovoTheme.UI_DIR)
-	crest_divider.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	crest_divider.custom_minimum_size = Vector2(20, 56)
-	crest_divider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	crest_divider.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	crest_divider.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	crest_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar_hbox.add_child(crest_divider)
+	_crest_divider = TextureRect.new()
+	_crest_divider.texture = load("%sicon_dock_crest.png" % PopuhovoTheme.UI_DIR)
+	_crest_divider.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_crest_divider.custom_minimum_size = Vector2(20, 56)
+	_crest_divider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_crest_divider.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_crest_divider.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_crest_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar_hbox.add_child(_crest_divider)
 
 	# Right Wing: Carved Woven Berry-Basket Hotbar (< [1][2][3][4][5][6] > [Basket 1/1])
-	var hotbar_hbox := HBoxContainer.new()
-	hotbar_hbox.mouse_filter = Control.MOUSE_FILTER_PASS
-	hotbar_hbox.add_theme_constant_override("separation", 5)
-	hotbar_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	bar_hbox.add_child(hotbar_hbox)
+	_hotbar_hbox = HBoxContainer.new()
+	_hotbar_hbox.mouse_filter = Control.MOUSE_FILTER_PASS
+	_hotbar_hbox.add_theme_constant_override("separation", 5)
+	_hotbar_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	bar_hbox.add_child(_hotbar_hbox)
 
 	_hotbar_prev_btn = _make_dock_arrow_btn("left", "Предыдущая страница корзинки (колёсико мыши)")
 	_hotbar_prev_btn.pressed.connect(func() -> void: _step_hotbar_page(-1))
 	_hotbar_prev_btn.gui_input.connect(func(ev: InputEvent) -> void:
 		_on_hotbar_scroll_input(ev, _hotbar_prev_btn)
 	)
-	hotbar_hbox.add_child(_hotbar_prev_btn)
+	_hotbar_hbox.add_child(_hotbar_prev_btn)
 
 	var hover_box_style := StyleBoxFlat.new()
 	hover_box_style.draw_center = false
@@ -1529,7 +1663,7 @@ func _build_ui() -> void:
 				_activate_slot(idx)
 				slot.accept_event()
 		)
-		hotbar_hbox.add_child(slot)
+		_hotbar_hbox.add_child(slot)
 
 		var overlay := Control.new()
 		overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1612,7 +1746,7 @@ func _build_ui() -> void:
 	_hotbar_next_btn.gui_input.connect(func(ev: InputEvent) -> void:
 		_on_hotbar_scroll_input(ev, _hotbar_next_btn)
 	)
-	hotbar_hbox.add_child(_hotbar_next_btn)
+	_hotbar_hbox.add_child(_hotbar_next_btn)
 
 	# Woven Berry-Basket Inventory & Page Medallion
 	_hotbar_page_pill = PanelContainer.new()
@@ -1638,7 +1772,7 @@ func _build_ui() -> void:
 				EventBus.journal_open_tab_requested.emit(0)
 			_hotbar_page_pill.accept_event()
 	)
-	hotbar_hbox.add_child(_hotbar_page_pill)
+	_hotbar_hbox.add_child(_hotbar_page_pill)
 
 	var page_col := VBoxContainer.new()
 	page_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -3009,6 +3143,8 @@ func _on_hud_ui_modal_changed(is_blocking: bool) -> void:
 
 func _on_menu_toggle_pressed() -> void:
 	AudioSystem.play_ui_click()
+	if not _menu_drawer_open and _controls_help_panel != null:
+		_controls_help_panel.visible = false
 	set_menu_drawer_open(not _menu_drawer_open, false)
 
 
@@ -3080,6 +3216,142 @@ func _on_hud_game_reset() -> void:
 	_sync_mail_btn()
 	_sync_gazette_and_buttons()
 	_sync_mw7_quick_bar()
+	_sync_onboarding_hud()
+
+
+func _on_controls_help_toggle_pressed() -> void:
+	if _controls_help_panel == null:
+		return
+	var next_vis: bool = not _controls_help_panel.visible
+	if next_vis and _menu_drawer_open:
+		set_menu_drawer_open(false, true)
+	_controls_help_panel.visible = next_vis
+	_sync_controls_help_text()
+
+
+func _sync_controls_help_text() -> void:
+	if _controls_help_body == null:
+		return
+	var lines: Array[String] = [
+		"• WASD / стрелки — ходить",
+		"• E — поговорить, войти или собрать",
+		"• F — взлететь и опуститься",
+		"• Esc — пауза и сохранение",
+	]
+	if FluffSystem.is_feature_unlocked("hotbar"):
+		lines.append("• 1–6 — скушать ягодку или угощение")
+		lines.append("• R — причесаться · Z — вздремнуть")
+	if FluffSystem.is_feature_unlocked("journal"):
+		lines.append("• Пробел — позвать «Пи!»")
+		lines.append("• J — Дневник, карта мира и жители")
+	if FluffSystem.is_feature_unlocked("sandbox"):
+		lines.append("• V — Песочница и игрушки")
+	_controls_help_body.text = "\n".join(lines)
+
+
+func _sync_onboarding_hud() -> void:
+	var needs_open: bool = FluffSystem.is_feature_unlocked("needs_bars")
+	if _needs_row != null:
+		_needs_row.visible = needs_open
+	if _hero_wrap != null:
+		var target_h: float = 170.0 if needs_open else 128.0
+		_hero_wrap.custom_minimum_size = Vector2(392, target_h)
+		_hero_wrap.size = Vector2(392, target_h)
+
+	if _journal_btn != null:
+		_journal_btn.visible = FluffSystem.is_feature_unlocked("journal")
+	if _mail_wrap != null:
+		_mail_wrap.visible = FluffSystem.is_feature_unlocked("mail")
+	if _buttons_pill != null:
+		_buttons_pill.visible = FluffSystem.is_feature_unlocked("buttons")
+	if _menu_wrap != null:
+		var drawer_ok: bool = FluffSystem.is_feature_unlocked("menu_drawer")
+		_menu_wrap.visible = drawer_ok
+		if not drawer_ok and _menu_drawer_open:
+			set_menu_drawer_open(false, true)
+	if _controls_help_btn != null:
+		_controls_help_btn.visible = true
+
+	# Drawer buttons & rows
+	if _calendar_btn != null:
+		_calendar_btn.visible = FluffSystem.is_feature_unlocked("calendar")
+	if _gazette_wrap != null:
+		_gazette_wrap.visible = FluffSystem.is_feature_unlocked("gazette")
+	if _album_btn != null:
+		_album_btn.visible = FluffSystem.is_feature_unlocked("album")
+	if _photo_btn != null:
+		_photo_btn.visible = FluffSystem.is_feature_unlocked("photo")
+	if _lore_btn != null:
+		_lore_btn.visible = FluffSystem.is_feature_unlocked("lore")
+	if _culinary_btn != null:
+		_culinary_btn.visible = FluffSystem.is_feature_unlocked("culinary")
+	if _fair_btn != null:
+		_fair_btn.visible = FluffSystem.is_feature_unlocked("fair")
+	if _upgrades_btn != null:
+		_upgrades_btn.visible = FluffSystem.is_feature_unlocked("upgrades")
+	if _museum_btn != null:
+		_museum_btn.visible = FluffSystem.is_feature_unlocked("museum")
+	if _flock_btn != null:
+		_flock_btn.visible = FluffSystem.is_feature_unlocked("flock")
+	if _don_btn != null:
+		_don_btn.visible = FluffSystem.is_feature_unlocked("don")
+	if _mischief_btn != null:
+		_mischief_btn.visible = FluffSystem.is_feature_unlocked("mischief")
+	if _lilac_btn != null:
+		_lilac_btn.visible = FluffSystem.is_feature_unlocked("lilac")
+	if _rose_btn != null:
+		_rose_btn.visible = FluffSystem.is_feature_unlocked("rose_kingdom")
+
+	if _drawer_row_core != null:
+		_drawer_row_core.visible = (
+			(_gazette_wrap != null and _gazette_wrap.visible)
+			or (_album_btn != null and _album_btn.visible)
+			or (_photo_btn != null and _photo_btn.visible)
+			or (_lore_btn != null and _lore_btn.visible)
+		)
+	if _drawer_row_mw7 != null:
+		_drawer_row_mw7.visible = (
+			(_culinary_btn != null and _culinary_btn.visible)
+			or (_fair_btn != null and _fair_btn.visible)
+			or (_upgrades_btn != null and _upgrades_btn.visible)
+		)
+	if _drawer_row_mw8 != null:
+		_drawer_row_mw8.visible = (
+			(_museum_btn != null and _museum_btn.visible)
+			or (_flock_btn != null and _flock_btn.visible)
+			or (_don_btn != null and _don_btn.visible)
+		)
+	if _drawer_row_mw9 != null:
+		_drawer_row_mw9.visible = (
+			(_mischief_btn != null and _mischief_btn.visible)
+			or (_lilac_btn != null and _lilac_btn.visible)
+			or (_rose_btn != null and _rose_btn.visible)
+		)
+
+	# Bottom dock — Flight [F] stays visible from stage 0 per user request!
+	if _flight_btn != null:
+		_flight_btn.visible = true
+	if _puff_btn != null:
+		_puff_btn.visible = FluffSystem.is_feature_unlocked("puff_action")
+	if _groom_btn != null:
+		_groom_btn.visible = FluffSystem.is_feature_unlocked("groom_action")
+	if _nap_btn != null:
+		_nap_btn.visible = FluffSystem.is_feature_unlocked("nap_action")
+	if _sandbox_btn != null:
+		_sandbox_btn.visible = FluffSystem.is_feature_unlocked("sandbox")
+	var hotbar_open: bool = FluffSystem.is_feature_unlocked("hotbar")
+	if _hotbar_hbox != null:
+		_hotbar_hbox.visible = hotbar_open
+	if _crest_divider != null:
+		_crest_divider.visible = hotbar_open
+	if _stage0_hint_lbl != null:
+		_stage0_hint_lbl.visible = not hotbar_open
+	if _bottom_bar != null:
+		_bottom_bar.reset_size()
+
+	_sync_controls_help_text()
+	_refresh_story_objective()
+	call_deferred("_sync_quest_pill_pos")
 
 
 func _on_hud_festival_changed(_a: bool) -> void:
@@ -3101,11 +3373,11 @@ func _on_hud_flight_mode_changed(is_flying: bool) -> void:
 
 
 func _on_hud_story_stage_changed(_s: int, _b: int) -> void:
-	_refresh_story_objective()
+	_sync_onboarding_hud()
 
 
 func _on_hud_story_arc_changed(_a: int, _c: int) -> void:
-	_refresh_story_objective()
+	_sync_onboarding_hud()
 
 
 func _on_hud_trepuh_collapse() -> void:

@@ -428,6 +428,7 @@ class GardenBedCanvas extends Control:
 
 var _tex_cache: Dictionary = {}
 var _book: PanelContainer
+var _why_banner: PanelContainer
 var _grid_scroll: ScrollContainer
 var _selected_seed: String = "strawberry"
 var _seed_btns: Dictionary = {}
@@ -674,6 +675,13 @@ func _build_ui() -> void:
 	header_banner.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	header_banner.add_theme_stylebox_override("panel", _make_banner_style())
 	root_vbox.add_child(header_banner)
+
+	_why_banner = PopuhovoTheme.make_why_tip_banner(
+		"why_greenhouse",
+		"Оранжерея и грядки",
+		"Сажай редкие ягоды и травы, чтобы не искать их по всему лесу — урожай пригодится для чая, пирогов, варенья и подарков."
+	)
+	root_vbox.add_child(_why_banner)
 
 	var hdr := HBoxContainer.new()
 	hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1164,6 +1172,7 @@ func close_modal() -> void:
 func _open_garden() -> void:
 	visible = true
 	AudioSystem.play_page_turn()
+	PopuhovoTheme.sync_why_tip_banner(_why_banner, "why_greenhouse")
 	_refresh_all()
 	_sync_layout()
 	PopuhovoTheme.sync_modal_lock(get_parent())

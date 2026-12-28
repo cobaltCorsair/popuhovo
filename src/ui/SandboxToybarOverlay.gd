@@ -158,6 +158,10 @@ func _ready() -> void:
 # ==============================================================================
 
 func open_bar() -> void:
+	if not FluffSystem.is_feature_unlocked("sandbox"):
+		AudioSystem.play_ui_click()
+		EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("sandbox"))
+		return
 	if _is_blocked():
 		return
 	if not visible:
@@ -188,6 +192,10 @@ func toggle_bar() -> void:
 		AudioSystem.play_ui_click()
 		close_bar()
 	else:
+		if not FluffSystem.is_feature_unlocked("sandbox"):
+			AudioSystem.play_ui_click()
+			EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("sandbox"))
+			return
 		open_bar()
 
 

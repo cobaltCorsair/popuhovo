@@ -222,6 +222,22 @@ class NestDoorInteractable extends Node2D:
 		if nest_id == "stump_bakery" and FluffSystem.pie_festival_quest_stage == 1 and FluffSystem.can_bake_festival_pie():
 			EventBus.dialogue_requested.emit("pie_festival_bake", self)
 			return
+		var req_feature := ""
+		match nest_id:
+			"salon":
+				req_feature = "salon"
+			"greenhouse":
+				req_feature = "greenhouse"
+			"school":
+				req_feature = "school"
+			"wigwam":
+				req_feature = "wigwam"
+			"stump_bakery":
+				req_feature = "bakery"
+		if not req_feature.is_empty() and not FluffSystem.is_feature_unlocked(req_feature):
+			AudioSystem.play_ui_click()
+			EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint(req_feature))
+			return
 		EventBus.nest_enter_requested.emit(nest_id, variant, return_pos)
 
 
@@ -259,6 +275,10 @@ class TravelGateInteractable extends Node2D:
 		return DataRegistry.loc(prompt_key)
 
 	func interact(p: Node) -> void:
+		if destination_id.contains("dungeon") and not FluffSystem.is_feature_unlocked("dungeon"):
+			AudioSystem.play_ui_click()
+			EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("dungeon"))
+			return
 		if not FluffSystem.is_gate_unlocked(required_arc):
 			AudioSystem.play_ui_click()
 			var key := locked_toast_key if not locked_toast_key.is_empty() else "TOAST_GATE_LOCKED_GENERIC"
@@ -1126,6 +1146,10 @@ class DialogueInteractable extends Node2D:
 				EventBus.dialogue_requested.emit("fire_spring_warm_stone", self)
 				return
 			var hs_ret: Vector2 = (player as Node2D).global_position if player is Node2D else Vector2(1244.0, 256.0)
+			if not FluffSystem.is_feature_unlocked("hot_springs"):
+				AudioSystem.play_ui_click()
+				EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("hot_springs"))
+				return
 			if owner_village != null:
 				owner_village._spawn_landmark_burst(focus_pos + Vector2(0.0, -24.0), Color(0.54, 0.94, 0.92, 0.96))
 			EventBus.hot_springs_enter_requested.emit(hs_ret)
@@ -1165,6 +1189,10 @@ class DialogueInteractable extends Node2D:
 			EventBus.lore_hub_requested.emit(2)
 			return
 		elif dialogue_id == "landmark_school":
+			if not FluffSystem.is_feature_unlocked("school"):
+				AudioSystem.play_ui_click()
+				EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("school"))
+				return
 			AudioSystem.play_ui_click()
 			var ret_p: Vector2 = (player as Node2D).global_position if player is Node2D else Vector2(370.0, 232.0)
 			EventBus.school_classroom_enter_requested.emit(ret_p)
@@ -1207,7 +1235,13 @@ class CampfireInteractable extends Node2D:
 		AudioSystem.play_chirp("player_baby")
 		if owner_village != null:
 			owner_village._spawn_landmark_burst(global_position + Vector2(0.0, -16.0), Color(1.0, 0.78, 0.34, 0.96))
-		EventBus.toast_message.emit(DataRegistry.loc("TOAST_CAMPFIRE_WARM"))
+		if not FluffSystem.has_seen_why_tip("why_campfire"):
+			FluffSystem.mark_why_tip_seen("why_campfire")
+			EventBus.toast_message.emit(
+				"Костерок согревает попушочка (+10 пушёности)! Заварить чай из ягод можно позже в Дневнике → Рецепты."
+			)
+		else:
+			EventBus.toast_message.emit(DataRegistry.loc("TOAST_CAMPFIRE_WARM"))
 
 
 class OrderBoardVisual extends Node2D:
@@ -1348,6 +1382,10 @@ class OrderBoardInteractable extends StaticBody2D:
 		return "[E] Вестник Попухово и поручения дня [N]"
 
 	func interact(player: Node) -> void:
+		if not FluffSystem.is_feature_unlocked("orders"):
+			AudioSystem.play_ui_click()
+			EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("orders"))
+			return
 		if player != null and player.has_method("play_interaction_emote"):
 			player.play_interaction_emote("study", 0.9, global_position)
 		AudioSystem.play_page_turn()
@@ -1595,6 +1633,10 @@ class FishingSpotInteractable extends StaticBody2D:
 		return prompt_text
 
 	func interact(player: Node) -> void:
+		if not FluffSystem.is_feature_unlocked("fishing"):
+			AudioSystem.play_ui_click()
+			EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("fishing"))
+			return
 		if player != null and player.has_method("play_interaction_emote"):
 			player.play_interaction_emote("peek", 0.65, global_position)
 		AudioSystem.play_wash_splash()
@@ -4139,6 +4181,10 @@ class MuseumPortalInteractable extends Node2D:
 		return "[E] Войти в Зал Чудес Попухово (музей)"
 
 	func interact(player_node: Node) -> void:
+		if not FluffSystem.is_feature_unlocked("museum"):
+			AudioSystem.play_ui_click()
+			EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("museum"))
+			return
 		var ret_p := Vector2(706.0, 458.0)
 		if player_node is Node2D:
 			ret_p = (player_node as Node2D).global_position
@@ -4184,6 +4230,10 @@ class FlockBellInteractable extends Node2D:
 		return "[E] Колокольчик Пушистой стайки (%d/%d друзей)" % [FluffSystem.companion_flock.size(), FluffSystem.get_companion_flock_max_size()]
 
 	func interact(_player_node: Node) -> void:
+		if not FluffSystem.is_feature_unlocked("flock"):
+			AudioSystem.play_ui_click()
+			EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("flock"))
+			return
 		AudioSystem.play_ui_click()
 		if owner_village != null:
 			owner_village._spawn_landmark_burst(global_position + Vector2(0.0, -18.0), Color(0.96, 0.84, 0.44, 0.96))
@@ -4261,6 +4311,7 @@ class SimpleWorldPortalInteractable extends Node2D:
 	var draw_rect_local: Rect2 = Rect2(-32.0, -64.0, 64.0, 66.0)
 	var glow_color: Color = Color(1.0, 0.86, 0.56, 0.22)
 	var interact_radius: float = 32.0
+	var required_feature: String = ""
 	var enable_walk_under_arch: bool = false
 	var arch_top_ratio: float = 0.42
 	var pillar_offset_x: float = 0.0
@@ -4327,6 +4378,10 @@ class SimpleWorldPortalInteractable extends Node2D:
 		return prompt_label
 
 	func interact(player_node: Node) -> void:
+		if not required_feature.is_empty() and not FluffSystem.is_feature_unlocked(required_feature):
+			AudioSystem.play_ui_click()
+			EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint(required_feature))
+			return
 		AudioSystem.play_ui_click()
 		if owner_village != null:
 			owner_village._spawn_landmark_burst(global_position + Vector2(0.0, -22.0), Color(glow_color.r, glow_color.g, glow_color.b, 0.96))
@@ -4418,6 +4473,10 @@ class WinterRootCellarInteractable extends StaticBody2D:
 		return get_prompt_text()
 
 	func interact(player_node: Node) -> void:
+		if not FluffSystem.is_feature_unlocked("cellar"):
+			AudioSystem.play_ui_click()
+			EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("cellar"))
+			return
 		if player_node != null and player_node.has_method("play_interaction_emote"):
 			player_node.play_interaction_emote("greet", 0.75, global_position)
 		AudioSystem.play_ui_click()
@@ -4515,6 +4574,7 @@ func _setup_mega_wave_8_world() -> void:
 				don_inter.position = Vector2(1265.0, 750.0)
 				don_inter.interact_radius = 64.0
 				don_inter.prompt_label = "[E] Мастерская Дона (Паровозик, Мельница и Шкатулка)"
+				don_inter.required_feature = "don"
 				don_inter.glow_color = Color(1.0, 0.82, 0.42, 0.14)
 				don_inter.on_interact = func(_p: Node) -> void:
 					EventBus.don_workshop_requested.emit()
@@ -4552,6 +4612,7 @@ func _setup_mega_wave_8_world() -> void:
 		rose_gate.pillar_offset_x = 29.0
 		rose_gate.pillar_size = Vector2(16.0, 12.0)
 		rose_gate.prompt_label = "[E] Замок Розового Камня (Принц Альтаир)"
+		rose_gate.required_feature = "rose_kingdom"
 		rose_gate.on_interact = func(_p: Node) -> void:
 			EventBus.rose_kingdom_travel_requested.emit()
 		_ysort.add_child(rose_gate)
@@ -4569,6 +4630,7 @@ func _setup_mega_wave_8_world() -> void:
 		bath_pavilion.pillar_offset_x = 32.0
 		bath_pavilion.pillar_size = Vector2(18.0, 12.0)
 		bath_pavilion.prompt_label = "[E] Войти в Горячие источники и Пушистую сушилку"
+		bath_pavilion.required_feature = "hot_springs"
 		bath_pavilion.on_interact = func(p: Node) -> void:
 			var ret_p: Vector2 = (p as Node2D).global_position if p is Node2D else Vector2(1296.0, 282.0)
 			EventBus.hot_springs_enter_requested.emit(ret_p)
@@ -4583,6 +4645,7 @@ func _setup_mega_wave_8_world() -> void:
 		lilac_bench.glow_color = Color(0.86, 0.64, 1.0, 0.26)
 		lilac_bench.interact_radius = 34.0
 		lilac_bench.prompt_label = "[E] Сиреневая беседка · Свидания для пар ♥"
+		lilac_bench.required_feature = "lilac"
 		lilac_bench.on_interact = func(_p: Node) -> void:
 			EventBus.lilac_date_requested.emit("")
 		_ysort.add_child(lilac_bench)
@@ -4596,6 +4659,7 @@ func _setup_mega_wave_8_world() -> void:
 		mischief_spot.glow_color = Color(1.0, 0.56, 0.66, 0.24)
 		mischief_spot.interact_radius = 30.0
 		mischief_spot.prompt_label = "[E] Озорные шалости: Варенье и Кофе на люстре!"
+		mischief_spot.required_feature = "mischief"
 		mischief_spot.on_interact = func(_p: Node) -> void:
 			EventBus.mischief_event_requested.emit("")
 		_ysort.add_child(mischief_spot)
@@ -4609,6 +4673,7 @@ func _setup_mega_wave_8_world() -> void:
 		snow_icecream_stand.glow_color = Color(0.60, 0.92, 1.0, 0.24)
 		snow_icecream_stand.interact_radius = 34.0
 		snow_icecream_stand.prompt_label = "[E] Снежная лавка мороженого Снежинки"
+		snow_icecream_stand.required_feature = "ice_cream"
 		snow_icecream_stand.on_interact = func(_p: Node) -> void:
 			EventBus.culinary_kitchen_requested.emit(1)
 		_ysort.add_child(snow_icecream_stand)
@@ -4790,6 +4855,20 @@ class GrandCanonStandInteractable extends Node2D:
 		return prompt_text
 
 	func interact(p: Node) -> void:
+		var stand_feat := ""
+		match stand_kind:
+			"council":
+				stand_feat = "council"
+			"newspaper":
+				stand_feat = "gazette"
+			"orchestra":
+				stand_feat = "orchestra"
+			"belyash":
+				stand_feat = "belyash"
+		if not stand_feat.is_empty() and not FluffSystem.is_feature_unlocked(stand_feat):
+			AudioSystem.play_ui_click()
+			EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint(stand_feat))
+			return
 		if p != null and p.has_method("play_interaction_emote"):
 			p.play_interaction_emote("greet", 0.75, global_position)
 		if owner_village != null:

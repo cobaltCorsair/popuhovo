@@ -211,6 +211,7 @@ class StampMedallion extends Control:
 			draw_circle(c, 7.6, Color("#DFCEAE"))
 
 
+var _why_banner: PanelContainer
 var _panel: PanelContainer
 var _stamp_count_lbl: Label
 var _medallions: Array[StampMedallion] = []
@@ -335,6 +336,7 @@ func open_modal(teacher_id: String = "") -> void:
 		AudioSystem.play_page_turn()
 
 	_sync_panel_size()
+	PopuhovoTheme.sync_why_tip_banner(_why_banner, "why_school")
 	if teacher_id.is_empty():
 		show_overview_board()
 	else:
@@ -481,6 +483,13 @@ func _build_ui() -> void:
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 10)
 	root_vbox.add_child(header)
+
+	_why_banner = PopuhovoTheme.make_why_tip_banner(
+		"why_school",
+		"Школа Попухово",
+		"Занятия у учителей приносят печати в Пухтестат, опыт для серебряной короны и открывают новые секреты деревни."
+	)
+	root_vbox.add_child(_why_banner)
 
 	var icon_rect := TextureRect.new()
 	icon_rect.texture = TEX_PUHTESTAT

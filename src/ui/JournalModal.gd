@@ -98,6 +98,7 @@ var _craft_grid: GridContainer
 var _craft_footer: HBoxContainer
 var _cauldron_panel: CauldronMixPanel
 var _craft_station_lbl: Label
+var _craft_why_banner: PanelContainer
 var _craft_mastery_lbl: Label
 var _craft_feedback_lbl: Label
 var _active_station: String = "camp"
@@ -704,6 +705,13 @@ func _build_ui() -> void:
 	craft_page.set_anchors_preset(Control.PRESET_FULL_RECT)
 	craft_page.add_theme_constant_override("separation", 8)
 	pages_holder.add_child(craft_page)
+
+	_craft_why_banner = PopuhovoTheme.make_why_tip_banner(
+		"why_craft",
+		"Костерок, чай и рецепты",
+		"Тёплый чай и угощения быстро утоляют голод, возвращают пушёность, помогают подружиться с жителями и приносят радужные пуговки."
+	)
+	craft_page.add_child(_craft_why_banner)
 
 	var craft_banner := PanelContainer.new()
 	craft_banner.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -2260,8 +2268,13 @@ func _toggle_journal() -> void:
 	if visible:
 		_close_journal()
 	else:
+		if not FluffSystem.is_feature_unlocked("journal"):
+			AudioSystem.play_ui_click()
+			EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("journal"))
+			return
 		visible = true
 		AudioSystem.play_page_turn()
+		PopuhovoTheme.sync_why_tip_banner(_craft_why_banner, "why_craft")
 		_refresh_basket()
 		_refresh_craft()
 		_sync_map_to_current_zone()
@@ -2296,6 +2309,7 @@ func open_stories_tab() -> void:
 
 
 func _open_tab(tab_idx: int) -> void:
+	PopuhovoTheme.sync_why_tip_banner(_craft_why_banner, "why_craft")
 	var target := clampi(tab_idx, 0, maxi(0, _tab_pages.size() - 1))
 	_switch_tab(target)
 	if not visible:

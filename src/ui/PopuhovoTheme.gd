@@ -1027,3 +1027,87 @@ static func sync_modal_lock(ui_layer: Node) -> void:
 	if hud != null:
 		hud.visible = (not title_open) and (not photo_open) and (not day_sum_open)
 	EventBus.ui_modal_changed.emit(blocking)
+
+
+static func make_why_tip_banner(tip_id: String, title: String, explanation: String) -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.name = "WhyTipBanner_%s" % tip_id
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.set_meta("why_tip_id", tip_id)
+
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.99, 0.96, 0.87, 0.96)
+	sb.border_color = Color(0.76, 0.56, 0.24, 0.85)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 5
+	sb.content_margin_bottom = 5
+	panel.add_theme_stylebox_override("panel", sb)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	panel.add_child(row)
+
+	var text_col := VBoxContainer.new()
+	text_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text_col.add_theme_constant_override("separation", 1)
+	row.add_child(text_col)
+
+	var title_lbl := Label.new()
+	title_lbl.text = "✦ Зачем это нужно? · %s" % title
+	title_lbl.add_theme_font_size_override("font_size", 12)
+	title_lbl.add_theme_color_override("font_color", Color("#5b3416"))
+	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text_col.add_child(title_lbl)
+
+	var body_lbl := Label.new()
+	body_lbl.text = explanation
+	body_lbl.add_theme_font_size_override("font_size", 11)
+	body_lbl.add_theme_color_override("font_color", Color("#4a3220"))
+	body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text_col.add_child(body_lbl)
+
+	var ok_btn := Button.new()
+	ok_btn.text = "Понятно ✓"
+	ok_btn.custom_minimum_size = Vector2(96, 28)
+	ok_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ok_btn.focus_mode = Control.FOCUS_NONE
+	ok_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	ok_btn.add_theme_font_size_override("font_size", 12)
+	ok_btn.add_theme_color_override("font_color", Color("#4b2c12"))
+	ok_btn.add_theme_color_override("font_hover_color", Color("#321a06"))
+	ok_btn.add_theme_color_override("font_pressed_color", Color("#2a1504"))
+	var ok_norm := StyleBoxFlat.new()
+	ok_norm.bg_color = Color("#f6e4b4")
+	ok_norm.border_color = Color("#b48136")
+	ok_norm.set_border_width_all(2)
+	ok_norm.set_corner_radius_all(6)
+	ok_norm.content_margin_left = 10
+	ok_norm.content_margin_right = 10
+	ok_norm.content_margin_top = 3
+	ok_norm.content_margin_bottom = 3
+	var ok_hov := ok_norm.duplicate() as StyleBoxFlat
+	ok_hov.bg_color = Color("#ffeec2")
+	ok_hov.border_color = Color("#cf9438")
+	var ok_prs := ok_norm.duplicate() as StyleBoxFlat
+	ok_prs.bg_color = Color("#e8cf90")
+	ok_btn.add_theme_stylebox_override("normal", ok_norm)
+	ok_btn.add_theme_stylebox_override("hover", ok_hov)
+	ok_btn.add_theme_stylebox_override("pressed", ok_prs)
+	ok_btn.pressed.connect(func() -> void:
+		AudioSystem.play_ui_click()
+		FluffSystem.mark_why_tip_seen(tip_id)
+		panel.visible = false
+	)
+	row.add_child(ok_btn)
+
+	panel.visible = not FluffSystem.has_seen_why_tip(tip_id)
+	return panel
+
+
+static func sync_why_tip_banner(panel: Control, tip_id: String) -> void:
+	if panel != null:
+		panel.visible = not FluffSystem.has_seen_why_tip(tip_id)

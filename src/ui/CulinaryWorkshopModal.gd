@@ -79,6 +79,7 @@ const CULINARY_DISH_IDS: Array[String] = [
 var _tex_cache: Dictionary = {}
 var _root_ctrl: Control
 var _scrim: ColorRect
+var _why_banner: PanelContainer
 var _book: PanelContainer
 
 var _stats_pill_lbl: Label
@@ -187,6 +188,7 @@ func open_modal(tab_idx: int = 0) -> void:
 	if not was_open and AudioSystem != null and AudioSystem.has_method("play_page_turn"):
 		AudioSystem.play_page_turn()
 	_sync_layout()
+	PopuhovoTheme.sync_why_tip_banner(_why_banner, "why_culinary")
 	_ensure_best_selected_dish()
 	select_tab(tab_idx)
 	_refresh_header_stats()
@@ -416,11 +418,18 @@ func _build_ui() -> void:
 	var root_vbox := VBoxContainer.new()
 	root_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root_vbox.add_theme_constant_override("separation", 8)
+	root_vbox.add_theme_constant_override("separation", 5)
 	_book.add_child(root_vbox)
 
 	# 1. Header Banner (60px)
 	root_vbox.add_child(_build_header_banner())
+
+	_why_banner = PopuhovoTheme.make_why_tip_banner(
+		"why_culinary",
+		"Кулинарная мастерская",
+		"Готовь выпечку, мороженое и варенье на зиму: угощения дают долгие бонусы, радуют друзей в подарках и хорошо продаются на ярмарке."
+	)
+	root_vbox.add_child(_why_banner)
 
 	# 2. 5-Tab Navigation Row (38px)
 	root_vbox.add_child(_build_tab_bar())

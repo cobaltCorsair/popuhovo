@@ -645,6 +645,8 @@ var winter_pantry_total_canned: int = 0
 var discovered_zones: Array[String] = ["village"]
 var discovered_map_spots: Array[String] = ["village:kindergarten"]
 var met_villagers: Array[String] = ["player_baby", "gnezdyuh"]
+var sandbox_all_unlocked: bool = false
+var seen_why_tips: Array[String] = []
 
 const PERSONAL_STORY_ARCS: Array[Dictionary] = [
 	{
@@ -1579,10 +1581,21 @@ func forage_item(item_id: String) -> int:
 
 func set_story_stage(new_stage: int) -> void:
 	if new_stage > story_stage:
+		var prev_stage: int = story_stage
 		story_stage = new_stage
 		if story_stage == 1 and story_berries_gathered >= STORY_BERRY_GOAL:
 			story_stage = 2
 		EventBus.story_stage_changed.emit(story_stage, story_berries_gathered)
+		EventBus.onboarding_progression_changed.emit()
+		if not sandbox_all_unlocked:
+			if prev_stage < 1 and story_stage >= 1:
+				EventBus.toast_message.emit(
+					"Открылись ягодная корзинка [1–6] и шкалы заботы! Попробуй собрать 3 ягодки на полянке."
+				)
+			if prev_stage < 2 and story_stage >= 2:
+				EventBus.toast_message.emit(
+					"Открылся Дневник [J] с картой мира и зов «Пи!» [Пробел] — ищи Снежинку в колючках!"
+				)
 
 
 func set_trepuh_leading_to_bath(active: bool) -> void:
@@ -1827,7 +1840,94 @@ func _complete_arc(arc_num: int, milestone_id: String, crown_bonus: int, next_ar
 	if story_arc < next_arc:
 		story_arc = next_arc
 	EventBus.story_arc_changed.emit(story_arc, arc_num)
+	EventBus.onboarding_progression_changed.emit()
 	check_achievements()
+
+
+func set_sandbox_all_unlocked(enabled: bool) -> void:
+	if sandbox_all_unlocked == enabled:
+		return
+	sandbox_all_unlocked = enabled
+	EventBus.onboarding_progression_changed.emit()
+	if enabled:
+		EventBus.toast_message.emit(
+			"Открыта вся песочница Попухово! Все разделы, здания и игрушки доступны сразу."
+		)
+	else:
+		EventBus.toast_message.emit(
+			"Режим плавного знакомства с Попухово снова включён."
+		)
+
+
+func has_seen_why_tip(tip_id: String) -> bool:
+	return tip_id.is_empty() or seen_why_tips.has(tip_id)
+
+
+func mark_why_tip_seen(tip_id: String) -> void:
+	if tip_id.is_empty() or seen_why_tips.has(tip_id):
+		return
+	seen_why_tips.append(tip_id)
+	EventBus.onboarding_progression_changed.emit()
+
+
+func is_feature_unlocked(feature_id: String) -> bool:
+	if sandbox_all_unlocked:
+		return true
+	match feature_id:
+		"flight", "controls_help":
+			return true
+		"needs_bars", "hotbar", "groom_action", "nap_action":
+			return story_stage >= 1 or story_arc >= 2
+		"puff_action", "journal":
+			return story_stage >= 2 or story_arc >= 2
+		"mail", "buttons", "menu_drawer", "culinary", "fair", "photo", "album", "calendar", "gazette", "salon", "school", "greenhouse", "hot_springs", "fishing", "orders", "bakery", "ice_cream", "cellar":
+			return story_arc >= 2
+		"sandbox", "flock", "upgrades", "museum", "mischief", "lilac", "wigwam", "council", "orchestra", "belyash":
+			return story_arc >= 3
+		"don", "lore", "dungeon":
+			return story_arc >= 4
+		"rose_kingdom":
+			return story_arc >= 5
+		_:
+			return true
+
+
+func get_feature_lock_hint(feature_id: String) -> String:
+	match feature_id:
+		"journal":
+			return "Дневник откроется чуть позже — сначала выйди из садика Гнездюха и собери 3 ягодки!"
+		"sandbox":
+			return "Песочница и игрушки откроются в Главе III — пока освойся в деревне и помоги Снежинке!"
+		"salon":
+			return "Салон «Пухмух» сейчас готовит примерочную — загляни сюда в Главе II, когда поможешь Снежинке!"
+		"greenhouse":
+			return "В оранжерее ещё просыпаются росточки — она откроется в Главе II после знакомства со Снежинкой."
+		"school":
+			return "Уроки в Школе Попухово начнутся в Главе II — сначала заверши первое поручение Гнездюха!"
+		"hot_springs":
+			return "Источники ещё набирают тёплый мятный пар — приходи греться в Главе II!"
+		"culinary", "bakery", "ice_cream", "cellar":
+			return "Пекарня и кулинарная мастерская откроются в Главе II — пока угощайся лесными ягодками!"
+		"fishing":
+			return "Пруд пока спит под утренней дымкой — порыбачить можно будет в Главе II."
+		"orders":
+			return "Первые заказы на доске появятся в Главе II, когда жители узнают о юном короле!"
+		"wigwam":
+			return "Духи в Вигваме ждут тебя в Главе III, когда окрепнет твой путь по Попухово."
+		"museum":
+			return "Зал Чудес распахнёт двери в Главе III — сейчас куратор готовит витрины!"
+		"flock":
+			return "Колокольчик Стайки зазвенит в Главе III, когда у тебя появятся верные друзья."
+		"mischief", "lilac", "council", "orchestra", "belyash":
+			return "Это деревенское приключение откроется в Главе III!"
+		"don":
+			return "Дон сейчас чинит паровозик за закрытой дверью — мастерская откроется в Главе IV!"
+		"dungeon":
+			return "Люк в Подземное Попухово пока крепко заперт — путь вниз откроется в Главе IV."
+		"rose_kingdom":
+			return "Арка Замка Розового Камня сияет вдали — путь к принцу Альтаиру откроется в Главе V."
+		_:
+			return "Эта часть Попухово откроется чуть позже по сюжету (или сразу через «Открыть всю песочницу» в паузе)."
 
 
 func mark_cutscene_seen(cutscene_id: String) -> void:
@@ -6456,6 +6556,8 @@ func reset_for_new_game() -> void:
 	discovered_zones = ["village"]
 	discovered_map_spots = ["village:kindergarten"]
 	met_villagers = ["player_baby", "gnezdyuh"]
+	sandbox_all_unlocked = false
+	seen_why_tips.clear()
 	_active_dialogue_id = ""
 	_sandbox_buff_broadcast_accum = 0.0
 	ensure_active_orders()
@@ -6480,6 +6582,7 @@ func reset_for_new_game() -> void:
 	ensure_today_newspaper()
 	_broadcast()
 	EventBus.flight_mode_changed.emit(false)
+	EventBus.onboarding_progression_changed.emit()
 
 
 func _broadcast() -> void:
@@ -6728,6 +6831,8 @@ func export_state() -> Dictionary:
 		"discovered_zones": discovered_zones.duplicate(),
 		"discovered_map_spots": discovered_map_spots.duplicate(),
 		"met_villagers": met_villagers.duplicate(),
+		"sandbox_all_unlocked": sandbox_all_unlocked,
+		"seen_why_tips": seen_why_tips.duplicate(),
 	}
 
 
@@ -7513,6 +7618,18 @@ func import_state(data: Dictionary) -> void:
 		var eq_item_id: String = str(equipped_wardrobe[slot_eq])
 		if not eq_item_id.is_empty() and not is_wardrobe_unlocked(eq_item_id) and not unlocked_wardrobe.has(eq_item_id):
 			unlocked_wardrobe.append(eq_item_id)
+	seen_why_tips.clear()
+	var saved_tips: Variant = data.get("seen_why_tips", [])
+	if typeof(saved_tips) == TYPE_ARRAY:
+		for tip_val in (saved_tips as Array):
+			var tid: String = str(tip_val).strip_edges()
+			if not tid.is_empty() and not seen_why_tips.has(tid):
+				seen_why_tips.append(tid)
+	if data.has("sandbox_all_unlocked"):
+		sandbox_all_unlocked = bool(data.get("sandbox_all_unlocked", false))
+	else:
+		sandbox_all_unlocked = story_arc >= 2
+	EventBus.onboarding_progression_changed.emit()
 	trepuh_leading_to_bath = bool(data.get("trepuh_leading_to_bath", false)) and not is_snezhinka_rescued()
 	_was_trepuh = is_trepuh_state()
 	_fluff_drift_accum = 0.0

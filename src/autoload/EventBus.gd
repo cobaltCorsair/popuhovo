@@ -300,6 +300,8 @@ signal culinary_updated()
 signal winter_pantry_updated()
 @warning_ignore("unused_signal")
 signal nest_treat_table_changed()
+@warning_ignore("unused_signal")
+signal onboarding_progression_changed()
 
 
 func _enter_tree() -> void:

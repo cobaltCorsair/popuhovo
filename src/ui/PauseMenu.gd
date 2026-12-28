@@ -7,6 +7,7 @@ var _card: PanelContainer
 var _sound_btn: Button
 var _load_btn: Button
 var _day_btn: Button
+var _sandbox_unlock_btn: Button
 var _music_slider: HSlider
 var _amb_slider: HSlider
 var _sfx_slider: HSlider
@@ -103,6 +104,17 @@ func _build_ui() -> void:
 		_refresh_buttons()
 	)
 	vbox.add_child(_sound_btn)
+
+	_sandbox_unlock_btn = PopuhovoTheme.make_button(
+		"✦ Открыть всю песочницу", "", 15, Vector2(298, 44), 20
+	)
+	_sandbox_unlock_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_sandbox_unlock_btn.pressed.connect(func() -> void:
+		AudioSystem.play_ui_click()
+		FluffSystem.set_sandbox_all_unlocked(not FluffSystem.sandbox_all_unlocked)
+		_refresh_buttons()
+	)
+	vbox.add_child(_sandbox_unlock_btn)
 
 	# Compact volume mixer card above Title button
 	var vol_box := PanelContainer.new()
@@ -255,6 +267,9 @@ func _refresh_buttons() -> void:
 		var sky := DataRegistry.loc("HUD_NIGHT") if _last_night else DataRegistry.loc("HUD_DAY")
 		_day_btn.text = "%s: %s [N]" % [DataRegistry.loc("HUD_BTN_DAYNIGHT"), sky]
 		_day_btn.icon = load("%s%s" % [PopuhovoTheme.UI_DIR, "icon_day.png" if _last_night else "icon_night.png"])
+	if _sandbox_unlock_btn != null:
+		_sandbox_unlock_btn.text = "✓ Вся песочница открыта" if FluffSystem.sandbox_all_unlocked else "✦ Открыть всю песочницу"
+		_sandbox_unlock_btn.tooltip_text = "Снять поэтапное обучение и сразу открыть все разделы, здания и игрушки"
 	if _music_slider != null:
 		_music_slider.set_value_no_signal(AudioSystem.music_volume)
 	if _music_pct_lbl != null:

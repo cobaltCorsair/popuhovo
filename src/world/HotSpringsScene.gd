@@ -110,6 +110,8 @@ var _ripple_cd: float = 0.0
 var _soak_fluff_accum: float = 0.0
 var _soak_needs_emit_accum: float = 0.0
 var _dryer_busy: bool = false
+var _why_layer: CanvasLayer
+var _why_banner: PanelContainer
 
 
 static func load_texture_safe(path: String) -> Texture2D:
@@ -685,6 +687,7 @@ func _ready() -> void:
 	EventBus.game_loaded.connect(_refresh_status_pill)
 
 	_refresh_status_pill()
+	_build_why_banner()
 	_update_lighting()
 
 	EventBus.toast_message.emit(
@@ -867,6 +870,32 @@ func _spawn_player_and_camera() -> void:
 	var vp: Viewport = get_viewport()
 	if vp != null and not vp.size_changed.is_connected(_on_viewport_size_changed):
 		vp.size_changed.connect(_on_viewport_size_changed)
+
+
+func _build_why_banner() -> void:
+	_why_layer = CanvasLayer.new()
+	_why_layer.name = "HotSpringsWhyLayer"
+	_why_layer.layer = 12
+	add_child(_why_layer)
+
+	var wrap := CenterContainer.new()
+	wrap.anchor_left = 0.0
+	wrap.anchor_right = 1.0
+	wrap.anchor_top = 0.0
+	wrap.anchor_bottom = 0.0
+	wrap.offset_top = 18.0
+	wrap.offset_left = 290.0
+	wrap.offset_right = -290.0
+	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_why_layer.add_child(wrap)
+
+	_why_banner = PopuhovoTheme.make_why_tip_banner(
+		"why_hot_springs",
+		"Горячие источники",
+		"Искупайся в мятном или ромашковом источнике, чтобы стать идеально чистым, а потом загляни на «Пушистую сушилку» наверху ради бонуса на весь день!"
+	)
+	_why_banner.custom_minimum_size = Vector2(460.0, 0.0)
+	wrap.add_child(_why_banner)
 
 
 func _build_status_pill() -> void:

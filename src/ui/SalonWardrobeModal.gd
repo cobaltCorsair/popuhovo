@@ -271,6 +271,7 @@ var _slot_btns: Dictionary = {}
 var _slot_value_lbls: Dictionary = {}
 var _icon_controls: Array[WardrobeIconControl] = []
 var _items_grid: GridContainer
+var _why_banner: PanelContainer
 var _items_scroll: ScrollContainer
 var _mirror_stage: MirrorStageCanvas
 var _unlocked_lbl: Label
@@ -342,6 +343,13 @@ func _build_ui() -> void:
 	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close_btn.pressed.connect(_close_salon)
 	hdr.add_child(close_btn)
+
+	_why_banner = PopuhovoTheme.make_why_tip_banner(
+		"why_salon",
+		"Салон «Пухмух»",
+		"Здесь хранятся наряды, которые ты открываешь за дружбу, задания и рецепты. Примерь шапочки, шарфики, лапки и ауры — они видны прямо на попушочке!"
+	)
+	root_vbox.add_child(_why_banner)
 
 	# Main Split: Left Mirror Column (292px) | Right Category Tabs + 2-Col Grid
 	var split := HBoxContainer.new()
@@ -611,6 +619,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _open_salon() -> void:
 	visible = true
 	AudioSystem.play_page_turn()
+	PopuhovoTheme.sync_why_tip_banner(_why_banner, "why_salon")
 	_refresh_all()
 	if _items_scroll != null:
 		_items_scroll.scroll_vertical = 0
