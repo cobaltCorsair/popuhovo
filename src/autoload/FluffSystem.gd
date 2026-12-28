@@ -1743,13 +1743,61 @@ func mark_villager_met(species_id: String, silent: bool = false) -> bool:
 	var vid: String = normalize_met_villager_id(species_id)
 	if vid.is_empty() or vid == "player_baby" or met_villagers.has(vid):
 		return false
+	var prev_others: int = _count_other_met_villagers()
 	met_villagers.append(vid)
+	var new_others: int = _count_other_met_villagers()
 	EventBus.villager_met.emit(vid)
 	if not silent:
 		EventBus.toast_message.emit(
 			"✦ Новое знакомство: %s! Запись добавлена в «Жители»." % _get_villager_met_label(vid)
 		)
+	_notify_newly_unlocked_wardrobe_for_met(prev_others, new_others, silent)
 	return true
+
+
+func _count_other_met_villagers() -> int:
+	var cnt: int = 0
+	for mv: String in met_villagers:
+		if mv != "player_baby":
+			cnt += 1
+	return cnt
+
+
+func _notify_newly_unlocked_wardrobe_for_met(prev_others: int, new_others: int, silent: bool = false) -> void:
+	if new_others <= prev_others:
+		return
+	var unlocked_any: bool = false
+	for wd: Dictionary in DataRegistry.wardrobe_items:
+		var rule: String = str(wd.get("unlock", ""))
+		if rule.begins_with("met:"):
+			var req: int = int(rule.substr(4))
+			if prev_others < req and new_others >= req:
+				unlocked_any = true
+				if not silent:
+					var wname: String = DataRegistry.loc(str(wd.get("name_key", wd.get("id", ""))))
+					EventBus.toast_message.emit("✦ Открыт новый наряд в гардеробе: «%s»!" % wname)
+	if unlocked_any:
+		EventBus.wardrobe_changed.emit()
+		check_achievements()
+
+
+func _notify_newly_unlocked_wardrobe_for_hearts(vid: String, prev_hearts: int, new_hearts: int) -> void:
+	if new_hearts <= prev_hearts:
+		return
+	var unlocked_any: bool = false
+	for wd: Dictionary in DataRegistry.wardrobe_items:
+		var rule: String = str(wd.get("unlock", ""))
+		if rule.begins_with("hearts:"):
+			var parts := rule.split(":")
+			if parts.size() >= 3 and parts[1] == vid:
+				var req: int = int(parts[2])
+				if prev_hearts < req and new_hearts >= req:
+					unlocked_any = true
+					var wname: String = DataRegistry.loc(str(wd.get("name_key", wd.get("id", ""))))
+					EventBus.toast_message.emit("✦ Подарок для гардероба: «%s»!" % wname)
+	if unlocked_any:
+		EventBus.wardrobe_changed.emit()
+		check_achievements()
 
 
 func mark_arc_flag(flag: String) -> void:
@@ -2364,6 +2412,7 @@ func add_villager_hearts(species_id: String, delta: int) -> int:
 	var cur := get_villager_hearts(vid)
 	var next_v := clampi(cur + delta, 0, 5)
 	villager_hearts[vid] = next_v
+	_notify_newly_unlocked_wardrobe_for_hearts(vid, cur, next_v)
 	if cur < 5 and next_v >= 5:
 		if award_crown_milestone("best_friend_" + vid, 3):
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_BEST_FRIEND"))
@@ -3764,6 +3813,15 @@ func is_wardrobe_unlocked(item_id: String) -> bool:
 		return get_groomed_wild_count() >= int(rule.substr(8))
 	if rule.begins_with("buttons:"):
 		return unlocked_wardrobe.has(item_id)
+	if rule.begins_with("hearts:"):
+		var parts := rule.split(":")
+		if parts.size() >= 3:
+			return get_villager_hearts(parts[1]) >= int(parts[2])
+		return false
+	if rule.begins_with("met:"):
+		return _count_other_met_villagers() >= int(rule.substr(4))
+	if rule.begins_with("crafted:"):
+		return crafted_recipes.size() >= int(rule.substr(8))
 	if rule.begins_with("item:"):
 		return int(inventory.get(rule.substr(5), 0)) > 0
 	return false
@@ -7450,6 +7508,11 @@ func import_state(data: Dictionary) -> void:
 			var fvid: String = normalize_met_villager_id(str(fk))
 			if not fvid.is_empty() and not met_villagers.has(fvid):
 				met_villagers.append(fvid)
+	# Preserve anything already equipped in older saves so players never lose worn items
+	for slot_eq in equipped_wardrobe.keys():
+		var eq_item_id: String = str(equipped_wardrobe[slot_eq])
+		if not eq_item_id.is_empty() and not is_wardrobe_unlocked(eq_item_id) and not unlocked_wardrobe.has(eq_item_id):
+			unlocked_wardrobe.append(eq_item_id)
 	trepuh_leading_to_bath = bool(data.get("trepuh_leading_to_bath", false)) and not is_snezhinka_rescued()
 	_was_trepuh = is_trepuh_state()
 	_fluff_drift_accum = 0.0

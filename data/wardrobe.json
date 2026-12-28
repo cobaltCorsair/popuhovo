@@ -6,32 +6,32 @@
       "slot": "head",
       "name_key": "WARDROBE_FLOWER_WREATH",
       "desc_key": "WARDROBE_FLOWER_WREATH_DESC",
-      "lock_key": "WARDROBE_LOCK_STARTER",
-      "unlock": "starter"
+      "lock_key": "WARDROBE_LOCK_MET_3",
+      "unlock": "met:3"
     },
     {
       "id": "strawberry_bow",
       "slot": "head",
       "name_key": "WARDROBE_STRAWBERRY_BOW",
       "desc_key": "WARDROBE_STRAWBERRY_BOW_DESC",
-      "lock_key": "WARDROBE_LOCK_STARTER",
-      "unlock": "starter"
+      "lock_key": "WARDROBE_LOCK_HEARTS_STRAWBERRY",
+      "unlock": "hearts:strawberry_popuh:2"
     },
     {
       "id": "mushroom_beret",
       "slot": "head",
       "name_key": "WARDROBE_MUSHROOM_BERET",
       "desc_key": "WARDROBE_MUSHROOM_BERET_DESC",
-      "lock_key": "WARDROBE_LOCK_STARTER",
-      "unlock": "starter"
+      "lock_key": "WARDROBE_LOCK_HEARTS_HEALER",
+      "unlock": "hearts:healer_popuh:2"
     },
     {
       "id": "starry_sleepcap",
       "slot": "head",
       "name_key": "WARDROBE_STARRY_SLEEPCAP",
       "desc_key": "WARDROBE_STARRY_SLEEPCAP_DESC",
-      "lock_key": "WARDROBE_LOCK_STARTER",
-      "unlock": "starter"
+      "lock_key": "WARDROBE_LOCK_FIRST_SLEEP",
+      "unlock": "milestone:first_sleep"
     },
     {
       "id": "herbalist_hat",
@@ -86,24 +86,24 @@
       "slot": "neck",
       "name_key": "WARDROBE_MINT_RIBBON",
       "desc_key": "WARDROBE_MINT_RIBBON_DESC",
-      "lock_key": "WARDROBE_LOCK_STARTER",
-      "unlock": "starter"
+      "lock_key": "WARDROBE_LOCK_HEARTS_MINT",
+      "unlock": "hearts:mint_popuh:2"
     },
     {
       "id": "royal_capelet",
       "slot": "neck",
       "name_key": "WARDROBE_ROYAL_CAPELET",
       "desc_key": "WARDROBE_ROYAL_CAPELET_DESC",
-      "lock_key": "WARDROBE_LOCK_STARTER",
-      "unlock": "starter"
+      "lock_key": "WARDROBE_LOCK_ARC1_COMPLETE",
+      "unlock": "milestone:arc1_complete"
     },
     {
       "id": "lace_bib",
       "slot": "neck",
       "name_key": "WARDROBE_LACE_BIB",
       "desc_key": "WARDROBE_LACE_BIB_DESC",
-      "lock_key": "WARDROBE_LOCK_STARTER",
-      "unlock": "starter"
+      "lock_key": "WARDROBE_LOCK_CRAFTED_2",
+      "unlock": "crafted:2"
     },
     {
       "id": "acorn_pendant",
@@ -150,24 +150,24 @@
       "slot": "face",
       "name_key": "WARDROBE_STAR_BLUSH",
       "desc_key": "WARDROBE_STAR_BLUSH_DESC",
-      "lock_key": "WARDROBE_LOCK_STARTER",
-      "unlock": "starter"
+      "lock_key": "WARDROBE_LOCK_HEARTS_GNEZDYUH",
+      "unlock": "hearts:gnezdyuh:2"
     },
     {
       "id": "round_gold_specs",
       "slot": "face",
       "name_key": "WARDROBE_ROUND_GOLD_SPECS",
       "desc_key": "WARDROBE_ROUND_GOLD_SPECS_DESC",
-      "lock_key": "WARDROBE_LOCK_STARTER",
-      "unlock": "starter"
+      "lock_key": "WARDROBE_LOCK_HEARTS_BLUEBERRY",
+      "unlock": "hearts:blueberry_popuh:2"
     },
     {
       "id": "heart_sunglasses",
       "slot": "face",
       "name_key": "WARDROBE_HEART_SUNGLASSES",
       "desc_key": "WARDROBE_HEART_SUNGLASSES_DESC",
-      "lock_key": "WARDROBE_LOCK_STARTER",
-      "unlock": "starter"
+      "lock_key": "WARDROBE_LOCK_HEARTS_SOLAR",
+      "unlock": "hearts:solar_popuh:2"
     },
     {
       "id": "ice_monocle",
@@ -206,16 +206,16 @@
       "slot": "aura",
       "name_key": "WARDROBE_MEADOW_POLLEN",
       "desc_key": "WARDROBE_MEADOW_POLLEN_DESC",
-      "lock_key": "WARDROBE_LOCK_STARTER",
-      "unlock": "starter"
+      "lock_key": "WARDROBE_LOCK_MET_5",
+      "unlock": "met:5"
     },
     {
       "id": "rainbow_bubbles_aura",
       "slot": "aura",
       "name_key": "WARDROBE_RAINBOW_BUBBLES_AURA",
       "desc_key": "WARDROBE_RAINBOW_BUBBLES_AURA_DESC",
-      "lock_key": "WARDROBE_LOCK_STARTER",
-      "unlock": "starter"
+      "lock_key": "WARDROBE_LOCK_HEARTS_SNEZHIK",
+      "unlock": "hearts:snezhik:2"
     },
     {
       "id": "rose_petals",
@@ -297,8 +297,8 @@
       "category": "footwear",
       "name_key": "Берестяные лапти",
       "desc_key": "Плетёные берестяные лапоточки с льняными завязками. Берегут пух от осенней сырости и оставляют узорные следы.",
-      "lock_key": "Доступно с самого начала",
-      "unlock": "starter",
+      "lock_key": "Выполни 1 поручение жителей",
+      "unlock": "orders:1",
       "seasons": ["autumn", "spring"]
     },
     {
@@ -307,8 +307,8 @@
       "category": "footwear",
       "name_key": "Сапожки от слякоти",
       "desc_key": "Янтарные сапожки с латунной пряжкой — надёжно защищают лапки и пух от грибного дождя и осенней слякоти.",
-      "lock_key": "Доступно с самого начала",
-      "unlock": "starter",
+      "lock_key": "Подарок Огненного попуха за дружбу (♥♥)",
+      "unlock": "hearts:fire_popuh:2",
       "seasons": ["autumn", "spring"]
     },
     {

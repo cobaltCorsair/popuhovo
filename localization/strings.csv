@@ -644,6 +644,18 @@ SALON_UNEQUIP,Снять,Unequip
 SALON_LOCKED_PREFIX,◆ ,◆ 
 TOAST_WARDROBE_STYLE_MILESTONE,★ Модный образ в салоне «Пухмух»! (+3% Короны),★ Stylish makeover at Salon Puhmuh! (+3% Crown)
 WARDROBE_LOCK_STARTER,Доступно с самого начала,Available from start
+WARDROBE_LOCK_MET_3,"Познакомься с 3 жителями Попухово","Meet 3 villagers of Popuhovo"
+WARDROBE_LOCK_MET_5,"Познакомься с 5 жителями Попухово","Meet 5 villagers of Popuhovo"
+WARDROBE_LOCK_HEARTS_STRAWBERRY,"Подарок Клубничной попушечки за дружбу (♥♥)","Gift from Strawberry Popushok for friendship (♥♥)"
+WARDROBE_LOCK_HEARTS_HEALER,"Подарок Лечебного попуха за дружбу (♥♥)","Gift from Healer Popushok for friendship (♥♥)"
+WARDROBE_LOCK_FIRST_SLEEP,"Выспись в уютном гнёздышке впервые","Sleep in a cozy nest for the first time"
+WARDROBE_LOCK_HEARTS_MINT,"Подарок Мятного попуха за дружбу (♥♥)","Gift from Mint Popushok for friendship (♥♥)"
+WARDROBE_LOCK_ARC1_COMPLETE,"Спаси Снежинку и заверши Главу I","Rescue Snezhinka and complete Chapter I"
+WARDROBE_LOCK_CRAFTED_2,"Приготовь 2 блюда или напитка по рецептам","Cook 2 dishes or drinks from recipes"
+WARDROBE_LOCK_HEARTS_GNEZDYUH,"Подарок Гнездюха за дружбу и заботу (♥♥)","Gift from Gnezdyuh for friendship and care (♥♥)"
+WARDROBE_LOCK_HEARTS_BLUEBERRY,"Подарок Поэта-несуна за дружбу (♥♥)","Gift from Blueberry Poet for friendship (♥♥)"
+WARDROBE_LOCK_HEARTS_SOLAR,"Подарок Солнечного попуха за дружбу (♥♥)","Gift from Solar Popushok for friendship (♥♥)"
+WARDROBE_LOCK_HEARTS_SNEZHIK,"Подарок Снежинки за дружбу (♥♥)","Gift from Snezhinka for friendship (♥♥)"
 WARDROBE_LOCK_ARC_2,Откроется в Главе II (Хрустальный берег),Unlocks in Chapter II (Crystal Shore)
 WARDROBE_LOCK_ARC_3,Откроется в Главе III (Терновая чаща),Unlocks in Chapter III (Bramble Thicket)
 WARDROBE_LOCK_ARC_4,Откроется в Главе IV (Волшебные болота),Unlocks in Chapter IV (Magic Marshes)

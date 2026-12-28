@@ -274,6 +274,9 @@ var _items_grid: GridContainer
 var _items_scroll: ScrollContainer
 var _mirror_stage: MirrorStageCanvas
 var _unlocked_lbl: Label
+var _rand_btn: Button
+var _clear_btn: Button
+var _empty_hint_panel: PanelContainer
 var _clock: float = 0.0
 
 
@@ -452,24 +455,24 @@ func _build_ui() -> void:
 	act_grid.add_theme_constant_override("separation", 8)
 	left_col.add_child(act_grid)
 
-	var rand_btn := PopuhovoTheme.make_button(DataRegistry.loc("SALON_BTN_RANDOM"), "", 14, Vector2(150, 38), 28)
-	rand_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rand_btn.pressed.connect(func() -> void:
+	_rand_btn = PopuhovoTheme.make_button(DataRegistry.loc("SALON_BTN_RANDOM"), "", 14, Vector2(150, 38), 28)
+	_rand_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_rand_btn.pressed.connect(func() -> void:
 		FluffSystem.randomize_wardrobe()
 		AudioSystem.play_chirp("player_baby")
 		if _mirror_stage != null:
 			_mirror_stage.trigger_react(0.75, true, false)
 	)
-	act_grid.add_child(rand_btn)
+	act_grid.add_child(_rand_btn)
 
-	var clear_btn := PopuhovoTheme.make_button(DataRegistry.loc("SALON_BTN_CLEAR"), "", 14, Vector2(146, 38), 28)
-	clear_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	clear_btn.pressed.connect(func() -> void:
+	_clear_btn = PopuhovoTheme.make_button(DataRegistry.loc("SALON_BTN_CLEAR"), "", 14, Vector2(146, 38), 28)
+	_clear_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_clear_btn.pressed.connect(func() -> void:
 		FluffSystem.clear_wardrobe()
 		if _mirror_stage != null:
 			_mirror_stage.trigger_react(0.45, false, true)
 	)
-	act_grid.add_child(clear_btn)
+	act_grid.add_child(_clear_btn)
 
 	var puff_btn := PopuhovoTheme.make_button(DataRegistry.loc("SALON_BTN_PUFF"), "", 15, Vector2(318, 38), 28)
 	puff_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -499,6 +502,29 @@ func _build_ui() -> void:
 		sbtn.pressed.connect(func() -> void: _switch_slot(sid))
 		slot_bar.add_child(sbtn)
 		_slot_btns[sid] = sbtn
+
+	_empty_hint_panel = PanelContainer.new()
+	_empty_hint_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var eh_sb := StyleBoxFlat.new()
+	eh_sb.bg_color = Color(0.985, 0.945, 0.855, 0.96)
+	eh_sb.border_color = Color("c99a4a")
+	eh_sb.set_border_width_all(2)
+	eh_sb.set_corner_radius_all(8)
+	eh_sb.content_margin_left = 12
+	eh_sb.content_margin_right = 12
+	eh_sb.content_margin_top = 8
+	eh_sb.content_margin_bottom = 8
+	_empty_hint_panel.add_theme_stylebox_override("panel", eh_sb)
+	var eh_lbl := PopuhovoTheme.make_label(
+		"Пока гардероб пуст — выполняй поручения, знакомься и дружи с жителями, чтобы открывать и получать в подарок новые наряды!",
+		13,
+		Color("#5a3918"),
+		HORIZONTAL_ALIGNMENT_CENTER
+	)
+	eh_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	eh_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_empty_hint_panel.add_child(eh_lbl)
+	right_col.add_child(_empty_hint_panel)
 
 	_items_scroll = ScrollContainer.new()
 	_items_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -642,9 +668,23 @@ func _refresh_slot_tabs() -> void:
 		btn.modulate = Color(1.0, 0.96, 0.78, 1.0) if slot_id == _active_slot else Color(0.88, 0.84, 0.80, 0.90)
 
 
+func _has_any_equipped() -> bool:
+	for slot_id in SLOT_ORDER:
+		if not FluffSystem.get_equipped_wardrobe(slot_id).is_empty():
+			return true
+	return false
+
+
 func _refresh_equipped_summary() -> void:
+	var unlocked_total: int = FluffSystem.get_unlocked_wardrobe_count()
 	if _unlocked_lbl != null:
-		_unlocked_lbl.text = "Открыто: %d / %d" % [FluffSystem.get_unlocked_wardrobe_count(), DataRegistry.wardrobe_items.size()]
+		_unlocked_lbl.text = "Открыто: %d / %d" % [unlocked_total, DataRegistry.wardrobe_items.size()]
+	if _empty_hint_panel != null:
+		_empty_hint_panel.visible = (unlocked_total == 0)
+	if _rand_btn != null:
+		_rand_btn.disabled = (unlocked_total == 0)
+	if _clear_btn != null:
+		_clear_btn.disabled = not _has_any_equipped()
 	for slot_id in SLOT_ORDER:
 		var v_lbl: Label = _slot_value_lbls.get(slot_id, null)
 		if v_lbl == null:
