@@ -341,6 +341,135 @@ static func draw_sprite_overlay(
 		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
+static func _draw_pd_mapped(
+	ci: CanvasItem,
+	item_id: String,
+	ox: float,
+	oy: float,
+	sx: float,
+	sy: float,
+	anchor_port_x: float,
+	target_port_x: float,
+	dy_port: float,
+	scale_x: float,
+	modulate: Color = Color.WHITE
+) -> void:
+	if item_id.is_empty():
+		return
+	var tex: Texture2D = get_paperdoll_texture(item_id)
+	if tex == null:
+		return
+	var pd_left: float = -PAPERDOLL_PAD_L
+	var pd_top: float = -PAPERDOLL_PAD_T + dy_port
+	var dst_x_port: float = target_port_x + (pd_left - anchor_port_x) * scale_x
+	var dst_w_port: float = PAPERDOLL_W * scale_x
+	var dst := Rect2(
+		ox + dst_x_port * sx,
+		oy + pd_top * sy,
+		dst_w_port * sx,
+		PAPERDOLL_H * sy
+	)
+	ci.draw_texture_rect(tex, dst, false, modulate)
+
+
+static func _draw_pd_side_face(
+	ci: CanvasItem,
+	face_id: String,
+	ox: float,
+	oy: float,
+	sx: float,
+	sy: float,
+	modulate: Color = Color.WHITE
+) -> void:
+	if face_id.is_empty():
+		return
+	var tex: Texture2D = get_paperdoll_texture(face_id)
+	if tex == null:
+		return
+	if face_id == "ice_monocle":
+		_draw_pd_mapped(ci, face_id, ox, oy, sx, sy, 48.4, 48.5, 0.0, 0.90, modulate)
+		return
+	# Crop the left half (pd_x 16..43: outer temple on left, single lens centered at pd_x 31.5, bridge on right)
+	# and map that single near-side lens squarely onto the side-profile eye (port_x = 48.5).
+	var src := Rect2(16.0, 0.0, 27.0, PAPERDOLL_H)
+	var scale_x: float = 0.84
+	var src_left_rel: float = (16.0 - 31.5) * scale_x
+	var dst_x_port: float = 48.5 + src_left_rel
+	var dst_w_port: float = 27.0 * scale_x
+	var dst := Rect2(
+		ox + dst_x_port * sx,
+		oy - PAPERDOLL_PAD_T * sy,
+		dst_w_port * sx,
+		PAPERDOLL_H * sy
+	)
+	ci.draw_texture_rect_region(tex, dst, src, modulate)
+
+
+static func draw_turn3d_overlay(
+	ci: CanvasItem,
+	head_id: String,
+	neck_id: String,
+	face_id: String,
+	paws_id: String,
+	draw_size: Vector2,
+	yaw_rad: float,
+	clock: float
+) -> void:
+	var sx: float = draw_size.x / PORTRAIT_BASE_W
+	var sy: float = draw_size.y / PORTRAIT_BASE_H
+	var ox: float = -draw_size.x * 0.5
+	var oy: float = -draw_size.y * 0.5
+
+	var y_ang: float = wrapf(yaw_rad, -PI, PI)
+	var abs_y: float = absf(y_ang)
+	var facing_right: bool = y_ang >= 0.0
+	var flip_x: bool = false
+	var front_only_neck: bool = neck_id == "lace_bib" or neck_id == "acorn_pendant"
+	var face_mod: Color = Color(1.0, 1.0, 1.0, 0.88 + 0.12 * sin(clock * 4.5)) if face_id == "star_blush" else Color.WHITE
+
+	if abs_y < 0.3927:
+		# 0 deg Front — never flipped (matches Popushok3DAnimator)
+		var turn_dx: float = clampf(y_ang * 2.2, -1.0, 1.0)
+		_draw_pd_mapped(ci, paws_id, ox, oy, sx, sy, 36.8, 36.8 + turn_dx, 0.0, 1.0)
+		_draw_pd_mapped(ci, neck_id, ox, oy, sx, sy, 36.8, 36.8 + turn_dx, 0.0, 1.0)
+		_draw_pd_mapped(ci, face_id, ox, oy, sx, sy, 36.8, 36.8 + turn_dx, 0.0, 1.0, face_mod)
+		_draw_pd_mapped(ci, head_id, ox, oy, sx, sy, 36.8, 36.8 + turn_dx, 0.0, 1.0)
+	elif abs_y < 1.1781:
+		# +-45 deg Front-3/4
+		flip_x = not facing_right
+		if flip_x:
+			ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1.0, 1.0))
+		_draw_pd_mapped(ci, paws_id, ox, oy, sx, sy, 36.8, 37.6, 0.0, 0.98)
+		_draw_pd_mapped(ci, neck_id, ox, oy, sx, sy, 36.8, 37.6, 0.0, 0.98)
+		_draw_pd_mapped(ci, face_id, ox, oy, sx, sy, 36.8, 37.6, 0.0, 0.98, face_mod)
+		_draw_pd_mapped(ci, head_id, ox, oy, sx, sy, 36.8, 37.6, 0.0, 0.98)
+	elif abs_y < 1.9635:
+		# +-90 deg Side Profile
+		flip_x = not facing_right
+		if flip_x:
+			ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1.0, 1.0))
+		_draw_pd_mapped(ci, paws_id, ox, oy, sx, sy, 38.5, 44.5, 0.0, 0.82)
+		_draw_pd_mapped(ci, neck_id, ox, oy, sx, sy, 35.0, 45.5, 1.0, 0.58)
+		_draw_pd_side_face(ci, face_id, ox, oy, sx, sy, face_mod)
+		_draw_pd_mapped(ci, head_id, ox, oy, sx, sy, 36.8, 47.4, 0.5, 0.58)
+	elif abs_y < 2.7489:
+		# +-135 deg Back-3/4
+		flip_x = not facing_right
+		if flip_x:
+			ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1.0, 1.0))
+		if not front_only_neck:
+			_draw_pd_mapped(ci, neck_id, ox, oy, sx, sy, 35.0, 33.8, 0.5, 0.86, Color(0.92, 0.90, 0.95, 1.0))
+		_draw_pd_mapped(ci, head_id, ox, oy, sx, sy, 36.8, 33.8, 0.0, 0.86)
+	else:
+		# 180 deg Back — never flipped (matches Popushok3DAnimator)
+		if not front_only_neck:
+			_draw_pd_mapped(ci, neck_id, ox, oy, sx, sy, 35.0, 29.6, 0.5, 0.92, Color(0.92, 0.90, 0.95, 1.0))
+		_draw_pd_mapped(ci, head_id, ox, oy, sx, sy, 36.8, 29.6, 0.0, 0.94)
+
+	if flip_x:
+		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
 static func _draw_portrait_piece(
 	ci: CanvasItem,
 	item_id: String,

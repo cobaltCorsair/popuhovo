@@ -253,12 +253,18 @@ class WardrobeVisualOverlay extends Node2D:
 	var hide_face: bool = false
 	var clock: float = 0.0
 	var flip_h: bool = false
+	var using_turn3d: bool = false
+	var turn3d_yaw: float = 0.0
+	var turn3d_draw_size: Vector2 = Vector2(36.0, 33.0)
 
 	func _draw() -> void:
 		var eff_face: String = "" if hide_face else face_id
 		if head_id.is_empty() and neck_id.is_empty() and eff_face.is_empty() and paws_id.is_empty():
 			return
-		WardrobeArt.draw_sprite_overlay(self, head_id, neck_id, eff_face, frame_idx, is_sleeping_pose, clock, flip_h, paws_id)
+		if using_turn3d and not is_sleeping_pose:
+			WardrobeArt.draw_turn3d_overlay(self, head_id, neck_id, eff_face, paws_id, turn3d_draw_size, turn3d_yaw, clock)
+		else:
+			WardrobeArt.draw_sprite_overlay(self, head_id, neck_id, eff_face, frame_idx, is_sleeping_pose, clock, flip_h, paws_id)
 
 
 class Turn3DBodyCanvas extends Node2D:
@@ -1993,36 +1999,49 @@ func _process(delta: float) -> void:
 func _sync_wardrobe_overlay(pos: Vector2, rot: float, fidx: int, sleeping_now: bool, delta: float, using_turn3d: bool = false) -> void:
 	if _wardrobe_overlay == null:
 		return
-	var yaw_c: float = 1.0
 	var yaw_s: float = 0.0
 	var hop_off: float = 0.0
 	var rig_tilt: float = 0.0
+	var want_flip: bool = _body != null and _body.flip_h
 	if using_turn3d and turn_rig != null:
-		yaw_c = cos(turn_rig.yaw)
 		yaw_s = sin(turn_rig.yaw)
 		hop_off = -turn_rig.hop_px
 		rig_tilt = turn_rig.tilt_rad
-
-	var trep_shift: Vector2 = Vector2(0.0, -2.0) if (not sleeping_now and species_id == "trepuh_state") else Vector2.ZERO
-	var turn_shift: Vector2 = Vector2(yaw_s * 1.8, hop_off + 1.5) if using_turn3d else Vector2.ZERO
-	_wardrobe_overlay.position = pos + trep_shift + turn_shift
-	_wardrobe_overlay.rotation = rot + rig_tilt
-	if using_turn3d:
-		var x_sc: float = lerpf(0.90, 1.06, absf(yaw_c))
-		_wardrobe_overlay.scale = Vector2(x_sc, 1.06)
+		var breath: float = 1.0 + 0.014 * sin(turn_rig.idle_clock * 2.8)
+		var eff_sx: float = clampf(turn_rig.squash.x, 0.90, 1.12) * breath
+		var eff_sy: float = clampf(turn_rig.squash.y, 0.90, 1.10) * (2.0 - breath)
+		var talking_now: bool = _turn3d_body != null and _turn3d_body.is_talking
+		var talk_y: float = -absf(sin(turn_rig.idle_clock * 11.5)) * 2.0 if talking_now else 0.0
+		var talk_sq_y: float = (1.0 + absf(sin(turn_rig.idle_clock * 11.5)) * 0.022) if talking_now else 1.0
+		_wardrobe_overlay.position = pos + Vector2(0.0, hop_off + talk_y)
+		_wardrobe_overlay.rotation = rot + rig_tilt
+		_wardrobe_overlay.scale = Vector2.ONE
+		_wardrobe_overlay.using_turn3d = true
+		_wardrobe_overlay.turn3d_yaw = turn_rig.yaw
+		_wardrobe_overlay.turn3d_draw_size = Vector2(_turn3d_draw_size.x * eff_sx, _turn3d_draw_size.y * eff_sy * talk_sq_y)
+		_wardrobe_overlay.hide_face = false
+		_wardrobe_overlay.frame_idx = 0
+		_wardrobe_overlay.is_sleeping_pose = sleeping_now
+		_wardrobe_overlay.clock += delta
+		want_flip = yaw_s < -0.15 if absf(yaw_s) > 0.15 else want_flip
+		_wardrobe_overlay.flip_h = want_flip
+		if _wardrobe_overlay.visible:
+			_wardrobe_overlay.queue_redraw()
 	else:
+		var trep_shift: Vector2 = Vector2(0.0, -2.0) if (not sleeping_now and species_id == "trepuh_state") else Vector2.ZERO
+		_wardrobe_overlay.position = pos + trep_shift
+		_wardrobe_overlay.rotation = rot
 		_wardrobe_overlay.scale = _body.scale if _body != null else Vector2.ONE
-	var want_flip: bool = (yaw_s < -0.15) if (using_turn3d and absf(yaw_s) > 0.15) else (_body != null and _body.flip_h)
-	var flip_changed: bool = _wardrobe_overlay.flip_h != want_flip
-	var want_hide_face: bool = using_turn3d and (yaw_c < -0.25)
-	var hide_changed: bool = _wardrobe_overlay.hide_face != want_hide_face
-	_wardrobe_overlay.flip_h = want_flip
-	_wardrobe_overlay.hide_face = want_hide_face
-	_wardrobe_overlay.frame_idx = 0 if using_turn3d else fidx
-	_wardrobe_overlay.is_sleeping_pose = sleeping_now
-	_wardrobe_overlay.clock += delta
-	if _wardrobe_overlay.visible or flip_changed or hide_changed:
-		_wardrobe_overlay.queue_redraw()
+		var flip_changed: bool = _wardrobe_overlay.flip_h != want_flip
+		var hide_changed: bool = _wardrobe_overlay.hide_face != false
+		_wardrobe_overlay.using_turn3d = false
+		_wardrobe_overlay.flip_h = want_flip
+		_wardrobe_overlay.hide_face = false
+		_wardrobe_overlay.frame_idx = fidx
+		_wardrobe_overlay.is_sleeping_pose = sleeping_now
+		_wardrobe_overlay.clock += delta
+		if _wardrobe_overlay.visible or flip_changed or hide_changed:
+			_wardrobe_overlay.queue_redraw()
 	if _wardrobe_aura != null:
 		_wardrobe_aura.position = Vector2(pos.x, pos.y + hop_off - 2.0)
 	if _proc_acc != null and _proc_acc.visible:
