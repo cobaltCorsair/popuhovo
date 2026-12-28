@@ -4887,6 +4887,18 @@ func _change_floor(target_floor: int, spawn_pos: Vector2) -> void:
 func _enter_bed(target_bed: Vector2 = Vector2.ZERO) -> void:
 	if _busy or _in_bed or player == null:
 		return
+	if FluffSystem.is_too_hungry_to_sleep():
+		if player.visual != null:
+			player.visual.play_action("tummy_ache", 1.1)
+			player.visual.show_speech("Урр-пи! Животик голодный...", 2.4)
+		AudioSystem.play_chirp("trepuh_state")
+		EventBus.toast_message.emit(
+			"Попушочек слишком голоден, чтобы уснуть! Покорми его ягодкой или вкусняшкой (сытость %d%% / %d%%)." % [
+				int(round(FluffSystem.hunger)),
+				int(FluffSystem.SLEEP_MIN_HUNGER),
+			]
+		)
+		return
 	if target_bed != Vector2.ZERO:
 		_bed_pos = target_bed
 	_busy = true
@@ -4974,6 +4986,25 @@ func _hop_out_of_bed() -> void:
 
 
 func _play_sleep_sequence(burst_pos: Vector2) -> void:
+	if FluffSystem.is_too_hungry_to_sleep():
+		if player != null and player.visual != null:
+			player.visual.play_action("tummy_ache", 1.1)
+			player.visual.show_speech("Урр-пи! Животик голодный...", 2.4)
+		AudioSystem.play_chirp("trepuh_state")
+		EventBus.toast_message.emit(
+			"Попушочек слишком голоден, чтобы уснуть! Покорми его ягодкой или вкусняшкой (сытость %d%% / %d%%)." % [
+				int(round(FluffSystem.hunger)),
+				int(FluffSystem.SLEEP_MIN_HUNGER),
+			]
+		)
+		if _in_bed:
+			_busy = true
+			await _hop_out_of_bed()
+			_busy = false
+			_update_lighting()
+			if player != null:
+				player._refresh_prompt()
+		return
 	_busy = true
 	_sync_nest_controls_visibility()
 	if player != null:

@@ -6,6 +6,7 @@ extends Node
 const TREPUH_THRESHOLD := 35
 const CRITICAL_TREPUH_THRESHOLD := 10
 const NEED_LOW_THRESHOLD := 25
+const SLEEP_MIN_HUNGER: float = 35.0
 const GOLD_CROWN_THRESHOLD := 100
 const FLIGHT_CROWN_THRESHOLD := 20
 const CROWN_XP_PER_RANK: float = 420.0
@@ -1208,6 +1209,10 @@ func is_exhausted() -> bool:
 	return energy <= 10.0
 
 
+func is_too_hungry_to_sleep() -> bool:
+	return hunger < SLEEP_MIN_HUNGER
+
+
 func restore_energy(delta: float) -> void:
 	energy = clampf(energy + delta, 0.0, 100.0)
 	_emit_needs()
@@ -1278,7 +1283,7 @@ func apply_sleep_rest() -> void:
 	var bonus_sec := float(get_nest_rest_bonus_sec())
 	groom = 100.0
 	cleanliness = clampf(cleanliness + 25.0 + float(cozy) * 5.0, 0.0, 100.0)
-	hunger = maxf(hunger, clampf(45.0 + float(cozy) * 4.0, 45.0, 85.0))
+	hunger = maxf(12.0, hunger - 8.0)
 	energy = 100.0
 	change_fluffiness(100 - fluffiness)
 	well_rested_timer = 150.0 + bonus_sec

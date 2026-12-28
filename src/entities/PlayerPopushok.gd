@@ -644,6 +644,17 @@ func do_nap() -> void:
 func start_outdoor_nap(spot_pos: Vector2 = Vector2.INF, on_soft_moss: bool = false) -> void:
 	if dialogue_open or ui_locked or is_in_bed or is_animating_action or is_napping or visual == null:
 		return
+	if FluffSystem.is_too_hungry_to_sleep():
+		visual.play_action("tummy_ache", 1.1)
+		visual.show_speech("Урр-пи! Животик голодный...", 2.4)
+		AudioSystem.play_chirp("trepuh_state")
+		EventBus.toast_message.emit(
+			"Попушочек слишком голоден, чтобы уснуть! Покорми его ягодкой или вкусняшкой (сытость %d%% / %d%%)." % [
+				int(round(FluffSystem.hunger)),
+				int(FluffSystem.SLEEP_MIN_HUNGER),
+			]
+		)
+		return
 	if is_flying:
 		if not _can_land_safely():
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_CANT_LAND_HERE"))
