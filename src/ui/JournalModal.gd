@@ -518,6 +518,7 @@ func _ready() -> void:
 	EventBus.otsi_epilogue_unlocked.connect(_on_otsi_epilogue_unlocked)
 	EventBus.personal_story_updated.connect(_on_personal_story_updated)
 	EventBus.map_spot_discovered.connect(_on_map_spot_discovered)
+	EventBus.villager_met.connect(_on_villager_met)
 
 
 func _exit_tree() -> void:
@@ -525,11 +526,18 @@ func _exit_tree() -> void:
 		EventBus.personal_story_updated.disconnect(_on_personal_story_updated)
 	if EventBus.map_spot_discovered.is_connected(_on_map_spot_discovered):
 		EventBus.map_spot_discovered.disconnect(_on_map_spot_discovered)
+	if EventBus.villager_met.is_connected(_on_villager_met):
+		EventBus.villager_met.disconnect(_on_villager_met)
 
 
 func _on_map_spot_discovered(_zone_id: String, _spot_id: String, _label: String) -> void:
 	if visible and _active_tab == TAB_MAP:
 		_select_map_zone(_active_map_zone)
+
+
+func _on_villager_met(_villager_id: String) -> void:
+	if visible and _active_tab == TAB_FOLK:
+		_refresh_folk()
 
 
 func _build_ui() -> void:
@@ -3981,7 +3989,31 @@ func _refresh_folk() -> void:
 		},
 	]
 
-	for e: Dictionary in entries:
+	var total_villagers: int = 0
+	var met_villagers_count: int = 0
+	var visible_entries: Array[Dictionary] = []
+	for e_raw in entries:
+		var e: Dictionary = e_raw as Dictionary
+		if str(e.get("type", "")) == "popushok":
+			total_villagers += 1
+			if FluffSystem.is_villager_met(str(e.get("species", ""))):
+				met_villagers_count += 1
+				visible_entries.append(e)
+		else:
+			var sp_path: String = str(e.get("path", ""))
+			if sp_path.ends_with("nest_mushroom_healer.png"):
+				if FluffSystem.is_villager_met("healer_popuh") or FluffSystem.is_map_spot_discovered("village", "herbalist"):
+					visible_entries.append(e)
+			else:
+				visible_entries.append(e)
+
+	if _folk_date_lbl != null:
+		if met_villagers_count >= total_villagers:
+			_folk_date_lbl.text = "★ Все жители знакомы (%d / %d) · Сегодня: %s (Год %d)" % [met_villagers_count, total_villagers, TimeSystem.get_date_label(), TimeSystem.year]
+		else:
+			_folk_date_lbl.text = "Знакомства: %d / %d · Сегодня: %s (Год %d)" % [met_villagers_count, total_villagers, TimeSystem.get_date_label(), TimeSystem.year]
+
+	for e: Dictionary in visible_entries:
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -4102,9 +4134,67 @@ func _refresh_folk() -> void:
 		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vbox.add_child(desc)
 
+	var unmet_count: int = total_villagers - met_villagers_count
+	if unmet_count > 0:
+		var m_card := PanelContainer.new()
+		m_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		m_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		m_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box())
+		_folk_grid.add_child(m_card)
+
+		var m_hbox := HBoxContainer.new()
+		m_hbox.add_theme_constant_override("separation", 12)
+		m_card.add_child(m_hbox)
+
+		var m_center := CenterContainer.new()
+		m_center.custom_minimum_size = Vector2(152.0, 136.0)
+		m_center.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		m_hbox.add_child(m_center)
+
+		var m_badge := PanelContainer.new()
+		m_badge.custom_minimum_size = Vector2(104.0, 104.0)
+		var m_sb := StyleBoxFlat.new()
+		m_sb.bg_color = Color("#462814")
+		m_sb.border_color = Color("#D4A446")
+		m_sb.set_border_width_all(3)
+		m_sb.set_corner_radius_all(52)
+		m_sb.shadow_color = Color(0.18, 0.10, 0.03, 0.25)
+		m_sb.shadow_size = 3
+		m_badge.add_theme_stylebox_override("panel", m_sb)
+		m_center.add_child(m_badge)
+
+		var m_q := PopuhovoTheme.make_label("?", 46, Color("#F5D37B"), HORIZONTAL_ALIGNMENT_CENTER, true)
+		m_q.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		m_q.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		m_q.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		m_badge.add_child(m_q)
+
+		var m_vbox := VBoxContainer.new()
+		m_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		m_vbox.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		m_vbox.add_theme_constant_override("separation", 5)
+		m_hbox.add_child(m_vbox)
+
+		var m_title := PopuhovoTheme.make_label("Незнакомые жители (ещё %d)" % unmet_count, 18, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+		m_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		m_vbox.add_child(m_title)
+
+		var m_sub := PopuhovoTheme.make_label("Открываются постепенно через знакомства", 13, Color("8a5a2b"), HORIZONTAL_ALIGNMENT_LEFT, true)
+		m_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		m_vbox.add_child(m_sub)
+
+		var m_desc := PopuhovoTheme.make_label(
+			"Гуляй по Попухово и дальним краям и заговаривай с пушистыми жителями — после первой беседы в альманахе появятся их портрет, история, любимые угощения и день рождения!",
+			14,
+			PopuhovoTheme.INK_MUTED
+		)
+		m_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		m_vbox.add_child(m_desc)
+
 	PopuhovoTheme.set_scroll_children_pass(_folk_grid)
 	if _folk_scroll != null:
 		call_deferred("_restore_scroll_vertical", _folk_scroll, prev_scroll)
+		call_deferred("_sync_scroll_nav", _folk_scroll)
 
 
 func _refresh_chapters() -> void:

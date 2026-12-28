@@ -644,6 +644,7 @@ var winter_pantry_last_ration_day: int = -1
 var winter_pantry_total_canned: int = 0
 var discovered_zones: Array[String] = ["village"]
 var discovered_map_spots: Array[String] = ["village:kindergarten"]
+var met_villagers: Array[String] = ["player_baby", "gnezdyuh"]
 
 const PERSONAL_STORY_ARCS: Array[Dictionary] = [
 	{
@@ -1677,6 +1678,80 @@ func get_discovered_spots_in_zone(zone_id: String) -> Array[String]:
 	return out
 
 
+func normalize_met_villager_id(species_id: String) -> String:
+	if species_id.is_empty():
+		return ""
+	if species_id == "player_baby" or species_id == "player_gold" or species_id == "trepuh_state":
+		return "player_baby"
+	if species_id == "wild_trepuh" or species_id == "snezhik" or species_id == "snezhik_nostar":
+		return "snezhik"
+	if species_id == "healer_trepuh" or species_id == "healer_popuh":
+		return "healer_popuh"
+	if species_id.begins_with("swamp_master"):
+		return "swamp_master"
+	if species_id.begins_with("otsi"):
+		return "otsi"
+	if species_id.begins_with("larn"):
+		return "larn"
+	return canonical_villager_id(species_id)
+
+
+func is_villager_met(species_id: String) -> bool:
+	var vid: String = normalize_met_villager_id(species_id)
+	if vid == "player_baby" or vid == "gnezdyuh":
+		return true
+	return met_villagers.has(vid)
+
+
+func _get_villager_met_label(vid: String) -> String:
+	var label_keys: Dictionary = {
+		"gnezdyuh": "CHAR_BABY_GNEZDYUH",
+		"mint_popuh": "CHAR_MINT_POPUH",
+		"solar_popuh": "CHAR_SOLAR_POPUH",
+		"fire_popuh": "CHAR_FIRE_POPUH",
+		"strawberry_popuh": "CHAR_STRAWBERRY_POPUH",
+		"blueberry_popuh": "CHAR_BLUEBERRY_POPUH",
+		"lingon_popuh": "CHAR_LINGON_POPUH",
+		"marsh_popuh": "CHAR_MARSH_POPUH",
+		"swamp_master": "CHAR_SWAMP_MASTER",
+		"larn": "CHAR_LARN",
+		"otsi": "CHAR_OTSI",
+		"frost_elder": "CHAR_FROST_ELDER",
+		"aurora_snezhik": "CHAR_AURORA_SNEZHIK",
+		"pine_snezhik": "CHAR_PINE_SNEZHIK",
+		"bramble_trepuh": "CHAR_BRAMBLE_TREPUH",
+		"plum_trepuh": "CHAR_PLUM_TREPUH",
+		"bog_trepuh": "CHAR_BOG_TREPUH",
+		"bog_berry_trepuh": "CHAR_BOG_BERRY_TREPUH",
+		"pine_trepuh": "CHAR_PINE_TREPUH",
+		"sleepy_trepuh": "CHAR_SLEEPY_TREPUH",
+		"grove_trepuh": "CHAR_GROVE_TREPUH",
+	}
+	if vid == "snezhik":
+		return DataRegistry.loc("CHAR_SNEZHIK" if is_snezhinka_rescued() else "CHAR_WILD_TREPUH")
+	if vid == "healer_popuh":
+		return DataRegistry.loc("CHAR_HEALER_POPUH" if healer_washed else "CHAR_HEALER_TREPUH")
+	if label_keys.has(vid):
+		return DataRegistry.loc(str(label_keys[vid]))
+	var pcfg: Dictionary = DataRegistry.get_popushok(vid)
+	if not pcfg.is_empty() and pcfg.has("name_key"):
+		return DataRegistry.loc(str(pcfg["name_key"]))
+	return vid
+
+
+func mark_villager_met(species_id: String, silent: bool = false) -> bool:
+	var vid: String = normalize_met_villager_id(species_id)
+	if vid.is_empty() or vid == "player_baby" or met_villagers.has(vid):
+		return false
+	met_villagers.append(vid)
+	EventBus.villager_met.emit(vid)
+	if not silent:
+		EventBus.toast_message.emit(
+			"✦ Новое знакомство: %s! Запись добавлена в «Жители»." % _get_villager_met_label(vid)
+		)
+	return true
+
+
 func mark_arc_flag(flag: String) -> void:
 	if bool(arc_flags.get(flag, false)):
 		return
@@ -2283,6 +2358,8 @@ func get_discovered_favorites(species_id: String) -> Array:
 
 
 func add_villager_hearts(species_id: String, delta: int) -> int:
+	if delta > 0:
+		mark_villager_met(species_id, true)
 	var vid := canonical_villager_id(species_id)
 	var cur := get_villager_hearts(vid)
 	var next_v := clampi(cur + delta, 0, 5)
@@ -6320,6 +6397,7 @@ func reset_for_new_game() -> void:
 	winter_pantry_total_canned = 0
 	discovered_zones = ["village"]
 	discovered_map_spots = ["village:kindergarten"]
+	met_villagers = ["player_baby", "gnezdyuh"]
 	_active_dialogue_id = ""
 	_sandbox_buff_broadcast_accum = 0.0
 	ensure_active_orders()
@@ -6591,6 +6669,7 @@ func export_state() -> Dictionary:
 		"winter_pantry_total_canned": winter_pantry_total_canned,
 		"discovered_zones": discovered_zones.duplicate(),
 		"discovered_map_spots": discovered_map_spots.duplicate(),
+		"met_villagers": met_villagers.duplicate(),
 	}
 
 
@@ -7335,6 +7414,42 @@ func import_state(data: Dictionary) -> void:
 				var arch_key: String = WorldMapRegistry.make_spot_key(dz_m, "travel_arch")
 				if not discovered_map_spots.has(arch_key):
 					discovered_map_spots.append(arch_key)
+	met_villagers.clear()
+	if data.has("met_villagers") and data.get("met_villagers") is Array:
+		for mv_val in (data.get("met_villagers") as Array):
+			var mv: String = normalize_met_villager_id(str(mv_val))
+			if not mv.is_empty() and not met_villagers.has(mv):
+				met_villagers.append(mv)
+		if not met_villagers.has("player_baby"):
+			met_villagers.insert(0, "player_baby")
+		if not met_villagers.has("gnezdyuh"):
+			met_villagers.append("gnezdyuh")
+	else:
+		met_villagers = ["player_baby", "gnezdyuh"]
+		for hk in villager_hearts.keys():
+			if int(villager_hearts[hk]) > 0:
+				var hvid: String = normalize_met_villager_id(str(hk))
+				if not hvid.is_empty() and not met_villagers.has(hvid):
+					met_villagers.append(hvid)
+		for gsp: String in groomed_wild_popushki:
+			var gvid: String = normalize_met_villager_id(gsp)
+			if not gvid.is_empty() and not met_villagers.has(gvid):
+				met_villagers.append(gvid)
+		if is_snezhinka_rescued() and not met_villagers.has("snezhik"):
+			met_villagers.append("snezhik")
+		if healer_washed and not met_villagers.has("healer_popuh"):
+			met_villagers.append("healer_popuh")
+		if swamp_blessing_done and not met_villagers.has("swamp_master"):
+			met_villagers.append("swamp_master")
+		if castle_pie_trial_done:
+			if not met_villagers.has("larn"):
+				met_villagers.append("larn")
+			if not met_villagers.has("otsi"):
+				met_villagers.append("otsi")
+		for fk in discovered_favorites.keys():
+			var fvid: String = normalize_met_villager_id(str(fk))
+			if not fvid.is_empty() and not met_villagers.has(fvid):
+				met_villagers.append(fvid)
 	trepuh_leading_to_bath = bool(data.get("trepuh_leading_to_bath", false)) and not is_snezhinka_rescued()
 	_was_trepuh = is_trepuh_state()
 	_fluff_drift_accum = 0.0

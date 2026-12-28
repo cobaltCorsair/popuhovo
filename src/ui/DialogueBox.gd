@@ -973,6 +973,13 @@ func _on_dialogue_requested(dialogue_id: String, npc_ref: Node) -> void:
 		var mapped_sp := str(POPUSHOK_PORTRAIT_MAP[dialogue_id])
 		if mapped_sp in ["larn", "otsi", "swamp_master"]:
 			_current_npc_species = mapped_sp
+	var met_sp: String = _current_npc_species
+	if met_sp.is_empty() and POPUSHOK_PORTRAIT_MAP.has(dialogue_id):
+		var mapped_p: String = str(POPUSHOK_PORTRAIT_MAP[dialogue_id])
+		if mapped_p != "player_baby" and not mapped_p.is_empty():
+			met_sp = mapped_p
+	if not met_sp.is_empty():
+		FluffSystem.mark_villager_met(met_sp, false)
 	var giftable := (not _current_npc_species.is_empty()) and (dialogue_id != "trepuh_dirty" and dialogue_id != "trepuh_follow_to_bath")
 	if _hearts_lbl != null:
 		_hearts_lbl.visible = giftable
@@ -2272,6 +2279,8 @@ func _on_vn_story_btn_pressed() -> void:
 
 
 func _on_vn_episode_requested(episode_id: String, npc_ref: Node) -> void:
+	if npc_ref != null and npc_ref.get("species_id") != null and not str(npc_ref.get("species_id")).is_empty():
+		FluffSystem.mark_villager_met(str(npc_ref.get("species_id")), false)
 	_start_vn_episode(episode_id, npc_ref)
 
 
