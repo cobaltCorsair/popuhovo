@@ -4323,7 +4323,7 @@ func _refresh_chapters() -> void:
 			"desc": DataRegistry.loc("ARC_DESC_2"),
 			"checks": [
 				["Перелететь на Хрустальный берег через Хрустальную арку на востоке", FluffSystem.has_arc_flag("arc2_visited") or cur_arc > 2],
-				["Поговорить с Мятным попухом на Хрустальном берегу", FluffSystem.has_arc_flag("arc2_mint_talked") or cur_arc > 2],
+				["Поговорить с Дождинкой на Хрустальном берегу", FluffSystem.has_arc_flag("arc2_mint_talked") or cur_arc > 2],
 				["Послушать звон Поющих кристаллов", FluffSystem.has_arc_flag("arc2_crystal_chimed") or cur_arc > 2],
 			],
 		},

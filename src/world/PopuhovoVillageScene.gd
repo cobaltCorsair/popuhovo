@@ -4025,6 +4025,7 @@ func _spawn_canon_lore_npcs() -> void:
 		{"id": "agent_puhpuher", "dialogue": "agent_puhpuher_greet", "pos": Vector2(644.0, 636.0)},
 		{"id": "star_snezhik", "dialogue": "star_snezhik_greet", "pos": Vector2(746.0, 226.0)},
 		{"id": "super_snezh", "dialogue": "super_snezh_greet", "pos": Vector2(872.0, 558.0)},
+		{"id": "honey_popuh", "dialogue": "honey_popuh_greet", "pos": Vector2(822.0, 916.0)},
 	]
 	for spec: Dictionary in canon_specs:
 		var sp_id: String = str(spec["id"])

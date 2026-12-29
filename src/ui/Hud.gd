@@ -2448,7 +2448,7 @@ func _refresh_story_objective() -> void:
 		if not FluffSystem.has_arc_flag("arc2_visited"):
 			_quest_label.text = "Перелети на Хрустальный берег через восточную арку"
 		elif not FluffSystem.has_arc_flag("arc2_mint_talked"):
-			_quest_label.text = "Поговори с Мятным попухом на Хрустальном берегу"
+			_quest_label.text = "Поговори с Дождинкой на Хрустальном берегу"
 		else:
 			_quest_label.text = "Послушай звон Поющих кристаллов [E]"
 	elif arc == 3:

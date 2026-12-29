@@ -594,15 +594,15 @@ func _spawn_shore_entities() -> void:
 	_add_static_light(Vector2(566.0, 94.0), 68.0, 0.85, Vector4(0.50, 0.92, 1.0, 1.0), true)
 	_add_static_light(Vector2(586.0, 374.0), 68.0, 0.85, Vector4(0.58, 0.86, 1.0, 1.0), true)
 
-	# Friendly NPC Mint Dreamer by the pier
-	var mint := NpcPopushok.new()
-	mint.name = "Npc_mint_shore"
-	mint.species_id = "mint_popuh"
-	mint.dialogue_id = "crystal_shore_mint"
-	mint.position = Vector2(404.0, 236.0)
-	_ysort.add_child(mint)
-	if mint.visual != null:
-		mint.visual.set_facing(-1.0)
+	# Friendly NPC Rain Popushok (Дождинка) by the pier
+	var rain_npc := NpcPopushok.new()
+	rain_npc.name = "Npc_rain_shore"
+	rain_npc.species_id = "rain_popuh"
+	rain_npc.dialogue_id = "crystal_shore_rain"
+	rain_npc.position = Vector2(404.0, 236.0)
+	_ysort.add_child(rain_npc)
+	if rain_npc.visual != null:
+		rain_npc.visual.set_facing(-1.0)
 
 	# Cozy Crystal Pier Fishing Spot at the wooden pier edge
 	var pier_fish := PierFishingSpot.new()

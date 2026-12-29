@@ -3,28 +3,66 @@
   "dialogues": {
     "intro_wings_ready": {
       "speaker_key": "CHAR_PLAYER_BABY",
-      "lines": ["DLG_INTRO_1", "DLG_INTRO_2", "DLG_INTRO_3"],
+      "lines": [
+        "DLG_INTRO_1",
+        "DLG_INTRO_2",
+        "DLG_INTRO_3"
+      ],
       "line_speakers": [
-        {"speaker_key": "CHAR_PLAYER_BABY", "portrait": "player_baby", "acc": "crown_grey"},
-        {"speaker_key": "CHAR_BABY_GNEZDYUH", "portrait": "gnezdyuh", "acc": "gnezdyuh_tail"},
-        {"speaker_key": "CHAR_PLAYER_BABY", "portrait": "player_baby", "acc": "crown_grey"}
+        {
+          "speaker_key": "CHAR_PLAYER_BABY",
+          "portrait": "player_baby",
+          "acc": "crown_grey"
+        },
+        {
+          "speaker_key": "CHAR_BABY_GNEZDYUH",
+          "portrait": "gnezdyuh",
+          "acc": "gnezdyuh_tail"
+        },
+        {
+          "speaker_key": "CHAR_PLAYER_BABY",
+          "portrait": "player_baby",
+          "acc": "crown_grey"
+        }
       ]
     },
     "story_tummy_rumble": {
       "speaker_key": "CHAR_PLAYER_BABY",
-      "lines": ["DLG_TUMMY_1", "DLG_TUMMY_2"]
+      "lines": [
+        "DLG_TUMMY_1",
+        "DLG_TUMMY_2"
+      ]
     },
     "story_heard_squeak": {
       "speaker_key": "CHAR_PLAYER_BABY",
-      "lines": ["DLG_SQUEAK_1", "DLG_SQUEAK_2"]
+      "lines": [
+        "DLG_SQUEAK_1",
+        "DLG_SQUEAK_2"
+      ]
     },
     "trepuh_dirty": {
       "speaker_key": "CHAR_WILD_TREPUH",
-      "lines": ["DLG_TREPUH_DIRTY_1", "DLG_TREPUH_DIRTY_2", "DLG_TREPUH_DIRTY_3"],
+      "lines": [
+        "DLG_TREPUH_DIRTY_1",
+        "DLG_TREPUH_DIRTY_2",
+        "DLG_TREPUH_DIRTY_3"
+      ],
       "line_speakers": [
-        {"speaker_key": "CHAR_WILD_TREPUH", "portrait": "wild_trepuh", "acc": "trepuh_burrs"},
-        {"speaker_key": "CHAR_PLAYER_BABY", "portrait": "player_baby", "acc": "crown_grey"},
-        {"speaker_key": "CHAR_WILD_TREPUH", "portrait": "wild_trepuh", "acc": "trepuh_burrs"}
+        {
+          "speaker_key": "CHAR_WILD_TREPUH",
+          "portrait": "wild_trepuh",
+          "acc": "trepuh_burrs"
+        },
+        {
+          "speaker_key": "CHAR_PLAYER_BABY",
+          "portrait": "player_baby",
+          "acc": "crown_grey"
+        },
+        {
+          "speaker_key": "CHAR_WILD_TREPUH",
+          "portrait": "wild_trepuh",
+          "acc": "trepuh_burrs"
+        }
       ],
       "action": {
         "id": "wash_trepuh",
@@ -33,68 +71,119 @@
     },
     "trepuh_follow_to_bath": {
       "speaker_key": "CHAR_WILD_TREPUH",
-      "lines": ["DLG_TREPUH_FOLLOW_BATH_1"]
+      "lines": [
+        "DLG_TREPUH_FOLLOW_BATH_1"
+      ]
     },
     "snezhinka_rescued": {
       "speaker_key": "CHAR_SNEZHIK",
-      "lines": ["DLG_SNEZHINKA_RESCUED_1", "DLG_SNEZHINKA_RESCUED_2"],
+      "lines": [
+        "DLG_SNEZHINKA_RESCUED_1",
+        "DLG_SNEZHINKA_RESCUED_2"
+      ],
       "line_speakers": [
-        {"speaker_key": "CHAR_SNEZHIK", "portrait": "snezhik", "acc": "snowflake"},
-        {"speaker_key": "CHAR_PLAYER_BABY", "portrait": "player_baby", "acc": "crown_grey"}
+        {
+          "speaker_key": "CHAR_SNEZHIK",
+          "portrait": "snezhik",
+          "acc": "snowflake"
+        },
+        {
+          "speaker_key": "CHAR_PLAYER_BABY",
+          "portrait": "player_baby",
+          "acc": "crown_grey"
+        }
       ]
     },
     "snezhinka_escort_chat": {
       "speaker_key": "CHAR_SNEZHIK",
-      "lines": ["DLG_SNEZHINKA_ESCORT_1"]
+      "lines": [
+        "DLG_SNEZHINKA_ESCORT_1"
+      ]
     },
     "snezhinka_arrived_gnezdyuh": {
       "speaker_key": "CHAR_BABY_GNEZDYUH",
-      "lines": ["DLG_ARRIVED_GNEZDYUH_1", "DLG_ARRIVED_GNEZDYUH_2", "DLG_ARRIVED_GNEZDYUH_3"],
+      "lines": [
+        "DLG_ARRIVED_GNEZDYUH_1",
+        "DLG_ARRIVED_GNEZDYUH_2",
+        "DLG_ARRIVED_GNEZDYUH_3"
+      ],
       "line_speakers": [
-        {"speaker_key": "CHAR_BABY_GNEZDYUH", "portrait": "gnezdyuh", "acc": "gnezdyuh_tail"},
-        {"speaker_key": "CHAR_SNEZHIK", "portrait": "snezhik", "acc": "snowflake"},
-        {"speaker_key": "CHAR_PLAYER_BABY", "portrait": "player_baby", "acc": "crown_grey"}
+        {
+          "speaker_key": "CHAR_BABY_GNEZDYUH",
+          "portrait": "gnezdyuh",
+          "acc": "gnezdyuh_tail"
+        },
+        {
+          "speaker_key": "CHAR_SNEZHIK",
+          "portrait": "snezhik",
+          "acc": "snowflake"
+        },
+        {
+          "speaker_key": "CHAR_PLAYER_BABY",
+          "portrait": "player_baby",
+          "acc": "crown_grey"
+        }
       ]
     },
     "trepuh_clean": {
       "speaker_key": "CHAR_SNEZHIK",
-      "lines": ["DLG_TREPUH_CLEAN_1"]
+      "lines": [
+        "DLG_TREPUH_CLEAN_1"
+      ]
     },
     "nest_royal_door": {
       "speaker_key": "CHAR_ROYAL_POPUH",
-      "lines": ["DLG_NEST_DOOR_1"]
+      "lines": [
+        "DLG_NEST_DOOR_1"
+      ]
     },
     "nest_kindergarten_door": {
       "speaker_key": "CHAR_GNEZDYUH",
-      "lines": ["DLG_NEST_GNEZDYUH_1"]
+      "lines": [
+        "DLG_NEST_GNEZDYUH_1"
+      ]
     },
     "nest_herbalist_door": {
       "speaker_key": "CHAR_HEALER",
-      "lines": ["DLG_NEST_HEALER_1"]
+      "lines": [
+        "DLG_NEST_HEALER_1"
+      ]
     },
     "nest_post_door": {
       "speaker_key": "CHAR_POSTMAN",
-      "lines": ["DLG_NEST_POST_1"]
+      "lines": [
+        "DLG_NEST_POST_1"
+      ]
     },
     "nest_pumpkin_door": {
       "speaker_key": "CHAR_KEEPER_CELLAR",
-      "lines": ["DLG_NEST_PUMPKIN_1"]
+      "lines": [
+        "DLG_NEST_PUMPKIN_1"
+      ]
     },
     "nest_bakery_door": {
       "speaker_key": "CHAR_BAKERY",
-      "lines": ["DLG_NEST_BAKERY_1"]
+      "lines": [
+        "DLG_NEST_BAKERY_1"
+      ]
     },
     "nest_burrow_door": {
       "speaker_key": "CHAR_BURROW",
-      "lines": ["DLG_NEST_BURROW_1"]
+      "lines": [
+        "DLG_NEST_BURROW_1"
+      ]
     },
     "village_signpost": {
       "speaker_key": "CHAR_SIGNPOST",
-      "lines": ["DLG_SIGNPOST_1"]
+      "lines": [
+        "DLG_SIGNPOST_1"
+      ]
     },
     "barter_stump_interact": {
       "speaker_key": "CHAR_BARTER",
-      "lines": ["DLG_BARTER_1"],
+      "lines": [
+        "DLG_BARTER_1"
+      ],
       "action": {
         "id": "barter_snack",
         "label_key": "ACT_BARTER_SNACK"
@@ -102,11 +191,15 @@
     },
     "altar_puhaltar": {
       "speaker_key": "CHAR_ALTAR",
-      "lines": ["DLG_ALTAR_1"]
+      "lines": [
+        "DLG_ALTAR_1"
+      ]
     },
     "stage_teatralnaya": {
       "speaker_key": "CHAR_STAGE",
-      "lines": ["DLG_STAGE_1"],
+      "lines": [
+        "DLG_STAGE_1"
+      ],
       "action": {
         "id": "stage_sing",
         "label_key": "ACT_STAGE_SING"
@@ -114,67 +207,99 @@
     },
     "magic_pond_shore": {
       "speaker_key": "CHAR_POND",
-      "lines": ["DLG_POND_1"]
+      "lines": [
+        "DLG_POND_1"
+      ]
     },
     "barrier_edge": {
       "speaker_key": "CHAR_BARRIER",
-      "lines": ["DLG_BARRIER_1"]
+      "lines": [
+        "DLG_BARRIER_1"
+      ]
     },
     "bramble_hollow": {
       "speaker_key": "CHAR_BRAMBLE_EDGE",
-      "lines": ["DLG_BRAMBLE_1"]
+      "lines": [
+        "DLG_BRAMBLE_1"
+      ]
     },
     "puhflix_1": {
       "speaker_key": "CHAR_PUHFLIX",
-      "lines": ["DLG_PUHFLIX_1"]
+      "lines": [
+        "DLG_PUHFLIX_1"
+      ]
     },
     "puhflix_2": {
       "speaker_key": "CHAR_PUHFLIX",
-      "lines": ["DLG_PUHFLIX_2"]
+      "lines": [
+        "DLG_PUHFLIX_2"
+      ]
     },
     "puhflix_3": {
       "speaker_key": "CHAR_PUHFLIX",
-      "lines": ["DLG_PUHFLIX_3"]
+      "lines": [
+        "DLG_PUHFLIX_3"
+      ]
     },
     "nest_diary_royal": {
       "speaker_key": "CHAR_DIARY",
-      "lines": ["DLG_DIARY_ROYAL"]
+      "lines": [
+        "DLG_DIARY_ROYAL"
+      ]
     },
     "nest_diary_kindergarten": {
       "speaker_key": "CHAR_DIARY",
-      "lines": ["DLG_DIARY_KINDERGARTEN"]
+      "lines": [
+        "DLG_DIARY_KINDERGARTEN"
+      ]
     },
     "nest_diary_bakery": {
       "speaker_key": "CHAR_DIARY",
-      "lines": ["DLG_DIARY_BAKERY"]
+      "lines": [
+        "DLG_DIARY_BAKERY"
+      ]
     },
     "nest_diary_herbalist": {
       "speaker_key": "CHAR_DIARY",
-      "lines": ["DLG_DIARY_HERBALIST"]
+      "lines": [
+        "DLG_DIARY_HERBALIST"
+      ]
     },
     "nest_diary_post": {
       "speaker_key": "CHAR_DIARY",
-      "lines": ["DLG_DIARY_POST"]
+      "lines": [
+        "DLG_DIARY_POST"
+      ]
     },
     "nest_diary_pumpkin": {
       "speaker_key": "CHAR_DIARY",
-      "lines": ["DLG_DIARY_PUMPKIN"]
+      "lines": [
+        "DLG_DIARY_PUMPKIN"
+      ]
     },
     "nest_diary_burrow": {
       "speaker_key": "CHAR_DIARY",
-      "lines": ["DLG_DIARY_BURROW"]
+      "lines": [
+        "DLG_DIARY_BURROW"
+      ]
     },
     "nest_diary_school": {
       "speaker_key": "CHAR_DIARY",
-      "lines": ["DLG_DIARY_SCHOOL"]
+      "lines": [
+        "DLG_DIARY_SCHOOL"
+      ]
     },
     "nest_diary_wigwam": {
       "speaker_key": "CHAR_DIARY",
-      "lines": ["DLG_DIARY_WIGWAM"]
+      "lines": [
+        "DLG_DIARY_WIGWAM"
+      ]
     },
     "landmark_school": {
       "speaker_key": "CHAR_SCHOOL",
-      "lines": ["DLG_SCHOOL_1"],
+      "lines": [
+        "DLG_SCHOOL_1"
+      ],
       "action": {
         "id": "school_lesson",
         "label_key": "ACT_SCHOOL_LESSON"
@@ -182,7 +307,9 @@
     },
     "landmark_hot_spring": {
       "speaker_key": "CHAR_HOT_SPRING",
-      "lines": ["DLG_HOT_SPRING_1"],
+      "lines": [
+        "DLG_HOT_SPRING_1"
+      ],
       "action": {
         "id": "hot_spring_bath",
         "label_key": "ACT_HOT_SPRING"
@@ -190,7 +317,9 @@
     },
     "landmark_sandbox": {
       "speaker_key": "CHAR_SANDBOX",
-      "lines": ["DLG_SANDBOX_1"],
+      "lines": [
+        "DLG_SANDBOX_1"
+      ],
       "action": {
         "id": "sandbox_dig",
         "label_key": "ACT_SANDBOX_DIG"
@@ -198,7 +327,9 @@
     },
     "landmark_greenhouse": {
       "speaker_key": "CHAR_GREENHOUSE",
-      "lines": ["DLG_GREENHOUSE_1"],
+      "lines": [
+        "DLG_GREENHOUSE_1"
+      ],
       "action": {
         "id": "greenhouse_harvest",
         "label_key": "ACT_GREENHOUSE_HARVEST"
@@ -206,115 +337,197 @@
     },
     "mint_school_greet": {
       "speaker_key": "CHAR_MINT_POPUH",
-      "lines": ["DLG_MINT_SCHOOL_1", "DLG_MINT_SCHOOL_2"]
+      "lines": [
+        "DLG_MINT_SCHOOL_1",
+        "DLG_MINT_SCHOOL_2"
+      ]
     },
     "solar_spring_greet": {
       "speaker_key": "CHAR_SOLAR_POPUH",
-      "lines": ["DLG_SOLAR_SPRING_1", "DLG_SOLAR_SPRING_2"]
+      "lines": [
+        "DLG_SOLAR_SPRING_1",
+        "DLG_SOLAR_SPRING_2"
+      ]
     },
     "gnezdyuh_sandbox_greet": {
       "speaker_key": "CHAR_BABY_GNEZDYUH",
-      "lines": ["DLG_GNEZDYUH_SANDBOX_1", "DLG_GNEZDYUH_SANDBOX_2"]
+      "lines": [
+        "DLG_GNEZDYUH_SANDBOX_1",
+        "DLG_GNEZDYUH_SANDBOX_2"
+      ]
     },
     "strawberry_greenhouse_greet": {
       "speaker_key": "CHAR_STRAWBERRY_POPUH",
-      "lines": ["DLG_STRAWBERRY_GREENHOUSE_1", "DLG_STRAWBERRY_GREENHOUSE_2"]
+      "lines": [
+        "DLG_STRAWBERRY_GREENHOUSE_1",
+        "DLG_STRAWBERRY_GREENHOUSE_2"
+      ]
     },
     "crystal_shore_mint": {
       "speaker_key": "CHAR_MINT_POPUH",
-      "lines": ["DLG_MINT_SHORE_1", "DLG_MINT_SHORE_2"]
+      "lines": [
+        "DLG_MINT_SHORE_1",
+        "DLG_MINT_SHORE_2"
+      ]
     },
     "bramble_thicket_berry": {
       "speaker_key": "CHAR_LINGON_POPUH",
-      "lines": ["DLG_BRAMBLE_BERRY_1", "DLG_BRAMBLE_BERRY_2"]
+      "lines": [
+        "DLG_BRAMBLE_BERRY_1",
+        "DLG_BRAMBLE_BERRY_2"
+      ]
     },
     "bramble_trepuh_grump": {
       "speaker_key": "CHAR_BRAMBLE_TREPUH",
-      "lines": ["DLG_TREPUH_GRUMP_1", "DLG_TREPUH_GRUMP_2"]
+      "lines": [
+        "DLG_TREPUH_GRUMP_1",
+        "DLG_TREPUH_GRUMP_2"
+      ]
     },
     "bramble_trepuh_shy": {
       "speaker_key": "CHAR_PLUM_TREPUH",
-      "lines": ["DLG_TREPUH_SHY_1", "DLG_TREPUH_SHY_2"]
+      "lines": [
+        "DLG_TREPUH_SHY_1",
+        "DLG_TREPUH_SHY_2"
+      ]
     },
     "bramble_trepuh_fire": {
       "speaker_key": "CHAR_PINE_TREPUH",
-      "lines": ["DLG_TREPUH_FIRE_1", "DLG_TREPUH_FIRE_2"]
+      "lines": [
+        "DLG_TREPUH_FIRE_1",
+        "DLG_TREPUH_FIRE_2"
+      ]
     },
     "bramble_trepuh_grove": {
       "speaker_key": "CHAR_GROVE_TREPUH",
-      "lines": ["DLG_TREPUH_GROVE_1", "DLG_TREPUH_GROVE_2"]
+      "lines": [
+        "DLG_TREPUH_GROVE_1",
+        "DLG_TREPUH_GROVE_2"
+      ]
     },
     "bramble_trepuh_sleepy": {
       "speaker_key": "CHAR_SLEEPY_TREPUH",
-      "lines": ["DLG_TREPUH_SLEEPY_1", "DLG_TREPUH_SLEEPY_2"]
+      "lines": [
+        "DLG_TREPUH_SLEEPY_1",
+        "DLG_TREPUH_SLEEPY_2"
+      ]
     },
     "marsh_keeper_greet": {
       "speaker_key": "CHAR_MARSH_POPUH",
-      "lines": ["DLG_MARSH_KEEPER_1", "DLG_MARSH_KEEPER_2"]
+      "lines": [
+        "DLG_MARSH_KEEPER_1",
+        "DLG_MARSH_KEEPER_2"
+      ]
     },
     "marsh_trepuh_wisps": {
       "speaker_key": "CHAR_BOG_TREPUH",
-      "lines": ["DLG_MARSH_WISPS_1", "DLG_MARSH_WISPS_2"]
+      "lines": [
+        "DLG_MARSH_WISPS_1",
+        "DLG_MARSH_WISPS_2"
+      ]
     },
     "marsh_trepuh_berry": {
       "speaker_key": "CHAR_BOG_BERRY_TREPUH",
-      "lines": ["DLG_MARSH_BERRY_1", "DLG_MARSH_BERRY_2"]
+      "lines": [
+        "DLG_MARSH_BERRY_1",
+        "DLG_MARSH_BERRY_2"
+      ]
     },
     "fire_popuh_greet": {
       "speaker_key": "CHAR_FIRE_POPUH",
-      "lines": ["DLG_FIRE_POPUH_1", "DLG_FIRE_POPUH_2"]
+      "lines": [
+        "DLG_FIRE_POPUH_1",
+        "DLG_FIRE_POPUH_2"
+      ]
     },
     "fire_popuh_healer_clean": {
       "speaker_key": "CHAR_FIRE_POPUH",
-      "lines": ["DLG_FIRE_CLEAN_1", "DLG_FIRE_CLEAN_2"]
+      "lines": [
+        "DLG_FIRE_CLEAN_1",
+        "DLG_FIRE_CLEAN_2"
+      ]
     },
     "blueberry_quest_start": {
       "speaker_key": "CHAR_BLUEBERRY_POPUH",
-      "lines": ["DLG_BLUEBERRY_START_1", "DLG_BLUEBERRY_START_2", "DLG_BLUEBERRY_START_3"]
+      "lines": [
+        "DLG_BLUEBERRY_START_1",
+        "DLG_BLUEBERRY_START_2",
+        "DLG_BLUEBERRY_START_3"
+      ]
     },
     "blueberry_wait_poem": {
       "speaker_key": "CHAR_BLUEBERRY_POPUH",
-      "lines": ["DLG_BLUEBERRY_WAIT_POEM"]
+      "lines": [
+        "DLG_BLUEBERRY_WAIT_POEM"
+      ]
     },
     "blueberry_check_pawprint": {
       "speaker_key": "CHAR_BLUEBERRY_POPUH",
-      "lines": ["DLG_BLUEBERRY_PAWPRINT_1", "DLG_BLUEBERRY_PAWPRINT_2"]
+      "lines": [
+        "DLG_BLUEBERRY_PAWPRINT_1",
+        "DLG_BLUEBERRY_PAWPRINT_2"
+      ]
     },
     "blueberry_wait_strawberry": {
       "speaker_key": "CHAR_BLUEBERRY_POPUH",
-      "lines": ["DLG_BLUEBERRY_WAIT_STRAW"]
+      "lines": [
+        "DLG_BLUEBERRY_WAIT_STRAW"
+      ]
     },
     "blueberry_quest_complete": {
       "speaker_key": "CHAR_BLUEBERRY_POPUH",
-      "lines": ["DLG_BLUEBERRY_DONE_1", "DLG_BLUEBERRY_DONE_2"]
+      "lines": [
+        "DLG_BLUEBERRY_DONE_1",
+        "DLG_BLUEBERRY_DONE_2"
+      ]
     },
     "blueberry_happy_after": {
       "speaker_key": "CHAR_BLUEBERRY_POPUH",
-      "lines": ["DLG_BLUEBERRY_AFTER_1"]
+      "lines": [
+        "DLG_BLUEBERRY_AFTER_1"
+      ]
     },
     "strawberry_give_poem": {
       "speaker_key": "CHAR_STRAWBERRY_POPUH",
-      "lines": ["DLG_STRAW_POEM_1", "DLG_STRAW_POEM_2", "DLG_STRAW_POEM_3"]
+      "lines": [
+        "DLG_STRAW_POEM_1",
+        "DLG_STRAW_POEM_2",
+        "DLG_STRAW_POEM_3"
+      ]
     },
     "strawberry_still_upset": {
       "speaker_key": "CHAR_STRAWBERRY_POPUH",
-      "lines": ["DLG_STRAW_UPSET_WAIT"]
+      "lines": [
+        "DLG_STRAW_UPSET_WAIT"
+      ]
     },
     "strawberry_forgive_blueberry": {
       "speaker_key": "CHAR_STRAWBERRY_POPUH",
-      "lines": ["DLG_STRAW_FORGIVE_1", "DLG_STRAW_FORGIVE_2"]
+      "lines": [
+        "DLG_STRAW_FORGIVE_1",
+        "DLG_STRAW_FORGIVE_2"
+      ]
     },
     "strawberry_happy_after": {
       "speaker_key": "CHAR_STRAWBERRY_POPUH",
-      "lines": ["DLG_STRAW_AFTER_1"]
+      "lines": [
+        "DLG_STRAW_AFTER_1"
+      ]
     },
     "healer_grumble_poem": {
       "speaker_key": "CHAR_HEALER_TREPUH",
-      "lines": ["DLG_HEALER_GRUMBLE_1", "DLG_HEALER_GRUMBLE_2"]
+      "lines": [
+        "DLG_HEALER_GRUMBLE_1",
+        "DLG_HEALER_GRUMBLE_2"
+      ]
     },
     "healer_confront_culprit": {
       "speaker_key": "CHAR_HEALER_TREPUH",
-      "lines": ["DLG_HEALER_CONFESS_1", "DLG_HEALER_CONFESS_2", "DLG_HEALER_CONFESS_3"],
+      "lines": [
+        "DLG_HEALER_CONFESS_1",
+        "DLG_HEALER_CONFESS_2",
+        "DLG_HEALER_CONFESS_3"
+      ],
       "action": {
         "id": "wash_healer_trepuh",
         "label_key": "ACT_WASH_HEALER"
@@ -322,7 +535,9 @@
     },
     "healer_after_confess": {
       "speaker_key": "CHAR_HEALER_TREPUH",
-      "lines": ["DLG_HEALER_AFTER_CONFESS"],
+      "lines": [
+        "DLG_HEALER_AFTER_CONFESS"
+      ],
       "action": {
         "id": "wash_healer_trepuh",
         "label_key": "ACT_WASH_HEALER"
@@ -330,23 +545,36 @@
     },
     "healer_clean_after": {
       "speaker_key": "CHAR_HEALER_POPUH",
-      "lines": ["DLG_HEALER_CLEAN_AFTER"]
+      "lines": [
+        "DLG_HEALER_CLEAN_AFTER"
+      ]
     },
     "snezhinka_snowflake_stolen": {
       "speaker_key": "CHAR_SNEZHIK",
-      "lines": ["DLG_SNEZH_STOLEN_1", "DLG_SNEZH_STOLEN_2"]
+      "lines": [
+        "DLG_SNEZH_STOLEN_1",
+        "DLG_SNEZH_STOLEN_2"
+      ]
     },
     "snezhinka_wait_snowflake": {
       "speaker_key": "CHAR_SNEZHIK",
-      "lines": ["DLG_SNEZH_WAIT"]
+      "lines": [
+        "DLG_SNEZH_WAIT"
+      ]
     },
     "snezhinka_snowflake_returned": {
       "speaker_key": "CHAR_SNEZHIK",
-      "lines": ["DLG_SNEZH_RETURNED_1", "DLG_SNEZH_RETURNED_2"]
+      "lines": [
+        "DLG_SNEZH_RETURNED_1",
+        "DLG_SNEZH_RETURNED_2"
+      ]
     },
     "bramble_snowflake_thief": {
       "speaker_key": "CHAR_BRAMBLE_TREPUH",
-      "lines": ["DLG_THIEF_1", "DLG_THIEF_2"],
+      "lines": [
+        "DLG_THIEF_1",
+        "DLG_THIEF_2"
+      ],
       "action": {
         "id": "reclaim_snowflake",
         "label_key": "ACT_RECLAIM_SNOWFLAKE"
@@ -354,156 +582,297 @@
     },
     "bramble_trepuh_grump_clean": {
       "speaker_key": "CHAR_BRAMBLE_TREPUH",
-      "lines": ["DLG_TREPUH_GRUMP_CLEAN_1"]
+      "lines": [
+        "DLG_TREPUH_GRUMP_CLEAN_1"
+      ]
     },
     "bramble_trepuh_shy_clean": {
       "speaker_key": "CHAR_PLUM_TREPUH",
-      "lines": ["DLG_TREPUH_SHY_CLEAN_1"]
+      "lines": [
+        "DLG_TREPUH_SHY_CLEAN_1"
+      ]
     },
     "bramble_trepuh_fire_clean": {
       "speaker_key": "CHAR_PINE_TREPUH",
-      "lines": ["DLG_TREPUH_FIRE_CLEAN_1"]
+      "lines": [
+        "DLG_TREPUH_FIRE_CLEAN_1"
+      ]
     },
     "bramble_trepuh_grove_clean": {
       "speaker_key": "CHAR_GROVE_TREPUH",
-      "lines": ["DLG_TREPUH_GROVE_CLEAN_1"]
+      "lines": [
+        "DLG_TREPUH_GROVE_CLEAN_1"
+      ]
     },
     "bramble_trepuh_sleepy_clean": {
       "speaker_key": "CHAR_SLEEPY_TREPUH",
-      "lines": ["DLG_TREPUH_SLEEPY_CLEAN_1"]
+      "lines": [
+        "DLG_TREPUH_SLEEPY_CLEAN_1"
+      ]
     },
     "marsh_trepuh_wisps_clean": {
       "speaker_key": "CHAR_BOG_TREPUH",
-      "lines": ["DLG_MARSH_WISPS_CLEAN_1"]
+      "lines": [
+        "DLG_MARSH_WISPS_CLEAN_1"
+      ]
     },
     "marsh_trepuh_berry_clean": {
       "speaker_key": "CHAR_BOG_BERRY_TREPUH",
-      "lines": ["DLG_MARSH_BERRY_CLEAN_1"]
+      "lines": [
+        "DLG_MARSH_BERRY_CLEAN_1"
+      ]
     },
     "snow_elder_greet": {
       "speaker_key": "CHAR_FROST_ELDER",
-      "lines": ["DLG_SNOW_ELDER_1", "DLG_SNOW_ELDER_2"]
+      "lines": [
+        "DLG_SNOW_ELDER_1",
+        "DLG_SNOW_ELDER_2"
+      ]
     },
     "snow_elder_beacon_lit": {
       "speaker_key": "CHAR_FROST_ELDER",
-      "lines": ["DLG_SNOW_ELDER_LIT_1", "DLG_SNOW_ELDER_LIT_2"]
+      "lines": [
+        "DLG_SNOW_ELDER_LIT_1",
+        "DLG_SNOW_ELDER_LIT_2"
+      ]
     },
     "snow_aurora_greet": {
       "speaker_key": "CHAR_AURORA_SNEZHIK",
-      "lines": ["DLG_SNOW_AURORA_1", "DLG_SNOW_AURORA_2"]
+      "lines": [
+        "DLG_SNOW_AURORA_1",
+        "DLG_SNOW_AURORA_2"
+      ]
     },
     "snow_aurora_beacon_lit": {
       "speaker_key": "CHAR_AURORA_SNEZHIK",
-      "lines": ["DLG_SNOW_AURORA_LIT_1"]
+      "lines": [
+        "DLG_SNOW_AURORA_LIT_1"
+      ]
     },
     "snow_pine_greet": {
       "speaker_key": "CHAR_PINE_SNEZHIK",
-      "lines": ["DLG_SNOW_PINE_1", "DLG_SNOW_PINE_2"]
+      "lines": [
+        "DLG_SNOW_PINE_1",
+        "DLG_SNOW_PINE_2"
+      ]
     },
     "snow_pine_beacon_lit": {
       "speaker_key": "CHAR_PINE_SNEZHIK",
-      "lines": ["DLG_SNOW_PINE_LIT_1"]
+      "lines": [
+        "DLG_SNOW_PINE_LIT_1"
+      ]
     },
     "fire_spring_quest_start": {
       "speaker_key": "CHAR_FIRE_POPUH",
-      "lines": ["DLG_FIRE_SPRING_START_1", "DLG_FIRE_SPRING_START_2"],
+      "lines": [
+        "DLG_FIRE_SPRING_START_1",
+        "DLG_FIRE_SPRING_START_2"
+      ],
       "line_speakers": [
-        {"speaker_key": "CHAR_FIRE_POPUH", "portrait": "fire_popuh", "acc": ""},
-        {"speaker_key": "CHAR_FIRE_POPUH", "portrait": "fire_popuh", "acc": ""}
+        {
+          "speaker_key": "CHAR_FIRE_POPUH",
+          "portrait": "fire_popuh",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_FIRE_POPUH",
+          "portrait": "fire_popuh",
+          "acc": ""
+        }
       ]
     },
     "fire_spring_wait_stone": {
       "speaker_key": "CHAR_FIRE_POPUH",
-      "lines": ["DLG_FIRE_SPRING_WAIT"],
+      "lines": [
+        "DLG_FIRE_SPRING_WAIT"
+      ],
       "line_speakers": [
-        {"speaker_key": "CHAR_FIRE_POPUH", "portrait": "fire_popuh", "acc": ""}
+        {
+          "speaker_key": "CHAR_FIRE_POPUH",
+          "portrait": "fire_popuh",
+          "acc": ""
+        }
       ]
     },
     "fire_spring_warm_stone": {
       "speaker_key": "CHAR_PLAYER",
-      "lines": ["DLG_FIRE_SPRING_WARM_1", "DLG_FIRE_SPRING_WARM_2"]
+      "lines": [
+        "DLG_FIRE_SPRING_WARM_1",
+        "DLG_FIRE_SPRING_WARM_2"
+      ]
     },
     "fire_spring_quest_complete": {
       "speaker_key": "CHAR_FIRE_POPUH",
-      "lines": ["DLG_FIRE_SPRING_DONE_1", "DLG_FIRE_SPRING_DONE_2"],
+      "lines": [
+        "DLG_FIRE_SPRING_DONE_1",
+        "DLG_FIRE_SPRING_DONE_2"
+      ],
       "line_speakers": [
-        {"speaker_key": "CHAR_FIRE_POPUH", "portrait": "fire_popuh", "acc": ""},
-        {"speaker_key": "CHAR_FIRE_POPUH", "portrait": "fire_popuh", "acc": ""}
+        {
+          "speaker_key": "CHAR_FIRE_POPUH",
+          "portrait": "fire_popuh",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_FIRE_POPUH",
+          "portrait": "fire_popuh",
+          "acc": ""
+        }
       ]
     },
     "fire_spring_happy_after": {
       "speaker_key": "CHAR_FIRE_POPUH",
-      "lines": ["DLG_FIRE_SPRING_AFTER"],
+      "lines": [
+        "DLG_FIRE_SPRING_AFTER"
+      ],
       "line_speakers": [
-        {"speaker_key": "CHAR_FIRE_POPUH", "portrait": "fire_popuh", "acc": ""}
+        {
+          "speaker_key": "CHAR_FIRE_POPUH",
+          "portrait": "fire_popuh",
+          "acc": ""
+        }
       ]
     },
     "pie_festival_quest_start": {
       "speaker_key": "CHAR_BABY_GNEZDYUH",
-      "lines": ["DLG_PIE_FEST_START_1", "DLG_PIE_FEST_START_2"],
+      "lines": [
+        "DLG_PIE_FEST_START_1",
+        "DLG_PIE_FEST_START_2"
+      ],
       "line_speakers": [
-        {"speaker_key": "CHAR_BABY_GNEZDYUH", "portrait": "gnezdyuh", "acc": "gnezdyuh_tail"},
-        {"speaker_key": "CHAR_BABY_GNEZDYUH", "portrait": "gnezdyuh", "acc": "gnezdyuh_tail"}
+        {
+          "speaker_key": "CHAR_BABY_GNEZDYUH",
+          "portrait": "gnezdyuh",
+          "acc": "gnezdyuh_tail"
+        },
+        {
+          "speaker_key": "CHAR_BABY_GNEZDYUH",
+          "portrait": "gnezdyuh",
+          "acc": "gnezdyuh_tail"
+        }
       ]
     },
     "pie_festival_wait_ingredients": {
       "speaker_key": "CHAR_BABY_GNEZDYUH",
-      "lines": ["DLG_PIE_FEST_WAIT"],
+      "lines": [
+        "DLG_PIE_FEST_WAIT"
+      ],
       "line_speakers": [
-        {"speaker_key": "CHAR_BABY_GNEZDYUH", "portrait": "gnezdyuh", "acc": "gnezdyuh_tail"}
+        {
+          "speaker_key": "CHAR_BABY_GNEZDYUH",
+          "portrait": "gnezdyuh",
+          "acc": "gnezdyuh_tail"
+        }
       ]
     },
     "pie_festival_bake": {
       "speaker_key": "CHAR_PLAYER",
-      "lines": ["DLG_PIE_FEST_BAKE_1", "DLG_PIE_FEST_BAKE_2"]
+      "lines": [
+        "DLG_PIE_FEST_BAKE_1",
+        "DLG_PIE_FEST_BAKE_2"
+      ]
     },
     "pie_festival_quest_complete": {
       "speaker_key": "CHAR_BABY_GNEZDYUH",
-      "lines": ["DLG_PIE_FEST_DONE_1", "DLG_PIE_FEST_DONE_2"],
+      "lines": [
+        "DLG_PIE_FEST_DONE_1",
+        "DLG_PIE_FEST_DONE_2"
+      ],
       "line_speakers": [
-        {"speaker_key": "CHAR_BABY_GNEZDYUH", "portrait": "gnezdyuh", "acc": "gnezdyuh_tail"},
-        {"speaker_key": "CHAR_BABY_GNEZDYUH", "portrait": "gnezdyuh", "acc": "gnezdyuh_tail"}
+        {
+          "speaker_key": "CHAR_BABY_GNEZDYUH",
+          "portrait": "gnezdyuh",
+          "acc": "gnezdyuh_tail"
+        },
+        {
+          "speaker_key": "CHAR_BABY_GNEZDYUH",
+          "portrait": "gnezdyuh",
+          "acc": "gnezdyuh_tail"
+        }
       ]
     },
     "pie_festival_happy_after": {
       "speaker_key": "CHAR_BABY_GNEZDYUH",
-      "lines": ["DLG_PIE_FEST_AFTER"],
+      "lines": [
+        "DLG_PIE_FEST_AFTER"
+      ],
       "line_speakers": [
-        {"speaker_key": "CHAR_BABY_GNEZDYUH", "portrait": "gnezdyuh", "acc": "gnezdyuh_tail"}
+        {
+          "speaker_key": "CHAR_BABY_GNEZDYUH",
+          "portrait": "gnezdyuh",
+          "acc": "gnezdyuh_tail"
+        }
       ]
     },
     "school_book_quest_start": {
       "speaker_key": "CHAR_MINT_POPUH",
-      "lines": ["DLG_SCHOOL_BOOK_START_1", "DLG_SCHOOL_BOOK_START_2"],
+      "lines": [
+        "DLG_SCHOOL_BOOK_START_1",
+        "DLG_SCHOOL_BOOK_START_2"
+      ],
       "line_speakers": [
-        {"speaker_key": "CHAR_MINT_POPUH", "portrait": "mint_popuh", "acc": ""},
-        {"speaker_key": "CHAR_MINT_POPUH", "portrait": "mint_popuh", "acc": ""}
+        {
+          "speaker_key": "CHAR_MINT_POPUH",
+          "portrait": "mint_popuh",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_MINT_POPUH",
+          "portrait": "mint_popuh",
+          "acc": ""
+        }
       ]
     },
     "school_book_wait_clue": {
       "speaker_key": "CHAR_MINT_POPUH",
-      "lines": ["DLG_SCHOOL_BOOK_WAIT"],
+      "lines": [
+        "DLG_SCHOOL_BOOK_WAIT"
+      ],
       "line_speakers": [
-        {"speaker_key": "CHAR_MINT_POPUH", "portrait": "mint_popuh", "acc": ""}
+        {
+          "speaker_key": "CHAR_MINT_POPUH",
+          "portrait": "mint_popuh",
+          "acc": ""
+        }
       ]
     },
     "school_book_found_pond": {
       "speaker_key": "CHAR_PLAYER",
-      "lines": ["DLG_SCHOOL_BOOK_FOUND_1", "DLG_SCHOOL_BOOK_FOUND_2"]
+      "lines": [
+        "DLG_SCHOOL_BOOK_FOUND_1",
+        "DLG_SCHOOL_BOOK_FOUND_2"
+      ]
     },
     "school_book_quest_complete": {
       "speaker_key": "CHAR_MINT_POPUH",
-      "lines": ["DLG_SCHOOL_BOOK_DONE_1", "DLG_SCHOOL_BOOK_DONE_2"],
+      "lines": [
+        "DLG_SCHOOL_BOOK_DONE_1",
+        "DLG_SCHOOL_BOOK_DONE_2"
+      ],
       "line_speakers": [
-        {"speaker_key": "CHAR_MINT_POPUH", "portrait": "mint_popuh", "acc": ""},
-        {"speaker_key": "CHAR_MINT_POPUH", "portrait": "mint_popuh", "acc": ""}
+        {
+          "speaker_key": "CHAR_MINT_POPUH",
+          "portrait": "mint_popuh",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_MINT_POPUH",
+          "portrait": "mint_popuh",
+          "acc": ""
+        }
       ]
     },
     "school_book_happy_after": {
       "speaker_key": "CHAR_MINT_POPUH",
-      "lines": ["DLG_SCHOOL_BOOK_AFTER"],
+      "lines": [
+        "DLG_SCHOOL_BOOK_AFTER"
+      ],
       "line_speakers": [
-        {"speaker_key": "CHAR_MINT_POPUH", "portrait": "mint_popuh", "acc": ""}
+        {
+          "speaker_key": "CHAR_MINT_POPUH",
+          "portrait": "mint_popuh",
+          "acc": ""
+        }
       ]
     },
     "swamp_master_greet": {
@@ -514,9 +883,21 @@
         "DLG_SWAMP_MASTER_GREET_3"
       ],
       "line_speakers": [
-        {"speaker_key": "CHAR_SWAMP_MASTER", "portrait": "swamp_master", "acc": ""},
-        {"speaker_key": "CHAR_SWAMP_MASTER", "portrait": "swamp_master_coffee", "acc": ""},
-        {"speaker_key": "CHAR_SWAMP_MASTER", "portrait": "swamp_master_mischief", "acc": ""}
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master_coffee",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master_mischief",
+          "acc": ""
+        }
       ],
       "action": {
         "id": "open_swamp_master",
@@ -530,8 +911,16 @@
         "DLG_SWAMP_MASTER_BLESSED_2"
       ],
       "line_speakers": [
-        {"speaker_key": "CHAR_SWAMP_MASTER", "portrait": "swamp_master_happy", "acc": ""},
-        {"speaker_key": "CHAR_SWAMP_MASTER", "portrait": "swamp_master_coffee", "acc": ""}
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master_happy",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master_coffee",
+          "acc": ""
+        }
       ],
       "action": {
         "id": "open_swamp_master",
@@ -545,8 +934,16 @@
         "DLG_LARN_GREET_2"
       ],
       "line_speakers": [
-        {"speaker_key": "CHAR_LARN", "portrait": "larn", "acc": ""},
-        {"speaker_key": "CHAR_LARN", "portrait": "larn", "acc": ""}
+        {
+          "speaker_key": "CHAR_LARN",
+          "portrait": "larn",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_LARN",
+          "portrait": "larn",
+          "acc": ""
+        }
       ],
       "action": {
         "id": "open_dragon_castle",
@@ -560,8 +957,16 @@
         "DLG_OTSI_GREET_2"
       ],
       "line_speakers": [
-        {"speaker_key": "CHAR_OTSI", "portrait": "otsi", "acc": ""},
-        {"speaker_key": "CHAR_OTSI", "portrait": "otsi", "acc": ""}
+        {
+          "speaker_key": "CHAR_OTSI",
+          "portrait": "otsi",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_OTSI",
+          "portrait": "otsi",
+          "acc": ""
+        }
       ],
       "action": {
         "id": "open_dragon_castle",
@@ -575,8 +980,16 @@
         "DLG_CASTLE_PIE_BASKET_2"
       ],
       "line_speakers": [
-        {"speaker_key": "CHAR_OTSI", "portrait": "otsi", "acc": ""},
-        {"speaker_key": "CHAR_LARN", "portrait": "larn", "acc": ""}
+        {
+          "speaker_key": "CHAR_OTSI",
+          "portrait": "otsi",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_LARN",
+          "portrait": "larn",
+          "acc": ""
+        }
       ]
     },
     "castle_trepuhokos_inspect": {
@@ -597,8 +1010,16 @@
         "DLG_CASTLE_MIRROR_2"
       ],
       "line_speakers": [
-        {"speaker_key": "CHAR_OTSI", "portrait": "otsi", "acc": ""},
-        {"speaker_key": "CHAR_LARN", "portrait": "larn", "acc": ""}
+        {
+          "speaker_key": "CHAR_OTSI",
+          "portrait": "otsi",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_LARN",
+          "portrait": "larn",
+          "acc": ""
+        }
       ],
       "action": {
         "id": "open_dragon_castle_trepuhokos",
@@ -612,8 +1033,16 @@
         "DLG_CASTLE_TRIAL_2"
       ],
       "line_speakers": [
-        {"speaker_key": "CHAR_LARN", "portrait": "larn", "acc": ""},
-        {"speaker_key": "CHAR_OTSI", "portrait": "otsi", "acc": ""}
+        {
+          "speaker_key": "CHAR_LARN",
+          "portrait": "larn",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_OTSI",
+          "portrait": "otsi",
+          "acc": ""
+        }
       ],
       "action": {
         "id": "open_dragon_castle_trial",
@@ -629,10 +1058,26 @@
         "DLG_CASTLE_PLAY_ACT4"
       ],
       "line_speakers": [
-        {"speaker_key": "CHAR_OTSI", "portrait": "otsi", "acc": ""},
-        {"speaker_key": "CHAR_LARN", "portrait": "larn", "acc": ""},
-        {"speaker_key": "CHAR_PLAYER_BABY", "portrait": "player_baby", "acc": "crown_grey"},
-        {"speaker_key": "CHAR_OTSI", "portrait": "otsi", "acc": ""}
+        {
+          "speaker_key": "CHAR_OTSI",
+          "portrait": "otsi",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_LARN",
+          "portrait": "larn",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_PLAYER_BABY",
+          "portrait": "player_baby",
+          "acc": "crown_grey"
+        },
+        {
+          "speaker_key": "CHAR_OTSI",
+          "portrait": "otsi",
+          "acc": ""
+        }
       ]
     },
     "otsi_coronated_greet": {
@@ -643,9 +1088,21 @@
         "DLG_OTSI_CORONATED_3"
       ],
       "line_speakers": [
-        {"speaker_key": "CHAR_OTSI", "portrait": "otsi_happy", "acc": ""},
-        {"speaker_key": "CHAR_OTSI", "portrait": "otsi_pie", "acc": ""},
-        {"speaker_key": "CHAR_OTSI", "portrait": "otsi", "acc": ""}
+        {
+          "speaker_key": "CHAR_OTSI",
+          "portrait": "otsi_happy",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_OTSI",
+          "portrait": "otsi_pie",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_OTSI",
+          "portrait": "otsi",
+          "acc": ""
+        }
       ],
       "action": {
         "id": "open_dragon_castle",
@@ -660,9 +1117,21 @@
         "DLG_LARN_CORONATED_3"
       ],
       "line_speakers": [
-        {"speaker_key": "CHAR_LARN", "portrait": "larn_happy", "acc": ""},
-        {"speaker_key": "CHAR_LARN", "portrait": "larn_book", "acc": ""},
-        {"speaker_key": "CHAR_LARN", "portrait": "larn_amused", "acc": ""}
+        {
+          "speaker_key": "CHAR_LARN",
+          "portrait": "larn_happy",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_LARN",
+          "portrait": "larn_book",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_LARN",
+          "portrait": "larn_amused",
+          "acc": ""
+        }
       ],
       "action": {
         "id": "open_dragon_castle",
@@ -677,9 +1146,21 @@
         "DLG_SWAMP_MASTER_CORONATED_3"
       ],
       "line_speakers": [
-        {"speaker_key": "CHAR_SWAMP_MASTER", "portrait": "swamp_master_happy", "acc": ""},
-        {"speaker_key": "CHAR_SWAMP_MASTER", "portrait": "swamp_master_coffee", "acc": ""},
-        {"speaker_key": "CHAR_SWAMP_MASTER", "portrait": "swamp_master_mischief", "acc": ""}
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master_happy",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master_coffee",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master_mischief",
+          "acc": ""
+        }
       ],
       "action": {
         "id": "open_swamp_master",
@@ -692,7 +1173,11 @@
         "DLG_FESTIVAL_STRAWBERRY_1"
       ],
       "line_speakers": [
-        {"speaker_key": "CHAR_STRAWBERRY_POPUH", "portrait": "strawberry_popuh", "acc": ""}
+        {
+          "speaker_key": "CHAR_STRAWBERRY_POPUH",
+          "portrait": "strawberry_popuh",
+          "acc": ""
+        }
       ]
     },
     "festival_guest_solar": {
@@ -701,7 +1186,11 @@
         "DLG_FESTIVAL_SOLAR_1"
       ],
       "line_speakers": [
-        {"speaker_key": "CHAR_SOLAR_POPUH", "portrait": "solar_popuh", "acc": ""}
+        {
+          "speaker_key": "CHAR_SOLAR_POPUH",
+          "portrait": "solar_popuh",
+          "acc": ""
+        }
       ]
     },
     "festival_guest_blueberry": {
@@ -710,7 +1199,11 @@
         "DLG_FESTIVAL_BLUEBERRY_1"
       ],
       "line_speakers": [
-        {"speaker_key": "CHAR_BLUEBERRY_POPUH", "portrait": "blueberry_popuh", "acc": ""}
+        {
+          "speaker_key": "CHAR_BLUEBERRY_POPUH",
+          "portrait": "blueberry_popuh",
+          "acc": ""
+        }
       ]
     },
     "festival_guest_lingon": {
@@ -719,7 +1212,11 @@
         "DLG_FESTIVAL_LINGON_1"
       ],
       "line_speakers": [
-        {"speaker_key": "CHAR_LINGON_POPUH", "portrait": "lingon_popuh", "acc": ""}
+        {
+          "speaker_key": "CHAR_LINGON_POPUH",
+          "portrait": "lingon_popuh",
+          "acc": ""
+        }
       ]
     },
     "festival_guest_pine": {
@@ -728,7 +1225,11 @@
         "DLG_FESTIVAL_PINE_1"
       ],
       "line_speakers": [
-        {"speaker_key": "CHAR_PINE_SNEZHIK", "portrait": "pine_snezhik", "acc": ""}
+        {
+          "speaker_key": "CHAR_PINE_SNEZHIK",
+          "portrait": "pine_snezhik",
+          "acc": ""
+        }
       ]
     },
     "festival_guest_healer": {
@@ -737,7 +1238,11 @@
         "DLG_FESTIVAL_HEALER_1"
       ],
       "line_speakers": [
-        {"speaker_key": "CHAR_HEALER_POPUH", "portrait": "healer_popuh", "acc": ""}
+        {
+          "speaker_key": "CHAR_HEALER_POPUH",
+          "portrait": "healer_popuh",
+          "acc": ""
+        }
       ]
     },
     "calendar_booth_greet": {
@@ -747,8 +1252,16 @@
         "DLG_CALENDAR_BOOTH_2"
       ],
       "line_speakers": [
-        {"speaker_key": "CHAR_STRAWBERRY_POPUH", "portrait": "strawberry_popuh", "acc": ""},
-        {"speaker_key": "CHAR_STRAWBERRY_POPUH", "portrait": "strawberry_popuh", "acc": ""}
+        {
+          "speaker_key": "CHAR_STRAWBERRY_POPUH",
+          "portrait": "strawberry_popuh",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_STRAWBERRY_POPUH",
+          "portrait": "strawberry_popuh",
+          "acc": ""
+        }
       ]
     },
     "player_birthday_table_greet": {
@@ -758,8 +1271,16 @@
         "DLG_PLAYER_BDAY_TABLE_2"
       ],
       "line_speakers": [
-        {"speaker_key": "CHAR_BABY_GNEZDYUH", "portrait": "gnezdyuh", "acc": "gnezdyuh_tail"},
-        {"speaker_key": "CHAR_SNEZHIK", "portrait": "snezhik", "acc": "snowflake"}
+        {
+          "speaker_key": "CHAR_BABY_GNEZDYUH",
+          "portrait": "gnezdyuh",
+          "acc": "gnezdyuh_tail"
+        },
+        {
+          "speaker_key": "CHAR_SNEZHIK",
+          "portrait": "snezhik",
+          "acc": "snowflake"
+        }
       ]
     },
     "dungeon_earth_greet": {
@@ -990,6 +1511,50 @@
       "lines": [
         "DLG_SUETUN_FEST_READY_1",
         "DLG_SUETUN_FEST_READY_2"
+      ]
+    },
+    "crystal_shore_rain": {
+      "speaker_key": "CHAR_RAIN_POPUH",
+      "lines": [
+        "DLG_RAIN_SHORE_1",
+        "DLG_RAIN_SHORE_2",
+        "DLG_RAIN_SHORE_3"
+      ]
+    },
+    "dungeon_lunar_greet": {
+      "speaker_key": "CHAR_LUNAR_POPUH",
+      "lines": [
+        "DLG_DUNGEON_LUNAR_1",
+        "DLG_DUNGEON_LUNAR_2",
+        "DLG_DUNGEON_LUNAR_3"
+      ]
+    },
+    "honey_popuh_greet": {
+      "speaker_key": "CHAR_HONEY_POPUH",
+      "lines": [
+        "DLG_HONEY_POPUH_1",
+        "DLG_HONEY_POPUH_2"
+      ]
+    },
+    "mnemo_museum_greet": {
+      "speaker_key": "CHAR_MNEMO_POPUH",
+      "lines": [
+        "DLG_MNEMO_MUSEUM_1",
+        "DLG_MNEMO_MUSEUM_2"
+      ]
+    },
+    "krasotun_museum_greet": {
+      "speaker_key": "CHAR_KRASOTUN",
+      "lines": [
+        "DLG_KRASOTUN_MUSEUM_1",
+        "DLG_KRASOTUN_MUSEUM_2"
+      ]
+    },
+    "eclipse_burrows_greet": {
+      "speaker_key": "CHAR_ECLIPSE_POPUH",
+      "lines": [
+        "DLG_ECLIPSE_BURROWS_1",
+        "DLG_ECLIPSE_BURROWS_2"
       ]
     }
   }

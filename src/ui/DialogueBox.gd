@@ -222,6 +222,12 @@ const POPUSHOK_PORTRAIT_MAP := {
 	"star_snezhik_greet": "star_snezhik",
 	"super_snezh_greet": "super_snezh",
 	"sea_popuh_greet": "sea_popuh",
+	"crystal_shore_rain": "rain_popuh",
+	"dungeon_lunar_greet": "lunar_popuh",
+	"honey_popuh_greet": "honey_popuh",
+	"mnemo_museum_greet": "mnemo_popuh",
+	"krasotun_museum_greet": "krasotun",
+	"eclipse_burrows_greet": "eclipse_popuh",
 }
 
 var _dlg_root: Control
@@ -2167,7 +2173,7 @@ func _close() -> void:
 		PopuhovoTheme.sync_modal_lock(get_parent())
 	if closing_id == "intro_wings_ready":
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_INTRO_HINT"))
-	elif closing_id == "crystal_shore_mint":
+	elif closing_id == "crystal_shore_mint" or closing_id == "crystal_shore_rain":
 		FluffSystem.mark_arc_flag("arc2_mint_talked")
 	elif closing_id in ["bramble_thicket_berry", "bramble_trepuh_grump", "bramble_trepuh_shy", "bramble_trepuh_fire", "bramble_trepuh_grove", "bramble_trepuh_sleepy", "bramble_trepuh_grump_clean", "bramble_trepuh_shy_clean", "bramble_trepuh_fire_clean", "bramble_trepuh_grove_clean", "bramble_trepuh_sleepy_clean"]:
 		FluffSystem.mark_arc_flag("arc3_trepuh_talked")

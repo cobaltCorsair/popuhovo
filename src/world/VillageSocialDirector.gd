@@ -530,16 +530,9 @@ func _spawn_social_visitors() -> void:
 	_ysort.add_child(_shift_midnight_npc)
 	_shift_midnight_npc.set_hidden_away(true)
 
-	# Visiting Snezhinka for Spring Lilac Grove visits (only revealed post-rescue when not companion/duplicate!)
-	_spring_snezhik_npc = NpcPopushok.new()
-	_spring_snezhik_npc.name = "SpringVisitor_snezhik"
-	_spring_snezhik_npc.species_id = "snezhik"
-	_spring_snezhik_npc.dialogue_id = "trepuh_clean"
-	_spring_snezhik_npc.is_washed = true
-	_spring_snezhik_npc.enable_schedule = false
-	_spring_snezhik_npc.position = LILAC_SNEZHIK_SPOT
-	_ysort.add_child(_spring_snezhik_npc)
-	_spring_snezhik_npc.set_hidden_away(true)
+	# Note: Снежинка lives exclusively in Gnezdyuh's Nursery (or follows as active companion),
+	# so we do not spawn a duplicate SpringVisitor_snezhik in the village.
+	_spring_snezhik_npc = null
 
 
 func _on_phase_changed(_phase: String) -> void:
@@ -658,24 +651,9 @@ func _sync_all_social_state() -> void:
 		elif _shift_midnight_npc.visible:
 			_shift_midnight_npc.set_hidden_away(true)
 
-	# 3. Update Spring Snezhinka visitor in Lilac Grove (only after rescue & if no other Snezhinka is visible)
+	# 3. Duplicate Spring Snezhinka visitor intentionally removed (1 Popushok = 1 canonical home: Gnezdyuh's Nursery)
 	if _spring_snezhik_npc != null and is_instance_valid(_spring_snezhik_npc):
-		var want_spring_snezhik: bool = (
-			is_spring
-			and phase != "night"
-			and FluffSystem.is_snezhinka_with_gnezdyuh()
-			and FluffSystem.active_companion_id != "snezhik"
-			and not _has_other_visible_species("snezhik", _spring_snezhik_npc)
-		)
-		if want_spring_snezhik:
-			if not _spring_snezhik_npc.visible:
-				_spring_snezhik_npc.set_hidden_away(false)
-			_spring_snezhik_npc.settle_at_home(LILAC_SNEZHIK_SPOT)
-			_spring_snezhik_npc.dialogue_id = "trepuh_clean"
-			if _spring_snezhik_npc.visual != null:
-				_spring_snezhik_npc.visual.apply_species("snezhik", "none" if FluffSystem.is_snezhinka_missing_snowflake() else "snowflake")
-		elif _spring_snezhik_npc.visible:
-			_spring_snezhik_npc.set_hidden_away(true)
+		_spring_snezhik_npc.set_hidden_away(true)
 
 	# 4. Sync canonical pair rendezvous assignments!
 	_sync_takashi_fire_tea_date(phase)

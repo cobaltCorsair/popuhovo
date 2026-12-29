@@ -1798,14 +1798,14 @@ func _spawn_chambers() -> void:
 	_ysort.add_child(earth_npc)
 	_shadow_entries.append(Vector3(414.0, 180.0, 10.0))
 
-	var midnight_npc := DungeonNpcPopushok.new()
-	midnight_npc.name = "Npc_midnight_popuh"
-	midnight_npc.owner_dungeon = self
-	midnight_npc.species_id = "midnight_popuh"
-	midnight_npc.dialogue_id = "dungeon_midnight_greet"
-	midnight_npc.is_washed = true
-	midnight_npc.position = Vector2(552.0, 186.0)
-	_ysort.add_child(midnight_npc)
+	var lunar_npc := DungeonNpcPopushok.new()
+	lunar_npc.name = "Npc_lunar_popuh"
+	lunar_npc.owner_dungeon = self
+	lunar_npc.species_id = "lunar_popuh"
+	lunar_npc.dialogue_id = "dungeon_lunar_greet"
+	lunar_npc.is_washed = true
+	lunar_npc.position = Vector2(552.0, 186.0)
+	_ysort.add_child(lunar_npc)
 	_shadow_entries.append(Vector3(552.0, 188.0, 10.0))
 
 	_spawn_enchanted_stone(

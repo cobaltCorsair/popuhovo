@@ -1171,9 +1171,14 @@ class BurrowLostTrepuh extends NpcPopushok:
 	func _ready() -> void:
 		super._ready()
 		_anchor_pos = position
-		is_washed = false
-		if visual != null:
-			visual.set_sleeping(true)
+		if species_id == "eclipse_popuh":
+			is_washed = true
+			if visual != null:
+				visual.set_sleeping(false)
+		else:
+			is_washed = false
+			if visual != null:
+				visual.set_sleeping(true)
 
 		_heart_burst = CPUParticles2D.new()
 		_heart_burst.position = Vector2(0.0, -16.0)
@@ -1198,7 +1203,7 @@ class BurrowLostTrepuh extends NpcPopushok:
 
 	func _process(delta: float) -> void:
 		_shiver_clock += delta
-		if not is_calmed:
+		if not is_calmed and species_id != "eclipse_popuh":
 			# Cute tiny curled-up shiver while waiting to be warmed
 			position.x = _anchor_pos.x + sin(_shiver_clock * 24.0) * 0.65
 			position.y = _anchor_pos.y
@@ -1208,6 +1213,8 @@ class BurrowLostTrepuh extends NpcPopushok:
 	func get_prompt() -> String:
 		if is_calmed:
 			return ""
+		if species_id == "eclipse_popuh":
+			return "[E] Поговорить с Попушком Затмения «Звёздочкой»"
 		return "[E] Успокоить и согреть сонного трепуха"
 
 	func interact(p: Node) -> void:
@@ -1224,7 +1231,10 @@ class BurrowLostTrepuh extends NpcPopushok:
 		if visual != null:
 			visual.set_sleeping(false)
 			var sp_cfg: Dictionary = DataRegistry.get_popushok(species_id)
-			if sp_cfg.has("clean_palette"):
+			if species_id == "eclipse_popuh":
+				visual.apply_species("eclipse_popuh", "none")
+				visual.set_groomed_clean(true)
+			elif sp_cfg.has("clean_palette"):
 				visual.apply_species(species_id, "crown_gold" if species_id == "labyrinth_trepuh_king" else "")
 				visual.set_groomed_clean(true)
 			else:
@@ -1235,7 +1245,10 @@ class BurrowLostTrepuh extends NpcPopushok:
 				visual.apply_species(clean_id)
 				visual.set_groomed_clean(true)
 			visual.play_action("greet", 1.25)
-			visual.trigger_puff("Пиии-мух! Спасибо, теперь мне тепло — бегу к Банькам!")
+			if species_id == "eclipse_popuh":
+				visual.trigger_puff("Звёздный тинь! Держу путь к Хозяину Болот — возьми мою искорку!")
+			else:
+				visual.trigger_puff("Пиии-мух! Спасибо, теперь мне тепло — бегу к Банькам!")
 
 		owner_burrows.on_lost_trepuh_calmed(self, p)
 		_depart_safely_home()
@@ -1870,8 +1883,11 @@ func _build_floor(depth: int) -> void:
 		_lost_trepuh.name = "BurrowLostTrepuh"
 		_lost_trepuh.owner_burrows = self
 		var alt_trepuh: String = "trepuh" if not DataRegistry.get_popushok("trepuh").is_empty() else "sleepy_trepuh"
-		_lost_trepuh.species_id = "labyrinth_trepuh_king" if (rng.randf() < 0.45) else alt_trepuh
-		_lost_trepuh.is_washed = false
+		var pick_eclipse: bool = (rng.randf() < 0.45)
+		_lost_trepuh.species_id = "eclipse_popuh" if pick_eclipse else alt_trepuh
+		_lost_trepuh.is_washed = pick_eclipse
+		if pick_eclipse:
+			_lost_trepuh.dialogue_id = "eclipse_burrows_greet"
 		_lost_trepuh.position = tp_pos
 		_ysort.add_child(_lost_trepuh)
 		_floor_nodes.append(_lost_trepuh)

@@ -1229,6 +1229,192 @@
       ],
       "body_sprite": "res://assets/original/sprites/species/agent_puhpuher_40x40.png",
       "body_offset_y": -15.0
+    },
+    "rain_popuh": {
+      "name_key": "CHAR_RAIN_POPUH",
+      "scale": 0.92,
+      "accessory": "none",
+      "ambient_fx": "dew_droplets",
+      "palette": {
+        "outline": "#25344c",
+        "fur_hi": "#f2fbff",
+        "fur_mid": "#d4e6f6",
+        "fur_sh": "#9cb8d8",
+        "ear_in": "#cce4f8",
+        "blush": "#b8d6f2",
+        "eye_dk": "#18345c",
+        "eye_mid": "#3a8ee0",
+        "eye_lt": "#b8f2ff",
+        "nose": "#4a769e",
+        "mouth": "#2d5174",
+        "wing_lt": "#eef7ff",
+        "wing_md": "#a8cae8",
+        "wing_ol": "#2c4668",
+        "sparkle_1": "#ffffff",
+        "sparkle_2": "#7fdfff"
+      },
+      "chirp_keys": [
+        "CHIRP_RAIN_POPUH",
+        "CHIRP_TIN",
+        "CHIRP_PI"
+      ],
+      "body_sprite": "res://assets/original/sprites/species/rain_popuh_40x40.png",
+      "body_offset_y": -15.0
+    },
+    "mnemo_popuh": {
+      "name_key": "CHAR_MNEMO_POPUH",
+      "scale": 0.94,
+      "accessory": "none",
+      "ambient_fx": "starlight_motes",
+      "palette": {
+        "outline": "#382c38",
+        "fur_hi": "#fffaf0",
+        "fur_mid": "#efe4d6",
+        "fur_sh": "#c8b8a8",
+        "ear_in": "#eaccc4",
+        "blush": "#e8c4be",
+        "eye_dk": "#282848",
+        "eye_mid": "#5c6aa8",
+        "eye_lt": "#d8dcff",
+        "nose": "#483a44",
+        "mouth": "#3a2e38",
+        "wing_lt": "#f2f2fa",
+        "wing_md": "#c2c6d8",
+        "wing_ol": "#3c384a",
+        "sparkle_1": "#fff8e8",
+        "sparkle_2": "#b8c0f0"
+      },
+      "chirp_keys": [
+        "CHIRP_MNEMO_POPUH",
+        "CHIRP_TIN",
+        "CHIRP_PI"
+      ],
+      "body_sprite": "res://assets/original/sprites/species/mnemo_popuh_40x40.png",
+      "body_offset_y": -15.0
+    },
+    "krasotun": {
+      "name_key": "CHAR_KRASOTUN",
+      "scale": 0.96,
+      "accessory": "none",
+      "ambient_fx": "petals",
+      "palette": {
+        "outline": "#362c54",
+        "fur_hi": "#faf8ff",
+        "fur_mid": "#d6d4f4",
+        "fur_sh": "#a8a4dc",
+        "ear_in": "#e8d6f6",
+        "blush": "#e6ccf4",
+        "eye_dk": "#184638",
+        "eye_mid": "#34a87e",
+        "eye_lt": "#b4ffe0",
+        "nose": "#6a5c94",
+        "mouth": "#463c68",
+        "wing_lt": "#f4eeff",
+        "wing_md": "#c4bce8",
+        "wing_ol": "#3e3662",
+        "sparkle_1": "#fffcf2",
+        "sparkle_2": "#9af5d8"
+      },
+      "chirp_keys": [
+        "CHIRP_KRASOTUN",
+        "CHIRP_MUKH",
+        "CHIRP_PIPIPI"
+      ],
+      "body_sprite": "res://assets/original/sprites/species/krasotun_40x40.png",
+      "body_offset_y": -15.0
+    },
+    "lunar_popuh": {
+      "name_key": "CHAR_LUNAR_POPUH",
+      "scale": 0.94,
+      "accessory": "none",
+      "ambient_fx": "starlight_motes",
+      "palette": {
+        "outline": "#262c48",
+        "fur_hi": "#f8f8ff",
+        "fur_mid": "#d8dce8",
+        "fur_sh": "#a4acc4",
+        "ear_in": "#e2dcf0",
+        "blush": "#cfd4ea",
+        "eye_dk": "#1c2650",
+        "eye_mid": "#506ec8",
+        "eye_lt": "#fff2b8",
+        "nose": "#5e688c",
+        "mouth": "#3e4868",
+        "wing_lt": "#f0f2fc",
+        "wing_md": "#b6c0dc",
+        "wing_ol": "#323c5c",
+        "sparkle_1": "#fff8cc",
+        "sparkle_2": "#c4d8ff"
+      },
+      "chirp_keys": [
+        "CHIRP_LUNAR_POPUH",
+        "CHIRP_TIN",
+        "CHIRP_PI"
+      ],
+      "body_sprite": "res://assets/original/sprites/species/lunar_popuh_40x40.png",
+      "body_offset_y": -15.0
+    },
+    "eclipse_popuh": {
+      "name_key": "CHAR_ECLIPSE_POPUH",
+      "scale": 1.06,
+      "accessory": "none",
+      "ambient_fx": "starlight_motes",
+      "palette": {
+        "outline": "#1c1622",
+        "fur_hi": "#f2a84c",
+        "fur_mid": "#342e3e",
+        "fur_sh": "#1e1a28",
+        "ear_in": "#d68c48",
+        "blush": "#c8783e",
+        "eye_dk": "#161a32",
+        "eye_mid": "#f2b838",
+        "eye_lt": "#84c8ff",
+        "nose": "#5c4a46",
+        "mouth": "#3e3032",
+        "wing_lt": "#f6d28a",
+        "wing_md": "#3d5490",
+        "wing_ol": "#1e2240",
+        "sparkle_1": "#ffe896",
+        "sparkle_2": "#84c8ff"
+      },
+      "chirp_keys": [
+        "CHIRP_ECLIPSE_POPUH",
+        "CHIRP_TIN",
+        "CHIRP_MUKH"
+      ],
+      "body_sprite": "res://assets/original/sprites/species/eclipse_popuh_40x40.png",
+      "body_offset_y": -15.0
+    },
+    "honey_popuh": {
+      "name_key": "CHAR_HONEY_POPUH",
+      "scale": 0.9,
+      "accessory": "none",
+      "ambient_fx": "petals",
+      "palette": {
+        "outline": "#3c2414",
+        "fur_hi": "#fff4cc",
+        "fur_mid": "#f5c452",
+        "fur_sh": "#5a3820",
+        "ear_in": "#f5c69c",
+        "blush": "#f29e74",
+        "eye_dk": "#361e0c",
+        "eye_mid": "#c47c22",
+        "eye_lt": "#fff0a0",
+        "nose": "#6a4022",
+        "mouth": "#482a16",
+        "wing_lt": "#fffbe8",
+        "wing_md": "#eadca8",
+        "wing_ol": "#806840",
+        "sparkle_1": "#fff6c0",
+        "sparkle_2": "#ffd24c"
+      },
+      "chirp_keys": [
+        "CHIRP_HONEY_POPUH",
+        "CHIRP_PIPIPI",
+        "CHIRP_MUKH"
+      ],
+      "body_sprite": "res://assets/original/sprites/species/honey_popuh_40x40.png",
+      "body_offset_y": -15.0
     }
   }
 }

@@ -79,6 +79,12 @@ const PORTRAIT_MAP := {
 	"midnight_popuh": "portrait_midnight_popuh.png",
 	"gribunchik": "portrait_gribunchik.png",
 	"labyrinth_trepuh_king": "portrait_labyrinth_trepuh_king.png",
+	"rain_popuh": "portrait_rain_popuh.png",
+	"mnemo_popuh": "portrait_mnemo_popuh.png",
+	"krasotun": "portrait_krasotun.png",
+	"lunar_popuh": "portrait_lunar_popuh.png",
+	"eclipse_popuh": "portrait_eclipse_popuh.png",
+	"honey_popuh": "portrait_honey_popuh.png",
 }
 
 

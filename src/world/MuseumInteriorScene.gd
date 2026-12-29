@@ -1502,11 +1502,11 @@ func _build_exit_door() -> void:
 func _spawn_living_visitors() -> void:
 	_visitors.clear()
 
-	# Visitor 1: Mint Popushok strolling cleanly along the cross-aisle & center runner admiring all 4 wings
+	# Visitor 1: Mnemo Popushok (Мнемопух) strolling cleanly along the cross-aisle & center runner admiring all 4 wings
 	var v1 := MuseumVisitorNpc.new()
-	v1.name = "Visitor_mint_popuh"
-	v1.species_id = "mint_popuh"
-	v1.display_name = "Мятный"
+	v1.name = "Visitor_mnemo_popuh"
+	v1.species_id = "mnemo_popuh"
+	v1.display_name = "Мнемопух"
 	v1.owner_scene = self
 	v1.stroll_speed = 23.0
 	v1.position = Vector2(194.0, 180.0)
@@ -1523,11 +1523,11 @@ func _spawn_living_visitors() -> void:
 	_ysort.add_child(v1)
 	_visitors.append(v1)
 
-	# Visitor 2: Snezhinka strolling counter-clockwise along the inlaid carpet corridors
+	# Visitor 2: Krasotun (Красотун) strolling counter-clockwise along the inlaid carpet corridors
 	var v2 := MuseumVisitorNpc.new()
-	v2.name = "Visitor_snezhik"
-	v2.species_id = "snezhik"
-	v2.display_name = "Снежинка"
+	v2.name = "Visitor_krasotun"
+	v2.species_id = "krasotun"
+	v2.display_name = "Красотун"
 	v2.owner_scene = self
 	v2.stroll_speed = 25.0
 	v2.position = Vector2(354.0, 196.0)

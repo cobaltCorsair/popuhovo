@@ -1018,24 +1018,7 @@ func _spawn_grotto_entities() -> void:
 	_sea_npcs.append(sea_north)
 	_shadow_entries.append(Vector3(SEA_NPC_NORTH_POS.x, SEA_NPC_NORTH_POS.y + 1.0, 9.0))
 
-	# 4. Rare Scaled Sea (Shell) Popushok #2 — East Sandy Shell Nook
-	var sea_east := SeaPopushokNpc.new()
-	sea_east.name = "Npc_sea_popuh_east"
-	sea_east.owner_grotto = self
-	sea_east.species_id = "sea_popuh"
-	sea_east.dialogue_id = "sea_popuh_greet"
-	sea_east.is_washed = true
-	sea_east.ambient_lines = [
-		"Бульк-пи! В восточном уголке песок самый тёплый!",
-		"Мы собираем жемчужинки и светящиеся водоросли, бульк!",
-		"Энергетический пузырь так мягко шуршит под водой!",
-	]
-	sea_east.position = SEA_NPC_EAST_POS
-	_ysort.add_child(sea_east)
-	if sea_east.visual != null:
-		sea_east.visual.set_facing(-1.0)
-	_sea_npcs.append(sea_east)
-	_shadow_entries.append(Vector3(SEA_NPC_EAST_POS.x, SEA_NPC_EAST_POS.y + 1.0, 9.0))
+	# 4. East Sandy Shell Nook stays open (1 canonical sea_popuh rules the Sea Grotto)
 
 	# 5. Four Sparkling Collectible Sea-Shell & Luminous Sea Kelp Pickups
 	_spawn_sea_pickup("SeaPickup_KelpNW", "sea_kelp", TEX_SEA_KELP, Vector2(124.0, 134.0), Color(0.48, 0.98, 0.86))
@@ -1414,7 +1397,7 @@ func _update_lighting_shader() -> void:
 	_append_light(candidates, Vector2(318.0, 232.0), 116.0, 0.78, Vector4(0.66, 0.96, 1.0, 1.0), cam_center, true, 3.1)
 	_append_light(candidates, SEA_NPC_EAST_POS + Vector2(-4.0, -8.0), 96.0, 0.86, Vector4(0.96, 0.95, 0.80, 1.0), cam_center, true, 4.0)
 
-	# 4. Soft pearlescent halos around the 2 rare Sea Popushki
+	# 4. Soft pearlescent halo around the canonical Sea Popushok
 	for n_i in range(_sea_npcs.size()):
 		var npc: SeaPopushokNpc = _sea_npcs[n_i]
 		if is_instance_valid(npc):
