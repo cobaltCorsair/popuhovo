@@ -214,6 +214,8 @@ class PuhflixScreenCanvas extends Control:
 	var anim_mint: Dictionary = {}
 
 	var portrait_snezhik: Dictionary = {}
+	var portrait_aurora_snezhik: Dictionary = {}
+	var portrait_pine_snezhik: Dictionary = {}
 	var portrait_player_baby: Dictionary = {}
 	var portrait_player_gold: Dictionary = {}
 	var portrait_royal: Dictionary = {}
@@ -301,6 +303,8 @@ class PuhflixScreenCanvas extends Control:
 
 		var ui_dir := "res://assets/original/ui/"
 		portrait_snezhik = _load_portrait_set(ui_dir, "snezhik")
+		portrait_aurora_snezhik = _load_portrait_set(ui_dir, "aurora_snezhik")
+		portrait_pine_snezhik = _load_portrait_set(ui_dir, "pine_snezhik")
 		portrait_player_baby = _load_portrait_set(ui_dir, "player_baby")
 		portrait_player_gold = _load_portrait_set(ui_dir, "player_gold")
 		portrait_royal = _load_portrait_set(ui_dir, "royal_popuh")
@@ -350,7 +354,7 @@ class PuhflixScreenCanvas extends Control:
 		var player_sp: String = _player_species_id()
 
 		# Channel 0: Ice Ballet
-		rig_ballet_bg = Popushok3DAnimator.TurnRig.new("snezhik", 1.0)
+		rig_ballet_bg = Popushok3DAnimator.TurnRig.new("pine_snezhik", 1.0)
 		rig_ballet_bg.auto_face_velocity = false
 		rig_ballet_bg.set_yaw_direct(PI * 0.5)
 
@@ -359,7 +363,7 @@ class PuhflixScreenCanvas extends Control:
 		rig_ballet_snezhik.yaw = 0.56
 		rig_ballet_snezhik.target_yaw = 0.56
 
-		rig_ballet_player = Popushok3DAnimator.TurnRig.new(player_sp, -1.0)
+		rig_ballet_player = Popushok3DAnimator.TurnRig.new("aurora_snezhik", -1.0)
 		rig_ballet_player.auto_face_velocity = false
 		rig_ballet_player.yaw = -0.56
 		rig_ballet_player.target_yaw = -0.56
@@ -436,7 +440,6 @@ class PuhflixScreenCanvas extends Control:
 	func _sync_player_rig_species() -> void:
 		var player_sp: String = _player_species_id()
 		for rig: Popushok3DAnimator.TurnRig in [
-			rig_ballet_player,
 			rig_news_anchor,
 			rig_karaoke_aud_player,
 			rig_cosmos_float,
@@ -1185,9 +1188,9 @@ class PuhflixScreenCanvas extends Control:
 		var sn_mode: String = str(st["sn_mode"])
 		var pl_mode: String = str(st["pl_mode"])
 
-		# Theater spotlight beams tracking lead dancers smoothly
+		# Theater spotlight beams tracking lead Snezhik dancers smoothly
 		_draw_spotlight(Vector2(w * 0.22, 12.0), Vector2(sn_foot.x, sn_foot.y + 4.0), 34.0, Color(0.84, 0.95, 1.0, 0.11))
-		_draw_spotlight(Vector2(w * 0.78, 12.0), Vector2(pl_foot.x, pl_foot.y + 4.0), 30.0, Color(1.0, 0.92, 0.68, 0.11))
+		_draw_spotlight(Vector2(w * 0.78, 12.0), Vector2(pl_foot.x, pl_foot.y + 4.0), 30.0, Color(0.84, 0.88, 1.0, 0.12))
 
 		# Expanding icy landing rings after smooth touchdown from aerial ballet leap
 		if phase >= 6.65 and phase <= 7.95:
@@ -1196,9 +1199,7 @@ class PuhflixScreenCanvas extends Control:
 			_draw_ellipse_ring(sn_foot, 14.0 + ring_p * 28.0, 4.0 + ring_p * 7.5, Color(0.82, 0.96, 1.0, ra))
 			_draw_ellipse_ring(pl_foot, 12.0 + ring_p * 26.0, 4.0 + ring_p * 6.5, Color(0.82, 0.96, 1.0, ra))
 
-		var player_portraits: Dictionary = _player_portrait_set()
-
-		# Depth-sorted ice reflections + true 3D skaters (reflections share exact TurnRig so 360 pirouettes mirror in sync!)
+		# Depth-sorted ice reflections + true 3D Snezhiki dancers (all 3 are Snezhiki!)
 		var skaters: Array[Dictionary] = [
 			{
 				"foot": bg_foot,
@@ -1206,7 +1207,7 @@ class PuhflixScreenCanvas extends Control:
 				"size": bg_size,
 				"alt": 0.0,
 				"rig": rig_ballet_bg,
-				"portraits": portrait_snezhik,
+				"portraits": portrait_pine_snezhik,
 				"mode": "skate",
 				"talking": false,
 				"modulate": Color(0.90, 0.96, 1.0, 0.94),
@@ -1230,7 +1231,7 @@ class PuhflixScreenCanvas extends Control:
 				"size": pl_size,
 				"alt": pl_alt,
 				"rig": rig_ballet_player,
-				"portraits": player_portraits,
+				"portraits": portrait_aurora_snezhik,
 				"mode": pl_mode,
 				"talking": in_encore,
 				"modulate": Color.WHITE,
