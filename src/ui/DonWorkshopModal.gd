@@ -21,6 +21,8 @@ const PATH_BTN_PARCH_HOVER := "res://assets/original/ui/ui_btn_parchment_hover.p
 
 const PATH_ICON_MUSICBOX := "res://assets/original/icons/icon_deep_relic_musicbox.png"
 const PATH_PROP_TRAIN := "res://assets/original/props/mw8_pumpkin_train.png"
+const PATH_PROP_LOCO := "res://assets/original/props/mw8_pumpkin_loco.png"
+const PATH_PROP_WAGON := "res://assets/original/props/mw8_pumpkin_wagon.png"
 const PATH_PROP_SOAP_TRAP := "res://assets/original/props/mw8_soap_trap.png"
 const PATH_PROP_WATERMILL := "res://assets/original/props/mw8_watermill.png"
 const PATH_PROP_WATERWHEEL := "res://assets/original/props/mw8_watermill_wheel.png"
@@ -117,6 +119,8 @@ var _mill_preview: _WatermillPreviewCanvas
 
 class _TrainPreviewCanvas extends Control:
 	var train_tex: Texture2D
+	var loco_tex: Texture2D
+	var wagon_tex: Texture2D
 	var clock: float = 0.0
 	var boost_timer: float = 0.0
 	var puffs: Array[Dictionary] = []
@@ -128,12 +132,22 @@ class _TrainPreviewCanvas extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
+	func _chimney_pos() -> Vector2:
+		var w: float = maxf(240.0, size.x)
+		var h: float = maxf(152.0, size.y)
+		if loco_tex != null and wagon_tex != null:
+			var rail_y: float = roundf(h * 0.72 + 4.0)
+			var loco_x: float = roundf(w * 0.5 + 32.0)
+			return Vector2(loco_x + 21.5, rail_y - 66.0)
+		return Vector2(156.0, 46.0)
+
 	func trigger_boost() -> void:
 		boost_timer = 3.2
+		var cp: Vector2 = _chimney_pos()
 		for i: int in range(5):
 			puffs.append({
-				"x": 156.0 + randf_range(-6.0, 6.0),
-				"y": 44.0 + randf_range(-4.0, 4.0),
+				"x": cp.x + randf_range(-6.0, 6.0),
+				"y": cp.y + randf_range(-4.0, 4.0),
 				"vx": randf_range(-28.0, -14.0),
 				"vy": randf_range(-26.0, -14.0),
 				"age": float(i) * 0.05,
@@ -149,9 +163,10 @@ class _TrainPreviewCanvas extends Control:
 		var interval: float = 0.14 if boost_timer > 0.0 else 0.34
 		if _puff_accum >= interval:
 			_puff_accum = 0.0
+			var cp: Vector2 = _chimney_pos()
 			puffs.append({
-				"x": 156.0,
-				"y": 46.0,
+				"x": cp.x,
+				"y": cp.y,
 				"vx": -24.0 if boost_timer > 0.0 else -16.0,
 				"vy": randf_range(-20.0, -12.0),
 				"age": 0.0,
@@ -200,9 +215,25 @@ class _TrainPreviewCanvas extends Control:
 			var c: Color = Color(1.0, 0.90, 0.42, a * 0.92) if is_gold else Color(1.0, 0.98, 0.92, a * 0.88)
 			draw_circle(Vector2(px, py), rad, c)
 
-		# Pumpkin train sprite (2x crisp pixel scale = 136x88)
-		if train_tex != null:
-			var bob_freq: float = 14.0 if boost_timer > 0.0 else 8.5
+		# Level articulated 2-car train sitting flush on the horizontal rails
+		var bob_freq: float = 14.0 if boost_timer > 0.0 else 8.5
+		if loco_tex != null and wagon_tex != null:
+			var rail_y: float = roundf(h * 0.72 + 4.0)
+			var loco_bob: float = absf(sin(clock * bob_freq)) * (-1.6)
+			var wagon_bob: float = absf(sin(clock * bob_freq + 1.1)) * (-1.4)
+			var lw: float = float(loco_tex.get_width())
+			var lh: float = float(loco_tex.get_height())
+			var ww: float = float(wagon_tex.get_width())
+			var wh: float = float(wagon_tex.get_height())
+			var loco_cx: float = roundf(w * 0.5 + 32.0)
+			var wagon_cx: float = roundf(loco_cx - 82.0)
+			# Brass coupler bar linking wagon & locomotive
+			var coup_y: float = rail_y - 10.0
+			draw_line(Vector2(wagon_cx + ww * 0.42, coup_y), Vector2(loco_cx - lw * 0.42, coup_y), Color("#2d1909"), 6.0)
+			draw_line(Vector2(wagon_cx + ww * 0.42, coup_y), Vector2(loco_cx - lw * 0.42, coup_y), Color("#d1a347"), 3.0)
+			draw_texture_rect(wagon_tex, Rect2(roundf(wagon_cx - ww * 0.5), roundf(rail_y - wh + wagon_bob), ww, wh), false)
+			draw_texture_rect(loco_tex, Rect2(roundf(loco_cx - lw * 0.5), roundf(rail_y - lh + loco_bob), lw, lh), false)
+		elif train_tex != null:
 			var bob: float = absf(sin(clock * bob_freq)) * (-3.0)
 			var tw: float = 136.0
 			var th: float = 88.0
@@ -1083,6 +1114,8 @@ func _build_pumpkin_train_tab() -> Control:
 
 	_train_preview = _TrainPreviewCanvas.new()
 	_train_preview.train_tex = _get_cached_tex(PATH_PROP_TRAIN)
+	_train_preview.loco_tex = _get_cached_tex(PATH_PROP_LOCO)
+	_train_preview.wagon_tex = _get_cached_tex(PATH_PROP_WAGON)
 	_train_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lvbox.add_child(_train_preview)
 

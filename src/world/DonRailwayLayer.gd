@@ -5,6 +5,8 @@ extends Node2D
 ## Watermill with Spinning Wheel & Splash Droplets, and Soap Trap for Trepuhs.
 
 const TEX_PUMPKIN_TRAIN := "res://assets/original/props/mw8_pumpkin_train.png"
+const TEX_PUMPKIN_LOCO := "res://assets/original/props/mw8_pumpkin_loco.png"
+const TEX_PUMPKIN_WAGON := "res://assets/original/props/mw8_pumpkin_wagon.png"
 const TEX_WATERMILL := "res://assets/original/props/mw8_watermill.png"
 const TEX_WATERMILL_WHEEL := "res://assets/original/props/mw8_watermill_wheel.png"
 const TEX_SOAP_TRAP := "res://assets/original/props/mw8_soap_trap.png"
@@ -14,16 +16,19 @@ const TRACK_RX: float = 94.0
 const TRACK_RY: float = 54.0
 const SLEEPER_COUNT: int = 38
 const INTERACT_RADIUS: float = 76.0
+const TRAIN_CAR_SCALE: float = 0.48
+const WAGON_COUPLER_ARC: float = 37.0
+const LOCO_CHIMNEY_OFFSET: Vector2 = Vector2(21.5 * TRAIN_CAR_SCALE, -66.0 * TRAIN_CAR_SCALE)
 
 const WATERMILL_OFFSET: Vector2 = Vector2(-128.0, -34.0)
 const WATERWHEEL_AXLE_OFFSET: Vector2 = Vector2(26.0, 12.0)
 const WATERMILL_SPLASH_OFFSET: Vector2 = Vector2(28.0, 42.0)
-const SOAP_TRAP_OFFSET: Vector2 = Vector2(112.0, -18.0)
-const DON_OFFSET: Vector2 = Vector2(0.0, -70.0)
+const SOAP_TRAP_OFFSET: Vector2 = Vector2(138.0, -16.0)
+const DON_OFFSET: Vector2 = Vector2(0.0, -88.0)
 const DON_BASE_SCALE: float = 0.90
-const STATION_POST_OFFSET: Vector2 = Vector2(36.0, -56.0)
+const STATION_POST_OFFSET: Vector2 = Vector2(44.0, -68.0)
 
-const TRAIN_BASE_ANGULAR_SPEED: float = 0.56
+const TRAIN_BASE_LINEAR_SPEED: float = 44.0
 const TRAIN_CELEBRATION_MULT: float = 2.15
 const TRAIN_CELEBRATION_DURATION: float = 5.5
 const WHEEL_BASE_SPIN_SPEED: float = 1.45
@@ -37,6 +42,9 @@ var hub_origin: Vector2 = Vector2(540.0, 290.0):
 var _clock: float = 0.0
 var _train_angle: float = 0.35
 var _train_facing_left: bool = false
+var _wagon_facing_left: bool = false
+var _train_rot: float = 0.0
+var _train_x_squash: float = 1.0
 var _celebration_timer: float = 0.0
 var _mill_boost_timer: float = 0.0
 var _bubble_boost_timer: float = 0.0
@@ -73,6 +81,8 @@ var _don_root: Node2D
 var _don_sprite: Sprite2D
 var _train_root: Node2D
 var _train_sprite: Sprite2D
+var _wagon_root: Node2D
+var _wagon_sprite: Sprite2D
 
 
 static func _load_tex_safe(path: String) -> Texture2D:
@@ -116,10 +126,10 @@ class _RailwayTrackGround extends Node2D:
 		_draw_oval_filled(center + WATERMILL_OFFSET + Vector2(0.0, 34.0), 42.0, 11.0, Color(0.07, 0.05, 0.02, 0.25))
 		_draw_oval_filled(center + SOAP_TRAP_OFFSET + Vector2(0.0, 18.0), 21.0, 6.5, Color(0.07, 0.05, 0.02, 0.24))
 		_draw_oval_filled(center + DON_OFFSET + Vector2(0.0, 21.0), 15.0, 5.0, Color(0.07, 0.05, 0.02, 0.26))
-		_draw_oval_filled(center + STATION_POST_OFFSET + Vector2(0.0, 16.0), 13.0, 4.5, Color(0.07, 0.05, 0.02, 0.22))
+		_draw_oval_filled(center + STATION_POST_OFFSET + Vector2(0.0, 6.0), 11.0, 4.0, Color(0.07, 0.05, 0.02, 0.22))
 
-		# 2b. Cozy timber boarding platform deck beside Inventor Don's station stop!
-		var plat_rect := Rect2(center.x - 36.0, center.y - 68.0, 72.0, 16.0)
+		# 2b. Cozy timber boarding platform deck cleanly north of the oval track!
+		var plat_rect := Rect2(center.x - 38.0, center.y - 80.0, 76.0, 16.0)
 		draw_rect(Rect2(plat_rect.position + Vector2(0.0, 2.0), plat_rect.size), Color(0.08, 0.05, 0.02, 0.34))
 		draw_rect(plat_rect, Color(0.26, 0.15, 0.07, 0.98))
 		draw_rect(plat_rect.grow(-1.5), Color(0.56, 0.37, 0.20, 0.98))
@@ -175,9 +185,15 @@ class _RailwayTrackGround extends Node2D:
 		_draw_ellipse_stroke(center, inner_rx, inner_ry, 2.2, Color(0.44, 0.37, 0.28, 0.98), 72)
 		_draw_ellipse_stroke(center + Vector2(0.0, -0.6), inner_rx, inner_ry, 1.0, Color(0.90, 0.84, 0.66, 0.92), 72)
 
-		# 6. Moving contact shadow beneath the pumpkin train on the rails
+		# 6. Moving contact shadows & brass coupler rod linking locomotive and berry wagon on the rails
 		var train_pos: Vector2 = owner_layer.get_train_track_pos()
-		_draw_oval_filled(train_pos + Vector2(0.0, 4.0), 26.0, 7.0, Color(0.08, 0.05, 0.02, 0.30))
+		var wagon_pos: Vector2 = owner_layer.get_wagon_track_pos()
+		_draw_oval_filled(train_pos + Vector2(0.0, 2.0), 18.0, 4.5, Color(0.08, 0.05, 0.02, 0.30))
+		_draw_oval_filled(wagon_pos + Vector2(0.0, 2.0), 13.0, 4.0, Color(0.08, 0.05, 0.02, 0.28))
+		var coupler_a: Vector2 = train_pos + Vector2(0.0, -5.0)
+		var coupler_b: Vector2 = wagon_pos + Vector2(0.0, -5.0)
+		draw_line(coupler_a, coupler_b, Color(0.18, 0.10, 0.04, 0.96), 4.0)
+		draw_line(coupler_a, coupler_b, Color(0.82, 0.64, 0.28, 0.98), 2.0)
 
 	func _draw_grass_tufts(center: Vector2) -> void:
 		var tufts: Array[Vector2] = [
@@ -482,7 +498,7 @@ func _build_scene_nodes() -> void:
 	_don_sprite.position = Vector2(0.0, 22.0)
 	_don_root.add_child(_don_sprite)
 
-	# 5. Pumpkin Steam Train circling the oval track
+	# 5. Articulated 2-car Pumpkin Steam Train (Locomotive + Berry Wagon) locked onto the oval rails
 	_train_root = Node2D.new()
 	_train_root.name = "PumpkinTrain"
 	_train_root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -490,11 +506,32 @@ func _build_scene_nodes() -> void:
 
 	_train_sprite = Sprite2D.new()
 	_train_sprite.name = "TrainSprite"
-	_train_sprite.texture = _load_tex_safe(TEX_PUMPKIN_TRAIN)
+	var loco_tex: Texture2D = _load_tex_safe(TEX_PUMPKIN_LOCO)
+	if loco_tex == null:
+		loco_tex = _load_tex_safe(TEX_PUMPKIN_TRAIN)
+	_train_sprite.texture = loco_tex
+	_train_sprite.centered = true
 	_train_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	_train_sprite.scale = Vector2(0.56, 0.56)
-	_train_sprite.position = Vector2(0.0, -14.0)
+	_train_sprite.scale = Vector2(TRAIN_CAR_SCALE, TRAIN_CAR_SCALE)
+	if loco_tex != null:
+		_train_sprite.offset = Vector2(0.0, -float(loco_tex.get_height()) * 0.5)
 	_train_root.add_child(_train_sprite)
+
+	_wagon_root = Node2D.new()
+	_wagon_root.name = "PumpkinWagon"
+	_wagon_root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_props_ysort.add_child(_wagon_root)
+
+	_wagon_sprite = Sprite2D.new()
+	_wagon_sprite.name = "WagonSprite"
+	var wagon_tex: Texture2D = _load_tex_safe(TEX_PUMPKIN_WAGON)
+	_wagon_sprite.texture = wagon_tex
+	_wagon_sprite.centered = true
+	_wagon_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_wagon_sprite.scale = Vector2(TRAIN_CAR_SCALE, TRAIN_CAR_SCALE)
+	if wagon_tex != null:
+		_wagon_sprite.offset = Vector2(0.0, -float(wagon_tex.get_height()) * 0.5)
+	_wagon_root.add_child(_wagon_sprite)
 
 	# 6. Overhead particle FX & crisp Cyrillic nameplate
 	_fx_layer = _RailwayFxOverlay.new()
@@ -517,6 +554,9 @@ func _sync_hub_layout() -> void:
 		_don_root.position = hub_origin + DON_OFFSET
 	if _train_root != null:
 		_train_root.position = get_train_track_pos()
+	if _wagon_root != null:
+		_wagon_root.position = get_wagon_track_pos()
+	_update_train_car_transforms(0.0)
 	if _track_layer != null:
 		_track_layer.queue_redraw()
 	if _nameplate_layer != null:
@@ -544,8 +584,76 @@ func _on_canon_expansion_updated() -> void:
 # PUBLIC API
 # ==============================================================================
 
+func get_track_pos_at(angle: float) -> Vector2:
+	return hub_origin + Vector2(cos(angle) * TRACK_RX, sin(angle) * TRACK_RY)
+
+
+func get_track_tangent_at(angle: float) -> Vector2:
+	return Vector2(-sin(angle) * TRACK_RX, cos(angle) * TRACK_RY)
+
+
 func get_train_track_pos() -> Vector2:
-	return hub_origin + Vector2(cos(_train_angle) * TRACK_RX, sin(_train_angle) * TRACK_RY)
+	return get_track_pos_at(_train_angle)
+
+
+func get_wagon_angle() -> float:
+	# March backward along the ellipse by constant physical arc length so coupler gap stays steady
+	var ang: float = _train_angle
+	var steps: int = 6
+	var step_arc: float = WAGON_COUPLER_ARC / float(steps)
+	for _i: int in range(steps):
+		var spd: float = maxf(12.0, get_track_tangent_at(ang).length())
+		var mid_ang: float = ang - (step_arc * 0.5) / spd
+		var mid_spd: float = maxf(12.0, get_track_tangent_at(mid_ang).length())
+		ang -= step_arc / mid_spd
+	return fposmod(ang, TAU)
+
+
+func get_wagon_track_pos() -> Vector2:
+	return get_track_pos_at(get_wagon_angle())
+
+
+func _update_train_car_transforms(chug_wobble_freq: float) -> void:
+	# Locomotive orientation locked to track tangent
+	var loco_t: Vector2 = get_track_tangent_at(_train_angle).normalized()
+	if loco_t.x < -0.05:
+		_train_facing_left = true
+	elif loco_t.x > 0.05:
+		_train_facing_left = false
+	var loco_raw_tilt: float = clampf(loco_t.y / maxf(0.42, absf(loco_t.x) + 0.34), -0.44, 0.44)
+	var bob_y: float = absf(sin(_clock * chug_wobble_freq)) * (-0.9) if chug_wobble_freq > 0.0 else 0.0
+	var wobble: float = sin(_clock * chug_wobble_freq * 0.5) * 0.018 if chug_wobble_freq > 0.0 else 0.0
+	_train_rot = loco_raw_tilt * (-1.0 if _train_facing_left else 1.0) + wobble
+	_train_x_squash = lerpf(0.76, 1.0, pow(absf(loco_t.x), 0.55))
+
+	if _train_root != null:
+		_train_root.position = get_train_track_pos()
+	if _train_sprite != null:
+		_train_sprite.flip_h = _train_facing_left
+		_train_sprite.scale = Vector2(TRAIN_CAR_SCALE * _train_x_squash, TRAIN_CAR_SCALE)
+		_train_sprite.position = Vector2(0.0, bob_y)
+		_train_sprite.rotation = _train_rot
+
+	# Berry wagon orientation locked to its own trailing track tangent
+	var wagon_ang: float = get_wagon_angle()
+	var wagon_t: Vector2 = get_track_tangent_at(wagon_ang).normalized()
+	if wagon_t.x < -0.05:
+		_wagon_facing_left = true
+	elif wagon_t.x > 0.05:
+		_wagon_facing_left = false
+	var wagon_raw_tilt: float = clampf(wagon_t.y / maxf(0.42, absf(wagon_t.x) + 0.34), -0.44, 0.44)
+	var wagon_bob_y: float = absf(sin(_clock * chug_wobble_freq + 1.1)) * (-0.8) if chug_wobble_freq > 0.0 else 0.0
+	var wagon_wobble: float = sin(_clock * chug_wobble_freq * 0.5 + 1.1) * 0.016 if chug_wobble_freq > 0.0 else 0.0
+	var wagon_rot: float = wagon_raw_tilt * (-1.0 if _wagon_facing_left else 1.0) + wagon_wobble
+	var wagon_x_squash: float = lerpf(0.76, 1.0, pow(absf(wagon_t.x), 0.55))
+
+	if _wagon_root != null:
+		_wagon_root.position = get_track_pos_at(wagon_ang)
+	if _wagon_sprite != null:
+		_wagon_sprite.flip_h = _wagon_facing_left
+		_wagon_sprite.scale = Vector2(TRAIN_CAR_SCALE * wagon_x_squash, TRAIN_CAR_SCALE)
+		_wagon_sprite.position = Vector2(0.0, wagon_bob_y)
+		_wagon_sprite.rotation = wagon_rot
 
 
 func _is_player_within_hub(player_pos: Vector2) -> bool:
@@ -605,9 +713,11 @@ func trigger_train_celebration() -> void:
 # ==============================================================================
 
 func _get_train_chimney_local_pos() -> Vector2:
-	var base: Vector2 = get_train_track_pos() + Vector2(0.0, -14.0)
-	var chimney_x: float = -18.0 if _train_facing_left else 18.0
-	return base + Vector2(chimney_x, -20.0)
+	var base: Vector2 = _train_root.position if _train_root != null else get_train_track_pos()
+	var local_y: float = _train_sprite.position.y if _train_sprite != null else 0.0
+	var sx: float = -LOCO_CHIMNEY_OFFSET.x * _train_x_squash if _train_facing_left else LOCO_CHIMNEY_OFFSET.x * _train_x_squash
+	var local_tip := Vector2(sx, LOCO_CHIMNEY_OFFSET.y).rotated(_train_rot)
+	return base + Vector2(0.0, local_y) + local_tip
 
 
 func _detect_player_near_fallback() -> bool:
@@ -654,28 +764,16 @@ func _process(delta: float) -> void:
 	if _bubble_boost_timer > 0.0:
 		_bubble_boost_timer = maxf(0.0, _bubble_boost_timer - delta)
 
-	# 1. Pumpkin train chugging smoothly around oval track
+	# 1. Pumpkin train chugging smoothly around oval track at constant linear arc-length speed
 	var speed_mult: float = 1.0
 	if _celebration_timer > 0.0:
 		var ramp: float = minf(1.0, _celebration_timer / 1.2)
 		speed_mult = lerpf(1.0, TRAIN_CELEBRATION_MULT, ramp)
-	_train_angle = fmod(_train_angle + TRAIN_BASE_ANGULAR_SPEED * speed_mult * delta, TAU)
+	var track_speed: float = maxf(12.0, get_track_tangent_at(_train_angle).length())
+	_train_angle = fposmod(_train_angle + (TRAIN_BASE_LINEAR_SPEED * speed_mult / track_speed) * delta, TAU)
 
-	var vel_x: float = -sin(_train_angle) * TRACK_RX
-	if vel_x < -1.5:
-		_train_facing_left = true
-	elif vel_x > 1.5:
-		_train_facing_left = false
-
-	var track_pos: Vector2 = get_train_track_pos()
-	if _train_root != null:
-		_train_root.position = track_pos
-	if _train_sprite != null:
-		_train_sprite.flip_h = _train_facing_left
-		var bob_freq: float = 15.0 if _celebration_timer > 0.0 else 9.5
-		var bob_y: float = absf(sin(_clock * bob_freq)) * (-1.9)
-		_train_sprite.position = Vector2(0.0, -14.0 + bob_y)
-		_train_sprite.rotation = sin(_clock * bob_freq * 0.5) * 0.028
+	var bob_freq: float = 15.0 if _celebration_timer > 0.0 else 9.5
+	_update_train_car_transforms(bob_freq)
 
 	# Emit rising creamy steam puffs (and golden hearts when celebrating!)
 	var steam_interval: float = 0.14 if _celebration_timer > 0.0 else 0.30
