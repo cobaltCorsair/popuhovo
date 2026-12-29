@@ -952,9 +952,9 @@ class PuhflixScreenCanvas extends Control:
 			arig.step(delta, aud_positions[a_idx] as Vector2, "sing", 0.0)
 
 	func _compute_kitchen_state(w: float, h: float) -> Dictionary:
-		var otsi_bob: float = sin(t * 2.8) * 1.5
-		var otsi_pos := Vector2(w * 0.43, h * 0.675 + otsi_bob)
-		var gn_pos := Vector2(w * 0.675, h * 0.670)
+		var otsi_bob: float = sin(t * 2.8) * 1.2
+		var otsi_pos := Vector2(w * 0.42, h * 0.680 + otsi_bob)
+		var gn_pos := Vector2(w * 0.675, h * 0.835)
 		var h_ang: float = t * 0.96
 		var hx: float = w * 0.56 + sin(h_ang) * (w * 0.25)
 		var hy: float = h * 0.295 + sin(h_ang * 2.0) * 10.0
@@ -1609,7 +1609,7 @@ class PuhflixScreenCanvas extends Control:
 		var gn_pos: Vector2 = kit_st["gn_pos"] as Vector2
 		var helper_pos: Vector2 = kit_st["helper_pos"] as Vector2
 
-		# Chef Otsi baking behind the oak pastry counter — animated Row 2 (pie_bake) with 3D cylindrical turns
+		# Chef Otsi standing behind the oak pastry counter — full sprite masked naturally by foreground counter strip
 		var otsi_cyc: float = fmod(t, 3.4)
 		var otsi_col: int = 0
 		if otsi_cyc < 0.75:
@@ -1628,18 +1628,29 @@ class PuhflixScreenCanvas extends Control:
 			4,
 			4,
 			otsi_pos,
-			Vector2(97.0, 129.0),
+			Vector2(102.0, 136.0),
 			rig_kitchen_otsi,
 			{
-				"crop_bottom_ratio": 0.32,
+				"crop_bottom_ratio": 0.0,
 				"default_faces_right": true,
 				"draw_shadow": false,
 				"slices": 6,
 			}
 		)
 
-		# Co-host Gnezdyuh behind the right counter with lively wing rustle, tasting bounce & 3D turns
+		# Foreground oak counter cutout masks Otsi's lower legs behind the solid wood bar (exact seam at y=0.800)
+		if bg_kitchen != null:
+			var tex_sz: Vector2 = bg_kitchen.get_size()
+			var counter_ratio_y: float = 0.800
+			var src_y: float = floorf(tex_sz.y * counter_ratio_y)
+			var src_rect := Rect2(0.0, src_y, tex_sz.x, tex_sz.y - src_y)
+			var dst_y: float = h * counter_ratio_y
+			var dst_rect := Rect2(0.0, dst_y, w, h - dst_y)
+			draw_texture_rect_region(bg_kitchen, dst_rect, src_rect)
+
+		# Co-host Gnezdyuh seated solidly ON the right foreground oak tabletop with soft contact shadow
 		var gn_talk: bool = fmod(t, 4.0) < 2.6
+		_draw_ground_shadow(Vector2(gn_pos.x, gn_pos.y + 1.0), 26.0, 5.5, 0.26)
 		_draw_popushok_actor(
 			portrait_gnezdyuh,
 			gn_pos,
@@ -1670,10 +1681,9 @@ class PuhflixScreenCanvas extends Control:
 			}
 		)
 
-		# Steaming golden berry pie presented center-counter with warm aura & aroma swirls
-		var pie_lift: float = sin(t * 2.2) * 1.8
-		var pie_pos := Vector2(w * 0.55, h * 0.765 - absf(pie_lift))
-		_draw_ground_shadow(Vector2(w * 0.55, h * 0.805), 22.0, 5.0, 0.28)
+		# Steaming golden berry pie firmly grounded on the oak counter (no floating lift!)
+		var pie_pos := Vector2(w * 0.545, h * 0.822)
+		_draw_ground_shadow(Vector2(w * 0.545, h * 0.842), 23.0, 5.0, 0.30)
 		draw_circle(pie_pos, 26.0, Color(1.0, 0.86, 0.42, 0.14 + 0.05 * sin(t * 3.0)))
 		if tex_berry_pie != null:
 			_draw_spr_ex(tex_berry_pie, pie_pos, Vector2(1.48, 1.48), false, Color.WHITE)

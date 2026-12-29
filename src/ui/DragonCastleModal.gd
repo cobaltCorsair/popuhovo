@@ -24,6 +24,12 @@ const ICON_COCONUT_WATER := "res://assets/original/icons/sweet_coconut_water.png
 
 const LARN_STORIES: Array[Dictionary] = [
 	{
+		"id": "larn_and_otsi_family",
+		"title": "Как ледяной дракон стал отчимом огненного принца",
+		"tag": "Семейная хроника",
+		"body": "Много зим назад, когда юный огненный принц Оци остался без родного дома, древний ледяной дракон Ларн — старинный друг и супруг его покойной матушки — забрал пасынка в свою каменную северную твердыню. Сначала в замке было тихо и зябко, но Оци быстро растопил печи, наполнил залы запахом ягодных пирогов и научил сурового отчима улыбаться, а Ларн бережно передаёт ему мудрость летописей и оберегает от всех бед.",
+	},
+	{
 		"id": "magic_forest",
 		"title": "Попушок и волшебный лес",
 		"tag": "Глава I",
@@ -1134,9 +1140,19 @@ func _build_tab_stories_and_trial(parent: Control) -> void:
 	var s_hdr := HBoxContainer.new()
 	left_col.add_child(s_hdr)
 	s_hdr.add_child(_mk_lbl("◆ Книжная полка Ларна", 18, PopuhovoTheme.INK_DARK, true))
-	_story_progress_lbl = _mk_lbl("Прочитано: 0 / 4", 14, Color(0.28, 0.22, 0.48), true, HORIZONTAL_ALIGNMENT_RIGHT)
+	_story_progress_lbl = _mk_lbl("Прочитано: 0 / %d" % LARN_STORIES.size(), 14, Color(0.28, 0.22, 0.48), true, HORIZONTAL_ALIGNMENT_RIGHT)
 	_story_progress_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s_hdr.add_child(_story_progress_lbl)
+
+	if not LARN_STORIES.is_empty():
+		var feat: Dictionary = LARN_STORIES[0]
+		var feat_id := str(feat["id"])
+		var fb := _mk_btn("◆ %s · %s" % [str(feat["tag"]), str(feat["title"])], 13, 448.0, 44.0)
+		fb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		fb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		fb.pressed.connect(func() -> void: _on_story_clicked(feat_id))
+		left_col.add_child(fb)
+		_story_btns[feat_id] = fb
 
 	var grid := GridContainer.new()
 	grid.columns = 2
@@ -1144,9 +1160,10 @@ func _build_tab_stories_and_trial(parent: Control) -> void:
 	grid.add_theme_constant_override("v_separation", 8)
 	left_col.add_child(grid)
 
-	for entry in LARN_STORIES:
+	for s_idx in range(1, LARN_STORIES.size()):
+		var entry: Dictionary = LARN_STORIES[s_idx]
 		var sid := str(entry["id"])
-		var b := _mk_btn("%s\n%s" % [str(entry["tag"]), str(entry["title"])], 13, 224.0, 64.0)
+		var b := _mk_btn("%s\n%s" % [str(entry["tag"]), str(entry["title"])], 13, 224.0, 56.0)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(func() -> void: _on_story_clicked(sid))

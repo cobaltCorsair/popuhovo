@@ -809,9 +809,9 @@ WARDROBE_LOCK_PIE_TRIAL,Пройди Испытание Пирогом в Зам
 ACT_OPEN_DRAGON_CASTLE,Открыть дела Замка Дракона,Open Dragon Castle Activities
 ACT_OPEN_CASTLE_TREPUHOKOS,Осмотреть кокос и зеркальце,Inspect Coconut & Mirror
 ACT_OPEN_CASTLE_TRIAL,Начать Испытание Пирогом,Start the Pie Trial
-DLG_LARN_GREET_1,"А, маленький попушочек! Заходи, не стесняйся — у нас в замке тепло от очага и пахнет свежими ягодами.","Ah, little popushok! Come on in—our castle is warm by the hearth and smells of fresh berries."
+DLG_LARN_GREET_1,"А, маленький попушочек! Заходи, не стесняйся — мой неугомонный пасынок Оци снова растопил печь на весь замок, так что у нас тепло и пахнет свежими ягодами.","Ah, little popushok! Come on in—my lively stepson Otsi has fired up the ovens again, so our castle is warm and smells of fresh berries."
 DLG_LARN_GREET_2,"Хочешь послушать мои истории из библиотеки, подзарядиться у морозного кристалла или испытать смелость в Испытании Пирогом?","Care to hear a story from my library, recharge by the frost crystal, or try the Pie Trial?"
-DLG_OTSI_GREET_1,"Привет, пушистик! Осторожнее, не запутайся в моей длинной косе — хотя прокатиться на ней можно!","Hi, little puff! Mind my long braid—though you're very welcome to ride on it!"
+DLG_OTSI_GREET_1,"Привет, пушистик! Осторожнее, не запутайся в моей длинной косе — хотя прокатиться на ней можно, пока мой строгий отчим Ларн не смотрит!","Hi, little puff! Mind my long braid—though you're very welcome to ride on it while my strict stepfather Larn isn't looking!"
 DLG_OTSI_GREET_2,"У нас тут и кофейная гонка, и странный колючий кокос на столике, и зеркальце для быстрой связи. Заглядывай!","We've got a coffee race, a very suspicious prickly coconut on the vanity, and a calling mirror. Make yourself at home!"
 DLG_CASTLE_PIE_BASKET_1,"Ягодный пирог почти остыл — берём самую румяную корочку и угощаем всех гостей замка!","The berry pie has nearly cooled—let's grab the golden crust and share it with every guest in the castle!"
 DLG_CASTLE_PIE_BASKET_2,"Только сначала проверь, не спрятал ли кто ещё один кусочек за корзиной с южными персиками.","Just check first that nobody tucked an extra slice behind the basket of southern peaches."
