@@ -485,6 +485,12 @@ func toggle_flight_mode() -> void:
 	if FluffSystem.is_trepuh_state():
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_NO_FLY_TREPUH"))
 		return
+	if not is_flying and FluffSystem.trepuh_leading_to_bath and not FluffSystem.is_snezhinka_rescued():
+		EventBus.toast_message.emit("Я веду Снежинку на лапках, чтобы она не задирала голову вверх и не заблудилась!")
+		if visual != null:
+			visual.show_speech("Веду на лапках, чтобы не заблудилась!", 2.4)
+		AudioSystem.play_ui_click()
+		return
 	if not is_flying and FluffSystem.is_exhausted():
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_NO_FLY_TIRED"))
 		return
@@ -495,6 +501,15 @@ func toggle_flight_mode() -> void:
 		set_flying(false, true)
 	else:
 		set_flying(true, true)
+
+
+func land_for_foot_escort(fallback_ground_pos: Vector2) -> void:
+	if is_flying:
+		if not _can_land_safely():
+			global_position = fallback_ground_pos
+		set_flying(false, true)
+	if visual != null:
+		visual.show_speech("Тогда я буду вести тебя на лапках, чтобы ты не задирала голову вверх и не заблудилась!", 3.4)
 
 
 func set_flying(enabled: bool, play_fx: bool = true) -> void:

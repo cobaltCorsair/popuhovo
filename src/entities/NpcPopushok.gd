@@ -159,6 +159,8 @@ var _social_target: Vector2 = Vector2.ZERO
 var _social_partner_id: String = ""
 var _social_activity: String = ""
 var _social_arrived: bool = false
+var _follow_breadcrumbs: Array[Vector2] = []
+var _ground_probe_shape: CircleShape2D
 
 
 func _ready() -> void:
@@ -168,6 +170,9 @@ func _ready() -> void:
 	_greet_banter_cd = randf_range(8.0, 18.0)
 	collision_layer = 1
 	collision_mask = 0
+
+	_ground_probe_shape = CircleShape2D.new()
+	_ground_probe_shape.radius = 6.5
 
 	_col_shape = CollisionShape2D.new()
 	var shape := CircleShape2D.new()
@@ -400,20 +405,53 @@ func _process(delta: float) -> void:
 				z_index = 6 if want_fly else 0
 			var diff: Vector2 = follow_target.global_position - global_position
 			var dist: float = diff.length()
+			if not _follow_flying and not follow_target.is_flying:
+				if (_follow_breadcrumbs.is_empty() or _follow_breadcrumbs[_follow_breadcrumbs.size() - 1].distance_to(follow_target.global_position) >= 14.0) and _is_ground_pos_clear(follow_target.global_position):
+					_follow_breadcrumbs.append(follow_target.global_position)
+					if _follow_breadcrumbs.size() > 48:
+						_follow_breadcrumbs.pop_front()
 			if dist > 260.0:
-				position = follow_target.position + Vector2(-22.0, 4.0)
+				if _follow_flying:
+					position = follow_target.position + Vector2(-22.0, 4.0)
+				else:
+					global_position = _find_nearest_clear_spot(follow_target.global_position, Vector2(-22.0, 4.0))
+					_follow_breadcrumbs.clear()
 				if visual != null:
 					visual.trigger_puff("")
 				return
 			var min_gap := 24.0 if can_fly else 22.0
 			if dist > min_gap:
 				var spd := clampf(dist * 2.6, 68.0, 148.0) if can_fly else clampf(dist * 2.2, 58.0, 118.0)
-				position += diff.normalized() * spd * delta
+				if _follow_flying:
+					position += diff.normalized() * spd * delta
+					if visual != null:
+						visual.is_moving = true
+						visual.set_facing(diff.x)
+				else:
+					var steer_target: Vector2 = follow_target.global_position
+					if _has_clear_ground_line(global_position, follow_target.global_position):
+						_follow_breadcrumbs.clear()
+					else:
+						while not _follow_breadcrumbs.is_empty() and global_position.distance_to(_follow_breadcrumbs[0]) <= 14.0:
+							_follow_breadcrumbs.pop_front()
+						if not _follow_breadcrumbs.is_empty():
+							steer_target = _follow_breadcrumbs[0]
+					var old_pos := global_position
+					var next_pos := _step_ground_avoiding_obstacles(steer_target, spd * delta)
+					global_position = next_pos
+					var moved := next_pos - old_pos
+					if visual != null:
+						if moved.length_squared() > 0.01:
+							visual.is_moving = true
+							visual.set_facing(moved.x if absf(moved.x) > 0.05 else diff.x)
+						else:
+							visual.is_moving = false
+							visual.set_facing(diff.x)
+			else:
+				if not _follow_flying and _has_clear_ground_line(global_position, follow_target.global_position):
+					_follow_breadcrumbs.clear()
 				if visual != null:
-					visual.is_moving = true
-					visual.set_facing(diff.x)
-			elif visual != null:
-				visual.is_moving = false
+					visual.is_moving = false
 			if not follow_target.dialogue_open:
 				_follow_chirp_timer -= delta
 				if _follow_chirp_timer <= 0.0:
@@ -1152,6 +1190,61 @@ func perform_action(act: String) -> void:
 				_apply_schedule_phase(TimeSystem.get_phase(), false)
 
 
+func _is_ground_pos_clear(world_pos: Vector2) -> bool:
+	if _ground_probe_shape == null:
+		return true
+	var world := get_world_2d()
+	if world == null:
+		return true
+	var params := PhysicsShapeQueryParameters2D.new()
+	params.shape = _ground_probe_shape
+	params.transform = Transform2D(0.0, world_pos + Vector2(0.0, -2.0))
+	params.collision_mask = 1
+	params.exclude = [get_rid()]
+	var hits := world.direct_space_state.intersect_shape(params, 1)
+	return hits.is_empty()
+
+
+func _has_clear_ground_line(from_pos: Vector2, to_pos: Vector2) -> bool:
+	var dist := from_pos.distance_to(to_pos)
+	if dist <= 10.0:
+		return true
+	var steps := mini(16, maxi(2, int(ceilf(dist / 12.0))))
+	for i in range(1, steps):
+		var t := float(i) / float(steps)
+		if not _is_ground_pos_clear(from_pos.lerp(to_pos, t)):
+			return false
+	return true
+
+
+func _find_nearest_clear_spot(anchor: Vector2, preferred_offset: Vector2) -> Vector2:
+	var preferred := anchor + preferred_offset
+	if _is_ground_pos_clear(preferred):
+		return preferred
+	for radius in [20.0, 28.0]:
+		for i in range(8):
+			var ang := TAU * float(i) / 8.0
+			var cand := anchor + Vector2(cos(ang), sin(ang)) * float(radius)
+			if _is_ground_pos_clear(cand):
+				return cand
+	return anchor
+
+
+func _step_ground_avoiding_obstacles(target_pos: Vector2, step_len: float) -> Vector2:
+	var diff := target_pos - global_position
+	if diff.length_squared() < 0.001:
+		return global_position
+	var base_dir := diff.normalized()
+	var angles: Array[float] = [0.0, 0.52, -0.52, 1.05, -1.05, 1.57, -1.57, 2.09, -2.09]
+	for ang in angles:
+		var dir := base_dir.rotated(ang)
+		var next_pos := global_position + dir * step_len
+		var mid_pos := global_position + dir * (step_len * 0.5)
+		if _is_ground_pos_clear(next_pos) and _is_ground_pos_clear(mid_pos):
+			return next_pos
+	return global_position
+
+
 func start_leading_to_bath() -> void:
 	if is_washed or is_following_player or _is_washing_at_bath:
 		return
@@ -1160,6 +1253,7 @@ func start_leading_to_bath() -> void:
 	is_following_player = true
 	_follow_flying = false
 	_is_washing_at_bath = false
+	_follow_breadcrumbs.clear()
 	dialogue_id = "trepuh_follow_to_bath"
 	_follow_chirp_timer = 3.2
 	z_index = 0
@@ -1173,6 +1267,10 @@ func start_leading_to_bath() -> void:
 	AudioSystem.play_chirp("wild_trepuh")
 	EventBus.toast_message.emit(DataRegistry.loc("TOAST_LEAD_TREPUH_TO_BATH"))
 	var player := get_tree().get_first_node_in_group("player")
+	if player != null and player.has_method("land_for_foot_escort"):
+		player.land_for_foot_escort(global_position + Vector2(-18.0, 4.0))
+	if player is Node2D and _is_ground_pos_clear((player as Node2D).global_position):
+		_follow_breadcrumbs.append((player as Node2D).global_position)
 	if player != null and player.has_method("play_interaction_emote"):
 		player.play_interaction_emote("greet", 0.85, global_position)
 
@@ -1184,6 +1282,7 @@ func restore_leading_to_bath_silent() -> void:
 	is_following_player = true
 	_follow_flying = false
 	_is_washing_at_bath = false
+	_follow_breadcrumbs.clear()
 	dialogue_id = "trepuh_follow_to_bath"
 	z_index = 0
 	add_to_group("following_trepuh")
@@ -1198,6 +1297,7 @@ func restore_leading_to_bath_silent() -> void:
 func start_following_player() -> void:
 	_social_active = false
 	_social_arrived = false
+	_follow_breadcrumbs.clear()
 	remove_from_group("following_trepuh")
 	is_following_player = true
 	_is_washing_at_bath = false
@@ -1214,6 +1314,7 @@ func settle_at_home(new_home: Vector2) -> void:
 	is_following_player = false
 	_follow_flying = false
 	_is_washing_at_bath = false
+	_follow_breadcrumbs.clear()
 	_home_pos = new_home
 	position = new_home
 	z_index = 0
@@ -1247,6 +1348,7 @@ func set_hidden_away(hidden: bool) -> void:
 	is_following_player = false
 	_follow_flying = false
 	_is_washing_at_bath = false
+	_follow_breadcrumbs.clear()
 	process_mode = Node.PROCESS_MODE_DISABLED if hidden else Node.PROCESS_MODE_INHERIT
 	if _col_shape != null:
 		_col_shape.set_deferred("disabled", hidden)
@@ -1265,6 +1367,7 @@ func reset_to_wild_trepuh() -> void:
 	is_following_player = false
 	_follow_flying = false
 	_is_washing_at_bath = false
+	_follow_breadcrumbs.clear()
 	_shy_whispered = false
 	_home_pos = _initial_home_pos
 	position = _initial_home_pos
@@ -1334,7 +1437,9 @@ func wash_at_bath(bath_world_pos: Vector2, player: Node = null) -> void:
 	var clean_id := str(cfg.get("clean_species_id", "snezhik"))
 	is_washed = true
 	species_id = clean_id
+	dialogue_id = "snezhinka_escort_chat"
 	remove_from_group("following_trepuh")
+	FluffSystem.set_trepuh_leading_to_bath(false)
 	if visual != null:
 		visual.apply_species(clean_id)
 		visual.trigger_puff(DataRegistry.loc("CHIRP_MUKH"))
