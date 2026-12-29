@@ -2416,17 +2416,17 @@ func _refresh_story_objective() -> void:
 	if _quest_kicker != null:
 		match arc:
 			1:
-				_quest_kicker.text = "ГЛАВА I · ОБУЧЕНИЕ"
+				_quest_kicker.text = "★ ОСНОВНАЯ ЦЕЛЬ · ГЛАВА I"
 			2:
-				_quest_kicker.text = "ГЛАВА II · ХРУСТАЛЬНЫЙ БЕРЕГ"
+				_quest_kicker.text = "★ ОСНОВНАЯ ЦЕЛЬ · ГЛАВА II"
 			3:
-				_quest_kicker.text = "ГЛАВА III · ТЕРНОВАЯ ЧАЩА"
+				_quest_kicker.text = "★ ОСНОВНАЯ ЦЕЛЬ · ГЛАВА III"
 			4:
-				_quest_kicker.text = "ГЛАВА IV · ВОЛШЕБНЫЕ БОЛОТА"
+				_quest_kicker.text = "★ ОСНОВНАЯ ЦЕЛЬ · ГЛАВА IV"
 			5:
-				_quest_kicker.text = "ГЛАВА V · СЕВЕРНЫЕ ВЕРШИНЫ"
+				_quest_kicker.text = "★ ОСНОВНАЯ ЦЕЛЬ · ГЛАВА V"
 			6:
-				_quest_kicker.text = "ГЛАВА VI · ЗАМОК ЛАРНА И ОЦИ"
+				_quest_kicker.text = "★ ОСНОВНАЯ ЦЕЛЬ · ГЛАВА VI"
 			_:
 				_quest_kicker.text = "★ ФИНАЛ · КОРОНА ПОПУХОВО" if FluffSystem.is_gold_crown() else "★ ЭПИЛОГ · КОРОНА"
 
@@ -2439,7 +2439,7 @@ func _refresh_story_objective() -> void:
 			1:
 				_quest_label.text = "Животик урчит! Собери ягодки (%d / %d) и жми [R]" % [FluffSystem.story_berries_gathered, FluffSystem.STORY_BERRY_GOAL]
 			2:
-				_quest_label.text = "Кто-то пищит в колючках на юго-востоке..."
+				_quest_label.text = "Кто-то пищит в колючках на юго-востоке (иди вниз и вправо)..."
 			3:
 				_quest_label.text = "Проводи маленькую Снежинку в садик Гнездюха"
 			_:
@@ -3259,7 +3259,10 @@ func _sync_onboarding_hud() -> void:
 		_hero_wrap.size = Vector2(392, target_h)
 
 	if _journal_btn != null:
-		_journal_btn.visible = FluffSystem.is_feature_unlocked("journal")
+		var j_open: bool = FluffSystem.is_feature_unlocked("journal")
+		_journal_btn.visible = j_open
+		var row_full: bool = FluffSystem.is_feature_unlocked("mail")
+		_journal_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL if row_full else Control.SIZE_SHRINK_END
 	if _mail_wrap != null:
 		_mail_wrap.visible = FluffSystem.is_feature_unlocked("mail")
 	if _buttons_pill != null:

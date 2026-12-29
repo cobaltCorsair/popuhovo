@@ -3011,6 +3011,8 @@ func _ready() -> void:
 	EventBus.time_updated.connect(_on_time_updated)
 	EventBus.trepuh_washed.connect(_on_trepuh_washed)
 	EventBus.story_stage_changed.connect(_on_story_stage_changed)
+	EventBus.story_arc_changed.connect(_on_onboarding_refresh_world)
+	EventBus.onboarding_progression_changed.connect(_on_onboarding_refresh_world_0)
 	EventBus.new_game_started.connect(_on_new_game_reset_story)
 	EventBus.game_loaded.connect(_on_game_loaded)
 	EventBus.companion_changed.connect(_on_companion_changed)
@@ -3024,6 +3026,8 @@ func _ready() -> void:
 	_sync_companion()
 	_sync_calendar_plaza_props()
 	_sync_festival_guests(FluffSystem.is_any_festival_active())
+	_sync_chapter1_clean_forest()
+	call_deferred("_sync_chapter1_clean_forest")
 	call_deferred("_install_transition_controller")
 	EventBus.zone_changed.emit.call_deferred("village")
 
@@ -3035,6 +3039,10 @@ func _exit_tree() -> void:
 		EventBus.trepuh_washed.disconnect(_on_trepuh_washed)
 	if EventBus.story_stage_changed.is_connected(_on_story_stage_changed):
 		EventBus.story_stage_changed.disconnect(_on_story_stage_changed)
+	if EventBus.story_arc_changed.is_connected(_on_onboarding_refresh_world):
+		EventBus.story_arc_changed.disconnect(_on_onboarding_refresh_world)
+	if EventBus.onboarding_progression_changed.is_connected(_on_onboarding_refresh_world_0):
+		EventBus.onboarding_progression_changed.disconnect(_on_onboarding_refresh_world_0)
 	if EventBus.new_game_started.is_connected(_on_new_game_reset_story):
 		EventBus.new_game_started.disconnect(_on_new_game_reset_story)
 	if EventBus.game_loaded.is_connected(_on_game_loaded):
@@ -3366,6 +3374,7 @@ func _spawn_nests(map_data: Dictionary) -> void:
 			_add_static_light(npos + Vector2(6.0, -24.0), 40.0, 0.86, Vector4(1.0, 0.80, 0.36, 1.0))
 			_add_static_light(npos + Vector2(2.0, -68.0), 48.0, 0.90, Vector4(1.0, 0.78, 0.34, 1.0), true)
 			var ob := OrderBoardInteractable.new()
+			ob.name = "OrderBoardInteractable"
 			ob.owner_village = self
 			ob.position = npos + Vector2(54.0, 14.0)
 			_ysort.add_child(ob)
@@ -4968,6 +4977,86 @@ func _setup_social_director() -> void:
 	_add_static_light(VillageSocialDirectorScript.TEA_TABLE_POS + Vector2(0.0, -16.0), 48.0, 0.72, Vector4(1.0, 0.80, 0.42, 1.0), true)
 
 
+func _on_onboarding_refresh_world(_a: int = 0, _c: int = 0) -> void:
+	_on_onboarding_refresh_world_0()
+
+
+func _on_onboarding_refresh_world_0() -> void:
+	_sync_calendar_plaza_props()
+	_sync_festival_guests(FluffSystem.is_any_festival_active())
+	_sync_chapter1_clean_forest()
+
+
+func _set_world_node_active(node: Node, active: bool) -> void:
+	if node == null or not is_instance_valid(node):
+		return
+	if node is CanvasItem:
+		(node as CanvasItem).visible = active
+	node.process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
+	_toggle_world_colliders(node, active)
+
+
+func _toggle_world_colliders(node: Node, active: bool) -> void:
+	if node is Area2D:
+		var ar := node as Area2D
+		ar.monitoring = active
+		ar.monitorable = active
+	elif node is CollisionShape2D:
+		(node as CollisionShape2D).disabled = not active
+	for ch in node.get_children():
+		_toggle_world_colliders(ch, active)
+
+
+func _sync_chapter1_clean_forest() -> void:
+	var quiet: bool = FluffSystem.is_chapter1_quiet_forest()
+	var fest_open: bool = FluffSystem.is_festivals_unlocked()
+	if _festival_decor != null and is_instance_valid(_festival_decor):
+		_festival_decor.visible = fest_open
+
+	# Keep ONLY Snezhinka (owned by _sync_snezhinka_from_save!) + 2 calm neighbors in Chapter I
+	var keep_ch1_npcs: Array[String] = ["strawberry_popuh", "mint_popuh"]
+	for n in _npc_nodes:
+		if not is_instance_valid(n) or not (n is NpcPopushok):
+			continue
+		var npc := n as NpcPopushok
+		if npc.species_id == "wild_trepuh" or npc == _snezhinka_npc:
+			continue
+		var active_npc: bool = (not quiet) or keep_ch1_npcs.has(npc.species_id)
+		_set_world_node_active(npc, active_npc)
+
+	if _ysort != null:
+		_set_world_node_active(_ysort.get_node_or_null("Npc_swamp_master_barrier"), not quiet)
+		_set_world_node_active(_ysort.get_node_or_null("CanonVillagersExpansion"), not quiet)
+		_set_world_node_active(_gift_booth_node, fest_open)
+
+		# Late-game booths, clues & attractions
+		for ch2_name: String in [
+			"OrderBoardInteractable",
+			"BabyNurseryCradle",
+			"SnowIceCreamStand",
+			"WinterRootCellar",
+			"HotSpringsPavilion",
+			"HumanAltarGift",
+			"RoseKingdomGate",
+		]:
+			_set_world_node_active(_ysort.get_node_or_null(ch2_name), not quiet)
+		for clue_n in _puhpix_clue_nodes:
+			_set_world_node_active(clue_n, not quiet)
+
+		_set_world_node_active(_ysort.get_node_or_null("DonWorkshopInteractable"), FluffSystem.is_feature_unlocked("don"))
+		_set_world_node_active(_ysort.get_node_or_null("MuseumPortalArch"), FluffSystem.is_feature_unlocked("museum"))
+		_set_world_node_active(_ysort.get_node_or_null("FlockBellPost"), FluffSystem.is_feature_unlocked("flock"))
+		_set_world_node_active(_ysort.get_node_or_null("LilacDateArbor"), FluffSystem.is_feature_unlocked("lilac"))
+		_set_world_node_active(_ysort.get_node_or_null("MischiefNoticePost"), FluffSystem.is_feature_unlocked("mischief"))
+		_set_world_node_active(_ysort.get_node_or_null("CouncilPodiumStand"), FluffSystem.is_feature_unlocked("council"))
+		_set_world_node_active(_ysort.get_node_or_null("NewspaperVestnikStand"), FluffSystem.is_feature_unlocked("gazette"))
+		_set_world_node_active(_ysort.get_node_or_null("OrchestraGladeStand"), FluffSystem.is_feature_unlocked("orchestra"))
+		_set_world_node_active(_ysort.get_node_or_null("BelyashBakeryStand"), FluffSystem.is_feature_unlocked("belyash"))
+
+	_set_world_node_active(get_node_or_null("CanonVillagersExpansion"), not quiet)
+	_set_world_node_active(get_node_or_null("DonRailwayLayer"), FluffSystem.is_feature_unlocked("don"))
+
+
 func _snap_active_companion_to_player() -> void:
 	if player == null:
 		return
@@ -5122,9 +5211,12 @@ func _sync_calendar_plaza_props() -> void:
 	if _ysort == null:
 		return
 
-	var fest_def: Dictionary = FluffSystem.get_active_festival_def()
+	var fest_open: bool = FluffSystem.is_festivals_unlocked()
+	var fest_def: Dictionary = FluffSystem.get_active_festival_def() if fest_open else {}
 	var has_fest: bool = not fest_def.is_empty()
-	var today_bdays: Array[Dictionary] = FluffSystem.get_today_birthdays()
+	var today_bdays: Array[Dictionary] = []
+	if fest_open:
+		today_bdays = FluffSystem.get_today_birthdays()
 	var has_bday: bool = not today_bdays.is_empty()
 
 	# Hide the decorative north plaza wicker fence while the Grand Festival Archway stands open!
@@ -5178,6 +5270,8 @@ func _sync_festival_guests(active: bool) -> void:
 			gn.queue_free()
 	_festival_guest_nodes.clear()
 	if _ysort == null:
+		return
+	if not FluffSystem.is_festivals_unlocked():
 		return
 
 	var fest_def: Dictionary = FluffSystem.get_active_festival_def()

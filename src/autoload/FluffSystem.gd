@@ -646,6 +646,7 @@ var discovered_zones: Array[String] = ["village"]
 var discovered_map_spots: Array[String] = ["village:kindergarten"]
 var met_villagers: Array[String] = ["player_baby", "gnezdyuh"]
 var sandbox_all_unlocked: bool = false
+var festivals_organized: bool = false
 var seen_why_tips: Array[String] = []
 
 const PERSONAL_STORY_ARCS: Array[Dictionary] = [
@@ -1848,6 +1849,7 @@ func set_sandbox_all_unlocked(enabled: bool) -> void:
 	if sandbox_all_unlocked == enabled:
 		return
 	sandbox_all_unlocked = enabled
+	sync_calendar_today(false)
 	EventBus.onboarding_progression_changed.emit()
 	if enabled:
 		EventBus.toast_message.emit(
@@ -1857,6 +1859,55 @@ func set_sandbox_all_unlocked(enabled: bool) -> void:
 		EventBus.toast_message.emit(
 			"Режим плавного знакомства с Попухово снова включён."
 		)
+
+
+func is_chapter1_quiet_forest() -> bool:
+	return (not sandbox_all_unlocked) and story_arc < 2
+
+
+func is_festivals_unlocked() -> bool:
+	return sandbox_all_unlocked or festivals_organized
+
+
+func get_festival_prep_status() -> Dictionary:
+	var step_arc: bool = story_arc >= 2
+	var met_cnt: int = _count_other_met_villagers()
+	var step_friends: bool = met_cnt >= 3
+	var step_treat: bool = (
+		crafted_recipes.size() >= 1
+		or culinary_total_cooked >= 1
+		or pie_festival_quest_stage >= 2
+		or total_foraged >= 5
+	)
+	var done: bool = festivals_organized
+	var ready: bool = step_arc and step_friends and step_treat and not done
+	return {
+		"step_arc": step_arc,
+		"step_friends": step_friends,
+		"met_count": met_cnt,
+		"step_treat": step_treat,
+		"ready": ready,
+		"done": done,
+	}
+
+
+func unlock_village_festivals() -> bool:
+	if festivals_organized:
+		return false
+	var st: Dictionary = get_festival_prep_status()
+	if not bool(st["ready"]) and not sandbox_all_unlocked:
+		return false
+	festivals_organized = true
+	festival_active = true
+	festival_celebrated = true
+	award_crown_milestone("organize_first_festival", 5)
+	sync_calendar_today(false)
+	EventBus.festival_changed.emit(true)
+	EventBus.onboarding_progression_changed.emit()
+	EventBus.toast_message.emit(
+		"★ Ура! Вы помогли устроить Первый Пухстеваль! Отныне в Попухово оживают сезонные праздники и дни рождения!"
+	)
+	return true
 
 
 func has_seen_why_tip(tip_id: String) -> bool:
@@ -2687,6 +2738,8 @@ func unwrap_gift(wrap_uid: String) -> bool:
 
 
 func get_active_festival_def() -> Dictionary:
+	if not is_festivals_unlocked():
+		return {}
 	if not active_calendar_festival_id.is_empty():
 		var fd := DataRegistry.get_festival(active_calendar_festival_id)
 		if not fd.is_empty():
@@ -2729,6 +2782,11 @@ func has_done_festival_activity_this_year(fest_id: String) -> bool:
 
 
 func sync_calendar_today(announce: bool = true) -> void:
+	if not is_festivals_unlocked():
+		active_calendar_festival_id = ""
+		EventBus.calendar_event_changed.emit("")
+		EventBus.festival_changed.emit(false)
+		return
 	var today_fest := DataRegistry.get_festival_for_date(TimeSystem.season_id, TimeSystem.day_of_season)
 	var next_fid := str(today_fest.get("id", ""))
 	active_calendar_festival_id = next_fid
@@ -6563,6 +6621,7 @@ func reset_for_new_game() -> void:
 	discovered_map_spots = ["village:kindergarten"]
 	met_villagers = ["player_baby", "gnezdyuh"]
 	sandbox_all_unlocked = false
+	festivals_organized = false
 	seen_why_tips.clear()
 	_active_dialogue_id = ""
 	_sandbox_buff_broadcast_accum = 0.0
@@ -6838,6 +6897,7 @@ func export_state() -> Dictionary:
 		"discovered_map_spots": discovered_map_spots.duplicate(),
 		"met_villagers": met_villagers.duplicate(),
 		"sandbox_all_unlocked": sandbox_all_unlocked,
+		"festivals_organized": festivals_organized,
 		"seen_why_tips": seen_why_tips.duplicate(),
 	}
 
@@ -7635,6 +7695,10 @@ func import_state(data: Dictionary) -> void:
 		sandbox_all_unlocked = bool(data.get("sandbox_all_unlocked", false))
 	else:
 		sandbox_all_unlocked = story_arc >= 2
+	if data.has("festivals_organized"):
+		festivals_organized = bool(data.get("festivals_organized", false))
+	else:
+		festivals_organized = story_arc >= 2 or festival_celebrated or not celebrated_festivals.is_empty()
 	EventBus.onboarding_progression_changed.emit()
 	trepuh_leading_to_bath = bool(data.get("trepuh_leading_to_bath", false)) and not is_snezhinka_rescued()
 	_was_trepuh = is_trepuh_state()

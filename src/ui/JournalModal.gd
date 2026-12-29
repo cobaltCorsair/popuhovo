@@ -19,7 +19,8 @@ const TEX_RAINBOW_BUTTON: Texture2D = preload("res://assets/original/icons/icon_
 const PATH_PORTRAIT_ELDER_MOLE := "res://assets/original/portraits/elder_mole_portrait.png"
 const PATH_PORTRAIT_AGENT_PUHPUHER := "res://assets/original/ui/portrait_agent_puhpuher.png"
 const CHAPTERS_SUBTAB_ARCS := 0
-const CHAPTERS_SUBTAB_VN := 1
+const CHAPTERS_SUBTAB_SIDE := 1
+const CHAPTERS_SUBTAB_VN := 2
 const VN_SPEAKER_INST := {
 	"Гнездюх": "Гнездюхом",
 	"Снежинка": "Снежинкой",
@@ -465,6 +466,11 @@ func _ready() -> void:
 			_refresh_chapters()
 			if _chapters_subtab == CHAPTERS_SUBTAB_VN:
 				_refresh_vn_chronicle()
+	)
+	EventBus.onboarding_progression_changed.connect(func() -> void:
+		_update_chapters_subtab_badges()
+		if visible:
+			_refresh_chapters()
 	)
 	EventBus.side_quest_changed.connect(func(_q: String, _st: int) -> void:
 		if visible:
@@ -1095,12 +1101,17 @@ func _build_ui() -> void:
 	chapters_subtab_row.add_theme_constant_override("separation", 8)
 	chapters_page.add_child(chapters_subtab_row)
 
-	var subtab_arcs_btn := _make_compact_tab_btn("Сюжетные главы (I–VI)", "", 14, Vector2(214, 38), 16)
+	var subtab_arcs_btn := _make_compact_tab_btn("★ Основные (сюжет)", "", 13, Vector2(186, 38), 12)
 	subtab_arcs_btn.pressed.connect(set_chapters_subtab.bind(CHAPTERS_SUBTAB_ARCS))
 	chapters_subtab_row.add_child(subtab_arcs_btn)
 	_chapters_subtab_btns.append(subtab_arcs_btn)
 
-	var subtab_vn_btn := _make_compact_tab_btn("Новелла · Выборы и Судьбы", "", 14, Vector2(246, 38), 16)
+	var subtab_side_btn := _make_compact_tab_btn("○ Вспомогательные", "", 13, Vector2(178, 38), 12)
+	subtab_side_btn.pressed.connect(set_chapters_subtab.bind(CHAPTERS_SUBTAB_SIDE))
+	chapters_subtab_row.add_child(subtab_side_btn)
+	_chapters_subtab_btns.append(subtab_side_btn)
+
+	var subtab_vn_btn := _make_compact_tab_btn("✦ Выборы и Судьбы", "", 13, Vector2(190, 38), 12)
 	subtab_vn_btn.pressed.connect(set_chapters_subtab.bind(CHAPTERS_SUBTAB_VN))
 	chapters_subtab_row.add_child(subtab_vn_btn)
 	_chapters_subtab_btns.append(subtab_vn_btn)
@@ -2382,10 +2393,15 @@ func _update_chapters_subtab_badges() -> void:
 		var vn_btn: Button = _chapters_subtab_btns[CHAPTERS_SUBTAB_VN]
 		if vn_btn != null:
 			vn_btn.text = (
-				"Новелла · Выборы (%d новых)" % avail_vn
+				"✦ Выборы (%d новых)" % avail_vn
 				if avail_vn > 0
-				else "Новелла · Выборы и Судьбы"
+				else "✦ Выборы и Судьбы"
 			)
+	if _chapters_subtab_btns.size() > CHAPTERS_SUBTAB_SIDE:
+		var side_btn: Button = _chapters_subtab_btns[CHAPTERS_SUBTAB_SIDE]
+		if side_btn != null:
+			var fp: Dictionary = FluffSystem.get_festival_prep_status()
+			side_btn.text = "○ Вспомогательные ★" if bool(fp.get("ready", false)) else "○ Вспомогательные"
 	if _chapters_vn_status_lbl != null:
 		var total_eps: int = maxi(1, DataRegistry.vn_episodes.size())
 		var done_cnt: int = FluffSystem.vn_choices.size()
@@ -2396,6 +2412,7 @@ func _update_chapters_subtab_badges() -> void:
 func _update_chapters_subtab_ui() -> void:
 	_update_chapters_subtab_badges()
 	var is_vn: bool = (_chapters_subtab == CHAPTERS_SUBTAB_VN)
+	var is_side: bool = (_chapters_subtab == CHAPTERS_SUBTAB_SIDE)
 	if _chapters_scroll != null:
 		_chapters_scroll.visible = not is_vn
 	if _vn_scroll != null:
@@ -2405,11 +2422,12 @@ func _update_chapters_subtab_ui() -> void:
 	if _vn_nav_box != null:
 		_vn_nav_box.visible = is_vn
 	if _chapters_hint_lbl != null:
-		_chapters_hint_lbl.text = (
-			"Древо решений и Судьбы · выбери беседу, чтобы начать или переиграть развилку"
-			if is_vn
-			else "Поручения, главы и задания · листай колёсиком, трекпадом, ↑/↓ или кнопками"
-		)
+		if is_vn:
+			_chapters_hint_lbl.text = "Древо решений и Судьбы · выбери беседу, чтобы начать или переиграть развилку"
+		elif is_side:
+			_chapters_hint_lbl.text = "Вспомогательные задания (по желанию) · листай колёсиком, ↑/↓ или кнопками"
+		else:
+			_chapters_hint_lbl.text = "Основной сюжет (главы I–VI) · листай колёсиком, ↑/↓ или кнопками"
 	var avail_vn: int = FluffSystem.get_available_vn_count()
 	for i in range(_chapters_subtab_btns.size()):
 		var btn: Button = _chapters_subtab_btns[i]
@@ -4224,162 +4242,38 @@ func _refresh_chapters() -> void:
 
 	FluffSystem.ensure_active_orders()
 
-	# Quick Shortcut Card: Live Endless Gazette, Daily Orders & Deep Burrows Summary
-	var daily_streak: int = FluffSystem.daily_order_streak
-	var daily_done: int = FluffSystem.daily_orders_total_done
-	var max_depth: int = FluffSystem.deep_burrow_max_depth
+	if _chapters_subtab == CHAPTERS_SUBTAB_SIDE:
+		_build_side_quests_section()
+		PopuhovoTheme.set_scroll_children_pass(_chapters_vbox)
+		if _chapters_scroll != null:
+			call_deferred("_restore_scroll_vertical", _chapters_scroll, prev_scroll)
+		_update_chapters_subtab_badges()
+		return
 
-	var endless_card := PanelContainer.new()
-	endless_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	endless_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	endless_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box())
-	_chapters_vbox.add_child(endless_card)
-
-	var e_row := HBoxContainer.new()
-	e_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	e_row.add_theme_constant_override("separation", 14)
-	endless_card.add_child(e_row)
-
-	var e_slot := PanelContainer.new()
-	e_slot.custom_minimum_size = Vector2(48, 48)
-	e_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	e_slot.add_theme_stylebox_override("panel", PopuhovoTheme.make_slot_style(true))
-	e_row.add_child(e_slot)
-
-	var e_ico := TextureRect.new()
-	e_ico.texture = TEX_PUH_GAZETTE
-	e_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	e_ico.custom_minimum_size = Vector2(34, 34)
-	e_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	e_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	e_slot.add_child(e_ico)
-
-	var e_mid := VBoxContainer.new()
-	e_mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	e_mid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	e_mid.add_theme_constant_override("separation", 4)
-	e_row.add_child(e_mid)
-
-	var e_title := PopuhovoTheme.make_label("Вестник Попухово и Ежедневные поручения", 18, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
-	e_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	e_mid.add_child(e_title)
-
-	var e_badge := PanelContainer.new()
-	e_badge.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	var e_sb := StyleBoxFlat.new()
-	e_sb.bg_color = Color(0.97, 0.92, 0.80, 0.96)
-	e_sb.border_color = Color("cfa968")
-	e_sb.set_border_width_all(1)
-	e_sb.set_corner_radius_all(6)
-	e_sb.content_margin_left = 8
-	e_sb.content_margin_right = 8
-	e_sb.content_margin_top = 3
-	e_sb.content_margin_bottom = 3
-	e_badge.add_theme_stylebox_override("panel", e_sb)
-	e_mid.add_child(e_badge)
-
-	var e_summary := PopuhovoTheme.make_label(
-		"Серия поручений: %d дн. · Выполнено: %d · Макс. глубина нор: %d ур." % [daily_streak, daily_done, max_depth],
+	# Main Story Header Banner
+	var main_banner := PanelContainer.new()
+	main_banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var mb_sb := StyleBoxFlat.new()
+	mb_sb.bg_color = Color(0.99, 0.96, 0.87, 0.96)
+	mb_sb.border_color = Color(0.76, 0.56, 0.24, 0.85)
+	mb_sb.set_border_width_all(2)
+	mb_sb.set_corner_radius_all(8)
+	mb_sb.content_margin_left = 12
+	mb_sb.content_margin_right = 12
+	mb_sb.content_margin_top = 7
+	mb_sb.content_margin_bottom = 7
+	main_banner.add_theme_stylebox_override("panel", mb_sb)
+	var mb_lbl := PopuhovoTheme.make_label(
+		"★ Основная сюжетная ветка — обязательные шаги от первого дня в садике до Золотой Короны.",
 		13,
-		Color("5e3d16"),
-		HORIZONTAL_ALIGNMENT_LEFT,
+		Color("#5b3416"),
+		HORIZONTAL_ALIGNMENT_CENTER,
 		false,
 		true
 	)
-	e_badge.add_child(e_summary)
-
-	var e_btn := PopuhovoTheme.make_button("Открыть Вестник и Поручения дня [N]", "", 14, Vector2(292, 44), 18, true)
-	e_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	e_btn.pressed.connect(_on_open_endless_hub_pressed)
-	e_row.add_child(e_btn)
-
-	var ord_hdr := PopuhovoTheme.make_label("★ Доска поручений у Почты (выполнено: %d)" % FluffSystem.completed_orders_count, 21, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, true)
-	_chapters_vbox.add_child(ord_hdr)
-
-	for oid in FluffSystem.active_order_ids:
-		var od := DataRegistry.get_order(oid)
-		if od.is_empty():
-			continue
-		var vid := str(od.get("villager", "gnezdyuh"))
-		var pop_def := DataRegistry.get_popushok(vid)
-		var vname := DataRegistry.loc(str(pop_def.get("name_key", vid)))
-		var req_id := str(od.get("item_id", ""))
-		var req_cnt := int(od.get("count", 1))
-		var have := int(FluffSystem.inventory.get(req_id, 0))
-		var req_def := DataRegistry.get_item(req_id)
-		var req_name := DataRegistry.loc(str(req_def.get("name_key", req_id)))
-		var rew_id := str(od.get("reward_item", ""))
-		var rew_def := DataRegistry.get_item(rew_id)
-		var rew_name := DataRegistry.loc(str(rew_def.get("name_key", rew_id)))
-		var ready := FluffSystem.can_complete_order(oid)
-
-		var o_card := PanelContainer.new()
-		o_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		o_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		o_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box())
-		_chapters_vbox.add_child(o_card)
-
-		var o_row := HBoxContainer.new()
-		o_row.alignment = BoxContainer.ALIGNMENT_CENTER
-		o_row.add_theme_constant_override("separation", 14)
-		o_card.add_child(o_row)
-
-		var vp_center := CenterContainer.new()
-		vp_center.custom_minimum_size = Vector2(78.0, 68.0)
-		vp_center.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var vp := PopuhovoTheme.make_popushok_portrait(vid, "", 1)
-		vp_center.add_child(vp)
-		o_row.add_child(vp_center)
-
-		var o_mid := VBoxContainer.new()
-		o_mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		o_mid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		o_mid.add_theme_constant_override("separation", 4)
-		o_row.add_child(o_mid)
-
-		var o_title := PopuhovoTheme.make_label("%s  —  %s" % [str(od.get("title", "")), vname], 17, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
-		o_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		o_mid.add_child(o_title)
-		var o_desc := PopuhovoTheme.make_label(str(od.get("desc", "")), 14, PopuhovoTheme.INK_MUTED)
-		o_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		o_mid.add_child(o_desc)
-
-		var req_row := HBoxContainer.new()
-		req_row.alignment = BoxContainer.ALIGNMENT_CENTER
-		req_row.add_theme_constant_override("separation", 6)
-		o_mid.add_child(req_row)
-		var r_ico := TextureRect.new()
-		var rp := str(req_def.get("icon", ""))
-		if ResourceLoader.exists(rp):
-			r_ico.texture = load(rp)
-		r_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		r_ico.custom_minimum_size = Vector2(18, 18)
-		r_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		r_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		r_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		req_row.add_child(r_ico)
-		var req_col := Color(0.18, 0.48, 0.22, 1.0) if ready else PopuhovoTheme.WARN_TEXT
-		req_row.add_child(PopuhovoTheme.make_label("Нужно: %s (%d/%d)" % [req_name, have, req_cnt], 14, req_col, HORIZONTAL_ALIGNMENT_LEFT, false, true))
-		var rew_str := "· Награда: +%d ♥ · +%d%% Короны · +%d %s" % [int(od.get("hearts_reward", 2)), int(od.get("crown_reward", 2)), int(od.get("reward_count", 1)), rew_name]
-		var rew_lbl := PopuhovoTheme.make_label(rew_str, 13, Color("6c5234"))
-		rew_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		rew_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		req_row.add_child(rew_lbl)
-
-		var turn_btn := _make_compact_tab_btn("Выполнить" if ready else "Соберу", "", 14, Vector2(120, 42), 16)
-		turn_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		turn_btn.disabled = not ready
-		var c_oid := oid
-		turn_btn.pressed.connect(func() -> void:
-			var res := FluffSystem.complete_order(c_oid)
-			if bool(res.get("ok", false)):
-				AudioSystem.play_celebrate_chord()
-				_refresh_chapters()
-				_refresh_basket()
-				_refresh_folk()
-				_refresh_pass_panel()
-		)
-		o_row.add_child(turn_btn)
+	mb_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	main_banner.add_child(mb_lbl)
+	_chapters_vbox.add_child(main_banner)
 
 	var intro_card := PanelContainer.new()
 	intro_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -4594,6 +4488,13 @@ func _refresh_chapters() -> void:
 	)
 	coron_row.add_child(coron_btn)
 
+	PopuhovoTheme.set_scroll_children_pass(_chapters_vbox)
+	if _chapters_scroll != null:
+		call_deferred("_restore_scroll_vertical", _chapters_scroll, prev_scroll)
+	_update_chapters_subtab_badges()
+
+
+func _append_side_quests_archive() -> void:
 	# Side-Quests & Clue Archive
 	var sq_hdr := PopuhovoTheme.make_label(DataRegistry.loc("JOURNAL_SIDEQUESTS_HDR"), 21, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, true)
 	_chapters_vbox.add_child(sq_hdr)
@@ -4925,10 +4826,262 @@ func _refresh_chapters() -> void:
 		d_chk_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		dv.add_child(d_chk_lbl)
 
-	PopuhovoTheme.set_scroll_children_pass(_chapters_vbox)
-	if _chapters_scroll != null:
-		call_deferred("_restore_scroll_vertical", _chapters_scroll, prev_scroll)
-	_update_chapters_subtab_badges()
+
+func _build_side_quests_section() -> void:
+	# Auxiliary Header Banner
+	var aux_banner := PanelContainer.new()
+	aux_banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var ab_sb := StyleBoxFlat.new()
+	ab_sb.bg_color = Color(0.95, 0.96, 0.91, 0.96)
+	ab_sb.border_color = Color(0.46, 0.62, 0.36, 0.80)
+	ab_sb.set_border_width_all(2)
+	ab_sb.set_corner_radius_all(8)
+	ab_sb.content_margin_left = 12
+	ab_sb.content_margin_right = 12
+	ab_sb.content_margin_top = 7
+	ab_sb.content_margin_bottom = 7
+	aux_banner.add_theme_stylebox_override("panel", ab_sb)
+	var ab_lbl := PopuhovoTheme.make_label(
+		"○ Вспомогательные задания (по желанию) — выполняй в любое удобное время, на основной сюжет они не давят.",
+		13,
+		Color("#2e4a24"),
+		HORIZONTAL_ALIGNMENT_CENTER,
+		false,
+		true
+	)
+	ab_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	aux_banner.add_child(ab_lbl)
+	_chapters_vbox.add_child(aux_banner)
+
+	# 1. Organize the First Puhsteval Festival Card
+	var fp: Dictionary = FluffSystem.get_festival_prep_status()
+	var f_done: bool = bool(fp.get("done", false))
+	var f_ready: bool = bool(fp.get("ready", false))
+	var f_card := PanelContainer.new()
+	f_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	f_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	f_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box())
+	_chapters_vbox.add_child(f_card)
+
+	var fv := VBoxContainer.new()
+	fv.add_theme_constant_override("separation", 6)
+	f_card.add_child(fv)
+
+	var f_top := HBoxContainer.new()
+	f_top.add_theme_constant_override("separation", 10)
+	fv.add_child(f_top)
+	var f_title := PopuhovoTheme.make_label("★ Подготовка первого Пухстеваля", 19, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	f_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	f_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	f_top.add_child(f_title)
+	var f_badge_txt: String = "✓ Праздники открыты!" if f_done else ("★ Готово — можно начинать!" if f_ready else "○ Подготовка")
+	var f_bcol: Color = Color(0.22, 0.48, 0.24, 1.0) if f_done else (Color(0.62, 0.36, 0.04, 1.0) if f_ready else PopuhovoTheme.INK_MUTED)
+	f_top.add_child(PopuhovoTheme.make_label(f_badge_txt, 14, f_bcol, HORIZONTAL_ALIGNMENT_RIGHT, false, true))
+
+	var f_desc := PopuhovoTheme.make_label(
+		"В начале лес тих и пуст, чтобы ты спокойно нашёл Снежинку. Помоги устроить первый праздник — и на площади Попухово оживут арки, угощения, гости и дни рождения!",
+		14,
+		PopuhovoTheme.INK_MUTED
+	)
+	f_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	fv.add_child(f_desc)
+
+	var met_cnt: int = int(fp.get("met_count", 0))
+	var f_checks: Array[Array] = [
+		["Завершить Главу I и помочь Снежинке", bool(fp.get("step_arc", false))],
+		["Познакомиться с 3 жителями деревни (%d / 3)" % mini(3, met_cnt), bool(fp.get("step_friends", false))],
+		["Приготовить угощение или собрать 5 ягодок для стола", bool(fp.get("step_treat", false))],
+	]
+	for fchk: Array in f_checks:
+		var ok: bool = bool(fchk[1])
+		var fc_lbl := PopuhovoTheme.make_label(
+			"   %s%s" % ["✓ " if ok else "○ ", str(fchk[0])],
+			14,
+			Color(0.22, 0.52, 0.28, 1.0) if ok else PopuhovoTheme.INK_DARK
+		)
+		fc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		fv.add_child(fc_lbl)
+
+	if not f_done:
+		var f_btn_row := HBoxContainer.new()
+		f_btn_row.alignment = BoxContainer.ALIGNMENT_END
+		fv.add_child(f_btn_row)
+		var f_btn := PopuhovoTheme.make_button(
+			"★ Устроить Первый Пухстеваль!" if f_ready else "Сначала выполни все 3 шага",
+			"",
+			14,
+			Vector2(284, 42),
+			18,
+			true
+		)
+		f_btn.disabled = not f_ready
+		f_btn.pressed.connect(func() -> void:
+			if FluffSystem.unlock_village_festivals():
+				AudioSystem.play_celebrate_chord()
+				_close_journal()
+		)
+		f_btn_row.add_child(f_btn)
+
+	# 2. Endless Gazette & Daily Orders Card
+	var daily_streak: int = FluffSystem.daily_order_streak
+	var daily_done: int = FluffSystem.daily_orders_total_done
+	var max_depth: int = FluffSystem.deep_burrow_max_depth
+
+	var endless_card := PanelContainer.new()
+	endless_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	endless_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	endless_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box())
+	_chapters_vbox.add_child(endless_card)
+
+	var e_row := HBoxContainer.new()
+	e_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	e_row.add_theme_constant_override("separation", 14)
+	endless_card.add_child(e_row)
+
+	var e_slot := PanelContainer.new()
+	e_slot.custom_minimum_size = Vector2(48, 48)
+	e_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	e_slot.add_theme_stylebox_override("panel", PopuhovoTheme.make_slot_style(true))
+	e_row.add_child(e_slot)
+
+	var e_ico := TextureRect.new()
+	e_ico.texture = TEX_PUH_GAZETTE
+	e_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	e_ico.custom_minimum_size = Vector2(34, 34)
+	e_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	e_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	e_slot.add_child(e_ico)
+
+	var e_mid := VBoxContainer.new()
+	e_mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	e_mid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	e_mid.add_theme_constant_override("separation", 4)
+	e_row.add_child(e_mid)
+
+	var e_title := PopuhovoTheme.make_label("Вестник Попухово и Ежедневные поручения", 18, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	e_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	e_mid.add_child(e_title)
+
+	var e_badge := PanelContainer.new()
+	e_badge.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var e_sb := StyleBoxFlat.new()
+	e_sb.bg_color = Color(0.97, 0.92, 0.80, 0.96)
+	e_sb.border_color = Color("cfa968")
+	e_sb.set_border_width_all(1)
+	e_sb.set_corner_radius_all(6)
+	e_sb.content_margin_left = 8
+	e_sb.content_margin_right = 8
+	e_sb.content_margin_top = 3
+	e_sb.content_margin_bottom = 3
+	e_badge.add_theme_stylebox_override("panel", e_sb)
+	e_mid.add_child(e_badge)
+
+	var e_summary := PopuhovoTheme.make_label(
+		"Серия поручений: %d дн. · Выполнено: %d · Макс. глубина нор: %d ур." % [daily_streak, daily_done, max_depth],
+		13,
+		Color("5e3d16"),
+		HORIZONTAL_ALIGNMENT_LEFT,
+		false,
+		true
+	)
+	e_badge.add_child(e_summary)
+
+	var e_btn := PopuhovoTheme.make_button("Открыть Вестник и Поручения дня [N]", "", 14, Vector2(292, 44), 18, true)
+	e_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	e_btn.pressed.connect(_on_open_endless_hub_pressed)
+	e_row.add_child(e_btn)
+
+	# 3. Village Order Board
+	var ord_hdr := PopuhovoTheme.make_label("★ Доска поручений у Почты (выполнено: %d)" % FluffSystem.completed_orders_count, 21, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, true)
+	_chapters_vbox.add_child(ord_hdr)
+
+	for oid in FluffSystem.active_order_ids:
+		var od := DataRegistry.get_order(oid)
+		if od.is_empty():
+			continue
+		var vid := str(od.get("villager", "gnezdyuh"))
+		var pop_def := DataRegistry.get_popushok(vid)
+		var vname := DataRegistry.loc(str(pop_def.get("name_key", vid)))
+		var req_id := str(od.get("item_id", ""))
+		var req_cnt := int(od.get("count", 1))
+		var have := int(FluffSystem.inventory.get(req_id, 0))
+		var req_def := DataRegistry.get_item(req_id)
+		var req_name := DataRegistry.loc(str(req_def.get("name_key", req_id)))
+		var rew_id := str(od.get("reward_item", ""))
+		var rew_def := DataRegistry.get_item(rew_id)
+		var rew_name := DataRegistry.loc(str(rew_def.get("name_key", rew_id)))
+		var ready := FluffSystem.can_complete_order(oid)
+
+		var o_card := PanelContainer.new()
+		o_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		o_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		o_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box())
+		_chapters_vbox.add_child(o_card)
+
+		var o_row := HBoxContainer.new()
+		o_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		o_row.add_theme_constant_override("separation", 14)
+		o_card.add_child(o_row)
+
+		var vp_center := CenterContainer.new()
+		vp_center.custom_minimum_size = Vector2(78.0, 68.0)
+		vp_center.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var vp := PopuhovoTheme.make_popushok_portrait(vid, "", 1)
+		vp_center.add_child(vp)
+		o_row.add_child(vp_center)
+
+		var o_mid := VBoxContainer.new()
+		o_mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		o_mid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		o_mid.add_theme_constant_override("separation", 4)
+		o_row.add_child(o_mid)
+
+		var o_title := PopuhovoTheme.make_label("%s  —  %s" % [str(od.get("title", "")), vname], 17, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+		o_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		o_mid.add_child(o_title)
+		var o_desc := PopuhovoTheme.make_label(str(od.get("desc", "")), 14, PopuhovoTheme.INK_MUTED)
+		o_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		o_mid.add_child(o_desc)
+
+		var req_row := HBoxContainer.new()
+		req_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		req_row.add_theme_constant_override("separation", 6)
+		o_mid.add_child(req_row)
+		var r_ico := TextureRect.new()
+		var rp := str(req_def.get("icon", ""))
+		if ResourceLoader.exists(rp):
+			r_ico.texture = load(rp)
+		r_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		r_ico.custom_minimum_size = Vector2(18, 18)
+		r_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		r_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		r_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		req_row.add_child(r_ico)
+		var req_col := Color(0.18, 0.48, 0.22, 1.0) if ready else PopuhovoTheme.WARN_TEXT
+		req_row.add_child(PopuhovoTheme.make_label("Нужно: %s (%d/%d)" % [req_name, have, req_cnt], 14, req_col, HORIZONTAL_ALIGNMENT_LEFT, false, true))
+		var rew_str := "· Награда: +%d ♥ · +%d%% Короны · +%d %s" % [int(od.get("hearts_reward", 2)), int(od.get("crown_reward", 2)), int(od.get("reward_count", 1)), rew_name]
+		var rew_lbl := PopuhovoTheme.make_label(rew_str, 13, Color("6c5234"))
+		rew_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		rew_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		req_row.add_child(rew_lbl)
+
+		var turn_btn := _make_compact_tab_btn("Выполнить" if ready else "Соберу", "", 14, Vector2(120, 42), 16)
+		turn_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		turn_btn.disabled = not ready
+		var c_oid := oid
+		turn_btn.pressed.connect(func() -> void:
+			var res := FluffSystem.complete_order(c_oid)
+			if bool(res.get("ok", false)):
+				AudioSystem.play_celebrate_chord()
+				_refresh_chapters()
+				_refresh_basket()
+				_refresh_folk()
+				_refresh_pass_panel()
+		)
+		o_row.add_child(turn_btn)
+
+	# 4. Move Side-Quests Archive right below Order Board inside this tab
+	_append_side_quests_archive()
 
 
 func _refresh_vn_chronicle() -> void:
