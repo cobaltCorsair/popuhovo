@@ -355,7 +355,7 @@ class SwampWitchFigure extends Node2D:
 	var _bubbles: CauldronBubblesFx
 	var _t: float = 0.0
 	const BASE_SPRITE_POS: Vector2 = Vector2(-12.0, -14.0)
-	const WITCH_BASE_SCALE: float = 0.60
+	const WITCH_BASE_SCALE: float = 0.86
 
 	func _ready() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

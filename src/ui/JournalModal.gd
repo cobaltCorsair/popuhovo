@@ -3775,7 +3775,7 @@ func _refresh_folk() -> void:
 	if _folk_grid == null:
 		return
 	if _folk_date_lbl != null:
-		_folk_date_lbl.text = "Сегодня: %s (Год %d) · Дружба и дни рождения жителей" % [TimeSystem.get_date_label(), TimeSystem.year]
+		_folk_date_lbl.text = "Сегодня: %s (Год %d) · Рост: крошки (~100 г) с ладошку, Гнездюх вдвое крупнее, люди и драконы в 3–4 раза выше" % [TimeSystem.get_date_label(), TimeSystem.year]
 	var prev_scroll := 0
 	if _folk_scroll != null:
 		_cancel_scroll_tween(_folk_scroll)

@@ -954,7 +954,7 @@ class PuhflixScreenCanvas extends Control:
 	func _compute_kitchen_state(w: float, h: float) -> Dictionary:
 		var otsi_bob: float = sin(t * 2.8) * 1.2
 		var otsi_pos := Vector2(w * 0.42, h * 0.680 + otsi_bob)
-		var gn_pos := Vector2(w * 0.675, h * 0.835)
+		var gn_pos := Vector2(w * 0.675, h * 0.828)
 		var h_ang: float = t * 0.96
 		var hx: float = w * 0.56 + sin(h_ang) * (w * 0.25)
 		var hy: float = h * 0.295 + sin(h_ang * 2.0) * 10.0
@@ -1648,13 +1648,13 @@ class PuhflixScreenCanvas extends Control:
 			var dst_rect := Rect2(0.0, dst_y, w, h - dst_y)
 			draw_texture_rect_region(bg_kitchen, dst_rect, src_rect)
 
-		# Co-host Gnezdyuh seated solidly ON the right foreground oak tabletop with soft contact shadow
+		# Co-host Gnezdyuh seated solidly ON the right foreground oak tabletop (cat-sized guardian vs human Otsi)
 		var gn_talk: bool = fmod(t, 4.0) < 2.6
-		_draw_ground_shadow(Vector2(gn_pos.x, gn_pos.y + 1.0), 26.0, 5.5, 0.26)
+		_draw_ground_shadow(Vector2(gn_pos.x, gn_pos.y + 1.0), 18.0, 4.0, 0.26)
 		_draw_popushok_actor(
 			portrait_gnezdyuh,
 			gn_pos,
-			Vector2(74.0, 60.0),
+			Vector2(48.0, 40.0),
 			rig_kitchen_gnezdyuh,
 			"sing",
 			{
@@ -1666,11 +1666,11 @@ class PuhflixScreenCanvas extends Control:
 			}
 		)
 
-		# Flying Kitchen Helper (Strawberry Popuh) swooping ingredients across rafters in 3D Side Profile
+		# Flying Kitchen Helper (Strawberry Popuh, ~100g palm-sized!) swooping across rafters
 		_draw_popushok_actor(
 			portrait_strawberry,
 			helper_pos,
-			Vector2(54.0, 46.0),
+			Vector2(26.0, 23.0),
 			rig_kitchen_helper,
 			"fly",
 			{
@@ -1832,13 +1832,13 @@ class PuhflixScreenCanvas extends Control:
 			}
 		)
 
-		# Zero-Gravity Floating Crowned Popushok orbiting with continuous 3D orbital turns under the aurora
-		var float_alt: float = maxf(0.0, h * 0.815 - float_pos.y - 24.0)
-		draw_circle(float_pos + Vector2(0.0, -4.0), 26.0, Color(1.0, 0.90, 0.48, 0.14 + 0.05 * sin(t * 2.6)))
+		# Zero-Gravity Floating Crowned Popushok (palm-sized canon scale vs Swamp Master & Larn!)
+		var float_alt: float = maxf(0.0, h * 0.815 - float_pos.y - 14.0)
+		draw_circle(float_pos + Vector2(0.0, -2.0), 15.0, Color(1.0, 0.90, 0.48, 0.14 + 0.05 * sin(t * 2.6)))
 		_draw_popushok_actor(
 			_player_portrait_set(),
 			float_pos,
-			Vector2(58.0, 52.0),
+			Vector2(28.0, 25.0),
 			rig_cosmos_float,
 			"fly",
 			{
@@ -1846,7 +1846,7 @@ class PuhflixScreenCanvas extends Control:
 				"draw_paws": true,
 				"draw_shadow": true,
 				"altitude_px": float_alt,
-				"shadow_y_offset": 24.0,
+				"shadow_y_offset": 14.0,
 				"extra_rot": sin(t * 1.15) * 0.16,
 				"slices": 10,
 			}

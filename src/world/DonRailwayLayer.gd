@@ -20,7 +20,7 @@ const WATERWHEEL_AXLE_OFFSET: Vector2 = Vector2(26.0, 12.0)
 const WATERMILL_SPLASH_OFFSET: Vector2 = Vector2(28.0, 42.0)
 const SOAP_TRAP_OFFSET: Vector2 = Vector2(112.0, -18.0)
 const DON_OFFSET: Vector2 = Vector2(0.0, -70.0)
-const DON_BASE_SCALE: float = 0.64
+const DON_BASE_SCALE: float = 0.90
 const STATION_POST_OFFSET: Vector2 = Vector2(36.0, -56.0)
 
 const TRAIN_BASE_ANGULAR_SPEED: float = 0.56

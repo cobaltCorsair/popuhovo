@@ -3,7 +3,7 @@
   "popushki": {
     "player_baby": {
       "name_key": "CHAR_PLAYER_BABY",
-      "scale": 0.9,
+      "scale": 0.86,
       "accessory": "crown_grey",
       "trepuh_palette_id": "trepuh_state",
       "palette": {
@@ -32,7 +32,7 @@
     },
     "player_gold": {
       "name_key": "CHAR_PLAYER_BABY",
-      "scale": 0.92,
+      "scale": 0.88,
       "accessory": "crown_gold",
       "trepuh_palette_id": "trepuh_state",
       "palette": {
@@ -61,7 +61,7 @@
     },
     "snezhik": {
       "name_key": "CHAR_SNEZHIK",
-      "scale": 0.86,
+      "scale": 0.76,
       "accessory": "snowflake",
       "palette": {
         "outline": "#5b6982",
@@ -89,7 +89,7 @@
     },
     "royal_popuh": {
       "name_key": "CHAR_ROYAL_POPUH",
-      "scale": 1.06,
+      "scale": 1.04,
       "accessory": "crown_gold",
       "palette": {
         "outline": "#12111a",
@@ -207,7 +207,7 @@
     },
     "gnezdyuh": {
       "name_key": "CHAR_BABY_GNEZDYUH",
-      "scale": 1.18,
+      "scale": 1.32,
       "accessory": "gnezdyuh_tail",
       "palette": {
         "outline": "#3b2113",
@@ -266,7 +266,7 @@
     },
     "strawberry_popuh": {
       "name_key": "CHAR_STRAWBERRY_POPUH",
-      "scale": 0.9,
+      "scale": 0.72,
       "accessory": "none",
       "body_sprite": "res://assets/original/sprites/species/strawberry_popuh_40x40.png",
       "body_offset_y": -14.0,
@@ -417,7 +417,7 @@
     },
     "blueberry_popuh": {
       "name_key": "CHAR_BLUEBERRY_POPUH",
-      "scale": 0.96,
+      "scale": 0.98,
       "accessory": "none",
       "body_sprite": "res://assets/original/sprites/species/blueberry_popuh_40x40.png",
       "body_offset_y": -14.0,
@@ -690,7 +690,7 @@
     },
     "frost_elder": {
       "name_key": "CHAR_FROST_ELDER",
-      "scale": 1.0,
+      "scale": 1.06,
       "accessory": "none",
       "body_sprite": "res://assets/original/sprites/species/frost_elder_40x40.png",
       "body_offset_y": -14.0,
@@ -781,7 +781,7 @@
     },
     "swamp_master": {
       "name_key": "CHAR_SWAMP_MASTER",
-      "scale": 1.15,
+      "scale": 1.5,
       "accessory": "none",
       "body_sprite": "res://assets/original/sprites/species/swamp_master_48x64.png",
       "body_offset_y": -28.0,
@@ -812,7 +812,7 @@
     },
     "larn": {
       "name_key": "CHAR_LARN",
-      "scale": 1.0,
+      "scale": 1.42,
       "accessory": "none",
       "body_sprite": "res://assets/original/sprites/species/larn_48x64.png",
       "body_offset_y": -28.0,
@@ -842,7 +842,7 @@
     },
     "otsi": {
       "name_key": "CHAR_OTSI",
-      "scale": 1.0,
+      "scale": 1.36,
       "accessory": "none",
       "body_sprite": "res://assets/original/sprites/species/otsi_48x64.png",
       "body_offset_y": -28.0,
@@ -1094,7 +1094,7 @@
     },
     "star_snezhik": {
       "name_key": "CHAR_STAR_SNEZHIK",
-      "scale": 0.92,
+      "scale": 0.78,
       "accessory": "star_crest",
       "ambient_fx": "starlight_motes",
       "palette": {
@@ -1152,7 +1152,7 @@
     },
     "sea_popuh": {
       "name_key": "CHAR_SEA_POPUH",
-      "scale": 0.9,
+      "scale": 0.76,
       "accessory": "shell_crest",
       "ambient_fx": "sea_bubbles",
       "palette": {
