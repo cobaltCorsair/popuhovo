@@ -68,6 +68,17 @@ const PORTRAIT_MAP := {
 	"aurora_snezhik": "portrait_aurora_snezhik.png",
 	"pine_snezhik": "portrait_pine_snezhik.png",
 	"shustrik_trader": "portrait_shustrik_trader.png",
+	"veseluh": "portrait_veseluh.png",
+	"suetun": "portrait_suetun.png",
+	"vnimun": "portrait_vnimun.png",
+	"agent_puhpuher": "portrait_agent_puhpuher.png",
+	"star_snezhik": "portrait_star_snezhik.png",
+	"super_snezh": "portrait_super_snezh.png",
+	"sea_popuh": "portrait_sea_popuh.png",
+	"earth_popuh": "portrait_earth_popuh.png",
+	"midnight_popuh": "portrait_midnight_popuh.png",
+	"gribunchik": "portrait_gribunchik.png",
+	"labyrinth_trepuh_king": "portrait_labyrinth_trepuh_king.png",
 }
 
 

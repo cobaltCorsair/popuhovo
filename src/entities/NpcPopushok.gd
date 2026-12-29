@@ -1150,9 +1150,19 @@ func _resolve_dialogue_id() -> String:
 				return "school_book_quest_complete"
 			_:
 				return "school_book_happy_after"
+	elif species_id == "veseluh":
+		if FluffSystem.story_arc >= 3 and not FluffSystem.is_festivals_unlocked():
+			var fp_v: Dictionary = FluffSystem.get_festival_prep_status()
+			return "veseluh_festival_ready" if bool(fp_v.get("step_rehearsal", false)) else "veseluh_festival_crisis"
+		return dialogue_id
+	elif species_id == "suetun":
+		if FluffSystem.story_arc >= 3 and not FluffSystem.is_festivals_unlocked():
+			var fp_s: Dictionary = FluffSystem.get_festival_prep_status()
+			return "suetun_festival_ready" if bool(fp_s.get("step_trepuhs", false)) else "suetun_festival_crisis"
+		return dialogue_id
 	elif (species_id == "gnezdyuh" or species_id == "royal_popuh") and dialogue_id != "gnezdyuh_sandbox_greet":
 		if FluffSystem.pie_festival_quest_stage == 0:
-			if FluffSystem.story_stage >= 4:
+			if FluffSystem.story_arc >= 3:
 				return "pie_festival_quest_start"
 			return "gnezdyuh_sandbox_greet" if dialogue_id == "gnezdyuh_kindergarten_greet" else dialogue_id
 		elif FluffSystem.pie_festival_quest_stage == 1:

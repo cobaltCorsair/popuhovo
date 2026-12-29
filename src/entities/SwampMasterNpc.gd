@@ -73,7 +73,8 @@ func _ready() -> void:
 	_sprite.texture = TEX_NORMAL
 	_sprite.hframes = 4
 	_sprite.frame = 0
-	_sprite.offset = Vector2(0.0, -30.0)
+	_sprite.scale = Vector2(0.56, 0.56)
+	_sprite.offset = Vector2(0.0, -58.0)
 	add_child(_sprite)
 
 	_fireflies = CPUParticles2D.new()

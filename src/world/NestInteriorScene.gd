@@ -1570,8 +1570,8 @@ class NestGuestNpc extends StaticBody2D:
 				_sheet_cols = 4
 				_sheet_rows = 1
 				_is_grid_anim_sheet = false
-				_tea_badge_base_y = -44.0
-				_speech_anchor_y = -48.0
+				_tea_badge_base_y = -60.0
+				_speech_anchor_y = -66.0
 		else:
 			var direct_port: String = "%sportrait_%s.png" % [PopuhovoTheme.UI_DIR, guest_id]
 			if ResourceLoader.exists(direct_port):
@@ -1795,9 +1795,9 @@ class NestGuestNpc extends StaticBody2D:
 		var talking: bool = _speech_bubble != null and _speech_bubble.visible
 		if _is_humanoid:
 			if _sheet_tex != null:
-				var sz: Vector2 = Vector2(50.0, 66.0) if _is_grid_anim_sheet else Vector2(32.0, 42.0)
-				var ctr: Vector2 = Vector2(0.0, -31.0) if _is_grid_anim_sheet else Vector2(0.0, -20.0)
-				var sh_off: float = 29.0 if _is_grid_anim_sheet else 19.0
+				var sz: Vector2 = Vector2(50.0, 66.0) if _is_grid_anim_sheet else Vector2(48.0, 64.0)
+				var ctr: Vector2 = Vector2(0.0, -31.0) if _is_grid_anim_sheet else Vector2(0.0, -30.0)
+				var sh_off: float = 29.0 if _is_grid_anim_sheet else 28.0
 				Popushok3DAnimator.draw_sheet_actor_3d(
 					self,
 					_sheet_tex,

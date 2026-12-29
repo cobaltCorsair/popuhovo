@@ -4727,6 +4727,8 @@ func _append_side_quests_archive() -> void:
 		},
 	]
 	for nq: Dictionary in new_quest_specs:
+		if str(nq.get("title", "")) == "Главный пирог Пухстиваля" and FluffSystem.story_arc < 3 and FluffSystem.pie_festival_quest_stage == 0:
+			continue
 		var st_val := int(nq.get("stage", 0))
 		var q_card := PanelContainer.new()
 		q_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -4853,74 +4855,78 @@ func _build_side_quests_section() -> void:
 	aux_banner.add_child(ab_lbl)
 	_chapters_vbox.add_child(aux_banner)
 
-	# 1. Organize the First Puhsteval Festival Card
+	# 1. Organize the First Puhsteval Festival Card (Arc III surprise — hidden in Arc I-II!)
 	var fp: Dictionary = FluffSystem.get_festival_prep_status()
-	var f_done: bool = bool(fp.get("done", false))
-	var f_ready: bool = bool(fp.get("ready", false))
-	var f_card := PanelContainer.new()
-	f_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	f_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	f_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box())
-	_chapters_vbox.add_child(f_card)
+	if bool(fp.get("announced", false)):
+		var f_done: bool = bool(fp.get("done", false))
+		var f_ready: bool = bool(fp.get("ready", false))
+		var f_card := PanelContainer.new()
+		f_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		f_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		f_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box())
+		_chapters_vbox.add_child(f_card)
 
-	var fv := VBoxContainer.new()
-	fv.add_theme_constant_override("separation", 6)
-	f_card.add_child(fv)
+		var fv := VBoxContainer.new()
+		fv.add_theme_constant_override("separation", 6)
+		f_card.add_child(fv)
 
-	var f_top := HBoxContainer.new()
-	f_top.add_theme_constant_override("separation", 10)
-	fv.add_child(f_top)
-	var f_title := PopuhovoTheme.make_label("★ Подготовка первого Пухстеваля", 19, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
-	f_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	f_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	f_top.add_child(f_title)
-	var f_badge_txt: String = "✓ Праздники открыты!" if f_done else ("★ Готово — можно начинать!" if f_ready else "○ Подготовка")
-	var f_bcol: Color = Color(0.22, 0.48, 0.24, 1.0) if f_done else (Color(0.62, 0.36, 0.04, 1.0) if f_ready else PopuhovoTheme.INK_MUTED)
-	f_top.add_child(PopuhovoTheme.make_label(f_badge_txt, 14, f_bcol, HORIZONTAL_ALIGNMENT_RIGHT, false, true))
+		var f_top := HBoxContainer.new()
+		f_top.add_theme_constant_override("separation", 10)
+		fv.add_child(f_top)
+		var f_title := PopuhovoTheme.make_label("★ Сюрприз Попухово: Первый Пухстеваль", 19, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+		f_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		f_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		f_top.add_child(f_title)
+		var f_badge_txt: String = "✓ Праздник открыт!" if f_done else ("★ Готово — открываем!" if f_ready else "○ Сюрприз в подготовке")
+		var f_bcol: Color = Color(0.22, 0.48, 0.24, 1.0) if f_done else (Color(0.62, 0.36, 0.04, 1.0) if f_ready else PopuhovoTheme.INK_MUTED)
+		f_top.add_child(PopuhovoTheme.make_label(f_badge_txt, 14, f_bcol, HORIZONTAL_ALIGNMENT_RIGHT, false, true))
 
-	var f_desc := PopuhovoTheme.make_label(
-		"В начале лес тих и пуст, чтобы ты спокойно нашёл Снежинку. Помоги устроить первый праздник — и на площади Попухово оживут арки, угощения, гости и дни рождения!",
-		14,
-		PopuhovoTheme.INK_MUTED
-	)
-	f_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	fv.add_child(f_desc)
-
-	var met_cnt: int = int(fp.get("met_count", 0))
-	var f_checks: Array[Array] = [
-		["Завершить Главу I и помочь Снежинке", bool(fp.get("step_arc", false))],
-		["Познакомиться с 3 жителями деревни (%d / 3)" % mini(3, met_cnt), bool(fp.get("step_friends", false))],
-		["Приготовить угощение или собрать 5 ягодок для стола", bool(fp.get("step_treat", false))],
-	]
-	for fchk: Array in f_checks:
-		var ok: bool = bool(fchk[1])
-		var fc_lbl := PopuhovoTheme.make_label(
-			"   %s%s" % ["✓ " if ok else "○ ", str(fchk[0])],
+		var f_desc := PopuhovoTheme.make_label(
+			"Веселух и Суетун тайно готовят Первый Пухстеваль — но терновые трепухи растащили гирлянды, а музыкальный номер срывается! Выполни все 3 испытания, и площадь засияет огнями!",
 			14,
-			Color(0.22, 0.52, 0.28, 1.0) if ok else PopuhovoTheme.INK_DARK
+			PopuhovoTheme.INK_MUTED
 		)
-		fc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		fv.add_child(fc_lbl)
+		f_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		fv.add_child(f_desc)
 
-	if not f_done:
-		var f_btn_row := HBoxContainer.new()
-		f_btn_row.alignment = BoxContainer.ALIGNMENT_END
-		fv.add_child(f_btn_row)
-		var f_btn := PopuhovoTheme.make_button(
-			"★ Устроить Первый Пухстеваль!" if f_ready else "Сначала выполни все 3 шага",
-			"",
-			14,
-			Vector2(284, 42),
-			18,
-			true
-		)
-		f_btn.disabled = not f_ready
-		f_btn.pressed.connect(func() -> void:
-			if FluffSystem.unlock_village_festivals():
-				AudioSystem.play_celebrate_chord()
-				_close_journal()
-		)
-		f_btn_row.add_child(f_btn)
+		var groomed_cnt: int = int(fp.get("groomed_count", 0))
+		var puhraoke_best: int = int(fp.get("puhraoke_best", 0))
+		var orch_cnt: int = int(fp.get("orchestra_count", 0))
+		var cooked_cnt: int = int(fp.get("cooked_count", 0))
+		var f_checks: Array[Array] = [
+			["Суетун: усмирить 2 диких трепухов в чаще (%d / 2) или вернуть Снежинке звёздочку" % mini(2, groomed_cnt), bool(fp.get("step_trepuhs", false))],
+			["Веселух: Пухраоке на счёт ≥ 5 (%d / 5) или концерт в Оркестре (%d / 1)" % [mini(5, puhraoke_best), mini(1, orch_cnt)], bool(fp.get("step_rehearsal", false))],
+			["Пекарня: приготовить 2 угощения/рецепта для стола (%d / 2)" % mini(2, cooked_cnt), bool(fp.get("step_feast", false))],
+		]
+		for fchk: Array in f_checks:
+			var ok: bool = bool(fchk[1])
+			var fc_lbl := PopuhovoTheme.make_label(
+				"   %s%s" % ["✓ " if ok else "○ ", str(fchk[0])],
+				14,
+				Color(0.22, 0.52, 0.28, 1.0) if ok else PopuhovoTheme.INK_DARK
+			)
+			fc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			fv.add_child(fc_lbl)
+
+		if not f_done:
+			var f_btn_row := HBoxContainer.new()
+			f_btn_row.alignment = BoxContainer.ALIGNMENT_END
+			fv.add_child(f_btn_row)
+			var f_btn := PopuhovoTheme.make_button(
+				"★ Открыть Первый Пухстеваль!" if f_ready else "Сначала выполни все 3 испытания",
+				"",
+				14,
+				Vector2(296, 42),
+				18,
+				true
+			)
+			f_btn.disabled = not f_ready
+			f_btn.pressed.connect(func() -> void:
+				if FluffSystem.unlock_village_festivals():
+					AudioSystem.play_celebrate_chord()
+					_close_journal()
+			)
+			f_btn_row.add_child(f_btn)
 
 	# 2. Endless Gazette & Daily Orders Card
 	var daily_streak: int = FluffSystem.daily_order_streak

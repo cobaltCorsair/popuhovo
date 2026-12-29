@@ -1869,23 +1869,33 @@ func is_festivals_unlocked() -> bool:
 	return sandbox_all_unlocked or festivals_organized
 
 
+func is_festival_quest_announced() -> bool:
+	return sandbox_all_unlocked or story_arc >= 3 or festivals_organized
+
+
 func get_festival_prep_status() -> Dictionary:
-	var step_arc: bool = story_arc >= 2
-	var met_cnt: int = _count_other_met_villagers()
-	var step_friends: bool = met_cnt >= 3
-	var step_treat: bool = (
-		crafted_recipes.size() >= 1
-		or culinary_total_cooked >= 1
-		or pie_festival_quest_stage >= 2
-		or total_foraged >= 5
-	)
+	var step_arc: bool = story_arc >= 3
+	var groomed_cnt: int = groomed_wild_popushki.size()
+	var step_trepuhs: bool = groomed_cnt >= 2 or snowflake_quest_stage >= 3
+	var puhraoke_best: int = int(minigame_best_scores.get("puhraoke", 0))
+	var step_rehearsal: bool = puhraoke_best >= 5 or orchestra_performances >= 1
+	var cooked_cnt: int = culinary_total_cooked + crafted_recipes.size()
+	var step_feast: bool = culinary_total_cooked >= 2 or pie_festival_quest_stage >= 2 or crafted_recipes.size() >= 2
 	var done: bool = festivals_organized
-	var ready: bool = step_arc and step_friends and step_treat and not done
+	var ready: bool = step_arc and step_trepuhs and step_rehearsal and step_feast and not done
 	return {
+		"announced": is_festival_quest_announced(),
 		"step_arc": step_arc,
-		"step_friends": step_friends,
-		"met_count": met_cnt,
-		"step_treat": step_treat,
+		"step_trepuhs": step_trepuhs,
+		"groomed_count": groomed_cnt,
+		"step_rehearsal": step_rehearsal,
+		"puhraoke_best": puhraoke_best,
+		"orchestra_count": orchestra_performances,
+		"step_feast": step_feast,
+		"cooked_count": cooked_cnt,
+		"step_friends": step_trepuhs,
+		"step_treat": step_feast,
+		"met_count": groomed_cnt,
 		"ready": ready,
 		"done": done,
 	}
@@ -1905,7 +1915,7 @@ func unlock_village_festivals() -> bool:
 	EventBus.festival_changed.emit(true)
 	EventBus.onboarding_progression_changed.emit()
 	EventBus.toast_message.emit(
-		"★ Ура! Вы помогли устроить Первый Пухстеваль! Отныне в Попухово оживают сезонные праздники и дни рождения!"
+		"★ СЮРПРИЗ! Благодаря тебе Веселух и Суетун открыли Первый Пухстеваль! Отныне в Попухово оживают сезонные праздники и дни рождения!"
 	)
 	return true
 
@@ -7698,7 +7708,7 @@ func import_state(data: Dictionary) -> void:
 	if data.has("festivals_organized"):
 		festivals_organized = bool(data.get("festivals_organized", false))
 	else:
-		festivals_organized = story_arc >= 2 or festival_celebrated or not celebrated_festivals.is_empty()
+		festivals_organized = festival_celebrated or not celebrated_festivals.is_empty()
 	EventBus.onboarding_progression_changed.emit()
 	trepuh_leading_to_bath = bool(data.get("trepuh_leading_to_bath", false)) and not is_snezhinka_rescued()
 	_was_trepuh = is_trepuh_state()

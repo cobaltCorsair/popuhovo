@@ -958,6 +958,39 @@
         "id": "befriend_sea_popuh",
         "label_key": "ACT_BEFRIEND_SEA_POPUH"
       }
+    },
+    "veseluh_festival_crisis": {
+      "speaker_key": "CHAR_VESELUH",
+      "lines": [
+        "DLG_VESELUH_FEST_CRISIS_1",
+        "DLG_VESELUH_FEST_CRISIS_2",
+        "DLG_VESELUH_FEST_CRISIS_3"
+      ],
+      "action": {
+        "id": "open_theater",
+        "label_key": "ACT_OPEN_THEATER"
+      }
+    },
+    "veseluh_festival_ready": {
+      "speaker_key": "CHAR_VESELUH",
+      "lines": [
+        "DLG_VESELUH_FEST_READY_1",
+        "DLG_VESELUH_FEST_READY_2"
+      ]
+    },
+    "suetun_festival_crisis": {
+      "speaker_key": "CHAR_SUETUN",
+      "lines": [
+        "DLG_SUETUN_FEST_CRISIS_1",
+        "DLG_SUETUN_FEST_CRISIS_2"
+      ]
+    },
+    "suetun_festival_ready": {
+      "speaker_key": "CHAR_SUETUN",
+      "lines": [
+        "DLG_SUETUN_FEST_READY_1",
+        "DLG_SUETUN_FEST_READY_2"
+      ]
     }
   }
 }

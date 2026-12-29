@@ -897,7 +897,9 @@
         "CHIRP_EARTH_DIG",
         "CHIRP_MUKH",
         "CHIRP_PUFF"
-      ]
+      ],
+      "body_sprite": "res://assets/original/sprites/species/earth_popuh_40x40.png",
+      "body_offset_y": -15.0
     },
     "midnight_popuh": {
       "name_key": "CHAR_MIDNIGHT_POPUH",
@@ -926,7 +928,9 @@
         "CHIRP_MIDNIGHT_STAR",
         "CHIRP_TIN",
         "CHIRP_PI"
-      ]
+      ],
+      "body_sprite": "res://assets/original/sprites/species/midnight_popuh_40x40.png",
+      "body_offset_y": -15.0
     },
     "gribunchik": {
       "name_key": "CHAR_GRIBUNCHIK",
@@ -955,7 +959,9 @@
         "CHIRP_GRIBUNCHIK",
         "CHIRP_MUKH",
         "CHIRP_PIPIPI"
-      ]
+      ],
+      "body_sprite": "res://assets/original/sprites/species/gribunchik_40x40.png",
+      "body_offset_y": -15.0
     },
     "labyrinth_trepuh_king": {
       "name_key": "CHAR_LABYRINTH_TREPUH_KING",
@@ -1003,7 +1009,9 @@
       "chirp_keys": [
         "CHIRP_TREPUH",
         "CHIRP_KING_TREPUH"
-      ]
+      ],
+      "body_sprite": "res://assets/original/sprites/species/labyrinth_trepuh_king_40x40.png",
+      "body_offset_y": -15.0
     },
     "suetun": {
       "name_key": "CHAR_SUETUN",
@@ -1032,7 +1040,9 @@
         "CHIRP_SUETUN",
         "CHIRP_PIPIPI",
         "CHIRP_PUFF"
-      ]
+      ],
+      "body_sprite": "res://assets/original/sprites/species/suetun_40x40.png",
+      "body_offset_y": -15.0
     },
     "vnimun": {
       "name_key": "CHAR_VNIMUN",
@@ -1061,7 +1071,9 @@
         "CHIRP_VNIMUN",
         "CHIRP_MUKH",
         "CHIRP_TIN"
-      ]
+      ],
+      "body_sprite": "res://assets/original/sprites/species/vnimun_40x40.png",
+      "body_offset_y": -15.0
     },
     "veseluh": {
       "name_key": "CHAR_VESELUH",
@@ -1090,7 +1102,9 @@
         "CHIRP_VESELUH",
         "CHIRP_PIPIPI",
         "CHIRP_MUKH"
-      ]
+      ],
+      "body_sprite": "res://assets/original/sprites/species/veseluh_40x40.png",
+      "body_offset_y": -15.0
     },
     "star_snezhik": {
       "name_key": "CHAR_STAR_SNEZHIK",
@@ -1119,7 +1133,9 @@
         "CHIRP_STAR_SNEZHIK",
         "CHIRP_SNOW_CHIME",
         "CHIRP_TIN"
-      ]
+      ],
+      "body_sprite": "res://assets/original/sprites/species/star_snezhik_40x40.png",
+      "body_offset_y": -15.0
     },
     "super_snezh": {
       "name_key": "CHAR_SUPER_SNEZH",
@@ -1148,7 +1164,9 @@
         "CHIRP_SUPER_SNEZH",
         "CHIRP_PUFF",
         "CHIRP_PI"
-      ]
+      ],
+      "body_sprite": "res://assets/original/sprites/species/super_snezh_40x40.png",
+      "body_offset_y": -15.0
     },
     "sea_popuh": {
       "name_key": "CHAR_SEA_POPUH",
@@ -1177,7 +1195,9 @@
         "CHIRP_SEA_POPUH",
         "CHIRP_TIN",
         "CHIRP_PI"
-      ]
+      ],
+      "body_sprite": "res://assets/original/sprites/species/sea_popuh_40x40.png",
+      "body_offset_y": -15.0
     },
     "agent_puhpuher": {
       "name_key": "CHAR_AGENT_PUHPUHER",
@@ -1206,7 +1226,9 @@
         "CHIRP_AGENT_PUHPUHER",
         "CHIRP_MUKH",
         "CHIRP_PUFF"
-      ]
+      ],
+      "body_sprite": "res://assets/original/sprites/species/agent_puhpuher_40x40.png",
+      "body_offset_y": -15.0
     }
   }
 }
