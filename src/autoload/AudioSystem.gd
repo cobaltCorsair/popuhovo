@@ -5,6 +5,8 @@ extends Node
 const MIX_RATE := 22050.0
 const BGM_DAY_PATH := "res://assets/original/audio/popuhovo_day_gentle.wav"
 const BGM_NIGHT_PATH := "res://assets/original/audio/popuhovo_night_lullaby.wav"
+const MUSIC_BOX_TIN_NYAN_PATH := "res://assets/original/audio/music_box_tin_nyan.wav"
+const MUSIC_BOX_BASE_DB := -11.5
 const ZONE_BGM_PATHS := {
 	"village_day": BGM_DAY_PATH,
 	"village_night": BGM_NIGHT_PATH,
@@ -87,6 +89,9 @@ var _story_chime_cd: float = 0.0
 
 var _is_headless: bool = false
 var _bgm_players: Dictionary = {}
+var _music_box_player: AudioStreamPlayer
+var _music_box_active: bool = false
+var _music_box_track_id: String = ""
 var _current_zone: String = "village"
 var _target_night: bool = false
 var _indoor_bgm: bool = false
@@ -102,7 +107,10 @@ func _ready() -> void:
 	EventBus.zone_changed.connect(set_zone)
 	EventBus.festival_changed.connect(_on_festival_changed)
 	EventBus.nest_enter_requested.connect(func(_id: String, _v: String, _r: Vector2) -> void: _indoor_bgm = true)
-	EventBus.nest_exit_requested.connect(func() -> void: _indoor_bgm = false)
+	EventBus.nest_exit_requested.connect(func() -> void:
+		_indoor_bgm = false
+		stop_music_box(false)
+	)
 	if not EventBus.nest_guest_invited.is_connected(_on_nest_guest_invited):
 		EventBus.nest_guest_invited.connect(_on_nest_guest_invited)
 	if not EventBus.personal_story_updated.is_connected(_on_personal_story_updated):
@@ -110,6 +118,7 @@ func _ready() -> void:
 	EventBus.return_to_title_requested.connect(func() -> void:
 		_indoor_bgm = false
 		_festival_bgm_active = false
+		stop_music_box(false)
 		set_zone("village")
 	)
 
@@ -146,6 +155,10 @@ func _ready() -> void:
 		var p := _make_bgm_player(str(ZONE_BGM_PATHS[key]), start_db)
 		if p != null:
 			_bgm_players[str(key)] = p
+
+	_music_box_player = _make_bgm_player(MUSIC_BOX_TIN_NYAN_PATH, BGM_SILENT_DB)
+	if _music_box_player != null:
+		_music_box_player.stop()
 
 
 func _make_bgm_player(path: String, initial_db: float) -> AudioStreamPlayer:
@@ -233,6 +246,7 @@ func set_zone(zone_id: String) -> void:
 	var target := zone_id if VALID_ZONES.has(zone_id) else "village"
 	if _current_zone == target:
 		return
+	stop_music_box(false)
 	_current_zone = target
 	_amb_event_timer = 1.2
 	_amb_event_t = _amb_event_dur
@@ -298,6 +312,40 @@ func _get_active_bgm_key() -> String:
 	return "village_night" if _target_night else "village_day"
 
 
+func is_music_box_playing() -> bool:
+	return _music_box_active
+
+
+func start_music_box(track_id: String = "tin_nyan") -> void:
+	_music_box_active = true
+	_music_box_track_id = track_id
+	if not _is_headless:
+		# Soft clockwork key wind-up ticks + warm bell glint
+		_push_tone(620.0, 520.0, 0.032, 0.09, "tri", 0.0)
+		_push_tone(700.0, 580.0, 0.030, 0.085, "tri", 0.055)
+		_push_tone(1174.66, 1176.0, 0.24, 0.10, "sine", 0.11)
+		if _music_box_player != null:
+			_music_box_player.volume_db = BGM_SILENT_DB
+			_music_box_player.play(0.0)
+
+
+func stop_music_box(play_click: bool = false) -> void:
+	if not _music_box_active:
+		return
+	_music_box_active = false
+	_music_box_track_id = ""
+	if play_click and not _is_headless:
+		_push_tone(420.0, 260.0, 0.055, 0.12, "tri")
+
+
+func toggle_music_box(track_id: String = "tin_nyan") -> bool:
+	if _music_box_active:
+		stop_music_box(true)
+		return false
+	start_music_box(track_id)
+	return true
+
+
 func _process(delta: float) -> void:
 	if _guest_bell_cd > 0.0:
 		_guest_bell_cd = maxf(0.0, _guest_bell_cd - delta)
@@ -307,20 +355,34 @@ func _process(delta: float) -> void:
 	if _is_headless:
 		return
 
-	# Smoothly crossfade active zone / day-night music and honor mute, music_volume & indoor ducking
+	# Smoothly crossfade active zone / day-night music; silence BGM completely while music box plays
 	if not _bgm_players.is_empty():
 		var active_key := _get_active_bgm_key()
 		var active_db := BGM_SILENT_DB
-		if not muted and music_volume > 0.001:
+		if not _music_box_active and not muted and music_volume > 0.001:
 			active_db = BGM_BASE_DB + linear_to_db(clampf(music_volume, 0.001, 1.0))
 			if _is_inside_nest() or _current_zone == "school_classroom":
 				active_db -= BGM_INDOOR_DUCK_DB
+		var fade_spd := 44.0 if _music_box_active else 24.0
 		for key in _bgm_players.keys():
 			var p := _bgm_players[key] as AudioStreamPlayer
 			if p == null:
 				continue
-			var target_db := active_db if str(key) == active_key else BGM_SILENT_DB
-			p.volume_db = move_toward(p.volume_db, target_db, delta * 24.0)
+			var target_db := active_db if (not _music_box_active and str(key) == active_key) else BGM_SILENT_DB
+			p.volume_db = move_toward(p.volume_db, target_db, delta * fade_spd)
+
+	if _music_box_player != null:
+		if _music_box_active:
+			if not _music_box_player.playing:
+				_music_box_player.play(0.0)
+			var mb_target_db := BGM_SILENT_DB
+			if not muted and music_volume > 0.001:
+				mb_target_db = MUSIC_BOX_BASE_DB + linear_to_db(clampf(music_volume, 0.001, 1.0))
+			_music_box_player.volume_db = move_toward(_music_box_player.volume_db, mb_target_db, delta * 38.0)
+		elif _music_box_player.playing:
+			_music_box_player.volume_db = move_toward(_music_box_player.volume_db, BGM_SILENT_DB, delta * 44.0)
+			if _music_box_player.volume_db <= BGM_SILENT_DB + 0.5:
+				_music_box_player.stop()
 
 	_process_sfx()
 	_process_ambience(delta)
@@ -386,13 +448,15 @@ func _process_ambience(delta: float) -> void:
 	var target_gain := 0.0 if (muted or ambience_volume <= 0.001) else ambience_volume
 	if is_inside:
 		target_gain *= 0.62
+	if _music_box_active:
+		target_gain *= 0.45
 	var is_outdoor_zone: bool = not is_inside and _current_zone != "underground_dungeon" and _current_zone != "endless_burrows" and _current_zone != "sea_grotto" and _current_zone != "school_classroom"
 	var is_rain: bool = TimeSystem.weather_id == "mushroom_rain" and is_outdoor_zone
 	var is_winter_outdoor: bool = TimeSystem.season_id == "winter" and is_outdoor_zone and _current_zone != "dragon_castle" and _current_zone != "magic_marshes"
 	_amb_rain_blend = move_toward(_amb_rain_blend, 1.0 if is_rain else 0.0, delta * 0.9)
 
 	# Schedule gentle zone musical motifs (5-9s) & layered cozy procedural texture cues
-	if target_gain > 0.001:
+	if target_gain > 0.001 and not _music_box_active:
 		_update_ambient_music_and_layers(delta, is_inside, is_rain, is_winter_outdoor)
 
 	var dt := 1.0 / MIX_RATE

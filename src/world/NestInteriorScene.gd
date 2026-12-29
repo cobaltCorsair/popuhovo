@@ -118,6 +118,10 @@ var _light_mat: ShaderMaterial
 var _clock: float = 0.0
 var _ui_locked: bool = false
 var _puhflix_idx: int = 0
+var _music_box_rewarded: bool = false
+var _music_box_fx: Node2D = null
+var _music_box_fx_floor: int = -1
+var _music_box_fx_pos: Vector2 = Vector2.ZERO
 var _snack_taken: bool = false
 var _basket_rewarded: bool = false
 var _cellar_picks: int = 0
@@ -335,6 +339,8 @@ class InteriorPropInteractable extends Node2D:
 		add_child(area)
 
 	func get_prompt() -> String:
+		if action == "play_music_box" or action == "furn_music_box":
+			return "[E] Остановить шкатулку «Тинь-нянь»" if AudioSystem.is_music_box_playing() else "[E] Завести шкатулку («Тинь-нянь»)"
 		if not prompt_text.is_empty():
 			return prompt_text
 		return DataRegistry.loc(prompt_key)
@@ -342,6 +348,66 @@ class InteriorPropInteractable extends Node2D:
 	func interact(_p: Node) -> void:
 		if owner_scene != null:
 			owner_scene._perform_prop_action(action, diary_id, target_floor, spawn_pos, global_position + Vector2(0.0, -18.0), global_position)
+
+
+class MusicBoxNotesFx extends Node2D:
+	var _t: float = 0.0
+
+	func _ready() -> void:
+		z_index = 12
+		var p := CPUParticles2D.new()
+		p.position = Vector2(0.0, -4.0)
+		p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		p.emission_rect_extents = Vector2(7.0, 2.0)
+		p.amount = 5
+		p.lifetime = 1.6
+		p.gravity = Vector2(0.0, -10.0)
+		p.initial_velocity_min = 1.5
+		p.initial_velocity_max = 4.5
+		p.scale_amount_min = 0.85
+		p.scale_amount_max = 1.35
+		p.color = Color(1.0, 0.90, 0.48, 0.88)
+		SparkleFx.style(p, "glint")
+		add_child(p)
+
+	func _process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
+
+	func _draw_pixel_note(pos: Vector2, double_note: bool, col: Color, alpha: float) -> void:
+		var c := Color(col.r, col.g, col.b, alpha)
+		var out_c := Color(0.24, 0.14, 0.05, alpha * 0.78)
+		var x := floorf(pos.x)
+		var y := floorf(pos.y)
+		# Soft warm glow halo behind note
+		draw_circle(Vector2(x + (2.0 if double_note else 0.0), y - 2.0), 3.6, Color(1.0, 0.92, 0.56, alpha * 0.20))
+		# First note head + stem
+		draw_rect(Rect2(x - 1.0, y - 1.0, 4.0, 3.0), out_c)
+		draw_rect(Rect2(x, y, 2.0, 2.0), c)
+		draw_rect(Rect2(x + 1.0, y - 5.0, 1.0, 6.0), c)
+		if double_note:
+			draw_rect(Rect2(x + 3.0, y, 4.0, 3.0), out_c)
+			draw_rect(Rect2(x + 4.0, y + 1.0, 2.0, 2.0), c)
+			draw_rect(Rect2(x + 5.0, y - 4.0, 1.0, 6.0), c)
+			draw_rect(Rect2(x + 1.0, y - 5.0, 5.0, 1.0), c)
+		else:
+			draw_rect(Rect2(x + 2.0, y - 5.0, 2.0, 1.0), c)
+			draw_rect(Rect2(x + 3.0, y - 4.0, 1.0, 2.0), c)
+
+	func _draw() -> void:
+		var palettes: Array[Color] = [
+			Color(1.0, 0.88, 0.42, 1.0),
+			Color(1.0, 0.78, 0.92, 1.0),
+			Color(0.76, 0.94, 1.0, 1.0),
+		]
+		for i in range(3):
+			var ph := fmod(_t * 0.58 + float(i) * 0.333, 1.0)
+			var rise := ph * 22.0
+			var sway := sin(_t * 2.4 + float(i) * 2.1) * 6.0 + float(i - 1) * 4.0
+			var alpha := sin(ph * PI) * 0.95
+			if alpha <= 0.04:
+				continue
+			_draw_pixel_note(Vector2(sway, -rise), (i % 2 == 1), palettes[i], alpha)
 
 
 class NestExitInteractable extends Node2D:
@@ -2554,6 +2620,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	AudioSystem.stop_music_box(false)
 	var vp: Viewport = get_viewport()
 	if vp != null and vp.size_changed.is_connected(_on_viewport_size_changed):
 		vp.size_changed.disconnect(_on_viewport_size_changed)
@@ -3414,6 +3481,10 @@ func _build_floor(floor_idx: int, spawn_pos: Vector2, show_floor_only: bool = tr
 	else:
 		_apply_zoom(_zoom_level)
 	_sync_interior_companion()
+	if AudioSystem.is_music_box_playing() and _music_box_fx_floor == _current_floor:
+		_set_music_box_fx(true, _music_box_fx_pos)
+	else:
+		_music_box_fx = null
 	_sync_nest_controls_visibility()
 	_refresh_nest_controls_ui()
 
@@ -4498,6 +4569,45 @@ func _emote_player(anim_name: String, duration: float, prop_pos: Vector2) -> voi
 		player.play_interaction_emote(anim_name, duration, prop_pos)
 
 
+func _set_music_box_fx(active: bool, pos: Vector2 = Vector2.ZERO) -> void:
+	if _music_box_fx != null and is_instance_valid(_music_box_fx):
+		if _music_box_fx.get_parent() != null:
+			_music_box_fx.get_parent().remove_child(_music_box_fx)
+		_music_box_fx.queue_free()
+	_music_box_fx = null
+	if not active or _ysort == null:
+		return
+	var fx := MusicBoxNotesFx.new()
+	fx.name = "MusicBoxNotesFx"
+	fx.position = pos + Vector2(0.0, -14.0)
+	_ysort.add_child(fx)
+	_floor_nodes.append(fx)
+	_music_box_fx = fx
+
+
+func _toggle_tin_nyan_music_box(act: String, prop_pos: Vector2, burst_pos: Vector2) -> void:
+	var now_playing: bool = AudioSystem.toggle_music_box("tin_nyan")
+	if now_playing:
+		_emote_player("sing", 1.5, prop_pos)
+		_music_box_fx_floor = _current_floor
+		_music_box_fx_pos = prop_pos
+		_set_music_box_fx(true, prop_pos)
+		_spawn_burst(burst_pos, Color(1.0, 0.88, 0.42, 0.96))
+		if not _music_box_rewarded:
+			_music_box_rewarded = true
+			var bonus: int = 15 if act == "play_music_box" else 6
+			FluffSystem.change_fluffiness(bonus)
+			EventBus.toast_message.emit("♪ Шкатулка заиграла мелодию «Тинь-нянь»! (+%d%% пушёности)" % bonus)
+		else:
+			EventBus.toast_message.emit("♪ Шкатулка заиграла мелодию «Тинь-нянь»!")
+	else:
+		_music_box_fx_floor = -1
+		_set_music_box_fx(false)
+		EventBus.toast_message.emit("Шкатулка «Тинь-нянь» закрылась — фоновая музыка вернулась.")
+	if player != null and player.has_method("_refresh_prompt"):
+		player._refresh_prompt()
+
+
 func _perform_prop_action(act: String, diary_id: String, target_floor: int, spawn_pos: Vector2, burst_pos: Vector2, prop_pos: Vector2 = Vector2.ZERO) -> void:
 	if _busy:
 		return
@@ -4598,11 +4708,7 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		_spawn_burst(burst_pos, Color(0.88, 0.72, 1.0, 0.96))
 		EventBus.toast_message.emit(DataRegistry.loc(key))
 	elif act == "play_music_box":
-		_emote_player("sing", 1.35, prop_pos)
-		FluffSystem.change_fluffiness(15)
-		AudioSystem.play_celebrate_chord()
-		_spawn_burst(burst_pos, Color(1.0, 0.88, 0.42, 0.96))
-		EventBus.toast_message.emit(DataRegistry.loc("TOAST_MUSIC_BOX"))
+		_toggle_tin_nyan_music_box("play_music_box", prop_pos, burst_pos)
 	elif act == "try_slippers":
 		_emote_player("slippers", 1.15, prop_pos)
 		FluffSystem.change_fluffiness(10)
@@ -4809,13 +4915,7 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 			_spawn_burst(burst_pos, Color(1.0, 0.90, 0.62, 0.92))
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_SNACK_CRUMB"))
 	elif act == "furn_music_box":
-		_emote_player("sing", 1.35, prop_pos)
-		var melody: Array = FURNITURE_MUSIC_MELODIES[_furn_melody_idx % FURNITURE_MUSIC_MELODIES.size()]
-		_furn_melody_idx += 1
-		AudioSystem.play_flute_melody(melody, 0.12)
-		FluffSystem.change_fluffiness(6)
-		_spawn_burst(burst_pos, Color(1.0, 0.90, 0.50, 0.96))
-		EventBus.toast_message.emit("Музыкальная шкатулка нежно зазвенела сказочной колыбельной ♪ (+6 пушёности)")
+		_toggle_tin_nyan_music_box("furn_music_box", prop_pos, burst_pos)
 	elif act == "furn_tea_table":
 		_emote_player("drink_tea", 1.15, prop_pos)
 		FluffSystem.restore_energy(8.0)
