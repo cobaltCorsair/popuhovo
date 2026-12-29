@@ -1082,6 +1082,11 @@ func interact(player: Node) -> void:
 
 
 func _resolve_dialogue_id() -> String:
+	if dialogue_id == "trepuh_follow_to_bath" and (is_washed or species_id != "wild_trepuh"):
+		if species_id == "snezhik":
+			dialogue_id = "trepuh_clean" if FluffSystem.is_snezhinka_with_gnezdyuh() else "snezhinka_escort_chat"
+		elif species_id == "gnezdyuh":
+			dialogue_id = "gnezdyuh_kindergarten_greet"
 	if species_id == "blueberry_popuh":
 		match FluffSystem.poetry_quest_stage:
 			0:

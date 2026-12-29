@@ -399,7 +399,10 @@ func get_next_calendar_highlight(season_id: String, day: int) -> Dictionary:
 
 
 func get_dialogue(dialogue_id: String) -> Dictionary:
-	return dialogues.get(dialogue_id, {})
+	var d: Variant = dialogues.get(dialogue_id, {})
+	if typeof(d) == TYPE_DICTIONARY and not (d as Dictionary).is_empty():
+		return (d as Dictionary).duplicate(true)
+	return {}
 
 
 func _load_vn_stories(path: String) -> void:

@@ -899,6 +899,14 @@ func _on_dialogue_requested(dialogue_id: String, npc_ref: Node) -> void:
 	_vn_phase = ""
 	_vn_lines.clear()
 	_vn_backlog.clear()
+	_lines = []
+	_line_speakers = []
+	_line_idx = 0
+	_full_text = ""
+	_reveal_pos = 0.0
+	if _body != null:
+		_body.text = ""
+		_body.visible_characters = -1
 	_pending_vn_episode_id = ""
 	_personal_active = false
 	_personal_arc_id = ""
@@ -928,9 +936,13 @@ func _on_dialogue_requested(dialogue_id: String, npc_ref: Node) -> void:
 
 	_npc_ref = npc_ref
 	_current_dialogue_id = dialogue_id
-	_lines = cfg.get("lines", [])
-	_line_speakers = cfg.get("line_speakers", [])
+	_lines = (cfg.get("lines", []) as Array).duplicate(true)
+	_line_speakers = (cfg.get("line_speakers", []) as Array).duplicate(true)
 	_line_idx = 0
+	_full_text = ""
+	_reveal_pos = 0.0
+	_body.text = ""
+	_body.visible_characters = 0
 	_speaker.text = DataRegistry.loc(str(cfg.get("speaker_key", "")))
 
 	var custom_bust_path: String = _resolve_custom_portrait_path(dialogue_id)
@@ -1111,6 +1123,11 @@ func _show_current_line() -> void:
 		_body.text = _full_text
 		_body.visible_characters = 0
 		_append_backlog(_speaker.text, _full_text, "line")
+	else:
+		_full_text = ""
+		_reveal_pos = 0.0
+		_body.text = ""
+		_body.visible_characters = -1
 	_sync_portrait_anchors()
 	call_deferred("_sync_portrait_anchors")
 
@@ -2093,6 +2110,14 @@ func _close() -> void:
 	_vn_phase = ""
 	_vn_lines.clear()
 	_vn_backlog.clear()
+	_lines = []
+	_line_speakers = []
+	_line_idx = 0
+	_full_text = ""
+	_reveal_pos = 0.0
+	if _body != null:
+		_body.text = ""
+		_body.visible_characters = -1
 	_pending_vn_episode_id = ""
 	_personal_active = false
 	_personal_arc_id = ""
@@ -2304,8 +2329,8 @@ func _start_vn_episode(episode_id: String, npc_ref: Node) -> void:
 	_personal_stage_def = {}
 	_personal_phase = ""
 	_pending_personal_arc_id = ""
-	_lines.clear()
-	_line_speakers.clear()
+	_lines = []
+	_line_speakers = []
 	_gift_owned_cache.clear()
 	_gift_page = 0
 	_gift_pan_accum = 0.0
@@ -3057,8 +3082,8 @@ func start_personal_story_episode(arc_id: String) -> void:
 	_vn_episode = {}
 	_vn_phase = ""
 	_vn_lines.clear()
-	_lines.clear()
-	_line_speakers.clear()
+	_lines = []
+	_line_speakers = []
 	_gift_owned_cache.clear()
 	_gift_page = 0
 	_gift_pan_accum = 0.0
