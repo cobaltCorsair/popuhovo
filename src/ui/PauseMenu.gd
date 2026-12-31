@@ -215,6 +215,11 @@ func _blocking_sibling_open() -> bool:
 		var n := parent.get_node_or_null(sibling_name) as Control
 		if n != null and n.visible:
 			return true
+	var root_node := parent.get_parent()
+	if root_node != null:
+		var mb := root_node.get_node_or_null("MusicBoxModal") as CanvasLayer
+		if mb != null and mb.visible:
+			return true
 	return false
 
 

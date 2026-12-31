@@ -371,6 +371,9 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 
 	_update_seasonal_pawprints(prev_pos)
+	if not is_flying and (global_position - prev_pos).length() > 0.65:
+		var step_surf := "wood" if indoor_mode else (_get_pawprint_surface() if not _get_pawprint_surface().is_empty() else "grass")
+		AudioSystem.play_paw_step(step_surf)
 	_update_biology_feedback()
 	_refresh_prompt()
 
@@ -420,7 +423,7 @@ func _update_biology_feedback() -> void:
 	if FluffSystem.bellyache_timer > 0.0:
 		_biology_bubble_cd = randf_range(14.0, 20.0)
 		visual.show_speech("Ур-р... зря я съел три ягодки подряд...", 2.4)
-		AudioSystem.play_chirp("trepuh_state")
+		AudioSystem.play_tummy_rumble()
 	elif FluffSystem.fluff_stress_timer > 0.0:
 		_biology_bubble_cd = randf_range(16.0, 22.0)
 		visual.show_speech("Фух... хочется чая или мягкого мха!", 2.3)
@@ -523,6 +526,8 @@ func set_flying(enabled: bool, play_fx: bool = true) -> void:
 		if play_fx:
 			visual.trigger_puff(DataRegistry.loc("CHIRP_PUFF") if enabled else "")
 	if play_fx:
+		if enabled:
+			AudioSystem.play_wing_flap()
 		AudioSystem.play_chirp("player_baby" if enabled else "")
 	EventBus.flight_mode_changed.emit(enabled)
 

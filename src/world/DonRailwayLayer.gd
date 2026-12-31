@@ -693,6 +693,7 @@ func interact_near(player_pos: Vector2) -> bool:
 
 func trigger_train_celebration() -> void:
 	_celebration_timer = TRAIN_CELEBRATION_DURATION
+	AudioSystem.play_don_train()
 	var smoke_origin: Vector2 = _get_train_chimney_local_pos()
 	for i: int in range(6):
 		_steam_puffs.append({

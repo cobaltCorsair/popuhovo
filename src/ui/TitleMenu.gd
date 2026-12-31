@@ -368,6 +368,7 @@ func _open_title() -> void:
 
 
 func _on_shown_sync() -> void:
+	AudioSystem.set_title_screen_active(true)
 	_refresh_buttons()
 	_refresh_save_preview()
 	PopuhovoTheme.sync_modal_lock(get_parent())
@@ -382,6 +383,7 @@ func _start_new_game() -> void:
 
 func _close_title() -> void:
 	visible = false
+	AudioSystem.set_title_screen_active(false)
 	PopuhovoTheme.sync_modal_lock(get_parent())
 
 

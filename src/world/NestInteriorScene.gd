@@ -340,7 +340,7 @@ class InteriorPropInteractable extends Node2D:
 
 	func get_prompt() -> String:
 		if action == "play_music_box" or action == "furn_music_box":
-			return "[E] Остановить шкатулку «Тинь-нянь»" if AudioSystem.is_music_box_playing() else "[E] Завести шкатулку («Тинь-нянь»)"
+			return "[E] Шкатулка песен (играет «%s»)" % str(AudioSystem.get_music_box_track_info().get("title", "Тинь-нянь")) if AudioSystem.is_music_box_playing() else "[E] Открыть шкатулку песен («Тинь-нянь»)"
 		if not prompt_text.is_empty():
 			return prompt_text
 		return DataRegistry.loc(prompt_key)
@@ -371,6 +371,9 @@ class MusicBoxNotesFx extends Node2D:
 		add_child(p)
 
 	func _process(delta: float) -> void:
+		if not AudioSystem.is_music_box_playing():
+			queue_free()
+			return
 		_t += delta
 		queue_redraw()
 
@@ -4586,8 +4589,8 @@ func _set_music_box_fx(active: bool, pos: Vector2 = Vector2.ZERO) -> void:
 
 
 func _toggle_tin_nyan_music_box(act: String, prop_pos: Vector2, burst_pos: Vector2) -> void:
-	var now_playing: bool = AudioSystem.toggle_music_box("tin_nyan")
-	if now_playing:
+	if not AudioSystem.is_music_box_playing():
+		AudioSystem.start_music_box("tin_nyan", false)
 		_emote_player("sing", 1.5, prop_pos)
 		_music_box_fx_floor = _current_floor
 		_music_box_fx_pos = prop_pos
@@ -4597,13 +4600,8 @@ func _toggle_tin_nyan_music_box(act: String, prop_pos: Vector2, burst_pos: Vecto
 			_music_box_rewarded = true
 			var bonus: int = 15 if act == "play_music_box" else 6
 			FluffSystem.change_fluffiness(bonus)
-			EventBus.toast_message.emit("♪ Шкатулка заиграла мелодию «Тинь-нянь»! (+%d%% пушёности)" % bonus)
-		else:
-			EventBus.toast_message.emit("♪ Шкатулка заиграла мелодию «Тинь-нянь»!")
-	else:
-		_music_box_fx_floor = -1
-		_set_music_box_fx(false)
-		EventBus.toast_message.emit("Шкатулка «Тинь-нянь» закрылась — фоновая музыка вернулась.")
+			EventBus.toast_message.emit("♪ Шкатулка заиграла «Тинь-нянь»! (+%d%% пушёности)" % bonus)
+	EventBus.music_box_modal_requested.emit()
 	if player != null and player.has_method("_refresh_prompt"):
 		player._refresh_prompt()
 
@@ -4630,7 +4628,7 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		FluffSystem.restore_hunger(18.0)
 		FluffSystem.restore_energy(12.0)
 		FluffSystem.change_fluffiness(15)
-		AudioSystem.play_ui_click()
+		AudioSystem.play_tea_pour()
 		_spawn_burst(burst_pos, Color(0.92, 0.98, 0.76, 0.92))
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_DRANK_TEA"))
 		EventBus.crafting_station_requested.emit("hearth")
@@ -4991,7 +4989,7 @@ func _enter_bed(target_bed: Vector2 = Vector2.ZERO) -> void:
 		if player.visual != null:
 			player.visual.play_action("tummy_ache", 1.1)
 			player.visual.show_speech("Урр-пи! Животик голодный...", 2.4)
-		AudioSystem.play_chirp("trepuh_state")
+		AudioSystem.play_tummy_rumble()
 		EventBus.toast_message.emit(
 			"Попушочек слишком голоден, чтобы уснуть! Покорми его ягодкой или вкусняшкой (сытость %d%% / %d%%)." % [
 				int(round(FluffSystem.hunger)),
@@ -5004,6 +5002,7 @@ func _enter_bed(target_bed: Vector2 = Vector2.ZERO) -> void:
 	_busy = true
 	_bed_return_pos = player.position
 	player.set_bed_mode(true)
+	AudioSystem.play_nest_blanket()
 
 	var from_pos := _bed_return_pos
 	var pillow_target := _bed_pos + Vector2(0.0, -14.0)

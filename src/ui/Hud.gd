@@ -1164,6 +1164,23 @@ func _build_ui() -> void:
 	)
 	_drawer_row_core.add_child(_lore_btn)
 
+	var music_btn := PopuhovoTheme.make_hud_pill_button(
+		"♪ Песни",
+		"res://assets/original/icons/icon_deep_relic_musicbox.png",
+		11,
+		Vector2(92, 30),
+		false,
+		6
+	)
+	_set_dock_icon_size(music_btn, 16)
+	music_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	music_btn.tooltip_text = "Шкатулка песен Попухово — 24 мелодии и песни"
+	music_btn.pressed.connect(func() -> void:
+		set_menu_drawer_open(false)
+		EventBus.music_box_modal_requested.emit()
+	)
+	_drawer_row_core.add_child(music_btn)
+
 	# Drawer Row 2: Кулинария · Ярмарка · Развитие
 	_drawer_row_mw7 = HBoxContainer.new()
 	_drawer_row_mw7.size_flags_horizontal = Control.SIZE_EXPAND_FILL

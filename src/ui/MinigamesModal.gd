@@ -2335,6 +2335,7 @@ func _close_modal() -> void:
 	if _moth_pond != null:
 		_moth_pond.is_playing = false
 	_reset_fishing_idle()
+	AudioSystem.set_music_override("")
 	visible = false
 	PopuhovoTheme.sync_modal_lock(get_parent())
 
@@ -2688,6 +2689,7 @@ func _start_puhraoke_round() -> void:
 		_puh_stage.queue_redraw()
 	if _puh_start_btn != null:
 		_puh_start_btn.text = "✦ Заново"
+	AudioSystem.set_music_override("rhythm_minigame")
 	AudioSystem.play_chirp("player_baby")
 	_refresh_puhraoke_hud()
 
@@ -2800,6 +2802,7 @@ func _finish_puhraoke_round() -> void:
 	if _puh_start_btn != null:
 		_puh_start_btn.text = "✦ Сыграть ещё"
 	FluffSystem.record_minigame_score("puhraoke", _puh_score)
+	AudioSystem.set_music_override("")
 	if _puh_score >= 8:
 		AudioSystem.play_celebrate_chord()
 	else:

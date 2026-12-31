@@ -1183,7 +1183,7 @@ class DialogueInteractable extends Node2D:
 			EventBus.minigame_requested.emit("moth_catch")
 			return
 		elif dialogue_id == "altar_puhaltar":
-			AudioSystem.play_page_turn()
+			AudioSystem.play_altar_shimmer()
 			if owner_village != null:
 				owner_village._spawn_landmark_burst(focus_pos + Vector2(0.0, -24.0), Color(1.0, 0.86, 0.42, 0.96))
 			EventBus.lore_hub_requested.emit(2)
@@ -1198,7 +1198,7 @@ class DialogueInteractable extends Node2D:
 			EventBus.school_classroom_enter_requested.emit(ret_p)
 			return
 		elif dialogue_id == "barrier_edge":
-			AudioSystem.play_ui_click()
+			AudioSystem.play_fluff_dome()
 			if owner_village != null:
 				owner_village._spawn_landmark_burst(focus_pos + Vector2(0.0, -20.0), Color(0.56, 0.96, 0.88, 0.96))
 			EventBus.travel_requested.emit("human_edge", Vector2(180.0, 456.0))

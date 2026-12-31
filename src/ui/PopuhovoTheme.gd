@@ -1025,6 +1025,7 @@ static func sync_modal_lock(ui_layer: Node) -> void:
 			"SpiritWitchModal",
 			"LilacDatesModal",
 			"MischiefEventsOverlay",
+			"MusicBoxModal",
 		]:
 			var sibling: Node = scene_root.get_node_or_null(modal_name)
 			if sibling == null:
