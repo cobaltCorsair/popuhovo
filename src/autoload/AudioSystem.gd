@@ -19,13 +19,13 @@ const VALID_ZONES := [
 	"underground_dungeon", "endless_burrows", "human_edge", "school_classroom",
 ]
 
-const BGM_BASE_DB := -13.5
+const BGM_BASE_DB := -11.5
 const BGM_INDOOR_DUCK_DB := 2.5
 const BGM_SILENT_DB := -60.0
-const AMB_BASE_DB := -17.5
-const MUSIC_BOX_BASE_DB := -10.5
-const SFX_BASE_DB := -8.5
-const SYNTH_BASE_DB := -11.5
+const AMB_BASE_DB := -16.5
+const MUSIC_BOX_BASE_DB := -9.5
+const SFX_BASE_DB := -7.0
+const SYNTH_BASE_DB := -11.0
 const SFX_POOL_SIZE := 8
 
 ## Complete 24-track Jukebox / Music Box catalog (all 22 Suno songs + full remix anthem + music-box lullaby loop)
@@ -133,6 +133,8 @@ var sfx_volume: float = 0.90
 
 var _is_headless: bool = false
 var _clock: float = 0.0
+var _initial_audio_started: bool = false
+var _web_audio_unlocked: bool = false
 
 # Procedural synth (preserved for pitch-accurate flute, orchestra & Puhraoke lane notes)
 var _player: AudioStreamPlayer
@@ -223,28 +225,35 @@ func _ready() -> void:
 		return
 
 	# 1. Precision procedural instrument synth (Flute, Orchestra, Puhraoke lane notes)
+	# Always force PLAYBACK_TYPE_STREAM on every player so Godot 4.3+ single-threaded Web exports
+	# never fail with "cannot be sampled" on AudioStreamGenerator and never decode 3-minute MP3s
+	# into massive ~114 MB uncompressed Web Audio Sample buffers (which froze the tab & broke audio).
 	_player = AudioStreamPlayer.new()
+	_player.name = "SynthVoice"
+	_player.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	var gen := AudioStreamGenerator.new()
 	gen.mix_rate = MIX_RATE
-	gen.buffer_length = 0.12
+	gen.buffer_length = 0.16
 	_player.stream = gen
 	_sync_sfx_volume()
 	add_child(_player)
 	_player.play()
 	_playback = _player.get_stream_playback() as AudioStreamGeneratorPlayback
 
-	# 2. Dual-deck BGM players
+	# 2. Dual-deck streaming BGM players
 	for i in range(2):
 		var p := AudioStreamPlayer.new()
 		p.name = "BgmDeck_%d" % i
+		p.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 		p.volume_db = BGM_SILENT_DB
 		add_child(p)
 		_bgm_decks.append(p)
 
-	# 3. Dual-deck biome ambience players
+	# 3. Dual-deck streaming biome ambience players
 	for i in range(2):
 		var ap := AudioStreamPlayer.new()
 		ap.name = "AmbDeck_%d" % i
+		ap.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 		ap.volume_db = BGM_SILENT_DB
 		add_child(ap)
 		_amb_decks.append(ap)
@@ -252,6 +261,7 @@ func _ready() -> void:
 	# 4. Dedicated 24-track Music Box / Jukebox player
 	_music_box_player = AudioStreamPlayer.new()
 	_music_box_player.name = "MusicBoxPlayer"
+	_music_box_player.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	_music_box_player.volume_db = BGM_SILENT_DB
 	add_child(_music_box_player)
 
@@ -259,12 +269,49 @@ func _ready() -> void:
 	for i in range(SFX_POOL_SIZE):
 		var sp := AudioStreamPlayer.new()
 		sp.name = "SfxVoice_%d" % i
+		sp.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 		add_child(sp)
 		_sfx_pool.append(sp)
 
-	# Start initial BGM & Ambience immediately
+	# Defer initial BGM & Ambience start by 1 frame so TitleMenu._ready() sets _title_bgm_active first
+	call_deferred("_start_initial_audio")
+
+
+func _start_initial_audio() -> void:
+	if _is_headless or _initial_audio_started:
+		return
+	_initial_audio_started = true
 	_sync_bgm_deck_target(true)
 	_sync_amb_deck_target(true)
+
+
+func _input(event: InputEvent) -> void:
+	if _is_headless or _web_audio_unlocked:
+		return
+	if (event is InputEventMouseButton and (event as InputEventMouseButton).pressed) \
+			or (event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed) \
+			or (event is InputEventKey and (event as InputEventKey).pressed):
+		_web_audio_unlocked = true
+		call_deferred("_ensure_audio_running_after_gesture")
+
+
+func _ensure_audio_running_after_gesture() -> void:
+	if _is_headless:
+		return
+	if not _initial_audio_started:
+		_start_initial_audio()
+	if _player != null and not _player.playing:
+		_player.play()
+		_playback = _player.get_stream_playback() as AudioStreamGeneratorPlayback
+	if not muted:
+		if not _music_box_active and _bgm_decks.size() > _bgm_active_deck:
+			var cur_bgm := _bgm_decks[_bgm_active_deck]
+			if cur_bgm != null and cur_bgm.stream != null and not cur_bgm.playing:
+				cur_bgm.play()
+		if _amb_decks.size() > _amb_active_deck:
+			var cur_amb := _amb_decks[_amb_active_deck]
+			if cur_amb != null and cur_amb.stream != null and not cur_amb.playing:
+				cur_amb.play()
 
 
 func _load_stream_safe(path: String, enable_loop: bool = false, cache_it: bool = false) -> AudioStream:
@@ -618,7 +665,7 @@ func _process(delta: float) -> void:
 	if _story_chime_cd > 0.0:
 		_story_chime_cd = maxf(0.0, _story_chime_cd - delta)
 
-	if _is_headless:
+	if _is_headless or not _initial_audio_started:
 		return
 
 	# 1. Dual-deck BGM crossfade
