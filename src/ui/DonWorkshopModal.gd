@@ -487,8 +487,8 @@ func _ready() -> void:
 
 	if not EventBus.don_workshop_requested.is_connected(open_modal):
 		EventBus.don_workshop_requested.connect(open_modal)
-	if not EventBus.canon_expansion_updated.is_connected(_refresh):
-		EventBus.canon_expansion_updated.connect(_refresh)
+	if not EventBus.canon_expansion_updated.is_connected(_on_canon_updated):
+		EventBus.canon_expansion_updated.connect(_on_canon_updated)
 	if not EventBus.return_to_title_requested.is_connected(close_modal):
 		EventBus.return_to_title_requested.connect(close_modal)
 	if not EventBus.game_loaded.is_connected(_on_state_reset):
@@ -505,8 +505,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if EventBus.don_workshop_requested.is_connected(open_modal):
 		EventBus.don_workshop_requested.disconnect(open_modal)
-	if EventBus.canon_expansion_updated.is_connected(_refresh):
-		EventBus.canon_expansion_updated.disconnect(_refresh)
+	if EventBus.canon_expansion_updated.is_connected(_on_canon_updated):
+		EventBus.canon_expansion_updated.disconnect(_on_canon_updated)
 	if EventBus.return_to_title_requested.is_connected(close_modal):
 		EventBus.return_to_title_requested.disconnect(close_modal)
 	if EventBus.game_loaded.is_connected(_on_state_reset):
@@ -535,6 +535,11 @@ func _init_default_melody() -> void:
 
 func is_modal_open() -> bool:
 	return visible
+
+
+func _on_canon_updated() -> void:
+	if visible:
+		_refresh()
 
 
 func open_modal() -> void:

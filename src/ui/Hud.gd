@@ -325,7 +325,7 @@ func _build_ui() -> void:
 	crown_group.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and not _dialogue_open:
 			AudioSystem.play_ui_click()
-			EventBus.journal_open_tab_requested.emit(JournalModal.TAB_PASS)
+			EventBus.journal_open_tab_requested.emit(5) # JournalModal.TAB_PASS
 	)
 	bars_col.add_child(crown_group)
 
@@ -528,7 +528,7 @@ func _build_ui() -> void:
 	_quest_panel.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and not _dialogue_open:
 			AudioSystem.play_ui_click()
-			EventBus.journal_open_tab_requested.emit(JournalModal.TAB_CHAPTERS)
+			EventBus.journal_open_tab_requested.emit(4) # JournalModal.TAB_CHAPTERS
 	)
 	add_child(_quest_panel)
 
@@ -2228,6 +2228,11 @@ func _trigger_toggle_sandbox() -> void:
 	if p == null:
 		return
 	var toybar := p.get_node_or_null("SandboxToybarOverlay")
+	if toybar == null:
+		var main_node := p.get_parent()
+		var lazy_mgr := main_node.get_node_or_null("LazyModalManager") if main_node != null else null
+		if lazy_mgr != null and lazy_mgr.has_method("ensure_modal"):
+			toybar = lazy_mgr.call("ensure_modal", "SandboxToybarOverlay") as Node
 	if toybar != null and toybar.has_method("toggle_bar"):
 		toybar.call("toggle_bar")
 

@@ -1,47 +1,13 @@
-[gd_scene load_steps=44 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://src/world/PopuhovoVillageScene.gd" id="1_village"]
 [ext_resource type="Script" path="res://src/ui/Hud.gd" id="2_hud"]
 [ext_resource type="Script" path="res://src/ui/DialogueBox.gd" id="3_dlg"]
 [ext_resource type="Shader" path="res://shaders/time_lighting.gdshader" id="4_light_sh"]
-[ext_resource type="Script" path="res://src/ui/JournalModal.gd" id="5_journal"]
-[ext_resource type="Script" path="res://src/ui/PauseMenu.gd" id="6_pause"]
-[ext_resource type="Script" path="res://src/ui/TitleMenu.gd" id="7_title"]
-[ext_resource type="Script" path="res://src/ui/PuhflixOverlay.gd" id="8_puhflix"]
-[ext_resource type="Script" path="res://src/ui/StoryCutsceneOverlay.gd" id="9_cutscene"]
-[ext_resource type="Script" path="res://src/ui/SalonWardrobeModal.gd" id="10_salon"]
-[ext_resource type="Script" path="res://src/ui/MinigamesModal.gd" id="11_mini"]
-[ext_resource type="Script" path="res://src/ui/GreenhouseGardenModal.gd" id="12_garden"]
-[ext_resource type="Script" path="res://src/ui/PostboxModal.gd" id="13_postbox"]
-[ext_resource type="Script" path="res://src/ui/AlbumModal.gd" id="14_album"]
-[ext_resource type="Script" path="res://src/ui/PhotoModeOverlay.gd" id="15_photo"]
-[ext_resource type="Script" path="res://src/ui/SwampMasterModal.gd" id="16_swamp"]
-[ext_resource type="Script" path="res://src/ui/DragonCastleModal.gd" id="17_castle"]
-[ext_resource type="Script" path="res://src/ui/WanderingTraderModal.gd" id="18_trader"]
-[ext_resource type="Script" path="res://src/ui/BuildModeOverlay.gd" id="19_build"]
-[ext_resource type="Script" path="res://src/ui/SandboxToybarOverlay.gd" id="20_toybar"]
-[ext_resource type="Script" path="res://src/ui/CalendarModal.gd" id="21_calendar"]
-[ext_resource type="Script" path="res://src/ui/EndlessHubModal.gd" id="22_endless_hub"]
-[ext_resource type="Script" path="res://src/ui/LoreActivitiesModal.gd" id="23_lore_hub"]
-[ext_resource type="Script" path="res://src/ui/CouncilModal.gd" id="24_council"]
-[ext_resource type="Script" path="res://src/ui/PuhVestnikModal.gd" id="25_vestnik"]
-[ext_resource type="Script" path="res://src/ui/SchoolLessonModal.gd" id="26_school_lesson"]
-[ext_resource type="Script" path="res://src/ui/BelyashMinigameOverlay.gd" id="27_belyash"]
-[ext_resource type="Script" path="res://src/ui/OrchestraModal.gd" id="28_orchestra"]
-[ext_resource type="Script" path="res://src/ui/WashTrepuhOverlay.gd" id="29_wash_trepuh"]
-[ext_resource type="Script" path="res://src/ui/DarkSideTrepuhOverlay.gd" id="30_dark_side"]
-[ext_resource type="Script" path="res://src/ui/DaySummaryOverlay.gd" id="31_day_summary"]
-[ext_resource type="Script" path="res://src/ui/MorningFairOverlay.gd" id="32_morning_fair"]
-[ext_resource type="Script" path="res://src/ui/VillageUpgradeModal.gd" id="33_village_upgrade"]
-[ext_resource type="Script" path="res://src/ui/MuseumDonateModal.gd" id="34_museum_donate"]
-[ext_resource type="Script" path="res://src/ui/CompanionFlockModal.gd" id="35_companion_flock"]
-[ext_resource type="Script" path="res://src/ui/DonWorkshopModal.gd" id="36_don_workshop"]
-[ext_resource type="Script" path="res://src/ui/SpiritWitchModal.gd" id="37_spirit_witch"]
-[ext_resource type="Script" path="res://src/ui/LilacDatesModal.gd" id="38_lilac_dates"]
-[ext_resource type="Script" path="res://src/ui/MischiefEventsOverlay.gd" id="39_mischief_events"]
-[ext_resource type="Script" path="res://src/ui/CulinaryWorkshopModal.gd" id="40_culinary_workshop"]
-[ext_resource type="Script" path="res://src/ui/MusicBoxModal.gd" id="41_music_box"]
-[ext_resource type="Script" path="res://src/ui/CatchTrepuhOverlay.gd" id="42_catch_trepuh"]
+[ext_resource type="Script" path="res://src/ui/PauseMenu.gd" id="5_pause"]
+[ext_resource type="Script" path="res://src/ui/TitleMenu.gd" id="6_title"]
+[ext_resource type="Script" path="res://src/ui/StoryCutsceneOverlay.gd" id="7_cutscene"]
+[ext_resource type="Script" path="res://src/ui/LazyModalManager.gd" id="8_lazy_mgr"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_light"]
 shader = ExtResource("4_light_sh")
@@ -91,7 +57,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("6_pause")
+script = ExtResource("5_pause")
 
 [node name="TitleMenu" type="Control" parent="UILayer"]
 layout_mode = 3
@@ -100,25 +66,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("7_title")
-
-[node name="JournalModal" type="Control" parent="UILayer"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("5_journal")
-
-[node name="PuhflixOverlay" type="Control" parent="UILayer"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("8_puhflix")
+script = ExtResource("6_title")
 
 [node name="StoryCutsceneOverlay" type="Control" parent="UILayer"]
 layout_mode = 3
@@ -127,259 +75,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("9_cutscene")
+script = ExtResource("7_cutscene")
 
-[node name="SalonWardrobeModal" type="Control" parent="UILayer"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("10_salon")
-
-[node name="MinigamesModal" type="Control" parent="UILayer"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("11_mini")
-
-[node name="GreenhouseGardenModal" type="Control" parent="UILayer"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("12_garden")
-
-[node name="PostboxModal" type="Control" parent="UILayer"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("13_postbox")
-
-[node name="AlbumModal" type="Control" parent="UILayer"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("14_album")
-
-[node name="CalendarModal" type="Control" parent="UILayer"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("21_calendar")
-
-[node name="EndlessHubModal" type="Control" parent="UILayer"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("22_endless_hub")
-
-[node name="LoreActivitiesModal" type="Control" parent="UILayer"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("23_lore_hub")
-
-[node name="PhotoModeOverlay" type="Control" parent="UILayer"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("15_photo")
-
-[node name="SwampMasterModal" type="Control" parent="UILayer"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("16_swamp")
-
-[node name="DragonCastleModal" type="Control" parent="UILayer"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("17_castle")
-
-[node name="WanderingTraderModal" type="Control" parent="UILayer"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("18_trader")
-
-[node name="BuildModeOverlay" type="Control" parent="UILayer"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("19_build")
-
-[node name="SandboxToybarOverlay" type="Control" parent="UILayer"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("20_toybar")
-
-[node name="CouncilModal" type="Control" parent="UILayer"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("24_council")
-
-[node name="PuhVestnikModal" type="Control" parent="UILayer"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("25_vestnik")
-
-[node name="SchoolLessonModal" type="Control" parent="UILayer"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("26_school_lesson")
-
-[node name="BelyashMinigameOverlay" type="Control" parent="UILayer"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("27_belyash")
-
-[node name="OrchestraModal" type="Control" parent="UILayer"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("28_orchestra")
-
-[node name="WashTrepuhOverlay" type="Control" parent="UILayer"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("29_wash_trepuh")
-
-[node name="DarkSideTrepuhOverlay" type="Control" parent="UILayer"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("30_dark_side")
-
-[node name="DaySummaryOverlay" type="Control" parent="UILayer"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("31_day_summary")
-
-[node name="MorningFairOverlay" type="Control" parent="UILayer"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("32_morning_fair")
-
-[node name="VillageUpgradeModal" type="Control" parent="UILayer"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("33_village_upgrade")
-
-[node name="MuseumDonateModal" type="Control" parent="UILayer"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("34_museum_donate")
-
-[node name="CompanionFlockModal" type="Control" parent="UILayer"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("35_companion_flock")
-
-[node name="DonWorkshopModal" type="CanvasLayer" parent="."]
-script = ExtResource("36_don_workshop")
-
-[node name="SpiritWitchModal" type="CanvasLayer" parent="."]
-script = ExtResource("37_spirit_witch")
-
-[node name="LilacDatesModal" type="CanvasLayer" parent="."]
-script = ExtResource("38_lilac_dates")
-
-[node name="MischiefEventsOverlay" type="CanvasLayer" parent="."]
-script = ExtResource("39_mischief_events")
-
-[node name="CulinaryWorkshopModal" type="CanvasLayer" parent="."]
-script = ExtResource("40_culinary_workshop")
-
-[node name="MusicBoxModal" type="CanvasLayer" parent="."]
-script = ExtResource("41_music_box")
-
-[node name="CatchTrepuhOverlay" type="CanvasLayer" parent="."]
-script = ExtResource("42_catch_trepuh")
+[node name="LazyModalManager" type="Node" parent="."]
+script = ExtResource("8_lazy_mgr")

@@ -303,7 +303,7 @@ func _ready() -> void:
 	_build_ui()
 
 	EventBus.museum_donate_requested.connect(open_modal)
-	EventBus.museum_updated.connect(_refresh)
+	EventBus.museum_updated.connect(_on_museum_updated)
 	EventBus.return_to_title_requested.connect(close_modal)
 	EventBus.game_loaded.connect(close_modal)
 
@@ -311,12 +311,17 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if EventBus.museum_donate_requested.is_connected(open_modal):
 		EventBus.museum_donate_requested.disconnect(open_modal)
-	if EventBus.museum_updated.is_connected(_refresh):
-		EventBus.museum_updated.disconnect(_refresh)
+	if EventBus.museum_updated.is_connected(_on_museum_updated):
+		EventBus.museum_updated.disconnect(_on_museum_updated)
 	if EventBus.return_to_title_requested.is_connected(close_modal):
 		EventBus.return_to_title_requested.disconnect(close_modal)
 	if EventBus.game_loaded.is_connected(close_modal):
 		EventBus.game_loaded.disconnect(close_modal)
+
+
+func _on_museum_updated() -> void:
+	if visible:
+		_refresh()
 
 
 func is_modal_open() -> bool:

@@ -152,11 +152,13 @@ func refresh() -> void:
 # SIGNAL & INPUT HANDLERS
 # ==============================================================================
 func _on_flock_changed(_flock_ids: Array) -> void:
-	_refresh()
+	if visible:
+		_refresh()
 
 
 func _on_companion_changed(_species_id: String) -> void:
-	_refresh()
+	if visible:
+		_refresh()
 
 
 func _on_friendship_changed(_species_id: String, _hearts: int, _delta: int) -> void:

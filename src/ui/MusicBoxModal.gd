@@ -315,7 +315,8 @@ func _on_play_toggle_pressed() -> void:
 func _on_music_box_state_changed(_is_playing: bool, track_id: String, _title: String) -> void:
 	if not track_id.is_empty():
 		_last_selected_track = track_id
-	_refresh_ui()
+	if visible:
+		_refresh_ui()
 
 
 func _refresh_ui() -> void:
