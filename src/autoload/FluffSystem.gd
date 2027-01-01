@@ -3541,7 +3541,7 @@ func can_invite_companion(species_id: String) -> bool:
 	var vid := canonical_villager_id(species_id)
 	if vid in ["gnezdyuh", "larn", "otsi", "swamp_master"]:
 		return true
-	if vid == "snezhik" and is_snezhinka_rescued():
+	if vid == "snezhik" and is_snezhinka_with_gnezdyuh():
 		return true
 	return get_villager_hearts(vid) >= 2
 
@@ -4569,6 +4569,40 @@ func get_personal_story_stage(arc_id: String) -> int:
 	if typeof(st_v) == TYPE_DICTIONARY:
 		return clampi(int((st_v as Dictionary).get("stage", 0)), 0, 3)
 	return 0
+
+
+func is_personal_story_unlocked(arc_id: String) -> bool:
+	if sandbox_all_unlocked or get_personal_story_stage(arc_id) > 0:
+		return true
+	match arc_id:
+		"arc_snezhinka":
+			return is_snezhinka_with_gnezdyuh()
+		"arc_swamp_master":
+			return is_snezhinka_with_gnezdyuh() and (is_villager_met("swamp_master") or has_arc_flag("arc2_swamp_talked"))
+		"arc_strawberry_blueberry":
+			return is_snezhinka_with_gnezdyuh() and (is_villager_met("strawberry_popuh") or is_villager_met("blueberry_popuh"))
+		"arc_takashi_fire":
+			return is_snezhinka_with_gnezdyuh() and (is_villager_met("healer_trepuh") or is_villager_met("healer_popuh") or is_villager_met("fire_popuh"))
+		"arc_larn_otsi":
+			return is_snezhinka_with_gnezdyuh() and (is_villager_met("larn") or is_villager_met("otsi"))
+		_:
+			return is_snezhinka_with_gnezdyuh()
+
+
+func get_personal_story_lock_hint(arc_id: String) -> String:
+	match arc_id:
+		"arc_snezhinka":
+			return "Ещё не время — откроется после того, как приведёшь Снежинку в садик Гнездюха."
+		"arc_swamp_master":
+			return "Ещё не время — откроется со временем, после знакомства с Хозяином Болот."
+		"arc_strawberry_blueberry":
+			return "Ещё не время — откроется после знакомства с Клубничной попушечкой или Черничным попушком."
+		"arc_takashi_fire":
+			return "Ещё не время — откроется после знакомства с Такаши или Огонёчком."
+		"arc_larn_otsi":
+			return "Ещё не время — откроется со временем, после знакомства с Ларном и Оци."
+		_:
+			return "Ещё не время — эта история откроется по мере прохождения заданий."
 
 
 func get_personal_story_choices(arc_id: String) -> Array:
@@ -5715,8 +5749,10 @@ func is_vn_episode_unlocked(ep: Dictionary) -> bool:
 	var eid: String = str(ep.get("id", ""))
 	if eid == "ep11_otsi_head_epilogue" or bool(ep.get("requires_coronation_and_ending", false)):
 		return can_unlock_otsi_head_epilogue()
+	if bool(ep.get("requires_snezhinka_escort", false)) and not sandbox_all_unlocked and not is_snezhinka_with_gnezdyuh():
+		return false
 	var min_arc: int = int(ep.get("min_arc", 1))
-	if story_arc < min_arc:
+	if not sandbox_all_unlocked and story_arc < min_arc:
 		return false
 	var min_choices: int = int(ep.get("min_vn_choices", 0))
 	if min_choices > 0:

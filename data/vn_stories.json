@@ -48,10 +48,11 @@
       "id": "vn_ep1_gnezdyuh_first_wing",
       "order": 1,
       "chapter": 1,
-      "min_arc": 1,
+      "min_arc": 2,
+      "requires_snezhinka_escort": true,
       "min_vn_choices": 0,
       "title": "Первое обещание под Тёплым куполом",
-      "subtitle": "Глава I · Садик Гнездюха",
+      "subtitle": "Глава II · Садик Гнездюха",
       "npc_ids": ["gnezdyuh"],
       "portrait": "gnezdyuh",
       "speaker_name": "Гнездюх",
@@ -64,17 +65,17 @@
         {
           "speaker": "Юный Королевский попушочек",
           "portrait": "player_baby",
-          "text": "Пиии-мух! Я уже облетел всю улицу Хозяйскую и заглянул к песочнице «Пухдюна»!"
+          "text": "Пиии-мух! Я уже облетел полянку и привёл Снежинку в тепло!"
         },
         {
           "speaker": "Гнездюх",
           "portrait": "gnezdyuh",
-          "text": "Вижу, крылышки окрепли, а корона скоро начнёт наливаться золотом. Только корону красит не блеск, а то слово, с которым ты выходишь к соседям."
+          "text": "Вижу, крылышки окрепли, а корона когда-нибудь начнёт наливаться золотом. Только корону красит не блеск, а то доброе сердце, с которым ты выходишь к соседям."
         },
         {
           "speaker": "Гнездюх",
           "portrait": "gnezdyuh",
-          "text": "Скажи по совести, малыш: каким Королевским попушком ты хочешь войти в память нашего Попухово?"
+          "text": "Расскажи-ка мне, малыш, к чему у тебя самого сердечко лежит: каким Королевским попушком ты мечтаешь стать для нашего Попухово?"
         }
       ],
       "callback_by_flag": {
@@ -183,10 +184,11 @@
       "id": "vn_ep2_snezhik_snowflake_secret",
       "order": 2,
       "chapter": 1,
-      "min_arc": 1,
+      "min_arc": 2,
+      "requires_snezhinka_escort": true,
       "min_vn_choices": 0,
       "title": "Тайна сияющей снежинки",
-      "subtitle": "Глава I · У тихой полянки",
+      "subtitle": "Глава II · Садик Гнездюха",
       "npc_ids": ["snezhik"],
       "portrait": "snezhik",
       "speaker_name": "Снежинка",
@@ -1258,7 +1260,8 @@
       "id": "vn_ep10_royal_destiny_finale",
       "order": 10,
       "chapter": 6,
-      "min_arc": 1,
+      "min_arc": 2,
+      "requires_snezhinka_escort": true,
       "min_vn_choices": 3,
       "title": "Слово Золотого Короля",
       "subtitle": "Финал · Выбор Судьбы Попухово",

@@ -2904,6 +2904,9 @@ func _on_personal_story_updated(_arc_id: String, _stage: int) -> void:
 
 
 func _on_personal_story_launch_pressed(arc_id: String) -> void:
+	if not FluffSystem.is_personal_story_unlocked(arc_id):
+		EventBus.toast_message.emit(FluffSystem.get_personal_story_lock_hint(arc_id))
+		return
 	if arc_id.is_empty():
 		return
 	AudioSystem.play_ui_click()
@@ -2973,6 +2976,7 @@ func _refresh_stories() -> void:
 		var accent_hex: String = str(arc.get("accent", "#cfa03c"))
 		var accent_col: Color = Color(accent_hex)
 		var stage: int = FluffSystem.get_personal_story_stage(arc_id)
+		var is_unlocked: bool = FluffSystem.is_personal_story_unlocked(arc_id)
 		var is_done: bool = stage >= 3
 		var is_in_progress: bool = stage > 0 and stage < 3
 
@@ -2985,6 +2989,9 @@ func _refresh_stories() -> void:
 		if is_done:
 			c_sb.bg_color = Color("#f4f8ee")
 			c_sb.border_color = Color("#5f9658")
+		elif not is_unlocked:
+			c_sb.bg_color = Color("#eee7da")
+			c_sb.border_color = Color("#b8a892")
 		elif is_in_progress:
 			c_sb.bg_color = Color("#fffaf0")
 			c_sb.border_color = Color("#d69624")
@@ -3069,7 +3076,7 @@ func _refresh_stories() -> void:
 				var dot_lbl := PopuhovoTheme.make_label("·", 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, true)
 				ribbon.add_child(dot_lbl)
 			var step_done: bool = step_i < stage
-			var step_active: bool = (step_i == stage) and (not is_done)
+			var step_active: bool = is_unlocked and (step_i == stage) and (not is_done)
 			var step_pill := PanelContainer.new()
 			step_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			var step_sb := StyleBoxFlat.new()
@@ -3137,6 +3144,10 @@ func _refresh_stories() -> void:
 			plaque_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			plaque_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			sp_inner.add_child(plaque_lbl)
+		elif not is_unlocked:
+			var lock_lbl := PopuhovoTheme.make_label(FluffSystem.get_personal_story_lock_hint(arc_id), 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+			lock_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			mid.add_child(lock_lbl)
 		elif stage < stages_arr.size() and typeof(stages_arr[stage]) == TYPE_DICTIONARY:
 			var st_def: Dictionary = stages_arr[stage] as Dictionary
 			var st_title: String = str(st_def.get("title", ""))
@@ -3157,7 +3168,11 @@ func _refresh_stories() -> void:
 		act_col.add_theme_constant_override("separation", 5)
 		row.add_child(act_col)
 
-		if not is_done:
+		if not is_unlocked and not is_done:
+			var lock_btn: Button = _make_vn_action_btn("Ещё не время", "locked")
+			lock_btn.custom_minimum_size = Vector2(214, 42)
+			act_col.add_child(lock_btn)
+		elif not is_done:
 			var next_roman: String = _roman_chapter(stage + 1)
 			var play_btn: Button = _make_vn_action_btn("▶ Продолжить: Глава %s" % next_roman, "gold")
 			play_btn.custom_minimum_size = Vector2(214, 42)
@@ -5619,6 +5634,8 @@ func _refresh_vn_chronicle() -> void:
 			badge_bg = Color("#f6ecd6")
 			badge_bd = Color("#c8a056")
 			badge_col = Color("#6e4c1a")
+		elif bool(ep.get("requires_snezhinka_escort", false)) and not FluffSystem.is_snezhinka_with_gnezdyuh():
+			badge_txt = "После спасения Снежинки"
 		elif FluffSystem.story_arc < ep_min_arc:
 			badge_txt = "Откроется в Главе %s" % _roman_chapter(ep_min_arc)
 		else:
@@ -5695,11 +5712,13 @@ func _refresh_vn_chronicle() -> void:
 			var lock_txt: String = ""
 			if is_epilogue_ep:
 				lock_txt = "Тайный эпилог откроется после Золотой Короны и любого финала визуальной новеллы!"
+			elif bool(ep.get("requires_snezhinka_escort", false)) and not FluffSystem.is_snezhinka_with_gnezdyuh():
+				lock_txt = "Ещё не время — откроется после того, как приведёшь Снежинку в садик Гнездюха."
 			elif FluffSystem.story_arc < ep_min_arc:
-				lock_txt = "Откроется в Главе %s — продолжай сюжетные главы Попухово." % _roman_chapter(ep_min_arc)
+				lock_txt = "Ещё не время — откроется в Главе %s по мере прохождения сюжета." % _roman_chapter(ep_min_arc)
 			else:
 				var need_more: int = maxi(1, ep_min_choices - FluffSystem.vn_choices.size())
-				lock_txt = "Прими ещё %d %s в беседах (или дойди до Главы VI)!" % [need_more, _ru_decisions_word(need_more)]
+				lock_txt = "Ещё не время — прими ещё %d %s в беседах (или дойди до Главы VI)!" % [need_more, _ru_decisions_word(need_more)]
 			var lock_lbl := PopuhovoTheme.make_label(lock_txt, 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
 			lock_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			mid.add_child(lock_lbl)
@@ -5713,7 +5732,7 @@ func _refresh_vn_chronicle() -> void:
 			act_btn = _make_vn_action_btn("→ Изменить выбор", "parchment")
 			act_btn.pressed.connect(_on_vn_episode_launch_pressed.bind(ep_id))
 		else:
-			act_btn = _make_vn_action_btn("Закрыто", "locked")
+			act_btn = _make_vn_action_btn("Ещё не время", "locked")
 		act_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(act_btn)
 

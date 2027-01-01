@@ -2034,7 +2034,14 @@ func _advance_or_skip() -> void:
 func _refresh_companion_button() -> void:
 	if _companion_btn == null:
 		return
-	var ok := (not _current_npc_species.is_empty()) and FluffSystem.can_invite_companion(_current_npc_species)
+	var cutscene_dlg := _current_dialogue_id in [
+		"trepuh_dirty",
+		"trepuh_follow_to_bath",
+		"snezhinka_rescued",
+		"snezhinka_escort_chat",
+		"snezhinka_arrived_gnezdyuh",
+	]
+	var ok := (not cutscene_dlg) and (not _current_npc_species.is_empty()) and FluffSystem.can_invite_companion(_current_npc_species)
 	_companion_btn.visible = ok
 	if ok:
 		var is_cur := FluffSystem.active_companion_id == _current_npc_species
@@ -2225,6 +2232,9 @@ func _resolve_vn_species_id(dialogue_id: String, npc_ref: Node) -> String:
 	if dialogue_id in [
 		"trepuh_dirty",
 		"trepuh_follow_to_bath",
+		"snezhinka_rescued",
+		"snezhinka_escort_chat",
+		"snezhinka_arrived_gnezdyuh",
 		"intro_wings_ready",
 		"story_tummy_rumble",
 		"story_heard_squeak",
@@ -2966,7 +2976,7 @@ func _find_incomplete_personal_arc_for_species(sp_id: String) -> Dictionary:
 		return {}
 	for arc: Dictionary in FluffSystem.PERSONAL_STORY_ARCS:
 		var aid: String = str(arc.get("id", ""))
-		if aid.is_empty() or FluffSystem.get_personal_story_stage(aid) >= 3:
+		if aid.is_empty() or FluffSystem.get_personal_story_stage(aid) >= 3 or not FluffSystem.is_personal_story_unlocked(aid):
 			continue
 		var speakers_v: Variant = arc.get("speakers", [])
 		if typeof(speakers_v) != TYPE_ARRAY:
