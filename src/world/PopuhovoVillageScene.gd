@@ -5138,7 +5138,7 @@ func _sync_chapter1_clean_forest() -> void:
 	# - Arc 3+: extended canon cast (Suetun, Vnimun, Veseluh, Scholar, Super-Snezh, Honey)
 	# - Arc 4+: Detective Agent Puhpuher & Puh-Pix clues
 	var arc2_first_friends: Array[String] = ["strawberry_popuh", "blueberry_popuh"]
-	var arc2_core_friends: Array[String] = ["strawberry_popuh", "blueberry_popuh", "mint_popuh", "solar_popuh", "healer_popuh", "fire_popuh"]
+	var arc2_core_friends: Array[String] = ["strawberry_popuh", "blueberry_popuh", "mint_popuh", "solar_popuh", "healer_trepuh", "healer_popuh", "fire_popuh"]
 	for n in _npc_nodes:
 		if not is_instance_valid(n) or not (n is NpcPopushok):
 			continue

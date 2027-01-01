@@ -772,7 +772,7 @@ const PERSONAL_STORY_ARCS: Array[Dictionary] = [
 	},
 	{
 		"id": "arc_takashi_fire",
-		"title": "Такаши и Огонёчек: Чай четырёх сезонов",
+		"title": "Лечебный и Огонёчек: Чай четырёх сезонов",
 		"subtitle": "Чайный столик и Оранжерея · 3 главы",
 		"speakers": ["healer_trepuh", "fire_popuh"],
 		"portrait": "res://assets/original/ui/portrait_healer_popuh.png",
@@ -783,10 +783,10 @@ const PERSONAL_STORY_ARCS: Array[Dictionary] = [
 		"stages": [
 			{
 				"title": "Глава I · Редкий сбор трав",
-				"npc_line": "Такаши аккуратно раскладывает лепестки: «Мы с Огонёчком хотим создать целебный чай, который согревает в любую погоду. Какую основу выберем?»",
-				"speaker_name": "Целитель Такаши",
+				"npc_line": "Лечебный попух аккуратно раскладывает лепестки: «Мы с Огонёчком хотим создать целебный чай, который согревает в любую погоду. Какую основу выберем?»",
+				"speaker_name": "Лечебный попух",
 				"choices": [
-					{"id": "tf_s1_mint", "label": "Болотная мята и весенний цвет вишни", "trait": "wise", "reply": "Такаши одобрительно кивает: «Этот настой моментально снимает усталость и возвращает шёлковый пух!»"},
+					{"id": "tf_s1_mint", "label": "Болотная мята и весенний цвет вишни", "trait": "wise", "reply": "Лечебный попух одобрительно кивает: «Этот настой моментально снимает усталость и возвращает шёлковый пух!»"},
 					{"id": "tf_s1_berry", "label": "Сушёная брусника и мёд диких пчёлок", "trait": "warm", "reply": "Огонёчек радостно хлопает лапками: «Сладенько и румяно — идеальный вкус для уютного вечера!»"},
 				],
 			},
@@ -801,8 +801,8 @@ const PERSONAL_STORY_ARCS: Array[Dictionary] = [
 			},
 			{
 				"title": "Глава III · Первая чайная церемония",
-				"npc_line": "Такаши разливает золотистый напиток по чашечкам: «Чай четырёх сезонов удался! Как назовём наш новый сорт?»",
-				"speaker_name": "Такаши и Огонёчек",
+				"npc_line": "Лечебный попух разливает золотистый напиток по чашечкам: «Чай четырёх сезонов удался! Как назовём наш новый сорт?»",
+				"speaker_name": "Лечебный и Огонёчек",
 				"choices": [
 					{"id": "tf_s3_hearth", "label": "«Тёплый очаг Попухово»", "trait": "warm", "reply": "Вся полянка наполнилась медово-травяным уютом! Тебе дарят Чайник четырёх сезонов и +4 пуговки!"},
 					{"id": "tf_s3_aurora", "label": "«Искорка Северного сияния»", "trait": "royal", "reply": "Над чашками зажглись крошечные тёплые огоньки — этот чай войдёт в книгу рецептов деревни!"},
@@ -1346,7 +1346,7 @@ func get_active_biology_statuses() -> Array[Dictionary]:
 		out.append({
 			"id": "bellyache",
 			"label": "Болит животик",
-			"hint": "Съедено 3 ягодки подряд! Полежи на мягком мхе или выпей травяного чая Такаши.",
+			"hint": "Съедено 3 ягодки подряд! Полежи на мягком мхе или выпей травяного чая Лечебного попуха.",
 			"icon_path": "res://assets/original/icons/icon_status_bellyache.png",
 			"remaining_sec": bellyache_timer,
 			"is_positive": false,
@@ -2393,7 +2393,7 @@ func use_item(item_id: String) -> bool:
 			restore_hunger(8.0)
 			change_fluffiness(-4)
 			_emit_biology_status_changed()
-			EventBus.toast_message.emit("Ой-ой, 3 ягодки подряд — заболел животик! Полежи на мягком мхе или выпей травяного чая Такаши.")
+			EventBus.toast_message.emit("Ой-ой, 3 ягодки подряд — заболел животик! Полежи на мягком мхе или выпей травяного чая Лечебного попуха.")
 		else:
 			restore_hunger(float(item_def.get("hunger", 26.0)))
 			restore_energy(float(item_def.get("energy", 6.0)))
@@ -4654,7 +4654,7 @@ func get_personal_story_lock_hint(arc_id: String) -> String:
 		"arc_strawberry_blueberry":
 			return "Ещё не время — откроется после знакомства с Клубничной попушечкой или Черничным попушком."
 		"arc_takashi_fire":
-			return "Ещё не время — откроется после знакомства с Такаши или Огонёчком."
+			return "Ещё не время — откроется после знакомства с Лечебным попухом или Огонёчком."
 		"arc_larn_otsi":
 			return "Ещё не время — откроется со временем, после знакомства с Ларном и Оци."
 		_:
@@ -8687,7 +8687,7 @@ func get_culinary_tasters() -> Array[Dictionary]:
 		},
 		{
 			"id": "healer_popuh",
-			"name": "Такаши",
+			"name": "Лечебный попух",
 			"subtitle": "Стеснительный целитель · успокаивается пломбиром с орешками",
 			"portrait": "res://assets/original/ui/portrait_healer_popuh.png",
 			"favorites": ["snezhinka_sundae", "snow_icecream", "solar_dried_mix", "mint_balm"],

@@ -3081,7 +3081,7 @@ func _apply_personal_story_portraits(arc_def: Dictionary, speaker_name: String) 
 		var swap_to_secondary: bool = (
 			(sp_lower == "оци")
 			or (sp_lower.find("черничн") >= 0 and sp_lower.find("клубнич") < 0)
-			or (sp_lower.find("огонёч") >= 0 and sp_lower.find("такаши") < 0)
+			or (sp_lower.find("огонёч") >= 0 and sp_lower.find("лечебн") < 0)
 		)
 		if swap_to_secondary:
 			var tmp_p: String = primary_path

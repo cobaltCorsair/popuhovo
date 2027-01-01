@@ -109,8 +109,8 @@ const TOPPINGS: Array[Dictionary] = [
 
 const RESIDENT_ORDERS: Array[Dictionary] = [
 	{
-		"id": "takashi",
-		"name": "Такаши",
+		"id": "healer_popuh",
+		"name": "Лечебный попух",
 		"species": "healer_popuh",
 		"portrait": "res://assets/original/ui/portrait_healer_popuh.png",
 		"tint": Color.WHITE,
@@ -1460,7 +1460,7 @@ func _build_order_card(parent: VBoxContainer) -> void:
 	hdr_row.add_theme_constant_override("separation", 6)
 	info.add_child(hdr_row)
 
-	_order_name_lbl = PopuhovoTheme.make_label("Заказ: Такаши", 13, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_order_name_lbl = PopuhovoTheme.make_label("Заказ: Лечебный попух", 13, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_order_name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hdr_row.add_child(_order_name_lbl)
 
