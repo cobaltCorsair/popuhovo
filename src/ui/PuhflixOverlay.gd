@@ -222,6 +222,7 @@ class PuhflixScreenCanvas extends Control:
 	var portrait_mint: Dictionary = {}
 	var portrait_gnezdyuh: Dictionary = {}
 	var portrait_strawberry: Dictionary = {}
+	var portrait_suetun: Dictionary = {}
 
 	var tex_otsi_sheet: Texture2D
 	var tex_larn_sheet: Texture2D
@@ -311,6 +312,7 @@ class PuhflixScreenCanvas extends Control:
 		portrait_mint = _load_portrait_set(ui_dir, "mint_popuh")
 		portrait_gnezdyuh = _load_portrait_set(ui_dir, "gnezdyuh")
 		portrait_strawberry = _load_portrait_set(ui_dir, "strawberry_popuh")
+		portrait_suetun = _load_portrait_set(ui_dir, "suetun")
 
 		tex_gnezdyuh_idle = portrait_gnezdyuh.get("idle", null) as Texture2D
 		tex_gnezdyuh_blink = portrait_gnezdyuh.get("blink", null) as Texture2D
@@ -368,8 +370,8 @@ class PuhflixScreenCanvas extends Control:
 		rig_ballet_player.yaw = -0.56
 		rig_ballet_player.target_yaw = -0.56
 
-		# Channel 1: News Broadcast
-		rig_news_anchor = Popushok3DAnimator.TurnRig.new(player_sp, 1.0)
+		# Channel 1: News Broadcast (Suetun is the canonical Puh-News anchor!)
+		rig_news_anchor = Popushok3DAnimator.TurnRig.new("suetun", 1.0)
 		rig_news_anchor.auto_face_velocity = false
 		rig_news_anchor.yaw = 0.0
 		rig_news_anchor.target_yaw = 0.0
@@ -440,7 +442,6 @@ class PuhflixScreenCanvas extends Control:
 	func _sync_player_rig_species() -> void:
 		var player_sp: String = _player_species_id()
 		for rig: Popushok3DAnimator.TurnRig in [
-			rig_news_anchor,
 			rig_karaoke_aud_player,
 			rig_cosmos_float,
 		]:
@@ -1364,12 +1365,12 @@ class PuhflixScreenCanvas extends Control:
 		var roy_pos: Vector2 = pond_st["anchor_pos"] as Vector2
 		var mint_pos: Vector2 = pond_st["mint_pos"] as Vector2
 
-		# Anchor (Royal Popushok) reporting steadily from left mossy bank with lively 3D anchor turns
+		# Anchor (Suetun) reporting lively Puh-News from left mossy bank with 3D anchor turns
 		_draw_ground_shadow(Vector2(roy_pos.x, h * 0.76), 24.0, 5.5, 0.28)
 		_draw_popushok_actor(
-			_player_portrait_set(),
+			portrait_suetun,
 			roy_pos,
-			Vector2(74.0, 68.0),
+			Vector2(70.0, 66.0),
 			rig_news_anchor,
 			"sing",
 			{
@@ -2530,7 +2531,7 @@ func _play_mirror_tap_sound() -> void:
 		0:
 			AudioSystem.play_chirp("snezhik")
 		1:
-			AudioSystem.play_chirp("royal_popuh")
+			AudioSystem.play_chirp("suetun")
 		2:
 			AudioSystem.play_chirp("veseluh")
 		3:
@@ -2567,7 +2568,7 @@ func _play_channel_sound() -> void:
 		0:
 			AudioSystem.play_chirp("snezhik")
 		1:
-			AudioSystem.play_chirp("royal_popuh")
+			AudioSystem.play_chirp("suetun")
 		2:
 			AudioSystem.play_celebrate_chord()
 		3:

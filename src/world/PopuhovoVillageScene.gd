@@ -212,7 +212,7 @@ class NestDoorInteractable extends Node2D:
 			return DataRegistry.loc("PROMPT_ENTER_NURSERY_ESCORT")
 		if not FluffSystem.is_nest_unlocked(nest_id):
 			var base_p: String = DataRegistry.loc(prompt_key) if not prompt_key.is_empty() else DataRegistry.loc("PROMPT_ENTER_NEST")
-			return "◆ (Закрыто) %s" % base_p
+			return "%s (ещё не время)" % base_p
 		if nest_id == "stump_bakery" and FluffSystem.pie_festival_quest_stage == 1 and FluffSystem.can_bake_festival_pie():
 			return DataRegistry.loc("PROMPT_BAKE_FESTIVAL_PIE")
 		if not prompt_key.is_empty():
@@ -220,12 +220,14 @@ class NestDoorInteractable extends Node2D:
 		return DataRegistry.loc("PROMPT_ENTER_NEST")
 
 	func interact(player: Node) -> void:
-		if player != null and player.has_method("play_interaction_emote"):
-			player.play_interaction_emote("greet", 0.35, global_position)
 		if not FluffSystem.is_nest_unlocked(nest_id):
+			if player != null and player.has_method("play_interaction_emote"):
+				player.play_interaction_emote("peek", 0.55, global_position)
 			AudioSystem.play_ui_click()
 			EventBus.toast_message.emit(FluffSystem.get_nest_lock_hint(nest_id))
 			return
+		if player != null and player.has_method("play_interaction_emote"):
+			player.play_interaction_emote("greet", 0.35, global_position)
 		if nest_id == "stump_bakery" and FluffSystem.pie_festival_quest_stage == 1 and FluffSystem.can_bake_festival_pie():
 			EventBus.dialogue_requested.emit("pie_festival_bake", self)
 			return
@@ -278,19 +280,25 @@ class TravelGateInteractable extends Node2D:
 			add_child(beacon)
 
 	func get_prompt() -> String:
+		if destination_id.contains("dungeon") and not FluffSystem.is_feature_unlocked("dungeon"):
+			return "%s (ещё не время — откроется по заданиям)" % DataRegistry.loc(prompt_key)
 		if not FluffSystem.is_gate_unlocked(required_arc):
-			return "◆ %s" % DataRegistry.loc(prompt_key)
+			return "%s (ещё не время — откроется по сюжету)" % DataRegistry.loc(prompt_key)
 		return DataRegistry.loc(prompt_key)
 
 	func interact(p: Node) -> void:
 		if destination_id.contains("dungeon") and not FluffSystem.is_feature_unlocked("dungeon"):
+			if p != null and p.has_method("play_interaction_emote"):
+				p.play_interaction_emote("peek", 0.55, global_position)
 			AudioSystem.play_ui_click()
 			EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("dungeon"))
 			return
 		if not FluffSystem.is_gate_unlocked(required_arc):
+			if p != null and p.has_method("play_interaction_emote"):
+				p.play_interaction_emote("peek", 0.55, global_position)
 			AudioSystem.play_ui_click()
 			if destination_id == "crystal_shore" and FluffSystem.story_arc == 2 and not FluffSystem.is_arc2_intro_complete():
-				EventBus.toast_message.emit("Сначала познакомься с Хозяином Болот, Клубничной и Черничным — они расскажут дорогу на Хрустальный берег!")
+				EventBus.toast_message.emit("Ещё не время — сначала познакомься с Хозяином Болот, Клубничной и Черничным, и они откроют дорогу на Хрустальный берег!")
 				return
 			var key := locked_toast_key if not locked_toast_key.is_empty() else "TOAST_GATE_LOCKED_GENERIC"
 			EventBus.toast_message.emit(DataRegistry.loc(key))
@@ -1124,16 +1132,28 @@ class DialogueInteractable extends Node2D:
 				return DataRegistry.loc("PROMPT_WASH_TREPUH_SPRING")
 			if FluffSystem.fire_spring_quest_stage == 1:
 				return DataRegistry.loc("PROMPT_WARM_SPRING_STONE")
+			if not FluffSystem.is_feature_unlocked("hot_springs"):
+				return "[E] Горячие источники (ещё не время — откроется со временем)"
 			return "[E] Войти в Горячие источники и Пушистую сушилку"
 		elif dialogue_id == "magic_pond_shore" and FluffSystem.school_book_quest_stage == 1:
 			return DataRegistry.loc("PROMPT_POND_SEARCH_BOOK")
+		elif dialogue_id == "magic_pond_shore" and not FluffSystem.is_feature_unlocked("fishing"):
+			return "[E] Волшебный пруд (ещё не время — откроется со временем)"
 		elif dialogue_id == "stage_teatralnaya":
+			if not FluffSystem.is_feature_unlocked("lore"):
+				return "[E] Театральная полянка (ещё не время — откроется по заданиям)"
 			return "[E] Живой Театр на Театральной улице"
 		elif dialogue_id == "altar_puhaltar":
+			if not FluffSystem.is_feature_unlocked("lore"):
+				return "[E] Пухалтарь (ещё не время — откроется по заданиям)"
 			return "[E] Пухалтарь · Библиотека Ларна, Словарь и Самоцветное имя"
 		elif dialogue_id == "landmark_school":
+			if not FluffSystem.is_feature_unlocked("school"):
+				return "[E] Школа попушков (ещё не время — откроется со временем)"
 			return "[E] Войти в Школу попушков (6 учителей и Пухтестат)"
 		elif dialogue_id == "barrier_edge":
+			if not FluffSystem.is_feature_unlocked("human_edge"):
+				return "[E] Тропа за Барьер (ещё не время — откроется по сюжету)"
 			return "[E] За Барьер — Опушка Деревни людей (Сорока и Пух-пух)"
 		return DataRegistry.loc(prompt_key)
 
@@ -1406,6 +1426,8 @@ class OrderBoardInteractable extends StaticBody2D:
 			_vis.queue_redraw()
 
 	func get_prompt() -> String:
+		if not FluffSystem.is_feature_unlocked("gazette"):
+			return "[E] Доска «Вестника» (ещё не время — откроется по заданиям)"
 		return "[E] Вестник Попухово и поручения дня [N]"
 
 	func interact(player: Node) -> void:
@@ -1567,11 +1589,13 @@ class BabyNurseryCradleInteractable extends StaticBody2D:
 
 	func get_prompt() -> String:
 		if not FluffSystem.is_feature_unlocked("nursery"):
-			return "[E] Колыбелька Детского сада (откроется в Главе IV)"
+			return "[E] Колыбелька Детского сада (ещё не время — откроется со временем)"
 		return "[E] Заглянуть к малышу в Детсад Гнездюха [N]"
 
 	func interact(p: Node) -> void:
 		if not FluffSystem.is_feature_unlocked("nursery"):
+			if p != null and p.has_method("play_interaction_emote"):
+				p.play_interaction_emote("peek", 0.55, global_position)
 			AudioSystem.play_ui_click()
 			EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("nursery"))
 			return
@@ -1665,10 +1689,14 @@ class FishingSpotInteractable extends StaticBody2D:
 			_ripples.queue_redraw()
 
 	func get_prompt() -> String:
+		if not FluffSystem.is_feature_unlocked("fishing"):
+			return "[E] Место для рыбалки (ещё не время — откроется со временем)"
 		return prompt_text
 
 	func interact(player: Node) -> void:
 		if not FluffSystem.is_feature_unlocked("fishing"):
+			if player != null and player.has_method("play_interaction_emote"):
+				player.play_interaction_emote("peek", 0.55, global_position)
 			AudioSystem.play_ui_click()
 			EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("fishing"))
 			return
@@ -4441,10 +4469,14 @@ class SimpleWorldPortalInteractable extends Node2D:
 		queue_redraw()
 
 	func get_prompt() -> String:
+		if not required_feature.is_empty() and not FluffSystem.is_feature_unlocked(required_feature):
+			return "%s (ещё не время)" % prompt_label
 		return prompt_label
 
 	func interact(player_node: Node) -> void:
 		if not required_feature.is_empty() and not FluffSystem.is_feature_unlocked(required_feature):
+			if player_node != null and player_node.has_method("play_interaction_emote"):
+				player_node.play_interaction_emote("peek", 0.55, global_position)
 			AudioSystem.play_ui_click()
 			EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint(required_feature))
 			return
@@ -4531,6 +4563,8 @@ class WinterRootCellarInteractable extends StaticBody2D:
 		queue_redraw()
 
 	func get_prompt_text() -> String:
+		if not FluffSystem.is_feature_unlocked("cellar"):
+			return "[E] Зимняя кладовая (ещё не время — откроется со временем)"
 		var summary: Dictionary = FluffSystem.get_winter_pantry_summary()
 		var pct: int = int(summary.get("readiness_pct", 0))
 		return "[E] Зимняя кладовая Попухово (%d%%)" % pct
@@ -4540,6 +4574,8 @@ class WinterRootCellarInteractable extends StaticBody2D:
 
 	func interact(player_node: Node) -> void:
 		if not FluffSystem.is_feature_unlocked("cellar"):
+			if player_node != null and player_node.has_method("play_interaction_emote"):
+				player_node.play_interaction_emote("peek", 0.55, global_position)
 			AudioSystem.play_ui_click()
 			EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("cellar"))
 			return

@@ -341,6 +341,12 @@ class InteriorPropInteractable extends Node2D:
 	func get_prompt() -> String:
 		if action == "play_music_box" or action == "furn_music_box":
 			return "[E] Шкатулка песен (играет «%s»)" % str(AudioSystem.get_music_box_track_info().get("title", "Тинь-нянь")) if AudioSystem.is_music_box_playing() else "[E] Открыть шкатулку песен («Тинь-нянь»)"
+		if action == "drink_tea" and not FluffSystem.is_feature_unlocked("culinary"):
+			return "[E] Очаг и печка (готовка откроется со временем)"
+		if (action == "bake_bakery_oven" or action == "knead_dough" or action == "sip_pumpkin_tea" or action == "inspect_herb_rack" or action == "brew_herbal_balm") and not FluffSystem.is_feature_unlocked("culinary"):
+			return "[E] Печка для готовки (ещё не время — откроется со временем)"
+		if action == "rock_nursery_cradle" and not FluffSystem.is_feature_unlocked("nursery"):
+			return "[E] Колыбелька в садике (ещё не время — откроется со временем)"
 		if not prompt_text.is_empty():
 			return prompt_text
 		return DataRegistry.loc(prompt_key)
@@ -2189,7 +2195,7 @@ class AnnualTrophyPedestal extends Node2D:
 
 	func get_prompt() -> String:
 		if not FluffSystem.is_feature_unlocked("almanac"):
-			return "[E] Золотой кубок Летописи (откроется в Главе V)"
+			return "[E] Золотой кубок Летописи (ещё не время — откроется со временем)"
 		if not FluffSystem.yearly_chronicles.is_empty():
 			var latest: Dictionary = FluffSystem.yearly_chronicles[FluffSystem.yearly_chronicles.size() - 1]
 			var yr_num: int = int(latest.get("year", FluffSystem.yearly_chronicles.size()))
@@ -2198,6 +2204,8 @@ class AnnualTrophyPedestal extends Node2D:
 
 	func interact(p: Node) -> void:
 		if not FluffSystem.is_feature_unlocked("almanac"):
+			if p != null and p.has_method("play_interaction_emote"):
+				p.play_interaction_emote("peek", 0.65, global_position)
 			AudioSystem.play_ui_click()
 			EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("almanac"))
 			return
@@ -4636,8 +4644,11 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		FluffSystem.change_fluffiness(15)
 		AudioSystem.play_tea_pour()
 		_spawn_burst(burst_pos, Color(0.92, 0.98, 0.76, 0.92))
-		EventBus.toast_message.emit(DataRegistry.loc("TOAST_DRANK_TEA"))
-		EventBus.crafting_station_requested.emit("hearth")
+		if FluffSystem.is_feature_unlocked("culinary"):
+			EventBus.toast_message.emit(DataRegistry.loc("TOAST_DRANK_TEA"))
+			EventBus.crafting_station_requested.emit("hearth")
+		else:
+			EventBus.toast_message.emit("Тёплый чай согрел лапки (+15% пушёности)! Готовка у печки — ещё не время, она откроется со временем после первых заданий.")
 	elif act == "play_basket" or act == "groom_comb":
 		_emote_player("groom", 1.05, prop_pos)
 		FluffSystem.restore_groom(30.0)
@@ -4741,6 +4752,11 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		_spawn_burst(burst_pos, Color(1.0, 0.82, 0.94, 0.96))
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_NURSERY_TOYS"))
 	elif act == "bake_bakery_oven":
+		if not FluffSystem.is_feature_unlocked("culinary"):
+			_emote_player("peek", 0.75, prop_pos)
+			AudioSystem.play_ui_click()
+			EventBus.toast_message.emit("Ещё не время — печка для готовки откроется со временем после выполнения первых заданий!")
+			return
 		_emote_player("warm", 1.2, prop_pos)
 		FluffSystem.change_fluffiness(20)
 		_spawn_burst(burst_pos, Color(1.0, 0.78, 0.34, 0.96))
@@ -4820,8 +4836,16 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		FluffSystem.change_fluffiness(15)
 		AudioSystem.play_chirp("player_baby")
 		_spawn_burst(burst_pos, Color(0.76, 0.90, 1.0, 0.96))
-		EventBus.toast_message.emit(DataRegistry.loc("TOAST_NURSERY_CRADLE"))
+		if FluffSystem.is_feature_unlocked("nursery"):
+			EventBus.toast_message.emit(DataRegistry.loc("TOAST_NURSERY_CRADLE"))
+		else:
+			EventBus.toast_message.emit("Ты тихонько покачал колыбельку (+15% пушёности). Присмотр за малышами в Детсаду — ещё не время, откроется со временем!")
 	elif act == "knead_dough":
+		if not FluffSystem.is_feature_unlocked("culinary"):
+			_emote_player("peek", 0.75, prop_pos)
+			AudioSystem.play_ui_click()
+			EventBus.toast_message.emit("Ещё не время — выпечка и рецепты откроются со временем после выполнения первых заданий!")
+			return
 		_emote_player("dig", 1.15, prop_pos)
 		FluffSystem.restore_hunger(18.0)
 		FluffSystem.restore_cleanliness(-6.0)
@@ -4831,6 +4855,11 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_BAKERY_DOUGH"))
 		EventBus.culinary_kitchen_requested.emit(0)
 	elif act == "inspect_herb_rack":
+		if not FluffSystem.is_feature_unlocked("culinary"):
+			_emote_player("sniff", 0.85, prop_pos)
+			AudioSystem.play_ui_click()
+			EventBus.toast_message.emit("Вкусно пахнет мятой и ромашкой! Варить травяные отвары ещё не время — откроется со временем.")
+			return
 		_emote_player("sniff", 1.15, prop_pos)
 		FluffSystem.change_fluffiness(15)
 		AudioSystem.play_ui_click()
@@ -4851,8 +4880,11 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		FluffSystem.change_fluffiness(20)
 		AudioSystem.play_celebrate_chord()
 		_spawn_burst(burst_pos, Color(1.0, 0.72, 0.32, 0.96))
-		EventBus.toast_message.emit(DataRegistry.loc("TOAST_PUMPKIN_TEA"))
-		EventBus.crafting_station_requested.emit("hearth")
+		if FluffSystem.is_feature_unlocked("culinary"):
+			EventBus.toast_message.emit(DataRegistry.loc("TOAST_PUMPKIN_TEA"))
+			EventBus.crafting_station_requested.emit("hearth")
+		else:
+			EventBus.toast_message.emit("Тыквенный чай согрел душу! Готовка у очага — ещё не время, откроется со временем.")
 	elif act == "study_root_desk":
 		_emote_player("study", 1.15, prop_pos)
 		FluffSystem.change_fluffiness(15)
