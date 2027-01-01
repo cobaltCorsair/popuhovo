@@ -3841,7 +3841,7 @@ func _refresh_folk() -> void:
 			"type": "popushok",
 			"species": "trepuh_state" if FluffSystem.is_trepuh_state() else "player_baby",
 			"acc": "trepuh_burrs" if FluffSystem.is_trepuh_state() else ("crown_gold" if FluffSystem.is_gold_crown() else "crown_grey"),
-			"name": "Королевский попух (Ты)" if FluffSystem.is_gold_crown() else "Юный Королевский попушочек (Ты)",
+			"name": "Уголёк — Королевский попух (Ты)" if FluffSystem.is_gold_crown() else "Уголёк — юный Королевский попушочек (Ты)",
 			"desc": "Чёрный как уголёк малыш с золотыми глазками и окрепшими крылышками. Только вышел из садика Гнездюха — добрые дела зажгут твою корону золотом.",
 		},
 		{
@@ -4346,6 +4346,7 @@ func _refresh_chapters() -> void:
 			"title": DataRegistry.loc("ARC_TITLE_2"),
 			"desc": DataRegistry.loc("ARC_DESC_2"),
 			"checks": [
+				["Поговорить с Гнездюхом в садике (★ Сюжетная беседа)", not FluffSystem.get_vn_choice("vn_ep1_gnezdyuh_first_wing").is_empty() or FluffSystem.has_arc_flag("arc2_swamp_talked") or cur_arc > 2],
 				["Познакомиться с Хозяином Болот у западного барьера (наш Хранитель)", FluffSystem.has_arc_flag("arc2_swamp_talked") or cur_arc > 2],
 				["Познакомиться с Клубничной попушечкой на южном лугу (откроет Оранжерею)", FluffSystem.is_villager_met("strawberry_popuh") or cur_arc > 2],
 				["Познакомиться с Черничным попушком у Кладовой (откроет его гнёздышко)", FluffSystem.is_villager_met("blueberry_popuh") or cur_arc > 2],

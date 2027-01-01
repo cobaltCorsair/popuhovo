@@ -2515,7 +2515,10 @@ func _refresh_story_objective() -> void:
 				_quest_label.text = "Снежинка в садике! Поговори с Гнездюхом"
 	elif arc == 2:
 		if not FluffSystem.has_arc_flag("arc2_swamp_talked"):
-			_quest_label.text = "Познакомься с Хозяином Болот у западного барьера (налево от садика)"
+			if FluffSystem.get_vn_choice("vn_ep1_gnezdyuh_first_wing").is_empty():
+				_quest_label.text = "Поговори с Гнездюхом в его садике (★ Сюжетная беседа)"
+			else:
+				_quest_label.text = "Познакомься с Хозяином Болот у западного барьера (налево от садика)"
 		elif not FluffSystem.is_villager_met("strawberry_popuh") or not FluffSystem.is_villager_met("blueberry_popuh"):
 			var rem_friends: Array[String] = []
 			if not FluffSystem.is_villager_met("strawberry_popuh"):
