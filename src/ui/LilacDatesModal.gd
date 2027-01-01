@@ -774,6 +774,7 @@ func open_modal(couple_id: String = "") -> void:
 	visible = true
 	if not was_open:
 		AudioSystem.play_page_turn()
+	AudioSystem.set_music_override("healer_fire_glade")
 	_select_couple(_active_couple_id, false)
 	EventBus.ui_modal_changed.emit(true)
 	call_deferred("_sync_layout")
@@ -783,6 +784,7 @@ func close_modal() -> void:
 	if not visible:
 		return
 	visible = false
+	AudioSystem.set_music_override("")
 	AudioSystem.play_ui_click()
 	_release_modal_lock()
 

@@ -1125,7 +1125,7 @@ func setup_museum(p_return_pos: Vector2 = Vector2.ZERO) -> void:
 	if p_return_pos != Vector2.ZERO:
 		return_pos = p_return_pos
 	if is_inside_tree():
-		AudioSystem.set_zone("interior")
+		AudioSystem.set_zone("museum")
 		refresh_all_exhibits(false)
 
 
@@ -1145,7 +1145,7 @@ func request_exit_to_village() -> void:
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	AudioSystem.set_zone("interior")
+	AudioSystem.set_zone("museum")
 	EventBus.zone_changed.emit("museum_interior")
 
 	var surround := MuseumSurroundBackdrop.new()

@@ -3168,7 +3168,7 @@ func _start_puhraoke_round() -> void:
 		_puh_stage.queue_redraw()
 	if _puh_start_btn != null:
 		_puh_start_btn.text = "✦ Заново"
-	AudioSystem.set_music_override("rhythm_minigame")
+	AudioSystem.set_music_override("puhraoke_stage")
 	AudioSystem.play_chirp("player_baby")
 	_refresh_puhraoke_hud()
 

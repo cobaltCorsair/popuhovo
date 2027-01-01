@@ -186,6 +186,7 @@ func open_modal(issue_idx: int = -1) -> void:
 			AudioSystem.play_newspaper_rustle()
 		else:
 			AudioSystem.play_page_turn()
+	AudioSystem.set_music_override("suetun_news")
 
 	var total_issues: int = FluffSystem.newspaper_issues.size()
 	if issue_idx >= 0 and issue_idx < total_issues:
@@ -206,6 +207,7 @@ func close_modal() -> void:
 	if not visible:
 		return
 	visible = false
+	AudioSystem.set_music_override("")
 	AudioSystem.play_ui_click()
 	PopuhovoTheme.sync_modal_lock(get_parent())
 

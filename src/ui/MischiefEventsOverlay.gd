@@ -803,6 +803,7 @@ func open_event(event_id: String = "") -> void:
 	visible = true
 	if not was_open:
 		AudioSystem.play_page_turn()
+	AudioSystem.set_music_override("caribbean_swamp")
 	_start_active_event()
 	EventBus.ui_modal_changed.emit(true)
 	call_deferred("_sync_layout")
@@ -812,6 +813,7 @@ func close_modal() -> void:
 	if not visible:
 		return
 	visible = false
+	AudioSystem.set_music_override("")
 	AudioSystem.play_ui_click()
 	_release_modal_lock()
 

@@ -1475,6 +1475,7 @@ func open_modal() -> void:
 	visible = true
 	if not was_open:
 		AudioSystem.play_page_turn()
+	AudioSystem.set_music_override("caribbean_swamp")
 	if _result_overlay != null:
 		_result_overlay.visible = false
 	if _stage != null:
@@ -1497,6 +1498,7 @@ func close_modal() -> void:
 	if _result_overlay != null:
 		_result_overlay.visible = false
 	visible = false
+	AudioSystem.set_music_override("")
 	AudioSystem.play_ui_click()
 	PopuhovoTheme.sync_modal_lock(get_parent())
 

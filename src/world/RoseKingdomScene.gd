@@ -1030,7 +1030,7 @@ func setup_rose_kingdom(p_return_pos: Vector2 = Vector2.ZERO) -> void:
 	if p_return_pos != Vector2.ZERO:
 		return_pos = p_return_pos
 	if is_inside_tree():
-		AudioSystem.set_zone("snow_peaks")
+		AudioSystem.set_zone("rose_kingdom")
 		_refresh_stage_banner()
 
 
@@ -1058,7 +1058,7 @@ func request_exit_to_village() -> void:
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	EventBus.zone_changed.emit("rose_kingdom")
-	AudioSystem.set_zone("snow_peaks")
+	AudioSystem.set_zone("rose_kingdom")
 
 	_backdrop = RoseCastleBackdrop.new()
 	_backdrop.name = "RoseCastleBackdrop"

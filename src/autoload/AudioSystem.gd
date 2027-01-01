@@ -17,6 +17,7 @@ const VALID_ZONES := [
 	"village", "nest", "interior", "crystal_shore", "sea_grotto",
 	"bramble_thicket", "magic_marshes", "snow_peaks", "dragon_castle",
 	"underground_dungeon", "endless_burrows", "human_edge", "school_classroom",
+	"rose_kingdom", "hot_springs", "spirit_wigwam", "museum",
 ]
 
 const BGM_BASE_DB := -11.5
@@ -54,6 +55,16 @@ const JUKEBOX_TRACKS: Array[Dictionary] = [
 	{"id": "song_20", "title": "Тропа трепухов", "subtitle": "Озорная тема Терновой чащи", "category": "world", "path": AUDIO_ROOT + "songs/20_trepuh_bramble_lane.mp3"},
 	{"id": "song_21", "title": "Полёт над Попухово", "subtitle": "Лёгкий ветер под пушистыми крыльями", "category": "fest", "path": AUDIO_ROOT + "songs/21_popushok_sky_flight.mp3"},
 	{"id": "song_22", "title": "Гимн Золотой Короны", "subtitle": "Торжество Королевского попушочка", "category": "fest", "path": AUDIO_ROOT + "songs/22_golden_crown_anthem.mp3"},
+	{"id": "song_23", "title": "Звёздный полёт", "subtitle": "Розовый Замок Альтаира и ночной звездопад", "category": "world", "path": AUDIO_ROOT + "songs/23_starry_flight_tin_ni_nya.mp3"},
+	{"id": "song_24", "title": "Пухраоке! Лесная сцена", "subtitle": "Зажигательный концерт на лесной сцене", "category": "fest", "path": AUDIO_ROOT + "songs/24_puhraoke_forest_stage.mp3"},
+	{"id": "song_25", "title": "Новогодний хоровод", "subtitle": "Зимний праздник и Балет Снежиков", "category": "fest", "path": AUDIO_ROOT + "songs/25_new_year_horovod_puh_tin.mp3"},
+	{"id": "song_26", "title": "Попухи Карибского болота", "subtitle": "Озорные приключения, беляши и охота на трепухов", "category": "fest", "path": AUDIO_ROOT + "songs/26_caribbean_swamp_popuhi.mp3"},
+	{"id": "song_27", "title": "Новости от Суетуна!", "subtitle": "Срочный выпуск «Пухфликс» и «Вестник Попухово»", "category": "fest", "path": AUDIO_ROOT + "songs/27_suetun_news_pi_pi_puh.mp3"},
+	{"id": "song_28", "title": "Салон «Сладкая Ягодка»", "subtitle": "Салон «Пухмух», Пекарня и ягодная мастерская", "category": "home", "path": AUDIO_ROOT + "songs/28_salon_sweet_berry.mp3"},
+	{"id": "song_29", "title": "Поляна Лечебного и Огонька", "subtitle": "Грибная лечебная и свидания под сиренью", "category": "world", "path": AUDIO_ROOT + "songs/29_healer_fire_glade.mp3"},
+	{"id": "song_30", "title": "Гнездюхский хит", "subtitle": "Уютная песенка садика Гнездюха", "category": "home", "path": AUDIO_ROOT + "songs/30_gnezdyuh_hit_min_puh.mp3"},
+	{"id": "song_31", "title": "Мастерская Дона", "subtitle": "Тыквенный поезд и весёлая мельница Дона", "category": "world", "path": AUDIO_ROOT + "songs/31_dons_workshop_tin_puh.mp3"},
+	{"id": "song_32", "title": "Хозяин Болот", "subtitle": "Хранитель Барьера, избушка на мху и Вигвам духов", "category": "world", "path": AUDIO_ROOT + "songs/32_swamp_master_theme.mp3"},
 ]
 
 ## Special override & seasonal music loop tracks
@@ -65,6 +76,16 @@ const SPECIAL_BGM_PATHS: Dictionary = {
 	"sky_flight": AUDIO_ROOT + "songs/21_popushok_sky_flight.mp3",
 	"crown_anthem": AUDIO_ROOT + "songs/22_golden_crown_anthem.mp3",
 	"festival_waltz": AUDIO_ROOT + "songs/09_festival_waltz_nya_puh.mp3",
+	"starry_flight": AUDIO_ROOT + "songs/23_starry_flight_tin_ni_nya.mp3",
+	"puhraoke_stage": AUDIO_ROOT + "songs/24_puhraoke_forest_stage.mp3",
+	"new_year_horovod": AUDIO_ROOT + "songs/25_new_year_horovod_puh_tin.mp3",
+	"caribbean_swamp": AUDIO_ROOT + "songs/26_caribbean_swamp_popuhi.mp3",
+	"suetun_news": AUDIO_ROOT + "songs/27_suetun_news_pi_pi_puh.mp3",
+	"salon_berry": AUDIO_ROOT + "songs/28_salon_sweet_berry.mp3",
+	"healer_fire_glade": AUDIO_ROOT + "songs/29_healer_fire_glade.mp3",
+	"gnezdyuh_hit": AUDIO_ROOT + "songs/30_gnezdyuh_hit_min_puh.mp3",
+	"don_workshop": AUDIO_ROOT + "songs/31_dons_workshop_tin_puh.mp3",
+	"swamp_master": AUDIO_ROOT + "songs/32_swamp_master_theme.mp3",
 }
 
 ## Seamless biome & weather ambient loop paths
@@ -170,6 +191,8 @@ var _target_night: bool = false
 var _current_phase: String = "day"
 var _current_weather: String = "clear"
 var _indoor_bgm: bool = false
+var _current_nest_id: String = ""
+var _current_nest_variant: String = ""
 var _festival_bgm_active: bool = false
 var _title_bgm_active: bool = false
 var _music_override_id: String = ""
@@ -194,12 +217,16 @@ func _ready() -> void:
 	EventBus.weather_changed.connect(func(w: String) -> void: _current_weather = w)
 	EventBus.zone_changed.connect(set_zone)
 	EventBus.festival_changed.connect(_on_festival_changed)
-	EventBus.nest_enter_requested.connect(func(_id: String, _v: String, _r: Vector2) -> void:
+	EventBus.nest_enter_requested.connect(func(nest_id: String, variant: String, _r: Vector2) -> void:
 		_indoor_bgm = true
+		_current_nest_id = nest_id
+		_current_nest_variant = variant
 		play_nest_door()
 	)
 	EventBus.nest_exit_requested.connect(func() -> void:
 		_indoor_bgm = false
+		_current_nest_id = ""
+		_current_nest_variant = ""
 		play_nest_door()
 		if not _music_box_pin_world:
 			stop_music_box(false)
@@ -214,6 +241,8 @@ func _ready() -> void:
 		EventBus.personal_story_updated.connect(_on_personal_story_updated)
 	EventBus.return_to_title_requested.connect(func() -> void:
 		_indoor_bgm = false
+		_current_nest_id = ""
+		_current_nest_variant = ""
 		_festival_bgm_active = false
 		_music_override_id = ""
 		_title_bgm_active = true
@@ -462,8 +491,26 @@ func _get_active_bgm_path() -> String:
 
 	if _current_zone == "school_classroom":
 		return AUDIO_ROOT + "songs/16_popushkola_school.mp3"
+	if _current_zone == "rose_kingdom":
+		return AUDIO_ROOT + "songs/23_starry_flight_tin_ni_nya.mp3"
+	if _current_zone == "hot_springs":
+		return AUDIO_ROOT + "songs/15_hot_springs_bathhouse.mp3"
+	if _current_zone == "spirit_wigwam":
+		return AUDIO_ROOT + "songs/32_swamp_master_theme.mp3"
+	if _current_zone == "museum":
+		return AUDIO_ROOT + "songs/18_puheltar_altar_chant.mp3"
 	if inside_nest:
-		return AUDIO_ROOT + ("songs/05_rainy_window_nine_muh.mp3" if is_rain else "songs/04_cozy_home_muh_nya.mp3")
+		if is_rain:
+			return AUDIO_ROOT + "songs/05_rainy_window_nine_muh.mp3"
+		if _target_night:
+			return AUDIO_ROOT + "songs/01_lullaby_muh_pupu.mp3"
+		if _current_nest_id == "kindergarten" or _current_nest_variant == "kindergarten" or _current_nest_variant == "kindergarten_twin":
+			return AUDIO_ROOT + "songs/30_gnezdyuh_hit_min_puh.mp3"
+		if _current_nest_id == "herbalist" or _current_nest_variant == "herbalist" or _current_nest_variant == "mushroom_healer":
+			return AUDIO_ROOT + "songs/29_healer_fire_glade.mp3"
+		if _current_nest_id == "stump_bakery" or _current_nest_variant == "stump_bakery":
+			return AUDIO_ROOT + "songs/28_salon_sweet_berry.mp3"
+		return AUDIO_ROOT + "songs/04_cozy_home_muh_nya.mp3"
 
 	match _current_zone:
 		"crystal_shore", "sea_grotto":
@@ -471,6 +518,8 @@ func _get_active_bgm_path() -> String:
 		"bramble_thicket":
 			return AUDIO_ROOT + "songs/20_trepuh_bramble_lane.mp3"
 		"magic_marshes":
+			if _target_night or _current_phase == "evening":
+				return AUDIO_ROOT + "songs/32_swamp_master_theme.mp3"
 			return AUDIO_ROOT + "songs/11_magic_swamps_puh_muh.mp3"
 		"snow_peaks":
 			return AUDIO_ROOT + "songs/12_snowy_peaks_snezhinka.mp3"
@@ -483,6 +532,8 @@ func _get_active_bgm_path() -> String:
 
 	# Village outdoors
 	if _festival_bgm_active:
+		if TimeSystem.season_id == "winter":
+			return AUDIO_ROOT + "songs/25_new_year_horovod_puh_tin.mp3"
 		return AUDIO_ROOT + "songs/14_berry_festival_puhsteval.mp3"
 	if is_rain:
 		return AUDIO_ROOT + "songs/05_rainy_window_nine_muh.mp3"
@@ -502,8 +553,14 @@ func _get_active_amb_path() -> String:
 	var is_rain: bool = (_current_weather == "mushroom_rain" or TimeSystem.weather_id == "mushroom_rain")
 	if inside_nest:
 		return AMBIENT_LOOP_PATHS["rain_cozy"] if is_rain else AMBIENT_LOOP_PATHS["nest_hearth"]
-	if _current_zone == "school_classroom":
+	if _current_zone == "school_classroom" or _current_zone == "museum":
 		return AMBIENT_LOOP_PATHS["nest_hearth"]
+	if _current_zone == "hot_springs":
+		return AMBIENT_LOOP_PATHS["hot_spring"]
+	if _current_zone == "spirit_wigwam":
+		return AMBIENT_LOOP_PATHS["magic_marshes"]
+	if _current_zone == "rose_kingdom":
+		return AMBIENT_LOOP_PATHS["snow_peaks"]
 	match _current_zone:
 		"magic_marshes":
 			return AMBIENT_LOOP_PATHS["magic_marshes"]

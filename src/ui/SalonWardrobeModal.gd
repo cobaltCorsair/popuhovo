@@ -619,6 +619,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _open_salon() -> void:
 	visible = true
 	AudioSystem.play_page_turn()
+	AudioSystem.set_music_override("salon_berry")
 	PopuhovoTheme.sync_why_tip_banner(_why_banner, "why_salon")
 	_refresh_all()
 	if _items_scroll != null:
@@ -628,6 +629,7 @@ func _open_salon() -> void:
 
 func _close_salon() -> void:
 	visible = false
+	AudioSystem.set_music_override("")
 	if _mirror_stage != null:
 		_mirror_stage._is_dragging = false
 	PopuhovoTheme.sync_modal_lock(get_parent())

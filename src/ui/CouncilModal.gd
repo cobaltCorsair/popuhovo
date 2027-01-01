@@ -112,6 +112,7 @@ func open_modal(case_id: String = "") -> void:
 	visible = true
 	if not was_open:
 		AudioSystem.play_page_turn()
+	AudioSystem.set_music_override("suetun_news")
 
 	var cases: Array[Dictionary] = DataRegistry.get_council_cases()
 	if not case_id.is_empty() and not DataRegistry.get_council_case(case_id).is_empty():
@@ -139,6 +140,7 @@ func close_modal() -> void:
 	if not visible:
 		return
 	visible = false
+	AudioSystem.set_music_override("")
 	AudioSystem.play_ui_click()
 	PopuhovoTheme.sync_modal_lock(get_parent())
 

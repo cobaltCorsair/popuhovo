@@ -1913,6 +1913,7 @@ func open_fair() -> void:
 	visible = true
 	if not was_open:
 		AudioSystem.play_page_turn()
+	AudioSystem.set_music_override("festival_waltz")
 	if _stage != null:
 		_stage.reset_to_ready()
 	if _ready_overlay != null:
@@ -1937,6 +1938,7 @@ func close_fair() -> void:
 	if _result_overlay != null:
 		_result_overlay.visible = false
 	visible = false
+	AudioSystem.set_music_override("")
 	AudioSystem.play_ui_click()
 	PopuhovoTheme.sync_modal_lock(get_parent())
 

@@ -1,12 +1,12 @@
 class_name MusicBoxModal
 extends CanvasLayer
 
-## «Шкатулка песен Попухово» — Cozy 24-track storybook jukebox for all Suno songs & music-box melodies.
+## «Шкатулка песен Попухово» — Cozy 34-track storybook jukebox for all Suno songs & music-box melodies.
 
 const PATH_ICON_MUSICBOX := "res://assets/original/icons/icon_deep_relic_musicbox.png"
 
 const FILTER_TABS: Array[Dictionary] = [
-	{"id": "all", "label": "Все (24)"},
+	{"id": "all", "label": "Все (34)"},
 	{"id": "home", "label": "Шкатулка и дом"},
 	{"id": "world", "label": "Локации"},
 	{"id": "fest", "label": "Праздники и сказки"},

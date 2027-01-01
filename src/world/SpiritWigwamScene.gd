@@ -554,7 +554,7 @@ func setup_wigwam(p_return_pos: Vector2 = Vector2.ZERO) -> void:
 	if p_return_pos != Vector2.ZERO:
 		return_world_pos = p_return_pos
 	if is_inside_tree():
-		AudioSystem.set_zone("interior")
+		AudioSystem.set_zone("spirit_wigwam")
 		_refresh_header_badge()
 
 
@@ -598,7 +598,7 @@ func request_exit_to_village() -> void:
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	AudioSystem.set_zone("interior")
+	AudioSystem.set_zone("spirit_wigwam")
 	EventBus.zone_changed.emit("spirit_wigwam")
 
 	var surround := WigwamSurroundBackdrop.new()

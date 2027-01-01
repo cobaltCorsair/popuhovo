@@ -1017,6 +1017,7 @@ func open_modal(tab_idx: int = 0) -> void:
 	visible = true
 	if not was_open:
 		AudioSystem.play_page_turn()
+	AudioSystem.set_music_override("swamp_master")
 	select_tab(clampi(tab_idx, 0, TAB_TITLES.size() - 1))
 	_refresh_all()
 	PopuhovoTheme.sync_modal_lock(get_parent())
@@ -1027,6 +1028,7 @@ func close_modal() -> void:
 	if not visible:
 		return
 	visible = false
+	AudioSystem.set_music_override("")
 	_pea_is_animating = false
 	PopuhovoTheme.sync_modal_lock(get_parent())
 

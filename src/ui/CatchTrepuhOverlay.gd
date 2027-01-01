@@ -58,7 +58,7 @@ const DIFFICULTIES: Array[Dictionary] = [
 		"king_chance": 0.18,
 		"decoy_chance": 0.24,
 		"night": false,
-		"bgm": "song_20",
+		"bgm": "caribbean_swamp",
 		"reward_buttons": 7,
 		"reward_crown_key": "catch_trepuh_medium",
 		"reward_crown_pct": 3,

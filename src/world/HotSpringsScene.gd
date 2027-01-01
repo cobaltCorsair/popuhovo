@@ -557,7 +557,7 @@ func setup_hot_springs(p_return_pos: Vector2 = Vector2.ZERO) -> void:
 	if p_return_pos != Vector2.ZERO:
 		return_world_pos = p_return_pos
 	if is_inside_tree():
-		AudioSystem.set_zone("interior")
+		AudioSystem.set_zone("hot_springs")
 		_refresh_status_pill()
 
 
@@ -645,7 +645,7 @@ func show_guest_gossip_now(guest: SoakingGuestFigure) -> void:
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	AudioSystem.set_zone("interior")
+	AudioSystem.set_zone("hot_springs")
 	EventBus.zone_changed.emit("hot_springs")
 
 	_backdrop = BathhouseBackdrop.new()

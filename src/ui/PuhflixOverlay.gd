@@ -2507,8 +2507,8 @@ func _build_ui() -> void:
 func _open_puhflix() -> void:
 	if _screen != null:
 		_screen.refresh_coronated_sprites()
-	_sync_channel()
 	visible = true
+	_sync_channel()
 	_play_channel_sound()
 	PopuhovoTheme.sync_modal_lock(get_parent())
 
@@ -2581,6 +2581,16 @@ func _play_channel_sound() -> void:
 
 func _sync_channel() -> void:
 	var spec: Dictionary = CHANNELS[_channel]
+	if visible:
+		var ch_bgm: Array[String] = [
+			"new_year_horovod",
+			"suetun_news",
+			"puhraoke_stage",
+			"salon_berry",
+			"starry_flight",
+		]
+		if _channel >= 0 and _channel < ch_bgm.size():
+			AudioSystem.set_music_override(ch_bgm[_channel])
 	if _screen != null:
 		_screen.channel = _channel
 		_screen.switch_fx = 1.0
@@ -2618,6 +2628,7 @@ func _sync_channel() -> void:
 
 func _close_puhflix() -> void:
 	visible = false
+	AudioSystem.set_music_override("")
 	PopuhovoTheme.sync_modal_lock(get_parent())
 
 

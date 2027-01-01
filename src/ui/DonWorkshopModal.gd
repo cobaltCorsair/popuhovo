@@ -547,6 +547,7 @@ func open_modal() -> void:
 	visible = true
 	if not was_open:
 		AudioSystem.play_page_turn()
+	AudioSystem.set_music_override("don_workshop")
 	_sync_layout()
 	_refresh()
 	EventBus.ui_modal_changed.emit(true)
@@ -557,6 +558,7 @@ func close_modal() -> void:
 		return
 	_stop_music_box_playback()
 	visible = false
+	AudioSystem.set_music_override("")
 	AudioSystem.play_ui_click()
 	var ui_layer: Node = _find_ui_layer()
 	if ui_layer != null:
