@@ -79,9 +79,13 @@ var _drawer_row_core: HBoxContainer
 var _drawer_row_mw7: HBoxContainer
 var _drawer_row_mw8: HBoxContainer
 var _drawer_row_mw9: HBoxContainer
+var _drawer_row_games: HBoxContainer
 var _buttons_pill: Button
 var _calendar_btn: Button
 var _lore_btn: Button
+var _music_btn: Button
+var _games_hub_btn: Button
+var _catch_trepuh_btn: Button
 var _fair_btn: Button
 var _upgrades_btn: Button
 var _museum_btn: Button
@@ -864,10 +868,14 @@ func _build_ui() -> void:
 			rb_lbl.add_theme_color_override("font_color", PopuhovoTheme.GOLD_ACCENT)
 			rb_lbl.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.01, 0.94))
 			rb_lbl.add_theme_constant_override("outline_size", 1)
-	_buttons_pill.tooltip_text = "Радужные пуговки · Открыть Вестник Попухово [N]"
+	_buttons_pill.tooltip_text = "Радужные пуговки"
 	_buttons_pill.pressed.connect(func() -> void:
 		set_menu_drawer_open(false)
-		_on_gazette_btn_pressed()
+		if FluffSystem.is_feature_unlocked("gazette"):
+			_on_gazette_btn_pressed()
+		else:
+			AudioSystem.play_ui_click()
+			EventBus.toast_message.emit("Радужные пуговки: %d · %s" % [FluffSystem.rainbow_buttons, FluffSystem.get_feature_lock_hint("gazette")])
 	)
 	dock_row.add_child(_buttons_pill)
 
@@ -1164,7 +1172,7 @@ func _build_ui() -> void:
 	)
 	_drawer_row_core.add_child(_lore_btn)
 
-	var music_btn := PopuhovoTheme.make_hud_pill_button(
+	_music_btn = PopuhovoTheme.make_hud_pill_button(
 		"♪ Песни",
 		"res://assets/original/icons/icon_deep_relic_musicbox.png",
 		11,
@@ -1172,14 +1180,14 @@ func _build_ui() -> void:
 		false,
 		6
 	)
-	_set_dock_icon_size(music_btn, 16)
-	music_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	music_btn.tooltip_text = "Шкатулка песен Попухово — 24 мелодии и песни"
-	music_btn.pressed.connect(func() -> void:
+	_set_dock_icon_size(_music_btn, 16)
+	_music_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_music_btn.tooltip_text = "Шкатулка песен Попухово — 24 мелодии и песни"
+	_music_btn.pressed.connect(func() -> void:
 		set_menu_drawer_open(false)
 		EventBus.music_box_modal_requested.emit()
 	)
-	_drawer_row_core.add_child(music_btn)
+	_drawer_row_core.add_child(_music_btn)
 
 	# Drawer Row 2: Кулинария · Ярмарка · Развитие
 	_drawer_row_mw7 = HBoxContainer.new()
@@ -1368,14 +1376,14 @@ func _build_ui() -> void:
 	_drawer_row_mw9.add_child(_rose_btn)
 
 	# Drawer Row 5: Каталог игр (по уровням сложности) · Поймай трепуха!
-	var drawer_row_games := HBoxContainer.new()
-	drawer_row_games.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	drawer_row_games.custom_minimum_size = Vector2(0, 28)
-	drawer_row_games.add_theme_constant_override("separation", 4)
-	drawer_row_games.alignment = BoxContainer.ALIGNMENT_CENTER
-	drawer_vbox.add_child(drawer_row_games)
+	_drawer_row_games = HBoxContainer.new()
+	_drawer_row_games.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_drawer_row_games.custom_minimum_size = Vector2(0, 28)
+	_drawer_row_games.add_theme_constant_override("separation", 4)
+	_drawer_row_games.alignment = BoxContainer.ALIGNMENT_CENTER
+	drawer_vbox.add_child(_drawer_row_games)
 
-	var games_hub_btn := PopuhovoTheme.make_hud_pill_button(
+	_games_hub_btn = PopuhovoTheme.make_hud_pill_button(
 		"★ Каталог игр",
 		"res://assets/original/icons/icon_puhtestat.png",
 		11,
@@ -1384,16 +1392,16 @@ func _build_ui() -> void:
 		6,
 		false
 	)
-	_set_dock_icon_size(games_hub_btn, 15)
-	games_hub_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	games_hub_btn.tooltip_text = "Все мини-игры Попухово по сложности (★ Лёгкие, ★★ Средние, ★★★ Сложные)"
-	games_hub_btn.pressed.connect(func() -> void:
+	_set_dock_icon_size(_games_hub_btn, 15)
+	_games_hub_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_games_hub_btn.tooltip_text = "Все мини-игры Попухово по сложности (★ Лёгкие, ★★ Средние, ★★★ Сложные)"
+	_games_hub_btn.pressed.connect(func() -> void:
 		set_menu_drawer_open(false)
 		EventBus.minigame_requested.emit("hub")
 	)
-	drawer_row_games.add_child(games_hub_btn)
+	_drawer_row_games.add_child(_games_hub_btn)
 
-	var catch_trepuh_btn := PopuhovoTheme.make_hud_pill_button(
+	_catch_trepuh_btn = PopuhovoTheme.make_hud_pill_button(
 		"★ Поймай трепуха!",
 		"res://assets/original/ui/portrait_bramble_trepuh.png",
 		11,
@@ -1402,16 +1410,16 @@ func _build_ui() -> void:
 		6,
 		false
 	)
-	_set_dock_icon_size(catch_trepuh_btn, 16)
-	catch_trepuh_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	catch_trepuh_btn.tooltip_text = "Новая игра «Поймай трепуха!»: 3 уровня сложности, корзинка Суетуна и Трепухокосы"
-	catch_trepuh_btn.pressed.connect(func() -> void:
+	_set_dock_icon_size(_catch_trepuh_btn, 16)
+	_catch_trepuh_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_catch_trepuh_btn.tooltip_text = "Новая игра «Поймай трепуха!»: 3 уровня сложности, корзинка Суетуна и Трепухокосы"
+	_catch_trepuh_btn.pressed.connect(func() -> void:
 		set_menu_drawer_open(false)
 		EventBus.catch_trepuh_requested.emit(-1)
 	)
-	drawer_row_games.add_child(catch_trepuh_btn)
+	_drawer_row_games.add_child(_catch_trepuh_btn)
 
-	for qb in [_culinary_btn, _fair_btn, _upgrades_btn, _museum_btn, _flock_btn, _don_btn, _mischief_btn, _lilac_btn, _rose_btn, games_hub_btn, catch_trepuh_btn]:
+	for qb in [_culinary_btn, _fair_btn, _upgrades_btn, _museum_btn, _flock_btn, _don_btn, _mischief_btn, _lilac_btn, _rose_btn, _games_hub_btn, _catch_trepuh_btn]:
 		if qb != null and qb.has_meta("pill_label"):
 			var ql_v: Variant = qb.get_meta("pill_label")
 			if ql_v is Label:
@@ -3259,8 +3267,11 @@ func _sync_menu_toggle_dot() -> void:
 	if _menu_drawer_open:
 		_menu_toggle_dot.visible = false
 		return
-	var has_alert: bool = _has_gazette_attention() or FluffSystem.get_museum_donatable_entries().size() > 0
-	if not has_alert:
+	var has_alert: bool = _has_gazette_attention() or (
+		FluffSystem.is_feature_unlocked("museum")
+		and FluffSystem.get_museum_donatable_entries().size() > 0
+	)
+	if not has_alert and FluffSystem.is_feature_unlocked("upgrades"):
 		for bid in ["bakery", "pond", "greenhouse", "plaza"]:
 			if FluffSystem.can_upgrade_village_building(bid):
 				has_alert = true
@@ -3347,6 +3358,12 @@ func _sync_onboarding_hud() -> void:
 		_photo_btn.visible = FluffSystem.is_feature_unlocked("photo")
 	if _lore_btn != null:
 		_lore_btn.visible = FluffSystem.is_feature_unlocked("lore")
+	if _music_btn != null:
+		_music_btn.visible = FluffSystem.is_feature_unlocked("music_box")
+	if _games_hub_btn != null:
+		_games_hub_btn.visible = FluffSystem.is_feature_unlocked("minigames_hub")
+	if _catch_trepuh_btn != null:
+		_catch_trepuh_btn.visible = FluffSystem.is_feature_unlocked("catch_trepuh")
 	if _culinary_btn != null:
 		_culinary_btn.visible = FluffSystem.is_feature_unlocked("culinary")
 	if _fair_btn != null:
@@ -3372,6 +3389,7 @@ func _sync_onboarding_hud() -> void:
 			or (_album_btn != null and _album_btn.visible)
 			or (_photo_btn != null and _photo_btn.visible)
 			or (_lore_btn != null and _lore_btn.visible)
+			or (_music_btn != null and _music_btn.visible)
 		)
 	if _drawer_row_mw7 != null:
 		_drawer_row_mw7.visible = (
@@ -3391,6 +3409,12 @@ func _sync_onboarding_hud() -> void:
 			or (_lilac_btn != null and _lilac_btn.visible)
 			or (_rose_btn != null and _rose_btn.visible)
 		)
+	if _drawer_row_games != null:
+		_drawer_row_games.visible = (
+			(_games_hub_btn != null and _games_hub_btn.visible)
+			or (_catch_trepuh_btn != null and _catch_trepuh_btn.visible)
+		)
+	_sync_gazette_and_buttons()
 
 	# Bottom dock — Flight [F] stays visible from stage 0 per user request!
 	if _flight_btn != null:
@@ -3521,22 +3545,29 @@ func _sync_mw7_quick_bar() -> void:
 
 
 func _has_gazette_attention() -> bool:
-	for ord: Dictionary in FluffSystem.daily_orders:
-		if not bool(ord.get("completed", false)):
-			return true
-	var baby: Dictionary = FluffSystem.active_baby
-	if not baby.is_empty():
-		var today: int = TimeSystem.total_days
-		if int(baby.get("fed_day", -1)) != today or int(baby.get("fluffed_day", -1)) != today or int(baby.get("played_day", -1)) != today:
-			return true
+	if FluffSystem.is_feature_unlocked("gazette"):
+		for ord: Dictionary in FluffSystem.daily_orders:
+			if not bool(ord.get("completed", false)):
+				return true
+	if FluffSystem.is_feature_unlocked("nursery"):
+		var baby: Dictionary = FluffSystem.active_baby
+		if not baby.is_empty():
+			var today: int = TimeSystem.total_days
+			if int(baby.get("fed_day", -1)) != today or int(baby.get("fluffed_day", -1)) != today or int(baby.get("played_day", -1)) != today:
+				return true
 	return false
 
 
 func _sync_gazette_and_buttons() -> void:
 	var rb_count: int = FluffSystem.rainbow_buttons
+	var gaz_open: bool = FluffSystem.is_feature_unlocked("gazette")
 	if _buttons_pill != null:
 		PopuhovoTheme.set_hud_pill_content(_buttons_pill, str(rb_count))
-		_buttons_pill.tooltip_text = "Радужные пуговки: %d · Открыть Вестник Попухово [N]" % rb_count
+		_buttons_pill.tooltip_text = (
+			"Радужные пуговки: %d · Открыть Вестник Попухово [N]" % rb_count
+			if gaz_open
+			else "Радужные пуговки: %d · Награда за задания и мини-игры Попухово" % rb_count
+		)
 	if _gazette_dot != null:
 		var needs_att: bool = _has_gazette_attention()
 		_gazette_dot.visible = needs_att
@@ -3544,8 +3575,13 @@ func _sync_gazette_and_buttons() -> void:
 			_gazette_dot.scale = Vector2.ONE
 			_gazette_dot.modulate = Color.WHITE
 	if _gazette_btn != null:
+		var parts: Array[String] = ["Вестник Попухово и поручения дня"]
+		if FluffSystem.is_feature_unlocked("nursery"):
+			parts.append("Детский сад")
+		if FluffSystem.is_feature_unlocked("almanac"):
+			parts.append("Летопись Года")
 		var att_note: String = "\n★ Есть невыполненные поручения или малыш ждёт заботы!" if (_gazette_dot != null and _gazette_dot.visible) else ""
-		_gazette_btn.tooltip_text = "Вестник Попухово, поручения дня, Детский сад и Летопись [N]%s" % att_note
+		_gazette_btn.tooltip_text = "%s [N]%s" % [", ".join(parts), att_note]
 	_sync_menu_toggle_dot()
 
 

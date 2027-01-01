@@ -2689,7 +2689,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	else:
 		if _is_toggle_shortcut(event) and not _is_blocked():
 			get_viewport().set_input_as_handled()
-			open_modal(TAB_PUHPIX)
+			if FluffSystem.is_feature_unlocked("lore"):
+				open_modal(TAB_PUHPIX)
+			elif FluffSystem.story_arc >= 2:
+				EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("lore"))
 
 
 func _is_event_over_control(ctrl: Control, event: InputEvent) -> bool:

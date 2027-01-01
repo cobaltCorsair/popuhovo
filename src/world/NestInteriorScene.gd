@@ -2188,6 +2188,8 @@ class AnnualTrophyPedestal extends Node2D:
 			draw_rect(Rect2(cx - 2.0, cy, 5.0, 1.0), scol)
 
 	func get_prompt() -> String:
+		if not FluffSystem.is_feature_unlocked("almanac"):
+			return "[E] Золотой кубок Летописи (откроется в Главе V)"
 		if not FluffSystem.yearly_chronicles.is_empty():
 			var latest: Dictionary = FluffSystem.yearly_chronicles[FluffSystem.yearly_chronicles.size() - 1]
 			var yr_num: int = int(latest.get("year", FluffSystem.yearly_chronicles.size()))
@@ -2195,6 +2197,10 @@ class AnnualTrophyPedestal extends Node2D:
 		return "[E] Открыть Летопись года · Золотой кубок"
 
 	func interact(p: Node) -> void:
+		if not FluffSystem.is_feature_unlocked("almanac"):
+			AudioSystem.play_ui_click()
+			EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("almanac"))
+			return
 		if p != null and p.has_method("play_interaction_emote"):
 			p.play_interaction_emote("greet", 0.95, global_position)
 		AudioSystem.play_celebrate_chord()

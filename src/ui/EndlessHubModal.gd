@@ -541,7 +541,8 @@ func _ready() -> void:
 
 func _on_year_ended(completed_year: int) -> void:
 	_selected_almanac_year = maxi(1, completed_year)
-	open_modal(TAB_ALMANAC)
+	if FluffSystem.is_feature_unlocked("almanac"):
+		open_modal(TAB_ALMANAC)
 
 
 func _on_rainbow_buttons_changed(_amount: int) -> void:
@@ -630,14 +631,39 @@ func _on_hall_scroll_changed() -> void:
 		_sync_scroll_nav(_hall_scroll, _hall_up_btn, _hall_down_btn, _hall_page_lbl)
 
 
+func _is_tab_unlocked(tab_idx: int) -> bool:
+	match tab_idx:
+		TAB_NURSERY:
+			return FluffSystem.is_feature_unlocked("nursery")
+		TAB_ALMANAC:
+			return FluffSystem.is_feature_unlocked("almanac")
+		_:
+			return FluffSystem.is_feature_unlocked("gazette")
+
+
+func _tab_feature_id(tab_idx: int) -> String:
+	match tab_idx:
+		TAB_NURSERY:
+			return "nursery"
+		TAB_ALMANAC:
+			return "almanac"
+		_:
+			return "gazette"
+
+
 func open_modal(tab_idx: int = TAB_GAZETTE) -> void:
+	var req_tab: int = clampi(tab_idx, TAB_GAZETTE, TAB_ALMANAC)
+	if not _is_tab_unlocked(req_tab):
+		AudioSystem.play_ui_click()
+		EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint(_tab_feature_id(req_tab)))
+		return
 	var was_open: bool = visible
-	if not was_open and tab_idx != TAB_ALMANAC:
+	if not was_open and req_tab != TAB_ALMANAC:
 		_selected_almanac_year = TimeSystem.year
 	visible = true
 	if not was_open:
 		AudioSystem.play_page_turn()
-	switch_tab(tab_idx)
+	switch_tab(req_tab)
 	PopuhovoTheme.sync_modal_lock(get_parent())
 	EventBus.ui_modal_changed.emit(true)
 	call_deferred("_sync_layout")
@@ -652,10 +678,18 @@ func close_modal() -> void:
 
 
 func switch_tab(tab_idx: int) -> void:
-	_active_tab = clampi(tab_idx, TAB_GAZETTE, TAB_ALMANAC)
+	var target_tab: int = clampi(tab_idx, TAB_GAZETTE, TAB_ALMANAC)
+	if not _is_tab_unlocked(target_tab):
+		if _is_tab_unlocked(TAB_GAZETTE):
+			target_tab = TAB_GAZETTE
+		else:
+			close_modal()
+			return
+	_active_tab = target_tab
 	for i in range(_tab_pages.size()):
 		_tab_pages[i].visible = (i == _active_tab)
 	for i in range(_tab_buttons.size()):
+		_tab_buttons[i].visible = _is_tab_unlocked(i)
 		_style_mode_tab_button(_tab_buttons[i], i == _active_tab)
 	_refresh_header()
 	match _active_tab:
@@ -731,7 +765,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	else:
 		if _is_toggle_shortcut(event) and not _is_blocked():
 			get_viewport().set_input_as_handled()
-			open_modal(TAB_GAZETTE)
+			if FluffSystem.is_feature_unlocked("gazette"):
+				open_modal(TAB_GAZETTE)
+			elif FluffSystem.story_arc >= 2:
+				EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("gazette"))
 
 
 func _is_event_over_control(ctrl: Control, event: InputEvent) -> bool:

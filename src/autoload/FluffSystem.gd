@@ -1942,12 +1942,16 @@ func is_feature_unlocked(feature_id: String) -> bool:
 			return story_stage >= 1 or story_arc >= 2
 		"puff_action", "journal":
 			return story_stage >= 2 or story_arc >= 2
-		"mail", "buttons", "menu_drawer", "culinary", "fair", "photo", "album", "calendar", "gazette", "salon", "school", "greenhouse", "hot_springs", "fishing", "orders", "bakery", "ice_cream", "cellar":
+		"mail", "buttons", "menu_drawer", "culinary", "photo", "album", "calendar", "salon", "school", "greenhouse", "hot_springs", "fishing", "orders", "bakery", "ice_cream", "cellar", "music_box", "minigames_hub", "catch_trepuh":
 			return story_arc >= 2
-		"sandbox", "flock", "upgrades", "museum", "mischief", "lilac", "wigwam", "council", "orchestra", "belyash":
+		"gazette", "fair", "sandbox", "flock", "upgrades", "museum", "mischief", "lilac", "wigwam", "council", "orchestra", "belyash":
 			return story_arc >= 3
-		"don", "lore", "dungeon":
+		"vn_chronicle":
+			return story_arc >= 3 or not vn_choices.is_empty()
+		"nursery", "don", "lore", "dungeon":
 			return story_arc >= 4
+		"almanac":
+			return story_arc >= 5 or is_coronated() or TimeSystem.year >= 2
 		"rose_kingdom":
 			return story_arc >= 5
 		_:
@@ -1974,6 +1978,18 @@ func get_feature_lock_hint(feature_id: String) -> String:
 			return "Пруд пока спит под утренней дымкой — порыбачить можно будет в Главе II."
 		"orders":
 			return "Первые заказы на доске появятся в Главе II, когда жители узнают о юном короле!"
+		"gazette":
+			return "«Вестник Попухово» и поручения дня откроются в Главе III — сначала выполни задание на Хрустальном берегу!"
+		"fair":
+			return "Утренняя пух-ярмарка откроется в Главе III, когда Пекарня прославится на всю долину!"
+		"nursery":
+			return "Детский попуховый сад откроется в Главе IV — сначала помоги деревне в Терновой чаще, и Гнездюх доверит тебе первого малыша!"
+		"lore":
+			return "Хроники Попухово (Пух-Пикс, Театр, Библиотека) откроются в Главе IV по мере выполнения главных заданий!"
+		"almanac":
+			return "Летопись Года и рекорды откроются в Главе V — когда за плечами будет достаточно подвигов для первой страницы!"
+		"minigames_hub", "catch_trepuh":
+			return "Каталог мини-игр откроется в Главе II — сначала помоги Снежинке и Гнездюху!"
 		"wigwam":
 			return "Духи в Вигваме ждут тебя в Главе III, когда окрепнет твой путь по Попухово."
 		"museum":

@@ -1382,9 +1382,9 @@ class OrderBoardInteractable extends StaticBody2D:
 		return "[E] Вестник Попухово и поручения дня [N]"
 
 	func interact(player: Node) -> void:
-		if not FluffSystem.is_feature_unlocked("orders"):
+		if not FluffSystem.is_feature_unlocked("gazette"):
 			AudioSystem.play_ui_click()
-			EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("orders"))
+			EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("gazette"))
 			return
 		if player != null and player.has_method("play_interaction_emote"):
 			player.play_interaction_emote("study", 0.9, global_position)
@@ -1510,6 +1510,8 @@ class BabyNurseryCradleInteractable extends StaticBody2D:
 		_sync_state()
 
 	func _has_active_baby() -> bool:
+		if not FluffSystem.is_feature_unlocked("nursery"):
+			return false
 		var baby: Dictionary = FluffSystem.active_baby
 		if baby.is_empty():
 			return false
@@ -1537,9 +1539,15 @@ class BabyNurseryCradleInteractable extends StaticBody2D:
 			_rattle_spr.rotation = sin(_clock * 2.6) * 0.14
 
 	func get_prompt() -> String:
+		if not FluffSystem.is_feature_unlocked("nursery"):
+			return "[E] Колыбелька Детского сада (откроется в Главе IV)"
 		return "[E] Заглянуть к малышу в Детсад Гнездюха [N]"
 
 	func interact(p: Node) -> void:
+		if not FluffSystem.is_feature_unlocked("nursery"):
+			AudioSystem.play_ui_click()
+			EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("nursery"))
+			return
 		if p != null and p.has_method("play_interaction_emote"):
 			p.play_interaction_emote("greet", 0.75, global_position)
 		AudioSystem.play_chirp("player_baby")

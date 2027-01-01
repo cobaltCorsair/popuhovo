@@ -2391,10 +2391,14 @@ func set_chapters_subtab(idx: int) -> void:
 
 
 func _update_chapters_subtab_badges() -> void:
+	var vn_unlocked: bool = FluffSystem.is_feature_unlocked("vn_chronicle")
+	if not vn_unlocked and _chapters_subtab == CHAPTERS_SUBTAB_VN:
+		_chapters_subtab = CHAPTERS_SUBTAB_ARCS
 	var avail_vn: int = FluffSystem.get_available_vn_count()
 	if _chapters_subtab_btns.size() > CHAPTERS_SUBTAB_VN:
 		var vn_btn: Button = _chapters_subtab_btns[CHAPTERS_SUBTAB_VN]
 		if vn_btn != null:
+			vn_btn.visible = vn_unlocked
 			vn_btn.text = (
 				"✦ Выборы (%d новых)" % avail_vn
 				if avail_vn > 0
@@ -2406,6 +2410,7 @@ func _update_chapters_subtab_badges() -> void:
 			var fp: Dictionary = FluffSystem.get_festival_prep_status()
 			side_btn.text = "○ Вспомогательные ★" if bool(fp.get("ready", false)) else "○ Вспомогательные"
 	if _chapters_vn_status_lbl != null:
+		_chapters_vn_status_lbl.visible = vn_unlocked
 		var total_eps: int = maxi(1, DataRegistry.vn_episodes.size())
 		var done_cnt: int = FluffSystem.vn_choices.size()
 		var endings_cnt: int = FluffSystem.vn_unlocked_endings.size()
@@ -4932,76 +4937,79 @@ func _build_side_quests_section() -> void:
 			)
 			f_btn_row.add_child(f_btn)
 
-	# 2. Endless Gazette & Daily Orders Card
-	var daily_streak: int = FluffSystem.daily_order_streak
-	var daily_done: int = FluffSystem.daily_orders_total_done
-	var max_depth: int = FluffSystem.deep_burrow_max_depth
+	# 2. Endless Gazette & Daily Orders Card (shown only once Gazette unlocks in Chapter III)
+	if FluffSystem.is_feature_unlocked("gazette"):
+		var daily_streak: int = FluffSystem.daily_order_streak
+		var daily_done: int = FluffSystem.daily_orders_total_done
+		var max_depth: int = FluffSystem.deep_burrow_max_depth
 
-	var endless_card := PanelContainer.new()
-	endless_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	endless_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	endless_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box())
-	_chapters_vbox.add_child(endless_card)
+		var endless_card := PanelContainer.new()
+		endless_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		endless_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		endless_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box())
+		_chapters_vbox.add_child(endless_card)
 
-	var e_row := HBoxContainer.new()
-	e_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	e_row.add_theme_constant_override("separation", 14)
-	endless_card.add_child(e_row)
+		var e_row := HBoxContainer.new()
+		e_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		e_row.add_theme_constant_override("separation", 14)
+		endless_card.add_child(e_row)
 
-	var e_slot := PanelContainer.new()
-	e_slot.custom_minimum_size = Vector2(48, 48)
-	e_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	e_slot.add_theme_stylebox_override("panel", PopuhovoTheme.make_slot_style(true))
-	e_row.add_child(e_slot)
+		var e_slot := PanelContainer.new()
+		e_slot.custom_minimum_size = Vector2(48, 48)
+		e_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		e_slot.add_theme_stylebox_override("panel", PopuhovoTheme.make_slot_style(true))
+		e_row.add_child(e_slot)
 
-	var e_ico := TextureRect.new()
-	e_ico.texture = TEX_PUH_GAZETTE
-	e_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	e_ico.custom_minimum_size = Vector2(34, 34)
-	e_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	e_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	e_slot.add_child(e_ico)
+		var e_ico := TextureRect.new()
+		e_ico.texture = TEX_PUH_GAZETTE
+		e_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		e_ico.custom_minimum_size = Vector2(34, 34)
+		e_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		e_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		e_slot.add_child(e_ico)
 
-	var e_mid := VBoxContainer.new()
-	e_mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	e_mid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	e_mid.add_theme_constant_override("separation", 4)
-	e_row.add_child(e_mid)
+		var e_mid := VBoxContainer.new()
+		e_mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		e_mid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		e_mid.add_theme_constant_override("separation", 4)
+		e_row.add_child(e_mid)
 
-	var e_title := PopuhovoTheme.make_label("Вестник Попухово и Ежедневные поручения", 18, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
-	e_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	e_mid.add_child(e_title)
+		var e_title := PopuhovoTheme.make_label("Вестник Попухово и Ежедневные поручения", 18, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+		e_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		e_mid.add_child(e_title)
 
-	var e_badge := PanelContainer.new()
-	e_badge.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	var e_sb := StyleBoxFlat.new()
-	e_sb.bg_color = Color(0.97, 0.92, 0.80, 0.96)
-	e_sb.border_color = Color("cfa968")
-	e_sb.set_border_width_all(1)
-	e_sb.set_corner_radius_all(6)
-	e_sb.content_margin_left = 8
-	e_sb.content_margin_right = 8
-	e_sb.content_margin_top = 3
-	e_sb.content_margin_bottom = 3
-	e_badge.add_theme_stylebox_override("panel", e_sb)
-	e_mid.add_child(e_badge)
+		var e_badge := PanelContainer.new()
+		e_badge.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		var e_sb := StyleBoxFlat.new()
+		e_sb.bg_color = Color(0.97, 0.92, 0.80, 0.96)
+		e_sb.border_color = Color("cfa968")
+		e_sb.set_border_width_all(1)
+		e_sb.set_corner_radius_all(6)
+		e_sb.content_margin_left = 8
+		e_sb.content_margin_right = 8
+		e_sb.content_margin_top = 3
+		e_sb.content_margin_bottom = 3
+		e_badge.add_theme_stylebox_override("panel", e_sb)
+		e_mid.add_child(e_badge)
 
-	var e_summary := PopuhovoTheme.make_label(
-		"Серия поручений: %d дн. · Выполнено: %d · Макс. глубина нор: %d ур." % [daily_streak, daily_done, max_depth],
-		13,
-		Color("5e3d16"),
-		HORIZONTAL_ALIGNMENT_LEFT,
-		false,
-		true
-	)
-	e_badge.add_child(e_summary)
+		var e_summary := PopuhovoTheme.make_label(
+			"Серия поручений: %d дн. · Выполнено: %d · Макс. глубина нор: %d ур." % [daily_streak, daily_done, max_depth],
+			13,
+			Color("5e3d16"),
+			HORIZONTAL_ALIGNMENT_LEFT,
+			false,
+			true
+		)
+		e_badge.add_child(e_summary)
 
-	var e_btn := PopuhovoTheme.make_button("Открыть Вестник и Поручения дня [N]", "", 14, Vector2(292, 44), 18, true)
-	e_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	e_btn.pressed.connect(_on_open_endless_hub_pressed)
-	e_row.add_child(e_btn)
+		var e_btn := PopuhovoTheme.make_button("Открыть Вестник и Поручения дня [N]", "", 14, Vector2(292, 44), 18, true)
+		e_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		e_btn.pressed.connect(_on_open_endless_hub_pressed)
+		e_row.add_child(e_btn)
 
-	# 3. Village Order Board
+	# 3. Village Order Board (shown once Village Orders unlock in Chapter II)
+	if not FluffSystem.is_feature_unlocked("orders"):
+		return
 	var ord_hdr := PopuhovoTheme.make_label("★ Доска поручений у Почты (выполнено: %d)" % FluffSystem.completed_orders_count, 21, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, true)
 	_chapters_vbox.add_child(ord_hdr)
 
