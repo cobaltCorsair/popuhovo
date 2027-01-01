@@ -143,6 +143,7 @@ var _speed_spark_particles: CPUParticles2D
 var _pawprint_trail: PawPrintTrail
 var _last_print_pos: Vector2 = Vector2.INF
 var _print_step_accum: float = 0.0
+var _audio_step_accum: float = 0.0
 var _print_left_foot: bool = true
 var _biology_bubble_cd: float = 6.0
 var _col_shape: CollisionShape2D
@@ -371,9 +372,15 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 
 	_update_seasonal_pawprints(prev_pos)
-	if not is_flying and (global_position - prev_pos).length() > 0.65:
-		var step_surf := "wood" if indoor_mode else (_get_pawprint_surface() if not _get_pawprint_surface().is_empty() else "grass")
-		AudioSystem.play_paw_step(step_surf)
+	var step_dist := (global_position - prev_pos).length()
+	if not is_flying and step_dist > 0.35 and step_dist < 40.0:
+		_audio_step_accum += step_dist
+		if _audio_step_accum >= 30.0:
+			_audio_step_accum = fmod(_audio_step_accum, 30.0)
+			var step_surf := "wood" if indoor_mode else (_get_pawprint_surface() if not _get_pawprint_surface().is_empty() else "grass")
+			AudioSystem.play_paw_step(step_surf)
+	elif is_flying or step_dist < 0.05:
+		_audio_step_accum = minf(_audio_step_accum, 12.0)
 	_update_biology_feedback()
 	_refresh_prompt()
 

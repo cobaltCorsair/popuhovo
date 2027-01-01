@@ -49,7 +49,7 @@ const SPECIES_PALETTES: Dictionary = {
 	"frost_elder": ["#d4eafc", "#f6fbff", "#9ec2e8", "#20304c", "#dceeff", "#425c86"],
 	"aurora_snezhik": ["#d6c6f8", "#f4eeff", "#a490da", "#302252", "#e2d4ff", "#52407c"],
 	"pine_snezhik": ["#f4e0c2", "#fff8ea", "#d4b28e", "#40221c", "#f8e8cc", "#684230"],
-	"star_snezhik": ["#f2f6ff", "#ffffff", "#cddaf2", "#4a5878", "#e6f2ff", "#586a90"],
+	"star_snezhik": ["#84a8d8", "#bcd6f5", "#587ab0", "#354466", "#dbeaff", "#48608a"],
 	"super_snezh": ["#edf2fc", "#fffef8", "#c2d4ee", "#384664", "#e4f0ff", "#485c82"],
 	"trepuh_state": ["#7e766b", "#9c9488", "#5c554c", "#423c38", "#9c9488", "#48403c"],
 	"trepuh_muddy": ["#7e766b", "#9c9488", "#5c554c", "#423c38", "#9c9488", "#48403c"],

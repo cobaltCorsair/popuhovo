@@ -789,15 +789,15 @@ func play_chirp(species_id: String) -> void:
 	if sp.contains("trepuh"):
 		if _play_sfx_clip("voice_trepuh", -1.0, 1.0, 0.06, 0.10):
 			return
-	elif sp in ["snezhik", "star_snezhik", "super_snezh", "aurora_snezhik", "pine_snezhik", "frost_elder"]:
+	elif sp in ["snezhik", "super_snezh", "aurora_snezhik", "pine_snezhik", "frost_elder"]:
 		var pitch := 0.90 if sp == "frost_elder" else 1.04
 		if _play_sfx_clip("voice_snezhinka", -1.5, pitch, 0.05, 0.10):
 			return
 	elif sp in ["veseluh", "suetun", "krasotun", "honey_popuh"]:
 		if _play_sfx_clip("voice_giggle", -1.5, 1.02, 0.06, 0.10):
 			return
-	elif sp in ["vnimun", "agent_puhpuher", "mnemo_popuh", "lunar_popuh", "eclipse_popuh"]:
-		var pitch := 0.92 if sp == "eclipse_popuh" else 1.0
+	elif sp in ["vnimun", "agent_puhpuher", "mnemo_popuh", "lunar_popuh", "eclipse_popuh", "star_snezhik"]:
+		var pitch := 0.92 if sp == "eclipse_popuh" else (0.96 if sp == "star_snezhik" else 1.0)
 		if _play_sfx_clip("voice_curious", -1.5, pitch, 0.05, 0.10):
 			return
 	elif sp in ["gnezdyuh"]:
@@ -914,7 +914,7 @@ func play_paw_step(surface: String = "grass") -> void:
 		key = "foley_step_wood"
 	elif surface == "snow" or surface == "ice":
 		key = "foley_step_snow"
-	_play_sfx_clip(key, -9.5, 1.04, 0.10, 0.30)
+	_play_sfx_clip(key, -12.5, 1.0, 0.08, 0.48)
 
 
 func play_nest_door() -> void:

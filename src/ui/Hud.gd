@@ -1367,7 +1367,51 @@ func _build_ui() -> void:
 	)
 	_drawer_row_mw9.add_child(_rose_btn)
 
-	for qb in [_culinary_btn, _fair_btn, _upgrades_btn, _museum_btn, _flock_btn, _don_btn, _mischief_btn, _lilac_btn, _rose_btn]:
+	# Drawer Row 5: Каталог игр (по уровням сложности) · Поймай трепуха!
+	var drawer_row_games := HBoxContainer.new()
+	drawer_row_games.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	drawer_row_games.custom_minimum_size = Vector2(0, 28)
+	drawer_row_games.add_theme_constant_override("separation", 4)
+	drawer_row_games.alignment = BoxContainer.ALIGNMENT_CENTER
+	drawer_vbox.add_child(drawer_row_games)
+
+	var games_hub_btn := PopuhovoTheme.make_hud_pill_button(
+		"★ Каталог игр",
+		"res://assets/original/icons/icon_puhtestat.png",
+		11,
+		Vector2(208, 28),
+		true,
+		6,
+		false
+	)
+	_set_dock_icon_size(games_hub_btn, 15)
+	games_hub_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	games_hub_btn.tooltip_text = "Все мини-игры Попухово по сложности (★ Лёгкие, ★★ Средние, ★★★ Сложные)"
+	games_hub_btn.pressed.connect(func() -> void:
+		set_menu_drawer_open(false)
+		EventBus.minigame_requested.emit("hub")
+	)
+	drawer_row_games.add_child(games_hub_btn)
+
+	var catch_trepuh_btn := PopuhovoTheme.make_hud_pill_button(
+		"★ Поймай трепуха!",
+		"res://assets/original/ui/portrait_bramble_trepuh.png",
+		11,
+		Vector2(208, 28),
+		true,
+		6,
+		false
+	)
+	_set_dock_icon_size(catch_trepuh_btn, 16)
+	catch_trepuh_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	catch_trepuh_btn.tooltip_text = "Новая игра «Поймай трепуха!»: 3 уровня сложности, корзинка Суетуна и Трепухокосы"
+	catch_trepuh_btn.pressed.connect(func() -> void:
+		set_menu_drawer_open(false)
+		EventBus.catch_trepuh_requested.emit(-1)
+	)
+	drawer_row_games.add_child(catch_trepuh_btn)
+
+	for qb in [_culinary_btn, _fair_btn, _upgrades_btn, _museum_btn, _flock_btn, _don_btn, _mischief_btn, _lilac_btn, _rose_btn, games_hub_btn, catch_trepuh_btn]:
 		if qb != null and qb.has_meta("pill_label"):
 			var ql_v: Variant = qb.get_meta("pill_label")
 			if ql_v is Label:

@@ -2268,8 +2268,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			var cal := parent.get_node_or_null("CalendarModal") as Control
 			var endless_hub := parent.get_node_or_null("EndlessHubModal") as Control
 			var lore_modal: Control = parent.get_node_or_null("LoreActivitiesModal") as Control
+			var root_parent := parent.get_parent()
+			var catch_ov := root_parent.get_node_or_null("CatchTrepuhOverlay") if root_parent != null else null
+			var catch_open := catch_ov != null and catch_ov.has_method("is_modal_open") and bool(catch_ov.call("is_modal_open"))
 			var sc_open := sc != null and sc.has_method("is_modal_open") and bool(sc.is_modal_open())
-			if (pause != null and pause.visible) or (dlg != null and dlg.visible) or (pfx != null and pfx.visible) or (salon != null and salon.visible) or (mini != null and mini.visible) or (gar != null and gar.visible) or (post != null and post.visible) or (album != null and album.visible) or (photo != null and photo.visible) or (trader != null and trader.visible) or (cal != null and cal.visible) or (endless_hub != null and endless_hub.visible) or (lore_modal != null and lore_modal.visible) or sc_open:
+			if (pause != null and pause.visible) or (dlg != null and dlg.visible) or (pfx != null and pfx.visible) or (salon != null and salon.visible) or (mini != null and mini.visible) or (gar != null and gar.visible) or (post != null and post.visible) or (album != null and album.visible) or (photo != null and photo.visible) or (trader != null and trader.visible) or (cal != null and cal.visible) or (endless_hub != null and endless_hub.visible) or (lore_modal != null and lore_modal.visible) or sc_open or catch_open:
 				return
 		get_viewport().set_input_as_handled()
 		_toggle_journal()
@@ -4890,11 +4893,12 @@ func _build_side_quests_section() -> void:
 		fv.add_child(f_desc)
 
 		var groomed_cnt: int = int(fp.get("groomed_count", 0))
+		var catch_best: int = int(fp.get("catch_trepuh_best", 0))
 		var puhraoke_best: int = int(fp.get("puhraoke_best", 0))
 		var orch_cnt: int = int(fp.get("orchestra_count", 0))
 		var cooked_cnt: int = int(fp.get("cooked_count", 0))
 		var f_checks: Array[Array] = [
-			["Суетун: усмирить 2 диких трепухов в чаще (%d / 2) или вернуть Снежинке звёздочку" % mini(2, groomed_cnt), bool(fp.get("step_trepuhs", false))],
+			["Суетун: усмирить 2 диких трепухов (%d / 2), набрать ≥80 в «Поймай трепуха!» (%d / 80) или вернуть Снежинке звёздочку" % [mini(2, groomed_cnt), mini(80, catch_best)], bool(fp.get("step_trepuhs", false))],
 			["Веселух: Пухраоке на счёт ≥ 5 (%d / 5) или концерт в Оркестре (%d / 1)" % [mini(5, puhraoke_best), mini(1, orch_cnt)], bool(fp.get("step_rehearsal", false))],
 			["Пекарня: приготовить 2 угощения/рецепта для стола (%d / 2)" % mini(2, cooked_cnt), bool(fp.get("step_feast", false))],
 		]

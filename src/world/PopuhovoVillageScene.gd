@@ -4695,6 +4695,19 @@ func _setup_mega_wave_8_world() -> void:
 		_ysort.add_child(root_cellar)
 		_winter_root_cellar_node = root_cellar
 
+		var trepuh_patrol := SimpleWorldPortalInteractable.new()
+		trepuh_patrol.name = "TrepuhPatrolPost"
+		trepuh_patrol.owner_village = self
+		trepuh_patrol.position = Vector2(1504.0, 892.0)
+		trepuh_patrol.tex_path = "res://assets/original/props/mw11_pantry_dried_basket.png"
+		trepuh_patrol.draw_rect_local = Rect2(-22.0, -38.0, 44.0, 42.0)
+		trepuh_patrol.glow_color = Color(1.0, 0.80, 0.36, 0.24)
+		trepuh_patrol.interact_radius = 34.0
+		trepuh_patrol.prompt_label = "[E] Пост трепухоловов · Поймай трепуха!"
+		trepuh_patrol.on_interact = func(_p: Node) -> void:
+			EventBus.catch_trepuh_requested.emit(2 if TimeSystem.is_night() else 0)
+		_ysort.add_child(trepuh_patrol)
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	var root := get_tree().root

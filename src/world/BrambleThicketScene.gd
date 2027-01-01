@@ -171,6 +171,70 @@ class BrambleShrine extends StaticBody2D:
 			_beacon.sync_visibility()
 
 
+class TrepuhCatchPost extends StaticBody2D:
+	var _spr: Sprite2D
+	var _clock: float = 0.0
+
+	func _ready() -> void:
+		collision_layer = 1
+		collision_mask = 0
+		var col := CollisionShape2D.new()
+		var sh := CircleShape2D.new()
+		sh.radius = 10.0
+		col.shape = sh
+		col.position = Vector2(0.0, -4.0)
+		add_child(col)
+
+		_spr = Sprite2D.new()
+		if ResourceLoader.exists("res://assets/original/props/mw11_pantry_dried_basket.png"):
+			_spr.texture = load("res://assets/original/props/mw11_pantry_dried_basket.png")
+		_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_spr.scale = Vector2(0.78, 0.78)
+		_spr.position = Vector2(0.0, -14.0)
+		add_child(_spr)
+
+		var glints := CPUParticles2D.new()
+		glints.position = Vector2(0.0, -16.0)
+		glints.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+		glints.emission_sphere_radius = 14.0
+		glints.amount = 7
+		glints.lifetime = 1.9
+		glints.gravity = Vector2(0.0, -5.0)
+		glints.initial_velocity_min = 2.0
+		glints.initial_velocity_max = 5.0
+		glints.scale_amount_min = 1.0
+		glints.scale_amount_max = 1.6
+		glints.color = Color(1.0, 0.86, 0.42, 0.90)
+		SparkleFx.style(glints, "sparkle")
+		glints.emitting = true
+		add_child(glints)
+
+		var area := Area2D.new()
+		area.collision_layer = 4
+		area.collision_mask = 0
+		var acol := CollisionShape2D.new()
+		var ashape := CircleShape2D.new()
+		ashape.radius = 34.0
+		acol.shape = ashape
+		acol.position = Vector2(0.0, -4.0)
+		area.add_child(acol)
+		add_child(area)
+
+	func _process(delta: float) -> void:
+		_clock += delta
+		if _spr != null:
+			_spr.position.y = -14.0 + sin(_clock * 2.4) * 1.2
+
+	func get_prompt() -> String:
+		return "[E] Корзинка Суетуна · Поймай трепуха!"
+
+	func interact(p: Node) -> void:
+		if p != null and p.has_method("play_interaction_emote"):
+			p.play_interaction_emote("greet", 0.65, global_position)
+		AudioSystem.play_ui_click()
+		EventBus.catch_trepuh_requested.emit(2 if TimeSystem.is_night() else 1)
+
+
 class BrambleTrepuh extends StaticBody2D:
 	var species_id: String = "bramble_trepuh"
 	var dialogue_id: String = "bramble_trepuh_grump"
@@ -515,6 +579,14 @@ func _spawn_thicket_entities() -> void:
 	_ysort.add_child(shrine)
 	_shadow_entries.append(Vector3(shrine.position.x, shrine.position.y + 2.0, 26.0))
 	_add_static_light(shrine.position + Vector2(0, -26), 112.0, 1.0, Vector4(1.0, 0.80, 0.40, 1.0), true)
+
+	# Suetun's woven berry-basket trap post for the "Поймай трепуха!" minigame
+	var catch_post := TrepuhCatchPost.new()
+	catch_post.name = "TrepuhCatchPost"
+	catch_post.position = Vector2(216.0, 224.0)
+	_ysort.add_child(catch_post)
+	_shadow_entries.append(Vector3(catch_post.position.x, catch_post.position.y + 1.0, 15.0))
+	_add_static_light(catch_post.position + Vector2(0, -14), 76.0, 0.88, Vector4(1.0, 0.82, 0.42, 1.0), true)
 
 	# Friendly Berry Popuh guide by the western bridge entrance (distinct from Strawberry Popuh in Village)
 	var berry_npc := NpcPopushok.new()

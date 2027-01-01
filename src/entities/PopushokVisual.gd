@@ -1483,7 +1483,7 @@ func _get_speech_theme_kind() -> String:
 			return "trepuh"
 		"otsi", "fire_popuh":
 			return "fire"
-		"larn", "snezhik", "frost_elder", "aurora_snezhik", "pine_snezhik", "star_snezhik", "super_snezh", "sea_popuh":
+		"larn", "snezhik", "frost_elder", "aurora_snezhik", "pine_snezhik", "super_snezh", "sea_popuh":
 			return "snow"
 		"swamp_master":
 			return "swamp"

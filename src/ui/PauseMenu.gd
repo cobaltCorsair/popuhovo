@@ -217,9 +217,10 @@ func _blocking_sibling_open() -> bool:
 			return true
 	var root_node := parent.get_parent()
 	if root_node != null:
-		var mb := root_node.get_node_or_null("MusicBoxModal") as CanvasLayer
-		if mb != null and mb.visible:
-			return true
+		for standalone_name in ["MusicBoxModal", "CatchTrepuhOverlay"]:
+			var mb := root_node.get_node_or_null(standalone_name) as CanvasLayer
+			if mb != null and mb.visible:
+				return true
 	return false
 
 

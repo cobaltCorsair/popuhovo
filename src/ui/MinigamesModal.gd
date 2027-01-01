@@ -8,8 +8,9 @@ extends Control
 ## 4) "water_fishing" — Уютная рыбалка на водные сокровища (Волшебный пруд и Хрустальный берег)
 ## 5) "puhovik_stack" — Многоуровневый попуховик (cozy Popushok tower stacking & balance)
 
-const MODE_ORDER: Array[String] = ["puhraoke", "school_quiz", "moth_catch", "water_fishing", "puhovik_stack"]
+const MODE_ORDER: Array[String] = ["hub", "puhraoke", "school_quiz", "moth_catch", "water_fishing", "puhovik_stack"]
 const MODE_TITLES: Dictionary = {
+	"hub": "Каталог",
 	"puhraoke": "Пухраоке",
 	"school_quiz": "Школа",
 	"moth_catch": "Пруд",
@@ -398,6 +399,36 @@ const PUHRAOKE_PERFECT_WIN := 0.12
 const PUHRAOKE_GOOD_WIN := 0.28
 const PUHRAOKE_MISS_PAST := 0.30
 
+const PUHRAOKE_DIFFS: Array[Dictionary] = [
+	{
+		"id": "easy",
+		"label": "★ Лёгкий",
+		"travel_sec": 1.95,
+		"perfect_win": 0.16,
+		"good_win": 0.35,
+		"miss_past": 0.38,
+		"hint": "Неспешный темп (14 нот) · мягкое окно попадания",
+	},
+	{
+		"id": "normal",
+		"label": "★★ Средний",
+		"travel_sec": 1.65,
+		"perfect_win": 0.12,
+		"good_win": 0.28,
+		"miss_past": 0.30,
+		"hint": "Классический ритм Пухраоке (20 нот)",
+	},
+	{
+		"id": "hard",
+		"label": "★★★ Сложный",
+		"travel_sec": 1.35,
+		"perfect_win": 0.10,
+		"good_win": 0.22,
+		"miss_past": 0.25,
+		"hint": "Быстрый концертный темп (28 нот) · для звёзд сцены!",
+	},
+]
+
 const LANE_LABELS: Array[String] = ["[1 / A] Пи!", "[2 / S] Мух!", "[3 / D] Пуфф!", "[4 / F] Тинь!"]
 const LANE_WORDS: Array[String] = ["Пи!", "Мух!", "Пуфф!", "Тинь!"]
 const LANE_COLORS: Array[Color] = [
@@ -410,6 +441,42 @@ const LANE_FREQS: Array[float] = [523.25, 659.25, 783.99, 1046.50]
 
 const MOTH_ROUND_DURATION := 20.0
 const MOTH_CATCH_RADIUS := 42.0
+
+const MOTH_DIFFS: Array[Dictionary] = [
+	{
+		"id": "easy",
+		"label": "★ Лёгкий",
+		"max_moths": 5,
+		"spd_min": 34.0,
+		"spd_max": 66.0,
+		"catch_r": 48.0,
+		"spawn_cd": 0.42,
+		"pts_mult": 1.0,
+		"hint": "Спокойный вечерний пруд · плавные мотыльки и широкий сачок",
+	},
+	{
+		"id": "normal",
+		"label": "★★ Средний",
+		"max_moths": 6,
+		"spd_min": 56.0,
+		"spd_max": 102.0,
+		"catch_r": 42.0,
+		"spawn_cd": 0.30,
+		"pts_mult": 1.25,
+		"hint": "Оживлённый пруд · быстрые мотыльки и ×1.25 к очкам",
+	},
+	{
+		"id": "hard",
+		"label": "★★★ Сложный",
+		"max_moths": 7,
+		"spd_min": 82.0,
+		"spd_max": 138.0,
+		"catch_r": 36.0,
+		"spawn_cd": 0.22,
+		"pts_mult": 1.5,
+		"hint": "Стремительный сумеречный рой · юркие мотыльки и ×1.5 к очкам!",
+	},
+]
 const QUIZ_ROUND_SIZE := 5
 
 const BG_PUHRAOKE_PATH := "res://assets/original/ui/minigame_puhraoke_bg.png"
@@ -585,6 +652,8 @@ class PuhraokeStageCanvas extends Control:
 	var round_time: float = 0.0
 	var score: int = 0
 	var combo: int = 0
+	var travel_sec: float = PUHRAOKE_TRAVEL_SEC
+	var miss_past: float = PUHRAOKE_MISS_PAST
 	var notes: Array[Dictionary] = []  # {lane, hit_time, state: "pending"|"hit"|"missed"}
 	var lane_flash: Array[float] = [0.0, 0.0, 0.0, 0.0]
 	var feedbacks: Array[Dictionary] = []  # {text, lane, color, age, max_age}
@@ -765,9 +834,9 @@ class PuhraokeStageCanvas extends Control:
 				continue
 			var hit_t := float(note.get("hit_time", 0.0))
 			var dt := hit_t - round_time
-			if dt > PUHRAOKE_TRAVEL_SEC or dt < -PUHRAOKE_MISS_PAST:
+			if dt > travel_sec or dt < -miss_past:
 				continue
-			var progress := 1.0 - (dt / PUHRAOKE_TRAVEL_SEC)
+			var progress := 1.0 - (dt / maxf(0.1, travel_sec))
 			var ny := lerpf(spawn_y, hit_y, progress)
 			var lane := clampi(int(note.get("lane", 0)), 0, 3)
 			var lcol: Color = LANE_COLORS[lane]
@@ -2151,12 +2220,15 @@ class PuhovikStageCanvas extends Control:
 			_text_layer.queue_redraw()
 
 
-var _active_mode: String = "puhraoke"
+var _active_mode: String = "hub"
 var _clock: float = 0.0
 
 var _mode_btns: Dictionary = {}
 var _mode_containers: Dictionary = {}
 var _header_title_lbl: Label
+var _extra_row: HBoxContainer
+var _hub_score_labels: Dictionary = {}
+var _hub_catch_best_lbl: Label
 
 # Mode A: Puhraoke
 var _puh_stage: PuhraokeStageCanvas
@@ -2164,6 +2236,9 @@ var _puh_score_lbl: Label
 var _puh_best_lbl: Label
 var _puh_time_lbl: Label
 var _puh_start_btn: Button
+var _puh_sub_lbl: Label
+var _puh_diff: int = 1
+var _puh_diff_btns: Array[Button] = []
 var _puh_lane_btns: Array[Button] = []
 var _puh_playing: bool = false
 var _puh_finished: bool = false
@@ -2207,6 +2282,9 @@ var _moth_pond: MothPondCanvas
 var _moth_score_lbl: Label
 var _moth_best_lbl: Label
 var _moth_time_lbl: Label
+var _moth_sub_lbl: Label
+var _moth_diff: int = 0
+var _moth_diff_btns: Array[Button] = []
 var _moth_replay_btn: Button
 var _moth_badge_items: Array[Dictionary] = []  # {id, icon, status_lbl, card}
 var _moth_playing: bool = false
@@ -2307,8 +2385,15 @@ func open_game(game_id: String) -> void:
 
 
 func _open_game(game_id: String) -> void:
+	if game_id == "catch_trepuh":
+		if visible:
+			_close_modal()
+		EventBus.catch_trepuh_requested.emit(-1)
+		return
 	var target: String = game_id
-	if game_id == "water_fishing" or game_id == "water_fishing_pond":
+	if game_id == "" or game_id == "hub" or game_id == "catalog":
+		target = "hub"
+	elif game_id == "water_fishing" or game_id == "water_fishing_pond":
 		target = "water_fishing"
 		_fish_spot = "pond"
 	elif game_id == "water_fishing_shore":
@@ -2317,7 +2402,7 @@ func _open_game(game_id: String) -> void:
 	elif game_id == "puhovik" or game_id == "puhovik_stack":
 		target = "puhovik_stack"
 	elif not MODE_ORDER.has(game_id):
-		target = "puhraoke"
+		target = "hub"
 	_opening_via_api = true
 	_active_mode = target
 	visible = true
@@ -2427,13 +2512,13 @@ func _build_ui() -> void:
 
 	for mid: String in MODE_ORDER:
 		var m_icon: Texture2D = TEX_FISHING_ROD if mid == "water_fishing" else null
-		var mbtn: Button = _make_compact_btn(str(MODE_TITLES.get(mid, mid)), m_icon, 13, Vector2(76, 38), 11)
+		var mbtn: Button = _make_compact_btn(str(MODE_TITLES.get(mid, mid)), m_icon, 12, Vector2(66, 36), 8)
 		mbtn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		mbtn.pressed.connect(func() -> void: _switch_mode(mid))
 		hdr.add_child(mbtn)
 		_mode_btns[mid] = mbtn
 
-	var close_btn := _make_compact_btn("✕ [Esc]", null, 13, Vector2(78, 38), 11)
+	var close_btn := _make_compact_btn("✕ [Esc]", null, 12, Vector2(72, 36), 9)
 	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close_btn.pressed.connect(_close_modal)
 	hdr.add_child(close_btn)
@@ -2443,6 +2528,10 @@ func _build_ui() -> void:
 	body_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body_stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root_vbox.add_child(body_stack)
+
+	var hub_box := _build_hub_panel()
+	body_stack.add_child(hub_box)
+	_mode_containers["hub"] = hub_box
 
 	var puh_box := _build_puhraoke_panel()
 	body_stack.add_child(puh_box)
@@ -2469,13 +2558,22 @@ func _build_ui() -> void:
 		if cont != null:
 			cont.visible = (mid == MODE_ORDER[0])
 
-	# Bottom quick-launch strip for canonical adventure mini-events
+	# Bottom quick-launch strip for canonical adventure mini-events (shown on embedded game tabs)
 	var extra_row := HBoxContainer.new()
-	extra_row.add_theme_constant_override("separation", 6)
+	extra_row.add_theme_constant_override("separation", 5)
 	extra_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	root_vbox.add_child(extra_row)
+	_extra_row = extra_row
 
-	var belyash_btn := _make_compact_btn("★ Беляши", null, 12, Vector2(106, 32), 9)
+	var catch_btn := _make_compact_btn("★ Поймай трепуха!", null, 11, Vector2(138, 30), 8)
+	catch_btn.tooltip_text = "Мирная ловля проказников-трепухов в 3 уровнях сложности (с корзинкой Суетуна и трепухокосами!)"
+	catch_btn.pressed.connect(func() -> void:
+		_close_modal()
+		EventBus.catch_trepuh_requested.emit(-1)
+	)
+	extra_row.add_child(catch_btn)
+
+	var belyash_btn := _make_compact_btn("★ Беляши", null, 11, Vector2(88, 30), 7)
 	belyash_btn.tooltip_text = "Донеси горячую корзинку беляшей до площади, не поддавшись соблазну!"
 	belyash_btn.pressed.connect(func() -> void:
 		_close_modal()
@@ -2483,7 +2581,7 @@ func _build_ui() -> void:
 	)
 	extra_row.add_child(belyash_btn)
 
-	var wash_btn := _make_compact_btn("★ Отмой трепуха!", null, 12, Vector2(144, 32), 9)
+	var wash_btn := _make_compact_btn("★ Отмой трепуха!", null, 11, Vector2(130, 30), 7)
 	wash_btn.tooltip_text = "Поймай чумазого проказника, намыль пенкой, вычеши гребнем, высуши и угости пирогом!"
 	wash_btn.pressed.connect(func() -> void:
 		_close_modal()
@@ -2491,7 +2589,7 @@ func _build_ui() -> void:
 	)
 	extra_row.add_child(wash_btn)
 
-	var dark_btn := _make_compact_btn("★ На тёмной стороне!", null, 12, Vector2(162, 32), 9)
+	var dark_btn := _make_compact_btn("★ Тёмная сторона", null, 11, Vector2(130, 30), 7)
 	dark_btn.tooltip_text = "Шуточная глава глазами вредного трепуха: стащи ягодки и увернись от мыльных пузырей!"
 	dark_btn.pressed.connect(func() -> void:
 		_close_modal()
@@ -2499,7 +2597,7 @@ func _build_ui() -> void:
 	)
 	extra_row.add_child(dark_btn)
 
-	var pea_btn := _make_compact_btn("★ Гороховый переполох", null, 12, Vector2(166, 32), 9)
+	var pea_btn := _make_compact_btn("★ Горох-переполох", null, 11, Vector2(136, 30), 7)
 	pea_btn.tooltip_text = "Успокой 5 расшумевшихся малышей на площади до прихода Хозяина Болот!"
 	pea_btn.pressed.connect(func() -> void:
 		_close_modal()
@@ -2507,7 +2605,7 @@ func _build_ui() -> void:
 	)
 	extra_row.add_child(pea_btn)
 
-	var orch_btn := _make_compact_btn("♪ Оркестр", null, 12, Vector2(106, 32), 9)
+	var orch_btn := _make_compact_btn("♪ Оркестр", null, 11, Vector2(88, 30), 7)
 	orch_btn.tooltip_text = "Музыкальная полянка и хор из 5 попушков"
 	orch_btn.pressed.connect(func() -> void:
 		_close_modal()
@@ -2548,7 +2646,7 @@ func _make_compact_btn(text: String, icon_tex: Texture2D = null, font_size: int 
 
 
 func _switch_mode(mode_id: String) -> void:
-	var target: String = mode_id if MODE_ORDER.has(mode_id) else "puhraoke"
+	var target: String = mode_id if MODE_ORDER.has(mode_id) else "hub"
 	# Pause active timers when leaving a tab
 	if _active_mode != target:
 		_puh_playing = false
@@ -2567,8 +2665,13 @@ func _switch_mode(mode_id: String) -> void:
 		var btn: Button = _mode_btns.get(mid, null) as Button
 		if btn != null:
 			btn.modulate = Color(1.0, 0.96, 0.78, 1.0) if mid == _active_mode else Color(0.88, 0.84, 0.80, 0.90)
+	if _extra_row != null:
+		_extra_row.visible = (_active_mode != "hub")
 
 	match _active_mode:
+		"hub":
+			_header_title_lbl.text = "Каталог игр Попухово"
+			_refresh_hub_cards()
 		"puhraoke":
 			_header_title_lbl.text = "Театр «Пухраоке»"
 			_reset_puhraoke_idle()
@@ -2587,36 +2690,386 @@ func _switch_mode(mode_id: String) -> void:
 
 
 # ==============================================================================
+# MODE 0: ORGANIZED MINIGAMES CATALOG (BY DIFFICULTY TIERS & RELEVANCE)
+# ==============================================================================
+
+func _build_hub_panel() -> VBoxContainer:
+	var outer := VBoxContainer.new()
+	outer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	outer.add_theme_constant_override("separation", 8)
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	outer.add_child(scroll)
+
+	var content := VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 12)
+	scroll.add_child(content)
+
+	# Featured Spotlight: "Поймай трепуха!" (new flagship game with 3 instant difficulty modes)
+	var spot_card := PanelContainer.new()
+	spot_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var spot_sb := StyleBoxFlat.new()
+	spot_sb.bg_color = Color(0.24, 0.14, 0.08, 0.96)
+	spot_sb.border_color = Color("#e3ae46")
+	spot_sb.set_border_width_all(2)
+	spot_sb.set_corner_radius_all(10)
+	spot_sb.content_margin_left = 14
+	spot_sb.content_margin_right = 14
+	spot_sb.content_margin_top = 10
+	spot_sb.content_margin_bottom = 10
+	spot_card.add_theme_stylebox_override("panel", spot_sb)
+	content.add_child(spot_card)
+
+	var spot_row := HBoxContainer.new()
+	spot_row.add_theme_constant_override("separation", 12)
+	spot_card.add_child(spot_row)
+
+	var tr_portrait := TextureRect.new()
+	tr_portrait.custom_minimum_size = Vector2(58, 58)
+	tr_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if ResourceLoader.exists("res://assets/original/ui/portrait_bramble_trepuh.png"):
+		tr_portrait.texture = load("res://assets/original/ui/portrait_bramble_trepuh.png")
+	spot_row.add_child(tr_portrait)
+
+	var spot_text := VBoxContainer.new()
+	spot_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spot_text.add_theme_constant_override("separation", 3)
+	spot_row.add_child(spot_text)
+
+	var spot_hdr := HBoxContainer.new()
+	spot_hdr.add_theme_constant_override("separation", 8)
+	spot_text.add_child(spot_hdr)
+
+	var spot_title := PopuhovoTheme.make_label("★ НОВАЯ ИГРА · Поймай трепуха!", 17, Color("#ffe38a"), HORIZONTAL_ALIGNMENT_LEFT, true)
+	spot_hdr.add_child(spot_title)
+
+	_hub_catch_best_lbl = PopuhovoTheme.make_label("Рекорд: 0", 12, Color("#b8f5c8"), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	_hub_catch_best_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spot_hdr.add_child(_hub_catch_best_lbl)
+
+	var spot_desc := PopuhovoTheme.make_label(
+		"Лови колючих проказников мягким сачком, приманивай корзинкой Суетуна [Space] и берегись хитрого «Трепухокоса»! Помогает в патруле и подготовке Пухстеваля (Глава III).",
+		12, Color("#f7ebd2"), HORIZONTAL_ALIGNMENT_LEFT
+	)
+	spot_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	spot_text.add_child(spot_desc)
+
+	var spot_btns := HBoxContainer.new()
+	spot_btns.add_theme_constant_override("separation", 6)
+	spot_text.add_child(spot_btns)
+
+	for spec in [
+		["★ Лёгкий · Полянка", 0, Color(0.84, 0.99, 0.86, 1.0)],
+		["★★ Средний · Чаща", 1, Color(1.0, 0.94, 0.78, 1.0)],
+		["★★★ Сложный · Патруль", 2, Color(1.0, 0.84, 0.84, 1.0)],
+	]:
+		var diff_idx: int = int(spec[1])
+		var dbtn := _make_compact_btn(str(spec[0]), null, 12, Vector2(150, 32), 10)
+		dbtn.modulate = spec[2]
+		dbtn.pressed.connect(func() -> void:
+			_close_modal()
+			EventBus.catch_trepuh_requested.emit(diff_idx)
+		)
+		spot_btns.add_child(dbtn)
+
+	# 3 Organized Difficulty Tiers
+	var tiers: Array[Dictionary] = [
+		{
+			"header": "★ Лёгкие — Уют, отдых и первые открытия",
+			"accent": Color("#3a8a52"),
+			"bg": Color(0.93, 0.98, 0.94, 0.96),
+			"games": [
+				{
+					"id": "moth_catch",
+					"title": "Волшебный пруд (Мотыльки)",
+					"badge": "★–★★★",
+					"where": "Волшебный пруд · Актуально с Главы I · 3 уровня сложности",
+					"desc": "Лови 6 видов светящихся ночных мотыльков над кувшинками в спокойном или стремительном темпе.",
+					"action": func() -> void: _switch_mode("moth_catch"),
+				},
+				{
+					"id": "water_fishing",
+					"title": "Уютная рыбалка",
+					"badge": "★ Лёгкий",
+					"where": "Пруд и Хрустальный берег · Редкие сокровища для Зала Чудес",
+					"desc": "Забрасывай удочку и выуживай волшебные ракушки, жемчуг и диковинки без спешки.",
+					"action": func() -> void: _switch_mode("water_fishing"),
+				},
+				{
+					"id": "school_quiz",
+					"title": "Попушкола · Курсы и Пухтестат",
+					"badge": "★–★★",
+					"where": "Школа Попухово · Знания мира и диплом Пухтестат",
+					"desc": "Три добрых курса от учителей и строгий выпускной экзамен на оценку «Мух!».",
+					"action": func() -> void: _switch_mode("school_quiz"),
+				},
+				{
+					"id": "orchestra",
+					"title": "Оркестр Попухово",
+					"badge": "★ Лёгкий",
+					"where": "Музыкальная полянка · Засчитывается в репетицию Пухстеваля",
+					"desc": "Собери хор из 5 попушков, нажимай партии и сыграй тёплый деревенский концерт.",
+					"action": func() -> void:
+						_close_modal()
+						EventBus.orchestra_requested.emit(),
+				},
+			],
+		},
+		{
+			"header": "★★ Средние — Ловкость, ритм и забота о деревне",
+			"accent": Color("#c87d28"),
+			"bg": Color(0.99, 0.96, 0.90, 0.96),
+			"games": [
+				{
+					"id": "catch_trepuh",
+					"title": "Поймай трепуха! · Терновая чаща",
+					"badge": "★ / ★★ / ★★★",
+					"where": "Тропа у деревни и Терновая чаща · Помогает к Пухстевалю",
+					"desc": "Следи за шелестом кустов, лови бегущих проказников и обходи пушистых друзей и Трепухокосы.",
+					"action": func() -> void:
+						_close_modal()
+						EventBus.catch_trepuh_requested.emit(1),
+				},
+				{
+					"id": "puhraoke",
+					"title": "Театр «Пухраоке»",
+					"badge": "★ / ★★ / ★★★",
+					"where": "Сцена деревни · Репетиция Пухстеваля · 3 темпа",
+					"desc": "Попадай в ритм нот клавишами 1–4 или A/S/D/F под овации зрителей на сцене.",
+					"action": func() -> void: _switch_mode("puhraoke"),
+				},
+				{
+					"id": "wash_trepuh",
+					"title": "Отмой трепуха!",
+					"badge": "★★ Средний",
+					"where": "Купели и Горячие источники · Спасение колючих бедняжек",
+					"desc": "Поймай чумазого проказника, намыль пушистой пенкой, вычеши гребнем и угости пирогом.",
+					"action": func() -> void:
+						_close_modal()
+						EventBus.wash_trepuh_requested.emit(),
+				},
+				{
+					"id": "puhovik_stack",
+					"title": "Башня «Попуховик»",
+					"badge": "★★ Средний",
+					"where": "Площадь и Снежные пики · Награда: Радужные пуговки",
+					"desc": "Выстрой самую высокую живую башенку из пушистых друзей, точно рассчитывая момент спуска.",
+					"action": func() -> void: _switch_mode("puhovik_stack"),
+				},
+				{
+					"id": "belyash",
+					"title": "Горячие беляши",
+					"badge": "★★ Средний",
+					"where": "От Пекарни до площади · Проверка выдержки",
+					"desc": "Донеси ароматную корзинку беляшей до друзей, не поддавшись сладкому соблазну съесть всё по пути!",
+					"action": func() -> void:
+						_close_modal()
+						EventBus.belyash_minigame_requested.emit(),
+				},
+			],
+		},
+		{
+			"header": "★★★ Сложные — Испытания Короны и настоящий азарт",
+			"accent": Color("#a83848"),
+			"bg": Color(0.99, 0.93, 0.93, 0.96),
+			"games": [
+				{
+					"id": "catch_trepuh_hard",
+					"title": "Поймай трепуха! · Ночной патруль",
+					"badge": "★★★ Сложный",
+					"where": "Ночная чаща · Два бегущих трепуха и Король Лабиринта",
+					"desc": "Быстрые пробежки, хитрые ловушки-Трепухокосы и максимальные награды для опытных стражей.",
+					"action": func() -> void:
+						_close_modal()
+						EventBus.catch_trepuh_requested.emit(2),
+				},
+				{
+					"id": "pea_chaos",
+					"title": "Гороховый переполох",
+					"badge": "★★★ Сложный",
+					"where": "Площадь Попухово · Быстрая реакция и порядок",
+					"desc": "Успей успокоить 5 расшумевшихся малышей горошком и лаской до прихода Хозяина Болот!",
+					"action": func() -> void:
+						_close_modal()
+						EventBus.pea_chaos_requested.emit(),
+				},
+				{
+					"id": "dark_side_trepuh",
+					"title": "На тёмной стороне!",
+					"badge": "★★★ Сложный",
+					"where": "Шуточная глава · Аркадное уклонение глазами трепуха",
+					"desc": "Побудь вредным колючкой: стащи побольше ягодок и увернись от мыльных пузырей Чистюшка!",
+					"action": func() -> void:
+						_close_modal()
+						EventBus.dark_side_trepuh_requested.emit(),
+				},
+				{
+					"id": "morning_fair",
+					"title": "Утренняя пух-ярмарка",
+					"badge": "★★★ Сложный",
+					"where": "У Пекарни Гнездюха · 45 секунд живой очереди",
+					"desc": "Успевай подавать гостям любимую выпечку, собирай комбо чаевых и зарабатывай пуговки!",
+					"action": func() -> void:
+						_close_modal()
+						EventBus.morning_fair_requested.emit(),
+				},
+			],
+		},
+	]
+
+	_hub_score_labels.clear()
+	for tier: Dictionary in tiers:
+		var t_lbl := PopuhovoTheme.make_label(str(tier["header"]), 15, tier["accent"], HORIZONTAL_ALIGNMENT_LEFT, true)
+		content.add_child(t_lbl)
+
+		var grid := GridContainer.new()
+		grid.columns = 2
+		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_theme_constant_override("h_separation", 8)
+		grid.add_theme_constant_override("v_separation", 8)
+		content.add_child(grid)
+
+		for g: Dictionary in tier["games"]:
+			var card := PanelContainer.new()
+			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var c_sb := StyleBoxFlat.new()
+			c_sb.bg_color = tier["bg"]
+			c_sb.border_color = tier["accent"]
+			c_sb.set_border_width_all(2)
+			c_sb.set_corner_radius_all(8)
+			c_sb.content_margin_left = 10
+			c_sb.content_margin_right = 10
+			c_sb.content_margin_top = 8
+			c_sb.content_margin_bottom = 8
+			card.add_theme_stylebox_override("panel", c_sb)
+			grid.add_child(card)
+
+			var cv := VBoxContainer.new()
+			cv.add_theme_constant_override("separation", 4)
+			card.add_child(cv)
+
+			var top_r := HBoxContainer.new()
+			top_r.add_theme_constant_override("separation", 6)
+			cv.add_child(top_r)
+
+			var g_title := PopuhovoTheme.make_label(str(g["title"]), 14, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+			g_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			g_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			top_r.add_child(g_title)
+
+			var badge_lbl := PopuhovoTheme.make_label(str(g["badge"]), 11, tier["accent"], HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+			top_r.add_child(badge_lbl)
+
+			var where_lbl := PopuhovoTheme.make_label(str(g["where"]), 11, Color("#6e4d2e"), HORIZONTAL_ALIGNMENT_LEFT)
+			where_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			cv.add_child(where_lbl)
+
+			var desc_lbl := PopuhovoTheme.make_label(str(g["desc"]), 11, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+			desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			desc_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			cv.add_child(desc_lbl)
+
+			var foot_r := HBoxContainer.new()
+			foot_r.add_theme_constant_override("separation", 8)
+			cv.add_child(foot_r)
+
+			var sc_lbl := PopuhovoTheme.make_label("", 11, Color("#2f6840"), HORIZONTAL_ALIGNMENT_LEFT, false, true)
+			sc_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			foot_r.add_child(sc_lbl)
+			_hub_score_labels[str(g["id"])] = sc_lbl
+
+			var play_btn := _make_compact_btn("▶ Играть", null, 11, Vector2(92, 28), 10)
+			var act: Callable = g["action"]
+			play_btn.pressed.connect(act)
+			foot_r.add_child(play_btn)
+
+	_refresh_hub_cards()
+	return outer
+
+
+func _refresh_hub_cards() -> void:
+	var scores: Dictionary = FluffSystem.minigame_best_scores
+	var catch_best: int = int(scores.get("catch_trepuh", 0))
+	var catch_easy: int = int(scores.get("catch_trepuh_easy", 0))
+	var catch_norm: int = int(scores.get("catch_trepuh_normal", 0))
+	var catch_hard: int = int(scores.get("catch_trepuh_hard", 0))
+	if _hub_catch_best_lbl != null:
+		_hub_catch_best_lbl.text = "Лучший счёт: %d  (★ %d · ★★ %d · ★★★ %d)" % [catch_best, catch_easy, catch_norm, catch_hard]
+
+	var status_map: Dictionary = {
+		"moth_catch": "Рекорд: %d · Поймано видов: %d/6" % [int(scores.get("moth_catch", 0)), FluffSystem.caught_moths.size()],
+		"water_fishing": "Сокровищ найдено: %d / %d" % [FluffSystem.caught_water_treasures.size(), FluffSystem.WATER_TREASURES.size()],
+		"school_quiz": "Пухтестат получен ✦" if _is_puhtestat_earned() else "Лучший билет: %d / 5" % int(scores.get("school_quiz", 0)),
+		"orchestra": "Концертов сыграно: %d" % FluffSystem.orchestra_performances,
+		"catch_trepuh": "Рекорд (Чаща): %d · Общий: %d" % [catch_norm, catch_best],
+		"puhraoke": "Рекорд Пухраоке: %d" % int(scores.get("puhraoke", 0)),
+		"wash_trepuh": "Рекорд купания: %d" % int(scores.get("wash_trepuh", 0)),
+		"puhovik_stack": "Высота башни: %d пух." % int(scores.get("puhovik_stack", 0)),
+		"belyash": "Сыграй у Пекарни или прямо отсюда",
+		"catch_trepuh_hard": "Рекорд (Ночной патруль): %d" % catch_hard,
+		"pea_chaos": "Успокой 5 малышей на площади",
+		"dark_side_trepuh": "Рекорд проказника: %d" % int(scores.get("dark_side_trepuh", 0)),
+		"morning_fair": "45с очереди у Пекарни Гнездюха",
+	}
+	for gid: String in status_map.keys():
+		var lbl: Label = _hub_score_labels.get(gid, null) as Label
+		if lbl != null:
+			lbl.text = str(status_map[gid])
+
+
+# ==============================================================================
 # MODE A: PUHRAOKE RHYTHM STAGE
 # ==============================================================================
 
 func _build_puhraoke_panel() -> VBoxContainer:
 	var box := VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	box.add_theme_constant_override("separation", 10)
+	box.add_theme_constant_override("separation", 8)
 
 	var top_bar := HBoxContainer.new()
-	top_bar.add_theme_constant_override("separation", 14)
+	top_bar.add_theme_constant_override("separation", 10)
 	box.add_child(top_bar)
 
-	var sub_lbl := PopuhovoTheme.make_label("Ритм-сцена: нажимайте 1–4, A/S/D/F или кнопки в такт нотам!", 14, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
-	sub_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	top_bar.add_child(sub_lbl)
+	_puh_sub_lbl = PopuhovoTheme.make_label("Ритм-сцена: нажимайте 1–4, A/S/D/F или кнопки в такт нотам!", 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_puh_sub_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_puh_sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	top_bar.add_child(_puh_sub_lbl)
 
-	_puh_score_lbl = PopuhovoTheme.make_label("Счёт: 0", 16, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	_puh_score_lbl = PopuhovoTheme.make_label("Счёт: 0", 15, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
 	top_bar.add_child(_puh_score_lbl)
 
-	_puh_best_lbl = PopuhovoTheme.make_label("Рекорд: 0", 16, Color("8a5a2b"), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	_puh_best_lbl = PopuhovoTheme.make_label("Рекорд: 0", 15, Color("8a5a2b"), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
 	top_bar.add_child(_puh_best_lbl)
 
-	_puh_time_lbl = PopuhovoTheme.make_label("18.0с", 16, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
-	_puh_time_lbl.custom_minimum_size = Vector2(60, 0)
+	_puh_time_lbl = PopuhovoTheme.make_label("18.0с", 15, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	_puh_time_lbl.custom_minimum_size = Vector2(56, 0)
 	top_bar.add_child(_puh_time_lbl)
 
-	_puh_start_btn = PopuhovoTheme.make_button("▶ Старт", "", 14, Vector2(164, 40), 28)
+	_puh_start_btn = PopuhovoTheme.make_button("▶ Старт", "", 14, Vector2(154, 38), 24)
 	_puh_start_btn.pressed.connect(_start_puhraoke_round)
 	top_bar.add_child(_puh_start_btn)
+
+	# Difficulty tier bar (★ Лёгкий / ★★ Средний / ★★★ Сложный)
+	var diff_bar := HBoxContainer.new()
+	diff_bar.add_theme_constant_override("separation", 6)
+	box.add_child(diff_bar)
+	diff_bar.add_child(PopuhovoTheme.make_label("Сложность:", 12, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true))
+	_puh_diff_btns.clear()
+	for di in range(PUHRAOKE_DIFFS.size()):
+		var diff_i := di
+		var dcfg: Dictionary = PUHRAOKE_DIFFS[di]
+		var dbtn := _make_compact_btn(str(dcfg["label"]), null, 11, Vector2(114, 28), 9)
+		dbtn.tooltip_text = str(dcfg["hint"])
+		dbtn.pressed.connect(func() -> void: _set_puhraoke_diff(diff_i))
+		diff_bar.add_child(dbtn)
+		_puh_diff_btns.append(dbtn)
+	_sync_puhraoke_diff_ui()
 
 	var stage_frame := PanelContainer.new()
 	stage_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2637,7 +3090,7 @@ func _build_puhraoke_panel() -> VBoxContainer:
 	_puh_lane_btns.clear()
 	for i in range(4):
 		var lane_idx := i
-		var lbtn := PopuhovoTheme.make_button(LANE_LABELS[i], "", 15, Vector2(160, 44), 28)
+		var lbtn := PopuhovoTheme.make_button(LANE_LABELS[i], "", 15, Vector2(160, 42), 24)
 		lbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		lbtn.modulate = LANE_COLORS[i].lerp(Color.WHITE, 0.45)
 		lbtn.pressed.connect(func() -> void: _hit_puhraoke_lane(lane_idx))
@@ -2647,6 +3100,30 @@ func _build_puhraoke_panel() -> VBoxContainer:
 	return box
 
 
+func _get_puhraoke_cfg() -> Dictionary:
+	return PUHRAOKE_DIFFS[clampi(_puh_diff, 0, PUHRAOKE_DIFFS.size() - 1)]
+
+
+func _set_puhraoke_diff(idx: int) -> void:
+	_puh_diff = clampi(idx, 0, PUHRAOKE_DIFFS.size() - 1)
+	_sync_puhraoke_diff_ui()
+	if _puh_playing:
+		_start_puhraoke_round()
+	else:
+		_reset_puhraoke_idle()
+
+
+func _sync_puhraoke_diff_ui() -> void:
+	var cfg: Dictionary = _get_puhraoke_cfg()
+	for i in range(_puh_diff_btns.size()):
+		_puh_diff_btns[i].modulate = Color(1.0, 0.94, 0.72, 1.0) if i == _puh_diff else Color(0.84, 0.80, 0.76, 0.85)
+	if _puh_sub_lbl != null:
+		_puh_sub_lbl.text = "%s · 1–4 / A/S/D/F" % str(cfg["hint"])
+	if _puh_stage != null:
+		_puh_stage.travel_sec = float(cfg["travel_sec"])
+		_puh_stage.miss_past = float(cfg["miss_past"])
+
+
 func _reset_puhraoke_idle() -> void:
 	_puh_playing = false
 	_puh_finished = false
@@ -2654,6 +3131,7 @@ func _reset_puhraoke_idle() -> void:
 	_puh_score = 0
 	_puh_combo = 0
 	_puh_notes.clear()
+	_sync_puhraoke_diff_ui()
 	if _puh_stage != null:
 		_puh_stage.is_playing = false
 		_puh_stage.is_finished = false
@@ -2675,6 +3153,7 @@ func _start_puhraoke_round() -> void:
 	_puh_time = 0.0
 	_puh_score = 0
 	_puh_combo = 0
+	_sync_puhraoke_diff_ui()
 	_puh_notes = _generate_puhraoke_chart()
 	if _puh_stage != null:
 		_puh_stage.is_playing = true
@@ -2695,14 +3174,36 @@ func _start_puhraoke_round() -> void:
 
 
 func _generate_puhraoke_chart() -> Array[Dictionary]:
-	# 20 scheduled notes across 1.15s .. 16.45s inside an 18s musical round
-	var pattern: Array[int] = [0, 1, 2, 3, 2, 1, 0, 2, 1, 3, 0, 2, 1, 3, 2, 0, 1, 2, 3, 1]
-	var offsets: Array[float] = [
-		1.15, 1.95, 2.75, 3.55, 4.35,
-		5.15, 5.95, 6.70, 7.50, 8.25,
-		9.05, 9.80, 10.60, 11.35, 12.15,
-		12.90, 13.70, 14.55, 15.40, 16.30,
-	]
+	var pattern: Array[int] = []
+	var offsets: Array[float] = []
+	if _puh_diff == 0:
+		# Easy: 14 relaxed evenly spaced notes
+		pattern = [0, 1, 2, 3, 2, 1, 0, 2, 3, 1, 0, 2, 3, 1]
+		offsets = [
+			1.30, 2.45, 3.60, 4.75, 5.90, 7.05, 8.20,
+			9.35, 10.50, 11.65, 12.80, 13.95, 15.10, 16.25,
+		]
+	elif _puh_diff == 2:
+		# Hard: 28 lively concert notes
+		pattern = [
+			0, 1, 2, 3, 2, 1, 0, 2, 1, 3, 2, 0, 3, 1,
+			0, 2, 3, 1, 2, 0, 1, 3, 2, 1, 0, 3, 2, 1,
+		]
+		offsets = [
+			1.00, 1.55, 2.10, 2.65, 3.20, 3.75, 4.30,
+			4.85, 5.45, 6.00, 6.55, 7.10, 7.65, 8.20,
+			8.75, 9.35, 9.90, 10.45, 11.00, 11.55, 12.10,
+			12.65, 13.25, 13.80, 14.35, 14.90, 15.50, 16.30,
+		]
+	else:
+		# Normal: 20 scheduled notes across 1.15s .. 16.30s
+		pattern = [0, 1, 2, 3, 2, 1, 0, 2, 1, 3, 0, 2, 1, 3, 2, 0, 1, 2, 3, 1]
+		offsets = [
+			1.15, 1.95, 2.75, 3.55, 4.35,
+			5.15, 5.95, 6.70, 7.50, 8.25,
+			9.05, 9.80, 10.60, 11.35, 12.15,
+			12.90, 13.70, 14.55, 15.40, 16.30,
+		]
 	var out: Array[Dictionary] = []
 	for i in range(mini(pattern.size(), offsets.size())):
 		out.append({
@@ -2727,6 +3228,9 @@ func _hit_puhraoke_lane(lane: int) -> void:
 		return
 
 	# Find earliest pending note in this lane within hit window
+	var pcfg: Dictionary = _get_puhraoke_cfg()
+	var good_win: float = float(pcfg["good_win"])
+	var perfect_win: float = float(pcfg["perfect_win"])
 	var best_idx := -1
 	var best_dt := 999.0
 	for i in range(_puh_notes.size()):
@@ -2734,13 +3238,13 @@ func _hit_puhraoke_lane(lane: int) -> void:
 		if int(n["lane"]) != lane or str(n["state"]) != "pending":
 			continue
 		var dt := absf(float(n["hit_time"]) - _puh_time)
-		if dt <= PUHRAOKE_GOOD_WIN and dt < best_dt:
+		if dt <= good_win and dt < best_dt:
 			best_dt = dt
 			best_idx = i
 
 	if best_idx >= 0:
 		_puh_notes[best_idx]["state"] = "hit"
-		if best_dt <= PUHRAOKE_PERFECT_WIN:
+		if best_dt <= perfect_win:
 			_puh_score += 2
 			_puh_combo += 1
 			if _puh_stage != null:
@@ -2771,10 +3275,11 @@ func _step_puhraoke(delta: float) -> void:
 	_puh_stage.clock = _clock
 	_puh_stage.step(delta)
 	if _puh_playing:
+		var miss_past: float = float(_get_puhraoke_cfg()["miss_past"])
 		_puh_time += delta
 		_puh_stage.round_time = _puh_time
 		for n in _puh_notes:
-			if str(n["state"]) == "pending" and (_puh_time - float(n["hit_time"])) > PUHRAOKE_MISS_PAST:
+			if str(n["state"]) == "pending" and (_puh_time - float(n["hit_time"])) > miss_past:
 				n["state"] = "missed"
 				_puh_combo = 0
 				_puh_stage.add_feedback("Мимо", int(n["lane"]), Color("#ff8a8a"))
@@ -2802,6 +3307,7 @@ func _finish_puhraoke_round() -> void:
 	if _puh_start_btn != null:
 		_puh_start_btn.text = "✦ Сыграть ещё"
 	FluffSystem.record_minigame_score("puhraoke", _puh_score)
+	FluffSystem.record_minigame_score("puhraoke_%s" % str(_get_puhraoke_cfg()["id"]), _puh_score)
 	AudioSystem.set_music_override("")
 	if _puh_score >= 8:
 		AudioSystem.play_celebrate_chord()
@@ -3438,27 +3944,43 @@ func _build_moth_panel() -> VBoxContainer:
 	box.add_theme_constant_override("separation", 8)
 
 	var top_bar := HBoxContainer.new()
-	top_bar.add_theme_constant_override("separation", 12)
+	top_bar.add_theme_constant_override("separation", 10)
 	box.add_child(top_bar)
 
-	var sub_lbl := PopuhovoTheme.make_label("Кликайте по светящимся мотылькам над прудом (20 сек)!", 14, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
-	sub_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	top_bar.add_child(sub_lbl)
+	_moth_sub_lbl = PopuhovoTheme.make_label("Кликайте по светящимся мотылькам над прудом (20 сек)!", 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_moth_sub_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_moth_sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	top_bar.add_child(_moth_sub_lbl)
 
-	_moth_score_lbl = PopuhovoTheme.make_label("Очки: 0", 16, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	_moth_score_lbl = PopuhovoTheme.make_label("Очки: 0", 15, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
 	top_bar.add_child(_moth_score_lbl)
 
-	_moth_best_lbl = PopuhovoTheme.make_label("Рекорд: 0", 16, Color("8a5a2b"), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	_moth_best_lbl = PopuhovoTheme.make_label("Рекорд: 0", 15, Color("8a5a2b"), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
 	top_bar.add_child(_moth_best_lbl)
 
-	_moth_time_lbl = PopuhovoTheme.make_label("20.0с", 16, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
-	_moth_time_lbl.custom_minimum_size = Vector2(58, 0)
+	_moth_time_lbl = PopuhovoTheme.make_label("20.0с", 15, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	_moth_time_lbl.custom_minimum_size = Vector2(54, 0)
 	top_bar.add_child(_moth_time_lbl)
 
-	_moth_replay_btn = PopuhovoTheme.make_button("✦ Сыграть ещё", "", 14, Vector2(174, 40), 28)
+	_moth_replay_btn = PopuhovoTheme.make_button("✦ Сыграть ещё", "", 13, Vector2(158, 36), 22)
 	_moth_replay_btn.pressed.connect(_start_moth_round)
 	top_bar.add_child(_moth_replay_btn)
+
+	# Difficulty tier bar (★ Лёгкий / ★★ Средний / ★★★ Сложный)
+	var mdiff_bar := HBoxContainer.new()
+	mdiff_bar.add_theme_constant_override("separation", 6)
+	box.add_child(mdiff_bar)
+	mdiff_bar.add_child(PopuhovoTheme.make_label("Сложность:", 12, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true))
+	_moth_diff_btns.clear()
+	for mdi in range(MOTH_DIFFS.size()):
+		var md_idx := mdi
+		var mcfg: Dictionary = MOTH_DIFFS[mdi]
+		var mdbtn := _make_compact_btn(str(mcfg["label"]), null, 11, Vector2(114, 28), 9)
+		mdbtn.tooltip_text = str(mcfg["hint"])
+		mdbtn.pressed.connect(func() -> void: _set_moth_diff(md_idx))
+		mdiff_bar.add_child(mdbtn)
+		_moth_diff_btns.append(mdbtn)
+	_sync_moth_diff_ui()
 
 	var pond_frame := PanelContainer.new()
 	pond_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -3534,7 +4056,27 @@ func _build_moth_panel() -> VBoxContainer:
 	return box
 
 
+func _get_moth_cfg() -> Dictionary:
+	return MOTH_DIFFS[clampi(_moth_diff, 0, MOTH_DIFFS.size() - 1)]
+
+
+func _set_moth_diff(idx: int) -> void:
+	_moth_diff = clampi(idx, 0, MOTH_DIFFS.size() - 1)
+	_sync_moth_diff_ui()
+	_start_moth_round()
+
+
+func _sync_moth_diff_ui() -> void:
+	var cfg: Dictionary = _get_moth_cfg()
+	for i in range(_moth_diff_btns.size()):
+		_moth_diff_btns[i].modulate = Color(1.0, 0.94, 0.72, 1.0) if i == _moth_diff else Color(0.84, 0.80, 0.76, 0.85)
+	if _moth_sub_lbl != null:
+		_moth_sub_lbl.text = "%s (20 сек)" % str(cfg["hint"])
+
+
 func _start_moth_round() -> void:
+	var cfg: Dictionary = _get_moth_cfg()
+	_sync_moth_diff_ui()
 	_moth_playing = true
 	_moth_finished = false
 	_moth_time = MOTH_ROUND_DURATION
@@ -3549,7 +4091,7 @@ func _start_moth_round() -> void:
 		_moth_pond.sparkles.clear()
 		_moth_pond.ripples.clear()
 		_moth_pond.popups.clear()
-		for _i in range(5):
+		for _i in range(int(cfg["max_moths"])):
 			_spawn_moth()
 		_moth_pond.queue_redraw()
 	_refresh_moth_hud()
@@ -3562,12 +4104,13 @@ func _spawn_moth() -> void:
 	var species_list := DataRegistry.get_moth_species()
 	if species_list.is_empty():
 		return
+	var cfg: Dictionary = _get_moth_cfg()
 	var sp: Dictionary = species_list[randi() % species_list.size()]
 	var pw := maxf(_moth_pond.size.x, 780.0)
 	var ph := maxf(_moth_pond.size.y, 280.0)
 	var pos := Vector2(randf_range(52.0, pw - 52.0), randf_range(44.0, ph - 44.0))
 	var ang := randf_range(0.0, TAU)
-	var spd := randf_range(42.0, 88.0)
+	var spd := randf_range(float(cfg["spd_min"]), float(cfg["spd_max"]))
 	_moth_pond.moths.append({
 		"species": sp,
 		"pos": pos,
@@ -3579,8 +4122,9 @@ func _spawn_moth() -> void:
 func _on_pond_clicked(click_pos: Vector2) -> void:
 	if not _moth_playing or _moth_pond == null:
 		return
+	var cfg: Dictionary = _get_moth_cfg()
 	var hit_idx := -1
-	var best_dist := MOTH_CATCH_RADIUS
+	var best_dist := float(cfg["catch_r"])
 	for i in range(_moth_pond.moths.size()):
 		var m: Dictionary = _moth_pond.moths[i]
 		var d := click_pos.distance_to(m["pos"] as Vector2)
@@ -3593,7 +4137,7 @@ func _on_pond_clicked(click_pos: Vector2) -> void:
 		var sp: Dictionary = caught["species"]
 		var mid := str(sp.get("id", ""))
 		var mname := str(sp.get("name", mid))
-		var pts := int(sp.get("points", 15))
+		var pts := int(roundf(float(sp.get("points", 15)) * float(cfg["pts_mult"])))
 		var col := Color(str(sp.get("color", "#a2f6ff")))
 		var mpos: Vector2 = caught["pos"]
 		_moth_pond.moths.remove_at(hit_idx)
@@ -3620,11 +4164,12 @@ func _step_moth_pond(delta: float) -> void:
 	_moth_pond.clock = _clock
 	_moth_pond.step(delta)
 	if _moth_playing:
+		var cfg: Dictionary = _get_moth_cfg()
 		_moth_time = maxf(0.0, _moth_time - delta)
 		_moth_spawn_cd -= delta
-		if _moth_pond.moths.size() < 5 and _moth_spawn_cd <= 0.0:
+		if _moth_pond.moths.size() < int(cfg["max_moths"]) and _moth_spawn_cd <= 0.0:
 			_spawn_moth()
-			_moth_spawn_cd = 0.35
+			_moth_spawn_cd = float(cfg["spawn_cd"])
 		if _moth_time <= 0.0:
 			_finish_moth_round()
 		else:
@@ -3642,6 +4187,7 @@ func _finish_moth_round() -> void:
 		_moth_pond.score = _moth_score
 		_moth_pond.queue_redraw()
 	var is_best := FluffSystem.record_minigame_score("moth_catch", _moth_score)
+	FluffSystem.record_minigame_score("moth_catch_%s" % str(_get_moth_cfg()["id"]), _moth_score)
 	if is_best and _moth_score > 0:
 		AudioSystem.play_celebrate_chord()
 	else:

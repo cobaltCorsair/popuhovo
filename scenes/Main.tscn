@@ -1,4 +1,4 @@
-[gd_scene load_steps=43 format=3]
+[gd_scene load_steps=44 format=3]
 
 [ext_resource type="Script" path="res://src/world/PopuhovoVillageScene.gd" id="1_village"]
 [ext_resource type="Script" path="res://src/ui/Hud.gd" id="2_hud"]
@@ -41,6 +41,7 @@
 [ext_resource type="Script" path="res://src/ui/MischiefEventsOverlay.gd" id="39_mischief_events"]
 [ext_resource type="Script" path="res://src/ui/CulinaryWorkshopModal.gd" id="40_culinary_workshop"]
 [ext_resource type="Script" path="res://src/ui/MusicBoxModal.gd" id="41_music_box"]
+[ext_resource type="Script" path="res://src/ui/CatchTrepuhOverlay.gd" id="42_catch_trepuh"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_light"]
 shader = ExtResource("4_light_sh")
@@ -379,3 +380,6 @@ script = ExtResource("40_culinary_workshop")
 
 [node name="MusicBoxModal" type="CanvasLayer" parent="."]
 script = ExtResource("41_music_box")
+
+[node name="CatchTrepuhOverlay" type="CanvasLayer" parent="."]
+script = ExtResource("42_catch_trepuh")

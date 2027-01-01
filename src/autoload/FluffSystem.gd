@@ -1876,7 +1876,8 @@ func is_festival_quest_announced() -> bool:
 func get_festival_prep_status() -> Dictionary:
 	var step_arc: bool = story_arc >= 3
 	var groomed_cnt: int = groomed_wild_popushki.size()
-	var step_trepuhs: bool = groomed_cnt >= 2 or snowflake_quest_stage >= 3
+	var catch_best: int = int(minigame_best_scores.get("catch_trepuh", 0))
+	var step_trepuhs: bool = groomed_cnt >= 2 or snowflake_quest_stage >= 3 or catch_best >= 80
 	var puhraoke_best: int = int(minigame_best_scores.get("puhraoke", 0))
 	var step_rehearsal: bool = puhraoke_best >= 5 or orchestra_performances >= 1
 	var cooked_cnt: int = culinary_total_cooked + crafted_recipes.size()
@@ -3289,6 +3290,9 @@ func record_minigame_score(game_id: String, score: int) -> bool:
 	elif game_id == "moth_catch" and caught_moths.size() >= 3:
 		if award_crown_milestone("moth_catcher", 3):
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_MINIGAME_MILESTONE"))
+	elif game_id == "catch_trepuh" and score >= 80:
+		if award_crown_milestone("catch_trepuh_patrol", 3):
+			EventBus.toast_message.emit("★ Звание «Ловкий трепухолов» получено! (+3% Короны)")
 	check_achievements()
 	return is_new_best
 
