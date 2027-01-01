@@ -201,6 +201,7 @@
       "chapter": 1,
       "min_arc": 2,
       "requires_snezhinka_escort": true,
+      "requires_swamp_intro": true,
       "min_vn_choices": 0,
       "title": "Тайна сияющей снежинки",
       "subtitle": "Глава II · Садик Гнездюха",

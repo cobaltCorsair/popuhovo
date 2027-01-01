@@ -1614,6 +1614,14 @@ func is_snezhinka_with_gnezdyuh() -> bool:
 	return story_stage >= 4
 
 
+func is_snezhinka_ready_for_visits() -> bool:
+	if sandbox_all_unlocked:
+		return true
+	if not is_snezhinka_with_gnezdyuh():
+		return false
+	return story_arc >= 3 or has_arc_flag("arc2_swamp_talked")
+
+
 func complete_snezhinka_escort() -> void:
 	if story_stage >= 4:
 		return
@@ -3541,7 +3549,7 @@ func can_invite_companion(species_id: String) -> bool:
 	var vid := canonical_villager_id(species_id)
 	if vid in ["gnezdyuh", "larn", "otsi", "swamp_master"]:
 		return true
-	if vid == "snezhik" and is_snezhinka_with_gnezdyuh():
+	if vid == "snezhik" and is_snezhinka_ready_for_visits():
 		return true
 	return get_villager_hearts(vid) >= 2
 
@@ -4576,7 +4584,7 @@ func is_personal_story_unlocked(arc_id: String) -> bool:
 		return true
 	match arc_id:
 		"arc_snezhinka":
-			return is_snezhinka_with_gnezdyuh()
+			return is_snezhinka_ready_for_visits()
 		"arc_swamp_master":
 			return is_snezhinka_with_gnezdyuh() and (is_villager_met("swamp_master") or has_arc_flag("arc2_swamp_talked"))
 		"arc_strawberry_blueberry":
@@ -4592,7 +4600,7 @@ func is_personal_story_unlocked(arc_id: String) -> bool:
 func get_personal_story_lock_hint(arc_id: String) -> String:
 	match arc_id:
 		"arc_snezhinka":
-			return "Ещё не время — откроется после того, как приведёшь Снежинку в садик Гнездюха."
+			return "Ещё не время — сначала познакомься с Хозяином Болот, а потом загляни к Снежинке в садик Гнездюха."
 		"arc_swamp_master":
 			return "Ещё не время — откроется со временем, после знакомства с Хозяином Болот."
 		"arc_strawberry_blueberry":
@@ -5750,6 +5758,8 @@ func is_vn_episode_unlocked(ep: Dictionary) -> bool:
 	if eid == "ep11_otsi_head_epilogue" or bool(ep.get("requires_coronation_and_ending", false)):
 		return can_unlock_otsi_head_epilogue()
 	if bool(ep.get("requires_snezhinka_escort", false)) and not sandbox_all_unlocked and not is_snezhinka_with_gnezdyuh():
+		return false
+	if bool(ep.get("requires_swamp_intro", false)) and not is_snezhinka_ready_for_visits():
 		return false
 	var min_arc: int = int(ep.get("min_arc", 1))
 	if not sandbox_all_unlocked and story_arc < min_arc:

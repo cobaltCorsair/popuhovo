@@ -4619,7 +4619,7 @@ func _append_side_quests_archive() -> void:
 	s_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	s_top.add_child(s_title_lbl)
-	var s_badge := "✓ Снежинка вернулась!" if sq >= 3 else ("★ Поиски в чаще" if sq >= 1 else ("○ Поговори со Снежинкой в садике" if FluffSystem.is_snezhinka_with_gnezdyuh() else "◆ Сначала спаси Снежинку"))
+	var s_badge := "✓ Снежинка вернулась!" if sq >= 3 else ("★ Поиски в чаще" if sq >= 1 else ("○ Поговори со Снежинкой в садике" if FluffSystem.is_snezhinka_ready_for_visits() else ("◆ Сначала познакомься с Хозяином Болот" if FluffSystem.is_snezhinka_with_gnezdyuh() else "◆ Сначала спаси Снежинку")))
 	var s_bcol := Color(0.28, 0.56, 0.32, 1.0) if sq >= 3 else (PopuhovoTheme.GOLD_ACCENT if sq >= 1 else PopuhovoTheme.INK_MUTED)
 	var s_badge_lbl := PopuhovoTheme.make_label(s_badge, 14, s_bcol, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
 	s_badge_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -5637,6 +5637,8 @@ func _refresh_vn_chronicle() -> void:
 			badge_col = Color("#6e4c1a")
 		elif bool(ep.get("requires_snezhinka_escort", false)) and not FluffSystem.is_snezhinka_with_gnezdyuh():
 			badge_txt = "После спасения Снежинки"
+		elif bool(ep.get("requires_swamp_intro", false)) and not FluffSystem.is_snezhinka_ready_for_visits():
+			badge_txt = "После Хозяина Болот"
 		elif FluffSystem.story_arc < ep_min_arc:
 			badge_txt = "Откроется в Главе %s" % _roman_chapter(ep_min_arc)
 		else:
@@ -5715,6 +5717,8 @@ func _refresh_vn_chronicle() -> void:
 				lock_txt = "Тайный эпилог откроется после Золотой Короны и любого финала визуальной новеллы!"
 			elif bool(ep.get("requires_snezhinka_escort", false)) and not FluffSystem.is_snezhinka_with_gnezdyuh():
 				lock_txt = "Ещё не время — откроется после того, как приведёшь Снежинку в садик Гнездюха."
+			elif bool(ep.get("requires_swamp_intro", false)) and not FluffSystem.is_snezhinka_ready_for_visits():
+				lock_txt = "Ещё не время — сначала познакомься с Хозяином Болот, а потом загляни к Снежинке в садик!"
 			elif FluffSystem.story_arc < ep_min_arc:
 				lock_txt = "Ещё не время — откроется в Главе %s по мере прохождения сюжета." % _roman_chapter(ep_min_arc)
 			else:

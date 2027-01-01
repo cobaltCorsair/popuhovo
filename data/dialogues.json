@@ -131,6 +131,12 @@
         }
       ]
     },
+    "snezhinka_wait_swamp_master": {
+      "speaker_key": "CHAR_SNEZHIK",
+      "lines": [
+        "DLG_SNEZHINKA_WAIT_SWAMP_1"
+      ]
+    },
     "trepuh_clean": {
       "speaker_key": "CHAR_SNEZHIK",
       "lines": [

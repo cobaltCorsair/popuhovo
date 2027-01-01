@@ -137,6 +137,7 @@ const POPUSHOK_PORTRAIT_MAP := {
 	"snezhinka_rescued": "snezhik",
 	"snezhinka_escort_chat": "snezhik",
 	"snezhinka_arrived_gnezdyuh": "gnezdyuh",
+	"snezhinka_wait_swamp_master": "snezhik",
 	"mint_school_greet": "mint_popuh",
 	"solar_spring_greet": "solar_popuh",
 	"gnezdyuh_sandbox_greet": "gnezdyuh",
@@ -2040,6 +2041,7 @@ func _refresh_companion_button() -> void:
 		"snezhinka_rescued",
 		"snezhinka_escort_chat",
 		"snezhinka_arrived_gnezdyuh",
+		"snezhinka_wait_swamp_master",
 	]
 	var ok := (not cutscene_dlg) and (not _current_npc_species.is_empty()) and FluffSystem.can_invite_companion(_current_npc_species)
 	_companion_btn.visible = ok
@@ -2235,6 +2237,7 @@ func _resolve_vn_species_id(dialogue_id: String, npc_ref: Node) -> String:
 		"snezhinka_rescued",
 		"snezhinka_escort_chat",
 		"snezhinka_arrived_gnezdyuh",
+		"snezhinka_wait_swamp_master",
 		"intro_wings_ready",
 		"story_tummy_rumble",
 		"story_heard_squeak",

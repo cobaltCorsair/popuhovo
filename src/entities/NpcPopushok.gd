@@ -1121,6 +1121,8 @@ func _resolve_dialogue_id() -> String:
 		else:
 			return "healer_grumble_poem"
 	elif species_id == "snezhik" and FluffSystem.is_snezhinka_with_gnezdyuh():
+		if not FluffSystem.is_snezhinka_ready_for_visits():
+			return "snezhinka_wait_swamp_master"
 		match FluffSystem.snowflake_quest_stage:
 			0:
 				return "snezhinka_snowflake_stolen"
