@@ -1443,17 +1443,17 @@
       "flip_h": false
     },
     {
-      "x": 110,
-      "y": 296,
+      "x": 148,
+      "y": 286,
       "variant": "scots_pine",
-      "scale": 0.96,
+      "scale": 0.94,
       "flip_h": false
     },
     {
-      "x": 84,
-      "y": 546,
+      "x": 52,
+      "y": 404,
       "variant": "oak",
-      "scale": 0.98,
+      "scale": 0.86,
       "flip_h": true
     },
     {
@@ -1682,8 +1682,8 @@
       "flip_h": true
     },
     {
-      "x": 224,
-      "y": 514,
+      "x": 252,
+      "y": 496,
       "flip_h": false
     },
     {

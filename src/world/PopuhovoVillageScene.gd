@@ -159,6 +159,7 @@ var _school_graduated: bool = false
 var _tree_entries: Array[Dictionary] = []
 var _npc_nodes: Array[Node2D] = []
 var _snezhinka_npc: NpcPopushok
+var _swamp_master_npc: Node2D
 var _tummy_rumble_triggered: bool = false
 var _squeak_triggered: bool = false
 var _pending_squeak_dialogue: bool = false
@@ -675,7 +676,7 @@ class NestTransitionController extends Node:
 			"magic_marshes": Vector2(1490.0, 210.0),
 			"snow_peaks": Vector2(560.0, 196.0),
 			"dragon_castle": Vector2(302.0, 360.0),
-			"human_edge": Vector2(180.0, 456.0),
+			"human_edge": Vector2(180.0, 466.0),
 			"underground_dungeon": Vector2(592.0, 332.0),
 			"endless_burrows": Vector2(592.0, 332.0),
 			"rose_kingdom": Vector2(660.0, 212.0),
@@ -900,7 +901,7 @@ class NestTransitionController extends Node:
 		else:
 			_remote_zone_id = ""
 			var was_subterranean: bool = prev_remote_id == "underground_dungeon" or prev_remote_id == "endless_burrows"
-			var fallback_pos: Vector2 = Vector2(592.0, 332.0) if was_subterranean else (Vector2(660.0, 212.0) if prev_remote_id == "rose_kingdom" else (Vector2(180.0, 456.0) if prev_remote_id == "human_edge" else (Vector2(1506.0, 560.0) if prev_remote_id == "sea_grotto" else Vector2(1542.0, 560.0))))
+			var fallback_pos: Vector2 = Vector2(592.0, 332.0) if was_subterranean else (Vector2(660.0, 212.0) if prev_remote_id == "rose_kingdom" else (Vector2(180.0, 466.0) if prev_remote_id == "human_edge" else (Vector2(1506.0, 560.0) if prev_remote_id == "sea_grotto" else Vector2(1542.0, 560.0))))
 			village.set_village_active(true, _travel_return_pos if _travel_return_pos != Vector2.ZERO else fallback_pos)
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_TRAVEL_ARRIVED_VILLAGE"))
 		if _remote_zone != null and not _remote_zone_id.is_empty() and _remote_zone_id != "endless_burrows":
@@ -957,7 +958,7 @@ class NestTransitionController extends Node:
 				"magic_marshes": Vector2(1490.0, 210.0),
 				"snow_peaks": Vector2(560.0, 196.0),
 				"dragon_castle": Vector2(302.0, 360.0),
-				"human_edge": Vector2(180.0, 456.0),
+				"human_edge": Vector2(180.0, 466.0),
 				"underground_dungeon": Vector2(592.0, 332.0),
 				"rose_kingdom": Vector2(660.0, 212.0),
 			}
@@ -1248,7 +1249,7 @@ class DialogueInteractable extends Node2D:
 			AudioSystem.play_fluff_dome()
 			if owner_village != null:
 				owner_village._spawn_landmark_burst(focus_pos + Vector2(0.0, -20.0), Color(0.56, 0.96, 0.88, 0.96))
-			EventBus.travel_requested.emit("human_edge", Vector2(180.0, 456.0))
+			EventBus.travel_requested.emit("human_edge", Vector2(180.0, 466.0))
 			return
 		EventBus.dialogue_requested.emit(dialogue_id, self)
 
@@ -4085,8 +4086,9 @@ func _spawn_npcs(map_data: Dictionary) -> void:
 			npc.add_child(bb)
 	var swamp_master := SwampMasterNpc.new()
 	swamp_master.name = "Npc_swamp_master_barrier"
-	swamp_master.position = Vector2(146.0, 434.0)
+	swamp_master.position = Vector2(172.0, 440.0)
 	_ysort.add_child(swamp_master)
+	_swamp_master_npc = swamp_master
 	if FluffSystem.castle_pie_trial_done:
 		var larn_vis := LarnNpc.new()
 		larn_vis.name = "Npc_larn_visitor"
@@ -5572,6 +5574,8 @@ func _update_tree_canopy_fade(delta: float) -> void:
 		if not fade and player != null and _is_point_under_tree(player.position, tpos, sc, 58.0):
 			fade = true
 		if not fade and _is_point_under_tree(mouse_pos, tpos, sc, 52.0):
+			fade = true
+		if not fade and _swamp_master_npc != null and is_instance_valid(_swamp_master_npc) and _swamp_master_npc.visible and _is_point_under_tree(_swamp_master_npc.position, tpos, sc, 64.0):
 			fade = true
 		if not fade:
 			for npc: Node2D in _npc_nodes:
