@@ -26,6 +26,14 @@
       "crown_first_bonus": 2
     },
     {
+      "id": "mint_coffee",
+      "station": "hearth",
+      "result_item": "mint_coffee",
+      "result_count": 1,
+      "ingredients": { "swamp_coffee_base": 1, "mint": 1 },
+      "crown_first_bonus": 3
+    },
+    {
       "id": "meadow_tea",
       "station": "hearth",
       "result_item": "meadow_tea",

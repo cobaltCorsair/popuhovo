@@ -200,6 +200,10 @@ const POPUSHOK_PORTRAIT_MAP := {
 	"school_book_happy_after": "mint_popuh",
 	"swamp_master_greet": "swamp_master",
 	"swamp_master_blessed": "swamp_master_happy",
+	"swamp_master_coffee_request": "swamp_master",
+	"swamp_master_coffee_waiting": "swamp_master_coffee",
+	"swamp_master_coffee_delivered": "swamp_master_coffee",
+	"gnezdyuh_coffee_hint": "gnezdyuh",
 	"larn_greet": "larn",
 	"otsi_greet": "otsi",
 	"castle_pie_basket_intro": "otsi_pie",
@@ -1003,7 +1007,15 @@ func _on_dialogue_requested(dialogue_id: String, npc_ref: Node) -> void:
 			met_sp = mapped_p
 	if not met_sp.is_empty():
 		FluffSystem.mark_villager_met(met_sp, false)
-	var giftable := (not _current_npc_species.is_empty()) and (dialogue_id != "trepuh_dirty" and dialogue_id != "trepuh_follow_to_bath")
+	var giftable := (not _current_npc_species.is_empty()) and (not dialogue_id in [
+		"trepuh_dirty",
+		"trepuh_follow_to_bath",
+		"snezhinka_wait_swamp_master",
+		"swamp_master_coffee_request",
+		"swamp_master_coffee_waiting",
+		"swamp_master_coffee_delivered",
+		"gnezdyuh_coffee_hint",
+	])
 	if _hearts_lbl != null:
 		_hearts_lbl.visible = giftable
 	if _gift_btn != null:
@@ -2042,6 +2054,10 @@ func _refresh_companion_button() -> void:
 		"snezhinka_escort_chat",
 		"snezhinka_arrived_gnezdyuh",
 		"snezhinka_wait_swamp_master",
+		"swamp_master_coffee_request",
+		"swamp_master_coffee_waiting",
+		"swamp_master_coffee_delivered",
+		"gnezdyuh_coffee_hint",
 	]
 	var ok := (not cutscene_dlg) and (not _current_npc_species.is_empty()) and FluffSystem.can_invite_companion(_current_npc_species)
 	_companion_btn.visible = ok
@@ -2182,6 +2198,10 @@ func _close() -> void:
 		PopuhovoTheme.sync_modal_lock(get_parent())
 	if closing_id == "intro_wings_ready":
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_INTRO_HINT"))
+	elif closing_id == "swamp_master_coffee_request":
+		FluffSystem.start_swamp_coffee_quest()
+	elif closing_id == "swamp_master_coffee_delivered":
+		FluffSystem.complete_swamp_coffee_quest()
 	elif closing_id == "crystal_shore_mint" or closing_id == "crystal_shore_rain":
 		FluffSystem.mark_arc_flag("arc2_mint_talked")
 	elif closing_id in ["bramble_thicket_berry", "bramble_trepuh_grump", "bramble_trepuh_shy", "bramble_trepuh_fire", "bramble_trepuh_grove", "bramble_trepuh_sleepy", "bramble_trepuh_grump_clean", "bramble_trepuh_shy_clean", "bramble_trepuh_fire_clean", "bramble_trepuh_grove_clean", "bramble_trepuh_sleepy_clean"]:
@@ -2238,6 +2258,10 @@ func _resolve_vn_species_id(dialogue_id: String, npc_ref: Node) -> String:
 		"snezhinka_escort_chat",
 		"snezhinka_arrived_gnezdyuh",
 		"snezhinka_wait_swamp_master",
+		"swamp_master_coffee_request",
+		"swamp_master_coffee_waiting",
+		"swamp_master_coffee_delivered",
+		"gnezdyuh_coffee_hint",
 		"intro_wings_ready",
 		"story_tummy_rumble",
 		"story_heard_squeak",

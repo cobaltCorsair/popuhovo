@@ -1640,6 +1640,42 @@ func is_arc_completed(arc_num: int) -> bool:
 	return completed_arcs.has(arc_num) or story_arc > arc_num
 
 
+func is_swamp_coffee_quest_active() -> bool:
+	return story_arc == 2 and has_arc_flag("arc2_swamp_coffee_asked") and not has_arc_flag("arc2_swamp_talked")
+
+
+func start_swamp_coffee_quest() -> void:
+	var already_asked: bool = has_arc_flag("arc2_swamp_coffee_asked")
+	if get_item_count("swamp_coffee_base") < 1 and get_item_count("mint_coffee") < 1:
+		add_item("swamp_coffee_base", 1, true)
+	if not already_asked:
+		mark_arc_flag("arc2_swamp_coffee_asked")
+	else:
+		EventBus.onboarding_progression_changed.emit()
+	EventBus.toast_message.emit(
+		"★ Открыты Рецептная и печка у Гнездюха! Сорви свежую мяту у тропинки и свари «Кофе с мятой»."
+	)
+
+
+func complete_swamp_coffee_quest() -> void:
+	if has_arc_flag("arc2_swamp_talked"):
+		return
+	if get_item_count("mint_coffee") >= 1:
+		remove_item("mint_coffee", 1)
+	arc_flags["arc2_swamp_coffee_asked"] = true
+	mark_arc_flag("arc2_swamp_talked")
+	award_crown_milestone("swamp_mint_coffee", 5)
+	add_rainbow_buttons(3)
+	add_item("star_golden_berry", 1, true)
+	add_item("swamp_coffee_base", 2, true)
+	add_villager_hearts("swamp_master", 1)
+	EventBus.wardrobe_changed.emit()
+	AudioSystem.play_celebrate_chord()
+	EventBus.toast_message.emit(
+		"★ Подарок Хозяина Болот: Подвеска-жёлудь (гардероб), +3 пуг., Звёздная ягода ×1 и заварка кофе!"
+	)
+
+
 func is_arc2_intro_complete() -> bool:
 	if sandbox_all_unlocked or story_arc > 2:
 		return true
@@ -1851,7 +1887,7 @@ func mark_arc_flag(flag: String) -> void:
 	if bool(arc_flags.get(flag, false)):
 		return
 	arc_flags[flag] = true
-	if flag == "arc2_swamp_talked":
+	if flag == "arc2_swamp_talked" or flag == "arc2_swamp_coffee_asked":
 		EventBus.onboarding_progression_changed.emit()
 	if flag == "arc5_beacon_lit" and not unlocked_nest_decor.has("decor_aurora_prism"):
 		unlocked_nest_decor.append("decor_aurora_prism")
@@ -2031,6 +2067,8 @@ func is_feature_unlocked(feature_id: String) -> bool:
 			return story_arc >= 3 or (story_arc >= 2 and is_villager_met("mint_popuh"))
 		"hot_springs":
 			return story_arc >= 3 or (story_arc >= 2 and is_villager_met("solar_popuh"))
+		"recipes":
+			return story_arc >= 3 or (story_arc >= 2 and (has_arc_flag("arc2_swamp_coffee_asked") or has_arc_flag("arc2_swamp_talked")))
 		"culinary", "bakery", "ice_cream", "cellar", "fishing", "minigames_hub", "catch_trepuh":
 			return story_arc >= 3 or (story_arc >= 2 and has_arc_flag("arc2_swamp_talked"))
 		"gazette", "fair", "sandbox", "flock", "upgrades", "museum", "mischief", "lilac", "wigwam", "council", "orchestra", "belyash":
@@ -2061,8 +2099,10 @@ func get_feature_lock_hint(feature_id: String) -> String:
 			return "Ещё не время — познакомься с Мятным попушком, и он пригласит тебя на уроки в Школу!"
 		"hot_springs":
 			return "Ещё не время — познакомься с Солнечным банщиком, и Горячие источники откроются!"
+		"recipes":
+			return "Ещё не время — Рецептная и печка у Гнездюха откроются, когда Хозяин Болот попросит сварить «Кофе с мятой»!"
 		"culinary", "bakery", "ice_cream", "cellar":
-			return "Ещё не время — готовка, пекарня и кладовая откроются со временем, после знакомства с Хозяином Болот!"
+			return "Ещё не время — пекарня, кладовая и большая кухня откроются со временем, после истории Хозяина Болот!"
 		"fishing":
 			return "Ещё не время — пруд и рыбалка откроются со временем, после знакомства с Хозяином Болот!"
 		"orders":
@@ -2328,6 +2368,9 @@ func use_item(item_id: String) -> bool:
 	var item_def := DataRegistry.get_item(item_id)
 	if not bool(item_def.get("usable", true)):
 		return false
+	if item_id == "mint_coffee" and is_swamp_coffee_quest_active() and int(inventory.get(item_id, 0)) <= 1:
+		EventBus.toast_message.emit("Этот горячий «Кофе с мятой» лучше сначала отнести Хозяину Болот у западного барьера!")
+		return false
 
 	inventory[item_id] = int(inventory[item_id]) - 1
 	var is_fruit := is_raw_fruit_item(item_id, item_def)
@@ -2517,7 +2560,9 @@ func craft_recipe(recipe_id: String, at_station: bool = false) -> Dictionary:
 	var rname := DataRegistry.loc(str(rdef.get("name_key", result_item)))
 	EventBus.item_collected.emit(result_item, amount)
 	EventBus.item_crafted.emit(recipe_id, result_item, amount, is_first)
-	if pie_day_bonus:
+	if recipe_id == "mint_coffee" and is_swamp_coffee_quest_active():
+		EventBus.toast_message.emit("★ Горячий «Кофе с мятой» готов! Отнеси кружку Хозяину Болот у западного барьера!")
+	elif pie_day_bonus:
 		EventBus.toast_message.emit("★ День румяных пирогов: %s ×%d и +1 Радужная пуговка!" % [rname, amount])
 	else:
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_CRAFTED_BONUS" if got_bonus else "TOAST_CRAFTED") % rname)
@@ -2532,6 +2577,9 @@ func is_hotbar_pinned(item_id: String) -> bool:
 func toggle_hotbar_pin(item_id: String) -> bool:
 	var item_def := DataRegistry.get_item(item_id)
 	if not bool(item_def.get("usable", true)):
+		return false
+	if item_id == "mint_coffee" and is_swamp_coffee_quest_active() and int(inventory.get(item_id, 0)) <= 1:
+		EventBus.toast_message.emit("Этот горячий «Кофе с мятой» лучше сначала отнести Хозяину Болот у западного барьера!")
 		return false
 	while hotbar_pinned.size() < 6:
 		hotbar_pinned.append("")

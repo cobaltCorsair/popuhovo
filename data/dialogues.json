@@ -912,6 +912,141 @@
         }
       ]
     },
+    "swamp_master_coffee_request": {
+      "speaker_key": "CHAR_SWAMP_MASTER",
+      "lines": [
+        "DLG_SWAMP_COFFEE_REQ_1",
+        "DLG_SWAMP_COFFEE_REQ_2",
+        "DLG_SWAMP_COFFEE_REQ_3",
+        "DLG_SWAMP_COFFEE_REQ_4",
+        "DLG_SWAMP_COFFEE_REQ_5",
+        "DLG_SWAMP_COFFEE_REQ_6"
+      ],
+      "line_speakers": [
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master_happy",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master_coffee",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_PLAYER_BABY",
+          "portrait": "player_baby",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master_happy",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master_coffee",
+          "acc": ""
+        }
+      ]
+    },
+    "swamp_master_coffee_waiting": {
+      "speaker_key": "CHAR_SWAMP_MASTER",
+      "lines": [
+        "DLG_SWAMP_COFFEE_WAIT_1"
+      ],
+      "line_speakers": [
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master_coffee",
+          "acc": ""
+        }
+      ]
+    },
+    "gnezdyuh_coffee_hint": {
+      "speaker_key": "CHAR_GNEZDYUH",
+      "lines": [
+        "DLG_GNEZDYUH_COFFEE_HINT_1"
+      ]
+    },
+    "swamp_master_coffee_delivered": {
+      "speaker_key": "CHAR_SWAMP_MASTER",
+      "lines": [
+        "DLG_SWAMP_COFFEE_DONE_1",
+        "DLG_SWAMP_COFFEE_DONE_2",
+        "DLG_SWAMP_COFFEE_DONE_3",
+        "DLG_SWAMP_COFFEE_DONE_4",
+        "DLG_SWAMP_COFFEE_DONE_5",
+        "DLG_SWAMP_COFFEE_DONE_6",
+        "DLG_SWAMP_COFFEE_DONE_7",
+        "DLG_SWAMP_COFFEE_DONE_8",
+        "DLG_SWAMP_COFFEE_DONE_9",
+        "DLG_SWAMP_COFFEE_DONE_10",
+        "DLG_SWAMP_COFFEE_DONE_11"
+      ],
+      "line_speakers": [
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master_coffee",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master_happy",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master_happy",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_PLAYER_BABY",
+          "portrait": "player_baby",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master_happy",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_PLAYER_BABY",
+          "portrait": "player_baby",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master_coffee",
+          "acc": ""
+        }
+      ]
+    },
     "swamp_master_greet": {
       "speaker_key": "CHAR_SWAMP_MASTER",
       "lines": [

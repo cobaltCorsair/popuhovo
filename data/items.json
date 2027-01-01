@@ -1213,6 +1213,37 @@
       "crown_bonus": 1,
       "gift_value": 3,
       "sell_buttons": 5
+    },
+    "swamp_coffee_base": {
+      "name_key": "ITEM_SWAMP_COFFEE_BASE",
+      "desc_key": "ITEM_SWAMP_COFFEE_BASE_DESC",
+      "icon": "res://assets/original/icons/item_swamp_coffee_base.png",
+      "category": "forage",
+      "usable": false,
+      "is_fruit": false,
+      "is_pea": false,
+      "hunger": 0,
+      "energy": 0,
+      "fluff_delta": 0,
+      "resets_streak": false,
+      "crown_bonus": 0,
+      "gift_value": 2
+    },
+    "mint_coffee": {
+      "name_key": "ITEM_MINT_COFFEE",
+      "desc_key": "ITEM_MINT_COFFEE_DESC",
+      "icon": "res://assets/original/icons/craft_mint_coffee.png",
+      "category": "dish",
+      "usable": true,
+      "is_fruit": false,
+      "is_pea": false,
+      "hunger": 20,
+      "energy": 30,
+      "fluff_delta": 24,
+      "resets_streak": true,
+      "crown_bonus": 0,
+      "gift_value": 4,
+      "sell_buttons": 5
     }
   }
 }

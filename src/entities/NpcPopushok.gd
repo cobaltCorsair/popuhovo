@@ -1163,6 +1163,8 @@ func _resolve_dialogue_id() -> String:
 			return "suetun_festival_ready" if bool(fp_s.get("step_trepuhs", false)) else "suetun_festival_crisis"
 		return dialogue_id
 	elif (species_id == "gnezdyuh" or species_id == "royal_popuh") and dialogue_id != "gnezdyuh_sandbox_greet":
+		if species_id == "gnezdyuh" and FluffSystem.is_swamp_coffee_quest_active() and FluffSystem.get_item_count("mint_coffee") < 1:
+			return "gnezdyuh_coffee_hint"
 		if FluffSystem.pie_festival_quest_stage == 0:
 			if FluffSystem.story_arc >= 3:
 				return "pie_festival_quest_start"

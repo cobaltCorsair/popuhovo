@@ -110,8 +110,8 @@
       "slot": "neck",
       "name_key": "WARDROBE_ACORN_PENDANT",
       "desc_key": "WARDROBE_ACORN_PENDANT_DESC",
-      "lock_key": "WARDROBE_LOCK_ARC_2",
-      "unlock": "arc:2"
+      "lock_key": "WARDROBE_LOCK_SWAMP_COFFEE",
+      "unlock": "milestone:swamp_mint_coffee"
     },
     {
       "id": "cozy_poncho",

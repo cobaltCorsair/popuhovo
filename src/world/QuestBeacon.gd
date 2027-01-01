@@ -8,6 +8,7 @@ var base_y: float = -70.0
 var hide_when_flag: String = ""
 var require_flag: String = ""
 var hide_when_met: String = ""
+var hide_when_item: String = ""
 var require_arc2_intro: bool = false
 var only_when_arc: int = -1
 var fill_color: Color = Color(0.58, 1.0, 0.82, 0.96)
@@ -36,9 +37,10 @@ func sync_visibility() -> void:
 	var flag_ok := hide_when_flag.is_empty() or not FluffSystem.has_arc_flag(hide_when_flag)
 	var req_ok := require_flag.is_empty() or FluffSystem.has_arc_flag(require_flag)
 	var met_ok := hide_when_met.is_empty() or not FluffSystem.is_villager_met(hide_when_met)
+	var item_ok := hide_when_item.is_empty() or FluffSystem.get_item_count(hide_when_item) < 1
 	var intro_ok := (not require_arc2_intro) or FluffSystem.is_arc2_intro_complete()
 	var arc_ok := only_when_arc < 0 or FluffSystem.story_arc == only_when_arc
-	visible = flag_ok and req_ok and met_ok and intro_ok and arc_ok
+	visible = flag_ok and req_ok and met_ok and item_ok and intro_ok and arc_ok
 
 
 func _process(delta: float) -> void:

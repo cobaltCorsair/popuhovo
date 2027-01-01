@@ -341,8 +341,11 @@ class InteriorPropInteractable extends Node2D:
 	func get_prompt() -> String:
 		if action == "play_music_box" or action == "furn_music_box":
 			return "[E] Шкатулка песен (играет «%s»)" % str(AudioSystem.get_music_box_track_info().get("title", "Тинь-нянь")) if AudioSystem.is_music_box_playing() else "[E] Открыть шкатулку песен («Тинь-нянь»)"
-		if action == "drink_tea" and not FluffSystem.is_feature_unlocked("culinary"):
-			return "[E] Очаг и печка (готовка откроется со временем)"
+		if action == "drink_tea":
+			if not FluffSystem.is_feature_unlocked("recipes"):
+				return "[E] Очаг и печка (готовка откроется со временем)"
+			if FluffSystem.is_swamp_coffee_quest_active() and FluffSystem.get_item_count("mint_coffee") < 1:
+				return "[E] Печка Гнездюха · Сварить «Кофе с мятой»"
 		if (action == "bake_bakery_oven" or action == "knead_dough" or action == "sip_pumpkin_tea" or action == "inspect_herb_rack" or action == "brew_herbal_balm") and not FluffSystem.is_feature_unlocked("culinary"):
 			return "[E] Печка для готовки (ещё не время — откроется со временем)"
 		if action == "rock_nursery_cradle" and not FluffSystem.is_feature_unlocked("nursery"):
@@ -3938,6 +3941,17 @@ func _spawn_props(cfg: Dictionary) -> void:
 				hearth_fx.z_index = 0
 				body.add_child(hearth_fx)
 				_live_hearth_fx = hearth_fx
+				if nest_id == "kindergarten":
+					var coffee_beacon := QuestBeacon.new()
+					coffee_beacon.label_text = "Печка · Кофе [E]"
+					coffee_beacon.base_y = -48.0
+					coffee_beacon.only_when_arc = 2
+					coffee_beacon.require_flag = "arc2_swamp_coffee_asked"
+					coffee_beacon.hide_when_flag = "arc2_swamp_talked"
+					coffee_beacon.hide_when_item = "mint_coffee"
+					coffee_beacon.fill_color = Color(1.0, 0.88, 0.44, 0.98)
+					coffee_beacon.glow_color = Color(0.72, 1.0, 0.78, 0.52)
+					body.add_child(coffee_beacon)
 			var steam := CPUParticles2D.new()
 			steam.position = Vector2(-6.0, -34.0)
 			steam.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
@@ -4644,7 +4658,7 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		FluffSystem.change_fluffiness(15)
 		AudioSystem.play_tea_pour()
 		_spawn_burst(burst_pos, Color(0.92, 0.98, 0.76, 0.92))
-		if FluffSystem.is_feature_unlocked("culinary"):
+		if FluffSystem.is_feature_unlocked("recipes"):
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_DRANK_TEA"))
 			EventBus.crafting_station_requested.emit("hearth")
 		else:

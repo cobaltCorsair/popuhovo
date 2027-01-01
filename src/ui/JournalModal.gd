@@ -2348,6 +2348,10 @@ func _open_tab(tab_idx: int) -> void:
 
 
 func _open_crafting_station(station_id: String) -> void:
+	if not FluffSystem.is_feature_unlocked("recipes"):
+		AudioSystem.play_ui_click()
+		EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("recipes"))
+		return
 	_active_station = station_id
 	_craft_filter = station_id
 	if _craft_scroll != null:
@@ -2468,7 +2472,25 @@ func _close_journal() -> void:
 	PopuhovoTheme.sync_modal_lock(get_parent())
 
 
+func _sync_tab_lock_badges() -> void:
+	if _tab_buttons.size() <= TAB_CRAFT:
+		return
+	var craft_btn: Button = _tab_buttons[TAB_CRAFT]
+	if craft_btn != null:
+		var unlocked: bool = FluffSystem.is_feature_unlocked("recipes")
+		craft_btn.text = DataRegistry.loc("JOURNAL_TAB_CRAFT") if unlocked else "🔒 %s" % DataRegistry.loc("JOURNAL_TAB_CRAFT")
+		craft_btn.tooltip_text = "" if unlocked else FluffSystem.get_feature_lock_hint("recipes")
+
+
 func _switch_tab(idx: int) -> void:
+	_sync_tab_lock_badges()
+	if idx == TAB_CRAFT and not FluffSystem.is_feature_unlocked("recipes"):
+		AudioSystem.play_ui_click()
+		EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("recipes"))
+		if _active_tab == TAB_CRAFT:
+			idx = TAB_BASKET
+		else:
+			return
 	_active_tab = idx
 	for i in range(_tab_pages.size()):
 		_tab_pages[i].visible = (i == idx)
@@ -3749,6 +3771,9 @@ func _refresh_craft(reset_scroll: bool = false) -> void:
 		info.add_child(r_title_lbl)
 		var badge_txt := "★ Освоен" if crafted_before else "+%d%% Короны" % int(rec.get("crown_first_bonus", 2))
 		var badge_col := Color(0.22, 0.52, 0.28, 1.0) if crafted_before else Color(0.68, 0.44, 0.08, 1.0)
+		if rid == "mint_coffee" and FluffSystem.is_swamp_coffee_quest_active():
+			badge_txt = "★ Заказ Хозяина Болот (+%d%% Короны)" % int(rec.get("crown_first_bonus", 3))
+			badge_col = Color(0.76, 0.36, 0.04, 1.0)
 		var r_badge_lbl := PopuhovoTheme.make_label(badge_txt, 12, badge_col, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 		info.add_child(r_badge_lbl)
 
@@ -4346,10 +4371,11 @@ func _refresh_chapters() -> void:
 			"title": DataRegistry.loc("ARC_TITLE_2"),
 			"desc": DataRegistry.loc("ARC_DESC_2"),
 			"checks": [
-				["Поговорить с Гнездюхом в садике (★ Сюжетная беседа)", not FluffSystem.get_vn_choice("vn_ep1_gnezdyuh_first_wing").is_empty() or FluffSystem.has_arc_flag("arc2_swamp_talked") or cur_arc > 2],
-				["Познакомиться с Хозяином Болот у западного барьера (наш Хранитель)", FluffSystem.has_arc_flag("arc2_swamp_talked") or cur_arc > 2],
-				["Познакомиться с Клубничной попушечкой на южном лугу (откроет Оранжерею)", FluffSystem.is_villager_met("strawberry_popuh") or cur_arc > 2],
-				["Познакомиться с Черничным попушком у Кладовой (откроет его гнёздышко)", FluffSystem.is_villager_met("blueberry_popuh") or cur_arc > 2],
+				["Поговорить с Гнездюхом в садике (★ Сюжетная беседа)", not FluffSystem.get_vn_choice("vn_ep1_gnezdyuh_first_wing").is_empty() or FluffSystem.has_arc_flag("arc2_swamp_coffee_asked") or FluffSystem.has_arc_flag("arc2_swamp_talked") or cur_arc > 2],
+				["Познакомиться с Хозяином Болот у западного барьера", FluffSystem.has_arc_flag("arc2_swamp_coffee_asked") or FluffSystem.has_arc_flag("arc2_swamp_talked") or cur_arc > 2],
+				["Сварить «Кофе с мятой» на печке Гнездюха и отнести Хозяину Болот", FluffSystem.has_arc_flag("arc2_swamp_talked") or cur_arc > 2],
+				["Расспросить о трепушащихся малышах Клубничную на южном лугу (откроет Оранжерею)", FluffSystem.is_villager_met("strawberry_popuh") or cur_arc > 2],
+				["Расспросить о трепушащихся малышах Черничного у Кладовой (откроет его гнёздышко)", FluffSystem.is_villager_met("blueberry_popuh") or cur_arc > 2],
 				["Перелететь на Хрустальный берег через Хрустальную арку на востоке", FluffSystem.has_arc_flag("arc2_visited") or cur_arc > 2],
 				["Поговорить с Дождинкой на Хрустальном берегу", FluffSystem.has_arc_flag("arc2_mint_talked") or cur_arc > 2],
 				["Послушать звон Поющих кристаллов", FluffSystem.has_arc_flag("arc2_crystal_chimed") or cur_arc > 2],

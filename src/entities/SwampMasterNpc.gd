@@ -243,8 +243,15 @@ func interact(player: Node = null) -> void:
 	AudioSystem.play_celebrate_chord()
 	FluffSystem.mark_villager_met("swamp_master")
 	if FluffSystem.story_arc == 2 and not FluffSystem.has_arc_flag("arc2_swamp_talked"):
-		FluffSystem.mark_arc_flag("arc2_swamp_talked")
-		EventBus.dialogue_requested.emit("swamp_master_intro_arc2", self)
+		if not FluffSystem.has_arc_flag("arc2_swamp_coffee_asked"):
+			EventBus.dialogue_requested.emit("swamp_master_coffee_request", self)
+			return
+		if FluffSystem.get_item_count("mint_coffee") >= 1:
+			EventBus.dialogue_requested.emit("swamp_master_coffee_delivered", self)
+			return
+		if FluffSystem.get_item_count("swamp_coffee_base") < 1:
+			FluffSystem.add_item("swamp_coffee_base", 1, true)
+		EventBus.dialogue_requested.emit("swamp_master_coffee_waiting", self)
 		return
 	var dlg_id := "swamp_master_blessed" if FluffSystem.swamp_blessing_done else "swamp_master_greet"
 	if FluffSystem.is_coronated() and not DataRegistry.get_dialogue("swamp_master_coronated_greet").is_empty():

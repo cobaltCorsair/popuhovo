@@ -2520,17 +2520,23 @@ func _refresh_story_objective() -> void:
 				_quest_label.text = "Снежинка в садике! Поговори с Гнездюхом"
 	elif arc == 2:
 		if not FluffSystem.has_arc_flag("arc2_swamp_talked"):
-			if FluffSystem.get_vn_choice("vn_ep1_gnezdyuh_first_wing").is_empty():
+			if FluffSystem.get_vn_choice("vn_ep1_gnezdyuh_first_wing").is_empty() and not FluffSystem.has_arc_flag("arc2_swamp_coffee_asked"):
 				_quest_label.text = "Поговори с Гнездюхом в его садике (★ Сюжетная беседа)"
-			else:
+			elif not FluffSystem.has_arc_flag("arc2_swamp_coffee_asked"):
 				_quest_label.text = "Познакомься с Хозяином Болот у западного барьера (налево от садика)"
+			elif FluffSystem.get_item_count("mint_coffee") >= 1:
+				_quest_label.text = "Отнеси горячий «Кофе с мятой» Хозяину Болот у западного барьера"
+			elif FluffSystem.get_item_count("mint") < 1:
+				_quest_label.text = "Сорви свежую мяту у тропинки (0 / 1) для кофе Хозяина Болот"
+			else:
+				_quest_label.text = "Свари «Кофе с мятой» на печке в садике Гнездюха [E]"
 		elif not FluffSystem.is_villager_met("strawberry_popuh") or not FluffSystem.is_villager_met("blueberry_popuh"):
 			var rem_friends: Array[String] = []
 			if not FluffSystem.is_villager_met("strawberry_popuh"):
 				rem_friends.append("Клубничной (южный луг)")
 			if not FluffSystem.is_villager_met("blueberry_popuh"):
 				rem_friends.append("Черничным (у Кладовой)")
-			_quest_label.text = "Познакомься с: %s" % " и ".join(rem_friends)
+			_quest_label.text = "Расспроси о трепушащихся малышах: %s" % " и ".join(rem_friends)
 		elif not FluffSystem.has_arc_flag("arc2_visited"):
 			_quest_label.text = "Перелети на Хрустальный берег через восточную арку"
 		elif not FluffSystem.has_arc_flag("arc2_mint_talked"):

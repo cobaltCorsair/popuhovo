@@ -2230,6 +2230,18 @@
       "flip_h": false
     },
     {
+      "x": 222,
+      "y": 474,
+      "type": "herbs_mint",
+      "flip_h": false
+    },
+    {
+      "x": 534,
+      "y": 496,
+      "type": "herbs_mint",
+      "flip_h": true
+    },
+    {
       "x": 768,
       "y": 890,
       "type": "white_blossom_shrub",
