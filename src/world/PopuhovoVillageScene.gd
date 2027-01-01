@@ -210,6 +210,9 @@ class NestDoorInteractable extends Node2D:
 	func get_prompt() -> String:
 		if nest_id == "kindergarten" and FluffSystem.story_stage == 3:
 			return DataRegistry.loc("PROMPT_ENTER_NURSERY_ESCORT")
+		if not FluffSystem.is_nest_unlocked(nest_id):
+			var base_p: String = DataRegistry.loc(prompt_key) if not prompt_key.is_empty() else DataRegistry.loc("PROMPT_ENTER_NEST")
+			return "◆ (Закрыто) %s" % base_p
 		if nest_id == "stump_bakery" and FluffSystem.pie_festival_quest_stage == 1 and FluffSystem.can_bake_festival_pie():
 			return DataRegistry.loc("PROMPT_BAKE_FESTIVAL_PIE")
 		if not prompt_key.is_empty():
@@ -219,6 +222,10 @@ class NestDoorInteractable extends Node2D:
 	func interact(player: Node) -> void:
 		if player != null and player.has_method("play_interaction_emote"):
 			player.play_interaction_emote("greet", 0.35, global_position)
+		if not FluffSystem.is_nest_unlocked(nest_id):
+			AudioSystem.play_ui_click()
+			EventBus.toast_message.emit(FluffSystem.get_nest_lock_hint(nest_id))
+			return
 		if nest_id == "stump_bakery" and FluffSystem.pie_festival_quest_stage == 1 and FluffSystem.can_bake_festival_pie():
 			EventBus.dialogue_requested.emit("pie_festival_bake", self)
 			return
@@ -265,6 +272,7 @@ class TravelGateInteractable extends Node2D:
 			beacon.base_y = -78.0
 			beacon.hide_when_flag = visited_flag
 			beacon.only_when_arc = required_arc
+			beacon.require_arc2_intro = (required_arc == 2)
 			beacon.fill_color = Color(0.62, 1.0, 0.84, 0.96)
 			beacon.glow_color = Color(1.0, 0.88, 0.40, 0.46)
 			add_child(beacon)
@@ -281,6 +289,9 @@ class TravelGateInteractable extends Node2D:
 			return
 		if not FluffSystem.is_gate_unlocked(required_arc):
 			AudioSystem.play_ui_click()
+			if destination_id == "crystal_shore" and FluffSystem.story_arc == 2 and not FluffSystem.is_arc2_intro_complete():
+				EventBus.toast_message.emit("Сначала познакомься с Хозяином Болот, Клубничной и Черничным — они расскажут дорогу на Хрустальный берег!")
+				return
 			var key := locked_toast_key if not locked_toast_key.is_empty() else "TOAST_GATE_LOCKED_GENERIC"
 			EventBus.toast_message.emit(DataRegistry.loc(key))
 			return
@@ -1169,6 +1180,10 @@ class DialogueInteractable extends Node2D:
 					anim = "sing"
 			player.play_interaction_emote(anim, 0.85, focus_pos)
 		if dialogue_id == "stage_teatralnaya":
+			if not FluffSystem.is_feature_unlocked("lore"):
+				AudioSystem.play_ui_click()
+				EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("lore"))
+				return
 			AudioSystem.play_page_turn()
 			if owner_village != null:
 				owner_village._spawn_landmark_burst(focus_pos + Vector2(0.0, -28.0), Color(1.0, 0.84, 0.44, 0.96))
@@ -1180,9 +1195,17 @@ class DialogueInteractable extends Node2D:
 					owner_village._spawn_landmark_burst(focus_pos + Vector2(0.0, -24.0), Color(0.62, 0.94, 1.0, 0.96))
 				EventBus.dialogue_requested.emit("school_book_found_pond", self)
 				return
+			if not FluffSystem.is_feature_unlocked("fishing"):
+				AudioSystem.play_ui_click()
+				EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("fishing"))
+				return
 			EventBus.minigame_requested.emit("moth_catch")
 			return
 		elif dialogue_id == "altar_puhaltar":
+			if not FluffSystem.is_feature_unlocked("lore"):
+				AudioSystem.play_ui_click()
+				EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("lore"))
+				return
 			AudioSystem.play_altar_shimmer()
 			if owner_village != null:
 				owner_village._spawn_landmark_burst(focus_pos + Vector2(0.0, -24.0), Color(1.0, 0.86, 0.42, 0.96))
@@ -1198,6 +1221,10 @@ class DialogueInteractable extends Node2D:
 			EventBus.school_classroom_enter_requested.emit(ret_p)
 			return
 		elif dialogue_id == "barrier_edge":
+			if not FluffSystem.is_feature_unlocked("human_edge"):
+				AudioSystem.play_ui_click()
+				EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("human_edge"))
+				return
 			AudioSystem.play_fluff_dome()
 			if owner_village != null:
 				owner_village._spawn_landmark_burst(focus_pos + Vector2(0.0, -20.0), Color(0.56, 0.96, 0.88, 0.96))
@@ -3021,6 +3048,7 @@ func _ready() -> void:
 	EventBus.story_stage_changed.connect(_on_story_stage_changed)
 	EventBus.story_arc_changed.connect(_on_onboarding_refresh_world)
 	EventBus.onboarding_progression_changed.connect(_on_onboarding_refresh_world_0)
+	EventBus.villager_met.connect(_on_villager_met_refresh_world)
 	EventBus.new_game_started.connect(_on_new_game_reset_story)
 	EventBus.game_loaded.connect(_on_game_loaded)
 	EventBus.companion_changed.connect(_on_companion_changed)
@@ -4007,6 +4035,26 @@ func _spawn_npcs(map_data: Dictionary) -> void:
 		_npc_nodes.append(npc)
 		if npc_id == "wild_trepuh":
 			_snezhinka_npc = npc
+		elif npc_id == "strawberry_popuh":
+			var sb := QuestBeacon.new()
+			sb.label_text = "Клубничная [E]"
+			sb.base_y = -40.0
+			sb.only_when_arc = 2
+			sb.require_flag = "arc2_swamp_talked"
+			sb.hide_when_met = "strawberry_popuh"
+			sb.fill_color = Color(1.0, 0.72, 0.84, 0.96)
+			sb.glow_color = Color(1.0, 0.86, 0.44, 0.48)
+			npc.add_child(sb)
+		elif npc_id == "blueberry_popuh":
+			var bb := QuestBeacon.new()
+			bb.label_text = "Черничный [E]"
+			bb.base_y = -40.0
+			bb.only_when_arc = 2
+			bb.require_flag = "arc2_swamp_talked"
+			bb.hide_when_met = "blueberry_popuh"
+			bb.fill_color = Color(0.74, 0.82, 1.0, 0.96)
+			bb.glow_color = Color(1.0, 0.86, 0.44, 0.48)
+			npc.add_child(bb)
 	var swamp_master := SwampMasterNpc.new()
 	swamp_master.name = "Npc_swamp_master_barrier"
 	swamp_master.position = Vector2(146.0, 434.0)
@@ -5009,6 +5057,10 @@ func _on_onboarding_refresh_world_0() -> void:
 	_sync_chapter1_clean_forest()
 
 
+func _on_villager_met_refresh_world(_vid: String) -> void:
+	_sync_chapter1_clean_forest()
+
+
 func _set_world_node_active(node: Node, active: bool) -> void:
 	if node == null or not is_instance_valid(node):
 		return
@@ -5031,39 +5083,61 @@ func _toggle_world_colliders(node: Node, active: bool) -> void:
 
 func _sync_chapter1_clean_forest() -> void:
 	var quiet: bool = FluffSystem.is_chapter1_quiet_forest()
+	var arc: int = FluffSystem.story_arc
+	var sandbox_open: bool = FluffSystem.sandbox_all_unlocked
+	var arc2_intro_done: bool = FluffSystem.is_arc2_intro_complete()
 	var fest_open: bool = FluffSystem.is_festivals_unlocked()
 	if _festival_decor != null and is_instance_valid(_festival_decor):
 		_festival_decor.visible = fest_open
 
-	# Keep ONLY Snezhinka (owned by _sync_snezhinka_from_save!) + 2 calm neighbors in Chapter I
-	var keep_ch1_npcs: Array[String] = ["strawberry_popuh", "mint_popuh"]
+	# Hide distracting flying butterflies/birds/bugs until player completes Chapter I & early Arc II intro
+	_set_world_node_active(_wildlife, sandbox_open or arc >= 3 or (arc >= 2 and arc2_intro_done))
+
+	# Gradual NPC appearance so the forest stays calm and uncluttered:
+	# - Arc 1: ONLY Snezhinka in the thorns (zero distracting NPC crowds!)
+	# - Arc 2 (early): Swamp Master + Strawberry & Blueberry (our first story introductions!)
+	# - Arc 2 (after meeting Strawberry & Blueberry): core village friends appear (Mint, Solar, Healer, Fire)
+	# - Arc 3+: extended canon cast (Suetun, Vnimun, Veseluh, Scholar, Super-Snezh, Honey)
+	# - Arc 4+: Detective Agent Puhpuher & Puh-Pix clues
+	var arc2_first_friends: Array[String] = ["strawberry_popuh", "blueberry_popuh"]
+	var arc2_core_friends: Array[String] = ["strawberry_popuh", "blueberry_popuh", "mint_popuh", "solar_popuh", "healer_popuh", "fire_popuh"]
 	for n in _npc_nodes:
 		if not is_instance_valid(n) or not (n is NpcPopushok):
 			continue
 		var npc := n as NpcPopushok
 		if npc.species_id == "wild_trepuh" or npc == _snezhinka_npc:
 			continue
-		var active_npc: bool = (not quiet) or keep_ch1_npcs.has(npc.species_id)
+		var active_npc: bool = false
+		if sandbox_open:
+			active_npc = true
+		elif quiet:
+			active_npc = false
+		elif npc.species_id == "agent_puhpuher":
+			active_npc = FluffSystem.is_feature_unlocked("lore")
+		elif arc == 2 and not arc2_intro_done:
+			active_npc = arc2_first_friends.has(npc.species_id)
+		elif arc == 2:
+			active_npc = arc2_core_friends.has(npc.species_id)
+		else:
+			active_npc = true
 		_set_world_node_active(npc, active_npc)
 
 	if _ysort != null:
 		_set_world_node_active(_ysort.get_node_or_null("Npc_swamp_master_barrier"), not quiet)
-		_set_world_node_active(_ysort.get_node_or_null("CanonVillagersExpansion"), not quiet)
+		_set_world_node_active(_ysort.get_node_or_null("CanonVillagersExpansion"), sandbox_open or arc >= 3)
 		_set_world_node_active(_gift_booth_node, fest_open)
 
-		# Late-game booths, clues & attractions
-		for ch2_name: String in [
-			"OrderBoardInteractable",
-			"BabyNurseryCradle",
-			"SnowIceCreamStand",
-			"WinterRootCellar",
-			"HotSpringsPavilion",
-			"HumanAltarGift",
-			"RoseKingdomGate",
-		]:
-			_set_world_node_active(_ysort.get_node_or_null(ch2_name), not quiet)
+		# Gate every booth, clue & attraction cleanly behind its story unlock
+		_set_world_node_active(_ysort.get_node_or_null("OrderBoardInteractable"), FluffSystem.is_feature_unlocked("orders"))
+		_set_world_node_active(_ysort.get_node_or_null("BabyNurseryCradle"), FluffSystem.is_feature_unlocked("nursery"))
+		_set_world_node_active(_ysort.get_node_or_null("SnowIceCreamStand"), FluffSystem.is_feature_unlocked("ice_cream"))
+		_set_world_node_active(_ysort.get_node_or_null("WinterRootCellar"), FluffSystem.is_feature_unlocked("cellar"))
+		_set_world_node_active(_ysort.get_node_or_null("HotSpringsPavilion"), FluffSystem.is_feature_unlocked("hot_springs"))
+		_set_world_node_active(_ysort.get_node_or_null("HumanAltarGift"), FluffSystem.is_feature_unlocked("human_edge"))
+		_set_world_node_active(_ysort.get_node_or_null("RoseKingdomGate"), FluffSystem.is_feature_unlocked("rose_kingdom"))
+		_set_world_node_active(_ysort.get_node_or_null("TrepuhPatrolPost"), FluffSystem.is_feature_unlocked("catch_trepuh"))
 		for clue_n in _puhpix_clue_nodes:
-			_set_world_node_active(clue_n, not quiet)
+			_set_world_node_active(clue_n, FluffSystem.is_feature_unlocked("lore"))
 
 		_set_world_node_active(_ysort.get_node_or_null("DonWorkshopInteractable"), FluffSystem.is_feature_unlocked("don"))
 		_set_world_node_active(_ysort.get_node_or_null("MuseumPortalArch"), FluffSystem.is_feature_unlocked("museum"))
@@ -5075,7 +5149,7 @@ func _sync_chapter1_clean_forest() -> void:
 		_set_world_node_active(_ysort.get_node_or_null("OrchestraGladeStand"), FluffSystem.is_feature_unlocked("orchestra"))
 		_set_world_node_active(_ysort.get_node_or_null("BelyashBakeryStand"), FluffSystem.is_feature_unlocked("belyash"))
 
-	_set_world_node_active(get_node_or_null("CanonVillagersExpansion"), not quiet)
+	_set_world_node_active(get_node_or_null("CanonVillagersExpansion"), sandbox_open or arc >= 3)
 	_set_world_node_active(get_node_or_null("DonRailwayLayer"), FluffSystem.is_feature_unlocked("don"))
 
 

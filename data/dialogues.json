@@ -105,7 +105,8 @@
       "lines": [
         "DLG_ARRIVED_GNEZDYUH_1",
         "DLG_ARRIVED_GNEZDYUH_2",
-        "DLG_ARRIVED_GNEZDYUH_3"
+        "DLG_ARRIVED_GNEZDYUH_3",
+        "DLG_ARRIVED_GNEZDYUH_4"
       ],
       "line_speakers": [
         {
@@ -122,6 +123,11 @@
           "speaker_key": "CHAR_PLAYER_BABY",
           "portrait": "player_baby",
           "acc": "crown_grey"
+        },
+        {
+          "speaker_key": "CHAR_BABY_GNEZDYUH",
+          "portrait": "gnezdyuh",
+          "acc": "gnezdyuh_tail"
         }
       ]
     },
@@ -871,6 +877,31 @@
         {
           "speaker_key": "CHAR_MINT_POPUH",
           "portrait": "mint_popuh",
+          "acc": ""
+        }
+      ]
+    },
+    "swamp_master_intro_arc2": {
+      "speaker_key": "CHAR_SWAMP_MASTER",
+      "lines": [
+        "DLG_SWAMP_ARC2_1",
+        "DLG_SWAMP_ARC2_2",
+        "DLG_SWAMP_ARC2_3"
+      ],
+      "line_speakers": [
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master_happy",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master_coffee",
           "acc": ""
         }
       ]

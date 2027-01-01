@@ -1591,11 +1591,11 @@ func set_story_stage(new_stage: int) -> void:
 		if not sandbox_all_unlocked:
 			if prev_stage < 1 and story_stage >= 1:
 				EventBus.toast_message.emit(
-					"Открылись ягодная корзинка [1–6] и шкалы заботы! Попробуй собрать 3 ягодки на полянке."
+					"Свежий воздух Попухово! Собери 3 спелые ягодки на полянке."
 				)
 			if prev_stage < 2 and story_stage >= 2:
 				EventBus.toast_message.emit(
-					"Открылся Дневник [J] с картой мира и зов «Пи!» [Пробел] — ищи Снежинку в колючках!"
+					"Кто-то тихо пищит в колючках на юго-востоке… (открылся Дневник [J])"
 				)
 
 
@@ -1632,7 +1632,17 @@ func is_arc_completed(arc_num: int) -> bool:
 	return completed_arcs.has(arc_num) or story_arc > arc_num
 
 
+func is_arc2_intro_complete() -> bool:
+	if sandbox_all_unlocked or story_arc > 2:
+		return true
+	return has_arc_flag("arc2_swamp_talked") and is_villager_met("strawberry_popuh") and is_villager_met("blueberry_popuh")
+
+
 func is_gate_unlocked(required_arc: int) -> bool:
+	if sandbox_all_unlocked:
+		return true
+	if required_arc == 2:
+		return story_arc > 2 or (story_arc >= 2 and is_arc2_intro_complete())
 	return story_arc >= required_arc
 
 
@@ -1762,9 +1772,24 @@ func mark_villager_met(species_id: String, silent: bool = false) -> bool:
 	var new_others: int = _count_other_met_villagers()
 	EventBus.villager_met.emit(vid)
 	if not silent:
+		var unlock_note: String = ""
+		match vid:
+			"strawberry_popuh":
+				unlock_note = " Открылись Оранжерея, Салон «Пухмух» и её гнёздышко!"
+			"blueberry_popuh":
+				unlock_note = " Открылись его гнёздышко-Кладовая и Гнездо-почта!"
+			"healer_popuh":
+				unlock_note = " Открылось травяное гнёздышко Лечебного попуха!"
+			"mint_popuh":
+				unlock_note = " Открылись двери Школы попушков!"
+			"solar_popuh":
+				unlock_note = " Открылись Горячие источники!"
 		EventBus.toast_message.emit(
-			"✦ Новое знакомство: %s! Запись добавлена в «Жители»." % _get_villager_met_label(vid)
+			"✦ Новое знакомство: %s!%s" % [_get_villager_met_label(vid), unlock_note]
 		)
+	if vid in ["swamp_master", "strawberry_popuh", "blueberry_popuh", "healer_popuh", "mint_popuh", "solar_popuh"]:
+		EventBus.onboarding_progression_changed.emit()
+		EventBus.story_arc_changed.emit(story_arc, 0)
 	_notify_newly_unlocked_wardrobe_for_met(prev_others, new_others, silent)
 	return true
 
@@ -1818,6 +1843,8 @@ func mark_arc_flag(flag: String) -> void:
 	if bool(arc_flags.get(flag, false)):
 		return
 	arc_flags[flag] = true
+	if flag == "arc2_swamp_talked":
+		EventBus.onboarding_progression_changed.emit()
 	if flag == "arc5_beacon_lit" and not unlocked_nest_decor.has("decor_aurora_prism"):
 		unlocked_nest_decor.append("decor_aurora_prism")
 	if story_arc == 2 and has_arc_flag("arc2_mint_talked") and has_arc_flag("arc2_crystal_chimed"):
@@ -1932,6 +1959,50 @@ func mark_why_tip_seen(tip_id: String) -> void:
 	EventBus.onboarding_progression_changed.emit()
 
 
+func is_nest_unlocked(nest_id: String) -> bool:
+	if sandbox_all_unlocked:
+		return true
+	match nest_id:
+		"kindergarten":
+			return true
+		"royal":
+			return story_arc >= 2
+		"pumpkin", "greenhouse", "salon":
+			return story_arc >= 2 and is_villager_met("strawberry_popuh")
+		"burrow", "post":
+			return story_arc >= 2 and is_villager_met("blueberry_popuh")
+		"herbalist":
+			return story_arc >= 2 and is_villager_met("healer_popuh")
+		"stump_bakery":
+			return story_arc >= 3 or (story_arc >= 2 and has_arc_flag("arc2_swamp_talked"))
+		"school":
+			return story_arc >= 3 or (story_arc >= 2 and is_villager_met("mint_popuh"))
+		"wigwam":
+			return story_arc >= 3
+		_:
+			return story_arc >= 2
+
+
+func get_nest_lock_hint(nest_id: String) -> String:
+	match nest_id:
+		"royal":
+			return "Тук-тук… Твоё Королевское гнёздышко откроется, как только приведёшь Снежинку к Гнездюху!"
+		"pumpkin", "greenhouse", "salon":
+			return "Тук-тук… Сначала познакомься с Клубничной попушечкой на южном лугу — она пригласит тебя в гости и откроет Оранжерею!"
+		"burrow", "post":
+			return "Тук-тук… Сначала познакомься с Черничным попушком неподалёку — он откроет свою Кладовую и Гнездо-почту!"
+		"herbalist":
+			return "Тук-тук… Внутри пахнет травами, но дверь закрыта — сначала познакомься с Лечебным попухом!"
+		"stump_bakery":
+			return "Тук-тук… Пекарня откроется после того, как ты поговоришь с Хозяином Болот!"
+		"school":
+			return "Тук-тук… Познакомься с Мятным попушком, чтобы он пригласил тебя на уроки в Школу!"
+		"wigwam":
+			return "Тук-тук… Вигвам духов откроется в Главе III."
+		_:
+			return "Тук-тук… Это гнёздышко откроется чуть позже — сначала познакомься с его хозяином!"
+
+
 func is_feature_unlocked(feature_id: String) -> bool:
 	if sandbox_all_unlocked:
 		return true
@@ -1942,13 +2013,23 @@ func is_feature_unlocked(feature_id: String) -> bool:
 			return story_stage >= 1 or story_arc >= 2
 		"puff_action", "journal":
 			return story_stage >= 2 or story_arc >= 2
-		"mail", "buttons", "menu_drawer", "culinary", "photo", "album", "calendar", "salon", "school", "greenhouse", "hot_springs", "fishing", "orders", "bakery", "ice_cream", "cellar", "music_box", "minigames_hub", "catch_trepuh":
+		"mail", "buttons", "menu_drawer", "photo", "album", "calendar", "music_box":
 			return story_arc >= 2
+		"salon", "greenhouse":
+			return story_arc >= 2 and is_villager_met("strawberry_popuh")
+		"orders":
+			return story_arc >= 2 and is_villager_met("blueberry_popuh")
+		"school":
+			return story_arc >= 3 or (story_arc >= 2 and is_villager_met("mint_popuh"))
+		"hot_springs":
+			return story_arc >= 3 or (story_arc >= 2 and is_villager_met("solar_popuh"))
+		"culinary", "bakery", "ice_cream", "cellar", "fishing", "minigames_hub", "catch_trepuh":
+			return story_arc >= 3 or (story_arc >= 2 and has_arc_flag("arc2_swamp_talked"))
 		"gazette", "fair", "sandbox", "flock", "upgrades", "museum", "mischief", "lilac", "wigwam", "council", "orchestra", "belyash":
 			return story_arc >= 3
 		"vn_chronicle":
 			return story_arc >= 3 or not vn_choices.is_empty()
-		"nursery", "don", "lore", "dungeon":
+		"nursery", "don", "lore", "dungeon", "human_edge":
 			return story_arc >= 4
 		"almanac":
 			return story_arc >= 5 or is_coronated() or TimeSystem.year >= 2
@@ -1963,33 +2044,35 @@ func get_feature_lock_hint(feature_id: String) -> String:
 		"journal":
 			return "Дневник откроется чуть позже — сначала выйди из садика Гнездюха и собери 3 ягодки!"
 		"sandbox":
-			return "Песочница и игрушки откроются в Главе III — пока освойся в деревне и помоги Снежинке!"
+			return "Песочница и игрушки откроются в Главе III — пока освойся в деревне!"
 		"salon":
-			return "Салон «Пухмух» сейчас готовит примерочную — загляни сюда в Главе II, когда поможешь Снежинке!"
+			return "Тук-тук… Сначала познакомься с Клубничной попушечкой на южном лугу — она откроет Салон «Пухмух»!"
 		"greenhouse":
-			return "В оранжерее ещё просыпаются росточки — она откроется в Главе II после знакомства со Снежинкой."
+			return "Тук-тук… Сначала познакомься с Клубничной попушечкой — она откроет тебе Оранжерею!"
 		"school":
-			return "Уроки в Школе Попухово начнутся в Главе II — сначала заверши первое поручение Гнездюха!"
+			return "Тук-тук… Познакомься с Мятным попушком, и он пригласит тебя на уроки в Школу Попухово!"
 		"hot_springs":
-			return "Источники ещё набирают тёплый мятный пар — приходи греться в Главе II!"
+			return "Тук-тук… Познакомься с Солнечным банщиком у северной полянки — он откроет Горячие источники!"
 		"culinary", "bakery", "ice_cream", "cellar":
-			return "Пекарня и кулинарная мастерская откроются в Главе II — пока угощайся лесными ягодками!"
+			return "Пекарня и кулинария откроются после знакомства с Хозяином Болот!"
 		"fishing":
-			return "Пруд пока спит под утренней дымкой — порыбачить можно будет в Главе II."
+			return "Пруд и рыбалка откроются после знакомства с Хозяином Болот!"
 		"orders":
-			return "Первые заказы на доске появятся в Главе II, когда жители узнают о юном короле!"
+			return "Заказы на доске откроются после знакомства с Черничным попушком у Кладовой!"
 		"gazette":
-			return "«Вестник Попухово» и поручения дня откроются в Главе III — сначала выполни задание на Хрустальном берегу!"
+			return "«Вестник Попухово» и поручения дня откроются в Главе III — сначала заверши задания Главы II!"
 		"fair":
 			return "Утренняя пух-ярмарка откроется в Главе III, когда Пекарня прославится на всю долину!"
 		"nursery":
 			return "Детский попуховый сад откроется в Главе IV — сначала помоги деревне в Терновой чаще, и Гнездюх доверит тебе первого малыша!"
 		"lore":
 			return "Хроники Попухово (Пух-Пикс, Театр, Библиотека) откроются в Главе IV по мере выполнения главных заданий!"
+		"human_edge":
+			return "Тропа за Барьер к Опушке людей откроется в Главе IV, когда окрепнет твоя Корона!"
 		"almanac":
 			return "Летопись Года и рекорды откроются в Главе V — когда за плечами будет достаточно подвигов для первой страницы!"
 		"minigames_hub", "catch_trepuh":
-			return "Каталог мини-игр откроется в Главе II — сначала помоги Снежинке и Гнездюху!"
+			return "Мини-игры откроются после знакомства с Хозяином Болот!"
 		"wigwam":
 			return "Духи в Вигваме ждут тебя в Главе III, когда окрепнет твой путь по Попухово."
 		"museum":
@@ -3851,6 +3934,42 @@ func get_trader_offers() -> Array[Dictionary]:
 	offers.append_array(others)
 	offers.append_array([
 		{
+			"id": "offer_pearl_golden_berries",
+			"title": "Жемчужный обмен · 2× Золотая ягодка",
+			"desc": "Клубничная меняет редкие золотые звёздные ягодки на 1 Речную жемчужинку (падают в рыбалке, «Поймай трепуха!» и Детсаду)!",
+			"reward_type": "item",
+			"reward_id": "star_golden_berry",
+			"reward_qty": 2,
+			"icon": "res://assets/original/icons/icon_star_berry_gold.png",
+			"cost": {"river_pearl": 1},
+			"cost_buttons": 0,
+			"owned": false,
+		},
+		{
+			"id": "offer_pebble_stardust_pack",
+			"title": "Самоцветный обмен · 3× Звёздная пыльца",
+			"desc": "Староста Крот и Шустрик принимают Радужный камешек в обмен на Звёздную пыльцу для редких ягодных гибридов!",
+			"reward_type": "item",
+			"reward_id": "star_dust",
+			"reward_qty": 3,
+			"icon": "res://assets/original/icons/treasure_star_dust.png",
+			"cost": {"rainbow_pebble": 1},
+			"cost_buttons": 0,
+			"owned": false,
+		},
+		{
+			"id": "offer_pearl_mystery_gift",
+			"title": "Жемчужный свёрток диковинок",
+			"desc": "Особый обмен за 2 Речные жемчужинки: редкие гибриды, угощения или чертёж для дворика!",
+			"reward_type": "item",
+			"reward_id": "mystery_bundle",
+			"reward_qty": 1,
+			"icon": "res://assets/original/icons/item_mystery_bundle.png",
+			"cost": {"river_pearl": 2},
+			"cost_buttons": 0,
+			"owned": false,
+		},
+		{
 			"id": "offer_yard_swing",
 			"title": "Чертёж: Садовые качели",
 			"desc": "Украшение для дворика у Королевского гнёздышка — можно качаться!",
@@ -5202,10 +5321,12 @@ func care_for_baby(action: String) -> Dictionary:
 		_inc_year_stat("babies", 1)
 		add_rainbow_buttons(4)
 		add_crown_progress(3)
+		add_item("river_pearl", 1, true)
+		add_item("star_golden_berry", 1, true)
 		active_baby = {}
 		ensure_active_baby()
 		check_achievements()
-		var grad_msg: String = "★ Малыш %s вырос и выпустился из садика! (+4 пуговки, +3%% Короны)" % bname
+		var grad_msg: String = "★ Малыш %s вырос и выпустился! (+4 пуговки, +1 Жемчужинка, +1 Золотая ягодка, +3%% Короны)" % bname
 		EventBus.toast_message.emit(grad_msg)
 		return {
 			"ok": true,

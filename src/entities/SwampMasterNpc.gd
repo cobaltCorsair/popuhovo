@@ -93,6 +93,15 @@ func _ready() -> void:
 	_fireflies.emitting = true
 	add_child(_fireflies)
 
+	var arc2_beacon := QuestBeacon.new()
+	arc2_beacon.label_text = "Хранитель [E]"
+	arc2_beacon.base_y = -76.0
+	arc2_beacon.only_when_arc = 2
+	arc2_beacon.hide_when_flag = "arc2_swamp_talked"
+	arc2_beacon.fill_color = Color(0.68, 1.0, 0.78, 0.96)
+	arc2_beacon.glow_color = Color(1.0, 0.88, 0.42, 0.48)
+	add_child(arc2_beacon)
+
 	_perch_burst = CPUParticles2D.new()
 	_perch_burst.position = Vector2(0.0, -52.0)
 	_perch_burst.one_shot = true
@@ -232,6 +241,11 @@ func interact(player: Node = null) -> void:
 	if player != null and player.has_method("play_interaction_emote"):
 		player.play_interaction_emote("greet", 0.85, global_position)
 	AudioSystem.play_celebrate_chord()
+	FluffSystem.mark_villager_met("swamp_master")
+	if FluffSystem.story_arc == 2 and not FluffSystem.has_arc_flag("arc2_swamp_talked"):
+		FluffSystem.mark_arc_flag("arc2_swamp_talked")
+		EventBus.dialogue_requested.emit("swamp_master_intro_arc2", self)
+		return
 	var dlg_id := "swamp_master_blessed" if FluffSystem.swamp_blessing_done else "swamp_master_greet"
 	if FluffSystem.is_coronated() and not DataRegistry.get_dialogue("swamp_master_coronated_greet").is_empty():
 		dlg_id = "swamp_master_coronated_greet"

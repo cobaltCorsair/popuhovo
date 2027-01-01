@@ -947,6 +947,13 @@ func _finish_round() -> void:
 	if won:
 		FluffSystem.add_item("strawberry", 2)
 		reward_parts.append("+2 клубники")
+		if _difficulty_idx == 1:
+			FluffSystem.add_item("river_pearl", 1, true)
+			reward_parts.append("+1 Речная жемчужинка")
+		elif _difficulty_idx >= 2:
+			FluffSystem.add_item("river_pearl", 1, true)
+			FluffSystem.add_item("rainbow_pebble", 1, true)
+			reward_parts.append("+1 Жемчужинка и +1 Радужный камешек")
 		var ckey: String = str(cfg["reward_crown_key"])
 		var cpct: int = int(cfg["reward_crown_pct"])
 		if FluffSystem.award_crown_milestone(ckey, cpct):

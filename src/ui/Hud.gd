@@ -2514,7 +2514,16 @@ func _refresh_story_objective() -> void:
 			_:
 				_quest_label.text = "Снежинка в садике! Поговори с Гнездюхом"
 	elif arc == 2:
-		if not FluffSystem.has_arc_flag("arc2_visited"):
+		if not FluffSystem.has_arc_flag("arc2_swamp_talked"):
+			_quest_label.text = "Познакомься с Хозяином Болот у западного барьера (налево от садика)"
+		elif not FluffSystem.is_villager_met("strawberry_popuh") or not FluffSystem.is_villager_met("blueberry_popuh"):
+			var rem_friends: Array[String] = []
+			if not FluffSystem.is_villager_met("strawberry_popuh"):
+				rem_friends.append("Клубничной (южный луг)")
+			if not FluffSystem.is_villager_met("blueberry_popuh"):
+				rem_friends.append("Черничным (у Кладовой)")
+			_quest_label.text = "Познакомься с: %s" % " и ".join(rem_friends)
+		elif not FluffSystem.has_arc_flag("arc2_visited"):
 			_quest_label.text = "Перелети на Хрустальный берег через восточную арку"
 		elif not FluffSystem.has_arc_flag("arc2_mint_talked"):
 			_quest_label.text = "Поговори с Дождинкой на Хрустальном берегу"

@@ -1106,7 +1106,8 @@ func _build_ui() -> void:
 	chapters_subtab_row.add_child(subtab_arcs_btn)
 	_chapters_subtab_btns.append(subtab_arcs_btn)
 
-	var subtab_side_btn := _make_compact_tab_btn("○ Вспомогательные", "", 13, Vector2(178, 38), 12)
+	var subtab_side_btn := _make_compact_tab_btn("○ Дополнительные", "", 13, Vector2(182, 38), 12)
+	subtab_side_btn.tooltip_text = "Необязательные задания за редкие ягодки, одежду, жемчужинки и камешки"
 	subtab_side_btn.pressed.connect(set_chapters_subtab.bind(CHAPTERS_SUBTAB_SIDE))
 	chapters_subtab_row.add_child(subtab_side_btn)
 	_chapters_subtab_btns.append(subtab_side_btn)
@@ -2408,7 +2409,7 @@ func _update_chapters_subtab_badges() -> void:
 		var side_btn: Button = _chapters_subtab_btns[CHAPTERS_SUBTAB_SIDE]
 		if side_btn != null:
 			var fp: Dictionary = FluffSystem.get_festival_prep_status()
-			side_btn.text = "○ Вспомогательные ★" if bool(fp.get("ready", false)) else "○ Вспомогательные"
+			side_btn.text = "○ Дополнительные ★" if bool(fp.get("ready", false)) else "○ Дополнительные"
 	if _chapters_vn_status_lbl != null:
 		_chapters_vn_status_lbl.visible = vn_unlocked
 		var total_eps: int = maxi(1, DataRegistry.vn_episodes.size())
@@ -4330,6 +4331,9 @@ func _refresh_chapters() -> void:
 			"title": DataRegistry.loc("ARC_TITLE_2"),
 			"desc": DataRegistry.loc("ARC_DESC_2"),
 			"checks": [
+				["Познакомиться с Хозяином Болот у западного барьера (наш Хранитель)", FluffSystem.has_arc_flag("arc2_swamp_talked") or cur_arc > 2],
+				["Познакомиться с Клубничной попушечкой на южном лугу (откроет Оранжерею)", FluffSystem.is_villager_met("strawberry_popuh") or cur_arc > 2],
+				["Познакомиться с Черничным попушком у Кладовой (откроет его гнёздышко)", FluffSystem.is_villager_met("blueberry_popuh") or cur_arc > 2],
 				["Перелететь на Хрустальный берег через Хрустальную арку на востоке", FluffSystem.has_arc_flag("arc2_visited") or cur_arc > 2],
 				["Поговорить с Дождинкой на Хрустальном берегу", FluffSystem.has_arc_flag("arc2_mint_talked") or cur_arc > 2],
 				["Послушать звон Поющих кристаллов", FluffSystem.has_arc_flag("arc2_crystal_chimed") or cur_arc > 2],
