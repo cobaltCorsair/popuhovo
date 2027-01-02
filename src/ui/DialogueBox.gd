@@ -77,55 +77,11 @@ const VN_PROMPT_ICON_PATH := "res://assets/original/icons/icon_puhtestat.png"
 const VN_HISTORY_ICON_PATH := "res://assets/original/icons/icon_larn_storybook.png"
 const PERSONAL_TROPHY_ICON_PATH := "res://assets/original/icons/icon_star_trophy.png"
 const PERSONAL_BUTTON_ICON_PATH := "res://assets/original/icons/icon_rainbow_button.png"
-const PERSONAL_TRAIT_META: Dictionary = {
-	"warm": {
-		"label": "Тепло",
-		"scroll": "hearth",
-		"icon": "res://assets/original/icons/heart_candied_berry.png",
-		"bg": "#fce5e9",
-		"border": "#c96275",
-		"ink": "#8b2238",
-	},
-	"wise": {
-		"label": "Мудро",
-		"scroll": "lore",
-		"icon": "res://assets/original/icons/icon_larn_storybook.png",
-		"bg": "#e4eefc",
-		"border": "#5882be",
-		"ink": "#244b8f",
-	},
-	"playful": {
-		"label": "Озорно",
-		"scroll": "spark",
-		"icon": "res://assets/original/icons/treasure_star_dust.png",
-		"bg": "#fdf0d0",
-		"border": "#cf9028",
-		"ink": "#8f5106",
-	},
-	"kind": {
-		"label": "Доброта",
-		"scroll": "hearth",
-		"icon": "res://assets/original/icons/heart_candied_berry.png",
-		"bg": "#e2f3dc",
-		"border": "#569650",
-		"ink": "#215a26",
-	},
-	"royal": {
-		"label": "Королевски",
-		"scroll": "spark",
-		"icon": "res://assets/original/ui/icon_crown_gold.png",
-		"bg": "#fff0bf",
-		"border": "#c98b18",
-		"ink": "#734204",
-	},
-}
 const TEX_WAX_SEAL: Texture2D = preload("res://assets/original/ui/ui_mail_seal_badge.png")
 const TEX_BIRCH_SPREAD: Texture2D = preload("res://assets/original/ui/ui_panel_birch.png")
 const TEX_VN_PROMPT_BAR: Texture2D = preload("res://assets/original/ui/ui_vn_prompt_bar.png")
 const TEX_VN_CROWN_CREST: Texture2D = preload("res://assets/original/ui/ui_vn_crown_crest.png")
 const TEX_VN_CHOICE_HEARTH: Texture2D = preload("res://assets/original/ui/ui_vn_choice_hearth.png")
-const TEX_VN_CHOICE_SPARK: Texture2D = preload("res://assets/original/ui/ui_vn_choice_spark.png")
-const TEX_VN_CHOICE_LORE: Texture2D = preload("res://assets/original/ui/ui_vn_choice_lore.png")
 
 const POPUSHOK_PORTRAIT_MAP := {
 	"intro_wings_ready": "player_baby",
@@ -204,6 +160,7 @@ const POPUSHOK_PORTRAIT_MAP := {
 	"swamp_master_coffee_waiting": "swamp_master_coffee",
 	"swamp_master_coffee_delivered": "swamp_master_coffee",
 	"gnezdyuh_coffee_hint": "gnezdyuh",
+	"gnezdyuh_build_tutorial": "gnezdyuh",
 	"larn_greet": "larn",
 	"otsi_greet": "otsi",
 	"castle_pie_basket_intro": "otsi_pie",
@@ -1015,6 +972,7 @@ func _on_dialogue_requested(dialogue_id: String, npc_ref: Node) -> void:
 		"swamp_master_coffee_waiting",
 		"swamp_master_coffee_delivered",
 		"gnezdyuh_coffee_hint",
+		"gnezdyuh_build_tutorial",
 	])
 	if _hearts_lbl != null:
 		_hearts_lbl.visible = giftable
@@ -2047,23 +2005,9 @@ func _advance_or_skip() -> void:
 func _refresh_companion_button() -> void:
 	if _companion_btn == null:
 		return
-	var cutscene_dlg := _current_dialogue_id in [
-		"trepuh_dirty",
-		"trepuh_follow_to_bath",
-		"snezhinka_rescued",
-		"snezhinka_escort_chat",
-		"snezhinka_arrived_gnezdyuh",
-		"snezhinka_wait_swamp_master",
-		"swamp_master_coffee_request",
-		"swamp_master_coffee_waiting",
-		"swamp_master_coffee_delivered",
-		"gnezdyuh_coffee_hint",
-	]
-	var ok := (not cutscene_dlg) and (not _current_npc_species.is_empty()) and FluffSystem.can_invite_companion(_current_npc_species)
-	_companion_btn.visible = ok
-	if ok:
-		var is_cur := FluffSystem.active_companion_id == _current_npc_species
-		_companion_btn.text = DataRegistry.loc("DLG_BTN_COMPANION_DISMISS" if is_cur else "DLG_BTN_COMPANION_INVITE")
+	# Temporarily disabled in ordinary NPC dialogues so players cannot pull busy NPCs onto walks.
+	# Scripted story escorts (e.g., Snezhinka in Chapter 1) do not use this button and remain unaffected.
+	_companion_btn.visible = false
 
 
 func _on_companion_btn_pressed() -> void:
@@ -2201,7 +2145,16 @@ func _close() -> void:
 	elif closing_id == "swamp_master_coffee_request":
 		FluffSystem.start_swamp_coffee_quest()
 	elif closing_id == "swamp_master_coffee_delivered":
+		var was_swamp_talked: bool = FluffSystem.has_arc_flag("arc2_swamp_talked")
 		FluffSystem.complete_swamp_coffee_quest()
+		if not was_swamp_talked:
+			EventBus.toast_message.emit("★ Хозяин Болот подарил Карту долины в Мухвник и открыл новые знакомства!")
+	elif closing_id == "gnezdyuh_build_tutorial":
+		if not FluffSystem.has_arc_flag("gnezdyuh_build_tutorial_done"):
+			FluffSystem.set_arc_flag("gnezdyuh_build_tutorial_done")
+			EventBus.onboarding_progression_changed.emit()
+			AudioSystem.play_celebrate_chord()
+			EventBus.toast_message.emit("★ Гнездюх обучил тебя обустраивать гнёздышко! Нажми [B], чтобы украсить комнату и дворик!")
 	elif closing_id == "crystal_shore_mint" or closing_id == "crystal_shore_rain":
 		FluffSystem.mark_arc_flag("arc2_mint_talked")
 	elif closing_id in ["bramble_thicket_berry", "bramble_trepuh_grump", "bramble_trepuh_shy", "bramble_trepuh_fire", "bramble_trepuh_grove", "bramble_trepuh_sleepy", "bramble_trepuh_grump_clean", "bramble_trepuh_shy_clean", "bramble_trepuh_fire_clean", "bramble_trepuh_grove_clean", "bramble_trepuh_sleepy_clean"]:
@@ -2262,6 +2215,7 @@ func _resolve_vn_species_id(dialogue_id: String, npc_ref: Node) -> String:
 		"swamp_master_coffee_waiting",
 		"swamp_master_coffee_delivered",
 		"gnezdyuh_coffee_hint",
+		"gnezdyuh_build_tutorial",
 		"intro_wings_ready",
 		"story_tummy_rumble",
 		"story_heard_squeak",
@@ -2545,31 +2499,25 @@ func _make_vn_choice_card(idx: int, ch: Dictionary, prev_choice_id: String) -> B
 	var trait_id: String = str(ch.get("trait", "care"))
 	var trait_def: Dictionary = DataRegistry.get_vn_trait(trait_id)
 	var trait_name: String = str(trait_def.get("name", trait_id))
-	var trait_icon: String = str(trait_def.get("icon", ""))
 	var is_prev: bool = (not prev_choice_id.is_empty()) and (prev_choice_id == cid)
 
-	# Path-specific bespoke 16-bit botanical parchment scroll + storybook ink color!
+	var clean_hint: String = hint_txt
+	if not trait_name.is_empty():
+		clean_hint = clean_hint.replace("+1 %s · " % trait_name, "").replace("+1 %s" % trait_name, "").strip_edges()
+
 	var scroll_tex: Texture2D = TEX_VN_CHOICE_HEARTH
-	var ink_col := Color("#8b2238")
-	var hover_tint := Color(1.07, 1.01, 0.95, 1.0)
-	if trait_id == "mischief":
-		scroll_tex = TEX_VN_CHOICE_SPARK
-		ink_col = Color("#8f5106")
-		hover_tint = Color(1.09, 1.03, 0.88, 1.0)
-	elif trait_id == "wisdom":
-		scroll_tex = TEX_VN_CHOICE_LORE
-		ink_col = Color("#244b8f")
-		hover_tint = Color(1.02, 1.05, 1.11, 1.0)
+	var ink_col := Color("#7b4316")
+	var hover_tint := Color(1.07, 1.02, 0.94, 1.0)
 
 	var btn := Button.new()
 	btn.text = ""
-	btn.custom_minimum_size = Vector2(0, 62)
+	btn.custom_minimum_size = Vector2(0, 60)
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn.focus_mode = Control.FOCUS_NONE
-	if not hint_txt.is_empty():
-		btn.tooltip_text = hint_txt
+	if not clean_hint.is_empty():
+		btn.tooltip_text = clean_hint
 
 	var norm_tint := Color(1.04, 0.99, 0.88, 1.0) if is_prev else Color.WHITE
 	var norm_sb: StyleBoxTexture = _make_vn_choice_scroll_style(scroll_tex, norm_tint)
@@ -2620,28 +2568,7 @@ func _make_vn_choice_card(idx: int, ch: Dictionary, prev_choice_id: String) -> B
 	kc_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	seal_wrap.add_child(kc_lbl)
 
-	# Carved golden-rimmed woven basket medallion cradling the 16-bit Path Crest
-	var crest_socket := PanelContainer.new()
-	crest_socket.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	crest_socket.custom_minimum_size = Vector2(36, 36)
-	crest_socket.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	crest_socket.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	crest_socket.add_theme_stylebox_override("panel", PopuhovoTheme.make_slot_style(is_prev or trait_id == "mischief"))
-	hbox.add_child(crest_socket)
-
-	var ico := TextureRect.new()
-	ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	ico.custom_minimum_size = Vector2(22, 22)
-	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ico.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if not trait_icon.is_empty() and ResourceLoader.exists(trait_icon):
-		ico.texture = load(trait_icon) as Texture2D
-	crest_socket.add_child(ico)
-
-	# Two-line fairytale typography: bold choice + delicate colored path whisper
+	# Natural situational dialogue choice text (no artificial mood/tone framing)
 	var txt_col := VBoxContainer.new()
 	txt_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	txt_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -2657,19 +2584,19 @@ func _make_vn_choice_card(idx: int, ch: Dictionary, prev_choice_id: String) -> B
 	text_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	txt_col.add_child(text_lbl)
 
-	var sub_txt: String = "✦ %s" % trait_name
+	var sub_parts: Array[String] = []
 	if is_prev:
-		sub_txt += " · ✓ Твой прошлый выбор"
-	elif not hint_txt.is_empty():
-		var clean_hint: String = hint_txt.replace("+1 %s · " % trait_name, "").replace("+1 %s" % trait_name, "").strip_edges()
-		if not clean_hint.is_empty():
-			sub_txt += " · %s" % clean_hint
-	var sub_lbl := PopuhovoTheme.make_label(sub_txt, 12, ink_col, HORIZONTAL_ALIGNMENT_LEFT, false, true)
-	sub_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	sub_lbl.clip_text = true
-	sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	txt_col.add_child(sub_lbl)
+		sub_parts.append("✓ Твой прошлый выбор")
+	if not clean_hint.is_empty():
+		sub_parts.append(clean_hint)
+	var sub_txt: String = " · ".join(sub_parts)
+	if not sub_txt.is_empty():
+		var sub_lbl := PopuhovoTheme.make_label(sub_txt, 12, ink_col, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+		sub_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		sub_lbl.clip_text = true
+		sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		txt_col.add_child(sub_lbl)
 
 	# Subtle storybook flourish arrow on the right (brightens on hover!)
 	var arrow_lbl := PopuhovoTheme.make_label("✓" if is_prev else "❯", 16, ink_col, HORIZONTAL_ALIGNMENT_CENTER, false, true)
@@ -2746,13 +2673,9 @@ func _on_vn_choice_selected(choice_idx: int) -> void:
 func _show_vn_memory_banner(res: Dictionary) -> void:
 	if _vn_memory_banner == null or _vn_memory_lbl == null:
 		return
-	var trait_id: String = str(res.get("trait", "care"))
-	var trait_def: Dictionary = DataRegistry.get_vn_trait(trait_id)
-	var trait_name: String = str(trait_def.get("name", ""))
-	var icon_path: String = str(trait_def.get("icon", ""))
+	var icon_path: String = VN_HISTORY_ICON_PATH
 	var memory_note: String = str(res.get("memory_note", ""))
 	var reward_summary: String = str(res.get("reward_summary", ""))
-	var is_replay: bool = bool(res.get("is_replay", false))
 	var ending_id: String = str(res.get("ending_id", ""))
 
 	var banner_text: String = ""
@@ -2769,8 +2692,6 @@ func _show_vn_memory_banner(res: Dictionary) -> void:
 		var parts: Array[String] = []
 		if not memory_note.is_empty():
 			parts.append("★ %s" % memory_note)
-		if not trait_name.is_empty():
-			parts.append(("Путь: %s" if is_replay else "+1 %s") % trait_name)
 		if not reward_summary.is_empty():
 			parts.append(reward_summary)
 		banner_text = " · ".join(parts)
@@ -3328,33 +3249,17 @@ func _populate_personal_choices() -> void:
 
 func _make_personal_choice_card(idx: int, ch: Dictionary) -> Button:
 	var label_txt: String = str(ch.get("label", ""))
-	var trait_id: String = str(ch.get("trait", "kind"))
-	var meta_v: Variant = PERSONAL_TRAIT_META.get(trait_id, PERSONAL_TRAIT_META["kind"])
-	var meta: Dictionary = meta_v as Dictionary if typeof(meta_v) == TYPE_DICTIONARY else {}
-	var trait_label: String = str(meta.get("label", "Доброта"))
-	var scroll_kind: String = str(meta.get("scroll", "hearth"))
-	var trait_icon: String = str(meta.get("icon", "res://assets/original/icons/heart_candied_berry.png"))
-	var pill_bg: Color = Color(str(meta.get("bg", "#fce5e9")))
-	var pill_bd: Color = Color(str(meta.get("border", "#c96275")))
-	var ink_col: Color = Color(str(meta.get("ink", "#8b2238")))
-
 	var scroll_tex: Texture2D = TEX_VN_CHOICE_HEARTH
-	var hover_tint := Color(1.07, 1.01, 0.95, 1.0)
-	if scroll_kind == "spark":
-		scroll_tex = TEX_VN_CHOICE_SPARK
-		hover_tint = Color(1.09, 1.03, 0.88, 1.0)
-	elif scroll_kind == "lore":
-		scroll_tex = TEX_VN_CHOICE_LORE
-		hover_tint = Color(1.02, 1.05, 1.11, 1.0)
+	var ink_col := Color("#7b4316")
+	var hover_tint := Color(1.07, 1.02, 0.94, 1.0)
 
 	var btn := Button.new()
 	btn.text = ""
-	btn.custom_minimum_size = Vector2(0, 62)
+	btn.custom_minimum_size = Vector2(0, 58)
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn.focus_mode = Control.FOCUS_NONE
-	btn.tooltip_text = "Черта: %s" % trait_label
 
 	btn.add_theme_stylebox_override("normal", _make_vn_choice_scroll_style(scroll_tex, Color.WHITE))
 	btn.add_theme_stylebox_override("hover", _make_vn_choice_scroll_style(scroll_tex, hover_tint))
@@ -3401,28 +3306,7 @@ func _make_personal_choice_card(idx: int, ch: Dictionary) -> Button:
 	kc_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	seal_wrap.add_child(kc_lbl)
 
-	# Carved medallion icon
-	var crest_socket := PanelContainer.new()
-	crest_socket.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	crest_socket.custom_minimum_size = Vector2(36, 36)
-	crest_socket.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	crest_socket.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	crest_socket.add_theme_stylebox_override("panel", PopuhovoTheme.make_slot_style(trait_id == "royal" or trait_id == "playful"))
-	hbox.add_child(crest_socket)
-
-	var ico := TextureRect.new()
-	ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	ico.custom_minimum_size = Vector2(22, 22)
-	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ico.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if not trait_icon.is_empty() and ResourceLoader.exists(trait_icon):
-		ico.texture = load(trait_icon) as Texture2D
-	crest_socket.add_child(ico)
-
-	# Choice text
+	# Natural situational choice text (without artificial mood/trait pill badges)
 	var text_lbl := PopuhovoTheme.make_label(label_txt, 15, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	text_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	text_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -3431,27 +3315,6 @@ func _make_personal_choice_card(idx: int, ch: Dictionary) -> Button:
 	text_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	text_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hbox.add_child(text_lbl)
-
-	# Subtle trait pill badge (Тепло / Мудро / Озорно / Доброта / Королевски)
-	var trait_pill := PanelContainer.new()
-	trait_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	trait_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var tp_sb := StyleBoxFlat.new()
-	tp_sb.bg_color = pill_bg
-	tp_sb.border_color = pill_bd
-	tp_sb.set_border_width_all(1)
-	tp_sb.set_corner_radius_all(7)
-	tp_sb.content_margin_left = 9
-	tp_sb.content_margin_right = 9
-	tp_sb.content_margin_top = 3
-	tp_sb.content_margin_bottom = 3
-	trait_pill.add_theme_stylebox_override("panel", tp_sb)
-	hbox.add_child(trait_pill)
-
-	var trait_lbl := PopuhovoTheme.make_label("✦ %s" % trait_label, 12, ink_col, HORIZONTAL_ALIGNMENT_CENTER, false, true)
-	trait_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	trait_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	trait_pill.add_child(trait_lbl)
 
 	var arrow_lbl := PopuhovoTheme.make_label("❯", 16, ink_col, HORIZONTAL_ALIGNMENT_CENTER, false, true)
 	arrow_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR

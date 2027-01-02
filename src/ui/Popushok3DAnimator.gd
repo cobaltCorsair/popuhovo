@@ -440,6 +440,12 @@ static func get_back_texture(species_id: String) -> Dictionary:
 	return _resolve_multi_angle_tex(species_id, "back")
 
 
+static func has_bespoke_turnaround(species_id: String) -> bool:
+	var side_info: Dictionary = get_side_texture(species_id)
+	var st_v: Variant = side_info.get("tex", null)
+	return (st_v is Texture2D) and not bool(side_info.get("is_generic", false))
+
+
 static func get_wing_textures() -> Array[Texture2D]:
 	if not _wing_cache_ready:
 		_wing_cache_ready = true
@@ -788,12 +794,12 @@ static func _draw_single_wing(
 	)
 
 	var dir_sign: float = 1.0 if outward_scale_x >= 0.0 else -1.0
-	var sx_mag: float = clampf(absf(outward_scale_x), 0.45, 1.04)
+	var sx_mag: float = clampf(absf(outward_scale_x), 0.45, 1.08)
 	var has_tex: bool = not wing_textures.is_empty()
-	# Wing PNG frames already draw upstroke/mid/downstroke angles, so apply a gentle
-	# extra pivot rotation instead of double-rotating wings vertically over the ears.
-	var rot_scale: float = 0.34 if has_tex else 1.0
-	var lift_scale: float = 0.09 if has_tex else 0.16
+	# Wing PNG frames already draw upstroke/mid/downstroke angles, so apply a lively
+	# complementary pivot rotation without flipping wings vertically over the ears.
+	var rot_scale: float = 0.42 if has_tex else 1.0
+	var lift_scale: float = 0.11 if has_tex else 0.17
 	var flap_rot: float = -dir_sign * flap_sin * flap_amp * rot_scale * flip_y_sign
 	var flap_lift: float = -flap_sin * wing_size.y * lift_scale * flip_y_sign
 
@@ -806,9 +812,9 @@ static func _draw_single_wing(
 	if has_tex:
 		var frame_idx: int = 0
 		if wing_textures.size() >= 3:
-			if flap_sin > 0.35:
+			if flap_sin > 0.30:
 				frame_idx = 0
-			elif flap_sin < -0.35:
+			elif flap_sin < -0.30:
 				frame_idx = 2
 			else:
 				frame_idx = 1
@@ -876,15 +882,19 @@ static func _compute_wing_descriptors(
 ) -> Array[Dictionary]:
 	var c: float = cos(y_ang)
 	var s: float = sin(y_ang)
-	# Match actual fluffy shoulder contour inside 58x54 sprites (zero floating gap!)
-	var rx: float = draw_w * 0.245
-	var anchor_y: float = draw_h * 0.145
+	var is_fly: bool = (mode == "fly")
+	# Match actual fluffy shoulder contour inside 58x54 & 66x56 sprites (zero floating gap!)
+	var rx: float = draw_w * (0.23 if is_fly else 0.245)
+	var anchor_y: float = draw_h * (0.055 if is_fly else 0.145)
+	var sz0: float = -0.34 if is_fly else -0.14
+	var trail_fac: float = 0.62 if is_fly else 0.50
+	var span_boost: float = (1.0 + 0.36 * absf(s)) if is_fly else 1.0
 
 	var flap_amp: float = 0.24
-	if mode == "fly":
-		flap_amp = 0.52
+	if is_fly:
+		flap_amp = 0.62
 	elif mode == "tumble" or mode == "hop":
-		flap_amp = 0.42
+		flap_amp = 0.44
 	elif mode == "dangle":
 		flap_amp = 0.38
 	elif mode == "run" or mode == "skate":
@@ -899,18 +909,24 @@ static func _compute_wing_descriptors(
 	var out: Array[Dictionary] = []
 	for side_idx: int in range(2):
 		var sx0: float = -1.0 if side_idx == 0 else 1.0
-		var sz0: float = -0.14
 		# 3D spherical rotation: x' = x*cos(y) + z*sin(y), z' = -x*sin(y) + z*cos(y)
 		var ax: float = (sx0 * c + sz0 * s) * rx
 		var depth_z: float = -sx0 * s + sz0 * c
-		# Outward + slightly trailing wing direction vector (sx0, -0.50)
-		var tip_x: float = sx0 * c - 0.50 * s
+		var ay: float = anchor_y
+		if is_fly:
+			# Smoothly stagger the far wing slightly higher/trailing in side views so both
+			# wings remain clearly readable behind & in front of the body (continuous at 0 & PI).
+			var far_depth: float = clampf(-depth_z, 0.0, 1.0)
+			ay -= draw_h * 0.13 * far_depth * absf(s)
+			ax -= s * draw_w * 0.06 * far_depth
+		# Outward + trailing wing direction vector (sx0, -trail_fac)
+		var tip_x: float = (sx0 * c - trail_fac * s) * span_boost
 		if absf(tip_x) < 0.10:
 			tip_x = sx0 * 0.46
-		var phase_off: float = 0.0 if side_idx == 0 else 0.14
+		var phase_off: float = 0.0 if side_idx == 0 else (0.32 if is_fly else 0.14)
 		var flap_val: float = sin(rig.wing_phase + phase_off)
 		out.append({
-			"anchor": Vector2(ax, anchor_y),
+			"anchor": Vector2(ax, ay),
 			"depth": depth_z,
 			"outward_x": tip_x,
 			"flap_sin": flap_val,
@@ -1096,17 +1112,24 @@ static func draw_popushok_3d(
 	var abs_y: float = absf(y_ang)
 	var facing_right: bool = y_ang >= 0.0
 	var sp_cols: Dictionary = get_species_colors(active_rig.species_id)
-	var species_fur_v: Variant = sp_cols.get("fur", Color("#d6d0de"))
-	var species_hi_v: Variant = sp_cols.get("fur_hi", Color("#f2eef8"))
-	var base_fur: Color = species_fur_v as Color if species_fur_v is Color else Color("#d6d0de")
-	var base_hi: Color = species_hi_v as Color if species_hi_v is Color else Color("#f2eef8")
-	var generic_tint: Color = _opt_color(opts, "show_back_tint", base_fur.lerp(base_hi, 0.36))
 
 	# Optional source sub-rect on front_tex (supports 4-frame species strips cleanly too)
 	var custom_src: Rect2 = _opt_rect(opts, "src_rect")
 	var opt_hframes: int = _opt_int(opts, "hframes", 1)
 	var opt_frame_idx: int = _opt_int(opts, "frame_idx", 0)
 	var force_extra_wings: bool = _opt_bool(opts, "force_extra_wings", false)
+	var lock_front_visual: bool = _opt_bool(opts, "lock_front_visual", false)
+	var is_flying: bool = (mode == "fly")
+
+	# Resolve front portrait (with natural blink / talk swaps!)
+	var active_front: Texture2D = front_tex
+	if active_front != null:
+		var blink_tex: Texture2D = _opt_tex(opts, "blink_tex")
+		var talk_tex: Texture2D = _opt_tex(opts, "talk_tex")
+		if is_talking and talk_tex != null and fmod(active_rig.idle_clock * 4.8, 1.0) < 0.52:
+			active_front = talk_tex
+		elif active_rig.blink_timer > 0.0 and blink_tex != null:
+			active_front = blink_tex
 
 	# Native wing-beat wave amplitude directly animating each species' own painted wings!
 	var wing_amp_ratio: float = 0.0
@@ -1124,7 +1147,7 @@ static func draw_popushok_3d(
 				wing_amp_ratio = 0.028
 	var native_wing_flap_px: float = sin(active_rig.wing_phase) * draw_h * wing_amp_ratio
 
-	# Resolve active turnaround angle texture (every 45 deg!)
+	# Resolve active turnaround angle texture (NEVER swap to generic_* when front_tex exists!)
 	var chosen_tex: Texture2D = null
 	var chosen_src: Rect2 = Rect2()
 	var chosen_flip_x: bool = false
@@ -1132,117 +1155,175 @@ static func draw_popushok_3d(
 	var chosen_mod: Color = modulate
 	var chosen_wing_layout: int = 1
 	var used_bespoke_angle: bool = false
+	var pirouette_sx: float = 1.0
 
-	if abs_y < 0.3927:
-		# 0 DEG: ORIGINAL FRONT PORTRAIT (with natural blink / talk swaps!)
-		var active_front: Texture2D = front_tex
-		var blink_tex: Texture2D = _opt_tex(opts, "blink_tex")
-		var talk_tex: Texture2D = _opt_tex(opts, "talk_tex")
-		if is_talking and talk_tex != null and fmod(active_rig.idle_clock * 4.8, 1.0) < 0.52:
-			active_front = talk_tex
-		elif active_rig.blink_timer > 0.0 and blink_tex != null:
-			active_front = blink_tex
-		if active_front != null:
-			chosen_tex = active_front
-			chosen_src = _resolve_tex_src_rect(active_front, custom_src, opt_hframes, opt_frame_idx)
-			chosen_flip_x = false
-			chosen_turn_phi = clampf(y_ang * 0.34, -0.15, 0.15)
-			chosen_wing_layout = 1
-			used_bespoke_angle = true
+	var opt_side_tex: Texture2D = _opt_tex(opts, "side_tex")
+	var opt_back_tex: Texture2D = _opt_tex(opts, "back_tex")
+	var use_front_pirouette: bool = lock_front_visual or (
+		active_front != null
+		and opt_side_tex == null
+		and opt_back_tex == null
+		and not has_bespoke_turnaround(active_rig.species_id)
+	)
 
-	elif abs_y < 1.1781:
-		# +-45 DEG: FRONT-3/4 TURNAROUND VIEW
-		var f34_info: Dictionary = get_front34_texture(active_rig.species_id)
-		var f34_v: Variant = f34_info.get("tex", null)
-		var f34_tex: Texture2D = f34_v as Texture2D if f34_v is Texture2D else null
-		var f34_generic: bool = bool(f34_info.get("is_generic", false))
-		var sector_delta: float = y_ang - (0.7854 if facing_right else -0.7854)
-		if f34_tex != null:
-			chosen_tex = f34_tex
-			chosen_src = Rect2(0.0, 0.0, float(f34_tex.get_width()), float(f34_tex.get_height()))
-			chosen_flip_x = not facing_right
-			chosen_turn_phi = clampf(sector_delta * 0.32, -0.14, 0.14)
-			chosen_mod = (modulate * generic_tint) if f34_generic else modulate
-			chosen_wing_layout = 2
-			used_bespoke_angle = true
-		elif front_tex != null:
-			chosen_tex = front_tex
-			chosen_src = _resolve_tex_src_rect(front_tex, custom_src, opt_hframes, opt_frame_idx)
-			chosen_flip_x = false
-			chosen_turn_phi = clampf(y_ang * 0.34, -0.32, 0.32)
-			chosen_wing_layout = 1
+	if not use_front_pirouette:
+		if abs_y < 0.3927:
+			# 0 DEG: ORIGINAL FRONT PORTRAIT (with natural blink / talk swaps!)
+			if active_front != null:
+				chosen_tex = active_front
+				chosen_src = _resolve_tex_src_rect(active_front, custom_src, opt_hframes, opt_frame_idx)
+				chosen_flip_x = false
+				chosen_turn_phi = clampf(y_ang * 0.34, -0.15, 0.15)
+				chosen_wing_layout = 1
+				used_bespoke_angle = true
 
-	elif abs_y < 1.9635:
-		# +-90 DEG: TRUE SIDE PROFILE VIEW
-		var side_tex: Texture2D = _opt_tex(opts, "side_tex")
-		var side_generic: bool = false
-		if side_tex == null:
-			var side_info: Dictionary = get_side_texture(active_rig.species_id)
-			var st_v: Variant = side_info.get("tex", null)
-			side_tex = st_v as Texture2D if st_v is Texture2D else null
-			side_generic = bool(side_info.get("is_generic", false))
-		var sector_delta: float = y_ang - (1.5708 if facing_right else -1.5708)
-		if side_tex != null:
-			chosen_tex = side_tex
-			chosen_src = Rect2(0.0, 0.0, float(side_tex.get_width()), float(side_tex.get_height()))
-			chosen_flip_x = not facing_right
-			chosen_turn_phi = clampf(sector_delta * 0.32, -0.14, 0.14)
-			chosen_mod = (modulate * generic_tint) if side_generic else modulate
-			chosen_wing_layout = 2
-			used_bespoke_angle = true
+		elif abs_y < 1.1781:
+			# +-45 DEG: FRONT-3/4 TURNAROUND VIEW (bespoke only, never generic_*)
+			var f34_info: Dictionary = get_front34_texture(active_rig.species_id)
+			var f34_v: Variant = f34_info.get("tex", null)
+			var f34_tex: Texture2D = f34_v as Texture2D if f34_v is Texture2D else null
+			var f34_generic: bool = bool(f34_info.get("is_generic", false))
+			var sector_delta: float = y_ang - (0.7854 if facing_right else -0.7854)
+			if f34_tex != null and not f34_generic:
+				chosen_tex = f34_tex
+				chosen_src = Rect2(0.0, 0.0, float(f34_tex.get_width()), float(f34_tex.get_height()))
+				chosen_flip_x = not facing_right
+				chosen_turn_phi = clampf(sector_delta * 0.32, -0.14, 0.14)
+				chosen_mod = modulate
+				chosen_wing_layout = 2
+				used_bespoke_angle = true
+			elif active_front != null:
+				use_front_pirouette = true
 
-	elif abs_y < 2.7489:
-		# +-135 DEG: BACK-3/4 TURNAROUND VIEW
-		var b34_info: Dictionary = get_back34_texture(active_rig.species_id)
-		var b34_v: Variant = b34_info.get("tex", null)
-		var b34_tex: Texture2D = b34_v as Texture2D if b34_v is Texture2D else null
-		var b34_generic: bool = bool(b34_info.get("is_generic", false))
-		var sector_delta: float = y_ang - (2.3562 if facing_right else -2.3562)
-		if b34_tex != null:
-			chosen_tex = b34_tex
-			chosen_src = Rect2(0.0, 0.0, float(b34_tex.get_width()), float(b34_tex.get_height()))
-			chosen_flip_x = not facing_right
-			chosen_turn_phi = clampf(sector_delta * 0.32, -0.14, 0.14)
-			chosen_mod = (modulate * generic_tint) if b34_generic else modulate
-			chosen_wing_layout = 2
-			used_bespoke_angle = true
+		elif abs_y < 1.9635:
+			# +-90 DEG: TRUE SIDE PROFILE VIEW (bespoke only, never generic_*)
+			var side_tex: Texture2D = opt_side_tex
+			var side_generic: bool = false
+			if side_tex == null:
+				var side_info: Dictionary = get_side_texture(active_rig.species_id)
+				var st_v: Variant = side_info.get("tex", null)
+				side_tex = st_v as Texture2D if st_v is Texture2D else null
+				side_generic = bool(side_info.get("is_generic", false))
+			var sector_delta: float = y_ang - (1.5708 if facing_right else -1.5708)
+			if side_tex != null and not side_generic:
+				chosen_tex = side_tex
+				chosen_src = Rect2(0.0, 0.0, float(side_tex.get_width()), float(side_tex.get_height()))
+				chosen_flip_x = not facing_right
+				chosen_turn_phi = clampf(sector_delta * 0.32, -0.14, 0.14)
+				chosen_mod = modulate
+				chosen_wing_layout = 2
+				used_bespoke_angle = true
+			elif active_front != null:
+				use_front_pirouette = true
 
-	else:
-		# 180 DEG: FULL SYMMETRICAL BACK VIEW
-		var back_tex: Texture2D = _opt_tex(opts, "back_tex")
-		var back_generic: bool = false
-		if back_tex == null:
-			var back_info: Dictionary = get_back_texture(active_rig.species_id)
-			var bt_v: Variant = back_info.get("tex", null)
-			back_tex = bt_v as Texture2D if bt_v is Texture2D else null
-			back_generic = bool(back_info.get("is_generic", false))
-		var back_ang: float = wrapf(y_ang - PI, -PI, PI)
-		if back_tex != null:
-			chosen_tex = back_tex
-			chosen_src = Rect2(0.0, 0.0, float(back_tex.get_width()), float(back_tex.get_height()))
-			chosen_flip_x = false
-			chosen_turn_phi = clampf(back_ang * 0.34, -0.15, 0.15)
-			chosen_mod = (modulate * generic_tint) if back_generic else modulate
-			chosen_wing_layout = 1
-			used_bespoke_angle = true
+		elif abs_y < 2.7489:
+			# +-135 DEG: BACK-3/4 TURNAROUND VIEW (bespoke only, never generic_*)
+			var b34_info: Dictionary = get_back34_texture(active_rig.species_id)
+			var b34_v: Variant = b34_info.get("tex", null)
+			var b34_tex: Texture2D = b34_v as Texture2D if b34_v is Texture2D else null
+			var b34_generic: bool = bool(b34_info.get("is_generic", false))
+			var sector_delta: float = y_ang - (2.3562 if facing_right else -2.3562)
+			if b34_tex != null and not b34_generic:
+				chosen_tex = b34_tex
+				chosen_src = Rect2(0.0, 0.0, float(b34_tex.get_width()), float(b34_tex.get_height()))
+				chosen_flip_x = not facing_right
+				chosen_turn_phi = clampf(sector_delta * 0.32, -0.14, 0.14)
+				chosen_mod = modulate
+				chosen_wing_layout = 2
+				used_bespoke_angle = true
+			elif active_front != null:
+				use_front_pirouette = true
 
-	# Only draw separate generic wings when explicitly requested or when no bespoke turnaround exists
-	var show_extra_wings: bool = draw_wings and (force_extra_wings or not used_bespoke_angle)
+		else:
+			# 180 DEG: FULL SYMMETRICAL BACK VIEW (bespoke only, never generic_*)
+			var back_tex: Texture2D = opt_back_tex
+			var back_generic: bool = false
+			if back_tex == null:
+				var back_info: Dictionary = get_back_texture(active_rig.species_id)
+				var bt_v: Variant = back_info.get("tex", null)
+				back_tex = bt_v as Texture2D if bt_v is Texture2D else null
+				back_generic = bool(back_info.get("is_generic", false))
+			var back_ang: float = wrapf(y_ang - PI, -PI, PI)
+			if back_tex != null and not back_generic:
+				chosen_tex = back_tex
+				chosen_src = Rect2(0.0, 0.0, float(back_tex.get_width()), float(back_tex.get_height()))
+				chosen_flip_x = false
+				chosen_turn_phi = clampf(back_ang * 0.34, -0.15, 0.15)
+				chosen_mod = modulate
+				chosen_wing_layout = 1
+				used_bespoke_angle = true
+			elif active_front != null:
+				use_front_pirouette = true
+
+	if use_front_pirouette and active_front != null:
+		# Single consistent character visual with smooth horizontal squeeze-and-flip 2D pirouette
+		chosen_tex = active_front
+		chosen_src = _resolve_tex_src_rect(active_front, custom_src, opt_hframes, opt_frame_idx)
+		var s_val: float = sin(y_ang)
+		var c_val: float = cos(y_ang)
+		var is_spin: bool = active_rig.is_spinning()
+		var face_right_2d: bool = active_rig.facing_sign >= 0.0
+		if absf(s_val) > 0.015:
+			face_right_2d = s_val >= 0.0
+		chosen_flip_x = not face_right_2d
+
+		if is_spin:
+			var spin_t: float = clampf(absf(s_val) / 0.72, 0.0, 1.0)
+			pirouette_sx = lerpf(0.32, 1.0, pow(spin_t, 0.62))
+			chosen_turn_phi = clampf(s_val * 0.14, -0.14, 0.14)
+		else:
+			var tgt_abs_s: float = absf(sin(active_rig.target_yaw))
+			if tgt_abs_s < 0.15 and absf(active_rig.target_yaw) < 0.25:
+				pirouette_sx = 1.0
+				chosen_turn_phi = clampf(y_ang * 0.18, -0.12, 0.12)
+			else:
+				var ref_s: float = clampf(tgt_abs_s, 0.34, 0.72)
+				var turn_t: float = clampf(absf(s_val) / ref_s, 0.0, 1.0)
+				pirouette_sx = lerpf(0.36, 1.0, pow(turn_t, 0.65))
+				chosen_turn_phi = clampf(s_val * 0.14, -0.14, 0.14)
+
+		if c_val < -0.25 and (is_spin or abs_y > 1.85):
+			var back_shade: float = lerpf(1.0, 0.92, clampf((-c_val - 0.25) / 0.75, 0.0, 1.0))
+			chosen_mod = Color(
+				modulate.r * back_shade,
+				modulate.g * back_shade,
+				modulate.b * back_shade,
+				modulate.a
+			)
+		chosen_wing_layout = 0
+		used_bespoke_angle = true
+
+	# Compute true native aspect body width BEFORE wing & paw anchoring so wings never detach
+	var base_body_w: float = draw_w
+	if chosen_tex != null and not flip_y and chosen_src.size.y > 0.0:
+		var native_aspect: float = chosen_src.size.x / chosen_src.size.y
+		base_body_w = maxf(draw_w, draw_size.y * native_aspect * eff_sx)
+	var render_w: float = maxf(4.0, base_body_w * pirouette_sx)
+
+	# ALWAYS spread & flap animated flying wings when mode == "fly" and draw_wings is true!
+	var show_extra_wings: bool = draw_wings and (is_flying or force_extra_wings or not used_bespoke_angle)
 	var wing_descs: Array[Dictionary] = []
 	var wing_textures: Array[Texture2D] = []
-	var wing_sz := Vector2(draw_w * 0.34, draw_h * 0.29)
+	var wing_sz: Vector2 = Vector2(base_body_w * 0.46, draw_h * 0.42) if is_flying else Vector2(base_body_w * 0.36, draw_h * 0.31)
 	var wing_base_col: Color = active_rig.wing_tint * modulate
 	var ol_v: Variant = sp_cols.get("outline", Color("#322c3a"))
 	var wing_ol_col: Color = (ol_v as Color if ol_v is Color else Color("#322c3a")) * modulate
 	if show_extra_wings:
-		wing_descs = _compute_wing_descriptors(y_ang, draw_w, draw_h, active_rig, mode)
+		# When locked to a front portrait (or non-bespoke front-only fallback), mount both
+		# outstretched flying wings behind the left/right shoulders (yaw=0) so a near wing
+		# never crosses over the front-facing character's face during side glides or pirouettes.
+		var wing_yaw: float = 0.0 if use_front_pirouette else y_ang
+		var wing_anchor_w: float = (render_w * 1.34) if use_front_pirouette else render_w
+		wing_descs = _compute_wing_descriptors(wing_yaw, wing_anchor_w, draw_h, active_rig, mode)
 		wing_textures = get_wing_textures()
 		for wd: Dictionary in wing_descs:
-			if float(wd["depth"]) < 0.0:
+			var wd_depth: float = float(wd["depth"])
+			if wd_depth < 0.0:
+				var far_dim: float = lerpf(0.95, 0.85, clampf(-wd_depth, 0.0, 1.0))
 				var far_col := Color(
-					wing_base_col.r * 0.87,
-					wing_base_col.g * 0.87,
-					wing_base_col.b * 0.89,
+					wing_base_col.r * far_dim,
+					wing_base_col.g * far_dim,
+					wing_base_col.b * minf(1.0, far_dim + 0.02),
 					wing_base_col.a
 				)
 				_draw_single_wing(
@@ -1264,16 +1345,12 @@ static func draw_popushok_3d(
 	var show_overlay_paws: bool = draw_paws and (mode == "skate" or mode == "dangle" or not used_bespoke_angle)
 	var paw_descs: Array[Dictionary] = []
 	if show_overlay_paws:
-		paw_descs = _compute_paw_descriptors(y_ang, draw_w, draw_h, active_rig, mode)
-		_draw_pixel_paws_pass(ci, body_pivot, body_rot, draw_w, draw_h, active_rig, mode, flip_y, modulate, paw_descs, true)
+		paw_descs = _compute_paw_descriptors(y_ang, render_w, draw_h, active_rig, mode)
+		_draw_pixel_paws_pass(ci, body_pivot, body_rot, render_w, draw_h, active_rig, mode, flip_y, modulate, paw_descs, true)
 
 	# 5. Volumetric 3D body rendering with exact 1:1 native pixel-art aspect ratio & native wing-beat!
 	if chosen_tex != null:
-		var render_w: float = draw_w
-		# Preserve each sprite's true native aspect ratio on upright renders (skip vertically flattened ice reflections!)
-		if not flip_y and chosen_src.size.y > 0.0:
-			var native_aspect: float = chosen_src.size.x / chosen_src.size.y
-			render_w = maxf(draw_w, draw_size.y * native_aspect * eff_sx)
+		var use_native_flap: bool = (not show_extra_wings) and (not use_front_pirouette)
 		_draw_spherical_slices(
 			ci,
 			chosen_tex,
@@ -1287,15 +1364,15 @@ static func draw_popushok_3d(
 			flip_y,
 			slices,
 			chosen_mod,
-			native_wing_flap_px if not show_extra_wings else 0.0,
-			chosen_wing_layout if not show_extra_wings else 0
+			native_wing_flap_px if use_native_flap else 0.0,
+			chosen_wing_layout if use_native_flap else 0
 		)
 	else:
 		_draw_procedural_back_dome(ci, body_pivot, draw_w, draw_h, body_rot, y_ang * 0.36, flip_y, sp_cols, modulate, active_rig.idle_clock)
 
-	# 6. Draw NEAR skates / dangling paws and optional extra wings in front
+	# 6. Draw NEAR skates / dangling paws and spread animated wings in front
 	if show_overlay_paws and not paw_descs.is_empty():
-		_draw_pixel_paws_pass(ci, body_pivot, body_rot, draw_w, draw_h, active_rig, mode, flip_y, modulate, paw_descs, false)
+		_draw_pixel_paws_pass(ci, body_pivot, body_rot, render_w, draw_h, active_rig, mode, flip_y, modulate, paw_descs, false)
 	if show_extra_wings:
 		for wd: Dictionary in wing_descs:
 			if float(wd["depth"]) >= 0.0:
@@ -1364,14 +1441,15 @@ static func draw_sheet_actor_3d(
 	var modulate: Color = _opt_color(opts, "modulate", Color.WHITE) * active_rig.body_tint
 	var flip_y: bool = _opt_bool(opts, "flip_y", false)
 	var extra_rot: float = _opt_float(opts, "extra_rot", 0.0)
-	var slices: int = clampi(_opt_int(opts, "slices", 6), 1, 16)
+	var flat_2d: bool = _opt_bool(opts, "flat_2d", false)
+	var slices: int = 1 if flat_2d else clampi(_opt_int(opts, "slices", 6), 1, 16)
 	var default_faces_right: bool = _opt_bool(opts, "default_faces_right", true)
 	var draw_shadow: bool = _opt_bool(opts, "draw_shadow", (not flip_y) and crop_bottom_ratio <= 0.05)
 	var altitude_px: float = _opt_float(opts, "altitude_px", 0.0)
 	var shadow_y_off: float = _opt_float(opts, "shadow_y_offset", draw_size.y * 0.44)
 	var shadow_col: Color = _opt_color(opts, "shadow_color", Color(0.09, 0.05, 0.04, 0.34 * modulate.a))
 
-	# Smooth 3D cylindrical turn scaling (dips gracefully to min thickness 0.24, never 0px snap)
+	# Smooth 3D cylindrical turn scaling (or crisp distortion-free 2D when flat_2d is enabled)
 	var y_ang: float = wrapf(active_rig.yaw, -PI, PI)
 	var s_val: float = sin(y_ang)
 	var c_val: float = cos(y_ang)
@@ -1381,30 +1459,38 @@ static func draw_sheet_actor_3d(
 	var turn_stretch_y: float = 1.0
 	var face_sign: float = active_rig.facing_sign
 
-	var standing_dead_front: bool = absf(active_rig.target_yaw) < 0.12 and active_rig.spin_remaining <= 0.001
-	if not standing_dead_front:
-		var ref_s: float = clampf(absf(sin(active_rig.target_yaw)), 0.32, 0.52)
-		var turn_t: float = clampf(absf(s_val) / ref_s, 0.0, 1.0)
-		sx_mag = lerpf(0.24, 1.0, pow(turn_t, 0.72))
-		mid_shade = lerpf(0.84, 1.0, turn_t)
-		turn_stretch_y = 1.0 + (1.0 - turn_t) * 0.055
-		if absf(s_val) > 0.005:
-			face_sign = 1.0 if s_val >= 0.0 else -1.0
-	if c_val < -0.35:
-		mid_shade *= lerpf(1.0, 0.82, clampf((-c_val - 0.35) / 0.65, 0.0, 1.0))
+	if not flat_2d:
+		var standing_dead_front: bool = absf(active_rig.target_yaw) < 0.12 and active_rig.spin_remaining <= 0.001
+		if not standing_dead_front:
+			var ref_s: float = clampf(absf(sin(active_rig.target_yaw)), 0.32, 0.52)
+			var turn_t: float = clampf(absf(s_val) / ref_s, 0.0, 1.0)
+			sx_mag = lerpf(0.24, 1.0, pow(turn_t, 0.72))
+			mid_shade = lerpf(0.84, 1.0, turn_t)
+			turn_stretch_y = 1.0 + (1.0 - turn_t) * 0.055
+			if absf(s_val) > 0.005:
+				face_sign = 1.0 if s_val >= 0.0 else -1.0
+		if c_val < -0.35:
+			mid_shade *= lerpf(1.0, 0.82, clampf((-c_val - 0.35) / 0.65, 0.0, 1.0))
 
-	var sprite_flip_x: bool = (face_sign < 0.0) if default_faces_right else (face_sign >= 0.0)
+	var sprite_flip_x: bool = false
+	if opts.has("flip_x"):
+		sprite_flip_x = _opt_bool(opts, "flip_x", false)
+	elif not flat_2d:
+		sprite_flip_x = (face_sign < 0.0) if default_faces_right else (face_sign >= 0.0)
 
 	# Lively breathing + elastic squash-stretch + hop
-	var breath: float = 1.0 + 0.018 * sin(active_rig.idle_clock * 2.6)
+	var breath_amp: float = 0.012 if flat_2d else 0.018
+	var breath_hz: float = 2.4 if flat_2d else 2.6
+	var breath: float = 1.0 + breath_amp * sin(active_rig.idle_clock * breath_hz)
 	var draw_w: float = maxf(4.0, draw_size.x * active_rig.squash.x * breath * sx_mag)
 	var full_h: float = maxf(4.0, draw_size.y * active_rig.squash.y * (2.0 - breath) * turn_stretch_y)
 	var visible_h: float = full_h * keep_ratio
 
-	# Preserve top-aligned crop positioning matching PuhflixOverlay._draw_sheet_cell (-fh*0.5 .. -fh*0.5+keep_h)
+	# Foot-anchored subtle breathing in crisp flat_2d so boots stay grounded; centered otherwise
 	var hop_dir: float = 1.0 if flip_y else -1.0
 	var pivot := Vector2(center.x, center.y + hop_dir * active_rig.hop_px)
-	var rot_rad: float = (active_rig.tilt_rad * 0.65 + extra_rot) * (-1.0 if flip_y else 1.0)
+	var tilt_mul: float = 0.45 if flat_2d else 0.65
+	var rot_rad: float = (active_rig.tilt_rad * tilt_mul + extra_rot) * (-1.0 if flip_y else 1.0)
 
 	if draw_shadow and not flip_y:
 		var shadow_pos := Vector2(center.x, center.y + shadow_y_off + altitude_px)
@@ -1412,7 +1498,7 @@ static func draw_sheet_actor_3d(
 
 	var flip_x_sign: float = -1.0 if sprite_flip_x else 1.0
 	var flip_y_sign: float = -1.0 if flip_y else 1.0
-	var top_y: float = -full_h * 0.5
+	var top_y: float = (draw_size.y * 0.5 - full_h) if flat_2d else (-full_h * 0.5)
 	var base_mod := Color(
 		modulate.r * mid_shade,
 		modulate.g * mid_shade,

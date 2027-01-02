@@ -434,6 +434,10 @@ func _on_nest_theme_changed(_theme_id: String) -> void:
 func open_build_mode(zone_kind: String = "") -> void:
 	if _is_blocked():
 		return
+	if not FluffSystem.is_feature_unlocked("nest_build"):
+		AudioSystem.play_ui_click()
+		EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("nest_build"))
+		return
 
 	var target := _resolve_target_context(zone_kind)
 	if not bool(target.get("ok", false)):

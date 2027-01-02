@@ -1672,7 +1672,7 @@ func complete_swamp_coffee_quest() -> void:
 	EventBus.wardrobe_changed.emit()
 	AudioSystem.play_celebrate_chord()
 	EventBus.toast_message.emit(
-		"★ Подарок Хозяина Болот: Подвеска-жёлудь (гардероб), +3 пуг., Звёздная ягода ×1 и заварка кофе!"
+		"★ Подарок Хозяина Болот: Карта долины (в Мухвнике!), Подвеска-жёлудь (гардероб), +3 пуг., Звёздная ягода ×1 и заварка кофе!"
 	)
 
 
@@ -1883,11 +1883,15 @@ func _notify_newly_unlocked_wardrobe_for_hearts(vid: String, prev_hearts: int, n
 		check_achievements()
 
 
+func set_arc_flag(flag: String) -> void:
+	mark_arc_flag(flag)
+
+
 func mark_arc_flag(flag: String) -> void:
 	if bool(arc_flags.get(flag, false)):
 		return
 	arc_flags[flag] = true
-	if flag == "arc2_swamp_talked" or flag == "arc2_swamp_coffee_asked":
+	if flag == "arc2_swamp_talked" or flag == "arc2_swamp_coffee_asked" or flag == "gnezdyuh_build_tutorial_done":
 		EventBus.onboarding_progression_changed.emit()
 	if flag == "arc5_beacon_lit" and not unlocked_nest_decor.has("decor_aurora_prism"):
 		unlocked_nest_decor.append("decor_aurora_prism")
@@ -2069,12 +2073,16 @@ func is_feature_unlocked(feature_id: String) -> bool:
 			return story_arc >= 3 or (story_arc >= 2 and is_villager_met("solar_popuh"))
 		"recipes":
 			return story_arc >= 3 or (story_arc >= 2 and (has_arc_flag("arc2_swamp_coffee_asked") or has_arc_flag("arc2_swamp_talked")))
+		"valley_map":
+			return story_arc >= 3 or has_arc_flag("arc2_swamp_talked")
 		"culinary", "bakery", "ice_cream", "cellar", "fishing", "minigames_hub", "catch_trepuh":
 			return story_arc >= 3 or (story_arc >= 2 and has_arc_flag("arc2_swamp_talked"))
-		"gazette", "fair", "sandbox", "flock", "upgrades", "museum", "mischief", "lilac", "wigwam", "council", "orchestra", "belyash":
+		"gazette", "fair", "wind_rings", "sandbox", "flock", "upgrades", "museum", "mischief", "lilac", "wigwam", "council", "orchestra", "belyash":
 			return story_arc >= 3
 		"vn_chronicle":
 			return story_arc >= 3 or not vn_choices.is_empty()
+		"nest_build":
+			return story_arc >= 4 and has_arc_flag("gnezdyuh_build_tutorial_done")
 		"nursery", "don", "lore", "dungeon", "human_edge":
 			return story_arc >= 4
 		"almanac":
@@ -2101,6 +2109,8 @@ func get_feature_lock_hint(feature_id: String) -> String:
 			return "Ещё не время — познакомься с Солнечным банщиком, и Горячие источники откроются!"
 		"recipes":
 			return "Ещё не время — Рецептная и печка у Гнездюха откроются, когда Хозяин Болот попросит сварить «Кофе с мятой»!"
+		"valley_map":
+			return "Карты долины пока нет — её подарит Хозяин Болот, когда вы познакомитесь!"
 		"culinary", "bakery", "ice_cream", "cellar":
 			return "Ещё не время — пекарня, кладовая и большая кухня откроются со временем, после истории Хозяина Болот!"
 		"fishing":
@@ -2111,6 +2121,10 @@ func get_feature_lock_hint(feature_id: String) -> String:
 			return "Ещё не время — «Вестник Попухово» и поручения дня откроются после выполнения заданий Главы II!"
 		"fair":
 			return "Ещё не время — Утренняя пух-ярмарка откроется со временем, в Главе III!"
+		"wind_rings":
+			return "Ещё не время — воздушные кольца ветра для лётных тренировок откроются в Главе III!"
+		"nest_build":
+			return "Ещё не время — обустроить своё гнёздышко сможешь после завершения Главы III и обучения у Гнездюха!"
 		"nursery":
 			return "Ещё не время — Детский попуховый сад откроется со временем, после заданий в Терновой чаще!"
 		"lore":
@@ -8015,10 +8029,28 @@ func build_day_summary_snapshot() -> Dictionary:
 	if get_village_upgrade_level("bakery") >= 3:
 		tomorrow_hooks.append("Королевская витрина Пекарни принесёт +8 пуговок к завтраку!")
 	var donatable_cnt: int = get_museum_donatable_entries().size()
-	if donatable_cnt > 0:
+	if donatable_cnt > 0 and is_feature_unlocked("museum"):
 		tomorrow_hooks.append("В Зал Чудес можно отнести %d новых экспонатов!" % donatable_cnt)
 	if tomorrow_hooks.is_empty():
-		tomorrow_hooks.append("Утром ждут новые поручения Вестника, свежая Пух-ярмарка и кольца ветра!")
+		var unlocked_activities: Array[String] = []
+		if is_feature_unlocked("gazette"):
+			unlocked_activities.append("новые поручения Вестника")
+		if is_feature_unlocked("fair"):
+			unlocked_activities.append("свежая Пух-ярмарка")
+		if is_feature_unlocked("wind_rings"):
+			unlocked_activities.append("кольца ветра")
+		if unlocked_activities.size() == 3:
+			tomorrow_hooks.append("Утром ждут %s, %s и %s!" % [unlocked_activities[0], unlocked_activities[1], unlocked_activities[2]])
+		elif unlocked_activities.size() == 2:
+			tomorrow_hooks.append("Утром ждут %s и %s!" % [unlocked_activities[0], unlocked_activities[1]])
+		elif unlocked_activities.size() == 1:
+			tomorrow_hooks.append("Утром ждёт %s и тёплые встречи в Попухово!" % unlocked_activities[0])
+		elif story_arc < 2:
+			tomorrow_hooks.append("Утром ждут душистые ягоды на поляне и знакомство с первыми друзьями у садика Гнездюха!")
+		elif not has_arc_flag("arc2_swamp_talked"):
+			tomorrow_hooks.append("Утром ждут душистые ягоды, свежая мята и встреча с Хозяином Болот у западного барьера!")
+		else:
+			tomorrow_hooks.append("Утром ждут свежие ягоды на поляне, новые знакомства с жителями и уютные прогулки по Попухово!")
 	return {
 		"day_label": TimeSystem.get_date_label(),
 		"year": TimeSystem.year,

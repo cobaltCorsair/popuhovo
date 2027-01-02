@@ -402,11 +402,10 @@ class PuhflixScreenCanvas extends Control:
 		rig_karaoke_aud_berry.yaw = -0.48
 		rig_karaoke_aud_berry.target_yaw = -0.48
 
-		# Channel 3: Kitchen Show
+		# Channel 3: Kitchen Show (Otsi faces steady front in crisp 2D without cylindrical warping)
 		rig_kitchen_otsi = Popushok3DAnimator.TurnRig.new("otsi", 1.0)
 		rig_kitchen_otsi.auto_face_velocity = false
-		rig_kitchen_otsi.yaw = 0.54
-		rig_kitchen_otsi.target_yaw = 0.54
+		rig_kitchen_otsi.set_yaw_direct(0.0)
 
 		rig_kitchen_gnezdyuh = Popushok3DAnimator.TurnRig.new("gnezdyuh", -1.0)
 		rig_kitchen_gnezdyuh.auto_face_velocity = false
@@ -418,16 +417,14 @@ class PuhflixScreenCanvas extends Control:
 		rig_kitchen_helper.yaw = 1.48
 		rig_kitchen_helper.target_yaw = 1.48
 
-		# Channel 4: Cosmos Documentary
+		# Channel 4: Cosmos Documentary (Swamp Master & Larn stand steadily in crisp 2D)
 		rig_cosmos_swamp = Popushok3DAnimator.TurnRig.new("swamp_master", 1.0)
 		rig_cosmos_swamp.auto_face_velocity = false
-		rig_cosmos_swamp.yaw = 0.54
-		rig_cosmos_swamp.target_yaw = 0.54
+		rig_cosmos_swamp.set_yaw_direct(0.0)
 
-		rig_cosmos_larn = Popushok3DAnimator.TurnRig.new("larn", -1.0)
+		rig_cosmos_larn = Popushok3DAnimator.TurnRig.new("larn", 1.0)
 		rig_cosmos_larn.auto_face_velocity = false
-		rig_cosmos_larn.yaw = -0.54
-		rig_cosmos_larn.target_yaw = -0.54
+		rig_cosmos_larn.set_yaw_direct(0.0)
 
 		rig_cosmos_float = Popushok3DAnimator.TurnRig.new(player_sp, 1.0)
 		rig_cosmos_float.auto_face_velocity = false
@@ -748,12 +745,9 @@ class PuhflixScreenCanvas extends Control:
 		var sn_mode: String = "skate"
 		var pl_mode: String = "skate"
 		if in_leap:
-			if leap_u < 0.16 or leap_u > 0.84:
-				sn_mode = "hop"
-				pl_mode = "hop"
-			else:
-				sn_mode = "fly"
-				pl_mode = "fly"
+			# Outstretched flapping wings throughout the entire aerial ballet leap
+			sn_mode = "fly"
+			pl_mode = "fly"
 		elif in_encore:
 			sn_mode = "sing"
 			pl_mode = "sing"
@@ -786,8 +780,10 @@ class PuhflixScreenCanvas extends Control:
 		var in_encore: bool = bool(st["in_encore"])
 		var cycle_idx: int = int(floor(t / 9.0))
 
-		# Background elliptical skater: continuous 360-degree 3D heading around the oval
-		rig_ballet_bg.set_yaw_direct(float(st["bg_yaw"]))
+		# Background elliptical skater: continuous smooth squeeze-and-flip turns around the oval
+		var bg_yaw_val: float = float(st["bg_yaw"])
+		rig_ballet_bg.set_yaw_direct(bg_yaw_val)
+		rig_ballet_bg.target_yaw = (PI * 0.5) if sin(bg_yaw_val) >= 0.0 else (-PI * 0.5)
 		rig_ballet_bg.step(delta, st["bg_center"] as Vector2, "skate", 82.0)
 
 		# Lead duet periodic full 360-degree ballet pirouettes (on ice at ~2.0s & at leap apex at ~5.0s)
@@ -810,27 +806,21 @@ class PuhflixScreenCanvas extends Control:
 			rig_ballet_snezhik.trigger_hop_squash(1.16, 0.84)
 			rig_ballet_player.trigger_hop_squash(1.16, 0.84)
 
-		# Smooth 3D facing when not mid-pirouette (glides into Side Profile on straightaways, Front 3/4 on curves)
+		# Smooth 2D pirouette facing when not mid-spin (zero style swapping)
 		if in_encore:
 			if not rig_ballet_snezhik.is_spinning():
-				rig_ballet_snezhik.target_yaw = 0.34 + sin(t * 2.2) * 0.14
+				rig_ballet_snezhik.target_yaw = 0.78 + sin(t * 2.2) * 0.08
 				rig_ballet_snezhik.facing_sign = 1.0
 			if not rig_ballet_player.is_spinning():
-				rig_ballet_player.target_yaw = -0.34 - sin(t * 2.2) * 0.14
+				rig_ballet_player.target_yaw = -0.78 - sin(t * 2.2) * 0.08
 				rig_ballet_player.facing_sign = -1.0
 		else:
 			var sn_vx: float = float(st["sn_vx_dir"])
 			var pl_vx: float = float(st["pl_vx_dir"])
-			if not rig_ballet_snezhik.is_spinning():
-				if absf(sn_vx) > 0.34:
-					rig_ballet_snezhik.set_facing(sn_vx, 1.38)
-				else:
-					rig_ballet_snezhik.target_yaw = sn_vx * 2.2
-			if not rig_ballet_player.is_spinning():
-				if absf(pl_vx) > 0.34:
-					rig_ballet_player.set_facing(pl_vx, 1.38)
-				else:
-					rig_ballet_player.target_yaw = pl_vx * 2.2
+			if not rig_ballet_snezhik.is_spinning() and absf(sn_vx) > 0.06:
+				rig_ballet_snezhik.set_facing(sn_vx, 1.38)
+			if not rig_ballet_player.is_spinning() and absf(pl_vx) > 0.06:
+				rig_ballet_player.set_facing(pl_vx, 1.38)
 
 		rig_ballet_snezhik.step(delta, st["sn_center"] as Vector2, str(st["sn_mode"]))
 		rig_ballet_player.step(delta, st["pl_center"] as Vector2, str(st["pl_mode"]))
@@ -977,10 +967,8 @@ class PuhflixScreenCanvas extends Control:
 		var helper_pos: Vector2 = st["helper_pos"] as Vector2
 		var helper_vx_cos: float = float(st["helper_vx_cos"])
 
-		# Chef Otsi: smooth 3D cylindrical turns between checking the oven (left) & presenting pie (right)
-		var otsi_cyc: float = fmod(t, 4.4)
-		var otsi_dir: float = -1.0 if otsi_cyc < 1.55 else 1.0
-		rig_kitchen_otsi.set_facing(otsi_dir, 0.54)
+		# Chef Otsi: steady crisp 2D front-facing bakery host (zero cylindrical turn/slice warping)
+		rig_kitchen_otsi.set_yaw_direct(0.0)
 		rig_kitchen_otsi.step(delta, otsi_pos, "idle", 0.0)
 
 		# Co-host Gnezdyuh: turns in 3D between Otsi/pie (-0.76) and viewers (+0.28) + joyful taste spin
@@ -1036,16 +1024,12 @@ class PuhflixScreenCanvas extends Control:
 		var larn_pos: Vector2 = st["larn_pos"] as Vector2
 		var float_pos: Vector2 = st["float_pos"] as Vector2
 
-		# Swamp Master smooth 3D cylindrical turns between Larn/center (+1.0) & brass telescope (-1.0)
-		var sm_cyc: float = fmod(t, 7.2)
-		var sm_dir: float = 1.0 if sm_cyc < 4.5 else -1.0
-		rig_cosmos_swamp.set_facing(sm_dir, 0.54)
+		# Swamp Master: steady crisp 2D observatory storyteller (zero cylindrical slice warping)
+		rig_cosmos_swamp.set_yaw_direct(0.0)
 		rig_cosmos_swamp.step(delta, sm_pos, "idle", 0.0)
 
-		# Dragon Larn smooth 3D cylindrical turns between chronicle/stars (+1.0) & Swamp Master/frost magic (-1.0)
-		var larn_cyc: float = fmod(t, 8.0)
-		var larn_dir: float = 1.0 if larn_cyc < 4.4 else -1.0
-		rig_cosmos_larn.set_facing(larn_dir, 0.54)
+		# Dragon Larn: steady crisp 2D starlight chronicler (zero cylindrical slice warping)
+		rig_cosmos_larn.set_yaw_direct(0.0)
 		rig_cosmos_larn.step(delta, larn_pos, "idle", 0.0)
 
 		# Zero-Gravity Floating Crowned Popushok: serene continuous 3D orbital turns (Front -> Side -> Back -> Side -> Front)
@@ -1263,6 +1247,7 @@ class PuhflixScreenCanvas extends Control:
 				sk_rig,
 				sk_mode,
 				{
+					"lock_front_visual": true,
 					"draw_wings": true,
 					"draw_paws": true,
 					"draw_shadow": false,
@@ -1289,6 +1274,7 @@ class PuhflixScreenCanvas extends Control:
 				sk_rig,
 				sk_mode,
 				{
+					"lock_front_visual": true,
 					"draw_wings": true,
 					"draw_paws": true,
 					"draw_shadow": true,
@@ -1611,32 +1597,54 @@ class PuhflixScreenCanvas extends Control:
 		var gn_pos: Vector2 = kit_st["gn_pos"] as Vector2
 		var helper_pos: Vector2 = kit_st["helper_pos"] as Vector2
 
-		# Chef Otsi standing behind the oak pastry counter — full sprite masked naturally by foreground counter strip
-		var otsi_cyc: float = fmod(t, 3.4)
+		# Chef Otsi standing behind the oak pastry counter — crisp 2D animation with natural blinks & joyful gestures
+		var otsi_cyc: float = fmod(t, 8.8)
+		var otsi_row: int = 2
 		var otsi_col: int = 0
-		if otsi_cyc < 0.75:
+		if otsi_cyc < 1.35:
+			otsi_row = 2
 			otsi_col = 0
-		elif otsi_cyc < 1.65:
+		elif otsi_cyc < 2.55:
+			otsi_row = 2
 			otsi_col = 1
-		elif otsi_cyc < 2.60:
+		elif otsi_cyc < 3.65:
+			otsi_row = 2
 			otsi_col = 2
-		else:
+		elif otsi_cyc < 4.45:
+			otsi_row = 2
 			otsi_col = 3
+		elif otsi_cyc < 5.75:
+			otsi_row = 0
+			if rig_kitchen_otsi.blink_timer > 0.0:
+				otsi_col = 2
+			else:
+				otsi_col = 1 if otsi_cyc > 5.05 else 0
+		elif otsi_cyc < 7.10:
+			otsi_row = 3
+			otsi_col = 2
+		elif otsi_cyc < 8.15:
+			otsi_row = 3
+			otsi_col = 1
+		else:
+			otsi_row = 0
+			otsi_col = 2 if rig_kitchen_otsi.blink_timer > 0.0 else 3
 		Popushok3DAnimator.draw_sheet_actor_3d(
 			self,
 			tex_otsi_sheet,
 			otsi_col,
-			2,
+			otsi_row,
 			4,
 			4,
 			otsi_pos,
 			Vector2(102.0, 136.0),
 			rig_kitchen_otsi,
 			{
+				"flat_2d": true,
 				"crop_bottom_ratio": 0.0,
 				"default_faces_right": true,
 				"draw_shadow": false,
-				"slices": 6,
+				"extra_rot": sin(t * 1.6) * 0.022,
+				"slices": 1,
 			}
 		)
 
@@ -1763,8 +1771,20 @@ class PuhflixScreenCanvas extends Control:
 		var larn_pos: Vector2 = cos_st["larn_pos"] as Vector2
 		var float_pos: Vector2 = cos_st["float_pos"] as Vector2
 
-		# Swamp Master whispering starry tales on the left of the observatory terrace with 3D cylindrical turns
-		var sm_frame: int = int(floor(t * 1.8)) % 4
+		# Swamp Master whispering starry tales on the left of the observatory terrace in crisp 2D
+		var sm_frame: int = 0
+		if rig_cosmos_swamp.blink_timer > 0.0:
+			sm_frame = 2
+		else:
+			var sm_cyc: float = fmod(t, 4.8)
+			if sm_cyc < 1.5:
+				sm_frame = 0
+			elif sm_cyc < 2.8:
+				sm_frame = 1
+			elif sm_cyc < 3.6:
+				sm_frame = 0
+			else:
+				sm_frame = 3
 		draw_circle(sm_pos + Vector2(14.0, 8.0), 16.0, Color(0.46, 0.98, 0.78, 0.14 + 0.06 * sin(t * 2.5)))
 		Popushok3DAnimator.draw_sheet_actor_3d(
 			self,
@@ -1777,38 +1797,51 @@ class PuhflixScreenCanvas extends Control:
 			Vector2(87.0, 116.0),
 			rig_cosmos_swamp,
 			{
+				"flat_2d": true,
 				"crop_bottom_ratio": 0.0,
 				"default_faces_right": true,
 				"draw_shadow": true,
 				"shadow_y_offset": 56.0,
-				"slices": 6,
+				"extra_rot": sin(t * 1.35) * 0.020,
+				"slices": 1,
 			}
 		)
 
-		# Dragon Larn alternating Row 3 (chronicle_read) and Row 2 (magic_frost) with 3D cylindrical turns
-		var larn_cyc: float = fmod(t, 8.0)
+		# Dragon Larn alternating serene stargazing (+ natural blink), chronicle reading & frost magic in crisp 2D
+		var larn_cyc: float = fmod(t, 10.5)
 		var larn_row: int = 3
 		var larn_col: int = 0
 		var frost_boost: float = 0.0
-		if larn_cyc < 4.4:
-			larn_row = 3
-			if larn_cyc < 1.0:
+		if larn_cyc < 2.8:
+			larn_row = 0
+			if rig_cosmos_larn.blink_timer > 0.0:
+				larn_col = 2
+			elif larn_cyc < 1.1:
 				larn_col = 0
 			elif larn_cyc < 2.0:
 				larn_col = 1
-			elif larn_cyc < 3.4:
+			else:
+				larn_col = 3
+		elif larn_cyc < 6.8:
+			larn_row = 3
+			var r_t: float = larn_cyc - 2.8
+			if r_t < 0.9:
+				larn_col = 0
+			elif r_t < 1.9:
+				larn_col = 1
+			elif r_t < 3.1:
 				larn_col = 2
 			else:
 				larn_col = 3
 		else:
 			larn_row = 2
-			var f_t: float = larn_cyc - 4.4
-			if f_t < 0.75:
+			var f_t: float = larn_cyc - 6.8
+			if f_t < 0.8:
 				larn_col = 0
-			elif f_t < 1.55:
+			elif f_t < 1.65:
 				larn_col = 1
 				frost_boost = 0.08
-			elif f_t < 2.75:
+			elif f_t < 2.9:
 				larn_col = 2
 				frost_boost = 0.16
 			else:
@@ -1826,11 +1859,13 @@ class PuhflixScreenCanvas extends Control:
 			Vector2(87.0, 116.0),
 			rig_cosmos_larn,
 			{
+				"flat_2d": true,
 				"crop_bottom_ratio": 0.0,
 				"default_faces_right": true,
 				"draw_shadow": true,
 				"shadow_y_offset": 56.0,
-				"slices": 6,
+				"extra_rot": sin(t * 1.2 + 1.1) * 0.018,
+				"slices": 1,
 			}
 		)
 

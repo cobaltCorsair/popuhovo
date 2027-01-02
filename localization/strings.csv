@@ -20,7 +20,7 @@ HUD_CROWN,Корона,Crown
 HUD_BERRIES,Ягоды,Berries
 HUD_DAY,День,Day
 HUD_NIGHT,Ночь,Night
-HUD_CONTROLS,WASD — идти | Пробел — Пи! | E — действие | R — пушиться | F — взлёт | J — дневник,WASD — move | Space — Pi! | E — interact | R — puff up | F — fly | J — journal
+HUD_CONTROLS,WASD — идти | Пробел — Пи! | E — действие | R — пушиться | F — взлёт | J — Мухвник,WASD — move | Space — Pi! | E — interact | R — puff up | F — fly | J — Muhvnik
 TOAST_MUTED,Звук выключен [M],Sound muted [M]
 TOAST_UNMUTED,Звук включён [M],Sound unmuted [M]
 PROMPT_TALK,[E] Поговорить,[E] Talk
@@ -78,7 +78,7 @@ HUD_EVENING,Вечер,Evening
 HUD_GOLD_CROWN,Золотая!,Gold!
 HUD_SATIETY,Фрукты,Fruits
 HUD_BTN_PUFF,Пи!,Puff!
-HUD_BTN_JOURNAL,Дневник,Journal
+HUD_BTN_JOURNAL,Мухвник,Muhvnik
 HUD_BTN_MENU,Меню,Menu
 HUD_BTN_SOUND,Звук,Sound
 HUD_BTN_DAYNIGHT,Время,Sky
@@ -93,8 +93,9 @@ UI_LOAD,Загрузить [F9],Load [F9]
 UI_TO_TITLE,На главный экран,Title Screen
 UI_QUIT,Выход,Quit
 UI_PAUSE,Пауза,Paused
-JOURNAL_TAB_BASKET,Корзинка,Basket
-JOURNAL_TAB_MAP,Карта мира,World Maps
+JOURNAL_TAB_BASKET,Личные вещи,Belongings
+JOURNAL_TAB_MAP,Карта,Map
+JOURNAL_TAB_QUESTS,Задания,Quests
 JOURNAL_TAB_FOLK,Жители,Villagers
 JOURNAL_EAT,Съесть,Eat
 ZONE_VILLAGE,Деревня Попухово,Popuhovo Village
@@ -1167,11 +1168,11 @@ DLG_VESELUH_FEST_CRISIS_1,"Тс-с! Не говори пока остальны�
 DLG_VESELUH_FEST_CRISIS_2,"Только всё пошло наперекосяк: у меня разваливается песня для открытия, а без задорного номера праздник не зажжётся!","Only everything went sideways: my opening song is falling apart, and the festival won't sparkle without a lively show!"
 DLG_VESELUH_FEST_CRISIS_3,"Потренируйся в Пухраоке на счёт от 5 или сыграй концерт в Оркестре Попухово — тогда сцена точно будет готова!","Practice in Puhraoke to score 5+ or play a concert in the Popuhovo Orchestra—then the stage will be ready!"
 DLG_VESELUH_FEST_READY_1,"Ура-ура! Музыкальная программа для Первого Пухстеваля звучит потрясающе!","Hooray! The musical show for the First Puhsteval sounds amazing!"
-DLG_VESELUH_FEST_READY_2,"Проверь, как дела у Суетуна с гирляндами и в Пекарне со столом, а потом открывай сюрприз через Дневник!","Check in with Suetun on the garlands and the Bakery on treats, then launch the surprise from your Journal!"
+DLG_VESELUH_FEST_READY_2,"Проверь, как дела у Суетуна с гирляндами и в Пекарне со столом, а потом открывай сюрприз через Мухвник!","Check in with Suetun on the garlands and the Bakery on treats, then launch the surprise from your Muhvnik!"
 DLG_SUETUN_FEST_CRISIS_1,"Ай-ай-ай! Я трижды выронил шишку! Терновые трепухи утащили наши гирлянды и фонарики прямо в Терновую чащу!","Oh dear! I dropped my pinecone three times! The bramble trepuhs ran off with our garlands and lanterns right into Bramble Thicket!"
 DLG_SUETUN_FEST_CRISIS_2,"Помоги усмирить 2 диких трепухов в чаще (или верни Снежинке звёздочку) — без фонариков Первый Пухстеваль не состоится!","Help calm and groom 2 wild trepuhs in the thicket (or return Snezhinka's star)—without lanterns the First Puhsteval can't happen!"
 DLG_SUETUN_FEST_READY_1,"Ох, выдохнул! Все гирлянды и фонарики спасены и уже блестят в корзинке!","Phew! All the garlands and lanterns are safe and sparkling in the basket!"
-DLG_SUETUN_FEST_READY_2,"Осталось договориться с Веселухом о песне и приготовить 2 угощения в Пекарне — и в Дневнике можно зажечь сюрприз!","Just finish Veseluh's song and cook 2 treats at the Bakery—then you can launch the surprise from your Journal!"
+DLG_SUETUN_FEST_READY_2,"Осталось договориться с Веселухом о песне и приготовить 2 угощения в Пекарне — и в Мухвнике можно зажечь сюрприз!","Just finish Veseluh's song and cook 2 treats at the Bakery—then you can launch the surprise from your Muhvnik!"
 CHAR_RAIN_POPUH,"Дождинка","Raindrop Popuh"
 CHAR_MNEMO_POPUH,"Мнемопух","Mnemo Popuh"
 CHAR_KRASOTUN,"Красотун","Krasotun"
@@ -1222,3 +1223,6 @@ DLG_SWAMP_COFFEE_DONE_8,"А теперь — о том, что меня всер
 DLG_SWAMP_COFFEE_DONE_9,"Как маленькая Снежинка, когда я нашёл её всю в колючках?","Just like little Snezhinka when I found her covered in burrs?"
 DLG_SWAMP_COFFEE_DONE_10,"Да, и она далеко не одна такая. Обычно попушочки трепушатся редко — разве что заиграются в репейнике или сильно расстроятся. А теперь даже самые спокойные малыши вдруг возвращаются взъерошенными, напуганными и в колючках. Происходит что-то странное, и нам нужно выяснить, в чём проблема.","Yes, and she's far from the only one. Normally Popushki rarely turn trepuh—only if they tumble in thistles or get deeply upset. Now even the calmest little ones come home ruffled, frightened, and tangled in burrs. Something is wrong, and we must find out why."
 DLG_SWAMP_COFFEE_DONE_11,"Начни с расспросов в деревне: навести Клубничную попушечку на южном лугу и Черничного попушка у Кладовой — они слышат все новости Попухово и заодно откроют для тебя Оранжерею, Салон и Почту. А как поговоришь с ними, я пропущу тебя через восточную Хрустальную арку — будем вместе искать разгадку!","Start by asking around the village: visit Strawberry Popushok on the southern meadow and Blueberry Popushok by the Pantry—they hear all the valley news and will open the Greenhouse, Salon, and Postbox for you too. Once you've spoken with them, I'll open the eastern Crystal Arch so we can track down the cause together!"
+DLG_SWAMP_COFFEE_MAP_GIFT,"И ещё вот, возьми мою Карту долины в свой Мухвник — на ней сами будут открываться все места, где ты побываешь. Пусть ни одна тропинка больше не запутается!","And here—take my Valley Map for your Muhvnik! Every place you visit will reveal itself on it, so no path can ever confuse you again."
+DLG_GNEZDYUH_BUILD_TUT_1,"Вот ты и окреп, Уголёк! После всех твоих подвигов в долине пора научиться обустраивать собственное уютное гнёздышко и дворик.","You have grown so strong, Ugolyok! After all your deeds across the valley, it is time to learn how to decorate your very own cozy nest and yard."
+DLG_GNEZDYUH_BUILD_TUT_2,"Секрет простой: сначала поставь тёплые подушечки и фонарики, а дворик украшай любимыми находками. Нажми [B] дома или во дворике — я всему научил, пробуй смело!","The secret is simple: start with warm cushions and lanterns, then decorate the yard with your favorite treasures. Press [B] at home or in the yard—you are ready!"

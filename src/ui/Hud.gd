@@ -511,11 +511,11 @@ func _build_ui() -> void:
 				_energy_lbl = nlbl
 				_energy_bar = nbar
 
-	# 1d. Carved Dark-Oak & Antique-Brass Story Quest Ribbon aligned flush beneath Hero Crest (clickable -> Chapters!)
+	# 1d. Carved Dark-Oak & Antique-Brass Story Quest Ribbon aligned flush beneath Hero Crest (clickable -> Quests!)
 	_quest_panel = PanelContainer.new()
 	_quest_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	_quest_panel.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_quest_panel.tooltip_text = "Открыть главы и поручения в Дневнике [J]"
+	_quest_panel.tooltip_text = "Открыть главы и поручения в Мухвнике [J]"
 	_quest_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_quest_panel.position = Vector2(10, 182)
 	_quest_panel.custom_minimum_size = Vector2(392, 0)
@@ -528,7 +528,7 @@ func _build_ui() -> void:
 	_quest_panel.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and not _dialogue_open:
 			AudioSystem.play_ui_click()
-			EventBus.journal_open_tab_requested.emit(4) # JournalModal.TAB_CHAPTERS
+			EventBus.journal_open_tab_requested.emit(7) # JournalModal.TAB_QUESTS
 	)
 	add_child(_quest_panel)
 
@@ -773,7 +773,7 @@ func _build_ui() -> void:
 	)
 	_sky_medallion_wrap.add_child(_day_btn)
 
-	# 2c. Compact Always-Visible Quick Bar directly below Clock Plaque: Дневник · Почта · Пуговки · Меню ▾
+	# 2c. Compact Always-Visible Quick Bar directly below Clock Plaque: Мухвник · Почта · Пуговки · Меню ▾
 	var dock_row := HBoxContainer.new()
 	dock_row.position = Vector2(0, 114)
 	dock_row.size = Vector2(462, 34)
@@ -792,7 +792,7 @@ func _build_ui() -> void:
 	)
 	_set_dock_icon_size(_journal_btn, 18)
 	_journal_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_journal_btn.tooltip_text = "Дневник Попухово [J / Tab]"
+	_journal_btn.tooltip_text = "Мухвник Попухово [J / Tab]"
 	_journal_btn.pressed.connect(func() -> void:
 		set_menu_drawer_open(false)
 		_on_journal_btn_pressed()
@@ -2395,9 +2395,9 @@ func _refresh() -> void:
 		_hotbar_page_pill.visible = true
 		_hotbar_page_pill.modulate = Color.WHITE
 		_hotbar_page_pill.tooltip_text = (
-			"Корзинка: страница %d из %d\nСтрелки или колёсико — листать\nНажми — открыть всю Корзинку [J]" % [_hotbar_page + 1, page_count]
+			"Личные вещи: страница %d из %d\nСтрелки или колёсико — листать\nНажми — открыть «Личные вещи» в Мухвнике [J]" % [_hotbar_page + 1, page_count]
 			if multi_page
-			else "Корзинка: страница 1 из 1\nНажми — открыть всю Корзинку [J]"
+			else "Личные вещи: страница 1 из 1\nНажми — открыть «Личные вещи» в Мухвнике [J]"
 		)
 
 	var hotbar_ids: Array[String] = FluffSystem.get_hotbar_slots(_hotbar_page, 6)
@@ -2446,7 +2446,7 @@ func _refresh() -> void:
 			if i < _slot_pin_stars.size():
 				_slot_pin_stars[i].visible = false
 			_slot_panels[i].add_theme_stylebox_override("panel", _make_dock_slot_style(false))
-			_slot_panels[i].tooltip_text = "Пустой кармашек · Нажми, чтобы открыть Корзинку [J]"
+			_slot_panels[i].tooltip_text = "Пустой кармашек · Нажми, чтобы открыть «Личные вещи» в Мухвнике [J]"
 		_apply_slot_hover_visual(i)
 
 	_on_needs_changed(int(round(FluffSystem.hunger)), int(round(FluffSystem.groom)), int(round(FluffSystem.cleanliness)), int(round(FluffSystem.energy)))
@@ -3338,7 +3338,12 @@ func _sync_controls_help_text() -> void:
 		lines.append("• R — причесаться · Z — вздремнуть")
 	if FluffSystem.is_feature_unlocked("journal"):
 		lines.append("• Пробел — позвать «Пи!»")
-		lines.append("• J — Дневник, карта мира и жители")
+		if FluffSystem.is_feature_unlocked("valley_map"):
+			lines.append("• J — Мухвник (вещи, задания, главы и карта)")
+		else:
+			lines.append("• J — Мухвник (личные вещи, задания и главы)")
+	if FluffSystem.is_feature_unlocked("nest_build"):
+		lines.append("• B — Обустройство гнёздышка и дворика")
 	if FluffSystem.is_feature_unlocked("sandbox"):
 		lines.append("• V — Песочница и игрушки")
 	_controls_help_body.text = "\n".join(lines)

@@ -16,11 +16,11 @@ const ICON_SLEEP := "res://assets/original/ui/icon_action_sleep.png"
 const ICON_STRAWBERRY := "res://assets/original/icons/berry_strawberry.png"
 const ICON_BERRY_PIE := "res://assets/original/icons/dish_berry_pie.png"
 const ICON_BELYASH := "res://assets/original/icons/item_belyash_hot.png"
-const ICON_CROWN_GOLD := "res://assets/original/ui/icon_hud_crown_gold.png"
 const ICON_PUFF := "res://assets/original/ui/icon_action_puff.png"
 const ICON_STAR_DUST := "res://assets/original/icons/treasure_star_dust.png"
 const ICON_RAINBOW_BTN := "res://assets/original/icons/icon_rainbow_button.png"
 const ICON_FLUFF := "res://assets/original/ui/icon_hud_fluff.png"
+const ICON_HEART := "res://assets/original/icons/heart_candied_berry.png"
 
 const PATH_CARD_WOOD := "res://assets/original/ui/ui_card_frame_wood.png"
 const PATH_CARD_GOLD := "res://assets/original/ui/ui_card_frame_gold.png"
@@ -374,9 +374,11 @@ func _build_ui() -> void:
 
 	var tally_defs: Array[Dictionary] = [
 		{"id": "berries", "label": "Собрано ягод и находок", "icon": ICON_STRAWBERRY, "kind": "int"},
+		{"id": "buttons", "label": "Получено радужных пуговок", "icon": ICON_RAINBOW_BTN, "kind": "plus"},
+		{"id": "kind_deeds", "label": "Добрые дела и дружба", "icon": ICON_HEART, "kind": "hearts"},
+		{"id": "fluff", "label": "Пушёность и отдых", "icon": ICON_FLUFF, "kind": "pct"},
 		{"id": "dishes", "label": "Испечено и приготовлено", "icon": ICON_BERRY_PIE, "kind": "int"},
 		{"id": "fair", "label": "Гостей на Пух-ярмарке", "icon": ICON_BELYASH, "kind": "fair"},
-		{"id": "buttons", "label": "Получено радужных пуговок", "icon": ICON_CROWN_GOLD, "kind": "plus"},
 		{"id": "combo", "label": "Рекорд «Пушистого потока»", "icon": ICON_PUFF, "kind": "combo"},
 		{"id": "wonders", "label": "Зал Чудес и приключения", "icon": ICON_STAR_DUST, "kind": "int"},
 	]
@@ -449,6 +451,7 @@ func _build_ui() -> void:
 			"shown_a": 0,
 			"shown_b": 0,
 			"delay": float(i) * 0.055,
+			"visible": true,
 		})
 
 	# Right Column: Royal «Завтра в Попухово...» + Treasury Strip + Gilded Quote Card
@@ -688,50 +691,134 @@ func open_summary(summary: Dictionary = {}) -> void:
 	var fair_served: int = maxi(0, int(stats.get("fair_served", 0)))
 	var fair_earned: int = maxi(0, int(stats.get("fair_earned", 0)))
 	var buttons_earned: int = maxi(0, int(stats.get("buttons_earned", 0)))
+	var hearts_gained: int = maxi(0, int(stats.get("hearts_gained", 0)))
+	var fluff_val: int = clampi(FluffSystem.fluffiness, 0, 100)
 	var combo_best: int = maxi(1, int(stats.get("combo_best", 1)))
 	var wonders: int = maxi(0, int(stats.get("museum_donated", 0))) + maxi(0, int(stats.get("adventures_done", 0)))
 	var passive_today: int = maxi(0, int(stats.get("morning_passive_buttons", 0)))
 
+	# Progressive visibility: start with clean 2x2 basics on Day 1, grow smoothly into 2x3
+	var show_dishes: bool = FluffSystem.is_feature_unlocked("recipes") or FluffSystem.is_feature_unlocked("culinary") or dishes > 0
+	var show_fair: bool = FluffSystem.is_feature_unlocked("fair") or fair_served > 0
+	var show_combo: bool = FluffSystem.story_arc >= 3 or combo_best > 1
+	var show_wonders: bool = FluffSystem.is_feature_unlocked("museum") or wonders > 0
+	var prog_cnt: int = (1 if show_dishes else 0) + (1 if show_fair else 0) + (1 if show_combo else 0) + (1 if show_wonders else 0)
+	# Keep 2-column grid balanced & symmetrical at every stage (4 cards = 2x2, 6 cards = 2x3)
+	var show_kind_deeds: bool = (prog_cnt == 0 or prog_cnt == 1 or prog_cnt == 3)
+	var show_fluff: bool = (prog_cnt == 0)
+
+	var vis_idx: int = 0
 	for row: Dictionary in _tally_rows:
 		var rid: String = str(row.get("id", ""))
+		var row_vis: bool = true
 		row["shown_a"] = 1 if rid == "combo" else 0
 		row["shown_b"] = 0
 		match rid:
 			"berries":
 				row["target_a"] = berries
 				row["target_b"] = 0
-			"dishes":
-				row["target_a"] = dishes
-				row["target_b"] = 0
-			"fair":
-				row["target_a"] = fair_served
-				row["target_b"] = fair_earned
+				row_vis = true
 			"buttons":
 				row["target_a"] = buttons_earned
 				row["target_b"] = 0
+				row_vis = true
+			"kind_deeds":
+				row["target_a"] = hearts_gained
+				row["target_b"] = 0
+				row_vis = show_kind_deeds
+			"fluff":
+				row["target_a"] = fluff_val
+				row["target_b"] = 0
+				row_vis = show_fluff
+			"dishes":
+				row["target_a"] = dishes
+				row["target_b"] = 0
+				row_vis = show_dishes
+			"fair":
+				row["target_a"] = fair_served
+				row["target_b"] = fair_earned
+				row_vis = show_fair
 			"combo":
 				row["target_a"] = combo_best
 				row["target_b"] = 0
+				row_vis = show_combo
 			"wonders":
 				row["target_a"] = wonders
 				row["target_b"] = 0
-		_render_tally_row(row, int(row["shown_a"]), int(row["shown_b"]), false)
+				row_vis = show_wonders
+		row["visible"] = row_vis
+		var stat_panel: PanelContainer = row.get("panel", null) as PanelContainer
+		if stat_panel != null:
+			stat_panel.visible = row_vis
+		if row_vis:
+			row["delay"] = float(vis_idx) * 0.06
+			vis_idx += 1
+			_render_tally_row(row, int(row["shown_a"]), int(row["shown_b"]), false)
 
 	# Update dedicated Morning Passive Income Callout
 	_update_passive_income_callout(passive_today)
 
-	# Populate «Завтра в Попухово...» hooks
+	# Populate progressive «Завтра в Попухово...» hooks (never spoiler locked features!)
 	for ch: Node in _hooks_list.get_children():
 		ch.queue_free()
+	var gazette_open: bool = FluffSystem.is_feature_unlocked("gazette")
+	var fair_open: bool = FluffSystem.is_feature_unlocked("fair")
+	var wind_open: bool = FluffSystem.is_feature_unlocked("wind_rings")
+	var museum_open: bool = FluffSystem.is_feature_unlocked("museum")
+	var calendar_open: bool = FluffSystem.is_feature_unlocked("calendar")
+	var greenhouse_open: bool = FluffSystem.is_feature_unlocked("greenhouse")
+	var upgrades_open: bool = FluffSystem.is_feature_unlocked("upgrades")
+
 	var raw_hooks: Variant = data.get("tomorrow_hooks", [])
 	var hooks: Array[String] = []
 	if typeof(raw_hooks) == TYPE_ARRAY:
 		for hv: Variant in (raw_hooks as Array):
 			var hs: String = str(hv).strip_edges()
-			if not hs.is_empty():
-				hooks.append(hs)
+			if hs.is_empty():
+				continue
+			if hs.find("Зал Чудес") != -1 and not museum_open:
+				continue
+			if hs.find("Вестник") != -1 and not gazette_open:
+				continue
+			if hs.find("Пух-ярмарк") != -1 and not fair_open:
+				continue
+			if hs.find("кольца ветра") != -1 and not wind_open:
+				continue
+			if (hs.find("Уже на пороге:") != -1 or hs.find("Через ") != -1) and not calendar_open:
+				continue
+			if hs.find("Оранжерее") != -1 and not greenhouse_open:
+				continue
+			if hs.find("Пекарни принесёт") != -1 and not upgrades_open:
+				continue
+			hooks.append(hs)
+
 	if hooks.is_empty():
-		hooks.append("Утром ждут новые поручения Вестника, свежая Пух-ярмарка и кольца ветра!")
+		var morning_parts: Array[String] = []
+		if gazette_open:
+			morning_parts.append("новые поручения Вестника")
+		if fair_open:
+			morning_parts.append("свежая Пух-ярмарка")
+		if wind_open:
+			morning_parts.append("кольца ветра над долиной")
+		if not morning_parts.is_empty():
+			var joined: String = morning_parts[0]
+			if morning_parts.size() == 2:
+				joined = "%s и %s" % [morning_parts[0], morning_parts[1]]
+			elif morning_parts.size() >= 3:
+				joined = "%s, %s и %s" % [morning_parts[0], morning_parts[1], morning_parts[2]]
+			hooks.append("Утром ждут %s!" % joined)
+		elif FluffSystem.story_arc <= 1:
+			hooks.append("Утром на полянке поспеют свежие ягодки — загляни к Гнездюху и послушай, не нужна ли кому-то помощь!")
+			hooks.append("Новый день в Попухово принесёт новые знакомства и добрые дела!")
+		else:
+			if not FluffSystem.has_arc_flag("arc2_swamp_talked"):
+				hooks.append("Утром на полянке поспеют свежие ягодки и душистая мята — загляни к Гнездюху и Хозяину Болот!")
+			else:
+				hooks.append("Новый день в Попухово принесёт новые знакомства, добрые дела и прогулки по долине!")
+			if FluffSystem.is_feature_unlocked("valley_map"):
+				hooks.append("Открой Карту в Мухвнике — на ней ждут неизведанные уголки долины!")
+			elif FluffSystem.is_feature_unlocked("recipes"):
+				hooks.append("На тёплом очаге можно сварить душистый чай или угощение для соседей.")
 
 	for hook_text: String in hooks:
 		var clean_text: String = hook_text
@@ -758,9 +845,16 @@ func open_summary(summary: Dictionary = {}) -> void:
 	_buttons_total_lbl.text = "%d пуг." % total_buttons
 	_fluff_total_lbl.text = "Пушёность %d%%" % FluffSystem.fluffiness
 
-	# Pick rotating cozy quote from Gnezdyuh / Larn
-	var q_idx: int = posmod(TimeSystem.total_days + year_num, NIGHT_QUOTES.size())
-	var q_entry: Dictionary = NIGHT_QUOTES[q_idx]
+	# Pick rotating cozy quote (keep Gnezdyuh early so Dragon Larn isn't spoiled before Chapter VI)
+	var avail_quotes: Array[Dictionary] = []
+	for qe: Dictionary in NIGHT_QUOTES:
+		if str(qe.get("species", "")) == "larn" and FluffSystem.story_arc < 6 and not FluffSystem.seen_cutscenes.has("royal_coronation"):
+			continue
+		avail_quotes.append(qe)
+	if avail_quotes.is_empty():
+		avail_quotes.append(NIGHT_QUOTES[0])
+	var q_idx: int = posmod(TimeSystem.total_days + year_num, avail_quotes.size())
+	var q_entry: Dictionary = avail_quotes[q_idx]
 	var q_species: String = str(q_entry.get("species", "gnezdyuh"))
 	_quote_portrait.texture = _load_tex(PopuhovoTheme.get_portrait_path(q_species))
 	_quote_speaker_lbl.text = "✦ %s" % str(q_entry.get("speaker", "Гнездюх"))
@@ -796,19 +890,25 @@ func _update_passive_income_callout(passive_today: int) -> void:
 	if green_lv >= 2:
 		perks.append("росяной полив Оранжереи")
 
+	var upgrades_open: bool = FluffSystem.is_feature_unlocked("upgrades") or FluffSystem.is_feature_unlocked("fair")
 	if not perks.is_empty():
+		_passive_callout_panel.visible = true
 		_passive_callout_panel.add_theme_stylebox_override("panel", _make_badge_style(true))
 		var today_note: String = " · сегодня +%d" % passive_today if passive_today > 0 else ""
 		_passive_callout_lbl.text = "✓ Утром: %s%s" % [" · ".join(perks), today_note]
 		_passive_callout_lbl.add_theme_color_override("font_color", Color("#FFF9DF"))
 	elif passive_today > 0:
+		_passive_callout_panel.visible = true
 		_passive_callout_panel.add_theme_stylebox_override("panel", _make_badge_style(true))
 		_passive_callout_lbl.text = "✓ Утренний доход деревни сегодня: +%d пуг." % passive_today
 		_passive_callout_lbl.add_theme_color_override("font_color", Color("#FFF9DF"))
-	else:
+	elif upgrades_open:
+		_passive_callout_panel.visible = true
 		_passive_callout_panel.add_theme_stylebox_override("panel", _make_badge_style(false))
 		_passive_callout_lbl.text = "✦ Утренний доход: улучши Пекарню (Ур. III) для +8 пуг. каждое утро!"
 		_passive_callout_lbl.add_theme_color_override("font_color", Color("#4A2F16"))
+	else:
+		_passive_callout_panel.visible = false
 
 
 func close_summary() -> void:
@@ -853,6 +953,12 @@ func _render_tally_row(row: Dictionary, val_a: int, val_b: int, is_final: bool) 
 		"plus":
 			lbl.text = "+%d" % val_a if val_a > 0 else "0"
 			active_highlight = val_a > 0
+		"hearts":
+			lbl.text = "+%d ♥" % val_a if val_a > 0 else "0 ♥"
+			active_highlight = val_a > 0
+		"pct":
+			lbl.text = "%d%%" % val_a
+			active_highlight = val_a >= 75
 		"combo":
 			lbl.text = "×%d" % maxi(1, val_a)
 			active_highlight = val_a >= 2
@@ -906,6 +1012,8 @@ func _process(delta: float) -> void:
 	var any_incremented: bool = false
 	var done_all: bool = _tick_elapsed >= TICK_DURATION
 	for row: Dictionary in _tally_rows:
+		if not bool(row.get("visible", true)):
+			continue
 		var dly: float = float(row.get("delay", 0.0))
 		var span: float = maxf(0.20, TICK_DURATION - dly)
 		var local_t: float = clampf((_tick_elapsed - dly) / span, 0.0, 1.0)

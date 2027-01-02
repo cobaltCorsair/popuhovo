@@ -1162,6 +1162,8 @@ func _resolve_dialogue_id() -> String:
 			var fp_s: Dictionary = FluffSystem.get_festival_prep_status()
 			return "suetun_festival_ready" if bool(fp_s.get("step_trepuhs", false)) else "suetun_festival_crisis"
 		return dialogue_id
+	elif species_id == "gnezdyuh" and FluffSystem.story_arc >= 4 and not FluffSystem.has_arc_flag("gnezdyuh_build_tutorial_done"):
+		return "gnezdyuh_build_tutorial"
 	elif (species_id == "gnezdyuh" or species_id == "royal_popuh") and dialogue_id != "gnezdyuh_sandbox_greet":
 		if species_id == "gnezdyuh" and FluffSystem.is_swamp_coffee_quest_active() and FluffSystem.get_item_count("mint_coffee") < 1:
 			return "gnezdyuh_coffee_hint"

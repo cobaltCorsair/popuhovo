@@ -480,6 +480,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		toggle_flight_mode()
 	elif event.is_action_pressed("toggle_build"):
 		get_viewport().set_input_as_handled()
+		if not FluffSystem.is_feature_unlocked("nest_build"):
+			AudioSystem.play_ui_click()
+			EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("nest_build"))
+			return
 		EventBus.build_mode_requested.emit("")
 
 

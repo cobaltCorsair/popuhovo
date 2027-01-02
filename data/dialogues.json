@@ -974,6 +974,25 @@
         "DLG_GNEZDYUH_COFFEE_HINT_1"
       ]
     },
+    "gnezdyuh_build_tutorial": {
+      "speaker_key": "CHAR_GNEZDYUH",
+      "lines": [
+        "DLG_GNEZDYUH_BUILD_TUT_1",
+        "DLG_GNEZDYUH_BUILD_TUT_2"
+      ],
+      "line_speakers": [
+        {
+          "speaker_key": "CHAR_GNEZDYUH",
+          "portrait": "gnezdyuh",
+          "acc": "gnezdyuh_tail"
+        },
+        {
+          "speaker_key": "CHAR_GNEZDYUH",
+          "portrait": "gnezdyuh",
+          "acc": "gnezdyuh_tail"
+        }
+      ]
+    },
     "swamp_master_coffee_delivered": {
       "speaker_key": "CHAR_SWAMP_MASTER",
       "lines": [
@@ -987,7 +1006,8 @@
         "DLG_SWAMP_COFFEE_DONE_8",
         "DLG_SWAMP_COFFEE_DONE_9",
         "DLG_SWAMP_COFFEE_DONE_10",
-        "DLG_SWAMP_COFFEE_DONE_11"
+        "DLG_SWAMP_COFFEE_DONE_11",
+        "DLG_SWAMP_COFFEE_MAP_GIFT"
       ],
       "line_speakers": [
         {
@@ -1043,6 +1063,11 @@
         {
           "speaker_key": "CHAR_SWAMP_MASTER",
           "portrait": "swamp_master_coffee",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master_happy",
           "acc": ""
         }
       ]

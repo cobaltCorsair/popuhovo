@@ -323,10 +323,10 @@ func _reset_all_adventures() -> void:
 	_chest_bursts.clear()
 	_pea_trail.clear()
 
-	# Start Ring immediately ready on Route 0
+	# Start Ring ready on Route 0 only once Wind Rings are unlocked (Chapter III+)
 	_ring_route_idx = 0
 	_ring_index = 0
-	_ring_available = true
+	_ring_available = FluffSystem.is_feature_unlocked("wind_rings")
 	_ring_chain_active = false
 	_ring_timer = 0.0
 	_ring_cooldown = 0.0
@@ -481,7 +481,7 @@ func is_treasure_active() -> bool:
 
 
 func get_active_ring_pos() -> Vector2:
-	if not _ring_available:
+	if not _ring_available or not FluffSystem.is_feature_unlocked("wind_rings"):
 		return Vector2.ZERO
 	var pts: Array[Vector2] = _get_current_route_points()
 	if _ring_index >= 0 and _ring_index < pts.size():
@@ -502,7 +502,7 @@ func get_dynamic_lights() -> Array[Dictionary]:
 	if not is_visible_in_tree():
 		return lights
 
-	if _ring_available:
+	if _ring_available and FluffSystem.is_feature_unlocked("wind_rings"):
 		var rpos: Vector2 = get_active_ring_pos()
 		if rpos != Vector2.ZERO:
 			var rpulse: float = 0.85 + 0.15 * sin(_clock * 4.5)
@@ -585,6 +585,11 @@ func _get_current_route_points() -> Array[Vector2]:
 
 
 func _tick_wind_rings(delta: float, p: Node2D) -> void:
+	if not FluffSystem.is_feature_unlocked("wind_rings"):
+		_ring_chain_active = false
+		_ring_available = false
+		_ring_cooldown = 0.0
+		return
 	if not _ring_available:
 		_ring_cooldown -= delta
 		if _ring_cooldown <= 0.0:
@@ -1200,6 +1205,10 @@ func _ensure_adv_textures() -> void:
 
 
 func _draw_wind_rings(p: Node2D) -> void:
+	if not FluffSystem.is_feature_unlocked("wind_rings"):
+		_ring_chain_active = false
+		_ring_available = false
+		return
 	_ensure_adv_textures()
 	if not _ring_available:
 		return
@@ -1722,7 +1731,7 @@ func _draw_edge_compass(p: Node2D) -> void:
 
 func _pick_compass_target(p_pos: Vector2) -> Dictionary:
 	# Priority 1: Active Wind Ring chain in progress
-	if _ring_available and _ring_chain_active:
+	if _ring_available and _ring_chain_active and FluffSystem.is_feature_unlocked("wind_rings"):
 		var rpos: Vector2 = get_active_ring_pos()
 		if rpos != Vector2.ZERO and p_pos.distance_to(rpos) > 46.0:
 			return {
@@ -1758,7 +1767,7 @@ func _pick_compass_target(p_pos: Vector2) -> Dictionary:
 			}
 
 	# Priority 4: Waiting Wind Start Ring when nearby
-	if _ring_available and not _ring_chain_active:
+	if _ring_available and not _ring_chain_active and FluffSystem.is_feature_unlocked("wind_rings"):
 		var s_rpos: Vector2 = get_active_ring_pos()
 		if s_rpos != Vector2.ZERO:
 			var rd: float = p_pos.distance_to(s_rpos)

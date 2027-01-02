@@ -700,6 +700,10 @@ func _build_ui() -> void:
 		124.0
 	)
 	build_btn.pressed.connect(func() -> void:
+		if not FluffSystem.is_feature_unlocked("nest_build"):
+			AudioSystem.play_ui_click()
+			EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("nest_build"))
+			return
 		close_bar()
 		EventBus.build_mode_requested.emit("")
 	)

@@ -77,10 +77,50 @@ const TAB_FOLK := 3
 const TAB_CHAPTERS := 4
 const TAB_PASS := 5
 const TAB_STORIES := 6
+const TAB_QUESTS := 7
+
+const QUEST_CAT_STYLES: Dictionary = {
+	"main": {
+		"label": "★ СЮЖЕТ",
+		"accent": Color("#2A7B47"),
+		"bg": Color("#EFF9F1"),
+		"border": Color("#3A8E58"),
+		"badge_text": Color("#FFFDF5"),
+	},
+	"friends": {
+		"label": "♥ Дружба",
+		"accent": Color("#C85A78"),
+		"bg": Color("#FDF2F5"),
+		"border": Color("#D47A92"),
+		"badge_text": Color("#FFFDF8"),
+	},
+	"kitchen": {
+		"label": "★ Кухня и сбор",
+		"accent": Color("#C88A24"),
+		"bg": Color("#FDF7EC"),
+		"border": Color("#D4A148"),
+		"badge_text": Color("#FFFDF8"),
+	},
+	"care": {
+		"label": "✦ Забота и уют",
+		"accent": Color("#3E82B8"),
+		"bg": Color("#F0F7FD"),
+		"border": Color("#639CC8"),
+		"badge_text": Color("#FFFDF8"),
+	},
+	"mystery": {
+		"label": "◆ Тайны и открытия",
+		"accent": Color("#7D5AB5"),
+		"bg": Color("#F6F2FC"),
+		"border": Color("#9A7BC8"),
+		"badge_text": Color("#FFFDF8"),
+	},
+}
 
 var _map_pixel_size: Vector2 = Vector2(1664.0, 1152.0)
 
 var _book: PanelContainer
+var _top_title_lbl: Label
 var _tab_buttons: Array[Button] = []
 var _tab_pages: Array[Control] = []
 var _active_tab: int = 0
@@ -124,12 +164,16 @@ var _map_landmarks_vbox: VBoxContainer
 var _map_travel_btn: Button
 var _map_mail_btn: Button
 var _map_hint_lbl: Label
+var _map_footer: HBoxContainer
+var _map_locked_card: PanelContainer
+var _map_locked_hint_lbl: Label
 var _active_map_zone: String = "village"
 var _active_zone_total_pins: int = 0
 var _map_fog_time: float = 0.0
 var _folk_scroll: ScrollContainer
 var _folk_grid: GridContainer
 var _folk_date_lbl: Label
+var _chapters_subtab_row: HBoxContainer
 var _chapters_scroll: ScrollContainer
 var _chapters_vbox: VBoxContainer
 var _chapters_subtab: int = CHAPTERS_SUBTAB_ARCS
@@ -148,6 +192,9 @@ var _stories_scroll: ScrollContainer
 var _stories_vbox: VBoxContainer
 var _stories_progress_lbl: Label
 var _stories_souvenirs_lbl: Label
+var _quests_scroll: ScrollContainer
+var _quests_vbox: VBoxContainer
+var _quests_summary_lbl: Label
 var _scroll_navs: Dictionary = {}
 var _scroll_tweens: Dictionary = {}
 var _scroll_targets: Dictionary = {}
@@ -409,10 +456,12 @@ func _ready() -> void:
 		if visible:
 			_refresh_folk()
 			_refresh_chapters()
+			_refresh_quests()
 	)
 	EventBus.orders_changed.connect(func() -> void:
 		if visible:
 			_refresh_chapters()
+			_refresh_quests()
 			_refresh_basket()
 			_refresh_folk()
 	)
@@ -432,6 +481,8 @@ func _ready() -> void:
 		if visible:
 			_refresh_basket()
 			_refresh_craft()
+			if _active_tab == TAB_QUESTS:
+				_refresh_quests()
 	)
 	EventBus.item_eaten.connect(func(_i: String) -> void:
 		if visible:
@@ -442,6 +493,8 @@ func _ready() -> void:
 		if visible:
 			_refresh_basket()
 			_refresh_craft()
+			if _active_tab == TAB_QUESTS:
+				_refresh_quests()
 	)
 	EventBus.hotbar_changed.connect(func() -> void:
 		if visible:
@@ -450,11 +503,14 @@ func _ready() -> void:
 	EventBus.trepuh_washed.connect(func(_id: String) -> void:
 		if visible:
 			_refresh_folk()
+			_refresh_quests()
 	)
 	EventBus.story_arc_changed.connect(func(_a: int, _c: int) -> void:
 		_update_chapters_subtab_badges()
+		_sync_tab_lock_badges()
 		if visible:
 			_refresh_chapters()
+			_refresh_quests()
 			if _chapters_subtab == CHAPTERS_SUBTAB_VN:
 				_refresh_vn_chronicle()
 			if _active_tab == TAB_PASS:
@@ -462,19 +518,25 @@ func _ready() -> void:
 	)
 	EventBus.story_stage_changed.connect(func(_s: int, _b: int) -> void:
 		_update_chapters_subtab_badges()
+		_sync_tab_lock_badges()
 		if visible:
 			_refresh_chapters()
+			_refresh_quests()
 			if _chapters_subtab == CHAPTERS_SUBTAB_VN:
 				_refresh_vn_chronicle()
 	)
 	EventBus.onboarding_progression_changed.connect(func() -> void:
 		_update_chapters_subtab_badges()
+		_sync_tab_lock_badges()
 		if visible:
 			_refresh_chapters()
+			_refresh_quests()
+			_refresh_basket()
 	)
 	EventBus.side_quest_changed.connect(func(_q: String, _st: int) -> void:
 		if visible:
 			_refresh_chapters()
+			_refresh_quests()
 			_refresh_folk()
 			if _active_tab == TAB_PASS:
 				_refresh_pass_panel()
@@ -483,6 +545,7 @@ func _ready() -> void:
 		if visible:
 			_refresh_folk()
 			_refresh_chapters()
+			_refresh_quests()
 			_refresh_basket()
 			if _active_tab == TAB_PASS:
 				_refresh_pass_panel()
@@ -491,6 +554,8 @@ func _ready() -> void:
 	EventBus.nest_decor_changed.connect(func(_d: String, _p: bool) -> void:
 		if visible:
 			_refresh_basket()
+			if _active_tab == TAB_QUESTS:
+				_refresh_quests()
 			if _active_tab == TAB_PASS:
 				_refresh_pass_panel()
 	)
@@ -512,6 +577,7 @@ func _ready() -> void:
 	EventBus.dungeon_progress_changed.connect(func() -> void:
 		if visible:
 			_refresh_chapters()
+			_refresh_quests()
 			if _active_tab == TAB_PASS:
 				_refresh_pass_panel()
 	)
@@ -538,13 +604,18 @@ func _exit_tree() -> void:
 
 
 func _on_map_spot_discovered(_zone_id: String, _spot_id: String, _label: String) -> void:
-	if visible and _active_tab == TAB_MAP:
+	if visible and _active_tab == TAB_MAP and FluffSystem.is_feature_unlocked("valley_map"):
 		_select_map_zone(_active_map_zone)
 
 
 func _on_villager_met(_villager_id: String) -> void:
-	if visible and _active_tab == TAB_FOLK:
-		_refresh_folk()
+	if visible:
+		if _active_tab == TAB_FOLK:
+			_refresh_folk()
+		elif _active_tab == TAB_QUESTS:
+			_refresh_quests()
+		elif _active_tab == TAB_CHAPTERS:
+			_refresh_chapters()
 
 
 func _build_ui() -> void:
@@ -571,19 +642,27 @@ func _build_ui() -> void:
 	root_vbox.add_theme_constant_override("separation", 12)
 	_book.add_child(root_vbox)
 
-	# Top Tab Bar
+	# Top Tab Bar — «Мухвник» with EXACTLY 4 visible tabs: Личные вещи · Задания · Главы · Карта
 	var top_bar := HBoxContainer.new()
-	top_bar.add_theme_constant_override("separation", 4)
+	top_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	top_bar.add_theme_constant_override("separation", 6)
 	root_vbox.add_child(top_bar)
 
+	_top_title_lbl = PopuhovoTheme.make_label("✦ Мухвник", 17, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_top_title_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_top_title_lbl.custom_minimum_size = Vector2(118.0, 0.0)
+	top_bar.add_child(_top_title_lbl)
+
+	# Indexed strictly by TAB_BASKET (0) .. TAB_QUESTS (7) so external callers never break
 	var tab_specs: Array = [
 		["JOURNAL_TAB_BASKET", "%sicon_berry_pip_full.png" % PopuhovoTheme.UI_DIR, ""],
 		["JOURNAL_TAB_CRAFT", "res://assets/original/icons/craft_meadow_tea.png", ""],
-		["JOURNAL_TAB_MAP", "%sicon_journal.png" % PopuhovoTheme.UI_DIR, "Карта"],
+		["JOURNAL_TAB_MAP", "%sicon_journal.png" % PopuhovoTheme.UI_DIR, ""],
 		["JOURNAL_TAB_FOLK", "%sicon_fluff.png" % PopuhovoTheme.UI_DIR, ""],
 		["JOURNAL_TAB_CHAPTERS", "%sicon_crown_gold.png" % PopuhovoTheme.UI_DIR, ""],
 		["JOURNAL_TAB_PASS", "%sicon_crown_grey.png" % PopuhovoTheme.UI_DIR, ""],
 		["", "res://assets/original/icons/icon_larn_storybook.png", "Истории"],
+		["JOURNAL_TAB_QUESTS", "res://assets/original/icons/icon_star_trophy.png", ""],
 	]
 	for idx in range(tab_specs.size()):
 		var spec: Array = tab_specs[idx] as Array
@@ -591,9 +670,9 @@ func _build_ui() -> void:
 		var icon_p: String = str(spec[1])
 		var literal_title: String = str(spec[2])
 		var tab_title: String = literal_title if not literal_title.is_empty() else DataRegistry.loc(loc_key)
-		var btn: Button = _make_compact_tab_btn(tab_title, icon_p, 13, Vector2(64, 38), 18)
+		var btn: Button = _make_compact_tab_btn(tab_title, icon_p, 14, Vector2(88, 38), 18)
 		btn.add_theme_constant_override("icon_max_width", 18)
-		btn.add_theme_constant_override("h_separation", 4)
+		btn.add_theme_constant_override("h_separation", 5)
 		for st_name: String in ["normal", "hover", "pressed", "disabled"]:
 			var sb: StyleBox = btn.get_theme_stylebox(st_name)
 			if sb is StyleBoxTexture:
@@ -601,9 +680,19 @@ func _build_ui() -> void:
 				sbt.content_margin_left = 18.0
 				sbt.content_margin_right = 18.0
 		var t_idx: int = idx
-		btn.pressed.connect(func() -> void: _switch_tab(t_idx))
-		top_bar.add_child(btn)
+		btn.pressed.connect(func() -> void: _switch_tab(t_idx, true))
 		_tab_buttons.append(btn)
+
+	# Add visible tabs in clean order: Личные вещи -> Задания -> Главы -> Карта
+	var visible_tab_order: Array[int] = [TAB_BASKET, TAB_QUESTS, TAB_CHAPTERS, TAB_MAP]
+	for v_idx: int in visible_tab_order:
+		_tab_buttons[v_idx].visible = true
+		top_bar.add_child(_tab_buttons[v_idx])
+	# Keep secondary programmatic tabs hidden in the top bar (still owned in tree)
+	var hidden_tab_ids: Array[int] = [TAB_CRAFT, TAB_FOLK, TAB_PASS, TAB_STORIES]
+	for h_idx: int in hidden_tab_ids:
+		_tab_buttons[h_idx].visible = false
+		top_bar.add_child(_tab_buttons[h_idx])
 
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -681,10 +770,14 @@ func _build_ui() -> void:
 	_satiety_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	basket_footer.add_child(_satiety_note)
 
-	_basket_build_btn = _make_compact_tab_btn("Расставить [B]", "res://assets/original/ui/icon_sandbox_build.png", 14, Vector2(174, 34), 12)
+	_basket_build_btn = _make_compact_tab_btn("Расставить [B]", "res://assets/original/ui/icon_sandbox_build.png", 14, Vector2(182, 34), 12)
 	_basket_build_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_basket_build_btn.visible = false
 	_basket_build_btn.pressed.connect(func() -> void:
+		if not FluffSystem.is_feature_unlocked("nest_build"):
+			AudioSystem.play_ui_click()
+			EventBus.toast_message.emit(_get_nest_build_lock_hint())
+			return
 		_close_journal()
 		EventBus.build_mode_requested.emit("")
 	)
@@ -694,8 +787,8 @@ func _build_ui() -> void:
 		_basket_scroll,
 		"▲ Вверх",
 		"▼ Вниз",
-		"Пролистать корзинку вверх",
-		"Пролистать корзинку вниз",
+		"Пролистать личные вещи вверх",
+		"Пролистать личные вещи вниз",
 		Vector2(96, 34),
 		260,
 		14
@@ -1006,14 +1099,14 @@ func _build_ui() -> void:
 	_map_landmarks_vbox.add_theme_constant_override("separation", 3)
 	PopuhovoTheme.add_scroll_child(_map_landmarks_scroll, _map_landmarks_vbox, 4)
 
-	var map_footer := HBoxContainer.new()
-	map_footer.add_theme_constant_override("separation", 10)
-	map_page.add_child(map_footer)
+	_map_footer = HBoxContainer.new()
+	_map_footer.add_theme_constant_override("separation", 10)
+	map_page.add_child(_map_footer)
 
 	_map_hint_lbl = PopuhovoTheme.make_label("Медальон с попушком — где ты сейчас · Наведи на метку для подсветки", 14, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
 	_map_hint_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_map_hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	map_footer.add_child(_map_hint_lbl)
+	_map_footer.add_child(_map_hint_lbl)
 
 	_map_mail_btn = PopuhovoTheme.make_button(DataRegistry.loc("JOURNAL_BTN_POSTBOX"), "", 14, Vector2(146, 40), 28)
 	_map_mail_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1021,14 +1114,57 @@ func _build_ui() -> void:
 		_close_journal()
 		EventBus.mailbox_requested.emit()
 	)
-	map_footer.add_child(_map_mail_btn)
+	_map_footer.add_child(_map_mail_btn)
 
 	_map_travel_btn = PopuhovoTheme.make_button(DataRegistry.loc("MAP_BTN_FAST_TRAVEL"), "", 14, Vector2(192, 40), 28)
 	_map_travel_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_map_travel_btn.pressed.connect(_trigger_map_fast_travel)
-	map_footer.add_child(_map_travel_btn)
+	_map_footer.add_child(_map_travel_btn)
 
-	_sync_map_to_current_zone()
+	# Locked placeholder shown if TAB_MAP is forced open before Swamp Master gifts the map
+	_map_locked_card = PanelContainer.new()
+	_map_locked_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_map_locked_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_map_locked_card.visible = false
+	_map_locked_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_map_locked_card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box(36, 30))
+	map_page.add_child(_map_locked_card)
+
+	var ml_center := CenterContainer.new()
+	ml_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ml_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_map_locked_card.add_child(ml_center)
+
+	var ml_vb := VBoxContainer.new()
+	ml_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	ml_vb.add_theme_constant_override("separation", 12)
+	ml_vb.custom_minimum_size = Vector2(560.0, 0.0)
+	ml_center.add_child(ml_vb)
+
+	var ml_ico := TextureRect.new()
+	var ml_ico_p: String = "%sicon_journal.png" % PopuhovoTheme.UI_DIR
+	if ResourceLoader.exists(ml_ico_p):
+		ml_ico.texture = load(ml_ico_p) as Texture2D
+	ml_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ml_ico.custom_minimum_size = Vector2(48, 48)
+	ml_ico.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	ml_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ml_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ml_vb.add_child(ml_ico)
+
+	var ml_title := PopuhovoTheme.make_label("🔒 Карта долины ещё не получена", 22, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, true)
+	ml_vb.add_child(ml_title)
+
+	_map_locked_hint_lbl = PopuhovoTheme.make_label(_get_valley_map_lock_hint(), 16, Color("#563616"), HORIZONTAL_ALIGNMENT_CENTER)
+	_map_locked_hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ml_vb.add_child(_map_locked_hint_lbl)
+
+	var ml_note := PopuhovoTheme.make_label("Как только Хозяин Болот подарит тебе Карту долины, на ней сами начнут открываться все тропинки, гнёздышки и ориентиры, где ты побываешь!", 14, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	ml_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ml_vb.add_child(ml_note)
+
+	if _sync_map_lock_state():
+		_sync_map_to_current_zone()
 	_tab_pages.append(map_page)
 
 	# Page 3: Villagers Almanac
@@ -1096,34 +1232,34 @@ func _build_ui() -> void:
 	chapters_page.add_theme_constant_override("separation", 6)
 	pages_holder.add_child(chapters_page)
 
-	var chapters_subtab_row := HBoxContainer.new()
-	chapters_subtab_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	chapters_subtab_row.add_theme_constant_override("separation", 8)
-	chapters_page.add_child(chapters_subtab_row)
+	_chapters_subtab_row = HBoxContainer.new()
+	_chapters_subtab_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_chapters_subtab_row.add_theme_constant_override("separation", 8)
+	chapters_page.add_child(_chapters_subtab_row)
 
-	var subtab_arcs_btn := _make_compact_tab_btn("★ Основные (сюжет)", "", 13, Vector2(186, 38), 12)
+	var subtab_arcs_btn := _make_compact_tab_btn("★ Главы сюжета", "", 13, Vector2(174, 38), 12)
 	subtab_arcs_btn.pressed.connect(set_chapters_subtab.bind(CHAPTERS_SUBTAB_ARCS))
-	chapters_subtab_row.add_child(subtab_arcs_btn)
+	_chapters_subtab_row.add_child(subtab_arcs_btn)
 	_chapters_subtab_btns.append(subtab_arcs_btn)
 
 	var subtab_side_btn := _make_compact_tab_btn("○ Дополнительные", "", 13, Vector2(182, 38), 12)
-	subtab_side_btn.tooltip_text = "Необязательные задания за редкие ягодки, одежду, жемчужинки и камешки"
-	subtab_side_btn.pressed.connect(set_chapters_subtab.bind(CHAPTERS_SUBTAB_SIDE))
-	chapters_subtab_row.add_child(subtab_side_btn)
+	subtab_side_btn.visible = false
+	subtab_side_btn.pressed.connect(func() -> void: _switch_tab(TAB_QUESTS, true))
+	_chapters_subtab_row.add_child(subtab_side_btn)
 	_chapters_subtab_btns.append(subtab_side_btn)
 
 	var subtab_vn_btn := _make_compact_tab_btn("✦ Выборы и Судьбы", "", 13, Vector2(190, 38), 12)
 	subtab_vn_btn.pressed.connect(set_chapters_subtab.bind(CHAPTERS_SUBTAB_VN))
-	chapters_subtab_row.add_child(subtab_vn_btn)
+	_chapters_subtab_row.add_child(subtab_vn_btn)
 	_chapters_subtab_btns.append(subtab_vn_btn)
 
 	var ch_sub_sp := Control.new()
 	ch_sub_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	chapters_subtab_row.add_child(ch_sub_sp)
+	_chapters_subtab_row.add_child(ch_sub_sp)
 
 	_chapters_vn_status_lbl = PopuhovoTheme.make_label("", 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
 	_chapters_vn_status_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	chapters_subtab_row.add_child(_chapters_vn_status_lbl)
+	_chapters_subtab_row.add_child(_chapters_vn_status_lbl)
 
 	_chapters_scroll = ScrollContainer.new()
 	_chapters_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1408,6 +1544,81 @@ func _build_ui() -> void:
 		stories_footer.add_child(stories_nav_box)
 
 	_tab_pages.append(stories_page)
+
+	# Page 7: Dedicated Color-Coded Quests List ("Задания")
+	var quests_page := VBoxContainer.new()
+	quests_page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	quests_page.add_theme_constant_override("separation", 8)
+	pages_holder.add_child(quests_page)
+
+	var q_legend_bar := PanelContainer.new()
+	q_legend_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var ql_sb := StyleBoxFlat.new()
+	ql_sb.bg_color = Color("#FAF3E2")
+	ql_sb.border_color = Color("#B89356")
+	ql_sb.set_border_width_all(1)
+	ql_sb.set_corner_radius_all(8)
+	ql_sb.content_margin_left = 12
+	ql_sb.content_margin_right = 12
+	ql_sb.content_margin_top = 6
+	ql_sb.content_margin_bottom = 6
+	q_legend_bar.add_theme_stylebox_override("panel", ql_sb)
+	quests_page.add_child(q_legend_bar)
+
+	var ql_row := HBoxContainer.new()
+	ql_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	ql_row.add_theme_constant_override("separation", 8)
+	q_legend_bar.add_child(ql_row)
+
+	ql_row.add_child(_make_quest_legend_pill("● Зелёный — сюжетные", Color("#2A7B47"), Color("#FFFDF5")))
+	var ql_sep := PopuhovoTheme.make_label("● Цветные — вспомогательные:", 12, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	ql_row.add_child(ql_sep)
+	ql_row.add_child(_make_quest_legend_pill("Дружба", Color("#C85A78"), Color("#FFFDF8")))
+	ql_row.add_child(_make_quest_legend_pill("Кухня и сбор", Color("#C88A24"), Color("#FFFDF8")))
+	ql_row.add_child(_make_quest_legend_pill("Забота и уют", Color("#3E82B8"), Color("#FFFDF8")))
+	ql_row.add_child(_make_quest_legend_pill("Тайны", Color("#7D5AB5"), Color("#FFFDF8")))
+
+	var ql_sp := Control.new()
+	ql_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ql_row.add_child(ql_sp)
+
+	_quests_summary_lbl = PopuhovoTheme.make_label("", 13, Color("#563616"), HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+	ql_row.add_child(_quests_summary_lbl)
+
+	_quests_scroll = ScrollContainer.new()
+	_quests_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_quests_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	quests_page.add_child(_quests_scroll)
+
+	_quests_vbox = VBoxContainer.new()
+	_quests_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_quests_vbox.add_theme_constant_override("separation", 10)
+	PopuhovoTheme.add_scroll_child(_quests_scroll, _quests_vbox, 10)
+
+	var quests_footer := HBoxContainer.new()
+	quests_footer.alignment = BoxContainer.ALIGNMENT_CENTER
+	quests_footer.add_theme_constant_override("separation", 10)
+	quests_page.add_child(quests_footer)
+
+	var quests_hint := PopuhovoTheme.make_label("Зелёные карточки — основной сюжет · цветные — добрые поручения и тайны долины", 13, PopuhovoTheme.INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+	quests_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	quests_footer.add_child(quests_hint)
+
+	var quests_nav: Dictionary = _make_scroll_nav_bar(
+		_quests_scroll,
+		"▲",
+		"▼",
+		"Пролистать задания вверх",
+		"Пролистать задания вниз",
+		Vector2(42, 32),
+		260,
+		15
+	)
+	var quests_nav_box: Control = quests_nav.get("box", null) as Control
+	if quests_nav_box != null:
+		quests_footer.add_child(quests_nav_box)
+
+	_tab_pages.append(quests_page)
 
 	_switch_tab(0)
 
@@ -2185,6 +2396,8 @@ func _get_active_scroll_container() -> ScrollContainer:
 				return null
 			return _craft_scroll
 		TAB_MAP:
+			if not FluffSystem.is_feature_unlocked("valley_map"):
+				return null
 			return _map_landmarks_scroll
 		TAB_FOLK:
 			return _folk_scroll
@@ -2192,6 +2405,8 @@ func _get_active_scroll_container() -> ScrollContainer:
 			return _vn_scroll if _chapters_subtab == CHAPTERS_SUBTAB_VN else _chapters_scroll
 		TAB_STORIES:
 			return _stories_scroll
+		TAB_QUESTS:
+			return _quests_scroll
 		_:
 			return null
 
@@ -2287,12 +2502,18 @@ func _toggle_journal() -> void:
 			AudioSystem.play_ui_click()
 			EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("journal"))
 			return
+		var main_tabs: Array[int] = [TAB_BASKET, TAB_QUESTS, TAB_CHAPTERS, TAB_MAP]
+		if not main_tabs.has(_active_tab) or (_active_tab == TAB_MAP and not FluffSystem.is_feature_unlocked("valley_map")):
+			_active_tab = TAB_BASKET
 		visible = true
 		AudioSystem.play_page_turn()
 		PopuhovoTheme.sync_why_tip_banner(_craft_why_banner, "why_craft")
+		_switch_tab(_active_tab)
 		_refresh_basket()
+		_refresh_quests()
 		_refresh_craft()
-		_sync_map_to_current_zone()
+		if _sync_map_lock_state():
+			_sync_map_to_current_zone()
 		_refresh_folk()
 		_refresh_chapters()
 		_refresh_vn_chronicle()
@@ -2325,14 +2546,15 @@ func open_stories_tab() -> void:
 
 func _open_tab(tab_idx: int) -> void:
 	PopuhovoTheme.sync_why_tip_banner(_craft_why_banner, "why_craft")
-	var target := clampi(tab_idx, 0, maxi(0, _tab_pages.size() - 1))
-	_switch_tab(target)
+	var target: int = clampi(tab_idx, 0, maxi(0, _tab_pages.size() - 1))
+	_switch_tab(target, false)
 	if not visible:
 		visible = true
 		AudioSystem.play_page_turn()
 		_refresh_basket()
+		_refresh_quests()
 		_refresh_craft()
-		if target != TAB_MAP:
+		if target != TAB_MAP and _sync_map_lock_state():
 			_sync_map_to_current_zone()
 		_refresh_folk()
 		_refresh_chapters()
@@ -2370,11 +2592,10 @@ func _open_cauldron_mode() -> void:
 
 
 func _open_order_board() -> void:
-	set_chapters_subtab(CHAPTERS_SUBTAB_ARCS)
-	if _chapters_scroll != null:
-		_cancel_scroll_tween(_chapters_scroll)
-		_chapters_scroll.scroll_vertical = 0
-	_open_tab(TAB_CHAPTERS)
+	if _quests_scroll != null:
+		_cancel_scroll_tween(_quests_scroll)
+		_quests_scroll.scroll_vertical = 0
+	_open_tab(TAB_QUESTS)
 
 
 func open_vn_chronicle() -> void:
@@ -2386,6 +2607,9 @@ func open_vn_chronicle() -> void:
 
 
 func set_chapters_subtab(idx: int) -> void:
+	if idx == CHAPTERS_SUBTAB_SIDE:
+		_switch_tab(TAB_QUESTS, false)
+		return
 	_chapters_subtab = clampi(idx, CHAPTERS_SUBTAB_ARCS, CHAPTERS_SUBTAB_VN)
 	_update_chapters_subtab_ui()
 	if _chapters_subtab == CHAPTERS_SUBTAB_VN:
@@ -2397,8 +2621,10 @@ func set_chapters_subtab(idx: int) -> void:
 
 func _update_chapters_subtab_badges() -> void:
 	var vn_unlocked: bool = FluffSystem.is_feature_unlocked("vn_chronicle")
-	if not vn_unlocked and _chapters_subtab == CHAPTERS_SUBTAB_VN:
+	if _chapters_subtab == CHAPTERS_SUBTAB_SIDE or (not vn_unlocked and _chapters_subtab == CHAPTERS_SUBTAB_VN):
 		_chapters_subtab = CHAPTERS_SUBTAB_ARCS
+	if _chapters_subtab_row != null:
+		_chapters_subtab_row.visible = vn_unlocked
 	var avail_vn: int = FluffSystem.get_available_vn_count()
 	if _chapters_subtab_btns.size() > CHAPTERS_SUBTAB_VN:
 		var vn_btn: Button = _chapters_subtab_btns[CHAPTERS_SUBTAB_VN]
@@ -2412,8 +2638,7 @@ func _update_chapters_subtab_badges() -> void:
 	if _chapters_subtab_btns.size() > CHAPTERS_SUBTAB_SIDE:
 		var side_btn: Button = _chapters_subtab_btns[CHAPTERS_SUBTAB_SIDE]
 		if side_btn != null:
-			var fp: Dictionary = FluffSystem.get_festival_prep_status()
-			side_btn.text = "○ Дополнительные ★" if bool(fp.get("ready", false)) else "○ Дополнительные"
+			side_btn.visible = false
 	if _chapters_vn_status_lbl != null:
 		_chapters_vn_status_lbl.visible = vn_unlocked
 		var total_eps: int = maxi(1, DataRegistry.vn_episodes.size())
@@ -2425,7 +2650,6 @@ func _update_chapters_subtab_badges() -> void:
 func _update_chapters_subtab_ui() -> void:
 	_update_chapters_subtab_badges()
 	var is_vn: bool = (_chapters_subtab == CHAPTERS_SUBTAB_VN)
-	var is_side: bool = (_chapters_subtab == CHAPTERS_SUBTAB_SIDE)
 	if _chapters_scroll != null:
 		_chapters_scroll.visible = not is_vn
 	if _vn_scroll != null:
@@ -2437,8 +2661,6 @@ func _update_chapters_subtab_ui() -> void:
 	if _chapters_hint_lbl != null:
 		if is_vn:
 			_chapters_hint_lbl.text = "Древо решений и Судьбы · выбери беседу, чтобы начать или переиграть развилку"
-		elif is_side:
-			_chapters_hint_lbl.text = "Вспомогательные задания (по желанию) · листай колёсиком, ↑/↓ или кнопками"
 		else:
 			_chapters_hint_lbl.text = "Основной сюжет (главы I–VI) · листай колёсиком, ↑/↓ или кнопками"
 	var avail_vn: int = FluffSystem.get_available_vn_count()
@@ -2465,6 +2687,8 @@ func _open_nest_decor() -> void:
 func _close_journal() -> void:
 	visible = false
 	_active_station = "camp"
+	if _active_tab == TAB_CRAFT or _active_tab == TAB_FOLK or _active_tab == TAB_PASS or _active_tab == TAB_STORIES:
+		_active_tab = TAB_BASKET
 	if _craft_feedback_lbl != null:
 		_craft_feedback_lbl.text = ""
 	if _holo_pass != null:
@@ -2472,17 +2696,68 @@ func _close_journal() -> void:
 	PopuhovoTheme.sync_modal_lock(get_parent())
 
 
-func _sync_tab_lock_badges() -> void:
-	if _tab_buttons.size() <= TAB_CRAFT:
+func _get_valley_map_lock_hint() -> String:
+	var hint: String = FluffSystem.get_feature_lock_hint("valley_map")
+	if hint.is_empty() or hint.find("песочницу") != -1:
+		return "Карту долины подарит Хозяин Болот у западного барьера — свари для него «Кофе с мятой»!"
+	return hint
+
+
+func _get_nest_build_lock_hint() -> String:
+	var hint: String = FluffSystem.get_feature_lock_hint("nest_build")
+	if hint.is_empty() or hint.find("песочницу") != -1:
+		return "Обустройству гнёздышка и дворика научит Гнездюх после заданий Главы III!"
+	return hint
+
+
+func _sync_map_lock_state() -> bool:
+	var map_unlocked: bool = FluffSystem.is_feature_unlocked("valley_map")
+	if _map_zone_row != null:
+		_map_zone_row.visible = map_unlocked
+	if _map_body != null:
+		_map_body.visible = map_unlocked
+	if _map_footer != null:
+		_map_footer.visible = map_unlocked
+	if _map_locked_card != null:
+		_map_locked_card.visible = not map_unlocked
+	if _map_locked_hint_lbl != null:
+		_map_locked_hint_lbl.text = _get_valley_map_lock_hint()
+	return map_unlocked
+
+
+func _sync_top_title() -> void:
+	if _top_title_lbl == null:
 		return
-	var craft_btn: Button = _tab_buttons[TAB_CRAFT]
-	if craft_btn != null:
-		var unlocked: bool = FluffSystem.is_feature_unlocked("recipes")
-		craft_btn.text = DataRegistry.loc("JOURNAL_TAB_CRAFT") if unlocked else "🔒 %s" % DataRegistry.loc("JOURNAL_TAB_CRAFT")
-		craft_btn.tooltip_text = "" if unlocked else FluffSystem.get_feature_lock_hint("recipes")
+	match _active_tab:
+		TAB_CRAFT:
+			_top_title_lbl.text = "✦ Рецептная"
+		TAB_FOLK:
+			_top_title_lbl.text = "✦ Жители"
+		TAB_PASS:
+			_top_title_lbl.text = "✦ Грамота"
+		TAB_STORIES:
+			_top_title_lbl.text = "✦ Истории"
+		_:
+			_top_title_lbl.text = "✦ Мухвник"
 
 
-func _switch_tab(idx: int) -> void:
+func _sync_tab_lock_badges() -> void:
+	if _tab_buttons.size() > TAB_CRAFT:
+		var craft_btn: Button = _tab_buttons[TAB_CRAFT]
+		if craft_btn != null:
+			var unlocked: bool = FluffSystem.is_feature_unlocked("recipes")
+			craft_btn.text = DataRegistry.loc("JOURNAL_TAB_CRAFT") if unlocked else "🔒 %s" % DataRegistry.loc("JOURNAL_TAB_CRAFT")
+			craft_btn.tooltip_text = "" if unlocked else FluffSystem.get_feature_lock_hint("recipes")
+	if _tab_buttons.size() > TAB_MAP:
+		var map_btn: Button = _tab_buttons[TAB_MAP]
+		if map_btn != null:
+			var map_unlocked: bool = FluffSystem.is_feature_unlocked("valley_map")
+			var map_title: String = DataRegistry.loc("JOURNAL_TAB_MAP")
+			map_btn.text = map_title if map_unlocked else "🔒 %s" % map_title
+			map_btn.tooltip_text = "Карта долины Попухово" if map_unlocked else _get_valley_map_lock_hint()
+
+
+func _switch_tab(idx: int, from_user_click: bool = false) -> void:
 	_sync_tab_lock_badges()
 	if idx == TAB_CRAFT and not FluffSystem.is_feature_unlocked("recipes"):
 		AudioSystem.play_ui_click()
@@ -2491,17 +2766,28 @@ func _switch_tab(idx: int) -> void:
 			idx = TAB_BASKET
 		else:
 			return
+	if idx == TAB_MAP and not FluffSystem.is_feature_unlocked("valley_map"):
+		AudioSystem.play_ui_click()
+		EventBus.toast_message.emit(_get_valley_map_lock_hint())
+		if from_user_click and _active_tab != TAB_MAP:
+			return
 	_active_tab = idx
+	_sync_top_title()
 	for i in range(_tab_pages.size()):
 		_tab_pages[i].visible = (i == idx)
+	var map_unlocked: bool = FluffSystem.is_feature_unlocked("valley_map")
 	for i in range(_tab_buttons.size()):
-		_tab_buttons[i].modulate = Color(1.0, 0.96, 0.78, 1.0) if i == idx else Color(0.90, 0.86, 0.82, 0.92)
+		if i == TAB_MAP and not map_unlocked:
+			_tab_buttons[i].modulate = Color(0.74, 0.70, 0.66, 0.80)
+		else:
+			_tab_buttons[i].modulate = Color(1.0, 0.96, 0.78, 1.0) if i == idx else Color(0.90, 0.86, 0.82, 0.92)
 	if idx == TAB_BASKET:
 		_refresh_basket()
 	elif idx == TAB_CRAFT:
 		_refresh_craft()
 	elif idx == TAB_MAP:
-		_sync_map_to_current_zone()
+		if _sync_map_lock_state():
+			_sync_map_to_current_zone()
 	elif idx == TAB_FOLK:
 		_refresh_folk()
 	elif idx == TAB_CHAPTERS:
@@ -2514,6 +2800,8 @@ func _switch_tab(idx: int) -> void:
 		_refresh_pass_panel()
 	elif idx == TAB_STORIES:
 		_refresh_stories()
+	elif idx == TAB_QUESTS:
+		_refresh_quests()
 	if _holo_pass != null:
 		_holo_pass.set_active_rendering(visible and idx == TAB_PASS)
 	call_deferred("_sync_all_scroll_navs")
@@ -2837,6 +3125,8 @@ func _refresh_endless_journal_views() -> void:
 		return
 	if _active_tab == TAB_CHAPTERS:
 		_refresh_chapters()
+	elif _active_tab == TAB_QUESTS:
+		_refresh_quests()
 	elif _active_tab == TAB_BASKET:
 		_refresh_basket()
 
@@ -2865,6 +3155,8 @@ func _on_vn_choice_made(_episode_id: String, _choice_id: String, _trait_id: Stri
 			_update_chapters_subtab_ui()
 			if _chapters_subtab == CHAPTERS_SUBTAB_VN:
 				_refresh_vn_chronicle()
+		elif _active_tab == TAB_QUESTS:
+			_refresh_quests()
 		elif _active_tab == TAB_PASS:
 			_refresh_pass_panel()
 
@@ -3430,7 +3722,17 @@ func _refresh_basket(reset_scroll: bool = false) -> void:
 			fb.modulate = Color(1.0, 0.96, 0.72, 1.0) if str(fk) == _basket_filter else Color(0.88, 0.84, 0.80, 0.88)
 
 	if _basket_build_btn != null:
-		_basket_build_btn.visible = (_basket_filter == "decor")
+		var is_decor_tab: bool = (_basket_filter == "decor")
+		var build_unlocked: bool = FluffSystem.is_feature_unlocked("nest_build")
+		_basket_build_btn.visible = is_decor_tab
+		if is_decor_tab:
+			_basket_build_btn.text = "Расставить [B]" if build_unlocked else "🔒 Расставить [B]"
+			_basket_build_btn.modulate = Color.WHITE if build_unlocked else Color(0.76, 0.72, 0.68, 0.88)
+			_basket_build_btn.tooltip_text = (
+				"Обустроить гнёздышко и дворик [B]"
+				if build_unlocked
+				else _get_nest_build_lock_hint()
+			)
 
 	if _basket_filter == "decor":
 		_refresh_nest_decor_cards()
@@ -3461,7 +3763,7 @@ func _refresh_basket(reset_scroll: bool = false) -> void:
 	ordered.append_array(display_empty)
 
 	if _basket_count_lbl != null:
-		_basket_count_lbl.text = "В корзинке: %d шт." % total_owned
+		_basket_count_lbl.text = "Личных вещей: %d шт." % total_owned
 
 	for item_id in ordered:
 		var def := DataRegistry.get_item(item_id)
@@ -4697,7 +4999,7 @@ func _append_side_quests_archive() -> void:
 	g_badge_lbl.custom_minimum_size = Vector2(210, 0)
 	g_top.add_child(g_badge_lbl)
 
-	var g_hint := PopuhovoTheme.make_label("Смастери Пуховую чесалку, Мятный бальзам или Шёлковый шампунь во вкладке «Рецепты» и расчеши попушков в Терновой чаще и на Болотах.", 14, PopuhovoTheme.INK_MUTED)
+	var g_hint := PopuhovoTheme.make_label("Смастери Пуховую чесалку, Мятный бальзам или Шёлковый шампунь на очаге, в Пекарне или Лечебной и расчеши попушков в Терновой чаще и на Болотах.", 14, PopuhovoTheme.INK_MUTED)
 	g_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	gv.add_child(g_hint)
 
@@ -5772,8 +6074,739 @@ func _refresh_vn_chronicle() -> void:
 		call_deferred("_restore_scroll_vertical", _vn_scroll, prev_scroll)
 
 
+func _make_quest_legend_pill(label_text: String, bg_col: Color, text_col: Color) -> PanelContainer:
+	var pill := PanelContainer.new()
+	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg_col
+	sb.set_corner_radius_all(6)
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	sb.content_margin_top = 3
+	sb.content_margin_bottom = 3
+	pill.add_theme_stylebox_override("panel", sb)
+	var lbl := PopuhovoTheme.make_label(label_text, 11, text_col, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	pill.add_child(lbl)
+	return pill
+
+
+func _make_colored_quest_card(
+	cat_key: String,
+	title_text: String,
+	status_text: String,
+	is_done: bool,
+	icon_path: String = "",
+	badge_override: String = ""
+) -> Dictionary:
+	var style_cfg: Dictionary = QUEST_CAT_STYLES.get(cat_key, QUEST_CAT_STYLES["mystery"]) as Dictionary
+	var accent: Color = style_cfg.get("accent", Color("#7D5AB5")) as Color
+	var bg_col: Color = style_cfg.get("bg", Color("#FAF6EC")) as Color
+	var border_col: Color = style_cfg.get("border", accent) as Color
+	var badge_text_col: Color = style_cfg.get("badge_text", Color("#FFFDF8")) as Color
+	var badge_lbl_txt: String = badge_override if not badge_override.is_empty() else str(style_cfg.get("label", ""))
+
+	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var card_sb := StyleBoxFlat.new()
+	card_sb.bg_color = bg_col.lerp(Color("#F6F4EE"), 0.35) if is_done else bg_col
+	card_sb.border_color = border_col
+	card_sb.set_border_width_all(2)
+	card_sb.set_corner_radius_all(9)
+	card_sb.content_margin_left = 0
+	card_sb.content_margin_right = 14
+	card_sb.content_margin_top = 10
+	card_sb.content_margin_bottom = 10
+	card_sb.shadow_color = Color(0.16, 0.10, 0.04, 0.12)
+	card_sb.shadow_size = 3
+	card.add_theme_stylebox_override("panel", card_sb)
+	if is_done and cat_key != "main":
+		card.modulate = Color(1.0, 1.0, 1.0, 0.88)
+
+	var outer_row := HBoxContainer.new()
+	outer_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	outer_row.add_theme_constant_override("separation", 12)
+	card.add_child(outer_row)
+
+	var accent_bar := ColorRect.new()
+	accent_bar.color = accent
+	accent_bar.custom_minimum_size = Vector2(7.0, 0.0)
+	accent_bar.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	outer_row.add_child(accent_bar)
+
+	var body := VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 6)
+	outer_row.add_child(body)
+
+	var hdr_row := HBoxContainer.new()
+	hdr_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	hdr_row.add_theme_constant_override("separation", 8)
+	body.add_child(hdr_row)
+
+	if not icon_path.is_empty() and ResourceLoader.exists(icon_path):
+		var q_ico := TextureRect.new()
+		q_ico.texture = load(icon_path) as Texture2D
+		q_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		q_ico.custom_minimum_size = Vector2(26, 26)
+		q_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		q_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		q_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		hdr_row.add_child(q_ico)
+
+	hdr_row.add_child(_make_quest_legend_pill(badge_lbl_txt, accent, badge_text_col))
+
+	var title_lbl := PopuhovoTheme.make_label(title_text, 17, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hdr_row.add_child(title_lbl)
+
+	if not status_text.is_empty():
+		var st_col: Color = Color("#1F6A38") if is_done else accent.darkened(0.18)
+		var st_lbl := PopuhovoTheme.make_label(status_text, 13, st_col, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
+		st_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		hdr_row.add_child(st_lbl)
+
+	return {"card": card, "body": body}
+
+
+func _get_live_main_quest_step() -> String:
+	var arc: int = FluffSystem.story_arc
+	if FluffSystem.trepuh_leading_to_bath and not FluffSystem.is_snezhinka_rescued():
+		return "Доведи трепуха до ванночки (он бежит следом на лапках!)"
+	if arc == 1:
+		match FluffSystem.story_stage:
+			0:
+				return "Выйди из садика Гнездюха в деревню Попухово"
+			1:
+				return "Собери спелые ягодки (%d / %d) и подпушись [R]" % [FluffSystem.story_berries_gathered, FluffSystem.STORY_BERRY_GOAL]
+			2:
+				return "Проверь тихий писк в терновнике на юго-востоке и помоги Снежинке отмыться"
+			3:
+				return "Проводи маленькую Снежинку в садик Гнездюха"
+			_:
+				return "Снежинка в садике! Поговори с Гнездюхом (★ Сюжетная беседа)"
+	if arc == 2:
+		if not FluffSystem.has_arc_flag("arc2_swamp_talked"):
+			if FluffSystem.get_vn_choice("vn_ep1_gnezdyuh_first_wing").is_empty() and not FluffSystem.has_arc_flag("arc2_swamp_coffee_asked"):
+				return "Поговори с Гнездюхом в его садике (★ Сюжетная беседа)"
+			if not FluffSystem.has_arc_flag("arc2_swamp_coffee_asked"):
+				return "Познакомься с Хозяином Болот у западного барьера (налево от садика)"
+			if FluffSystem.get_item_count("mint_coffee") >= 1:
+				return "Отнеси горячий «Кофе с мятой» Хозяину Болот у западного барьера"
+			if FluffSystem.get_item_count("mint") < 1:
+				return "Сорви свежую мяту у тропинки (0 / 1) для кофе Хозяина Болот"
+			return "Свари «Кофе с мятой» на печке в садике Гнездюха [E]"
+		if not FluffSystem.is_villager_met("strawberry_popuh") or not FluffSystem.is_villager_met("blueberry_popuh"):
+			var rem: Array[String] = []
+			if not FluffSystem.is_villager_met("strawberry_popuh"):
+				rem.append("Клубничную (южный луг)")
+			if not FluffSystem.is_villager_met("blueberry_popuh"):
+				rem.append("Черничного (у Кладовой)")
+			return "Расспроси о трепушащихся малышах: %s" % " и ".join(rem)
+		if not FluffSystem.has_arc_flag("arc2_visited"):
+			return "Перелети на Хрустальный берег через восточную арку"
+		if not FluffSystem.has_arc_flag("arc2_mint_talked"):
+			return "Поговори с Дождинкой на Хрустальном берегу"
+		return "Послушай звон Поющих кристаллов [E]"
+	if arc == 3:
+		if not FluffSystem.has_arc_flag("arc3_visited"):
+			return "Перелети в Терновую чащу через юго-восточную арку"
+		if not FluffSystem.has_arc_flag("arc3_trepuh_talked"):
+			return "Познакомься с Ягодкой или трепухами чащи"
+		return "Позвони в терновый колокольчик на северной поляне [E]"
+	if arc == 4:
+		if not FluffSystem.has_arc_flag("arc4_visited"):
+			return "Перелети на Волшебные болота через северо-восточную арку"
+		if not FluffSystem.has_arc_flag("arc4_keeper_talked"):
+			return "Поговори с Хранителем болот за дощатым мостиком"
+		return "Зажги древнее Сердце Ивы на восточном островке [E]"
+	if arc == 5:
+		if not FluffSystem.has_arc_flag("arc5_visited"):
+			return "Перелети на Северные вершины через Ледяную арку на севере"
+		if not FluffSystem.has_arc_flag("arc5_elder_talked"):
+			return "Поговори со Старейшиной или Снежиками за Зеркальным озером"
+		return "Зажги Маяк Северного сияния на восточном берегу [E]"
+	if arc == 6:
+		if not FluffSystem.has_arc_flag("arc6_visited"):
+			return "Войди в Проход Ларна на западной поляне"
+		if not FluffSystem.has_arc_flag("arc6_trepuhokos_done"):
+			return "Отмой загадочного Трепухокоса на столе Оци"
+		if not FluffSystem.has_arc_flag("arc6_mirror_called"):
+			return "Позвони в Попухово по зеркальцу Оци"
+		return "Пройди Пироговый суд Хозяина Болот"
+	if FluffSystem.is_gold_crown():
+		return "Все 6 глав пройдены, а Золотая Корона сияет над Попухово!"
+	return "Все главы пройдены! Наполни Корону добрыми делами (%d%% / %d%%)" % [FluffSystem.crown_progress, FluffSystem.GOLD_CROWN_THRESHOLD]
+
+
+func _append_quest_steps(body: VBoxContainer, steps: Array, done_col: Color) -> void:
+	for raw_step: Variant in steps:
+		var st: Array = raw_step as Array
+		var is_ok: bool = bool(st[1])
+		var mark: String = "✓ " if is_ok else "○ "
+		var col: Color = done_col if is_ok else PopuhovoTheme.INK_DARK
+		var lbl := PopuhovoTheme.make_label("   %s%s" % [mark, str(st[0])], 13, col)
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.add_child(lbl)
+
+
+func _refresh_quests() -> void:
+	if _quests_vbox == null:
+		return
+	var prev_scroll: int = 0
+	if _quests_scroll != null:
+		_cancel_scroll_tween(_quests_scroll)
+		prev_scroll = _quests_scroll.scroll_vertical
+	for ch: Node in _quests_vbox.get_children():
+		_quests_vbox.remove_child(ch)
+		ch.queue_free()
+
+	FluffSystem.ensure_active_orders()
+	var cur_arc: int = FluffSystem.story_arc
+	var sb_all: bool = FluffSystem.sandbox_all_unlocked
+
+	# 1. EMERALD GREEN MAIN STORY CARD (live current chapter progress)
+	var main_checks: Array = []
+	var main_title: String = ""
+	var main_badge: String = ""
+	if cur_arc == 1:
+		main_badge = "★ СЮЖЕТ · ГЛАВА I"
+		main_title = DataRegistry.loc("ARC_TITLE_1")
+		main_checks = [
+			["Выйти из садика Гнездюха в деревню", FluffSystem.story_stage >= 1],
+			["Собрать ягодки (%d / %d) и подпушиться [R]" % [FluffSystem.story_berries_gathered, FluffSystem.STORY_BERRY_GOAL], FluffSystem.story_berries_gathered >= FluffSystem.STORY_BERRY_GOAL],
+			["Спасти Снежинку из терновника и отмыть её", FluffSystem.is_snezhinka_rescued()],
+			["Проводить Снежинку в садик Гнездюха", FluffSystem.is_snezhinka_with_gnezdyuh()],
+		]
+	elif cur_arc == 2:
+		main_badge = "★ СЮЖЕТ · ГЛАВА II"
+		main_title = DataRegistry.loc("ARC_TITLE_2")
+		main_checks = [
+			["Поговорить с Гнездюхом в садике (★ Сюжетная беседа)", not FluffSystem.get_vn_choice("vn_ep1_gnezdyuh_first_wing").is_empty() or FluffSystem.has_arc_flag("arc2_swamp_coffee_asked") or FluffSystem.has_arc_flag("arc2_swamp_talked")],
+			["Познакомиться с Хозяином Болот у западного барьера", FluffSystem.has_arc_flag("arc2_swamp_coffee_asked") or FluffSystem.has_arc_flag("arc2_swamp_talked")],
+			["Сварить «Кофе с мятой» на печке Гнездюха и отнести Хозяину Болот", FluffSystem.has_arc_flag("arc2_swamp_talked")],
+			["Расспросить Клубничную на южном лугу (откроет Оранжерею и Салон)", FluffSystem.is_villager_met("strawberry_popuh")],
+			["Расспросить Черничного у Кладовой (откроет Кладовую и Почту)", FluffSystem.is_villager_met("blueberry_popuh")],
+			["Перелететь на Хрустальный берег через восточную арку", FluffSystem.has_arc_flag("arc2_visited")],
+			["Поговорить с Дождинкой на Хрустальном берегу", FluffSystem.has_arc_flag("arc2_mint_talked")],
+			["Послушать звон Поющих кристаллов", FluffSystem.has_arc_flag("arc2_crystal_chimed")],
+		]
+	elif cur_arc == 3:
+		main_badge = "★ СЮЖЕТ · ГЛАВА III"
+		main_title = DataRegistry.loc("ARC_TITLE_3")
+		main_checks = [
+			["Перелететь в Терновую чащу через юго-восточную арку", FluffSystem.has_arc_flag("arc3_visited")],
+			["Познакомиться с Ягодкой или трепухами чащи", FluffSystem.has_arc_flag("arc3_trepuh_talked")],
+			["Позвонить в терновый колокольчик", FluffSystem.has_arc_flag("arc3_shrine_rung")],
+		]
+	elif cur_arc == 4:
+		main_badge = "★ СЮЖЕТ · ГЛАВА IV"
+		main_title = DataRegistry.loc("ARC_TITLE_4")
+		main_checks = [
+			["Перелететь на Волшебные болота через Арку Болот", FluffSystem.has_arc_flag("arc4_visited")],
+			["Поговорить с Хранителем болот", FluffSystem.has_arc_flag("arc4_keeper_talked")],
+			["Зажечь древнее Сердце Ивы на восточном островке", FluffSystem.has_arc_flag("arc4_willow_lit")],
+		]
+	elif cur_arc == 5:
+		main_badge = "★ СЮЖЕТ · ГЛАВА V"
+		main_title = DataRegistry.loc("ARC_TITLE_5")
+		main_checks = [
+			["Перелететь на Северные вершины через Ледяную арку", FluffSystem.has_arc_flag("arc5_visited")],
+			["Поговорить со Старейшиной или Снежиками за Зеркальным озером", FluffSystem.has_arc_flag("arc5_elder_talked")],
+			["Зажечь Маяк Северного сияния", FluffSystem.has_arc_flag("arc5_beacon_lit")],
+		]
+	elif cur_arc == 6:
+		main_badge = "★ СЮЖЕТ · ГЛАВА VI"
+		main_title = DataRegistry.loc("ARC_TITLE_6")
+		main_checks = [
+			["Войти в Проход Ларна на западной поляне", FluffSystem.has_arc_flag("arc6_visited")],
+			["Отмыть загадочного Трепухокоса на столе Оци", FluffSystem.has_arc_flag("arc6_trepuhokos_done")],
+			["Позвонить в Попухово по зеркальцу Оци", FluffSystem.has_arc_flag("arc6_mirror_called")],
+			["Пройти Пироговый суд Хозяина Болот", FluffSystem.has_arc_flag("arc6_trial_done")],
+		]
+	else:
+		main_badge = "★ СЮЖЕТ · ФИНАЛ"
+		main_title = "Золотая Корона Попухово"
+		main_checks = [
+			["Завершить все 6 глав истории Попухово", true],
+			["Наполнить Корону до 100%% (%d%% / %d%%)" % [FluffSystem.crown_progress, FluffSystem.GOLD_CROWN_THRESHOLD], FluffSystem.is_gold_crown()],
+		]
+
+	var main_done_cnt: int = 0
+	for mc: Variant in main_checks:
+		if bool((mc as Array)[1]):
+			main_done_cnt += 1
+	var main_all_done: bool = (main_checks.size() > 0 and main_done_cnt >= main_checks.size())
+	var main_status: String = "✓ Глава завершена" if main_all_done else "Шагов: %d / %d" % [main_done_cnt, main_checks.size()]
+
+	var main_card_d: Dictionary = _make_colored_quest_card(
+		"main",
+		main_title,
+		main_status,
+		main_all_done,
+		"%sicon_crown_gold.png" % PopuhovoTheme.UI_DIR,
+		main_badge
+	)
+	var main_body: VBoxContainer = main_card_d["body"] as VBoxContainer
+	_quests_vbox.add_child(main_card_d["card"] as Control)
+
+	# Highlighted active next-step pill inside emerald card
+	var next_box := PanelContainer.new()
+	next_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var nb_sb := StyleBoxFlat.new()
+	nb_sb.bg_color = Color("#DCF2E2")
+	nb_sb.border_color = Color("#3E925B")
+	nb_sb.set_border_width_all(1)
+	nb_sb.set_corner_radius_all(6)
+	nb_sb.content_margin_left = 10
+	nb_sb.content_margin_right = 10
+	nb_sb.content_margin_top = 5
+	nb_sb.content_margin_bottom = 5
+	next_box.add_theme_stylebox_override("panel", nb_sb)
+	var next_lbl := PopuhovoTheme.make_label("▶ Сейчас: %s" % _get_live_main_quest_step(), 14, Color("#184E2B"), HORIZONTAL_ALIGNMENT_LEFT, true)
+	next_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	next_box.add_child(next_lbl)
+	main_body.add_child(next_box)
+
+	_append_quest_steps(main_body, main_checks, Color("#1E6B38"))
+
+	var main_foot := HBoxContainer.new()
+	main_foot.alignment = BoxContainer.ALIGNMENT_CENTER
+	main_foot.add_theme_constant_override("separation", 8)
+	main_body.add_child(main_foot)
+	var done_arcs_txt: Array[String] = []
+	for a_n: int in range(1, 7):
+		if FluffSystem.is_arc_completed(a_n):
+			done_arcs_txt.append(_roman_chapter(a_n))
+	var completed_note: String = (
+		"✓ Пройденные главы: %s" % ", ".join(done_arcs_txt)
+		if not done_arcs_txt.is_empty()
+		else "Первая глава — начало твоего пути в Попухово"
+	)
+	var comp_lbl := PopuhovoTheme.make_label(completed_note, 12, Color("#2B6A40"), HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	comp_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	main_foot.add_child(comp_lbl)
+
+	var to_chapters_btn := _make_compact_tab_btn("Все главы →", "", 12, Vector2(118, 30), 10)
+	to_chapters_btn.pressed.connect(func() -> void: _switch_tab(TAB_CHAPTERS, true))
+	main_foot.add_child(to_chapters_btn)
+
+	# 2. PROGRESSIVE COLOR-CODED SIDE QUESTS (spoiler-free for current arc!)
+	var side_hdr := PopuhovoTheme.make_label("Вспомогательные задания", 16, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_quests_vbox.add_child(side_hdr)
+
+	var active_side_count: int = 0
+	var side_entries: Array[Dictionary] = []
+
+	# 2a. First Puhsteval Surprise (friends — Arc III+)
+	var fp: Dictionary = FluffSystem.get_festival_prep_status()
+	if bool(fp.get("announced", false)):
+		var f_done: bool = bool(fp.get("done", false))
+		var f_ready: bool = bool(fp.get("ready", false))
+		if not f_done:
+			active_side_count += 1
+		var groomed_cnt: int = int(fp.get("groomed_count", 0))
+		var catch_best: int = int(fp.get("catch_trepuh_best", 0))
+		var puhraoke_best: int = int(fp.get("puhraoke_best", 0))
+		var orch_cnt: int = int(fp.get("orchestra_count", 0))
+		var cooked_cnt: int = int(fp.get("cooked_count", 0))
+		side_entries.append({
+			"priority": 0 if f_ready and not f_done else (1 if not f_done else 3),
+			"cat": "friends",
+			"title": "Сюрприз Попухово: Первый Пухстеваль",
+			"status": "✓ Праздник открыт!" if f_done else ("★ Готово — открываем!" if f_ready else "В подготовке"),
+			"done": f_done,
+			"icon": "res://assets/original/icons/icon_star_trophy.png",
+			"desc": "Веселух и Суетун тайно готовят Первый Пухстеваль — выполни 3 испытания, чтобы площадь засияла огнями!",
+			"steps": [
+				["Суетун: усмирить 2 трепухов (%d/2), набрать ≥80 в «Поймай трепуха!» (%d/80) или вернуть звёздочку Снежинки" % [mini(2, groomed_cnt), mini(80, catch_best)], bool(fp.get("step_trepuhs", false))],
+				["Веселух: Пухраоке на ≥5 (%d/5) или концерт в Оркестре (%d/1)" % [mini(5, puhraoke_best), mini(1, orch_cnt)], bool(fp.get("step_rehearsal", false))],
+				["Пекарня: приготовить 2 угощения (%d/2)" % mini(2, cooked_cnt), bool(fp.get("step_feast", false))],
+			],
+			"action": "festival" if not f_done else "",
+			"action_ready": f_ready,
+		})
+
+	# 2b. Poetry Mystery (friends — Arc II+ once Blueberry met)
+	var pq: int = FluffSystem.poetry_quest_stage
+	if cur_arc >= 3 or sb_all or pq > 0 or (cur_arc >= 2 and FluffSystem.is_villager_met("blueberry_popuh")):
+		var pq_done: bool = pq >= 5
+		if not pq_done:
+			active_side_count += 1
+		var clue_notes: Array[String] = []
+		if FluffSystem.poetry_clues.has("clue_pawprint"):
+			clue_notes.append("◆ Колючий след в репьях")
+		if FluffSystem.poetry_clues.has("clue_confession"):
+			clue_notes.append("✦ Признание Лечебного")
+		if FluffSystem.healer_washed:
+			clue_notes.append("✓ Лечебный попух отмылся")
+		side_entries.append({
+			"priority": 1 if pq >= 1 and not pq_done else (2 if not pq_done else 3),
+			"cat": "friends",
+			"title": DataRegistry.loc("QUEST_POETRY_TITLE"),
+			"status": "✓ Дело раскрыто" if pq_done else ("★ Идёт следствие" if pq >= 1 else "Поговори с Черничным"),
+			"done": pq_done,
+			"icon": "res://assets/original/icons/clue_poem.png",
+			"desc": ("Улики: " + " · ".join(clue_notes)) if not clue_notes.is_empty() else "",
+			"steps": [
+				["Поговорить с Черничным попушком у Почты", pq >= 1],
+				["Взять листочек со стихами у Клубничной у Оранжереи", pq >= 2],
+				["Сверить след лапки и поговорить с Лечебным трепухом у лечебной", pq >= 3],
+				["Показать признание Клубничной и обелить имя Черничного", pq >= 5],
+			],
+		})
+
+	# 2c. Snezhinka's Stolen Snowflake (care — Arc II+ once ready for visits)
+	var sq: int = FluffSystem.snowflake_quest_stage
+	if cur_arc >= 3 or sb_all or sq > 0 or FluffSystem.is_snezhinka_ready_for_visits():
+		var sq_done: bool = sq >= 3
+		if not sq_done:
+			active_side_count += 1
+		side_entries.append({
+			"priority": 1 if sq >= 1 and not sq_done else (2 if not sq_done else 3),
+			"cat": "care",
+			"title": DataRegistry.loc("QUEST_SNOWFLAKE_TITLE"),
+			"status": "✓ Снежинка вернулась!" if sq_done else ("★ Поиски в чаще" if sq >= 1 else "Навести Снежинку в садике"),
+			"done": sq_done,
+			"icon": "res://assets/original/icons/clue_snowflake.png",
+			"steps": [
+				["Навестить Снежинку в садике Гнездюха и узнать о пропаже", sq >= 1],
+				["Найти тернового трепуха-воришку в Терновой чаще", sq >= 2],
+				["Вернуть ажурную снежинку на ушки Снежинки", sq >= 3],
+			],
+		})
+
+	# 2d. Nest & Yard Build Tutorial (care — Arc IV+)
+	if cur_arc >= 4 or sb_all or FluffSystem.is_feature_unlocked("nest_build"):
+		var nb_done: bool = FluffSystem.is_feature_unlocked("nest_build")
+		if not nb_done:
+			active_side_count += 1
+		var cozy_now: int = FluffSystem.get_nest_cozy_score()
+		var cozy_max: int = FluffSystem.get_max_nest_cozy_score()
+		side_entries.append({
+			"priority": 1 if not nb_done else 3,
+			"cat": "care",
+			"title": "Обустройство гнёздышка и дворика",
+			"status": "✓ Уют: %d/%d ★" % [cozy_now, cozy_max] if nb_done else "Урок у Гнездюха",
+			"done": nb_done,
+			"icon": "res://assets/original/ui/icon_sandbox_build.png",
+			"desc": "После подвигов в Терновой чаще Гнездюх научит тебя обустраивать собственное гнёздышко и дворик клавишей [B].",
+			"steps": [
+				["Завершить Главу III и окрепнуть в долине", cur_arc >= 4 or nb_done],
+				["Поговорить с Гнездюхом в его садике и пройти урок обустройства", nb_done],
+			],
+			"action": "nest_build" if nb_done else "",
+			"action_ready": nb_done,
+		})
+
+	# 2e. Fire Spring Mystery (mystery — Arc II+ once Hot Springs unlocked)
+	var fsq: int = FluffSystem.fire_spring_quest_stage
+	if cur_arc >= 3 or sb_all or fsq > 0 or FluffSystem.is_feature_unlocked("hot_springs"):
+		var fsq_done: bool = fsq >= 3
+		if not fsq_done:
+			active_side_count += 1
+		side_entries.append({
+			"priority": 1 if fsq >= 1 and not fsq_done else (2 if not fsq_done else 3),
+			"cat": "mystery",
+			"title": "Тайна Тёплого источника",
+			"status": "✓ Источник отогрет!" if fsq_done else ("★ Ищем камень" if fsq >= 1 else "Поговори с Солнечным"),
+			"done": fsq_done,
+			"icon": "res://assets/original/icons/craft_mint_balm.png",
+			"steps": [
+				["Поговорить с Солнечным о стынущем источнике", fsq >= 1],
+				["Отогреть камень у Тёплого источника", fsq >= 2],
+				["Вернуться за наградой и рецептом фонаря", fsq >= 3],
+			],
+		})
+
+	# 2f. Missing Starry Fluff Book (mystery — Arc II+ once School unlocked)
+	var sbq: int = FluffSystem.school_book_quest_stage
+	if cur_arc >= 3 or sb_all or sbq > 0 or FluffSystem.is_feature_unlocked("school"):
+		var sbq_done: bool = sbq >= 3
+		if not sbq_done:
+			active_side_count += 1
+		side_entries.append({
+			"priority": 1 if sbq >= 1 and not sbq_done else (2 if not sbq_done else 3),
+			"cat": "mystery",
+			"title": "Пропавшая книга звёздного пуха",
+			"status": "✓ Книга в школе!" if sbq_done else ("★ Ищем у пруда" if sbq >= 1 else "Поговори с Мятным"),
+			"done": sbq_done,
+			"icon": "res://assets/original/icons/icon_larn_storybook.png",
+			"steps": [
+				["Узнать у Мятного попуха о пропаже книжки", sbq >= 1],
+				["Проверить бережок Волшебного пруда на востоке", sbq >= 2],
+				["Вернуть книгу Мятному попуху", sbq >= 3],
+			],
+		})
+
+	# 2g. Festival Pie (kitchen — Arc III+)
+	var pfq: int = FluffSystem.pie_festival_quest_stage
+	if cur_arc >= 3 or sb_all or pfq > 0:
+		var pfq_done: bool = pfq >= 3
+		if not pfq_done:
+			active_side_count += 1
+		side_entries.append({
+			"priority": 1 if pfq >= 1 and not pfq_done else (2 if not pfq_done else 3),
+			"cat": "kitchen",
+			"title": "Главный пирог Пухстеваля",
+			"status": "✓ Пирог готов!" if pfq_done else ("★ Печём в Пекарне" if pfq >= 1 else "Загляни к Гнездюху"),
+			"done": pfq_done,
+			"icon": "res://assets/original/icons/dish_berry_pie.png",
+			"steps": [
+				["Взять поручение у Гнездюха в Садике", pfq >= 1],
+				["Принести 2 Клубники + 2 Черники (или Ягодный пирог) в Пекарню", pfq >= 2],
+				["Отнести праздничный торт Гнездюху", pfq >= 3],
+			],
+		})
+
+	# 2h. Grooming Wild Popushki (care — Arc III+)
+	var g_count: int = FluffSystem.get_groomed_wild_count()
+	var g_total: int = FluffSystem.WILD_TREPUH_SPECIES.size()
+	if cur_arc >= 3 or sb_all or g_count > 0:
+		var g_done: bool = g_count >= g_total
+		if not g_done:
+			active_side_count += 1
+		side_entries.append({
+			"priority": 1 if g_count > 0 and not g_done else (2 if not g_done else 3),
+			"cat": "care",
+			"title": DataRegistry.loc("QUEST_WILD_GROOM_TITLE"),
+			"status": "✓ Все %d ухожены!" % g_total if g_done else "Ухожено: %d / %d" % [g_count, g_total],
+			"done": g_done,
+			"icon": "res://assets/original/icons/craft_fluff_comb.png",
+			"desc": "Смастери Пуховую чесалку, Мятный бальзам или Шёлковый шампунь на очаге или в Лечебной и расчеши попушков в Терновой чаще и на Болотах.",
+			"steps": [],
+		})
+
+	# 2i. Swamp Master Council (friends — Arc IV+)
+	var sw_prog: Dictionary = FluffSystem.get_swamp_council_progress()
+	var sw_done_n: int = int(sw_prog.get("done", 0))
+	if cur_arc >= 4 or sb_all or sw_done_n > 0:
+		var sw_done: bool = sw_done_n >= 3
+		if not sw_done:
+			active_side_count += 1
+		side_entries.append({
+			"priority": 1 if sw_done_n > 0 and not sw_done else (2 if not sw_done else 3),
+			"cat": "friends",
+			"title": "Болотный совет Хозяина Болот",
+			"status": "✓ Тёплый купол подарен!" if sw_done else "Дела совета: %d / 3" % sw_done_n,
+			"done": sw_done,
+			"icon": "res://assets/original/ui/portrait_swamp_master.png",
+			"steps": [
+				["Успокоить кротиков (1 Мята + 1 Болотная пушица)", FluffSystem.swamp_council_moles_done],
+				["Сварить крепкий кофе (1 Лесной орех + 1 Морошка)", FluffSystem.swamp_council_coffee_done],
+				["Выиграть раунд в прятки с горошком", FluffSystem.swamp_blessing_done],
+			],
+		})
+
+	# 2j. Underground Popuhovo Mysteries (mystery — Arc IV+ or visited)
+	var d_sum: Dictionary = FluffSystem.get_dungeon_summary()
+	var d_stones: int = int(d_sum.get("stones", 0))
+	var d_stones_total: int = maxi(1, int(d_sum.get("stones_total", 4)))
+	var d_tablets: int = int(d_sum.get("tablets", 0))
+	var d_tablets_total: int = maxi(1, int(d_sum.get("tablets_total", 6)))
+	var d_king_ok: bool = bool(d_sum.get("trepuh_rescued", false))
+	var d_beacon_ok: bool = bool(d_sum.get("shrine_awakened", false))
+	var d_visited: bool = bool(d_sum.get("visited", false)) or d_stones > 0 or d_tablets > 0 or d_king_ok or d_beacon_ok
+	var d_done_steps: int = (1 if d_stones >= d_stones_total else 0) + (1 if d_tablets >= d_tablets_total else 0) + (1 if d_king_ok else 0) + (1 if d_beacon_ok else 0)
+	if FluffSystem.is_feature_unlocked("dungeon") or d_visited:
+		var d_done: bool = d_done_steps >= 4
+		if not d_done:
+			active_side_count += 1
+		side_entries.append({
+			"priority": 1 if d_visited and not d_done else (2 if not d_done else 3),
+			"cat": "mystery",
+			"title": "Тайны Подземного Попухово",
+			"status": "✓ Все тайны раскрыты!" if d_done else "Прогресс: %d / 4" % d_done_steps,
+			"done": d_done,
+			"icon": "res://assets/original/dungeon/dungeon_root_shrine.png",
+			"steps": [
+				["Зачарованные камни подземелья: %d / %d" % [d_stones, d_stones_total], d_stones >= d_stones_total],
+				["Древние скрижали подземелья: %d / %d" % [d_tablets, d_tablets_total], d_tablets >= d_tablets_total],
+				["Угостить Королевского трепуха в Грибном гроте", d_king_ok],
+				["Зажечь Корневой Маяк в Святилище Древних", d_beacon_ok],
+			],
+		})
+
+	# Active village orders (kitchen — unlocked after Blueberry in Arc II)
+	var orders_shown: int = 0
+	if FluffSystem.is_feature_unlocked("orders"):
+		for oid_v: Variant in FluffSystem.active_order_ids:
+			var oid: String = str(oid_v)
+			var od: Dictionary = DataRegistry.get_order(oid)
+			if od.is_empty():
+				continue
+			orders_shown += 1
+			active_side_count += 1
+			var vid: String = str(od.get("villager", "gnezdyuh"))
+			var pop_def: Dictionary = DataRegistry.get_popushok(vid)
+			var vname: String = DataRegistry.loc(str(pop_def.get("name_key", vid)))
+			var req_id: String = str(od.get("item_id", ""))
+			var req_cnt: int = int(od.get("count", 1))
+			var have: int = int(FluffSystem.inventory.get(req_id, 0))
+			var req_def: Dictionary = DataRegistry.get_item(req_id)
+			var req_name: String = DataRegistry.loc(str(req_def.get("name_key", req_id)))
+			var rew_id: String = str(od.get("reward_item", ""))
+			var rew_def: Dictionary = DataRegistry.get_item(rew_id)
+			var rew_name: String = DataRegistry.loc(str(rew_def.get("name_key", rew_id)))
+			var ready: bool = FluffSystem.can_complete_order(oid)
+			var o_card_d: Dictionary = _make_colored_quest_card(
+				"kitchen",
+				"%s — %s" % [str(od.get("title", "")), vname],
+				"★ Готово к сдаче!" if ready else "%s: %d / %d" % [req_name, have, req_cnt],
+				false,
+				str(req_def.get("icon", ""))
+			)
+			var o_body: VBoxContainer = o_card_d["body"] as VBoxContainer
+			var o_desc := PopuhovoTheme.make_label(str(od.get("desc", "")), 13, PopuhovoTheme.INK_MUTED)
+			o_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			o_body.add_child(o_desc)
+
+			var o_foot := HBoxContainer.new()
+			o_foot.alignment = BoxContainer.ALIGNMENT_CENTER
+			o_foot.add_theme_constant_override("separation", 8)
+			o_body.add_child(o_foot)
+			var rew_lbl := PopuhovoTheme.make_label(
+				"Награда: +%d ♥ · +%d%% Короны · +%d %s" % [int(od.get("hearts_reward", 2)), int(od.get("crown_reward", 2)), int(od.get("reward_count", 1)), rew_name],
+				12,
+				Color("#6E4C1B")
+			)
+			rew_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			rew_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			o_foot.add_child(rew_lbl)
+
+			var turn_btn := _make_compact_tab_btn("Выполнить" if ready else "Соберу", "", 13, Vector2(114, 34), 12)
+			turn_btn.disabled = not ready
+			var c_oid: String = oid
+			turn_btn.pressed.connect(func() -> void:
+				var res: Dictionary = FluffSystem.complete_order(c_oid)
+				if bool(res.get("ok", false)):
+					AudioSystem.play_celebrate_chord()
+					_refresh_quests()
+					_refresh_basket()
+					_refresh_folk()
+					_refresh_pass_panel()
+			)
+			o_foot.add_child(turn_btn)
+			_quests_vbox.add_child(o_card_d["card"] as Control)
+
+	# Sort side quests: ready/in-progress first, then available, then completed
+	side_entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a.get("priority", 2)) < int(b.get("priority", 2))
+	)
+
+	for se: Dictionary in side_entries:
+		var se_card_d: Dictionary = _make_colored_quest_card(
+			str(se.get("cat", "mystery")),
+			str(se.get("title", "")),
+			str(se.get("status", "")),
+			bool(se.get("done", false)),
+			str(se.get("icon", ""))
+		)
+		var se_body: VBoxContainer = se_card_d["body"] as VBoxContainer
+		var se_desc: String = str(se.get("desc", ""))
+		if not se_desc.is_empty():
+			var dlbl := PopuhovoTheme.make_label(se_desc, 13, PopuhovoTheme.INK_MUTED)
+			dlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			se_body.add_child(dlbl)
+		var se_steps: Array = se.get("steps", []) as Array
+		if not se_steps.is_empty():
+			_append_quest_steps(se_body, se_steps, Color("#246B3B"))
+		var act_kind: String = str(se.get("action", ""))
+		if act_kind == "festival":
+			var f_ready_flag: bool = bool(se.get("action_ready", false))
+			var f_row := HBoxContainer.new()
+			f_row.alignment = BoxContainer.ALIGNMENT_END
+			se_body.add_child(f_row)
+			var f_btn := PopuhovoTheme.make_button(
+				"★ Открыть Первый Пухстеваль!" if f_ready_flag else "Сначала выполни все 3 испытания",
+				"",
+				13,
+				Vector2(276, 38),
+				16,
+				true
+			)
+			f_btn.disabled = not f_ready_flag
+			f_btn.pressed.connect(func() -> void:
+				if FluffSystem.unlock_village_festivals():
+					AudioSystem.play_celebrate_chord()
+					_close_journal()
+			)
+			f_row.add_child(f_btn)
+		elif act_kind == "nest_build":
+			var nb_row := HBoxContainer.new()
+			nb_row.alignment = BoxContainer.ALIGNMENT_END
+			se_body.add_child(nb_row)
+			var nb_btn := _make_compact_tab_btn("Обустроить [B]", "res://assets/original/ui/icon_sandbox_build.png", 13, Vector2(168, 34), 12)
+			nb_btn.pressed.connect(func() -> void:
+				_close_journal()
+				EventBus.build_mode_requested.emit("")
+			)
+			nb_row.add_child(nb_btn)
+		_quests_vbox.add_child(se_card_d["card"] as Control)
+
+	# Daily Gazette card (kitchen — unlocked in Arc III)
+	if FluffSystem.is_feature_unlocked("gazette"):
+		var g_card_d: Dictionary = _make_colored_quest_card(
+			"kitchen",
+			"Вестник Попухово и Ежедневные поручения",
+			"Серия: %d дн." % FluffSystem.daily_order_streak,
+			false,
+			"res://assets/original/icons/icon_puh_gazette.png"
+		)
+		var g_body: VBoxContainer = g_card_d["body"] as VBoxContainer
+		var g_row := HBoxContainer.new()
+		g_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		g_row.add_theme_constant_override("separation", 8)
+		g_body.add_child(g_row)
+		var g_sum := PopuhovoTheme.make_label(
+			"Выполнено поручений дня: %d · Глубина нор: %d ур." % [FluffSystem.daily_orders_total_done, FluffSystem.deep_burrow_max_depth],
+			13,
+			PopuhovoTheme.INK_MUTED
+		)
+		g_sum.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		g_sum.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		g_row.add_child(g_sum)
+		var g_btn := _make_compact_tab_btn("Открыть Вестник [N]", "", 13, Vector2(188, 36), 12)
+		g_btn.pressed.connect(_on_open_endless_hub_pressed)
+		g_row.add_child(g_btn)
+		_quests_vbox.add_child(g_card_d["card"] as Control)
+
+	# Early-game spoiler-free friendly empty state when no side quests are unlocked yet
+	if side_entries.is_empty() and orders_shown == 0 and not FluffSystem.is_feature_unlocked("gazette"):
+		var empty_card := PanelContainer.new()
+		empty_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var ec_sb := StyleBoxFlat.new()
+		ec_sb.bg_color = Color("#F9F3E4")
+		ec_sb.border_color = Color("#C4A56E")
+		ec_sb.set_border_width_all(1)
+		ec_sb.set_corner_radius_all(8)
+		ec_sb.content_margin_left = 14
+		ec_sb.content_margin_right = 14
+		ec_sb.content_margin_top = 12
+		ec_sb.content_margin_bottom = 12
+		empty_card.add_theme_stylebox_override("panel", ec_sb)
+		var ec_lbl := PopuhovoTheme.make_label(
+			"Пока главная забота — освоиться в Попухово и выполнить шаги текущей главы. По мере знакомства с жителями здесь появятся добрые поручения и тайны долины!",
+			14,
+			PopuhovoTheme.INK_MUTED,
+			HORIZONTAL_ALIGNMENT_CENTER
+		)
+		ec_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		empty_card.add_child(ec_lbl)
+		_quests_vbox.add_child(empty_card)
+
+	if _quests_summary_lbl != null:
+		var arc_tag: String = "Глава %s" % _roman_chapter(cur_arc) if cur_arc <= 6 else "Финал"
+		_quests_summary_lbl.text = "%s · Побочных: %d" % [arc_tag, active_side_count]
+
+	PopuhovoTheme.set_scroll_children_pass(_quests_vbox)
+	if _quests_scroll != null:
+		call_deferred("_restore_scroll_vertical", _quests_scroll, prev_scroll)
+		call_deferred("_sync_scroll_nav", _quests_scroll)
+
+
 func _process(delta: float) -> void:
-	if not visible or _active_tab != TAB_MAP or _map_canvas == null:
+	if not visible or _active_tab != TAB_MAP or _map_canvas == null or not FluffSystem.is_feature_unlocked("valley_map"):
 		return
 	_map_canvas.pulse += delta
 	_map_fog_time += delta
