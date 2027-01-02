@@ -2232,12 +2232,10 @@ var _origin_canvas: OriginStoryCanvas
 var _header_lbl: Label
 var _caption_lbl: Label
 var _dots_lbl: Label
-var _prog_bar: ProgressBar
 var _next_btn: Button
 var _prev_btn: Button
 var _active_cutscene_id: String = CUTSCENE_MARSH
 var _slide_idx: int = 0
-var _slide_timer: float = 0.0
 var _pending_cutscene_id: String = ""
 var _dialogue_open: bool = false
 var _modal_blocking: bool = false
@@ -2356,19 +2354,6 @@ func _build_cutscene_modal() -> void:
 	_origin_canvas.custom_minimum_size = Vector2(624, 351)
 	_origin_canvas.visible = false
 	screen_box.add_child(_origin_canvas)
-
-	_prog_bar = ProgressBar.new()
-	_prog_bar.custom_minimum_size = Vector2(0, 8)
-	_prog_bar.max_value = 100.0
-	_prog_bar.show_percentage = false
-	var bar_styles: Dictionary = PopuhovoTheme.make_bar_styles("ui_bar_crown.png")
-	var bg_v: Variant = bar_styles.get("bg", null)
-	var fill_v: Variant = bar_styles.get("fill", null)
-	if bg_v is StyleBox:
-		_prog_bar.add_theme_stylebox_override("background", bg_v as StyleBox)
-	if fill_v is StyleBox:
-		_prog_bar.add_theme_stylebox_override("fill", fill_v as StyleBox)
-	vbox.add_child(_prog_bar)
 
 	_caption_lbl = PopuhovoTheme.make_label("", 18, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER)
 	_caption_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -2550,7 +2535,6 @@ func play_cutscene(cutscene_id: String = CUTSCENE_MARSH) -> void:
 			_active_cutscene_id = CUTSCENE_MARSH
 	FluffSystem.mark_cutscene_seen(_active_cutscene_id)
 	_slide_idx = 0
-	_slide_timer = 0.0
 	var is_illustrated: bool = _is_illustrated_cutscene()
 	if _canvas != null:
 		_canvas.visible = not is_illustrated
@@ -2586,7 +2570,6 @@ func set_slide_for_preview(idx: int, prime_sec: float = 1.75) -> void:
 	if _origin_canvas != null:
 		_origin_canvas.prev_slide_idx = -1
 	_slide_idx = clamped
-	_slide_timer = clampf(prime_sec, 0.0, _active_duration() * 0.65)
 	_sync_slide(true)
 	var steps: int = maxi(1, int(ceilf(maxf(0.0, prime_sec) / 0.05)))
 	var step_dt: float = maxf(0.0, prime_sec) / float(steps)
@@ -2602,8 +2585,6 @@ func set_slide_for_preview(idx: int, prime_sec: float = 1.75) -> void:
 				_canvas.step_animation(step_dt)
 			_canvas.trans_fx = 0.0
 			_canvas.queue_redraw()
-	if _prog_bar != null:
-		_prog_bar.value = clampf((_slide_timer / _active_duration()) * 100.0, 0.0, 100.0)
 
 
 func _sync_slide(immediate: bool = false) -> void:
@@ -2662,7 +2643,6 @@ func _prev_slide() -> void:
 		if _origin_canvas != null:
 			_origin_canvas.prev_slide_idx = _slide_idx
 		_slide_idx -= 1
-		_slide_timer = 0.0
 		_sync_slide(false)
 
 
@@ -2672,7 +2652,6 @@ func _next_slide() -> void:
 		if _origin_canvas != null:
 			_origin_canvas.prev_slide_idx = _slide_idx
 		_slide_idx += 1
-		_slide_timer = 0.0
 		AudioSystem.play_page_turn()
 		_sync_slide(false)
 	else:
@@ -2700,7 +2679,6 @@ func _process(delta: float) -> void:
 			_banner_panel.visible = false
 
 	if is_modal_open():
-		var dur: float = _active_duration()
 		match _active_cutscene_id:
 			CUTSCENE_ORIGIN, CUTSCENE_CORONATION, CUTSCENE_OTSI_EPILOGUE:
 				if _origin_canvas != null:
@@ -2710,19 +2688,6 @@ func _process(delta: float) -> void:
 				if _canvas != null:
 					_canvas.step_animation(delta)
 					_canvas.queue_redraw()
-
-		_slide_timer += delta
-		if _prog_bar != null:
-			_prog_bar.value = clampf((_slide_timer / dur) * 100.0, 0.0, 100.0)
-		if _slide_timer >= dur:
-			_slide_timer = 0.0
-			var slides: Array[Dictionary] = _active_slides()
-			if _slide_idx < slides.size() - 1:
-				if _origin_canvas != null:
-					_origin_canvas.prev_slide_idx = _slide_idx
-				_slide_idx += 1
-				AudioSystem.play_page_turn()
-				_sync_slide(false)
 
 
 func _unhandled_input(event: InputEvent) -> void:
