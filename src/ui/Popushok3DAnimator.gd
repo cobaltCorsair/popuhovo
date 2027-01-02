@@ -97,6 +97,7 @@ static var _tex_cache: Dictionary = {}
 static var _world_grid_cache: Dictionary = {}
 static var _run_frame_cache: Dictionary = {}
 static var _fly_frame_cache: Dictionary = {}
+static var _bespoke_fly_cache: Dictionary = {}
 static var _idle_frame_cache: Dictionary = {}
 static var _wing_cache_ready: bool = false
 static var _wing_cache: Array[Texture2D] = []
@@ -374,6 +375,7 @@ static func clear_cache() -> void:
 	_world_grid_cache.clear()
 	_run_frame_cache.clear()
 	_fly_frame_cache.clear()
+	_bespoke_fly_cache.clear()
 	_idle_frame_cache.clear()
 	_wing_cache_ready = false
 	_wing_cache.clear()
@@ -1083,6 +1085,21 @@ static func _build_side_fly_frame(
 				if ny >= 0 and ny < h:
 					out.set_pixel(x, ny, px)
 	return ImageTexture.create_from_image(out)
+
+
+static func has_bespoke_fly_frames(species_id: String, angle_name: String) -> bool:
+	var sp: String = species_id.strip_edges()
+	var ang: String = angle_name.strip_edges()
+	if sp.is_empty() or ang.is_empty():
+		return false
+	var key: String = "%s|%s" % [sp, ang]
+	if _bespoke_fly_cache.has(key):
+		return bool(_bespoke_fly_cache[key])
+	var fn0: String = "%s_%s_fly0.png" % [sp, ang]
+	var fn1: String = "%s_%s_fly1.png" % [sp, ang]
+	var ok: bool = ResourceLoader.exists(TURN3D_DIR + fn0) and ResourceLoader.exists(TURN3D_DIR + fn1)
+	_bespoke_fly_cache[key] = ok
+	return ok
 
 
 static func get_fly_frame_texture(
@@ -2211,23 +2228,29 @@ static func draw_popushok_3d(
 			if chosen_is_front_or_back:
 				body_pivot.x += (-1.0 if run_beat == 0 else 1.0)
 
-	# 3-frame native wing-flap animation directly on the Popushok's OWN painted wings in flight (zero double wings!)
+	# Dedicated airborne flight poses when bespoke *_fly0/_fly1 sprites exist (never flicker back to sitting mid-flap!),
+	# falling back to 3-frame native wing-flap on other species' painted wings (zero double wings!)
 	var has_folded_wings_only: bool = active_rig.species_id in FOLDED_WING_SPECIES
 	if is_flying and draw_wings and not has_folded_wings_only and chosen_tex != null and opt_hframes <= 1 and custom_src.size.x <= 0.0:
 		var flap_sin: float = sin(active_rig.wing_phase)
-		if absf(flap_sin) > 0.30:
+		var use_bespoke_fly: bool = has_bespoke_fly_frames(active_rig.species_id, chosen_angle_name)
+		if use_bespoke_fly or absf(flap_sin) > 0.30:
 			var fly_tex: Texture2D = get_fly_frame_texture(
 				chosen_tex,
 				active_rig.species_id,
 				chosen_angle_name,
 				chosen_is_front_or_back,
-				0 if flap_sin > 0.0 else 1
+				0 if flap_sin >= 0.0 else 1
 			)
 			if fly_tex != null:
 				if fly_tex.get_height() != int(orig_src_h) or fly_tex.get_width() != int(orig_src_w):
 					used_padded_anim = true
 				chosen_tex = fly_tex
 				chosen_src = Rect2(0.0, 0.0, float(fly_tex.get_width()), float(fly_tex.get_height()))
+				if use_bespoke_fly:
+					# Subtle 1px aerodynamic lift synced with wing downstroke (fly1) vs upstroke (fly0)
+					var lift_y: float = -1.0 if flap_sin < 0.0 else 0.5
+					body_pivot.y += (-lift_y if flip_y else lift_y)
 
 	# Compute exact render dimensions (preserve exact 100% scale across base & symmetrically padded run/fly frames!)
 	var base_body_w: float = draw_w

@@ -438,6 +438,12 @@ class ProceduralAccessoryOverlay extends Node2D:
 		"hero_cape",
 		"shell_crest",
 		"detective_hat",
+		"raindrop_crest",
+		"scroll_ribbon",
+		"blossom_wreath",
+		"moon_crescent",
+		"eclipse_scarf",
+		"honey_crown",
 	]
 
 	var accessory_id: String = ""
@@ -494,6 +500,18 @@ class ProceduralAccessoryOverlay extends Node2D:
 				_draw_shell_crest(dy)
 			"detective_hat":
 				_draw_detective_hat(dy)
+			"raindrop_crest":
+				_draw_raindrop_crest(dy)
+			"scroll_ribbon":
+				_draw_scroll_ribbon(dy)
+			"blossom_wreath":
+				_draw_blossom_wreath(dy)
+			"moon_crescent":
+				_draw_moon_crescent(dy)
+			"eclipse_scarf":
+				_draw_eclipse_scarf(dy)
+			"honey_crown":
+				_draw_honey_crown(dy)
 
 	func _draw_earth_cap(dy: float) -> void:
 		var ol := Color("#361C12")
@@ -839,9 +857,98 @@ class ProceduralAccessoryOverlay extends Node2D:
 		_px(-5.0, -9.0 + dy, 9.0, 1.0, band)
 		_px(1.0, -9.0 + dy, 2.0, 1.0, brass)
 
+	func _draw_raindrop_crest(dy: float) -> void:
+		var ol := Color("#204A70")
+		var mid := Color("#6EC8FF")
+		var hi := Color("#E4F8FF")
+		var bob: float = -1.0 if sin(clock * 3.4) > 0.25 else 0.0
+		_px(-2.0, -14.0 + dy + bob, 3.0, 5.0, ol)
+		_px(-3.0, -12.0 + dy + bob, 5.0, 3.0, ol)
+		_px(-1.0, -13.0 + dy + bob, 1.0, 4.0, mid)
+		_px(-2.0, -11.0 + dy + bob, 3.0, 2.0, mid)
+		_px(-1.0, -12.0 + dy + bob, 1.0, 1.0, hi)
+
+	func _draw_scroll_ribbon(dy: float) -> void:
+		var ol := Color("#3E2E54")
+		var rib := Color("#A88CE8")
+		var hi := Color("#E8DCFF")
+		var gold := Color("#FFE278")
+		_px(-5.0, -11.0 + dy, 9.0, 3.0, ol)
+		_px(-4.0, -10.0 + dy, 7.0, 1.0, rib)
+		_px(-2.0, -10.0 + dy, 3.0, 1.0, hi)
+		_px(-1.0, -11.0 + dy, 1.0, 2.0, gold)
+
+	func _draw_blossom_wreath(dy: float) -> void:
+		var ol := Color("#3A2444")
+		var leaf := Color("#6CC484")
+		var petal := Color("#FFA6D2")
+		var hi := Color("#FFF0F8")
+		var gold := Color("#FFE678")
+		_px(-6.0, -11.0 + dy, 11.0, 3.0, ol)
+		_px(-5.0, -10.0 + dy, 9.0, 1.0, leaf)
+		_px(-4.0, -11.0 + dy, 2.0, 2.0, petal)
+		_px(-1.0, -12.0 + dy, 2.0, 2.0, hi)
+		_px(2.0, -11.0 + dy, 2.0, 2.0, petal)
+		_px(-1.0, -11.0 + dy, 1.0, 1.0, gold)
+
+	func _draw_moon_crescent(dy: float) -> void:
+		var ol := Color("#32385C")
+		var moon := Color("#DCE8FF")
+		var hi := Color("#FFFFFF")
+		var bob: float = -1.0 if sin(clock * 2.8) > 0.30 else 0.0
+		_px(-3.0, -15.0 + dy + bob, 4.0, 5.0, ol)
+		_px(-2.0, -14.0 + dy + bob, 2.0, 3.0, moon)
+		_px(-1.0, -15.0 + dy + bob, 2.0, 1.0, hi)
+		_px(-1.0, -11.0 + dy + bob, 2.0, 1.0, moon)
+
+	func _draw_eclipse_scarf(dy: float) -> void:
+		var ol := Color("#26182C")
+		var gold := Color("#F4B236")
+		var hi := Color("#FFE888")
+		var sway: float = 1.0 if sin(clock * 2.6) > 0.30 else 0.0
+		_px(-6.0, 3.0 + dy, 11.0, 3.0, ol)
+		_px(-5.0, 4.0 + dy, 9.0, 1.0, gold)
+		_px(-2.0, 4.0 + dy, 3.0, 1.0, hi)
+		_px(3.0 + sway, 5.0 + dy, 3.0, 3.0, ol)
+		_px(4.0 + sway, 5.0 + dy, 1.0, 2.0, gold)
+
+	func _draw_honey_crown(dy: float) -> void:
+		var ol := Color("#4A280C")
+		var amb := Color("#F2A824")
+		var hi := Color("#FFE87C")
+		var bob: float = -1.0 if sin(clock * 4.0) > 0.35 else 0.0
+		_px(-5.0, -12.0 + dy + bob, 2.0, 3.0, ol)
+		_px(2.0, -12.0 + dy + bob, 2.0, 3.0, ol)
+		_px(-5.0, -12.0 + dy + bob, 1.0, 1.0, hi)
+		_px(3.0, -12.0 + dy + bob, 1.0, 1.0, hi)
+		_px(-2.0, -10.0 + dy, 3.0, 2.0, ol)
+		_px(-1.0, -10.0 + dy, 1.0, 1.0, amb)
+
+
+const CHIBI_BASE32_ACC_OVERRIDES: Dictionary = {
+	"earth_popuh": "earth_cap",
+	"midnight_popuh": "star_eyes",
+	"gribunchik": "mushroom_hat",
+	"labyrinth_trepuh_king": "twig_crown",
+	"suetun": "lynx_tufts",
+	"vnimun": "cozy_scarf",
+	"veseluh": "twin_tufts",
+	"star_snezhik": "star_crest",
+	"super_snezh": "hero_cape",
+	"sea_popuh": "shell_crest",
+	"agent_puhpuher": "detective_hat",
+	"rain_popuh": "raindrop_crest",
+	"mnemo_popuh": "scroll_ribbon",
+	"krasotun": "blossom_wreath",
+	"lunar_popuh": "moon_crescent",
+	"eclipse_popuh": "eclipse_scarf",
+	"honey_popuh": "honey_crown",
+}
+
 
 var species_id: String = "player_baby"
 var is_player_visual: bool = false
+var use_detailed_art: bool = false
 var is_moving: bool = false
 var is_sleeping: bool = false
 var is_flying: bool = false
@@ -937,13 +1044,11 @@ func _build_nodes() -> void:
 	add_child(_acc)
 
 	_proc_acc = ProceduralAccessoryOverlay.new()
-	_proc_acc.z_index = 1
 	_proc_acc.position = _body.position
 	_proc_acc.visible = false
 	add_child(_proc_acc)
 
 	_wardrobe_overlay = WardrobeVisualOverlay.new()
-	_wardrobe_overlay.z_index = 2
 	_wardrobe_overlay.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_wardrobe_overlay.position = _body.position
 	_wardrobe_overlay.scale = _body.scale
@@ -953,7 +1058,6 @@ func _build_nodes() -> void:
 	add_child(_wardrobe_overlay)
 
 	_birthday_crown = BirthdayCrownOverlay.new()
-	_birthday_crown.z_index = 4
 	_birthday_crown.position = _body.position
 	_birthday_crown.visible = show_birthday_crown
 	add_child(_birthday_crown)
@@ -1168,6 +1272,7 @@ func apply_species(new_species_id: String, override_accessory: String = "") -> v
 	_apply_palette(pal)
 
 	var body_path := str(cfg.get("body_sprite", ""))
+	var force_chibi_base32: bool = (not use_detailed_art) and CHIBI_BASE32_ACC_OVERRIDES.has(species_id)
 	if species_id == "otsi":
 		_custom_body_tex = OTSI_NORMAL_TEX
 		_body_y_off = float(cfg.get("body_offset_y", -28.0))
@@ -1175,7 +1280,7 @@ func apply_species(new_species_id: String, override_accessory: String = "") -> v
 			_body.material = null
 			_body.texture = _custom_body_tex
 			_body.hframes = 4
-	elif not body_path.is_empty() and ResourceLoader.exists(body_path):
+	elif not force_chibi_base32 and not body_path.is_empty() and ResourceLoader.exists(body_path):
 		_custom_body_tex = load(body_path)
 		_body_y_off = float(cfg.get("body_offset_y", -15.0))
 		if not is_sleeping and not is_flying:
@@ -1193,6 +1298,8 @@ func apply_species(new_species_id: String, override_accessory: String = "") -> v
 	_body.position = Vector2(0.0, _body_y_off)
 
 	var acc_name := override_accessory if not override_accessory.is_empty() else str(cfg.get("accessory", "none"))
+	if acc_name == "none" and force_chibi_base32:
+		acc_name = str(CHIBI_BASE32_ACC_OVERRIDES.get(species_id, "none"))
 	var acc_path := "res://assets/original/sprites/accessories/%s_32x32.png" % acc_name
 	_has_acc_tex = false
 	if ResourceLoader.exists(acc_path) and acc_name != "none":
@@ -1342,6 +1449,8 @@ func _refresh_turn3d_setup(override_accessory: String = "") -> void:
 
 
 func _is_turn3d_showing() -> bool:
+	if not use_detailed_art:
+		return false
 	if not _turn3d_supported or turn_rig == null:
 		return false
 	if is_sleeping:
@@ -1599,7 +1708,7 @@ func set_sleeping(sleeping: bool) -> void:
 		clear_action()
 		if is_flying:
 			is_flying = false
-	var use_3d_sleep: bool = sleeping and _turn3d_supported and turn_rig != null and _turn3d_has_front_portrait
+	var use_3d_sleep: bool = sleeping and use_detailed_art and _turn3d_supported and turn_rig != null and _turn3d_has_front_portrait
 	var rest_tex := _custom_body_tex if _custom_body_tex != null else _base_tex
 	if _body != null:
 		_body.frame = 0

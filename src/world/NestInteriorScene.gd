@@ -1463,6 +1463,7 @@ class NestGuestNpc extends StaticBody2D:
 	var owner_scene: NestInteriorScene = null
 
 	var _rig: Popushok3DAnimator.TurnRig = null
+	var _chibi_vis: PopushokVisual = null
 	var _front_tex: Texture2D = null
 	var _blink_tex: Texture2D = null
 	var _talk_tex: Texture2D = null
@@ -1585,24 +1586,13 @@ class NestGuestNpc extends StaticBody2D:
 				_tea_badge_base_y = -60.0
 				_speech_anchor_y = -66.0
 		else:
-			var direct_port: String = "%sportrait_%s.png" % [PopuhovoTheme.UI_DIR, guest_id]
-			if ResourceLoader.exists(direct_port):
-				_front_tex = _load_optional_tex(direct_port)
-				_blink_tex = _load_optional_tex("%sportrait_%s_blink.png" % [PopuhovoTheme.UI_DIR, guest_id])
-				_talk_tex = _load_optional_tex("%sportrait_%s_talk.png" % [PopuhovoTheme.UI_DIR, guest_id])
-			else:
-				var f34_tex: Texture2D = Popushok3DAnimator.load_turn3d_texture("%s_front34.png" % guest_id)
-				if f34_tex != null:
-					_front_tex = f34_tex
-				elif guest_id == "earth_popuh":
-					_front_tex = _load_optional_tex("%sportrait_gnezdyuh.png" % PopuhovoTheme.UI_DIR)
-					_blink_tex = _load_optional_tex("%sportrait_gnezdyuh_blink.png" % PopuhovoTheme.UI_DIR)
-					_talk_tex = _load_optional_tex("%sportrait_gnezdyuh_talk.png" % PopuhovoTheme.UI_DIR)
-				else:
-					var fallback_p: String = PopuhovoTheme.get_portrait_path(guest_id)
-					_front_tex = _load_optional_tex(fallback_p)
-			_tea_badge_base_y = -32.0
-			_speech_anchor_y = -34.0
+			_chibi_vis = PopushokVisual.new()
+			_chibi_vis.species_id = guest_id if not guest_id.is_empty() else "snezhik"
+			_chibi_vis.use_detailed_art = false
+			add_child(_chibi_vis)
+			_chibi_vis.set_facing(-1.0)
+			_tea_badge_base_y = -28.0
+			_speech_anchor_y = -30.0
 
 		_speech_bubble = SpeechBubbleOverlay.new()
 		_speech_bubble.z_index = 40
@@ -1624,6 +1614,8 @@ class NestGuestNpc extends StaticBody2D:
 		_celebrate_timer = 1.15
 		if _rig != null:
 			_rig.trigger_hop_squash(0.92, 1.08)
+		if _chibi_vis != null:
+			_chibi_vis.play_action("greet", 1.1)
 		_say_line(_pick_arrival_line(), 3.8)
 
 	func react_to_fresh_treat() -> void:
@@ -1784,6 +1776,10 @@ class NestGuestNpc extends StaticBody2D:
 			else:
 				_cur_row = 0
 				_cur_col = int(floor(_clock / 0.58)) % 4
+		elif _chibi_vis != null:
+			_chibi_vis.is_moving = stroll_vel.length_squared() > 1.0
+			if _rig != null:
+				_chibi_vis.set_facing(_rig.facing_sign)
 
 		if _tea_badge != null:
 			_tea_badge.visible = not tea_served
@@ -1827,7 +1823,7 @@ class NestGuestNpc extends StaticBody2D:
 						"slices": 6,
 					}
 				)
-		else:
+		elif _chibi_vis == null:
 			var mode: String = "hop" if _celebrate_timer > 0.0 else ("sing" if talking else "idle")
 			var opts: Dictionary = {
 				"draw_wings": (_celebrate_timer > 0.0 or talking),

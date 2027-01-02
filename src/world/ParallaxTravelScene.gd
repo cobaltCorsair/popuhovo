@@ -76,6 +76,7 @@ func _ready() -> void:
 
 	_visual = PopushokVisual.new()
 	_visual.is_player_visual = true
+	_visual.use_detailed_art = true
 	if FluffSystem.is_trepuh_state():
 		_visual.species_id = "trepuh_state"
 	elif FluffSystem.is_gold_crown():
@@ -86,6 +87,7 @@ func _ready() -> void:
 	add_child(_visual)
 	_visual.set_flying(true)
 	_visual.set_facing(float(direction))
+	_visual.set_photo_yaw(1.5708 if direction > 0 else -1.5708)
 	_visual.is_moving = true
 
 	_spawn_sky_collectibles()

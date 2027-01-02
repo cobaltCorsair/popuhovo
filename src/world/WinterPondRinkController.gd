@@ -9,9 +9,9 @@ extends Node2D
 
 const TEX_POND_RINK := "res://assets/original/terrain/winter_frozen_pond_rink.png"
 const TEX_SKATE_BENCH := "res://assets/original/ui/prop_skate_bench_winter.png"
-const TEX_SKATER_SNEZHIK := "res://assets/original/ui/portrait_aurora_snezhik.png"
-const TEX_SKATER_STRAWBERRY := "res://assets/original/ui/portrait_strawberry_popuh.png"
-const TEX_SKATER_MINT := "res://assets/original/ui/portrait_mint_popuh.png"
+const TEX_SKATER_SNEZHIK := "res://assets/original/sprites/species/aurora_snezhik_40x40.png"
+const TEX_SKATER_STRAWBERRY := "res://assets/original/sprites/species/strawberry_popuh_40x40.png"
+const TEX_SKATER_MINT := "res://assets/original/sprites/species/mint_popuh_40x40.png"
 
 const DEFAULT_POND_CENTER := Vector2(1436.0, 558.0)
 const DEFAULT_BENCH_POS := Vector2(1332.0, 622.0)
@@ -492,9 +492,10 @@ class AmbientSkaterNode extends Node2D:
 		# 1. Subtle frosted mirror-ice reflection underneath the skating Popushok
 		var refl_center := Vector2(0.0, draw_h * 0.34)
 		var refl_opts: Dictionary = {
-			"draw_wings": true,
+			"draw_wings": false,
 			"draw_paws": true,
 			"draw_shadow": false,
+			"lock_front_visual": true,
 			"flip_y": true,
 			"modulate": Color(0.76, 0.90, 1.0, 0.24),
 			"hframes": _hframes,
@@ -505,12 +506,13 @@ class AmbientSkaterNode extends Node2D:
 			refl_opts["blink_tex"] = skater_blink_tex
 		Popushok3DAnimator.draw_popushok_3d(self, skater_tex, refl_center, draw_size, _rig, "skate", refl_opts)
 
-		# 2. True 3D articulated skating Popushok with gleaming skate blades & balancing wings
+		# 2. Cute 4-frame chibi skating Popushok with gleaming skate blades
 		var body_center := Vector2(0.0, -draw_h * 0.44)
 		var skate_opts: Dictionary = {
-			"draw_wings": true,
+			"draw_wings": false,
 			"draw_paws": true,
 			"draw_shadow": true,
+			"lock_front_visual": true,
 			"shadow_y_offset": draw_h * 0.46,
 			"shadow_color": Color(0.20, 0.48, 0.72, 0.30),
 			"altitude_px": 0.0,

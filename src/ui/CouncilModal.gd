@@ -798,6 +798,7 @@ func _build_mini_portrait(species_id: String, box_px: float = 46.0) -> Control:
 
 		var vis := PopushokVisual.new()
 		vis.species_id = species_id
+		vis.use_detailed_art = true
 		vis.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		anchor.add_child(vis)
 		vis.scale = Vector2.ONE
@@ -876,6 +877,7 @@ func _populate_showcase_portrait(species_id: String) -> void:
 
 	var vis := PopushokVisual.new()
 	vis.species_id = species_id
+	vis.use_detailed_art = true
 	vis.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	anchor.add_child(vis)
 	vis.scale = Vector2.ONE
