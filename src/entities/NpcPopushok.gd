@@ -1114,6 +1114,8 @@ func _resolve_dialogue_id() -> String:
 			_:
 				return dialogue_id
 	elif species_id == "healer_trepuh" or species_id == "healer_popuh":
+		if FluffSystem.has_arc_flag("witness_bramble_done") and not FluffSystem.has_arc_flag("healer_seed_checked"):
+			return "healer_inspect_gloom_seed"
 		if FluffSystem.poetry_quest_stage == 2:
 			return "healer_confront_culprit"
 		elif FluffSystem.poetry_quest_stage >= 3:
@@ -1158,9 +1160,19 @@ func _resolve_dialogue_id() -> String:
 			return "veseluh_festival_ready" if bool(fp_v.get("step_rehearsal", false)) else "veseluh_festival_crisis"
 		return dialogue_id
 	elif species_id == "suetun":
+		if FluffSystem.story_arc >= 2 and FluffSystem.has_arc_flag("arc2_swamp_talked") and not FluffSystem.has_arc_flag("witness_suetun_done"):
+			return "witness_suetun_barrier"
 		if FluffSystem.story_arc >= 3 and not FluffSystem.is_festivals_unlocked():
 			var fp_s: Dictionary = FluffSystem.get_festival_prep_status()
 			return "suetun_festival_ready" if bool(fp_s.get("step_trepuhs", false)) else "suetun_festival_crisis"
+		return dialogue_id
+	elif species_id == "rain_popuh" and dialogue_id == "crystal_shore_rain":
+		if not FluffSystem.has_arc_flag("witness_rain_done"):
+			return "witness_rain_barrier"
+		return dialogue_id
+	elif species_id == "marsh_popuh" and dialogue_id == "marsh_keeper_greet" and not name.begins_with("FestivalGuest"):
+		if not FluffSystem.has_arc_flag("witness_marsh_done"):
+			return "witness_marsh_barrier"
 		return dialogue_id
 	elif species_id == "gnezdyuh" and FluffSystem.story_arc >= 4 and not FluffSystem.has_arc_flag("gnezdyuh_build_tutorial_done"):
 		return "gnezdyuh_build_tutorial"

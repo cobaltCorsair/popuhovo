@@ -603,6 +603,14 @@ func _spawn_shore_entities() -> void:
 	_ysort.add_child(rain_npc)
 	if rain_npc.visual != null:
 		rain_npc.visual.set_facing(-1.0)
+	var rain_witness_beacon := QuestBeacon.new()
+	rain_witness_beacon.label_text = "Свидетель [E]"
+	rain_witness_beacon.base_y = -40.0
+	rain_witness_beacon.hide_when_flag = "witness_rain_done"
+	rain_witness_beacon.fill_color = Color(0.68, 0.96, 1.0, 0.96)
+	rain_witness_beacon.glow_color = Color(1.0, 0.88, 0.44, 0.48)
+	rain_witness_beacon.label_color = Color(0.88, 0.98, 1.0)
+	rain_npc.add_child(rain_witness_beacon)
 
 	# Cozy Crystal Pier Fishing Spot at the wooden pier edge
 	var pier_fish := PierFishingSpot.new()

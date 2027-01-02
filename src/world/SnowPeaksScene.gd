@@ -334,6 +334,8 @@ class SnowDweller extends StaticBody2D:
 		if p != null and p.has_method("play_interaction_emote"):
 			p.play_interaction_emote("greet", 0.85, global_position)
 		var dlg_id := clean_dialogue_id if FluffSystem.has_arc_flag("arc5_beacon_lit") else dialogue_id
+		if species_id == "aurora_snezhik" and not FluffSystem.has_arc_flag("witness_aurora_done"):
+			dlg_id = "witness_aurora_barrier"
 		EventBus.dialogue_requested.emit(dlg_id, self)
 
 	func _on_world_puff(origin: Vector2, _src_species: String) -> void:
@@ -604,6 +606,15 @@ func _spawn_snow_entities() -> void:
 		dw.wander_radius = float(nspec[5])
 		dw.initial_facing = float(nspec[6])
 		_ysort.add_child(dw)
+		if dw.species_id == "aurora_snezhik":
+			var aurora_beacon := QuestBeacon.new()
+			aurora_beacon.label_text = "Свидетель [E]"
+			aurora_beacon.base_y = -40.0
+			aurora_beacon.hide_when_flag = "witness_aurora_done"
+			aurora_beacon.fill_color = Color(0.62, 1.0, 0.94, 0.96)
+			aurora_beacon.glow_color = Color(1.0, 0.88, 0.44, 0.48)
+			aurora_beacon.label_color = Color(0.86, 1.0, 0.96)
+			dw.add_child(aurora_beacon)
 
 	# Steaming outdoor WashTub + 2 SoftMossBed rest spots
 	var tub := WashTub.new()

@@ -470,6 +470,13 @@ const NEST_GUEST_TREATS: Array[String] = [
 const PUHPIX_CLUE_IDS: Array[String] = [
 	"clue_footprints", "clue_berry_basket", "clue_bush_fluff", "clue_wigwam_note",
 ]
+const BARRIER_WITNESS_FLAGS: Array[String] = [
+	"witness_suetun_done",
+	"witness_rain_done",
+	"witness_bramble_done",
+	"witness_marsh_done",
+	"witness_aurora_done",
+]
 const FASHION_THEMES: Array[Dictionary] = [
 	{
 		"id": "berry_glamuh",
@@ -1636,6 +1643,29 @@ func has_arc_flag(flag: String) -> bool:
 	return bool(arc_flags.get(flag, false))
 
 
+func get_barrier_clues_found_count() -> int:
+	var count: int = 0
+	for flag_id: String in BARRIER_WITNESS_FLAGS:
+		if has_arc_flag(flag_id):
+			count += 1
+	return count
+
+
+func record_barrier_witness(flag_id: String, clue_item_id: String, crown_pct: int = 2) -> bool:
+	if flag_id.is_empty() or has_arc_flag(flag_id):
+		return false
+	mark_arc_flag(flag_id)
+	if not clue_item_id.is_empty() and get_item_count(clue_item_id) < 1:
+		add_item(clue_item_id, 1, true)
+	award_crown_milestone("barrier_" + flag_id, crown_pct)
+	EventBus.onboarding_progression_changed.emit()
+	return true
+
+
+func is_cornelius_barrier_finale_ready() -> bool:
+	return has_arc_flag("larn_cornelius_deduced") and not has_arc_flag("barrier_finale_done")
+
+
 func is_arc_completed(arc_num: int) -> bool:
 	return completed_arcs.has(arc_num) or story_arc > arc_num
 
@@ -1891,7 +1921,16 @@ func mark_arc_flag(flag: String) -> void:
 	if bool(arc_flags.get(flag, false)):
 		return
 	arc_flags[flag] = true
-	if flag == "arc2_swamp_talked" or flag == "arc2_swamp_coffee_asked" or flag == "gnezdyuh_build_tutorial_done":
+	if (
+		flag == "arc2_swamp_talked"
+		or flag == "arc2_swamp_coffee_asked"
+		or flag == "gnezdyuh_build_tutorial_done"
+		or flag.begins_with("witness_")
+		or flag == "healer_seed_checked"
+		or flag == "swamp_cornelius_revealed"
+		or flag == "larn_cornelius_deduced"
+		or flag == "barrier_finale_done"
+	):
 		EventBus.onboarding_progression_changed.emit()
 	if flag == "arc5_beacon_lit" and not unlocked_nest_decor.has("decor_aurora_prism"):
 		unlocked_nest_decor.append("decor_aurora_prism")

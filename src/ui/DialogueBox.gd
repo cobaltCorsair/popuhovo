@@ -71,6 +71,8 @@ const CUSTOM_PORTRAIT_MAP: Dictionary = {
 	"dungeon_elder_mole": "res://assets/original/portraits/elder_mole_portrait.png",
 	"agent_puhpuher_greet": "res://assets/original/ui/portrait_agent_puhpuher.png",
 	"agent_puhpuher": "res://assets/original/ui/portrait_agent_puhpuher.png",
+	"barrier_finale_cornelius": "res://assets/original/ui/portrait_cornelius.png",
+	"cornelius": "res://assets/original/ui/portrait_cornelius.png",
 }
 
 const VN_PROMPT_ICON_PATH := "res://assets/original/icons/icon_puhtestat.png"
@@ -190,6 +192,15 @@ const POPUSHOK_PORTRAIT_MAP := {
 	"mnemo_museum_greet": "mnemo_popuh",
 	"krasotun_museum_greet": "krasotun",
 	"eclipse_burrows_greet": "eclipse_popuh",
+	"witness_suetun_barrier": "suetun",
+	"witness_rain_barrier": "rain_popuh",
+	"witness_bramble_barrier": "bramble_trepuh",
+	"healer_inspect_gloom_seed": "healer_popuh",
+	"witness_marsh_barrier": "marsh_popuh",
+	"swamp_master_cornelius_truth": "swamp_master",
+	"witness_aurora_barrier": "aurora_snezhik",
+	"larn_cornelius_deduction": "larn_book",
+	"barrier_finale_cornelius": "cornelius",
 }
 
 var _dlg_root: Control
@@ -198,6 +209,12 @@ var _portrait_popushok: AnimatedPopushokPortrait
 var _portrait_bust_frame: Control
 var _portrait_bust: AnimatedPopushokPortrait
 var _portrait_custom_bust: TextureRect
+var _custom_bust_idle: Texture2D = null
+var _custom_bust_blink: Texture2D = null
+var _custom_bust_talk: Texture2D = null
+var _custom_bust_blink_cd: float = 2.6
+var _custom_bust_blink_timer: float = 0.0
+var _custom_bust_talk_clock: float = 0.0
 var _portrait_prop_frame: Control
 var _portrait_prop: TextureRect
 var _portrait_partner_frame: PanelContainer
@@ -962,9 +979,9 @@ func _on_dialogue_requested(dialogue_id: String, npc_ref: Node) -> void:
 		var mapped_p: String = str(POPUSHOK_PORTRAIT_MAP[dialogue_id])
 		if mapped_p != "player_baby" and not mapped_p.is_empty():
 			met_sp = mapped_p
-	if not met_sp.is_empty():
+	if not met_sp.is_empty() and not met_sp.begins_with("cornelius"):
 		FluffSystem.mark_villager_met(met_sp, false)
-	var giftable := (not _current_npc_species.is_empty()) and (not dialogue_id in [
+	var giftable := (not _current_npc_species.is_empty()) and (not _current_npc_species.begins_with("cornelius")) and (not dialogue_id in [
 		"trepuh_dirty",
 		"trepuh_follow_to_bath",
 		"snezhinka_wait_swamp_master",
@@ -973,6 +990,7 @@ func _on_dialogue_requested(dialogue_id: String, npc_ref: Node) -> void:
 		"swamp_master_coffee_delivered",
 		"gnezdyuh_coffee_hint",
 		"gnezdyuh_build_tutorial",
+		"barrier_finale_cornelius",
 	])
 	if _hearts_lbl != null:
 		_hearts_lbl.visible = giftable
@@ -1008,6 +1026,8 @@ func _resolve_custom_portrait_path(dialogue_id: String) -> String:
 		return "res://assets/original/portraits/elder_mole_portrait.png"
 	if dialogue_id.begins_with("agent_puhpuher"):
 		return "res://assets/original/ui/portrait_agent_puhpuher.png"
+	if dialogue_id.begins_with("cornelius"):
+		return "res://assets/original/ui/portrait_cornelius.png"
 	return ""
 
 
@@ -1028,10 +1048,13 @@ func _show_custom_bust_portrait(tex_path: String) -> void:
 		_portrait_popushok.visible = false
 	if _portrait_bust_frame == null:
 		return
-	PopuhovoTheme.apply_bust_frame_theme(_portrait_bust_frame, "swamp_master")
+	var is_cornelius: bool = tex_path.contains("portrait_cornelius")
+	PopuhovoTheme.apply_bust_frame_theme(_portrait_bust_frame, "larn" if is_cornelius else "swamp_master")
 	var bg_rect: TextureRect = _portrait_bust_frame.get_node_or_null("ClipPanel/BgRect") as TextureRect
 	if bg_rect != null:
-		if tex_path.ends_with("portrait_agent_puhpuher.png"):
+		if is_cornelius:
+			bg_rect.modulate = Color(0.68, 0.72, 0.86, 1.0)
+		elif tex_path.ends_with("portrait_agent_puhpuher.png"):
 			bg_rect.modulate = Color(0.92, 0.84, 0.70, 1.0)
 		else:
 			bg_rect.modulate = Color(0.54, 0.48, 0.42, 1.0)
@@ -1039,6 +1062,15 @@ func _show_custom_bust_portrait(tex_path: String) -> void:
 		_portrait_bust.visible = false
 	if _portrait_custom_bust != null:
 		var tex: Texture2D = load(tex_path) as Texture2D if ResourceLoader.exists(tex_path) else null
+		var base_path: String = tex_path.trim_suffix(".png")
+		var blink_path: String = "%s_blink.png" % base_path
+		var talk_path: String = "%s_talk.png" % base_path
+		_custom_bust_idle = tex
+		_custom_bust_blink = (load(blink_path) as Texture2D) if ResourceLoader.exists(blink_path) else tex
+		_custom_bust_talk = (load(talk_path) as Texture2D) if ResourceLoader.exists(talk_path) else tex
+		_custom_bust_blink_cd = randf_range(1.8, 3.8)
+		_custom_bust_blink_timer = 0.0
+		_custom_bust_talk_clock = 0.0
 		_portrait_custom_bust.texture = tex
 		var clip_panel: Control = _portrait_bust_frame.get_node_or_null("ClipPanel") as Control
 		var clip_sz: Vector2 = clip_panel.size if clip_panel != null else Vector2(120.0, 118.0)
@@ -1059,9 +1091,31 @@ func _set_speaker_portrait(sp_id: String, acc_id: String = "") -> void:
 	if sp_id == "agent_puhpuher":
 		_show_custom_bust_portrait("res://assets/original/ui/portrait_agent_puhpuher.png")
 		return
-	if CUSTOM_PORTRAIT_MAP.has(sp_id):
-		_show_custom_bust_portrait(str(CUSTOM_PORTRAIT_MAP[sp_id]))
+	if sp_id == "cornelius" or sp_id.begins_with("cornelius"):
+		var cornelius_path := "res://assets/original/ui/portrait_cornelius.png"
+		if ResourceLoader.exists(cornelius_path):
+			_show_custom_bust_portrait(cornelius_path)
+		elif _portrait_bust_frame != null:
+			_custom_bust_idle = null
+			_custom_bust_blink = null
+			_custom_bust_talk = null
+			if _portrait_prop_frame != null:
+				_portrait_prop_frame.visible = false
+			if _portrait_popushok != null:
+				_portrait_popushok.visible = false
+			if _portrait_custom_bust != null:
+				_portrait_custom_bust.visible = false
+			PopuhovoTheme.update_popushok_portrait(_portrait_bust, "larn", "")
+			PopuhovoTheme.apply_bust_frame_theme(_portrait_bust_frame, "larn")
+			if _portrait_bust != null:
+				_portrait_bust.visible = true
+			_portrait_bust_frame.visible = true
 		return
+	if CUSTOM_PORTRAIT_MAP.has(sp_id):
+		var mapped_custom: String = str(CUSTOM_PORTRAIT_MAP[sp_id])
+		if ResourceLoader.exists(mapped_custom):
+			_show_custom_bust_portrait(mapped_custom)
+			return
 	var resolved_acc: String = acc_id
 	if sp_id == "player_baby" and resolved_acc.is_empty():
 		resolved_acc = "crown_gold" if FluffSystem.is_gold_crown() else "crown_grey"
@@ -1240,7 +1294,7 @@ func _toggle_gift_tray() -> void:
 func _refresh_care_button() -> void:
 	if _care_btn == null:
 		return
-	var show_care := FluffSystem.is_wild_trepuh_species(_current_npc_species) and not FluffSystem.is_wild_popushok_groomed(_current_npc_species) and _current_dialogue_id != "bramble_snowflake_thief"
+	var show_care := FluffSystem.is_wild_trepuh_species(_current_npc_species) and not FluffSystem.is_wild_popushok_groomed(_current_npc_species) and _current_dialogue_id != "bramble_snowflake_thief" and _current_dialogue_id != "witness_bramble_barrier"
 	_care_btn.visible = show_care
 	if not show_care:
 		return
@@ -1848,6 +1902,25 @@ func _process(delta: float) -> void:
 		_portrait_popushok.is_talking = typing and _portrait_popushok.visible
 	if _portrait_bust != null:
 		_portrait_bust.is_talking = typing and _portrait_bust_frame != null and _portrait_bust_frame.visible
+	if _portrait_custom_bust != null and _portrait_custom_bust.visible and _portrait_bust_frame != null and _portrait_bust_frame.visible and _custom_bust_idle != null:
+		if _custom_bust_blink_timer > 0.0:
+			_custom_bust_blink_timer -= delta
+		else:
+			_custom_bust_blink_cd -= delta
+			if _custom_bust_blink_cd <= 0.0:
+				_custom_bust_blink_timer = 0.16
+				_custom_bust_blink_cd = randf_range(2.4, 4.6)
+		var active_ctex: Texture2D = _custom_bust_idle
+		if typing:
+			_custom_bust_talk_clock += delta
+			var talk_on: bool = fmod(_custom_bust_talk_clock * 4.5, 1.0) < 0.52
+			active_ctex = _custom_bust_talk if (talk_on and _custom_bust_talk != null) else _custom_bust_idle
+		else:
+			_custom_bust_talk_clock = 0.0
+			if _custom_bust_blink_timer > 0.0 and _custom_bust_blink != null:
+				active_ctex = _custom_bust_blink
+		if _portrait_custom_bust.texture != active_ctex:
+			_portrait_custom_bust.texture = active_ctex
 
 
 func _input(event: InputEvent) -> void:
@@ -2155,6 +2228,54 @@ func _close() -> void:
 			EventBus.onboarding_progression_changed.emit()
 			AudioSystem.play_celebrate_chord()
 			EventBus.toast_message.emit("★ Гнездюх обучил тебя обустраивать гнёздышко! Нажми [B], чтобы украсить комнату и дворик!")
+	elif closing_id == "witness_suetun_barrier":
+		if FluffSystem.record_barrier_witness("witness_suetun_done", "clue_copper_feather", 2):
+			AudioSystem.play_story_chime()
+			EventBus.toast_message.emit("★ Улика 1/5: Проволочка и чёрное перо добавлены в Мухвник! (+2% Короны)")
+	elif closing_id == "witness_rain_barrier":
+		FluffSystem.mark_arc_flag("arc2_mint_talked")
+		if FluffSystem.record_barrier_witness("witness_rain_done", "clue_scratched_crystal", 2):
+			AudioSystem.play_story_chime()
+			EventBus.toast_message.emit("★ Улика 2/5: Поцарапанный осколок кристалла в Мухвнике! (+2% Короны)")
+	elif closing_id == "witness_bramble_barrier":
+		FluffSystem.mark_arc_flag("arc3_trepuh_talked")
+		if FluffSystem.record_barrier_witness("witness_bramble_done", "clue_gloom_needle", 3):
+			AudioSystem.play_story_chime()
+			EventBus.toast_message.emit("★ Улика 3/5: Игла-осушитель и семя Хмари в Мухвнике! Покажи семя Лечебному попуху! (+3% Короны)")
+	elif closing_id == "healer_inspect_gloom_seed":
+		if not FluffSystem.has_arc_flag("healer_seed_checked"):
+			FluffSystem.mark_arc_flag("healer_seed_checked")
+			FluffSystem.award_crown_milestone("barrier_healer_seed", 2)
+			AudioSystem.play_story_chime()
+			EventBus.toast_message.emit("★ Лечебный попух разгадал природу семян Хмари! (+2% Короны)")
+	elif closing_id == "witness_marsh_barrier":
+		FluffSystem.mark_arc_flag("arc4_keeper_talked")
+		if FluffSystem.record_barrier_witness("witness_marsh_done", "clue_barrier_blueprint", 3):
+			AudioSystem.play_story_chime()
+			EventBus.toast_message.emit("★ Улика 4/5: Обрывок чертежа Барьера! Покажи его Хозяину Болот! (+3% Короны)")
+	elif closing_id == "swamp_master_cornelius_truth":
+		if not FluffSystem.has_arc_flag("swamp_cornelius_revealed"):
+			FluffSystem.mark_arc_flag("swamp_cornelius_revealed")
+			FluffSystem.award_crown_milestone("barrier_cornelius_truth", 3)
+			AudioSystem.play_story_chime()
+			EventBus.toast_message.emit("★ Тайна Мастера Корнелия раскрыта! Проверь северный Барьер на Снежных пиках! (+3% Короны)")
+	elif closing_id == "witness_aurora_barrier":
+		FluffSystem.mark_arc_flag("arc5_elder_talked")
+		if FluffSystem.record_barrier_witness("witness_aurora_done", "clue_raven_ring", 3):
+			AudioSystem.play_story_chime()
+			EventBus.toast_message.emit("★ Улика 5/5: Медное колечко ворона! Отнеси все улики Дракону Ларну! (+3% Короны)")
+	elif closing_id == "larn_cornelius_deduction":
+		if not FluffSystem.has_arc_flag("larn_cornelius_deduced"):
+			FluffSystem.mark_arc_flag("larn_cornelius_deduced")
+			FluffSystem.award_crown_milestone("barrier_larn_deduction", 2)
+			AudioSystem.play_story_chime()
+			EventBus.toast_message.emit("★ Мастер Корнелий у Западного Барьера! Скорее лети в Попухово к Западному камню!")
+	elif closing_id == "barrier_finale_cornelius":
+		if not FluffSystem.has_arc_flag("barrier_finale_done"):
+			FluffSystem.mark_arc_flag("barrier_finale_done")
+			FluffSystem.award_crown_milestone("barrier_finale_warm_dome", 8)
+			AudioSystem.play_coronation_fanfare()
+			EventBus.toast_message.emit("★ «Напев Тёплого Купола»! Барьер затянулся, ворон улетел вольным, а Корнелий навсегда забыл дорогу в Попухово! (+8% Короны)")
 	elif closing_id == "crystal_shore_mint" or closing_id == "crystal_shore_rain":
 		FluffSystem.mark_arc_flag("arc2_mint_talked")
 	elif closing_id in ["bramble_thicket_berry", "bramble_trepuh_grump", "bramble_trepuh_shy", "bramble_trepuh_fire", "bramble_trepuh_grove", "bramble_trepuh_sleepy", "bramble_trepuh_grump_clean", "bramble_trepuh_shy_clean", "bramble_trepuh_fire_clean", "bramble_trepuh_grove_clean", "bramble_trepuh_sleepy_clean"]:
@@ -2219,6 +2340,15 @@ func _resolve_vn_species_id(dialogue_id: String, npc_ref: Node) -> String:
 		"intro_wings_ready",
 		"story_tummy_rumble",
 		"story_heard_squeak",
+		"witness_suetun_barrier",
+		"witness_rain_barrier",
+		"witness_bramble_barrier",
+		"healer_inspect_gloom_seed",
+		"witness_marsh_barrier",
+		"swamp_master_cornelius_truth",
+		"witness_aurora_barrier",
+		"larn_cornelius_deduction",
+		"barrier_finale_cornelius",
 	]:
 		return ""
 	if not _current_npc_species.is_empty():

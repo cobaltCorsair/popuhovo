@@ -195,6 +195,7 @@ func _ready() -> void:
 	EventBus.story_stage_changed.connect(_on_hud_story_stage_changed)
 	EventBus.story_arc_changed.connect(_on_hud_story_arc_changed)
 	EventBus.onboarding_progression_changed.connect(_sync_onboarding_hud)
+	EventBus.villager_met.connect(_on_hud_villager_met)
 	EventBus.needs_changed.connect(_on_needs_changed)
 	EventBus.trepuh_collapse_triggered.connect(_on_hud_trepuh_collapse)
 	EventBus.rainbow_buttons_changed.connect(_on_hud_rainbow_buttons_changed)
@@ -2530,6 +2531,8 @@ func _refresh_story_objective() -> void:
 				_quest_label.text = "Сорви свежую мяту у тропинки (0 / 1) для кофе Хозяина Болот"
 			else:
 				_quest_label.text = "Свари «Кофе с мятой» на печке в садике Гнездюха [E]"
+		elif not FluffSystem.has_arc_flag("witness_suetun_done"):
+			_quest_label.text = "Поговори с Суетуном у Западного края (Улика 1/5)"
 		elif not FluffSystem.is_villager_met("strawberry_popuh") or not FluffSystem.is_villager_met("blueberry_popuh"):
 			var rem_friends: Array[String] = []
 			if not FluffSystem.is_villager_met("strawberry_popuh"):
@@ -2541,20 +2544,30 @@ func _refresh_story_objective() -> void:
 			_quest_label.text = "Перелети на Хрустальный берег через восточную арку"
 		elif not FluffSystem.has_arc_flag("arc2_mint_talked"):
 			_quest_label.text = "Поговори с Дождинкой на Хрустальном берегу"
+		elif not FluffSystem.has_arc_flag("witness_rain_done"):
+			_quest_label.text = "Выслушай Дождинку у берега (Улика 2/5)"
 		else:
 			_quest_label.text = "Послушай звон Поющих кристаллов [E]"
 	elif arc == 3:
-		if not FluffSystem.has_arc_flag("arc3_visited"):
+		if FluffSystem.has_arc_flag("witness_bramble_done") and not FluffSystem.has_arc_flag("healer_seed_checked"):
+			_quest_label.text = "Покажи семя Хмари Лечебному попуху"
+		elif not FluffSystem.has_arc_flag("arc3_visited"):
 			_quest_label.text = "Перелети в Терновую чащу через юго-восточную арку"
 		elif not FluffSystem.has_arc_flag("arc3_trepuh_talked"):
 			_quest_label.text = "Познакомься с местными трепухами или Ягодкой"
+		elif not FluffSystem.has_arc_flag("witness_bramble_done"):
+			_quest_label.text = "Поговори с Терновым попухом об игле и Хмари (Улика 3/5)"
 		else:
 			_quest_label.text = "Позвони в терновый колокольчик на северной поляне [E]"
 	elif arc == 4:
-		if not FluffSystem.has_arc_flag("arc4_visited"):
+		if FluffSystem.has_arc_flag("witness_marsh_done") and not FluffSystem.has_arc_flag("swamp_cornelius_revealed"):
+			_quest_label.text = "Покажи обрывок чертежа Хозяину Болот"
+		elif not FluffSystem.has_arc_flag("arc4_visited"):
 			_quest_label.text = "Перелети на Волшебные болота через северо-восточную арку"
 		elif not FluffSystem.has_arc_flag("arc4_keeper_talked"):
 			_quest_label.text = "Поговори с Хранителем болот за дощатым мостиком"
+		elif not FluffSystem.has_arc_flag("witness_marsh_done"):
+			_quest_label.text = "Выслушай Хранителя болот у дальней гати (Улика 4/5)"
 		else:
 			_quest_label.text = "Зажги древнее Сердце Ивы [E]"
 	elif arc == 5:
@@ -2562,19 +2575,31 @@ func _refresh_story_objective() -> void:
 			_quest_label.text = "Перелети на Северные вершины через Ледяную арку на севере"
 		elif not FluffSystem.has_arc_flag("arc5_elder_talked"):
 			_quest_label.text = "Поговори со Старейшиной или Снежиками за озером"
+		elif not FluffSystem.has_arc_flag("witness_aurora_done"):
+			_quest_label.text = "Выслушай Сияющую Снежинку о северной облаве (Улика 5/5)"
 		else:
 			_quest_label.text = "Зажги Маяк Северного сияния [E]"
 	elif arc == 6:
-		if not FluffSystem.has_arc_flag("arc6_visited"):
+		if FluffSystem.has_arc_flag("larn_cornelius_deduced") and not FluffSystem.has_arc_flag("barrier_finale_done"):
+			_quest_label.text = "Лети к Западному Барьеру: останови замысел Корнелия!"
+		elif not FluffSystem.has_arc_flag("arc6_visited"):
 			_quest_label.text = "Войди в Проход Ларна на западной поляне"
 		elif not FluffSystem.has_arc_flag("arc6_trepuhokos_done"):
 			_quest_label.text = "Отмой загадочного Трепухокоса на столе Оци"
 		elif not FluffSystem.has_arc_flag("arc6_mirror_called"):
 			_quest_label.text = "Позвони в Попухово по зеркальцу Оци"
-		else:
+		elif not FluffSystem.has_arc_flag("arc6_trial_done"):
 			_quest_label.text = "Заверши Пироговый суд Хозяина Болот"
+		elif not FluffSystem.has_arc_flag("larn_cornelius_deduced"):
+			_quest_label.text = "Покажи все 5 улик Дракону Ларну в библиотеке"
+		elif not FluffSystem.has_arc_flag("barrier_finale_done"):
+			_quest_label.text = "Лети к Западному Барьеру: останови замысел Корнелия!"
+		else:
+			_quest_label.text = "Замысел Корнелия остановлен! Празднуй победу в Попухово!"
 	else:
-		if FluffSystem.is_gold_crown():
+		if FluffSystem.has_arc_flag("larn_cornelius_deduced") and not FluffSystem.has_arc_flag("barrier_finale_done"):
+			_quest_label.text = "Лети к Западному Барьеру: останови замысел Корнелия!"
+		elif FluffSystem.is_gold_crown():
 			_quest_label.text = "Все 6 глав пройдены! Корона сияет золотом!"
 		else:
 			_quest_label.text = "Все главы открыты! Наполни Корону (%d%% / %d%%)" % [FluffSystem.crown_progress, FluffSystem.GOLD_CROWN_THRESHOLD]
@@ -3494,6 +3519,10 @@ func _on_hud_story_stage_changed(_s: int, _b: int) -> void:
 
 func _on_hud_story_arc_changed(_a: int, _c: int) -> void:
 	_sync_onboarding_hud()
+
+
+func _on_hud_villager_met(_villager_id: String) -> void:
+	_refresh_story_objective()
 
 
 func _on_hud_trepuh_collapse() -> void:

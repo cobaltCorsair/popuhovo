@@ -117,6 +117,30 @@ const QUEST_CAT_STYLES: Dictionary = {
 	},
 }
 
+const BARRIER_WITNESS_FLAGS: Array[String] = [
+	"witness_suetun_done",
+	"witness_rain_done",
+	"witness_bramble_done",
+	"witness_marsh_done",
+	"witness_aurora_done",
+]
+
+const BARRIER_CLUE_ITEM_IDS: Array[String] = [
+	"clue_copper_feather",
+	"clue_scratched_crystal",
+	"clue_gloom_needle",
+	"clue_barrier_blueprint",
+	"clue_raven_ring",
+]
+
+const BARRIER_CLUE_FALLBACK_DESC: Dictionary = {
+	"clue_copper_feather": "Медное перо со следами копоти — улика с Западного края",
+	"clue_scratched_crystal": "Поцарапанный поющий кристалл — улика с Хрустального берега",
+	"clue_gloom_needle": "Тёмная игла со спорами семени Хмари — улика из Терновой чащи",
+	"clue_barrier_blueprint": "Обрывок чертежа Барьера с росчерком Мастера — улика с Болот",
+	"clue_raven_ring": "Вороново колечко с меткой северной облавы — улика со Снежных пиков",
+}
+
 var _map_pixel_size: Vector2 = Vector2(1664.0, 1152.0)
 
 var _book: PanelContainer
@@ -729,6 +753,7 @@ func _build_ui() -> void:
 		["forage", "Дары леса"],
 		["dish", "Блюда"],
 		["craft", "Снадобья"],
+		["clue", "✦ Улики"],
 		["decor", "★ Уют дома"],
 	]:
 		var fbtn := _make_compact_tab_btn(str(fspec[1]), "", 14, Vector2(72, 38), 16)
@@ -3050,6 +3075,89 @@ func _make_basket_card_style(owned: bool) -> StyleBoxFlat:
 	return sb
 
 
+func _make_clue_basket_card_style() -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("#EFF9F1")
+	sb.border_color = Color("#3A8E58")
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 14
+	sb.content_margin_right = 14
+	sb.content_margin_top = 10
+	sb.content_margin_bottom = 10
+	return sb
+
+
+func _count_barrier_clues() -> int:
+	var cnt: int = 0
+	for flag_id: String in BARRIER_WITNESS_FLAGS:
+		if FluffSystem.has_arc_flag(flag_id):
+			cnt += 1
+	return cnt
+
+
+func _is_barrier_investigation_visible() -> bool:
+	return FluffSystem.has_arc_flag("arc2_swamp_talked") or FluffSystem.story_arc >= 3 or _count_barrier_clues() > 0
+
+
+func _is_story_clue_item(item_id: String, def: Dictionary) -> bool:
+	if item_id.begins_with("clue_") or BARRIER_CLUE_ITEM_IDS.has(item_id):
+		return true
+	var cat: String = str(def.get("category", ""))
+	return (
+		cat == "story"
+		or cat == "clue"
+		or cat == "quest"
+		or cat == "treasure"
+		or cat == "relic"
+		or bool(def.get("is_clue", false))
+		or bool(def.get("is_story_clue", false))
+		or bool(def.get("is_story_item", false))
+	)
+
+
+func _has_any_owned_clue_item() -> bool:
+	for item_k: Variant in FluffSystem.inventory.keys():
+		var iid: String = str(item_k)
+		if int(FluffSystem.inventory.get(iid, 0)) <= 0:
+			continue
+		var def: Dictionary = DataRegistry.get_item(iid)
+		if _is_story_clue_item(iid, def):
+			return true
+	return false
+
+
+func _format_basket_item_desc(item_id: String, def: Dictionary) -> String:
+	if _is_story_clue_item(item_id, def):
+		var desc_key: String = str(def.get("desc_key", ""))
+		if not desc_key.is_empty():
+			var loc_desc: String = DataRegistry.loc(desc_key)
+			if not loc_desc.is_empty() and loc_desc != desc_key:
+				return loc_desc
+		if BARRIER_CLUE_FALLBACK_DESC.has(item_id):
+			return str(BARRIER_CLUE_FALLBACK_DESC[item_id])
+		var cat: String = str(def.get("category", ""))
+		if cat == "treasure" or cat == "relic":
+			return "Памятная диковинка Попухово"
+		return "Сюжетная улика расследования Барьера"
+	return _format_item_effects(def)
+
+
+func _make_barrier_progress_chip_row() -> HBoxContainer:
+	var clues_found: int = _count_barrier_clues()
+	var finale_ok: bool = FluffSystem.has_arc_flag("barrier_finale_done")
+	var chip_row := HBoxContainer.new()
+	chip_row.alignment = BoxContainer.ALIGNMENT_BEGIN
+	chip_row.add_theme_constant_override("separation", 8)
+	var chip_txt: String = (
+		"✓ Расследование Барьера · Улики: %d / 5 · Купол спасён!" % clues_found
+		if finale_ok
+		else "✦ Расследование Барьера · Улики: %d / 5" % clues_found
+	)
+	chip_row.add_child(_make_quest_legend_pill(chip_txt, Color("#2A7B47"), Color("#FFFDF5")))
+	return chip_row
+
+
 func _make_flat_btn_style(bg: Color, bd: Color, top_m: int = 6, bot_m: int = 6) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg
@@ -3716,9 +3824,15 @@ func _refresh_basket(reset_scroll: bool = false) -> void:
 		_basket_grid.remove_child(ch)
 		ch.queue_free()
 
+	var show_clue_tab: bool = _is_barrier_investigation_visible() or _has_any_owned_clue_item()
+	if not show_clue_tab and _basket_filter == "clue":
+		_basket_filter = "all"
+
 	for fk in _basket_filter_btns.keys():
 		var fb := _basket_filter_btns[fk] as Button
 		if fb != null:
+			if str(fk) == "clue":
+				fb.visible = show_clue_tab
 			fb.modulate = Color(1.0, 0.96, 0.72, 1.0) if str(fk) == _basket_filter else Color(0.88, 0.84, 0.80, 0.88)
 
 	if _basket_build_btn != null:
@@ -3750,20 +3864,69 @@ func _refresh_basket(reset_scroll: bool = false) -> void:
 		var cnt := int(FluffSystem.inventory.get(iid, 0))
 		total_owned += cnt
 		var cat := str(def.get("category", "berry"))
-		if _basket_filter != "all" and cat != _basket_filter:
-			continue
-		if cnt > 0:
-			display_owned.append(iid)
-		elif _basket_filter != "all" or cat == "berry" or cat == "forage":
-			display_empty.append(iid)
+		var is_clue: bool = _is_story_clue_item(iid, def)
+		if _basket_filter == "all":
+			if cnt > 0:
+				display_owned.append(iid)
+			elif not is_clue and (cat == "berry" or cat == "forage"):
+				display_empty.append(iid)
+		elif _basket_filter == "forage":
+			if cat != "forage" and not is_clue:
+				continue
+			if cnt > 0:
+				display_owned.append(iid)
+			elif not is_clue:
+				display_empty.append(iid)
+		elif _basket_filter == "clue":
+			if not is_clue:
+				continue
+			if cnt > 0:
+				display_owned.append(iid)
+		else:
+			if cat != _basket_filter:
+				continue
+			if cnt > 0:
+				display_owned.append(iid)
+			else:
+				display_empty.append(iid)
 
-	display_owned.sort()
+	if _basket_filter == "clue":
+		display_owned.sort_custom(func(a: String, b: String) -> bool:
+			var ia: int = BARRIER_CLUE_ITEM_IDS.find(a)
+			var ib: int = BARRIER_CLUE_ITEM_IDS.find(b)
+			if ia != -1 or ib != -1:
+				if ia == -1:
+					return false
+				if ib == -1:
+					return true
+				return ia < ib
+			return a < b
+		)
+	else:
+		display_owned.sort()
 	display_empty.sort()
 	var ordered := display_owned
 	ordered.append_array(display_empty)
 
 	if _basket_count_lbl != null:
-		_basket_count_lbl.text = "Личных вещей: %d шт." % total_owned
+		if _basket_filter == "clue":
+			_basket_count_lbl.text = "Расследование Барьера · Улики: %d / 5" % _count_barrier_clues()
+		else:
+			_basket_count_lbl.text = "Личных вещей: %d шт." % total_owned
+
+	if _basket_filter == "clue" and ordered.is_empty():
+		var empty_clue_card := PanelContainer.new()
+		empty_clue_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		empty_clue_card.add_theme_stylebox_override("panel", _make_clue_basket_card_style())
+		var ec_lbl := PopuhovoTheme.make_label(
+			"Пока ни одной улики Барьера не собрано. Расспроси Суетуна у Западного края — с него начинается расследование!",
+			14,
+			Color("#184E2B"),
+			HORIZONTAL_ALIGNMENT_LEFT
+		)
+		ec_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		empty_clue_card.add_child(ec_lbl)
+		_basket_grid.add_child(empty_clue_card)
 
 	for item_id in ordered:
 		var def := DataRegistry.get_item(item_id)
@@ -3773,11 +3936,12 @@ func _refresh_basket(reset_scroll: bool = false) -> void:
 		var item_name := DataRegistry.loc(str(def.get("name_key", item_id)))
 		var is_usable := bool(def.get("usable", true))
 		var cat := str(def.get("category", "berry"))
+		var is_clue_item: bool = _is_story_clue_item(item_id, def)
 
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		card.add_theme_stylebox_override("panel", _make_basket_card_style(owned))
+		card.add_theme_stylebox_override("panel", _make_clue_basket_card_style() if is_clue_item else _make_basket_card_style(owned))
 		_basket_grid.add_child(card)
 
 		var hbox := HBoxContainer.new()
@@ -3793,8 +3957,10 @@ func _refresh_basket(reset_scroll: bool = false) -> void:
 		hbox.add_child(slot)
 
 		var ico := TextureRect.new()
-		if ResourceLoader.exists(icon_path):
+		if not icon_path.is_empty() and ResourceLoader.exists(icon_path):
 			ico.texture = load(icon_path)
+		elif is_clue_item:
+			ico.texture = TEX_VN_WISDOM
 		ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		ico.custom_minimum_size = Vector2(30, 30)
 		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -3821,7 +3987,7 @@ func _refresh_basket(reset_scroll: bool = false) -> void:
 		title_row.add_child(item_title_lbl)
 		if best_stars >= 2:
 			title_row.add_child(_make_star_quality_badge(best_stars))
-		var eff_lbl := PopuhovoTheme.make_label(_format_item_effects(def), 13, PopuhovoTheme.INK_MUTED)
+		var eff_lbl := PopuhovoTheme.make_label(_format_basket_item_desc(item_id, def), 13, Color("#245E38") if is_clue_item else PopuhovoTheme.INK_MUTED)
 		eff_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		info.add_child(eff_lbl)
 
@@ -3845,6 +4011,11 @@ func _refresh_basket(reset_scroll: bool = false) -> void:
 			var u_iid := item_id
 			use_btn.pressed.connect(func() -> void: FluffSystem.use_item(u_iid))
 			hbox.add_child(use_btn)
+		elif is_clue_item:
+			var clue_idx: int = BARRIER_CLUE_ITEM_IDS.find(item_id)
+			var clue_badge_txt: String = "✦ Улика %d/5" % (clue_idx + 1) if clue_idx >= 0 else ("★ Реликвия" if (cat == "treasure" or cat == "relic") else "★ Улика")
+			var clue_badge_col: Color = Color("#2A7B47") if (clue_idx >= 0 or cat != "treasure") else Color("#9C6B1E")
+			hbox.add_child(_make_quest_legend_pill(clue_badge_txt, clue_badge_col, Color("#FFFDF5")))
 		else:
 			var tag_wrap := MarginContainer.new()
 			tag_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -3852,7 +4023,10 @@ func _refresh_basket(reset_scroll: bool = false) -> void:
 			tag_wrap.add_child(PopuhovoTheme.make_label("Для рецептов", 12, Color("6c5234"), HORIZONTAL_ALIGNMENT_RIGHT, false, true))
 			hbox.add_child(tag_wrap)
 
-	_satiety_note.text = "Сладкие ягоды подряд: %d / 3 (3-я вызывает боль; блюда, чай, орешки и горох сбрасывают счётчик)" % FluffSystem.fruit_streak
+	if _basket_filter == "clue":
+		_satiety_note.text = "Собери все 5 улик по долине и покажи их Дракону Ларну в Замке, чтобы раскрыть тайну Западного Барьера!"
+	else:
+		_satiety_note.text = "Сладкие ягоды подряд: %d / 3 (3-я вызывает боль; блюда, чай, орешки и горох сбрасывают счётчик)" % FluffSystem.fruit_streak
 	PopuhovoTheme.set_scroll_children_pass(_basket_grid)
 	if _basket_scroll != null:
 		call_deferred("_restore_scroll_vertical", _basket_scroll, prev_scroll)
@@ -4656,6 +4830,24 @@ func _refresh_chapters() -> void:
 	intro_row.add_child(intro_btn)
 
 	var cur_arc := FluffSystem.story_arc
+	if _is_barrier_investigation_visible():
+		_chapters_vbox.add_child(_make_barrier_progress_chip_row())
+	var arc2_swamp_done: bool = FluffSystem.has_arc_flag("arc2_swamp_talked") or cur_arc > 2
+	var arc2_checks: Array = [
+		["Поговорить с Гнездюхом в садике (★ Сюжетная беседа)", not FluffSystem.get_vn_choice("vn_ep1_gnezdyuh_first_wing").is_empty() or FluffSystem.has_arc_flag("arc2_swamp_coffee_asked") or FluffSystem.has_arc_flag("arc2_swamp_talked") or cur_arc > 2],
+		["Познакомиться с Хозяином Болот у западного барьера", FluffSystem.has_arc_flag("arc2_swamp_coffee_asked") or FluffSystem.has_arc_flag("arc2_swamp_talked") or cur_arc > 2],
+		["Сварить «Кофе с мятой» на печке Гнездюха и отнести Хозяину Болот", FluffSystem.has_arc_flag("arc2_swamp_talked") or cur_arc > 2],
+	]
+	if arc2_swamp_done:
+		arc2_checks.append(["Расспросить Суетуна у Западного края (Улика 1/5)", FluffSystem.has_arc_flag("witness_suetun_done")])
+	arc2_checks.append(["Расспросить о трепушащихся малышах Клубничную на южном лугу (откроет Оранжерею)", FluffSystem.is_villager_met("strawberry_popuh") or cur_arc > 2])
+	arc2_checks.append(["Расспросить о трепушащихся малышах Черничного у Кладовой (откроет его гнёздышко)", FluffSystem.is_villager_met("blueberry_popuh") or cur_arc > 2])
+	arc2_checks.append(["Перелететь на Хрустальный берег через Хрустальную арку на востоке", FluffSystem.has_arc_flag("arc2_visited") or cur_arc > 2])
+	arc2_checks.append(["Поговорить с Дождинкой на Хрустальном берегу", FluffSystem.has_arc_flag("arc2_mint_talked") or cur_arc > 2])
+	if arc2_swamp_done:
+		arc2_checks.append(["Выслушать Дождинку у берега (Улика 2/5)", FluffSystem.has_arc_flag("witness_rain_done")])
+	arc2_checks.append(["Послушать звон Поющих кристаллов", FluffSystem.has_arc_flag("arc2_crystal_chimed") or cur_arc > 2])
+
 	var arc_specs := [
 		{
 			"num": 1,
@@ -4672,16 +4864,7 @@ func _refresh_chapters() -> void:
 			"num": 2,
 			"title": DataRegistry.loc("ARC_TITLE_2"),
 			"desc": DataRegistry.loc("ARC_DESC_2"),
-			"checks": [
-				["Поговорить с Гнездюхом в садике (★ Сюжетная беседа)", not FluffSystem.get_vn_choice("vn_ep1_gnezdyuh_first_wing").is_empty() or FluffSystem.has_arc_flag("arc2_swamp_coffee_asked") or FluffSystem.has_arc_flag("arc2_swamp_talked") or cur_arc > 2],
-				["Познакомиться с Хозяином Болот у западного барьера", FluffSystem.has_arc_flag("arc2_swamp_coffee_asked") or FluffSystem.has_arc_flag("arc2_swamp_talked") or cur_arc > 2],
-				["Сварить «Кофе с мятой» на печке Гнездюха и отнести Хозяину Болот", FluffSystem.has_arc_flag("arc2_swamp_talked") or cur_arc > 2],
-				["Расспросить о трепушащихся малышах Клубничную на южном лугу (откроет Оранжерею)", FluffSystem.is_villager_met("strawberry_popuh") or cur_arc > 2],
-				["Расспросить о трепушащихся малышах Черничного у Кладовой (откроет его гнёздышко)", FluffSystem.is_villager_met("blueberry_popuh") or cur_arc > 2],
-				["Перелететь на Хрустальный берег через Хрустальную арку на востоке", FluffSystem.has_arc_flag("arc2_visited") or cur_arc > 2],
-				["Поговорить с Дождинкой на Хрустальном берегу", FluffSystem.has_arc_flag("arc2_mint_talked") or cur_arc > 2],
-				["Послушать звон Поющих кристаллов", FluffSystem.has_arc_flag("arc2_crystal_chimed") or cur_arc > 2],
-			],
+			"checks": arc2_checks,
 		},
 		{
 			"num": 3,
@@ -4690,6 +4873,8 @@ func _refresh_chapters() -> void:
 			"checks": [
 				["Перелететь в Терновую чащу через Терновую арку на юго-востоке", FluffSystem.has_arc_flag("arc3_visited") or cur_arc > 3],
 				["Познакомиться с Ягодкой или трепухами чащи", FluffSystem.has_arc_flag("arc3_trepuh_talked") or cur_arc > 3],
+				["Поговорить с Терновым попухом об игле и Хмари (Улика 3/5)", FluffSystem.has_arc_flag("witness_bramble_done")],
+				["Показать семя Хмари Лечебному попуху", FluffSystem.has_arc_flag("healer_seed_checked")],
 				["Позвонить в терновый колокольчик", FluffSystem.has_arc_flag("arc3_shrine_rung") or cur_arc > 3],
 			],
 		},
@@ -4700,6 +4885,8 @@ func _refresh_chapters() -> void:
 			"checks": [
 				["Перелететь на Волшебные болота через Арку Болот на северо-востоке", FluffSystem.has_arc_flag("arc4_visited") or cur_arc > 4],
 				["Поговорить с Хранителем болот", FluffSystem.has_arc_flag("arc4_keeper_talked") or cur_arc > 4],
+				["Выслушать Хранителя болот у дальней гати (Улика 4/5)", FluffSystem.has_arc_flag("witness_marsh_done")],
+				["Показать чертёж Хозяину Болот (тайна Мастера Корнелия)", FluffSystem.has_arc_flag("swamp_cornelius_revealed")],
 				["Зажечь древнее Сердце Ивы на восточном островке", FluffSystem.has_arc_flag("arc4_willow_lit") or cur_arc > 4],
 			],
 		},
@@ -4710,6 +4897,7 @@ func _refresh_chapters() -> void:
 			"checks": [
 				["Перелететь на Северные вершины через Ледяную арку на севере", FluffSystem.has_arc_flag("arc5_visited") or cur_arc > 5],
 				["Поговорить со Старейшиной или Снежиками за Зеркальным озером", FluffSystem.has_arc_flag("arc5_elder_talked") or cur_arc > 5],
+				["Выслушать Сияющую Снежинку о северной облаве (Улика 5/5)", FluffSystem.has_arc_flag("witness_aurora_done")],
 				["Зажечь Маяк Северного сияния на восточном берегу [E]", FluffSystem.has_arc_flag("arc5_beacon_lit") or cur_arc > 5],
 			],
 		},
@@ -4722,6 +4910,8 @@ func _refresh_chapters() -> void:
 				["Отмыть загадочного Трепухокоса на столе Оци", FluffSystem.has_arc_flag("arc6_trepuhokos_done") or cur_arc > 6],
 				["Позвонить в Попухово по зеркальцу Оци", FluffSystem.has_arc_flag("arc6_mirror_called") or cur_arc > 6],
 				["Пройти Пироговый суд Хозяина Болот", FluffSystem.has_arc_flag("arc6_trial_done") or cur_arc > 6],
+				["Показать все 5 улик Дракону Ларну в библиотеке", FluffSystem.has_arc_flag("larn_cornelius_deduced")],
+				["Остановить замысел Корнелия у Западного Барьера («Напев Тёплого Купола»)", FluffSystem.has_arc_flag("barrier_finale_done")],
 			],
 		},
 	]
@@ -6196,6 +6386,8 @@ func _get_live_main_quest_step() -> String:
 			if FluffSystem.get_item_count("mint") < 1:
 				return "Сорви свежую мяту у тропинки (0 / 1) для кофе Хозяина Болот"
 			return "Свари «Кофе с мятой» на печке в садике Гнездюха [E]"
+		if not FluffSystem.has_arc_flag("witness_suetun_done"):
+			return "Поговори с Суетуном у Западного края (Улика 1/5)"
 		if not FluffSystem.is_villager_met("strawberry_popuh") or not FluffSystem.is_villager_met("blueberry_popuh"):
 			var rem: Array[String] = []
 			if not FluffSystem.is_villager_met("strawberry_popuh"):
@@ -6207,33 +6399,55 @@ func _get_live_main_quest_step() -> String:
 			return "Перелети на Хрустальный берег через восточную арку"
 		if not FluffSystem.has_arc_flag("arc2_mint_talked"):
 			return "Поговори с Дождинкой на Хрустальном берегу"
+		if not FluffSystem.has_arc_flag("witness_rain_done"):
+			return "Выслушай Дождинку у берега (Улика 2/5)"
 		return "Послушай звон Поющих кристаллов [E]"
 	if arc == 3:
+		if FluffSystem.has_arc_flag("witness_bramble_done") and not FluffSystem.has_arc_flag("healer_seed_checked"):
+			return "Покажи семя Хмари Лечебному попуху"
 		if not FluffSystem.has_arc_flag("arc3_visited"):
 			return "Перелети в Терновую чащу через юго-восточную арку"
 		if not FluffSystem.has_arc_flag("arc3_trepuh_talked"):
 			return "Познакомься с Ягодкой или трепухами чащи"
+		if not FluffSystem.has_arc_flag("witness_bramble_done"):
+			return "Поговори с Терновым попухом об игле и Хмари (Улика 3/5)"
 		return "Позвони в терновый колокольчик на северной поляне [E]"
 	if arc == 4:
+		if FluffSystem.has_arc_flag("witness_marsh_done") and not FluffSystem.has_arc_flag("swamp_cornelius_revealed"):
+			return "Покажи обрывок чертежа Хозяину Болот"
 		if not FluffSystem.has_arc_flag("arc4_visited"):
 			return "Перелети на Волшебные болота через северо-восточную арку"
 		if not FluffSystem.has_arc_flag("arc4_keeper_talked"):
 			return "Поговори с Хранителем болот за дощатым мостиком"
+		if not FluffSystem.has_arc_flag("witness_marsh_done"):
+			return "Выслушай Хранителя болот у дальней гати (Улика 4/5)"
 		return "Зажги древнее Сердце Ивы на восточном островке [E]"
 	if arc == 5:
 		if not FluffSystem.has_arc_flag("arc5_visited"):
 			return "Перелети на Северные вершины через Ледяную арку на севере"
 		if not FluffSystem.has_arc_flag("arc5_elder_talked"):
 			return "Поговори со Старейшиной или Снежиками за Зеркальным озером"
+		if not FluffSystem.has_arc_flag("witness_aurora_done"):
+			return "Выслушай Сияющую Снежинку о северной облаве (Улика 5/5)"
 		return "Зажги Маяк Северного сияния на восточном берегу [E]"
 	if arc == 6:
+		if FluffSystem.has_arc_flag("larn_cornelius_deduced") and not FluffSystem.has_arc_flag("barrier_finale_done"):
+			return "Лети к Западному Барьеру: останови замысел Корнелия!"
 		if not FluffSystem.has_arc_flag("arc6_visited"):
 			return "Войди в Проход Ларна на западной поляне"
 		if not FluffSystem.has_arc_flag("arc6_trepuhokos_done"):
 			return "Отмой загадочного Трепухокоса на столе Оци"
 		if not FluffSystem.has_arc_flag("arc6_mirror_called"):
 			return "Позвони в Попухово по зеркальцу Оци"
-		return "Пройди Пироговый суд Хозяина Болот"
+		if not FluffSystem.has_arc_flag("arc6_trial_done"):
+			return "Пройди Пироговый суд Хозяина Болот"
+		if not FluffSystem.has_arc_flag("larn_cornelius_deduced"):
+			return "Покажи все 5 улик Дракону Ларну в библиотеке"
+		if not FluffSystem.has_arc_flag("barrier_finale_done"):
+			return "Лети к Западному Барьеру: останови замысел Корнелия!"
+		return "Замысел Корнелия остановлен! Празднуй победу в Попухово!"
+	if FluffSystem.has_arc_flag("larn_cornelius_deduced") and not FluffSystem.has_arc_flag("barrier_finale_done"):
+		return "Лети к Западному Барьеру: останови замысел Корнелия!"
 	if FluffSystem.is_gold_crown():
 		return "Все 6 глав пройдены, а Золотая Корона сияет над Попухово!"
 	return "Все главы пройдены! Наполни Корону добрыми делами (%d%% / %d%%)" % [FluffSystem.crown_progress, FluffSystem.GOLD_CROWN_THRESHOLD]
@@ -6285,18 +6499,24 @@ func _refresh_quests() -> void:
 			["Поговорить с Гнездюхом в садике (★ Сюжетная беседа)", not FluffSystem.get_vn_choice("vn_ep1_gnezdyuh_first_wing").is_empty() or FluffSystem.has_arc_flag("arc2_swamp_coffee_asked") or FluffSystem.has_arc_flag("arc2_swamp_talked")],
 			["Познакомиться с Хозяином Болот у западного барьера", FluffSystem.has_arc_flag("arc2_swamp_coffee_asked") or FluffSystem.has_arc_flag("arc2_swamp_talked")],
 			["Сварить «Кофе с мятой» на печке Гнездюха и отнести Хозяину Болот", FluffSystem.has_arc_flag("arc2_swamp_talked")],
-			["Расспросить Клубничную на южном лугу (откроет Оранжерею и Салон)", FluffSystem.is_villager_met("strawberry_popuh")],
-			["Расспросить Черничного у Кладовой (откроет Кладовую и Почту)", FluffSystem.is_villager_met("blueberry_popuh")],
-			["Перелететь на Хрустальный берег через восточную арку", FluffSystem.has_arc_flag("arc2_visited")],
-			["Поговорить с Дождинкой на Хрустальном берегу", FluffSystem.has_arc_flag("arc2_mint_talked")],
-			["Послушать звон Поющих кристаллов", FluffSystem.has_arc_flag("arc2_crystal_chimed")],
 		]
+		if FluffSystem.has_arc_flag("arc2_swamp_talked"):
+			main_checks.append(["Расспросить Суетуна у Западного края (Улика 1/5)", FluffSystem.has_arc_flag("witness_suetun_done")])
+		main_checks.append(["Расспросить Клубничную на южном лугу (откроет Оранжерею и Салон)", FluffSystem.is_villager_met("strawberry_popuh")])
+		main_checks.append(["Расспросить Черничного у Кладовой (откроет Кладовую и Почту)", FluffSystem.is_villager_met("blueberry_popuh")])
+		main_checks.append(["Перелететь на Хрустальный берег через восточную арку", FluffSystem.has_arc_flag("arc2_visited")])
+		main_checks.append(["Поговорить с Дождинкой на Хрустальном берегу", FluffSystem.has_arc_flag("arc2_mint_talked")])
+		if FluffSystem.has_arc_flag("arc2_swamp_talked"):
+			main_checks.append(["Выслушать Дождинку у берега (Улика 2/5)", FluffSystem.has_arc_flag("witness_rain_done")])
+		main_checks.append(["Послушать звон Поющих кристаллов", FluffSystem.has_arc_flag("arc2_crystal_chimed")])
 	elif cur_arc == 3:
 		main_badge = "★ СЮЖЕТ · ГЛАВА III"
 		main_title = DataRegistry.loc("ARC_TITLE_3")
 		main_checks = [
 			["Перелететь в Терновую чащу через юго-восточную арку", FluffSystem.has_arc_flag("arc3_visited")],
 			["Познакомиться с Ягодкой или трепухами чащи", FluffSystem.has_arc_flag("arc3_trepuh_talked")],
+			["Поговорить с Терновым попухом об игле и Хмари (Улика 3/5)", FluffSystem.has_arc_flag("witness_bramble_done")],
+			["Показать семя Хмари Лечебному попуху", FluffSystem.has_arc_flag("healer_seed_checked")],
 			["Позвонить в терновый колокольчик", FluffSystem.has_arc_flag("arc3_shrine_rung")],
 		]
 	elif cur_arc == 4:
@@ -6305,6 +6525,8 @@ func _refresh_quests() -> void:
 		main_checks = [
 			["Перелететь на Волшебные болота через Арку Болот", FluffSystem.has_arc_flag("arc4_visited")],
 			["Поговорить с Хранителем болот", FluffSystem.has_arc_flag("arc4_keeper_talked")],
+			["Выслушать Хранителя болот у дальней гати (Улика 4/5)", FluffSystem.has_arc_flag("witness_marsh_done")],
+			["Показать чертёж Хозяину Болот (тайна Мастера Корнелия)", FluffSystem.has_arc_flag("swamp_cornelius_revealed")],
 			["Зажечь древнее Сердце Ивы на восточном островке", FluffSystem.has_arc_flag("arc4_willow_lit")],
 		]
 	elif cur_arc == 5:
@@ -6313,6 +6535,7 @@ func _refresh_quests() -> void:
 		main_checks = [
 			["Перелететь на Северные вершины через Ледяную арку", FluffSystem.has_arc_flag("arc5_visited")],
 			["Поговорить со Старейшиной или Снежиками за Зеркальным озером", FluffSystem.has_arc_flag("arc5_elder_talked")],
+			["Выслушать Сияющую Снежинку о северной облаве (Улика 5/5)", FluffSystem.has_arc_flag("witness_aurora_done")],
 			["Зажечь Маяк Северного сияния", FluffSystem.has_arc_flag("arc5_beacon_lit")],
 		]
 	elif cur_arc == 6:
@@ -6323,12 +6546,16 @@ func _refresh_quests() -> void:
 			["Отмыть загадочного Трепухокоса на столе Оци", FluffSystem.has_arc_flag("arc6_trepuhokos_done")],
 			["Позвонить в Попухово по зеркальцу Оци", FluffSystem.has_arc_flag("arc6_mirror_called")],
 			["Пройти Пироговый суд Хозяина Болот", FluffSystem.has_arc_flag("arc6_trial_done")],
+			["Показать все 5 улик Дракону Ларну в библиотеке", FluffSystem.has_arc_flag("larn_cornelius_deduced")],
+			["Остановить замысел Корнелия у Западного Барьера («Напев Тёплого Купола»)", FluffSystem.has_arc_flag("barrier_finale_done")],
 		]
 	else:
 		main_badge = "★ СЮЖЕТ · ФИНАЛ"
 		main_title = "Золотая Корона Попухово"
 		main_checks = [
 			["Завершить все 6 глав истории Попухово", true],
+			["Показать все 5 улик Дракону Ларну в библиотеке", FluffSystem.has_arc_flag("larn_cornelius_deduced")],
+			["Остановить замысел Корнелия у Западного Барьера («Напев Тёплого Купола»)", FluffSystem.has_arc_flag("barrier_finale_done")],
 			["Наполнить Корону до 100%% (%d%% / %d%%)" % [FluffSystem.crown_progress, FluffSystem.GOLD_CROWN_THRESHOLD], FluffSystem.is_gold_crown()],
 		]
 
@@ -6367,6 +6594,9 @@ func _refresh_quests() -> void:
 	next_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	next_box.add_child(next_lbl)
 	main_body.add_child(next_box)
+
+	if _is_barrier_investigation_visible():
+		main_body.add_child(_make_barrier_progress_chip_row())
 
 	_append_quest_steps(main_body, main_checks, Color("#1E6B38"))
 

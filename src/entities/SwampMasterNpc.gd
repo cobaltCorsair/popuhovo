@@ -111,6 +111,16 @@ func _ready() -> void:
 	arc2_beacon.glow_color = Color(1.0, 0.88, 0.42, 0.48)
 	add_child(arc2_beacon)
 
+	var blueprint_beacon := QuestBeacon.new()
+	blueprint_beacon.label_text = "Чертёж [E]"
+	blueprint_beacon.base_y = -76.0
+	blueprint_beacon.require_flag = "witness_marsh_done"
+	blueprint_beacon.hide_when_flag = "swamp_cornelius_revealed"
+	blueprint_beacon.fill_color = Color(1.0, 0.88, 0.44, 0.96)
+	blueprint_beacon.glow_color = Color(0.68, 1.0, 0.78, 0.48)
+	blueprint_beacon.label_color = Color(1.0, 0.95, 0.76)
+	add_child(blueprint_beacon)
+
 	_perch_burst = CPUParticles2D.new()
 	_perch_burst.position = Vector2(0.0, -52.0)
 	_perch_burst.one_shot = true
@@ -275,6 +285,9 @@ func interact(player: Node = null) -> void:
 		if FluffSystem.get_item_count("swamp_coffee_base") < 1:
 			FluffSystem.add_item("swamp_coffee_base", 1, true)
 		EventBus.dialogue_requested.emit("swamp_master_coffee_waiting", self)
+		return
+	if FluffSystem.has_arc_flag("witness_marsh_done") and not FluffSystem.has_arc_flag("swamp_cornelius_revealed"):
+		EventBus.dialogue_requested.emit("swamp_master_cornelius_truth", self)
 		return
 	var dlg_id := "swamp_master_blessed" if FluffSystem.swamp_blessing_done else "swamp_master_greet"
 	if FluffSystem.is_coronated() and not DataRegistry.get_dialogue("swamp_master_coronated_greet").is_empty():

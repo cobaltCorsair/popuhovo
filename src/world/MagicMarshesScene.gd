@@ -523,6 +523,14 @@ func _spawn_marsh_entities() -> void:
 	_ysort.add_child(keeper)
 	if keeper.visual != null:
 		keeper.visual.set_facing(1.0)
+	var marsh_beacon := QuestBeacon.new()
+	marsh_beacon.label_text = "Свидетель [E]"
+	marsh_beacon.base_y = -40.0
+	marsh_beacon.hide_when_flag = "witness_marsh_done"
+	marsh_beacon.fill_color = Color(0.62, 1.0, 0.84, 0.96)
+	marsh_beacon.glow_color = Color(1.0, 0.88, 0.44, 0.48)
+	marsh_beacon.label_color = Color(0.86, 1.0, 0.90)
+	keeper.add_child(marsh_beacon)
 
 	# Swamp Master's Mossy Hut & Wash Tub porch on the dry west bank above the bridge
 	var swamp_hut_pos := Vector2(278.0, 158.0)

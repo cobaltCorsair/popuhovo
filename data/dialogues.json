@@ -1753,6 +1753,435 @@
         "DLG_ECLIPSE_BURROWS_1",
         "DLG_ECLIPSE_BURROWS_2"
       ]
+    },
+    "witness_suetun_barrier": {
+      "speaker_key": "CHAR_SUETUN",
+      "lines": [
+        "DLG_WITNESS_SUETUN_1",
+        "DLG_WITNESS_SUETUN_2",
+        "DLG_WITNESS_SUETUN_3",
+        "DLG_WITNESS_SUETUN_4",
+        "DLG_WITNESS_SUETUN_5",
+        "DLG_WITNESS_SUETUN_6"
+      ],
+      "line_speakers": [
+        {
+          "speaker_key": "CHAR_SUETUN",
+          "portrait": "suetun",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_PLAYER_BABY",
+          "portrait": "player_baby",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SUETUN",
+          "portrait": "suetun",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SUETUN",
+          "portrait": "suetun",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SUETUN",
+          "portrait": "suetun",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SUETUN",
+          "portrait": "suetun",
+          "acc": ""
+        }
+      ]
+    },
+    "witness_rain_barrier": {
+      "speaker_key": "CHAR_RAIN_POPUH",
+      "lines": [
+        "DLG_WITNESS_RAIN_1",
+        "DLG_WITNESS_RAIN_2",
+        "DLG_WITNESS_RAIN_3",
+        "DLG_WITNESS_RAIN_4",
+        "DLG_WITNESS_RAIN_5",
+        "DLG_WITNESS_RAIN_6"
+      ],
+      "line_speakers": [
+        {
+          "speaker_key": "CHAR_RAIN_POPUH",
+          "portrait": "rain_popuh",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_PLAYER_BABY",
+          "portrait": "player_baby",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_RAIN_POPUH",
+          "portrait": "rain_popuh",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_RAIN_POPUH",
+          "portrait": "rain_popuh",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_RAIN_POPUH",
+          "portrait": "rain_popuh",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_RAIN_POPUH",
+          "portrait": "rain_popuh",
+          "acc": ""
+        }
+      ]
+    },
+    "witness_bramble_barrier": {
+      "speaker_key": "CHAR_BRAMBLE_TREPUH",
+      "lines": [
+        "DLG_WITNESS_BRAMBLE_1",
+        "DLG_WITNESS_BRAMBLE_2",
+        "DLG_WITNESS_BRAMBLE_3",
+        "DLG_WITNESS_BRAMBLE_4",
+        "DLG_WITNESS_BRAMBLE_5",
+        "DLG_WITNESS_BRAMBLE_6"
+      ],
+      "line_speakers": [
+        {
+          "speaker_key": "CHAR_BRAMBLE_TREPUH",
+          "portrait": "bramble_trepuh",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_PLAYER_BABY",
+          "portrait": "player_baby",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_BRAMBLE_TREPUH",
+          "portrait": "bramble_trepuh",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_BRAMBLE_TREPUH",
+          "portrait": "bramble_trepuh",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_BRAMBLE_TREPUH",
+          "portrait": "bramble_trepuh",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_BRAMBLE_TREPUH",
+          "portrait": "bramble_trepuh",
+          "acc": ""
+        }
+      ]
+    },
+    "healer_inspect_gloom_seed": {
+      "speaker_key": "CHAR_HEALER_POPUH",
+      "lines": [
+        "DLG_HEALER_GLOOM_1",
+        "DLG_HEALER_GLOOM_2",
+        "DLG_HEALER_GLOOM_3",
+        "DLG_HEALER_GLOOM_4"
+      ],
+      "line_speakers": [
+        {
+          "speaker_key": "CHAR_PLAYER_BABY",
+          "portrait": "player_baby",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_HEALER_POPUH",
+          "portrait": "healer_popuh",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_HEALER_POPUH",
+          "portrait": "healer_popuh",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_HEALER_POPUH",
+          "portrait": "healer_popuh",
+          "acc": ""
+        }
+      ]
+    },
+    "witness_marsh_barrier": {
+      "speaker_key": "CHAR_MARSH_POPUH",
+      "lines": [
+        "DLG_WITNESS_MARSH_1",
+        "DLG_WITNESS_MARSH_2",
+        "DLG_WITNESS_MARSH_3",
+        "DLG_WITNESS_MARSH_4",
+        "DLG_WITNESS_MARSH_5",
+        "DLG_WITNESS_MARSH_6"
+      ],
+      "line_speakers": [
+        {
+          "speaker_key": "CHAR_MARSH_POPUH",
+          "portrait": "marsh_popuh",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_PLAYER_BABY",
+          "portrait": "player_baby",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_MARSH_POPUH",
+          "portrait": "marsh_popuh",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_MARSH_POPUH",
+          "portrait": "marsh_popuh",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_MARSH_POPUH",
+          "portrait": "marsh_popuh",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_MARSH_POPUH",
+          "portrait": "marsh_popuh",
+          "acc": ""
+        }
+      ]
+    },
+    "swamp_master_cornelius_truth": {
+      "speaker_key": "CHAR_SWAMP_MASTER",
+      "lines": [
+        "DLG_SWAMP_CORNELIUS_1",
+        "DLG_SWAMP_CORNELIUS_2",
+        "DLG_SWAMP_CORNELIUS_3",
+        "DLG_SWAMP_CORNELIUS_4",
+        "DLG_SWAMP_CORNELIUS_5",
+        "DLG_SWAMP_CORNELIUS_6",
+        "DLG_SWAMP_CORNELIUS_7",
+        "DLG_SWAMP_CORNELIUS_8"
+      ],
+      "line_speakers": [
+        {
+          "speaker_key": "CHAR_PLAYER_BABY",
+          "portrait": "player_baby",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_PLAYER_BABY",
+          "portrait": "player_baby",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master_happy",
+          "acc": ""
+        }
+      ]
+    },
+    "witness_aurora_barrier": {
+      "speaker_key": "CHAR_AURORA_SNEZHIK",
+      "lines": [
+        "DLG_WITNESS_AURORA_1",
+        "DLG_WITNESS_AURORA_2",
+        "DLG_WITNESS_AURORA_3",
+        "DLG_WITNESS_AURORA_4",
+        "DLG_WITNESS_AURORA_5",
+        "DLG_WITNESS_AURORA_6"
+      ],
+      "line_speakers": [
+        {
+          "speaker_key": "CHAR_AURORA_SNEZHIK",
+          "portrait": "aurora_snezhik",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_AURORA_SNEZHIK",
+          "portrait": "aurora_snezhik",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_AURORA_SNEZHIK",
+          "portrait": "aurora_snezhik",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_PLAYER_BABY",
+          "portrait": "player_baby",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_AURORA_SNEZHIK",
+          "portrait": "aurora_snezhik",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_AURORA_SNEZHIK",
+          "portrait": "aurora_snezhik",
+          "acc": ""
+        }
+      ]
+    },
+    "larn_cornelius_deduction": {
+      "speaker_key": "CHAR_LARN",
+      "lines": [
+        "DLG_LARN_CORNELIUS_1",
+        "DLG_LARN_CORNELIUS_2",
+        "DLG_LARN_CORNELIUS_3",
+        "DLG_LARN_CORNELIUS_4",
+        "DLG_LARN_CORNELIUS_5",
+        "DLG_LARN_CORNELIUS_6",
+        "DLG_LARN_CORNELIUS_7"
+      ],
+      "line_speakers": [
+        {
+          "speaker_key": "CHAR_LARN",
+          "portrait": "larn_book",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_OTSI",
+          "portrait": "otsi",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_LARN",
+          "portrait": "larn",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_PLAYER_BABY",
+          "portrait": "player_baby",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_OTSI",
+          "portrait": "otsi_dramatic",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_LARN",
+          "portrait": "larn",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_OTSI",
+          "portrait": "otsi_dramatic",
+          "acc": ""
+        }
+      ]
+    },
+    "barrier_finale_cornelius": {
+      "speaker_key": "CHAR_CORNELIUS",
+      "lines": [
+        "DLG_BARRIER_FINALE_1",
+        "DLG_BARRIER_FINALE_2",
+        "DLG_BARRIER_FINALE_3",
+        "DLG_BARRIER_FINALE_4",
+        "DLG_BARRIER_FINALE_5",
+        "DLG_BARRIER_FINALE_6",
+        "DLG_BARRIER_FINALE_7",
+        "DLG_BARRIER_FINALE_8",
+        "DLG_BARRIER_FINALE_9",
+        "DLG_BARRIER_FINALE_10",
+        "DLG_BARRIER_FINALE_11",
+        "DLG_BARRIER_FINALE_12"
+      ],
+      "line_speakers": [
+        {
+          "speaker_key": "CHAR_CORNELIUS",
+          "portrait": "cornelius",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_PLAYER_BABY",
+          "portrait": "player_baby",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SNEZHIK",
+          "portrait": "snezhik",
+          "acc": "snowflake"
+        },
+        {
+          "speaker_key": "CHAR_BABY_GNEZDYUH",
+          "portrait": "gnezdyuh",
+          "acc": "gnezdyuh_tail"
+        },
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_LARN",
+          "portrait": "larn",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_PLAYER_BABY",
+          "portrait": "player_baby",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_OTSI",
+          "portrait": "otsi_happy",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_CORNELIUS",
+          "portrait": "cornelius",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_OTSI",
+          "portrait": "otsi_happy",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master_happy",
+          "acc": ""
+        }
+      ]
     }
   }
 }

@@ -209,6 +209,7 @@ var _tree_entries: Array[Dictionary] = []
 var _npc_nodes: Array[Node2D] = []
 var _snezhinka_npc: NpcPopushok
 var _swamp_master_npc: Node2D
+var _cornelius_finale_actor: CorneliusFinaleActor
 var _tummy_rumble_triggered: bool = false
 var _squeak_triggered: bool = false
 var _pending_squeak_dialogue: bool = false
@@ -356,6 +357,270 @@ class TravelGateInteractable extends Node2D:
 		if p != null and p.has_method("play_interaction_emote"):
 			p.play_interaction_emote("greet", 0.45, global_position)
 		EventBus.travel_requested.emit(destination_id, return_pos)
+
+
+class CorneliusFinaleActor extends StaticBody2D:
+	const SPRITE_PATH := "res://assets/original/sprites/species/cornelius_48x64.png"
+
+	var species_id: String = "cornelius"
+	var _sprite: Sprite2D
+	var _mist: CPUParticles2D
+	var _dandelion_burst: CPUParticles2D
+	var _beacon: QuestBeacon
+	var _col: CollisionShape2D
+	var _interact_area: Area2D
+	var _vis: VisibleOnScreenNotifier2D
+	var _anim_clock: float = 0.0
+	var _has_tex: bool = false
+	var _on_screen: bool = false
+	var _fading_out: bool = false
+	var _finale_burst_played: bool = false
+	var _fade_tween: Tween = null
+	var _silhouette_alpha: float = 1.0
+
+	func _ready() -> void:
+		if name.is_empty():
+			name = "CorneliusFinaleActor"
+		collision_layer = 1
+		collision_mask = 0
+		y_sort_enabled = false
+
+		_col = CollisionShape2D.new()
+		var cs := CircleShape2D.new()
+		cs.radius = 6.5
+		_col.shape = cs
+		_col.position = Vector2(0.0, -2.0)
+		add_child(_col)
+
+		_interact_area = Area2D.new()
+		_interact_area.collision_layer = 4
+		_interact_area.collision_mask = 0
+		var acol := CollisionShape2D.new()
+		var acs := CircleShape2D.new()
+		acs.radius = 20.0
+		acol.shape = acs
+		acol.position = Vector2(0.0, -4.0)
+		_interact_area.add_child(acol)
+		add_child(_interact_area)
+
+		_sprite = Sprite2D.new()
+		_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		if ResourceLoader.exists(SPRITE_PATH):
+			var tex: Texture2D = load(SPRITE_PATH) as Texture2D
+			if tex != null:
+				_sprite.texture = tex
+				_sprite.hframes = 4
+				_sprite.frame = 0
+				_sprite.scale = Vector2(0.56, 0.56)
+				_sprite.offset = Vector2(0.0, -58.0)
+				_has_tex = true
+		add_child(_sprite)
+
+		_mist = CPUParticles2D.new()
+		_mist.position = Vector2(0.0, -22.0)
+		_mist.amount = 8
+		_mist.lifetime = 2.6
+		_mist.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+		_mist.emission_sphere_radius = 15.0
+		_mist.gravity = Vector2(-2.0, -5.0)
+		_mist.initial_velocity_min = 2.0
+		_mist.initial_velocity_max = 6.0
+		_mist.scale_amount_min = 2.4
+		_mist.scale_amount_max = 4.6
+		_mist.color = Color(0.62, 0.68, 0.90, 0.40)
+		SparkleFx.style(_mist, "steam")
+		_mist.emitting = false
+		add_child(_mist)
+
+		_dandelion_burst = CPUParticles2D.new()
+		_dandelion_burst.position = Vector2(0.0, -28.0)
+		_dandelion_burst.one_shot = true
+		_dandelion_burst.emitting = false
+		_dandelion_burst.explosiveness = 0.86
+		_dandelion_burst.amount = 34
+		_dandelion_burst.lifetime = 1.55
+		_dandelion_burst.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+		_dandelion_burst.emission_sphere_radius = 14.0
+		_dandelion_burst.gravity = Vector2(10.0, -18.0)
+		_dandelion_burst.initial_velocity_min = 18.0
+		_dandelion_burst.initial_velocity_max = 52.0
+		_dandelion_burst.spread = 180.0
+		_dandelion_burst.scale_amount_min = 1.6
+		_dandelion_burst.scale_amount_max = 3.2
+		_dandelion_burst.color = Color(1.0, 0.92, 0.52, 0.96)
+		SparkleFx.style(_dandelion_burst, "star")
+		add_child(_dandelion_burst)
+
+		_beacon = QuestBeacon.new()
+		_beacon.label_text = "Барьер · Корнелий [E]"
+		_beacon.base_y = -76.0
+		_beacon.require_flag = "larn_cornelius_deduced"
+		_beacon.hide_when_flag = "barrier_finale_done"
+		_beacon.fill_color = Color(1.0, 0.88, 0.42, 0.96)
+		_beacon.glow_color = Color(0.72, 0.62, 1.0, 0.52)
+		_beacon.label_color = Color(1.0, 0.94, 0.76)
+		add_child(_beacon)
+
+		_vis = VisibleOnScreenNotifier2D.new()
+		_vis.rect = Rect2(-56.0, -88.0, 112.0, 104.0)
+		_vis.screen_entered.connect(_on_screen_entered)
+		_vis.screen_exited.connect(_on_screen_exited)
+		add_child(_vis)
+		_on_screen = _vis.is_on_screen()
+
+		EventBus.onboarding_progression_changed.connect(_on_progression_changed)
+		EventBus.story_arc_changed.connect(_on_story_arc_changed)
+		_finale_burst_played = FluffSystem.has_arc_flag("barrier_finale_done")
+		sync_finale_state(true)
+
+	func _exit_tree() -> void:
+		if EventBus.onboarding_progression_changed.is_connected(_on_progression_changed):
+			EventBus.onboarding_progression_changed.disconnect(_on_progression_changed)
+		if EventBus.story_arc_changed.is_connected(_on_story_arc_changed):
+			EventBus.story_arc_changed.disconnect(_on_story_arc_changed)
+
+	func _on_screen_entered() -> void:
+		_on_screen = true
+		if _mist != null and visible and not _fading_out:
+			_mist.emitting = true
+
+	func _on_screen_exited() -> void:
+		_on_screen = false
+		if _mist != null:
+			_mist.emitting = false
+
+	func _on_progression_changed() -> void:
+		sync_finale_state(false)
+
+	func _on_story_arc_changed(_cur: int, _done: int) -> void:
+		sync_finale_state(false)
+
+	func sync_finale_state(instant: bool = false) -> void:
+		var ready: bool = FluffSystem.is_cornelius_barrier_finale_ready()
+		if ready:
+			if _fade_tween != null and _fade_tween.is_valid():
+				_fade_tween.kill()
+				_fade_tween = null
+			_fading_out = false
+			_finale_burst_played = false
+			_silhouette_alpha = 1.0
+			if _sprite != null:
+				_sprite.modulate = Color.WHITE
+			visible = true
+			process_mode = Node.PROCESS_MODE_INHERIT
+			if _col != null:
+				_col.set_deferred("disabled", false)
+			if _interact_area != null:
+				_interact_area.set_deferred("monitoring", true)
+				_interact_area.set_deferred("monitorable", true)
+			if _mist != null:
+				_mist.emitting = _on_screen
+			if _beacon != null:
+				_beacon.sync_visibility()
+			queue_redraw()
+			return
+
+		if not instant and visible and FluffSystem.has_arc_flag("barrier_finale_done") and not _finale_burst_played:
+			_trigger_finale_vanish()
+			return
+
+		if _fading_out:
+			return
+
+		_finale_burst_played = FluffSystem.has_arc_flag("barrier_finale_done")
+		visible = false
+		process_mode = Node.PROCESS_MODE_DISABLED
+		if _col != null:
+			_col.set_deferred("disabled", true)
+		if _interact_area != null:
+			_interact_area.set_deferred("monitoring", false)
+			_interact_area.set_deferred("monitorable", false)
+		if _mist != null:
+			_mist.emitting = false
+
+	func _trigger_finale_vanish() -> void:
+		_finale_burst_played = true
+		_fading_out = true
+		if _col != null:
+			_col.set_deferred("disabled", true)
+		if _interact_area != null:
+			_interact_area.set_deferred("monitoring", false)
+			_interact_area.set_deferred("monitorable", false)
+		if _mist != null:
+			_mist.emitting = false
+		if _beacon != null:
+			_beacon.visible = false
+		if _dandelion_burst != null:
+			_dandelion_burst.restart()
+			_dandelion_burst.emitting = true
+		if _fade_tween != null and _fade_tween.is_valid():
+			_fade_tween.kill()
+		_fade_tween = create_tween()
+		if _sprite != null and _has_tex:
+			_fade_tween.tween_property(_sprite, "modulate:a", 0.0, 1.15).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		else:
+			_fade_tween.tween_method(func(a: float) -> void:
+				_silhouette_alpha = a
+				queue_redraw()
+			, 1.0, 0.0, 1.15).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		var finish_timer := get_tree().create_timer(1.65)
+		finish_timer.timeout.connect(func() -> void:
+			if not is_instance_valid(self) or not _fading_out:
+				return
+			_fading_out = false
+			visible = false
+			process_mode = Node.PROCESS_MODE_DISABLED
+		)
+
+	func _draw() -> void:
+		var a: float = _sprite.modulate.a if (_sprite != null and _has_tex) else _silhouette_alpha
+		if a <= 0.01:
+			return
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.45))
+		draw_circle(Vector2(0.0, 2.0), 10.5, Color(0.08, 0.08, 0.16, 0.34 * a))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		if not _has_tex:
+			# Minimalist fallback cloaked lantern silhouette if sprite is still being generated
+			var cloak := PackedVector2Array([
+				Vector2(-8.0, 0.0), Vector2(-6.0, -24.0), Vector2(0.0, -32.0),
+				Vector2(6.0, -24.0), Vector2(8.0, 0.0),
+			])
+			draw_colored_polygon(cloak, Color(0.18, 0.20, 0.30, 0.94 * a))
+			draw_circle(Vector2(0.0, -31.0), 5.0, Color(0.24, 0.26, 0.36, 0.96 * a))
+			draw_circle(Vector2(7.0, -18.0), 4.0, Color(1.0, 0.84, 0.40, 0.45 * a))
+			draw_circle(Vector2(7.0, -18.0), 2.0, Color(1.0, 0.92, 0.60, 0.92 * a))
+
+	func _process(delta: float) -> void:
+		if not visible or not _on_screen:
+			return
+		_anim_clock += delta
+		if _sprite != null and _has_tex and not _fading_out:
+			var cyc: float = fmod(_anim_clock, 3.6)
+			if cyc < 1.6:
+				_sprite.frame = 0
+			elif cyc < 2.2:
+				_sprite.frame = 1
+			elif cyc < 2.9:
+				_sprite.frame = 2
+			else:
+				_sprite.frame = 3
+
+	func get_prompt() -> String:
+		return "[E] Поговорить с Мастером Корнелием у Барьера"
+
+	func get_prompt_text() -> String:
+		return get_prompt()
+
+	func interact(p: Node = null) -> void:
+		if _fading_out or not FluffSystem.is_cornelius_barrier_finale_ready():
+			return
+		if _sprite != null and _has_tex and p is Node2D:
+			var dx: float = (p as Node2D).global_position.x - global_position.x
+			_sprite.flip_h = dx < -4.0
+		if p != null and p.has_method("play_interaction_emote"):
+			p.play_interaction_emote("greet", 0.85, global_position)
+		AudioSystem.play_story_chime()
+		EventBus.dialogue_requested.emit("barrier_finale_cornelius", self)
 
 
 class NestTransitionController extends Node:
@@ -3201,6 +3466,8 @@ func _on_game_loaded() -> void:
 	_sync_calendar_plaza_props()
 	_sync_falling_leaves_season()
 	_sync_festival_guests(FluffSystem.is_any_festival_active())
+	if _cornelius_finale_actor != null and is_instance_valid(_cornelius_finale_actor):
+		_cornelius_finale_actor.sync_finale_state(true)
 	if _winter_root_cellar_node != null and is_instance_valid(_winter_root_cellar_node):
 		_winter_root_cellar_node.refresh_pantry_visual()
 
@@ -3329,6 +3596,8 @@ func _on_new_game_reset_story() -> void:
 	if _winter_root_cellar_node != null and is_instance_valid(_winter_root_cellar_node):
 		_winter_root_cellar_node.refresh_pantry_visual()
 	_sync_festival_guests(FluffSystem.is_any_festival_active())
+	if _cornelius_finale_actor != null and is_instance_valid(_cornelius_finale_actor):
+		_cornelius_finale_actor.sync_finale_state(true)
 
 
 func _sync_snezhinka_from_save() -> void:
@@ -4200,11 +4469,27 @@ func _spawn_npcs(map_data: Dictionary) -> void:
 			bb.fill_color = Color(0.74, 0.82, 1.0, 0.96)
 			bb.glow_color = Color(1.0, 0.86, 0.44, 0.48)
 			npc.add_child(bb)
+		elif npc_id == "healer_trepuh" or npc_id == "healer_popuh":
+			var hb := QuestBeacon.new()
+			hb.label_text = "Семя Хмари [E]"
+			hb.base_y = -40.0
+			hb.require_flag = "witness_bramble_done"
+			hb.hide_when_flag = "healer_seed_checked"
+			hb.fill_color = Color(0.68, 1.0, 0.78, 0.96)
+			hb.glow_color = Color(1.0, 0.86, 0.44, 0.48)
+			hb.label_color = Color(0.88, 1.0, 0.90)
+			npc.add_child(hb)
 	var swamp_master := SwampMasterNpc.new()
 	swamp_master.name = "Npc_swamp_master_barrier"
 	swamp_master.position = Vector2(172.0, 440.0)
 	_ysort.add_child(swamp_master)
 	_swamp_master_npc = swamp_master
+
+	var cornelius := CorneliusFinaleActor.new()
+	cornelius.name = "CorneliusFinaleActor"
+	cornelius.position = Vector2(138.0, 446.0)
+	_ysort.add_child(cornelius)
+	_cornelius_finale_actor = cornelius
 	if FluffSystem.castle_pie_trial_done:
 		var larn_vis := LarnNpc.new()
 		larn_vis.name = "Npc_larn_visitor"
@@ -4240,6 +4525,16 @@ func _spawn_canon_lore_npcs() -> void:
 		npc.position = spec["pos"] as Vector2
 		_ysort.add_child(npc)
 		_npc_nodes.append(npc)
+		if sp_id == "suetun":
+			var suetun_beacon := QuestBeacon.new()
+			suetun_beacon.label_text = "Свидетель [E]"
+			suetun_beacon.base_y = -40.0
+			suetun_beacon.require_flag = "arc2_swamp_talked"
+			suetun_beacon.hide_when_flag = "witness_suetun_done"
+			suetun_beacon.fill_color = Color(1.0, 0.88, 0.44, 0.96)
+			suetun_beacon.glow_color = Color(1.0, 0.72, 0.34, 0.48)
+			suetun_beacon.label_color = Color(1.0, 0.95, 0.76)
+			npc.add_child(suetun_beacon)
 
 
 func _spawn_canon_lore_world_spots() -> void:
@@ -5255,8 +5550,9 @@ func _sync_chapter1_clean_forest() -> void:
 	# - Arc 2 (after meeting Strawberry & Blueberry): core village friends appear (Mint, Solar, Healer, Fire)
 	# - Arc 3+: extended canon cast (Suetun, Vnimun, Veseluh, Scholar, Super-Snezh, Honey)
 	# - Arc 4+: Detective Agent Puhpuher & Puh-Pix clues
+	var arc2_swamp_done: bool = FluffSystem.has_arc_flag("arc2_swamp_talked")
 	var arc2_first_friends: Array[String] = ["strawberry_popuh", "blueberry_popuh"]
-	var arc2_core_friends: Array[String] = ["strawberry_popuh", "blueberry_popuh", "mint_popuh", "solar_popuh", "healer_trepuh", "healer_popuh", "fire_popuh"]
+	var arc2_core_friends: Array[String] = ["strawberry_popuh", "blueberry_popuh", "mint_popuh", "solar_popuh", "healer_trepuh", "healer_popuh", "fire_popuh", "suetun"]
 	for n in _npc_nodes:
 		if not is_instance_valid(n) or not (n is NpcPopushok):
 			continue
@@ -5271,12 +5567,15 @@ func _sync_chapter1_clean_forest() -> void:
 		elif npc.species_id == "agent_puhpuher":
 			active_npc = FluffSystem.is_feature_unlocked("lore")
 		elif arc == 2 and not arc2_intro_done:
-			active_npc = arc2_first_friends.has(npc.species_id)
+			active_npc = arc2_first_friends.has(npc.species_id) or (arc2_swamp_done and npc.species_id == "suetun")
 		elif arc == 2:
 			active_npc = arc2_core_friends.has(npc.species_id)
 		else:
 			active_npc = true
 		_set_world_node_active(npc, active_npc)
+
+	if _cornelius_finale_actor != null and is_instance_valid(_cornelius_finale_actor):
+		_cornelius_finale_actor.sync_finale_state(false)
 
 	if _ysort != null:
 		_set_world_node_active(_ysort.get_node_or_null("Npc_swamp_master_barrier"), not quiet)
@@ -5702,7 +6001,7 @@ func _gather_cullable_particles(node: Node) -> void:
 		return
 	if node == _weather_overlay or node == _fireflies or node == _falling_leaves or node == player or node == _social_director:
 		return
-	if node is WeatherOverlay or node is NpcPopushok or node is SwampMasterNpc or node is LarnNpc or node is OtsiNpc or node is BerryBush or node is ForageNode:
+	if node is WeatherOverlay or node is NpcPopushok or node is SwampMasterNpc or node is CorneliusFinaleActor or node is LarnNpc or node is OtsiNpc or node is BerryBush or node is ForageNode:
 		return
 	if node is CPUParticles2D:
 		var cp := node as CPUParticles2D

@@ -344,7 +344,9 @@ class BrambleTrepuh extends StaticBody2D:
 		if p != null and p.has_method("play_interaction_emote"):
 			p.play_interaction_emote("greet", 0.85, global_position)
 		var dlg_id := dialogue_id
-		if name == "Trepuh_grump" and FluffSystem.snowflake_quest_stage == 1:
+		if name == "Trepuh_grump" and not FluffSystem.has_arc_flag("witness_bramble_done"):
+			dlg_id = "witness_bramble_barrier"
+		elif name == "Trepuh_grump" and FluffSystem.snowflake_quest_stage == 1:
 			dlg_id = "bramble_snowflake_thief"
 		elif FluffSystem.is_wild_popushok_groomed(species_id):
 			dlg_id = dialogue_id + "_clean"
@@ -615,6 +617,15 @@ func _spawn_thicket_entities() -> void:
 		tr.is_shy = bool(tspec[5])
 		tr.initial_facing = float(tspec[6])
 		_ysort.add_child(tr)
+		if tr.name == "Trepuh_grump":
+			var bramble_beacon := QuestBeacon.new()
+			bramble_beacon.label_text = "Свидетель [E]"
+			bramble_beacon.base_y = -40.0
+			bramble_beacon.hide_when_flag = "witness_bramble_done"
+			bramble_beacon.fill_color = Color(1.0, 0.88, 0.44, 0.96)
+			bramble_beacon.glow_color = Color(1.0, 0.72, 0.34, 0.48)
+			bramble_beacon.label_color = Color(1.0, 0.95, 0.76)
+			tr.add_child(bramble_beacon)
 
 	# Thicket WashTub
 	var tub := WashTub.new()
