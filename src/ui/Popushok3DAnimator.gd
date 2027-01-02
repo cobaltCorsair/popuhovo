@@ -97,6 +97,7 @@ static var _tex_cache: Dictionary = {}
 static var _world_grid_cache: Dictionary = {}
 static var _run_frame_cache: Dictionary = {}
 static var _fly_frame_cache: Dictionary = {}
+static var _idle_frame_cache: Dictionary = {}
 static var _wing_cache_ready: bool = false
 static var _wing_cache: Array[Texture2D] = []
 
@@ -373,6 +374,7 @@ static func clear_cache() -> void:
 	_world_grid_cache.clear()
 	_run_frame_cache.clear()
 	_fly_frame_cache.clear()
+	_idle_frame_cache.clear()
 	_wing_cache_ready = false
 	_wing_cache.clear()
 
@@ -1138,6 +1140,174 @@ static func get_fly_frame_texture(
 		if f_idx < pair.size() and pair[f_idx] is Texture2D:
 			return pair[f_idx] as Texture2D
 	return base_tex
+
+
+# ==============================================================================
+# GENTLE DISTORTION-FREE IDLE LIFE (COZY WING PERK & TAIL WAG — ZERO TILT/STRETCH!)
+# ==============================================================================
+static func _build_front_back_idle_perk_frame(
+	src: Image,
+	used: Rect2i,
+	head_cx: int
+) -> ImageTexture:
+	var w: int = src.get_width()
+	var h: int = src.get_height()
+	var x0: int = used.position.x
+	var x1: int = used.end.x
+	var y0: int = used.position.y
+	var y1: int = used.end.y
+	var out: Image = src.duplicate() as Image
+	var clear_c := Color(0.0, 0.0, 0.0, 0.0)
+
+	var s_mul: int = 2 if used.size.y >= 46 else 1
+	var wing_y0: int = y0 + int(float(used.size.y) * 0.34)
+	var wing_y1: int = y0 + int(float(used.size.y) * 0.74)
+	var wing_inner: int = maxi(7, int(float(used.size.x) * 0.25))
+	var wing_l_end: int = maxi(x0, head_cx - wing_inner)
+	var wing_r_start: int = mini(x1, head_cx + wing_inner)
+
+	# 1. Soft cozy 1-2px upward perk ONLY on free overhanging wings (zero body/face distortion!)
+	var moved_wing: bool = false
+	for side_idx: int in range(2):
+		var rx0: int = x0 if side_idx == 0 else wing_r_start
+		var rx1: int = wing_l_end if side_idx == 0 else x1
+		if rx1 <= rx0:
+			continue
+		var span: float = maxf(1.0, float(rx1 - rx0))
+		for x: int in range(rx0, rx1):
+			if wing_y1 + 1 < h and (src.get_pixel(x, wing_y1).a > 0.5 or src.get_pixel(x, wing_y1 + 1).a > 0.5):
+				continue
+			var t_tip: float = (float(rx1 - 1 - x) / span) if side_idx == 0 else (float(x - rx0) / span)
+			var dy: int = -int(roundf(lerpf(1.0, 1.8, clampf(t_tip, 0.0, 1.0)))) * s_mul
+			for y: int in range(wing_y0, wing_y1):
+				if src.get_pixel(x, y).a > 0.5:
+					out.set_pixel(x, y, clear_c)
+					moved_wing = true
+			for y: int in range(wing_y0, wing_y1):
+				var px: Color = src.get_pixel(x, y)
+				if px.a > 0.5:
+					var ny: int = y + dy
+					if ny >= 0 and ny < h:
+						out.set_pixel(x, ny, px)
+
+	# 2. Gentle happy tail-tip perk ONLY on a true disconnected side curled tail (never nips round hips like Gnezdyuh!)
+	var paw_info: Dictionary = _detect_front_paw_pair(src, used, head_cx)
+	var lp: Vector2i = paw_info["left"] as Vector2i
+	var rp: Vector2i = paw_info["right"] as Vector2i
+	var paw_top: int = int(paw_info["paw_top"])
+	var tail_r_start: int = maxi(lp.y, rp.y) + 3
+	if _has_isolated_bottom_tail(src, used, head_cx) and tail_r_start < x1 - 2:
+		var ty0: int = maxi(y0 + int(float(used.size.y) * 0.72), paw_top - 2 * s_mul)
+		for x: int in range(tail_r_start, x1):
+			for y: int in range(ty0, y1):
+				if src.get_pixel(x, y).a > 0.5:
+					out.set_pixel(x, y, clear_c)
+		for x: int in range(tail_r_start, x1):
+			for y: int in range(ty0, y1):
+				var px: Color = src.get_pixel(x, y)
+				if px.a > 0.5:
+					var nx: int = clampi(x + 1, 0, w - 1)
+					var ny: int = clampi(y - 1, 0, h - 1)
+					out.set_pixel(nx, ny, px)
+
+	return ImageTexture.create_from_image(out)
+
+
+static func _build_side_idle_perk_frame(src: Image, used: Rect2i) -> ImageTexture:
+	var w: int = src.get_width()
+	var h: int = src.get_height()
+	var x0: int = used.position.x
+	var x1: int = used.end.x
+	var y0: int = used.position.y
+	var y1: int = used.end.y
+	var out: Image = src.duplicate() as Image
+	var clear_c := Color(0.0, 0.0, 0.0, 0.0)
+	var s_mul: int = 2 if used.size.y >= 46 else 1
+
+	# Gently perk ONLY protruding back-wing columns (transparent air above/behind, never slicing a solid squirrel tail!)
+	var wx0: int = x0 + int(float(used.size.x) * 0.14)
+	var wx1: int = x0 + int(float(used.size.x) * 0.46)
+	var wy0: int = y0 + int(float(used.size.y) * 0.18)
+	var wy1: int = y0 + int(float(used.size.y) * 0.52)
+	# Skip species whose giant upright tail fills the upper-left corner (like Gnezdyuh)
+	var upper_left_is_giant_tail: bool = src.get_pixel(x0 + 3, y0 + int(float(used.size.y) * 0.30)).a > 0.5
+	if upper_left_is_giant_tail:
+		return ImageTexture.create_from_image(out)
+	var span: float = maxf(1.0, float(wx1 - wx0))
+	for x: int in range(wx0, wx1):
+		var t_tip: float = clampf(float(wx1 - 1 - x) / span, 0.0, 1.0)
+		var dy: int = -int(roundf(lerpf(1.0, 1.6, t_tip))) * s_mul
+		var col_top: int = -1
+		var col_bot: int = -1
+		for y: int in range(wy0, wy1):
+			if src.get_pixel(x, y).a > 0.5:
+				if col_top < 0:
+					col_top = y
+				col_bot = y
+		if col_top < 0:
+			continue
+		for y: int in range(col_top, col_bot + 1):
+			out.set_pixel(x, y, clear_c)
+		if col_bot + 1 < h and src.get_pixel(x, col_bot + 1).a > 0.5:
+			var root_c: Color = src.get_pixel(x, col_bot + 1)
+			for by: int in range(maxi(0, col_bot + dy), col_bot + 1):
+				out.set_pixel(x, by, root_c)
+		for y: int in range(col_top, col_bot + 1):
+			var px: Color = src.get_pixel(x, y)
+			if px.a > 0.5:
+				var ny: int = y + dy
+				if ny >= 0 and ny < h:
+					out.set_pixel(x, ny, px)
+
+	# Tiny 1px tail-tip lift strictly left of body rump (only for slim curled tails!)
+	var tail_end: int = x0 + int(float(used.size.x) * 0.22)
+	for x: int in range(x0, tail_end):
+		for y: int in range(y0 + int(float(used.size.y) * 0.44), y1):
+			if src.get_pixel(x, y).a > 0.5:
+				out.set_pixel(x, y, clear_c)
+		for y: int in range(y0 + int(float(used.size.y) * 0.44), y1):
+			var px: Color = src.get_pixel(x, y)
+			if px.a > 0.5:
+				var ny: int = clampi(y - 1, 0, h - 1)
+				out.set_pixel(x, ny, px)
+
+	return ImageTexture.create_from_image(out)
+
+
+static func get_idle_frame_texture(
+	base_tex: Texture2D,
+	species_id: String,
+	is_front_or_back: bool
+) -> Texture2D:
+	if base_tex == null:
+		return null
+	var sp: String = species_id.strip_edges()
+	var cache_key: String = "%d|%s|%s" % [base_tex.get_instance_id(), "fb" if is_front_or_back else "sd", sp]
+	if not _idle_frame_cache.has(cache_key):
+		var src_img: Image = base_tex.get_image()
+		if src_img == null or src_img.is_empty():
+			_idle_frame_cache[cache_key] = base_tex
+		else:
+			if src_img.is_compressed():
+				src_img = src_img.duplicate() as Image
+				src_img.decompress()
+			if src_img.get_format() != Image.FORMAT_RGBA8:
+				src_img = src_img.duplicate() as Image
+				src_img.convert(Image.FORMAT_RGBA8)
+			var orig_used: Rect2i = src_img.get_used_rect()
+			if orig_used.size.x < 12 or orig_used.size.y < 14:
+				_idle_frame_cache[cache_key] = base_tex
+			else:
+				src_img = _pad_image_symmetric(src_img, FULLRES_PAD_X, FULLRES_PAD_Y)
+				var used: Rect2i = src_img.get_used_rect()
+				var head_cx: int = _compute_head_cx(src_img, used)
+				var use_fb: bool = is_front_or_back or _has_isolated_bottom_tail(src_img, used, head_cx)
+				if use_fb:
+					_idle_frame_cache[cache_key] = _build_front_back_idle_perk_frame(src_img, used, head_cx)
+				else:
+					_idle_frame_cache[cache_key] = _build_side_idle_perk_frame(src_img, used)
+	var cached: Variant = _idle_frame_cache.get(cache_key, base_tex)
+	return cached as Texture2D if cached is Texture2D else base_tex
 
 
 static func load_turn3d_texture(filename: String) -> Texture2D:
@@ -2005,9 +2175,23 @@ static func draw_popushok_3d(
 	# Record pre-animation texture height so symmetric padded run/fly frames render at the EXACT same world scale!
 	var orig_src_w: float = chosen_src.size.x
 	var orig_src_h: float = chosen_src.size.y
+	var used_padded_anim: bool = false
+
+	# Gentle distortion-free idle life: cozy periodic wing perk + tail wag + rare 1px happy settle (never while sleeping!)
+	if mode == "idle" and draw_wings and not is_talking and not lock_front_visual and chosen_tex != null and opt_hframes <= 1 and custom_src.size.x <= 0.0:
+		var idle_wave: float = sin(active_rig.idle_clock * 2.15)
+		if idle_wave > 0.42:
+			var idle_tex: Texture2D = get_idle_frame_texture(chosen_tex, active_rig.species_id, chosen_is_front_or_back)
+			if idle_tex != null:
+				if idle_tex.get_height() != int(orig_src_h) or idle_tex.get_width() != int(orig_src_w):
+					used_padded_anim = true
+				chosen_tex = idle_tex
+				chosen_src = Rect2(0.0, 0.0, float(idle_tex.get_width()), float(idle_tex.get_height()))
+			# Brief gentle 1px contented settle perk at the peak of every second cycle
+			if idle_wave > 0.86 and sin(active_rig.idle_clock * 1.075) > 0.25:
+				body_pivot.y += (1.0 if flip_y else -1.0)
 
 	# 4-beat crisp pixel-art running/walking full-body stride cycle (0 = EXTEND/L-STEP, 1 = BASE, 2 = GATHER/R-STEP, 3 = BASE)
-	var used_padded_anim: bool = false
 	if (mode == "walk" or mode == "run") and chosen_tex != null and opt_hframes <= 1 and custom_src.size.x <= 0.0:
 		var run_beat: int = int(floorf(active_rig.gait_phase / (PI * 0.5))) % 4
 		if run_beat == 0 or run_beat == 2:
