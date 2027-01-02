@@ -2104,17 +2104,28 @@ func on_lost_trepuh_calmed(trepuh: BurrowLostTrepuh, p: Node) -> void:
 
 
 func interact_rest_spring(spring: BurrowRestSpring, p: Node) -> void:
-	spring.play_bubble_burst()
-	if p != null and p.has_method("play_interaction_emote"):
-		p.play_interaction_emote("bath", 1.15, spring.global_position)
-	FluffSystem.change_fluffiness(100)
-	FluffSystem.restore_energy(100.0)
-	FluffSystem.restore_cleanliness(100.0)
-	FluffSystem.restore_groom(35.0)
-	AudioSystem.play_bubble_pop()
-	AudioSystem.play_wash_splash()
-	ForageNode.spawn_floating_pickup(_ysort, spring.global_position + Vector2(0.0, -32.0), "★ 100% Пух, Силы и Чистота!", true)
-	EventBus.toast_message.emit("Тёплый подземный родник восстановил 100% Пушёности, Энергии и Чистоты!")
+	var water_pos: Vector2 = spring.global_position + Vector2(0.0, -25.0)
+	var do_soak := func() -> void:
+		if is_instance_valid(spring):
+			spring.play_bubble_burst()
+		FluffSystem.change_fluffiness(100)
+		FluffSystem.restore_energy(100.0)
+		FluffSystem.restore_cleanliness(100.0)
+		FluffSystem.restore_groom(35.0)
+		AudioSystem.play_bubble_pop()
+		AudioSystem.play_wash_splash()
+		if is_instance_valid(p) and "visual" in p and p.visual != null:
+			p.visual.show_speech(DataRegistry.loc("CHIRP_PUFF"))
+		if is_instance_valid(spring):
+			ForageNode.spawn_floating_pickup(_ysort, spring.global_position + Vector2(0.0, -32.0), "★ 100% Пух, Силы и Чистота!", true)
+		EventBus.toast_message.emit("Тёплый подземный родник восстановил 100% Пушёности, Энергии и Чистоты!")
+
+	if p != null and p.has_method("play_choreographed_spot_action"):
+		p.play_choreographed_spot_action(water_pos, "bath", 1.30, "shake_dry", do_soak)
+	else:
+		if p != null and p.has_method("play_interaction_emote"):
+			p.play_interaction_emote("bath", 1.15, spring.global_position)
+		do_soak.call()
 
 
 func _spawn_floating_icon(wpos: Vector2, tex: Texture2D, is_star: bool) -> void:

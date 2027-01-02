@@ -30,7 +30,7 @@ const SOAKING_GUEST_DEFS: Array[Dictionary] = [
 	{
 		"id": "mint_popuh",
 		"name": "Мятный",
-		"sprite_file": "mint_popuh_front34.png",
+		"sprite_file": "mint_popuh_40x40.png",
 		"pos": Vector2(132.0, 206.0),
 		"pool": "mint",
 		"phase": 0.0,
@@ -44,7 +44,7 @@ const SOAKING_GUEST_DEFS: Array[Dictionary] = [
 	{
 		"id": "strawberry_popuh",
 		"name": "Клубничка",
-		"sprite_file": "strawberry_popuh_front34.png",
+		"sprite_file": "strawberry_popuh_40x40.png",
 		"pos": Vector2(416.0, 188.0),
 		"pool": "chamomile",
 		"phase": 2.1,
@@ -58,7 +58,7 @@ const SOAKING_GUEST_DEFS: Array[Dictionary] = [
 	{
 		"id": "blueberry_popuh",
 		"name": "Черничный",
-		"sprite_file": "blueberry_popuh_front34.png",
+		"sprite_file": "blueberry_popuh_40x40.png",
 		"pos": Vector2(376.0, 234.0),
 		"pool": "chamomile",
 		"phase": 4.2,
@@ -131,6 +131,7 @@ static func load_texture_safe(path: String) -> Texture2D:
 
 static func load_turn_sprite(filename: String) -> Texture2D:
 	var candidates: Array[String] = [
+		"res://assets/original/sprites/species/%s" % filename,
 		"res://assets/original/sprites/turn3d/%s" % filename,
 		"res://assets/original/ui/turn3d/%s" % filename,
 	]
@@ -438,7 +439,7 @@ class SoakingGuestFigure extends Node2D:
 	var _ripple_timer: float = 0.9
 
 	func _ready() -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		_tex = sprite_tex
 		_ripple_timer = 0.4 + fmod(bob_phase, 1.2)
 
@@ -478,16 +479,18 @@ class SoakingGuestFigure extends Node2D:
 		# Soft underwater reflection oval
 		draw_circle(Vector2(0.0, 2.0), 12.0, Color(0.18, 0.56, 0.58, 0.24))
 
-		# Upper body of the Popushok sitting comfortably in the mineral water
+		# Upper body of the cute chibi Popushok sitting comfortably in the mineral water
 		if _tex != null:
 			var tw: float = float(_tex.get_width())
 			var th: float = float(_tex.get_height())
-			var draw_scale: float = 0.44
-			# Clip bottom ~26% so the guest looks genuinely submerged up to the tummy!
+			var is_strip4: bool = (th > 0.0 and tw >= th * 3.5)
+			var frame_w: float = (tw * 0.25) if is_strip4 else tw
+			var draw_scale: float = 0.86 if is_strip4 else 0.44
+			# Clip bottom ~24% so the guest looks genuinely submerged up to the tummy!
 			var visible_h: float = th * 0.76
-			var dst_w: float = tw * draw_scale
+			var dst_w: float = frame_w * draw_scale
 			var dst_h: float = visible_h * draw_scale
-			var src := Rect2(0.0, 0.0, tw, visible_h)
+			var src := Rect2(0.0, 0.0, frame_w, visible_h)
 			var dst := Rect2(-dst_w * 0.5, -dst_h + 2.0 + bob_y, dst_w, dst_h)
 			if flip_sprite:
 				dst = Rect2(dst_w * 0.5, -dst_h + 2.0 + bob_y, -dst_w, dst_h)

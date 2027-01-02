@@ -2449,34 +2449,106 @@ func claim_pea_stash(stash: CellarPeaStashInteractable, p: Node) -> void:
 
 
 func interact_thermal_bath(bath: ThermalBathInteractable, p: Node) -> void:
-	bath.play_bubble_burst()
+	var bath_water_pos: Vector2 = bath.global_position + Vector2(0.0, -26.0)
 
-	# BONUS: If the player coaxed the Labyrinth Trepuh King, wash & rescue him right here!
+	# BONUS: If the player coaxed the Labyrinth Trepuh King, hop him right into the big round bath!
 	if _trepuh_following and _trepuh_king_npc != null and is_instance_valid(_trepuh_king_npc):
 		_trepuh_following = false
-		AudioSystem.play_bubble_pop()
-		AudioSystem.play_wash_splash()
-		AudioSystem.play_celebrate_chord()
-		if p != null and p.has_method("play_interaction_emote"):
-			p.play_interaction_emote("groom", 1.15, bath.global_position)
-		FluffSystem.rescue_dungeon_trepuh()
-		_trepuh_king_npc.apply_silky_rescued_state(TREPUH_RESCUED_POS, true)
+		_wash_dungeon_trepuh_in_bath(bath, bath_water_pos, p)
+		return
+
+	# Standard cozy thermal soak: leap right into the big round wooden bath, splash & shake dry!
+	var do_soak := func() -> void:
+		if is_instance_valid(bath):
+			bath.play_bubble_burst()
 		FluffSystem.change_fluffiness(100)
 		FluffSystem.restore_cleanliness(50.0)
 		FluffSystem.restore_energy(40.0)
-		_update_dungeon_hud()
-		EventBus.toast_message.emit("★ Ура! Королевский трепух отмылся в Подземной баньке и стал шелковистым пушистиком! (+4% Короны)")
-		return
+		AudioSystem.play_bubble_pop()
+		AudioSystem.play_wash_splash()
+		if is_instance_valid(p) and "visual" in p and p.visual != null:
+			p.visual.show_speech(DataRegistry.loc("CHIRP_PUFF"))
+		EventBus.toast_message.emit("✦ Подземная банька окутала мягким паром! (Пушёность 100%, +50 Чистота, +40 Энергия)")
 
-	# Standard cozy thermal soak restoring 100% fluffiness, +50 cleanliness, +40 energy
-	if p != null and p.has_method("play_interaction_emote"):
-		p.play_interaction_emote("bath", 1.15, bath.global_position)
+	if p != null and p.has_method("play_choreographed_spot_action"):
+		p.play_choreographed_spot_action(bath_water_pos, "bath", 1.30, "shake_dry", do_soak)
+	else:
+		if p != null and p.has_method("play_interaction_emote"):
+			p.play_interaction_emote("bath", 1.15, bath.global_position)
+		do_soak.call()
+
+
+func _wash_dungeon_trepuh_in_bath(bath: ThermalBathInteractable, bath_water_pos: Vector2, p: Node) -> void:
+	var king := _trepuh_king_npc
+	if king == null or not is_instance_valid(king):
+		return
+	king.is_following_player = false
+	if king.visual != null:
+		king.visual.is_moving = false
+
+	var p_node: PlayerPopushok = p as PlayerPopushok if p is PlayerPopushok else null
+	if p_node != null:
+		p_node.is_animating_action = true
+		p_node.velocity = Vector2.ZERO
+		if p_node.visual != null:
+			p_node.visual.is_moving = false
+			p_node.visual.play_action("groom", 1.85, bath_water_pos.x - p_node.global_position.x)
+		EventBus.interact_prompt_changed.emit("")
+
+	var start_pos: Vector2 = king.global_position
+	var prev_z: int = king.z_index
+	king.z_index = 12
+	if king.visual != null:
+		king.visual.set_facing(bath_water_pos.x - start_pos.x)
+
+	var tw_in := create_tween()
+	tw_in.tween_method(func(t: float) -> void:
+		if not is_instance_valid(king):
+			return
+		king.global_position = start_pos.lerp(bath_water_pos, t) + Vector2(0.0, -sin(t * PI) * 12.0)
+	, 0.0, 1.0, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await tw_in.finished
+
+	if is_instance_valid(bath):
+		bath.play_bubble_burst()
+	AudioSystem.play_bubble_pop()
+	AudioSystem.play_wash_splash()
+	if is_instance_valid(king) and king.visual != null:
+		king.global_position = bath_water_pos
+		king.visual.play_action("bath", 1.1)
+
+	await get_tree().create_timer(0.85).timeout
+
+	AudioSystem.play_celebrate_chord()
+	FluffSystem.rescue_dungeon_trepuh()
 	FluffSystem.change_fluffiness(100)
 	FluffSystem.restore_cleanliness(50.0)
 	FluffSystem.restore_energy(40.0)
-	AudioSystem.play_bubble_pop()
-	AudioSystem.play_wash_splash()
-	EventBus.toast_message.emit("✦ Подземная банька окутала мягким паром! (Пушёность 100%, +50 Чистота, +40 Энергия)")
+	_update_dungeon_hud()
+
+	if is_instance_valid(king):
+		var target_global: Vector2 = (king.get_parent() as Node2D).to_global(TREPUH_RESCUED_POS) if king.get_parent() is Node2D else TREPUH_RESCUED_POS
+		king.apply_silky_rescued_state(king.position, true)
+		king.global_position = bath_water_pos
+		if king.visual != null:
+			king.visual.set_facing(target_global.x - bath_water_pos.x)
+		var tw_out := create_tween()
+		tw_out.tween_method(func(t: float) -> void:
+			if not is_instance_valid(king):
+				return
+			king.global_position = bath_water_pos.lerp(target_global, t) + Vector2(0.0, -sin(t * PI) * 12.0)
+		, 0.0, 1.0, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		await tw_out.finished
+		if is_instance_valid(king):
+			king.position = TREPUH_RESCUED_POS
+			king._home_pos = TREPUH_RESCUED_POS
+			king.z_index = prev_z
+			if king.visual != null:
+				king.visual.play_action("shake_dry", 0.65)
+
+	if p_node != null and is_instance_valid(p_node):
+		p_node.is_animating_action = false
+	EventBus.toast_message.emit("★ Ура! Королевский трепух отмылся в Подземной баньке и стал шелковистым пушистиком! (+4% Короны)")
 
 
 func handle_mole_trade(mole: ElderMoleNpc) -> void:

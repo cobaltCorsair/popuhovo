@@ -1461,9 +1461,7 @@ class DialogueInteractable extends Node2D:
 				return DataRegistry.loc("PROMPT_WASH_TREPUH_SPRING")
 			if FluffSystem.fire_spring_quest_stage == 1:
 				return DataRegistry.loc("PROMPT_WARM_SPRING_STONE")
-			if not FluffSystem.is_feature_unlocked("hot_springs"):
-				return "[E] Горячие источники (ещё не время — откроется со временем)"
-			return "[E] Войти в Горячие источники и Пушистую сушилку"
+			return "[E] Искупаться в Горячем источнике!"
 		elif dialogue_id == "magic_pond_shore" and FluffSystem.school_book_quest_stage == 1:
 			return DataRegistry.loc("PROMPT_POND_SEARCH_BOOK")
 		elif dialogue_id == "magic_pond_shore" and not FluffSystem.is_feature_unlocked("fishing"):
@@ -1508,14 +1506,8 @@ class DialogueInteractable extends Node2D:
 					owner_village._spawn_landmark_burst(focus_pos + Vector2(0.0, -24.0), Color(1.0, 0.78, 0.34, 0.96))
 				EventBus.dialogue_requested.emit("fire_spring_warm_stone", self)
 				return
-			var hs_ret: Vector2 = (player as Node2D).global_position if player is Node2D else Vector2(1244.0, 256.0)
-			if not FluffSystem.is_feature_unlocked("hot_springs"):
-				AudioSystem.play_ui_click()
-				EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("hot_springs"))
-				return
 			if owner_village != null:
-				owner_village._spawn_landmark_burst(focus_pos + Vector2(0.0, -24.0), Color(0.54, 0.94, 0.92, 0.96))
-			EventBus.hot_springs_enter_requested.emit(hs_ret)
+				owner_village.perform_landmark_action("hot_spring_bath", focus_pos)
 			return
 		if player != null and player.has_method("play_interaction_emote"):
 			var anim := "peek"
@@ -6356,12 +6348,15 @@ func perform_landmark_action(act: String, landmark_pos: Vector2) -> void:
 				return
 		var do_bath := func() -> void:
 			FluffSystem.wash_self()
+			AudioSystem.play_bubble_pop()
 			AudioSystem.play_wash_splash()
 			AudioSystem.play_celebrate_chord()
 			_spawn_landmark_burst(burst_pos, Color(0.56, 0.96, 1.0, 0.95))
+			if is_instance_valid(player) and player.visual != null:
+				player.visual.show_speech(DataRegistry.loc("CHIRP_PUFF"))
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_HOT_SPRING_BATH"))
 		if player != null and player.has_method("play_choreographed_spot_action"):
-			player.play_choreographed_spot_action(landmark_pos + Vector2(0.0, -28.0), "bath", 1.35, "shake_dry", do_bath)
+			player.play_choreographed_spot_action(landmark_pos + Vector2(1.0, -28.0), "bath", 1.35, "shake_dry", do_bath)
 		else:
 			do_bath.call()
 	elif act == "sandbox_dig":
