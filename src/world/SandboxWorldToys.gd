@@ -146,7 +146,6 @@ class YarnBallNode extends Node2D:
 	var squash: float = 0.0
 
 	func _init() -> void:
-		z_index = 1
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 	func setup() -> void:

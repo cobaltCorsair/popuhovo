@@ -75,7 +75,6 @@ class WeatherPickupNode extends Node2D:
 		_sprite = Sprite2D.new()
 		_sprite.name = "PickupSprite"
 		_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		_sprite.z_index = 2
 		var icon_path: String = ICON_STAR_DUST
 		var sc: float = 0.60
 		match pickup_kind:
@@ -258,19 +257,70 @@ class WeatherPickupNode extends Node2D:
 				tw.tween_callback(queue_free)
 
 
-class ShustrikTraderStall extends Node2D:
+class _ShustrikShadowNode extends Node2D:
+	func _init() -> void:
+		z_index = -1
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _draw() -> void:
+		_draw_shadow_oval(Vector2(-12.0, -1.0), 15.0, 5.0, Color(0.10, 0.21, 0.08, 0.26))
+		_draw_shadow_oval(Vector2(10.0, 0.0), 19.0, 6.0, Color(0.10, 0.21, 0.08, 0.28))
+
+	func _draw_shadow_oval(center: Vector2, rx: float, ry: float, col: Color) -> void:
+		for dy in range(-int(ry), int(ry) + 1):
+			var half_w: float = floorf(rx * sqrt(maxf(0.0, 1.0 - pow(float(dy) / maxf(1.0, ry), 2.0))))
+			if half_w >= 1.0:
+				draw_rect(Rect2(floorf(center.x - half_w), floorf(center.y + float(dy)), half_w * 2.0, 1.0), col)
+
+
+class _ShustrikLanternGlowNode extends Node2D:
+	var clock: float = 0.0
+
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _draw() -> void:
+		var phase: String = TimeSystem.get_phase()
+		if phase == "evening" or phase == "night":
+			var lp := Vector2(2.0, -23.0)
+			var flick: float = 0.85 + 0.15 * sin(clock * 5.2)
+			var mult: float = 1.0 if phase == "night" else 0.72
+			draw_circle(lp, 16.0 * flick, Color(1.0, 0.76, 0.28, 0.18 * mult))
+			draw_circle(lp, 9.5 * flick, Color(1.0, 0.88, 0.44, 0.28 * mult))
+			draw_circle(lp, 3.2, Color(1.0, 0.98, 0.78, 0.65 * mult))
+
+
+class ShustrikTraderStall extends StaticBody2D:
 	var _clock: float = 0.0
 	var _chirp_timer: float = 4.5
 	var _chirp_idx: int = 0
 	var _stump_spr: Sprite2D
 	var _trader_spr: Sprite2D
+	var _lantern_glow: _ShustrikLanternGlowNode
 	var _bubble: SpeechBubbleOverlay
 	var _trader_base_pos: Vector2 = Vector2(-13.0, -18.0)
 
 	func _ready() -> void:
 		name = "ShustrikTraderStall"
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		collision_layer = 1
+		collision_mask = 0
 
+		# Solid foot-level collider covering Шустрик + barter stump so player never clips underneath
+		var body_col := CollisionShape2D.new()
+		body_col.name = "TraderSolidCollider"
+		var body_shape := RectangleShape2D.new()
+		body_shape.size = Vector2(46.0, 12.0)
+		body_col.shape = body_shape
+		body_col.position = Vector2(0.0, -4.0)
+		add_child(body_col)
+
+		var shadow := _ShustrikShadowNode.new()
+		shadow.name = "TraderShadow"
+		add_child(shadow)
+
+		# Keep both sprites at z_index = 0 so PopuhovoVillageScene._ysort naturally sorts
+		# Шустрик & his stump behind/in front of the player by foot Y coordinate!
 		_trader_spr = Sprite2D.new()
 		_trader_spr.name = "ShustrikSprite"
 		_trader_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -278,7 +328,6 @@ class ShustrikTraderStall extends Node2D:
 			_trader_spr.texture = load(TEX_TRADER_NPC) as Texture2D
 		_trader_spr.scale = Vector2(0.78, 0.78)
 		_trader_spr.position = _trader_base_pos
-		_trader_spr.z_index = 1
 		add_child(_trader_spr)
 
 		_stump_spr = Sprite2D.new()
@@ -288,8 +337,11 @@ class ShustrikTraderStall extends Node2D:
 			_stump_spr.texture = load(TEX_TRADER_STUMP) as Texture2D
 		_stump_spr.scale = Vector2(0.82, 0.82)
 		_stump_spr.position = Vector2(10.0, -14.0)
-		_stump_spr.z_index = 2
 		add_child(_stump_spr)
+
+		_lantern_glow = _ShustrikLanternGlowNode.new()
+		_lantern_glow.name = "TraderLanternGlow"
+		add_child(_lantern_glow)
 
 		_bubble = SpeechBubbleOverlay.new()
 		_bubble.z_index = 40
@@ -302,9 +354,9 @@ class ShustrikTraderStall extends Node2D:
 		area.collision_mask = 0
 		var col := CollisionShape2D.new()
 		var shape := CircleShape2D.new()
-		shape.radius = 26.0
+		shape.radius = 30.0
 		col.shape = shape
-		col.position = Vector2(0.0, -8.0)
+		col.position = Vector2(0.0, -6.0)
 		area.add_child(col)
 		add_child(area)
 
@@ -313,10 +365,9 @@ class ShustrikTraderStall extends Node2D:
 			return
 		_clock += delta
 
-		if _trader_spr != null:
-			var breath: float = sin(_clock * 2.8)
-			_trader_spr.position = Vector2(_trader_base_pos.x, _trader_base_pos.y + breath * 1.0)
-			_trader_spr.scale = Vector2(0.78 * (1.0 - breath * 0.018), 0.78 * (1.0 + breath * 0.022))
+		if _lantern_glow != null:
+			_lantern_glow.clock = _clock
+			_lantern_glow.queue_redraw()
 
 		_chirp_timer -= delta
 		if _chirp_timer <= 0.0:
@@ -328,29 +379,6 @@ class ShustrikTraderStall extends Node2D:
 
 		if _bubble != null:
 			_bubble.update_bubble(delta, Vector2(-12.0, -40.0), scale)
-
-		queue_redraw()
-
-	func _draw() -> void:
-		# Soft pixel ground shadow beneath Шустрик and his barter stump
-		_draw_shadow_oval(Vector2(-12.0, -1.0), 15.0, 5.0, Color(0.10, 0.21, 0.08, 0.26))
-		_draw_shadow_oval(Vector2(10.0, 0.0), 19.0, 6.0, Color(0.10, 0.21, 0.08, 0.28))
-
-		# Warm hanging lantern glow at dusk/night right on the stump's brass lantern
-		var phase: String = TimeSystem.get_phase()
-		if phase == "evening" or phase == "night":
-			var lp := Vector2(2.0, -23.0)
-			var flick: float = 0.85 + 0.15 * sin(_clock * 5.2)
-			var mult: float = 1.0 if phase == "night" else 0.72
-			draw_circle(lp, 16.0 * flick, Color(1.0, 0.76, 0.28, 0.18 * mult))
-			draw_circle(lp, 9.5 * flick, Color(1.0, 0.88, 0.44, 0.28 * mult))
-			draw_circle(lp, 3.2, Color(1.0, 0.98, 0.78, 0.65 * mult))
-
-	func _draw_shadow_oval(center: Vector2, rx: float, ry: float, col: Color) -> void:
-		for dy in range(-int(ry), int(ry) + 1):
-			var half_w: float = floorf(rx * sqrt(maxf(0.0, 1.0 - pow(float(dy) / maxf(1.0, ry), 2.0))))
-			if half_w >= 1.0:
-				draw_rect(Rect2(floorf(center.x - half_w), floorf(center.y + float(dy)), half_w * 2.0, 1.0), col)
 
 	func get_lantern_world_pos() -> Vector2:
 		return global_position + Vector2(2.0, -23.0)

@@ -5343,7 +5343,7 @@ func _setup_ambiance(map_data: Dictionary) -> void:
 	add_child(_weather_overlay)
 
 
-class GrandCanonStandInteractable extends Node2D:
+class GrandCanonStandInteractable extends StaticBody2D:
 	var owner_village: PopuhovoVillageScene
 	var stand_kind: String = "council"
 	var prompt_text: String = ""
@@ -5354,6 +5354,14 @@ class GrandCanonStandInteractable extends Node2D:
 
 	func _ready() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		collision_layer = 1
+		collision_mask = 0
+		var body_col := CollisionShape2D.new()
+		var body_shape := RectangleShape2D.new()
+		body_shape.size = Vector2(maxf(20.0, draw_size.x * 0.58), 10.0)
+		body_col.shape = body_shape
+		body_col.position = Vector2(0.0, -4.0)
+		add_child(body_col)
 		if not tex_path.is_empty():
 			if ResourceLoader.exists(tex_path):
 				_tex = load(tex_path) as Texture2D

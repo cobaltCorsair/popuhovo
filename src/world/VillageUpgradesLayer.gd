@@ -108,7 +108,7 @@ static func draw_star4(ci: CanvasItem, center: Vector2, r: float, col: Color) ->
 # INTERACTIVE WORLD PROPS
 # ==============================================================================
 
-class FairStallInteractable extends Node2D:
+class FairStallInteractable extends StaticBody2D:
 	var _clock: float = 0.0
 	var bakery_level: int = 1
 	var _tex: Texture2D
@@ -119,6 +119,15 @@ class FairStallInteractable extends Node2D:
 		_tex = load("res://assets/original/props/mw7_fair_stall.png")
 
 	func _ready() -> void:
+		collision_layer = 1
+		collision_mask = 0
+		var body_col := CollisionShape2D.new()
+		var body_shape := RectangleShape2D.new()
+		body_shape.size = Vector2(36.0, 12.0)
+		body_col.shape = body_shape
+		body_col.position = Vector2(0.0, -4.0)
+		add_child(body_col)
+
 		var area := Area2D.new()
 		area.name = "InteractArea"
 		area.collision_layer = 4
@@ -158,7 +167,7 @@ class FairStallInteractable extends Node2D:
 		VillageUpgradesLayer.draw_star4(self, Vector2(14.0, -40.0 + sin(_clock * 2.5) * 1.2), 2.8, Color(1.0, 0.92, 0.48, pulse))
 
 
-class UpgradeBoardInteractable extends Node2D:
+class UpgradeBoardInteractable extends StaticBody2D:
 	var _clock: float = 0.0
 	var has_available_upgrade: bool = false
 	var _tex: Texture2D
@@ -169,6 +178,15 @@ class UpgradeBoardInteractable extends Node2D:
 		_tex = load("res://assets/original/props/mw7_upgrade_board.png")
 
 	func _ready() -> void:
+		collision_layer = 1
+		collision_mask = 0
+		var body_col := CollisionShape2D.new()
+		var body_shape := RectangleShape2D.new()
+		body_shape.size = Vector2(26.0, 10.0)
+		body_col.shape = body_shape
+		body_col.position = Vector2(0.0, -4.0)
+		add_child(body_col)
+
 		var area := Area2D.new()
 		area.name = "InteractArea"
 		area.collision_layer = 4
