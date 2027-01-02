@@ -3950,7 +3950,21 @@ func _refresh_basket(reset_scroll: bool = false) -> void:
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		card.mouse_filter = Control.MOUSE_FILTER_PASS
 		card.add_theme_stylebox_override("panel", _make_clue_basket_card_style() if is_clue_item else _make_basket_card_style(owned))
+		var b_guide: Dictionary = PopuhovoTheme.build_item_guide_info(item_id)
+		card.tooltip_text = str(b_guide.get("full_tooltip", ""))
+		var b_iid := item_id
+		var b_usable := is_usable
+		card.gui_input.connect(func(ev: InputEvent) -> void:
+			if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT:
+				var mpos: Vector2 = get_viewport().get_mouse_position()
+				var opts: Dictionary = {}
+				if b_usable:
+					opts["on_use"] = func() -> void: FluffSystem.use_item(b_iid)
+				ItemGuidePopup.show_for_item(self, b_iid, mpos, opts)
+				card.accept_event()
+		)
 		_basket_grid.add_child(card)
 
 		var hbox := HBoxContainer.new()
@@ -4035,7 +4049,7 @@ func _refresh_basket(reset_scroll: bool = false) -> void:
 	if _basket_filter == "clue":
 		_satiety_note.text = "Собери все 5 улик по долине и покажи их Дракону Ларну в Замке, чтобы раскрыть тайну Западного Барьера!"
 	else:
-		_satiety_note.text = "Сладкие ягоды подряд: %d / 3 (3-я вызывает боль; блюда, чай, орешки и горох сбрасывают счётчик)" % FluffSystem.fruit_streak
+		_satiety_note.text = "Ягоды подряд: %d/3 (3-я даёт боль в животике; чай, блюдо или горошек сбрасывают) · ПКМ по карточке — от чего помогает" % FluffSystem.fruit_streak
 	PopuhovoTheme.set_scroll_children_pass(_basket_grid)
 	if _basket_scroll != null:
 		call_deferred("_restore_scroll_vertical", _basket_scroll, prev_scroll)
@@ -4224,7 +4238,18 @@ func _refresh_craft(reset_scroll: bool = false) -> void:
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		card.mouse_filter = Control.MOUSE_FILTER_PASS
 		card.add_theme_stylebox_override("panel", PopuhovoTheme.make_birch_card_box())
+		var r_guide: Dictionary = PopuhovoTheme.build_item_guide_info(res_id, rid)
+		card.tooltip_text = str(r_guide.get("full_tooltip", ""))
+		var rg_iid := res_id
+		var rg_rid := rid
+		card.gui_input.connect(func(ev: InputEvent) -> void:
+			if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT:
+				var mpos: Vector2 = get_viewport().get_mouse_position()
+				ItemGuidePopup.show_for_item(self, rg_iid, mpos, {"recipe_id": rg_rid})
+				card.accept_event()
+		)
 		_craft_grid.add_child(card)
 
 		var row := HBoxContainer.new()

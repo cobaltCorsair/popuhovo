@@ -1240,6 +1240,7 @@
       "hunger": 20,
       "energy": 30,
       "fluff_delta": 24,
+      "well_rested_sec": 90,
       "resets_streak": true,
       "crown_bonus": 0,
       "gift_value": 4,

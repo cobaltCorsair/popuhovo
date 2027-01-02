@@ -1408,7 +1408,7 @@ func is_raw_fruit_item(item_id: String, item_def: Dictionary = {}) -> bool:
 func is_soothing_infusion_item(item_id: String, _item_def: Dictionary = {}) -> bool:
 	if item_id in [
 		"meadow_tea", "tummy_broth", "aurora_tea", "deep_medicinal_root",
-		"herbal_tea", "mint_tea", "chamomile_tea", "berry_tea",
+		"mint_coffee", "herbal_tea", "mint_tea", "chamomile_tea", "berry_tea",
 		"warm_cocoa", "pumpkin_soup",
 	]:
 		return true
@@ -2507,6 +2507,7 @@ func use_item(item_id: String) -> bool:
 			add_crown_progress(crown_b)
 		var cured := bool(item_def.get("cures_trepuh", false))
 		var cured_biology_toast := false
+		var cured_pea_toast := false
 		if is_soothing_tea:
 			var had_ailment := bellyache_timer > 0.0 or fluff_stress_timer > 0.0
 			bellyache_timer = 0.0
@@ -2516,6 +2517,11 @@ func use_item(item_id: String) -> bool:
 				change_fluffiness(6)
 				_emit_biology_status_changed()
 				cured_biology_toast = true
+		elif bool(item_def.get("is_pea", false)):
+			if bellyache_timer > 0.0:
+				bellyache_timer = 0.0
+				_emit_biology_status_changed()
+				cured_pea_toast = true
 		elif cured:
 			fruit_streak = 0
 			cleanliness = maxf(cleanliness, 80.0)
@@ -2551,6 +2557,8 @@ func use_item(item_id: String) -> bool:
 				emitted_sb_toast = true
 		if cured_biology_toast:
 			EventBus.toast_message.emit("Тёплый отвар согрел животик — снова легко и пушисто!")
+		elif cured_pea_toast:
+			EventBus.toast_message.emit("Зелёный горошек успокоил животик — снова легко и пушисто!")
 		elif cured:
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_CURED_TREPUH") % item_name)
 		elif emitted_sb_toast:

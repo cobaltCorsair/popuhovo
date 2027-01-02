@@ -656,7 +656,7 @@ func _make_vn_oak_bar_style(pad_x: int = 44, pad_y: int = 10) -> StyleBoxTexture
 	sb.texture_margin_right = 50
 	sb.texture_margin_top = 18
 	sb.texture_margin_bottom = 18
-	sb.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	sb.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 	sb.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 	sb.content_margin_left = pad_x
 	sb.content_margin_right = pad_x
@@ -672,7 +672,7 @@ func _make_vn_choice_scroll_style(tex: Texture2D, tint: Color = Color.WHITE) -> 
 	sb.texture_margin_right = 50
 	sb.texture_margin_top = 14
 	sb.texture_margin_bottom = 14
-	sb.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	sb.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 	sb.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 	sb.modulate_color = tint
 	return sb
@@ -1580,9 +1580,14 @@ func _populate_care_tray() -> void:
 		var cnt: int = int(FluffSystem.inventory.get(cid, 0))
 		var h_hint: String = "+3 ♥" if cid == "silk_shampoo" else "+2 ♥"
 		var cbtn: Button = _make_treat_card_btn(cid, "%s · %s" % [cname, h_hint], cnt, false)
-		cbtn.tooltip_text = "Применить %s для бережного ухода за пухом" % cname
+		cbtn.tooltip_text = "Применить %s для бережного ухода за пухом\nПКМ — от чего помогает" % cname
 		var chosen: String = cid
 		cbtn.pressed.connect(func() -> void: _on_care_chosen(chosen))
+		cbtn.gui_input.connect(func(ev: InputEvent) -> void:
+			if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT:
+				ItemGuidePopup.show_for_item(self, chosen, get_viewport().get_mouse_position())
+				cbtn.accept_event()
+		)
 		_gift_grid.add_child(cbtn)
 	call_deferred("_sync_portrait_anchors")
 
@@ -1736,9 +1741,14 @@ func _render_gift_page() -> void:
 			var cnt: int = int(FluffSystem.inventory.get(iid, int(entry.get("count", 1))))
 			var is_fav: bool = favs.has(iid)
 			var gbtn: Button = _make_treat_card_btn(iid, iname, cnt, is_fav)
-			gbtn.tooltip_text = "%s%s (%d шт.) — подарить" % ["★ Любимое! " if is_fav else "", iname, cnt]
+			gbtn.tooltip_text = "%s%s (%d шт.) — подарить\nПКМ — от чего помогает" % ["★ Любимое! " if is_fav else "", iname, cnt]
 			var chosen: String = iid
 			gbtn.pressed.connect(func() -> void: _on_gift_chosen(chosen))
+			gbtn.gui_input.connect(func(ev: InputEvent) -> void:
+				if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT:
+					ItemGuidePopup.show_for_item(self, chosen, get_viewport().get_mouse_position())
+					gbtn.accept_event()
+			)
 			_gift_grid.add_child(gbtn)
 		rendered_count += 1
 
@@ -2358,6 +2368,7 @@ func _on_action_pressed() -> void:
 
 
 func _close() -> void:
+	ItemGuidePopup.hide_popup(self)
 	var closing_id := _current_dialogue_id
 	var was_vn: bool = _vn_active or _personal_active
 	_current_dialogue_id = ""

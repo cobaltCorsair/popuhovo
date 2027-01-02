@@ -707,7 +707,7 @@ func _make_vn_oak_bar_style(pad_x: int = 44, pad_y: int = 9) -> StyleBoxTexture:
 	sb.texture_margin_right = 50
 	sb.texture_margin_top = 18
 	sb.texture_margin_bottom = 18
-	sb.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	sb.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 	sb.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 	sb.content_margin_left = pad_x
 	sb.content_margin_right = pad_x
@@ -723,7 +723,7 @@ func _make_vn_choice_scroll_style(tex: Texture2D, tint: Color = Color.WHITE) -> 
 	sb.texture_margin_right = 50
 	sb.texture_margin_top = 14
 	sb.texture_margin_bottom = 14
-	sb.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	sb.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 	sb.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 	sb.content_margin_left = 52
 	sb.content_margin_right = 46

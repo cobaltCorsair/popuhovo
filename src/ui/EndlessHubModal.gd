@@ -2462,10 +2462,10 @@ func _make_scroll_button_style(
 				s.texture = TEX_BTN_COMPACT_DISABLED
 			_:
 				s.texture = TEX_BTN_COMPACT_NORMAL
-		s.texture_margin_left = 12
-		s.texture_margin_right = 12
-		s.texture_margin_top = 10
-		s.texture_margin_bottom = 12
+		s.texture_margin_left = 14
+		s.texture_margin_right = 14
+		s.texture_margin_top = 12
+		s.texture_margin_bottom = 14
 	else:
 		match state:
 			"hover":
@@ -2476,12 +2476,12 @@ func _make_scroll_button_style(
 				s.texture = TEX_BTN_DISABLED
 			_:
 				s.texture = TEX_BTN_NORMAL
-		s.texture_margin_left = 26
-		s.texture_margin_right = 26
-		s.texture_margin_top = 10
-		s.texture_margin_bottom = 12
-	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
-	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+		s.texture_margin_left = 30
+		s.texture_margin_right = 30
+		s.texture_margin_top = 12
+		s.texture_margin_bottom = 14
+	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 	s.content_margin_left = pad_x
 	s.content_margin_right = pad_x
 	s.content_margin_top = pad_y

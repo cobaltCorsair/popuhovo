@@ -842,11 +842,16 @@ func _create_pantry_dish_row(dish_id: String) -> Dictionary:
 	panel.add_theme_stylebox_override("panel", _make_inset_box(PARCHMENT_PORTRAIT_BG, Color("#c7a268"), 7, 4, 6))
 
 	var did_cap: String = dish_id
+	var dish_guide: Dictionary = PopuhovoTheme.build_item_guide_info(dish_id)
+	panel.tooltip_text = str(dish_guide.get("full_tooltip", ""))
 	panel.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton:
 			var mb: InputEventMouseButton = ev as InputEventMouseButton
 			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 				_select_dish(did_cap)
+			elif mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT:
+				ItemGuidePopup.show_for_item(self, did_cap, get_viewport().get_mouse_position())
+				panel.accept_event()
 	)
 
 	var hbox := HBoxContainer.new()

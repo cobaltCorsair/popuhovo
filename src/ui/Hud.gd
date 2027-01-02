@@ -1710,9 +1710,21 @@ func _build_ui() -> void:
 		slot.gui_input.connect(func(ev: InputEvent) -> void:
 			if _on_hotbar_scroll_input(ev, slot):
 				return
-			if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
-				_activate_slot(idx)
-				slot.accept_event()
+			if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed:
+				var mb := ev as InputEventMouseButton
+				if mb.button_index == MOUSE_BUTTON_LEFT:
+					_activate_slot(idx)
+					slot.accept_event()
+				elif mb.button_index == MOUSE_BUTTON_RIGHT:
+					if idx < _slot_item_ids.size() and not _slot_item_ids[idx].is_empty():
+						var rect: Rect2 = slot.get_global_rect()
+						var anchor := Vector2(rect.position.x + rect.size.x * 0.5, rect.position.y)
+						var s_iid: String = _slot_item_ids[idx]
+						ItemGuidePopup.show_for_item(self, s_iid, anchor, {
+							"on_use": func() -> void: _activate_slot(idx),
+						})
+						_refresh_slot_hover_tag()
+					slot.accept_event()
 		)
 		_hotbar_hbox.add_child(slot)
 
@@ -2064,7 +2076,7 @@ func _apply_slot_hover_visual(idx: int) -> void:
 func _refresh_slot_hover_tag() -> void:
 	if _slot_hover_pill == null or _slot_hover_label == null:
 		return
-	if _ui_locked or _dialogue_open or (_prompt_panel != null and _prompt_panel.visible):
+	if _ui_locked or _dialogue_open or (_prompt_panel != null and _prompt_panel.visible) or ItemGuidePopup.is_open(self):
 		_slot_hover_pill.visible = false
 		return
 	var hovered_idx := -1
@@ -2077,18 +2089,12 @@ func _refresh_slot_hover_tag() -> void:
 		return
 	var iid: String = _slot_item_ids[hovered_idx]
 	var cnt: int = int(FluffSystem.inventory.get(iid, 0))
-	var def: Dictionary = DataRegistry.get_item(iid)
-	var item_name: String = DataRegistry.loc(str(def.get("name_key", iid)))
-	var parts: Array[String] = []
-	if int(def.get("hunger", 0)) > 0:
-		parts.append("+%d%% сыт." % int(def.get("hunger", 0)))
-	if int(def.get("energy", 0)) > 0:
-		parts.append("+%d%% энерг." % int(def.get("energy", 0)))
-	if int(def.get("fluff_delta", 0)) != 0:
-		parts.append("%+d%% пуш." % int(def.get("fluff_delta", 0)))
+	var guide: Dictionary = PopuhovoTheme.build_item_guide_info(iid)
+	var item_name: String = str(guide.get("title", iid))
+	var short_h: String = str(guide.get("short_hover", ""))
 	var pin_s := "★ " if FluffSystem.is_hotbar_pinned(iid) else ""
-	var eff_s := (" · " + ", ".join(parts)) if not parts.is_empty() else ""
-	_slot_hover_label.text = "%s%s ×%d%s  ·  [%d]" % [pin_s, item_name, cnt, eff_s, hovered_idx + 1]
+	var eff_s := (" · " + short_h) if not short_h.is_empty() else ""
+	_slot_hover_label.text = "%s%s ×%d%s  ·  [%d] · ПКМ — подробно" % [pin_s, item_name, cnt, eff_s, hovered_idx + 1]
 	_slot_hover_pill.visible = true
 
 
@@ -2139,6 +2145,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _activate_slot(idx: int) -> void:
+	ItemGuidePopup.hide_popup(self)
 	if _ui_locked or _dialogue_open or _is_travel_open():
 		return
 	if idx < 0 or idx >= 6:
@@ -3032,6 +3039,7 @@ func set_fluff_combo_banner(mult: int, streak: int, time_ratio: float) -> void:
 
 
 func _on_dialogue_requested(_id: String, _npc: Node) -> void:
+	ItemGuidePopup.hide_popup(self)
 	_dialogue_open = true
 	_prompt_panel.visible = false
 	if _slot_hover_pill != null:

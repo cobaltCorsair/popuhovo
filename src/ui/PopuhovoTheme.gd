@@ -204,11 +204,11 @@ static func make_wood_box(pad_x: int = 18, pad_y: int = 10) -> StyleBoxTexture:
 static func make_prompt_ribbon_box(pad_x: int = 44, pad_y: int = 10) -> StyleBoxTexture:
 	var s := StyleBoxTexture.new()
 	s.texture = load("%sui_vn_prompt_bar.png" % UI_DIR)
-	s.texture_margin_left = 48
-	s.texture_margin_right = 48
+	s.texture_margin_left = 50
+	s.texture_margin_right = 50
 	s.texture_margin_top = 15
 	s.texture_margin_bottom = 15
-	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 	s.content_margin_left = maxi(pad_x, 42)
 	s.content_margin_right = maxi(pad_x + 4, 46)
@@ -282,18 +282,19 @@ static func make_bar_styles(fill_filename: String) -> Dictionary:
 static func make_button_style(state_file: String, pad_x: int = 30, pad_y: int = 10, compact: bool = false) -> StyleBoxTexture:
 	var s := StyleBoxTexture.new()
 	s.texture = load("%s%s" % [UI_DIR, state_file])
-	if compact:
-		s.texture_margin_left = 12
-		s.texture_margin_right = 12
-		s.texture_margin_top = 10
-		s.texture_margin_bottom = 12
+	var is_compact_tex: bool = state_file.contains("compact") or (s.texture != null and s.texture.get_width() <= 64)
+	if is_compact_tex:
+		s.texture_margin_left = 14
+		s.texture_margin_right = 14
+		s.texture_margin_top = 12
+		s.texture_margin_bottom = 14
 	else:
-		s.texture_margin_left = 26
-		s.texture_margin_right = 26
-		s.texture_margin_top = 10
-		s.texture_margin_bottom = 12
-	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
-	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+		s.texture_margin_left = 30
+		s.texture_margin_right = 30
+		s.texture_margin_top = 12
+		s.texture_margin_bottom = 14
+	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 	if compact:
 		s.content_margin_left = maxi(pad_x, 14)
 		s.content_margin_right = maxi(pad_x, 14)
@@ -1161,3 +1162,250 @@ static func make_why_tip_banner(tip_id: String, title: String, explanation: Stri
 static func sync_why_tip_banner(panel: Control, tip_id: String) -> void:
 	if panel != null:
 		panel.visible = not FluffSystem.has_seen_why_tip(tip_id)
+
+
+static func build_item_guide_info(item_id: String, recipe_id: String = "") -> Dictionary:
+	var def: Dictionary = DataRegistry.get_item(item_id)
+	var title: String = DataRegistry.loc(str(def.get("name_key", item_id)))
+	if item_id == "custom_royal_cake" and FluffSystem != null:
+		var c_title: String = str(FluffSystem.custom_cake_spec.get("title", "")).strip_edges()
+		if not c_title.is_empty():
+			title = c_title
+	var icon_path: String = str(def.get("icon", ""))
+	var cat: String = str(def.get("category", "berry"))
+	var usable: bool = bool(def.get("usable", true))
+	var is_fruit: bool = FluffSystem.is_raw_fruit_item(item_id, def) if FluffSystem != null else bool(def.get("is_fruit", false))
+	var is_pea: bool = bool(def.get("is_pea", false))
+	var is_soothing: bool = FluffSystem.is_soothing_infusion_item(item_id, def) if FluffSystem != null else false
+	var cures_trepuh: bool = bool(def.get("cures_trepuh", false))
+	var is_mystery: bool = bool(def.get("is_mystery_bundle", false))
+	var is_clue: bool = bool(def.get("is_story_clue", false)) or cat == "quest"
+	var hg: int = int(def.get("hunger", 0))
+	var eg: int = int(def.get("energy", 0))
+	var gg: int = int(def.get("groom", 0))
+	var cg: int = int(def.get("cleanliness", 0))
+	var fd: int = int(def.get("fluff_delta", 0))
+	var wr: int = int(round(float(def.get("well_rested_sec", 0.0))))
+	var crown_b: int = int(def.get("crown_bonus", 0))
+	var sb_id: String = str(def.get("sandbox_buff", ""))
+	var sb_sec: int = int(round(float(def.get("sandbox_buff_sec", 0.0))))
+
+	var desc_key: String = str(def.get("desc_key", ""))
+	var loc_desc: String = ""
+	if not desc_key.is_empty():
+		var cand: String = DataRegistry.loc(desc_key)
+		if not cand.is_empty() and cand != desc_key:
+			loc_desc = cand
+
+	var badge: String = "Угощение"
+	var badge_color: Color = Color("#7E5120")
+	var helps_with: String = ""
+	var short_hover: String = ""
+	var caution: String = ""
+	var is_remedy: bool = false
+
+	if item_id == "mint_coffee":
+		badge = "Бодрящий напиток"
+		badge_color = Color("#7A4A18")
+		helps_with = "Для бодрости и дальних полётов: быстро возвращает энергию, даёт «Бодрость» на %d с и благодаря мяте мгновенно успокаивает животик и стресс пуха." % maxi(wr, 90)
+		if FluffSystem != null and FluffSystem.is_swamp_coffee_quest_active():
+			helps_with += " Первый стаканчик ждёт Хозяин Болот у западного барьера!"
+		short_hover = "бодрость, энергия и мята"
+		is_remedy = true
+	elif is_pea:
+		badge = "От боли в животике"
+		badge_color = Color("#2C7846")
+		helps_with = "Первое средство от боли в животике! Мгновенно снимает боль после 3 сладких ягод и сбрасывает счётчик сырых ягод."
+		if item_id == "pea":
+			helps_with += " (Немного снижает пушёность — попушки едят его как лекарство.)"
+		short_hover = "снимает боль в животике"
+		is_remedy = true
+	elif is_soothing:
+		badge = "Лечебный отвар"
+		badge_color = Color("#2B7A4B")
+		var extra_wr: String = (" Ещё и даёт долгую «Бодрость» на %d с!" % wr) if wr > 0 else ""
+		helps_with = "Мгновенно лечит боль в животике и снимает «стресс пуха» (после дождя или испуга). Восстанавливает энергию и сбрасывает счётчик сладких ягод.%s" % extra_wr
+		short_hover = "лечит животик и стресс"
+		is_remedy = true
+	elif cures_trepuh:
+		badge = "Средство от репьёв"
+		badge_color = Color("#5A4B8C")
+		helps_with = "Выводит из состояния «Трепух», отмывает и расчёсывает шёрстку, снимает «стресс пуха» и сбрасывает счётчик сладкого. Можно применять и для ухода за дикими попушками!"
+		if wr > 0:
+			helps_with += " Дарит «Бодрость» на %d с." % wr
+		short_hover = "снимает репьи и стресс"
+		is_remedy = true
+	elif item_id == "fluff_comb":
+		badge = "Уход за пухом"
+		badge_color = Color("#6A4B8A")
+		helps_with = "Бережно вычёсывает подпушек (+%d%%) и поднимает пушёность. Подходит и для ухода за дикими попушками в чаще и на болотах." % gg
+		short_hover = "вычёсывает подпушек"
+		is_remedy = true
+	elif item_id == "moss_pillow":
+		badge = "От усталости"
+		badge_color = Color("#2D7352")
+		helps_with = "Быстро снимает усталость в дороге (+%d%% энергии) и даёт «Бодрость» на %d с — удобно без возвращения в гнёздышко." % [eg, wr]
+		short_hover = "энергия и бодрость"
+		is_remedy = true
+	elif item_id == "marsh_charm":
+		badge = "Талисман бодрости"
+		badge_color = Color("#2F6E78")
+		helps_with = "Даёт мощный запас энергии (+%d%%), очищает шёрстку и включает долгую «Бодрость» на %d с (×1.5 к росту пушёности)." % [eg, wr]
+		short_hover = "долгая бодрость и чистота"
+		is_remedy = true
+	elif is_mystery:
+		badge = "Сюрприз"
+		badge_color = Color("#9B5A1C")
+		helps_with = "Таинственный свёрток-подарок: нажми ЛКМ, чтобы развернуть и получить случайную ягодку, угощение или редкость!"
+		short_hover = "открыть сюрприз"
+	elif sb_id == "speed_cookie":
+		badge = "Ускорение"
+		badge_color = Color("#B5471D")
+		helps_with = "Для быстрого бега! Возвращает сытость и энергию, сбрасывает счётчик ягод и ускоряет попушка на %d с." % sb_sec
+		short_hover = "ускорение бега и энергия"
+	elif sb_id == "fizz_bubbles":
+		badge = "Освежающий напиток"
+		badge_color = Color("#2B749B")
+		helps_with = "Освежает, очищает пух, бодрит и запускает весёлые шипучие пузырьки вокруг попушка на %d с. Сбрасывает счётчик сладких ягод." % sb_sec
+		short_hover = "энергия, чистота и пузырьки"
+	elif sb_id == "prickly_hair":
+		badge = "Шутливое блюдо"
+		badge_color = Color("#8B5A2B")
+		helps_with = "Сытная каша, которая на %d с смешно топорщит шёрстку «ёжиком»! Сбрасывает счётчик сладких ягод и облегчает животик (−15 с)." % sb_sec
+		short_hover = "сытость и пух «ёжиком»"
+	elif is_clue:
+		badge = "Улика Барьера"
+		badge_color = Color("#2A7B47")
+		helps_with = loc_desc if not loc_desc.is_empty() else "Сюжетная улика расследования Западного Барьера — покажи её Дракону Ларну в Замке."
+		short_hover = "сюжетная улика"
+	elif is_fruit:
+		badge = "Сладкая ягода"
+		badge_color = Color("#A83B32")
+		helps_with = "Быстрый лесной перекус: утоляет голод и поднимает пушёность. Также годится для варенья, пирогов и угощения друзей."
+		caution = "⚠ Осторожно: 3 сырые ягодки подряд вызывают боль в животике на 45 с! Чередуй с блюдом, чаем, орешком или зелёным горошком."
+		short_hover = "перекус (3 подряд = животик)"
+	elif usable and cat == "dish":
+		badge = "Тёплое блюдо" if wr <= 0 else "Сытное блюдо + бодрость"
+		badge_color = Color("#8A5616")
+		var parts_h: Array[String] = []
+		if hg >= 45 and eg >= 30:
+			parts_h.append("Очень сытное и бодрящее угощение: хорошо восстанавливает силы и пушёность.")
+		elif eg >= 35:
+			parts_h.append("Отлично возвращает энергию и поднимает настроение.")
+		else:
+			parts_h.append("Вкусное угощение для сытости и пушёности.")
+		if bool(def.get("resets_streak", false)):
+			parts_h.append("Сбрасывает счётчик сырых ягод и облегчает боль в животике (−15 с).")
+		if wr > 0:
+			parts_h.append("Дарит «Бодрость» на %d с (×1.5 к росту пушёности)." % wr)
+		if cg > 0:
+			parts_h.append("Освежает и очищает шёрстку.")
+		if gg > 0:
+			parts_h.append("Ухаживает за подпушком.")
+		if crown_b > 0:
+			parts_h.append("Приближает Золотую Корону (+%d%%)." % crown_b)
+		if not loc_desc.is_empty():
+			parts_h.append(loc_desc)
+		helps_with = " ".join(parts_h)
+		short_hover = "сытость и бодрость" if wr > 0 else ("бодрость и сытость" if eg >= 30 else "сытость и сброс ягод")
+	elif usable:
+		badge = "Лесной дар"
+		badge_color = Color("#3F6D34")
+		var f_parts: Array[String] = []
+		if item_id in ["hazelnut", "cedar_cone"]:
+			f_parts.append("Полезный хрустящий перекус: сбрасывает счётчик сладких ягод и не вызывает боли в животике.")
+		elif wr > 0:
+			f_parts.append("Редкий дар долины: восстанавливает силы, сбрасывает счётчик ягод и дарит «Бодрость» на %d с." % wr)
+		else:
+			f_parts.append("Полезный природный перекус: восстанавливает силы и сбрасывает счётчик сладких ягод.")
+		if cg > 0:
+			f_parts.append("Приятно очищает шёрстку.")
+		if gg > 0:
+			f_parts.append("Придаёт блеск подпушку.")
+		if not loc_desc.is_empty():
+			f_parts.append(loc_desc)
+		helps_with = " ".join(f_parts)
+		short_hover = "полезный дар и сброс ягод"
+	elif cat == "forage":
+		badge = "Ингредиент"
+		badge_color = Color("#466D36")
+		helps_with = loc_desc if not loc_desc.is_empty() else "Природный ингредиент для готовки в «Рецептах», у очага, в Пекарне или в Лечебной."
+		short_hover = "ингредиент для рецептов"
+	else:
+		badge = "Редкость / подарок"
+		badge_color = Color("#7E5520")
+		helps_with = loc_desc if not loc_desc.is_empty() else "Ценная находка Попухово: можно подарить друзьям («Угостить» в диалоге), обменять или отнести в музей."
+		short_hover = "подарок или редкость"
+
+	# Build crisp numeric stats line
+	var stat_parts: Array[String] = []
+	if hg > 0:
+		stat_parts.append("+%d%% сытость" % hg)
+	if eg > 0:
+		stat_parts.append("+%d%% энергия" % eg)
+	if gg > 0:
+		stat_parts.append("+%d%% подпушек" % gg)
+	if cg > 0:
+		stat_parts.append("+%d%% чистота" % cg)
+	if fd != 0:
+		stat_parts.append("%+d%% пушёность" % fd)
+	if wr > 0:
+		stat_parts.append("Бодрость %d с" % wr)
+	if crown_b > 0:
+		stat_parts.append("+%d%% Короны" % crown_b)
+	var stats_line: String = " · ".join(stat_parts)
+
+	# Build recipe usage / recipe ingredients hint
+	var recipes_hint: String = ""
+	if not recipe_id.is_empty():
+		var rec: Dictionary = DataRegistry.get_recipe(recipe_id)
+		if not rec.is_empty():
+			var ings: Dictionary = rec.get("ingredients", {})
+			var ing_names: Array[String] = []
+			for ik in ings.keys():
+				var idf: Dictionary = DataRegistry.get_item(str(ik))
+				var iname: String = DataRegistry.loc(str(idf.get("name_key", str(ik))))
+				ing_names.append("%s ×%d" % [iname, int(ings[ik])])
+			if not ing_names.is_empty():
+				recipes_hint = "Состав рецепта: %s" % ", ".join(ing_names)
+	elif not usable or cat == "forage" or is_fruit:
+		var used_in: Array[String] = []
+		for r_val in DataRegistry.recipes:
+			if not (r_val is Dictionary):
+				continue
+			var rec_d: Dictionary = r_val as Dictionary
+			var ings_d: Dictionary = rec_d.get("ingredients", {})
+			if ings_d.has(item_id):
+				var out_id: String = str(rec_d.get("result_item", rec_d.get("id", "")))
+				var odef: Dictionary = DataRegistry.get_item(out_id)
+				var oname: String = DataRegistry.loc(str(odef.get("name_key", out_id)))
+				if not used_in.has(oname):
+					used_in.append(oname)
+				if used_in.size() >= 4:
+					break
+		if not used_in.is_empty():
+			recipes_hint = "Идёт в рецепты: %s" % ", ".join(used_in)
+
+	var tooltip_lines: Array[String] = ["%s (%s)" % [title, badge], helps_with]
+	if not stats_line.is_empty():
+		tooltip_lines.append(stats_line)
+	if not caution.is_empty():
+		tooltip_lines.append(caution)
+	tooltip_lines.append("ПКМ — открыть подробную карточку")
+
+	return {
+		"item_id": item_id,
+		"title": title,
+		"icon": icon_path,
+		"badge": badge,
+		"badge_color": badge_color,
+		"helps_with": helps_with,
+		"stats_line": stats_line,
+		"caution": caution,
+		"recipes_hint": recipes_hint,
+		"short_hover": short_hover,
+		"usable": usable,
+		"category": cat,
+		"is_remedy": is_remedy,
+		"full_tooltip": "\n".join(tooltip_lines),
+	}

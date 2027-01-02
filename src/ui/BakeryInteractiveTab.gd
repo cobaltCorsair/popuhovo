@@ -1880,11 +1880,18 @@ func _build_classic_recipes_panel(parent: Control) -> void:
 		card.custom_minimum_size = Vector2(0.0, 90.0)
 		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		var r_idx: int = i
+		var c_item_id: String = str(rdef.get("item_id", ""))
+		var c_recipe_id: String = str(rdef.get("recipe_id", ""))
+		var c_guide: Dictionary = PopuhovoTheme.build_item_guide_info(c_item_id, c_recipe_id)
+		card.tooltip_text = str(c_guide.get("full_tooltip", ""))
 		card.gui_input.connect(func(ev: InputEvent) -> void:
 			if ev is InputEventMouseButton:
 				var mb := ev as InputEventMouseButton
 				if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 					_select_classic_recipe(r_idx)
+				elif mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT:
+					ItemGuidePopup.show_for_item(self, c_item_id, get_viewport().get_mouse_position(), {"recipe_id": c_recipe_id})
+					card.accept_event()
 		)
 		grid.add_child(card)
 
