@@ -32,6 +32,10 @@ const TEX_PANTRY_FROST_BERRIES: Texture2D = preload("res://assets/original/props
 const TEX_PANTRY_HONEY_HERBS: Texture2D = preload("res://assets/original/props/mw11_pantry_honey_herbs.png")
 const TEX_DUNGEON_OAK_RACK: Texture2D = preload("res://assets/original/props/mw12_dungeon_oak_rack.png")
 const TEX_DUNGEON_STONE_PEDESTAL: Texture2D = preload("res://assets/original/props/mw12_dungeon_stone_pedestal.png")
+const TEX_STONE_LIGHT: Texture2D = preload("res://assets/original/props/mw12_stone_light.png")
+const TEX_STONE_COLD: Texture2D = preload("res://assets/original/props/mw12_stone_cold.png")
+const TEX_STONE_WARM: Texture2D = preload("res://assets/original/props/mw12_stone_warm.png")
+const TEX_STONE_RAINBOW: Texture2D = preload("res://assets/original/props/mw12_stone_rainbow.png")
 
 const STONE_ORDER: Array[String] = ["stone_light", "stone_cold", "stone_warm", "stone_rainbow"]
 const TABLET_IDS: Array[String] = ["tablet_1", "tablet_2", "tablet_3", "tablet_4", "tablet_5", "tablet_6"]
@@ -118,7 +122,7 @@ class CavernAmbientFxLayer extends Node2D:
 	var lit_stone_flags: Array[bool] = [false, false, false, false]
 
 	func _init() -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 	func _draw() -> void:
 		# 1. Shimmering turquoise thermal pool ripples at (842, 134)
@@ -190,7 +194,7 @@ class CavernForegroundFxLayer extends Node2D:
 	var shrine_awakened: bool = false
 
 	func _init() -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 	func _draw() -> void:
 		# Subtle floating fireflies & luminous spores drifting across all 5 chambers
@@ -552,7 +556,7 @@ class EnchantedStoneInteractable extends StaticBody2D:
 	var _burst: CPUParticles2D
 
 	func _init() -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 	func _ready() -> void:
 		collision_layer = 1
@@ -635,54 +639,72 @@ class EnchantedStoneInteractable extends StaticBody2D:
 		if w > 0.0 and h > 0.0:
 			draw_rect(Rect2(floorf(x), floorf(y), w, h), col)
 
+	func _get_stone_texture() -> Texture2D:
+		match stone_id:
+			"stone_cold":
+				return TEX_STONE_COLD
+			"stone_warm":
+				return TEX_STONE_WARM
+			"stone_rainbow":
+				return TEX_STONE_RAINBOW
+			_:
+				return TEX_STONE_LIGHT
+
 	func _draw() -> void:
 		var pulse: float = 0.5 + 0.5 * sin(_clock * (3.6 if is_lit else 1.8))
 		var orb_col: Color = get_active_color()
 		var orb_hi: Color = orb_col.lerp(Color(1.0, 1.0, 1.0, 1.0), 0.55 if is_lit else 0.22)
-		var orb_sh: Color = orb_col.darkened(0.36)
-		var st_ol := Color("#231c18")
 
 		# 16-bit carved runic stone pedestal with golden top bowl (66x128 -> 28x54 world px)
 		if TEX_DUNGEON_STONE_PEDESTAL != null:
 			draw_texture_rect(TEX_DUNGEON_STONE_PEDESTAL, Rect2(-14.0, -52.0, 28.0, 54.0), false)
 
-		# Subtle elemental rune glow pulsing across the carved pedestal shaft
-		var rune_alpha: float = (0.34 + 0.22 * pulse) if is_lit else (0.14 + 0.08 * pulse)
-		draw_circle(Vector2(0.0, -18.0), 6.0, Color(orb_col.r, orb_col.g, orb_col.b, rune_alpha * 0.55))
-		_px(-1.0, -22.0, 2.0, 7.0, Color(orb_col.r, orb_col.g, orb_col.b, rune_alpha))
+		# Soft elemental rune glow pulsing across the carved pedestal shaft
+		var rune_alpha: float = (0.36 + 0.22 * pulse) if is_lit else (0.14 + 0.08 * pulse)
+		draw_texture_rect(
+			SparkleFx.TEX_ORB,
+			Rect2(-7.0, -25.0, 14.0, 14.0),
+			false,
+			Color(orb_col.r, orb_col.g, orb_col.b, rune_alpha * 0.72)
+		)
 
-		# Pulsing glowing elemental crystal orb & activation aura hovering cleanly above the golden bowl
-		var bob_y: float = -53.5 - (sin(_clock * 3.0) * 2.2 if is_lit else sin(_clock * 1.6) * 0.7)
+		# Pulsing glowing elemental crystal & activation aura hovering cleanly above the golden bowl
+		var bob_y: float = -54.0 - (sin(_clock * 3.0) * 2.2 if is_lit else sin(_clock * 1.6) * 0.7)
 		var orb_c := Vector2(0.0, bob_y)
+		var aura_r: float = (18.0 + pulse * 4.0) if is_lit else (10.5 + pulse * 2.0)
+		draw_texture_rect(
+			SparkleFx.TEX_ORB,
+			Rect2(orb_c - Vector2(aura_r, aura_r), Vector2(aura_r * 2.0, aura_r * 2.0)),
+			false,
+			Color(orb_col.r, orb_col.g, orb_col.b, (0.44 + 0.16 * pulse) if is_lit else (0.20 + 0.08 * pulse))
+		)
 		if is_lit:
-			draw_circle(orb_c, 13.0 + pulse * 3.0, Color(orb_col.r, orb_col.g, orb_col.b, 0.22 + 0.10 * pulse))
-			draw_circle(orb_c, 8.2 + pulse * 1.5, Color(orb_hi.r, orb_hi.g, orb_hi.b, 0.36))
-			draw_circle(Vector2(0.0, -45.0), 9.0 + pulse * 1.5, Color(orb_col.r, orb_col.g, orb_col.b, 0.18 + 0.08 * pulse))
-		else:
-			draw_circle(orb_c, 7.5 + pulse * 1.0, Color(dim_color.r, dim_color.g, dim_color.b, 0.16 + 0.08 * pulse))
+			draw_texture_rect(
+				SparkleFx.TEX_ORB,
+				Rect2(Vector2(-10.0, -52.0), Vector2(20.0, 14.0)),
+				false,
+				Color(orb_hi.r, orb_hi.g, orb_hi.b, 0.26 + 0.10 * pulse)
+			)
 
-		# Faceted pixel crystal orb
-		var cy: float = floorf(bob_y)
-		_px(-4.0, cy - 5.0, 8.0, 10.0, st_ol)
-		_px(-5.0, cy - 3.0, 10.0, 6.0, st_ol)
-		_px(-2.0, cy - 6.0, 4.0, 12.0, st_ol)
+		# High-detail painted 16-bit faceted elemental crystal sprite (48x48 -> 20x20 world px)
+		var stone_tex: Texture2D = _get_stone_texture()
+		if stone_tex != null:
+			var stone_tint: Color = Color(1.06, 1.04, 1.0, 1.0) if is_lit else Color(0.74, 0.76, 0.84, 0.94)
+			if is_rainbow and is_lit:
+				var shift: Color = orb_col.lerp(Color.WHITE, 0.72)
+				stone_tint = Color(shift.r * 1.08, shift.g * 1.08, shift.b * 1.08, 1.0)
+			draw_texture_rect(stone_tex, Rect2(-10.0, bob_y - 10.5, 20.0, 20.0), false, stone_tint)
 
-		_px(-3.0, cy - 4.0, 6.0, 8.0, orb_col)
-		_px(-4.0, cy - 2.0, 8.0, 4.0, orb_col)
-		_px(-1.0, cy - 5.0, 2.0, 10.0, orb_col)
-
-		_px(1.0, cy - 2.0, 3.0, 4.0, orb_sh)
-		_px(-1.0, cy + 2.0, 3.0, 2.0, orb_sh)
-		_px(-3.0, cy - 3.0, 3.0, 3.0, orb_hi)
-		_px(-2.0, cy - 4.0, 2.0, 1.0, Color(1.0, 1.0, 1.0, 0.92 if is_lit else 0.45))
-
-		# Unlit subtle callout glint above crystal so players spot it right away
-		if not is_lit:
-			var gx: float = 0.0
-			var gy: float = cy - 11.0 - sin(_clock * 3.2) * 1.5
-			var ga: float = 0.45 + 0.45 * pulse
-			_px(gx, gy - 2.0, 1.0, 5.0, Color(lit_color.r, lit_color.g, lit_color.b, ga))
-			_px(gx - 2.0, gy, 5.0, 1.0, Color(lit_color.r, lit_color.g, lit_color.b, ga))
+		# Delicate twinkling star glint above the crystal
+		var gy: float = bob_y - 11.5 - sin(_clock * 3.2) * 1.4
+		var ga: float = (0.78 + 0.22 * pulse) if is_lit else (0.50 + 0.35 * pulse)
+		SparkleFx.draw_star_glint(
+			self,
+			Vector2(0.0, gy),
+			(7.0 + pulse * 2.5) if is_lit else (5.5 + pulse * 1.8),
+			Color(lit_color.r, lit_color.g, lit_color.b, ga),
+			is_lit
+		)
 
 	func get_prompt() -> String:
 		if is_lit:
@@ -848,7 +870,7 @@ class UndergroundWinterShelvesInteractable extends StaticBody2D:
 	var _burst: CPUParticles2D
 
 	func _init() -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 	func _ready() -> void:
 		collision_layer = 1
@@ -1205,7 +1227,7 @@ class UndergroundGemPickup extends Node2D:
 	var _area: Area2D
 
 	func _init() -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 	func _ready() -> void:
 		_sprite = Sprite2D.new()
@@ -1303,7 +1325,7 @@ class IronCatacombsGrateInteractable extends StaticBody2D:
 	var _clock: float = 0.0
 
 	func _init() -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 	func _ready() -> void:
 		collision_layer = 1
@@ -1383,7 +1405,7 @@ class RootHeartShrineInteractable extends StaticBody2D:
 	var _awaken_burst: CPUParticles2D
 
 	func _init() -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 	func _ready() -> void:
 		collision_layer = 1
@@ -1531,7 +1553,7 @@ class DeepBurrowsPortalInteractable extends StaticBody2D:
 	var _burst: CPUParticles2D
 
 	func _init() -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 	func _ready() -> void:
 		collision_layer = 1
