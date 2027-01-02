@@ -14,7 +14,7 @@ const MODE_TITLES: Dictionary = {
 	"puhraoke": "Пухраоке",
 	"school_quiz": "Школа",
 	"moth_catch": "Пруд",
-	"water_fishing": "Рыбалка",
+	"water_fishing": "Сокровища",
 	"puhovik_stack": "Попуховик",
 }
 
@@ -2691,7 +2691,7 @@ func _switch_mode(mode_id: String) -> void:
 			AudioSystem.set_ambience_override("watermill_brook")
 			_start_moth_round()
 		"water_fishing":
-			_header_title_lbl.text = "Уютная рыбалка"
+			_header_title_lbl.text = "Угощение у пруда и жемчуг"
 			AudioSystem.set_music_override("")
 			AudioSystem.set_ambience_override("watermill_brook")
 			_set_fishing_spot(_fish_spot)
@@ -2808,10 +2808,10 @@ func _build_hub_panel() -> VBoxContainer:
 				},
 				{
 					"id": "water_fishing",
-					"title": "Уютная рыбалка",
+					"title": "Угощение у пруда и жемчуг",
 					"badge": "★ Лёгкий",
 					"where": "Пруд и Хрустальный берег · Редкие сокровища для Зала Чудес",
-					"desc": "Забрасывай удочку и выуживай волшебные ракушки, жемчуг и диковинки без спешки.",
+					"desc": "Опускай в воду сладкую ягодку на ленточке: угощай рыбок, отпускай их играть и собирай жемчужинки с ракушками!",
 					"action": func() -> void: _switch_mode("water_fishing"),
 				},
 				{
@@ -3501,8 +3501,8 @@ func _build_quiz_panel() -> VBoxContainer:
 	board_margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	board_margin.add_theme_constant_override("margin_left", 52)
 	board_margin.add_theme_constant_override("margin_right", 50)
-	board_margin.add_theme_constant_override("margin_top", 40)
-	board_margin.add_theme_constant_override("margin_bottom", 46)
+	board_margin.add_theme_constant_override("margin_top", 28)
+	board_margin.add_theme_constant_override("margin_bottom", 68)
 	board.add_child(board_margin)
 
 	var board_hbox := HBoxContainer.new()
@@ -3530,7 +3530,7 @@ func _build_quiz_panel() -> VBoxContainer:
 	board_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	board_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	board_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	board_vbox.add_theme_constant_override("separation", 6)
+	board_vbox.add_theme_constant_override("separation", 4)
 	board_hbox.add_child(board_vbox)
 
 	_quiz_board_tag_lbl = PopuhovoTheme.make_label("✦ Попушкола · Уход за пухом ✦", 13, Color(0.84, 0.95, 0.80, 0.92), HORIZONTAL_ALIGNMENT_CENTER, false, true)
@@ -3552,10 +3552,10 @@ func _build_quiz_panel() -> VBoxContainer:
 	dip_sb.border_color = Color("#e09e24")
 	dip_sb.set_border_width_all(3)
 	dip_sb.set_corner_radius_all(10)
-	dip_sb.content_margin_left = 16
-	dip_sb.content_margin_right = 18
-	dip_sb.content_margin_top = 8
-	dip_sb.content_margin_bottom = 8
+	dip_sb.content_margin_left = 14
+	dip_sb.content_margin_right = 16
+	dip_sb.content_margin_top = 5
+	dip_sb.content_margin_bottom = 5
 	_quiz_diploma_banner.add_theme_stylebox_override("panel", dip_sb)
 	dip_center.add_child(_quiz_diploma_banner)
 
@@ -3587,7 +3587,7 @@ func _build_quiz_panel() -> VBoxContainer:
 	_quiz_grade_lbl.visible = false
 	board_vbox.add_child(_quiz_grade_lbl)
 
-	_quiz_explain_lbl = PopuhovoTheme.make_label("", 14, Color(0.86, 0.96, 0.86, 0.96), HORIZONTAL_ALIGNMENT_CENTER)
+	_quiz_explain_lbl = PopuhovoTheme.make_label("", 13, Color(0.86, 0.96, 0.86, 0.96), HORIZONTAL_ALIGNMENT_CENTER)
 	_quiz_explain_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_quiz_explain_lbl.visible = false
 	board_vbox.add_child(_quiz_explain_lbl)
@@ -3659,6 +3659,31 @@ func _refresh_quiz_course_pills() -> void:
 		_quiz_puhtestat_pill.visible = _is_puhtestat_earned()
 
 
+static func _shuffle_quiz_choices(q: Dictionary, prev_correct: int = -1) -> Dictionary:
+	var raw_choices: Array = q.get("choices", []) as Array
+	if raw_choices.size() < 2:
+		return q
+	var old_correct: int = clampi(int(q.get("correct", 0)), 0, raw_choices.size() - 1)
+	var idxs: Array[int] = []
+	for i in range(raw_choices.size()):
+		idxs.append(i)
+	idxs.shuffle()
+	var new_correct: int = idxs.find(old_correct)
+	# Avoid repeating the exact same letter back-to-back when possible
+	if prev_correct >= 0 and new_correct == prev_correct and idxs.size() >= 2:
+		var swap_with: int = (new_correct + 1 + (randi() % (idxs.size() - 1))) % idxs.size()
+		var tmp: int = idxs[new_correct]
+		idxs[new_correct] = idxs[swap_with]
+		idxs[swap_with] = tmp
+		new_correct = swap_with
+	var new_choices: Array = []
+	for orig_i: int in idxs:
+		new_choices.append(raw_choices[orig_i])
+	q["choices"] = new_choices
+	q["correct"] = new_correct
+	return q
+
+
 func _build_course_question_pool(course_id: String) -> Array[Dictionary]:
 	var pool: Array[Dictionary] = []
 	if course_id == "course_exam":
@@ -3693,6 +3718,10 @@ func _build_course_question_pool(course_id: String) -> Array[Dictionary]:
 				used_ids[eqid] = true
 				pool.append(eq)
 		pool.shuffle()
+		var prev_c: int = -1
+		for i in range(pool.size()):
+			pool[i] = _shuffle_quiz_choices(pool[i], prev_c)
+			prev_c = int(pool[i].get("correct", -1))
 		return pool
 
 	var course_arr: Array = SCHOOL_COURSE_QUESTIONS.get(course_id, []) as Array
@@ -3701,8 +3730,11 @@ func _build_course_question_pool(course_id: String) -> Array[Dictionary]:
 			pool.append((raw_q as Dictionary).duplicate(true))
 	pool.shuffle()
 	var out: Array[Dictionary] = []
+	var prev_idx: int = -1
 	for i in range(mini(QUIZ_ROUND_SIZE, pool.size())):
-		out.append(pool[i])
+		var shuffled_q: Dictionary = _shuffle_quiz_choices(pool[i], prev_idx)
+		prev_idx = int(shuffled_q.get("correct", -1))
+		out.append(shuffled_q)
 	return out
 
 
@@ -3777,6 +3809,7 @@ func _refresh_quiz_view() -> void:
 	if _quiz_progress_lbl != null:
 		_quiz_progress_lbl.text = "%s · Вопрос %d / %d" % [ctitle, _quiz_idx + 1, total]
 	if _quiz_question_lbl != null:
+		_quiz_question_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		_quiz_question_lbl.text = str(q.get("question", ""))
 	if _quiz_diploma_banner != null:
 		_quiz_diploma_banner.visible = false
@@ -3876,6 +3909,7 @@ func _show_quiz_summary() -> void:
 	if _quiz_best_lbl != null:
 		_quiz_best_lbl.text = "Рекорд: %d / %d" % [_get_course_best(_quiz_course_id), QUIZ_ROUND_SIZE]
 	if _quiz_question_lbl != null:
+		_quiz_question_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_quiz_question_lbl.text = "Результат: %d из %d верных ответов" % [_quiz_correct, total]
 
 	if _quiz_correct >= 4:
@@ -4321,7 +4355,7 @@ func _build_fishing_panel() -> VBoxContainer:
 	_fish_count_lbl = PopuhovoTheme.make_label("Найдено: 0 / 8", 15, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, false, true)
 	cnt_pill.add_child(_fish_count_lbl)
 
-	_fish_action_btn = PopuhovoTheme.make_button("Забросить удочку", "", 14, Vector2(204, 40), 22)
+	_fish_action_btn = PopuhovoTheme.make_button("Опустить угощение", "", 14, Vector2(214, 40), 22)
 	_fish_action_btn.pressed.connect(_on_fishing_primary_action)
 	top_bar.add_child(_fish_action_btn)
 
@@ -4458,7 +4492,7 @@ func _build_fishing_panel() -> VBoxContainer:
 	_fish_card_lore.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	card_col.add_child(_fish_card_lore)
 
-	var recast_hint := PopuhovoTheme.make_label("Кликни по воде или нажми Space, чтобы забросить снова!", 12, Color("#6b4a26"), HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	var recast_hint := PopuhovoTheme.make_label("Кликни по воде или нажми Space, чтобы угостить рыбок ещё раз!", 12, Color("#6b4a26"), HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	recast_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card_col.add_child(recast_hint)
 
@@ -4664,7 +4698,7 @@ func _step_fishing(delta: float) -> void:
 		if _fish_bite_remaining <= 0.0:
 			_fish_state = "idle"
 			_fish_canvas.reset_idle()
-			_fish_canvas.show_notice("Рыбка уплыла... Забрось удочку ещё раз!", 2.4)
+			_fish_canvas.show_notice("Карпик уплыл играть к кувшинкам… Попробуй ещё раз!", 2.4)
 			_refresh_fishing_hud()
 	_fish_canvas.step(delta)
 
@@ -4682,16 +4716,16 @@ func _refresh_fishing_hud() -> void:
 	if _fish_action_btn != null:
 		match _fish_state:
 			"idle":
-				_fish_action_btn.text = "Забросить удочку"
+				_fish_action_btn.text = "Опустить угощение"
 				_fish_action_btn.modulate = Color.WHITE
 			"waiting":
-				_fish_action_btn.text = "Подсечь!"
+				_fish_action_btn.text = "Ждём плеска…"
 				_fish_action_btn.modulate = Color(0.92, 0.94, 0.98, 0.95)
 			"bite":
-				_fish_action_btn.text = "★ Подсечь!"
+				_fish_action_btn.text = "★ Угостить и взять дар!"
 				_fish_action_btn.modulate = Color(1.0, 0.94, 0.56, 1.0)
 			"caught":
-				_fish_action_btn.text = "Забросить удочку"
+				_fish_action_btn.text = "Опустить угощение"
 				_fish_action_btn.modulate = Color(0.94, 1.0, 0.90, 1.0)
 
 

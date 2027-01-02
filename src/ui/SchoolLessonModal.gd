@@ -383,9 +383,31 @@ func select_teacher(teacher_id: String) -> void:
 	_active_questions.clear()
 	var q_raw: Variant = t_data.get("questions", [])
 	if typeof(q_raw) == TYPE_ARRAY:
+		var prev_c: int = -1
 		for q_entry in (q_raw as Array):
 			if typeof(q_entry) == TYPE_DICTIONARY:
-				_active_questions.append((q_entry as Dictionary).duplicate(true))
+				var qd: Dictionary = (q_entry as Dictionary).duplicate(true)
+				var ch_raw: Array = qd.get("choices", []) as Array
+				if ch_raw.size() >= 2:
+					var old_c: int = clampi(int(qd.get("correct_idx", 0)), 0, ch_raw.size() - 1)
+					var idxs: Array[int] = []
+					for ci in range(ch_raw.size()):
+						idxs.append(ci)
+					idxs.shuffle()
+					var new_c: int = idxs.find(old_c)
+					if prev_c >= 0 and new_c == prev_c and idxs.size() >= 2:
+						var sw: int = (new_c + 1) % idxs.size()
+						var tmp: int = idxs[new_c]
+						idxs[new_c] = idxs[sw]
+						idxs[sw] = tmp
+						new_c = sw
+					var new_ch: Array = []
+					for oi: int in idxs:
+						new_ch.append(ch_raw[oi])
+					qd["choices"] = new_ch
+					qd["correct_idx"] = new_c
+					prev_c = new_c
+				_active_questions.append(qd)
 
 	_question_idx = 0
 	_question_solved = false

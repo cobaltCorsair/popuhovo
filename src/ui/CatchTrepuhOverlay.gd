@@ -89,11 +89,11 @@ const DIFFICULTIES: Array[Dictionary] = [
 ]
 
 const TREPUH_KINDS: Array[Dictionary] = [
-	{"id": "bramble_trepuh", "name": "Терновый трепух", "portrait": "res://assets/original/ui/portrait_bramble_trepuh.png", "pts": 10, "is_trepuh": true, "speed": 1.0},
-	{"id": "plum_trepuh", "name": "Сливовый трепух", "portrait": "res://assets/original/ui/portrait_plum_trepuh.png", "pts": 10, "is_trepuh": true, "speed": 1.08},
-	{"id": "bog_trepuh", "name": "Болотный трепух", "portrait": "res://assets/original/ui/portrait_bog_trepuh.png", "pts": 12, "is_trepuh": true, "speed": 1.0},
-	{"id": "sleepy_trepuh", "name": "Сонный трепух", "portrait": "res://assets/original/ui/portrait_sleepy_trepuh.png", "pts": 12, "is_trepuh": true, "speed": 0.78},
+	{"id": "wild_trepuh", "name": "Дикий трепух", "portrait": "res://assets/original/ui/wash_trepuh_muddy.png", "pts": 10, "is_trepuh": true, "speed": 1.0},
+	{"id": "bramble_trepuh", "name": "Терновый трепух", "portrait": "res://assets/original/ui/portrait_bramble_trepuh.png", "pts": 10, "is_trepuh": true, "speed": 1.05},
 	{"id": "pine_trepuh", "name": "Хвойный трепух", "portrait": "res://assets/original/ui/portrait_pine_trepuh.png", "pts": 12, "is_trepuh": true, "speed": 1.12},
+	{"id": "healer_trepuh", "name": "Растрёпанный трепух", "portrait": "res://assets/original/ui/portrait_healer_trepuh.png", "pts": 12, "is_trepuh": true, "speed": 0.96},
+	{"id": "bog_trepuh", "name": "Болотный трепух", "portrait": "res://assets/original/ui/portrait_bog_trepuh.png", "pts": 12, "is_trepuh": true, "speed": 1.0},
 ]
 
 const KING_KIND: Dictionary = {
@@ -272,8 +272,16 @@ class _CatchArenaCanvas extends Control:
 
 				if is_king:
 					draw_circle(Vector2(center.x, cy), 34.0, Color(1.0, 0.84, 0.24, 0.34))
-				elif bait_active_timer > 0.0 and is_trepuh:
-					draw_circle(Vector2(center.x, cy), 30.0, Color(1.0, 0.72, 0.44, 0.26))
+				elif is_trepuh:
+					# Unmistakable spiky thorn-burr aura behind real Trepuhi so players never mix them up with clean friends!
+					draw_circle(Vector2(center.x, cy), 30.0, Color(0.54, 0.28, 0.42, 0.30 if bait_active_timer <= 0.0 else 0.40))
+					for spk in range(6):
+						var ang: float = clock * 2.2 + float(spk) * (TAU / 6.0)
+						var p_in := Vector2(center.x + cos(ang) * 24.0, cy + sin(ang) * 22.0)
+						var p_out := Vector2(center.x + cos(ang) * 32.0, cy + sin(ang) * 29.0)
+						draw_line(p_in, p_out, Color("#a06852"), 2.0)
+				else:
+					draw_circle(Vector2(center.x, cy), 30.0, Color(1.0, 0.88, 0.94, 0.30))
 
 				if ctex != null:
 					var cw: float = 68.0 if is_king else 62.0
@@ -282,10 +290,14 @@ class _CatchArenaCanvas extends Control:
 					var cy0: float = cy - ch * 0.55
 					draw_texture_rect(ctex, Rect2(cx0, cy0, cw, ch), false)
 				if font_b != null and is_king:
-					draw_string(font_b, Vector2(center.x - 50.0, cy - 34.0), "★ +30 ★", HORIZONTAL_ALIGNMENT_CENTER, 100.0, 12, Color("#ffe86b"))
+					draw_string(font_b, Vector2(center.x - 56.0, cy - 35.0), "★ КОРОЛЬ +30 ★", HORIZONTAL_ALIGNMENT_CENTER, 112.0, 11, Color("#ffe86b"))
+				elif font_b != null and is_trepuh:
+					draw_rect(Rect2(center.x - 28.0, cy - 45.0, 56.0, 15.0), Color(0.28, 0.12, 0.10, 0.88))
+					draw_string(font_b, Vector2(center.x - 36.0, cy - 34.0), "ТРРР!", HORIZONTAL_ALIGNMENT_CENTER, 72.0, 11, Color("#ffae72"))
 				elif font_b != null and not is_trepuh:
-					var tag := "КОКОС!" if bool(kind.get("is_coconut", false)) else "ЧИСТЫЙ!"
-					draw_string(font_b, Vector2(center.x - 45.0, cy - 32.0), tag, HORIZONTAL_ALIGNMENT_CENTER, 90.0, 10, Color("#ffd4d4"))
+					var tag := "КОКОС!" if bool(kind.get("is_coconut", false)) else "ДРУГ ♥"
+					draw_rect(Rect2(center.x - 30.0, cy - 45.0, 60.0, 15.0), Color(0.18, 0.32, 0.22, 0.88))
+					draw_string(font_b, Vector2(center.x - 45.0, cy - 34.0), tag, HORIZONTAL_ALIGNMENT_CENTER, 90.0, 10, Color("#ffe4ee"))
 
 			# Bush / stump foreground hiding cover
 			var btex: Texture2D = spot_texs[i] if i < spot_texs.size() else null

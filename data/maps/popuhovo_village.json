@@ -1394,8 +1394,8 @@
       "flip_h": false
     },
     {
-      "x": 1582,
-      "y": 668,
+      "x": 1480,
+      "y": 696,
       "variant": "willow",
       "scale": 0.96,
       "flip_h": true
@@ -1415,8 +1415,8 @@
       "flip_h": true
     },
     {
-      "x": 1546,
-      "y": 1036,
+      "x": 1458,
+      "y": 1052,
       "variant": "pine",
       "scale": 0.96,
       "flip_h": false

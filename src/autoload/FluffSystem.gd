@@ -268,7 +268,7 @@ const WATER_TREASURES: Array[Dictionary] = [
 		"spot_name": "Волшебный пруд",
 		"rarity": "обычный",
 		"desc": "Маленький изумрудный карп с капелькой утренней росы на лбу. Любит греться у кувшинок.",
-		"lore_note": "Карпик весело булькнул и вернулся в пруд, оставив на память сияющую чешуйку!",
+		"lore_note": "Ты угостил карпика сладкой ягодкой и отпустил его обратно в пруд — в благодарность он подарил сияющую чешуйку!",
 		"icon": "res://assets/original/icons/wt_dew_carp.png",
 		"fluff_bonus": 8,
 		"weight": 38,
@@ -280,7 +280,7 @@ const WATER_TREASURES: Array[Dictionary] = [
 		"spot_name": "Волшебный пруд",
 		"rarity": "обычный",
 		"desc": "Крошечный пушистый лягушонок в розовом венке из кувшинки. Тихо мурлычет на закате.",
-		"lore_note": "Лягушонок поправил лепесток-шапочку и звонко квакнул тебе на удачу!",
+		"lore_note": "Лягушонок с радостью принял угощение, поправил веночек из кувшинки и уплыл играть, квакнув тебе на удачу!",
 		"icon": "res://assets/original/icons/wt_lily_frog.png",
 		"fluff_bonus": 10,
 		"weight": 32,
@@ -316,7 +316,7 @@ const WATER_TREASURES: Array[Dictionary] = [
 		"spot_name": "Хрустальный берег",
 		"rarity": "обычный",
 		"desc": "Прозрачная голубая рыбка с переливающимся хвостиком — символ чистых хрустальных вод.",
-		"lore_note": "Рыбка звякнула, словно хрустальный колокольчик, и нырнула обратно в лазурную волну!",
+		"lore_note": "Хрустальная рыбка попробовала твоё угощение, звякнула словно колокольчик и нырнула обратно в лазурную волну!",
 		"icon": "res://assets/original/icons/wt_crystal_fish.png",
 		"fluff_bonus": 8,
 		"weight": 38,
@@ -328,7 +328,7 @@ const WATER_TREASURES: Array[Dictionary] = [
 		"spot_name": "Хрустальный берег",
 		"rarity": "обычный",
 		"desc": "Перламутровая ракушка с тёплой розовой жемчужиной; если приложить к ушку, слышно прибой.",
-		"lore_note": "Из ракушки доносится тихая колыбельная северных волн.",
+		"lore_note": "Ракушка мягко приоткрылась и подарила тебе тёплую розовую жемчужинку — из неё слышна колыбельная северных волн.",
 		"icon": "res://assets/original/icons/wt_pearl_shell.png",
 		"fluff_bonus": 10,
 		"weight": 32,
@@ -340,7 +340,7 @@ const WATER_TREASURES: Array[Dictionary] = [
 		"spot_name": "Хрустальный берег",
 		"rarity": "редкий",
 		"desc": "Золотистый морской конёк с искристым гребешком, приплывающий к пирсу в ясные дни.",
-		"lore_note": "Конёк поклонился твоей короне и осыпал поплавок золотой звёздной пыльцой!",
+		"lore_note": "Конёк угостился ягодкой, поклонился твоей короне и уплыл в глубину, осыпав воду золотой звёздной пыльцой!",
 		"icon": "res://assets/original/icons/wt_star_seahorse.png",
 		"fluff_bonus": 12,
 		"weight": 20,
@@ -513,6 +513,7 @@ const HUMAN_ALTAR_NOTES: Array[String] = [
 
 var fluffiness: int = 85
 var fruit_streak: int = 0
+var _fruit_digest_timer: float = 0.0
 var crown_progress: int = 0
 var crown_xp: float = 0.0
 var _crown_daily_xp_key: String = ""
@@ -1426,6 +1427,12 @@ func _tick_living_biology(delta: float, is_flying: bool, is_moving: bool, is_sle
 	if bellyache_timer > 0.0:
 		bellyache_timer = maxf(0.0, bellyache_timer - delta)
 		if bellyache_timer <= 0.0:
+			changed = true
+	if fruit_streak > 0:
+		_fruit_digest_timer += delta
+		if _fruit_digest_timer >= 90.0:
+			fruit_streak = 0
+			_fruit_digest_timer = 0.0
 			changed = true
 	if fluff_stress_timer > 0.0:
 		fluff_stress_timer = maxf(0.0, fluff_stress_timer - delta)
@@ -2439,6 +2446,7 @@ func use_item(item_id: String) -> bool:
 
 	if is_fruit:
 		fruit_streak += 1
+		_fruit_digest_timer = 0.0
 		if fruit_streak >= 3:
 			# Canon biology rule: 3 raw fruits in a row -> gentle bellyache (45s) + fluffiness -4
 			bellyache_timer = BELLYACHE_MAX_SEC
@@ -2446,7 +2454,7 @@ func use_item(item_id: String) -> bool:
 			restore_hunger(8.0)
 			change_fluffiness(-4)
 			_emit_biology_status_changed()
-			EventBus.toast_message.emit("Ой-ой, 3 ягодки подряд — заболел животик! Полежи на мягком мхе или выпей травяного чая Лечебного попуха.")
+			EventBus.toast_message.emit("Ой-ой, 3 ягодки подряд — заболел животик (−18% скорости на 45с)! Снимают: зелёный горошек, мятный чай, мягкий мох или сон.")
 		else:
 			restore_hunger(float(item_def.get("hunger", 26.0)))
 			restore_energy(float(item_def.get("energy", 6.0)))
@@ -2454,7 +2462,10 @@ func use_item(item_id: String) -> bool:
 			if is_well_rested() and delta > 0:
 				delta = int(round(float(delta) * 1.5))
 			change_fluffiness(delta)
-			EventBus.toast_message.emit(DataRegistry.loc("TOAST_ATE_BERRY"))
+			if fruit_streak == 2:
+				EventBus.toast_message.emit("Вкусно! (2/3 ягодки подряд — ещё одна сразу и заболит животик; чай, блюдо или горошек сбрасывают счётчик)")
+			else:
+				EventBus.toast_message.emit(DataRegistry.loc("TOAST_ATE_BERRY"))
 	else:
 		var is_dish: bool = str(item_def.get("category", "")) == "dish"
 		var winter_pantry_bonus: bool = is_dish and TimeSystem.season_id == "winter" and int(get_winter_pantry_summary().get("readiness_pct", 0)) >= 50
