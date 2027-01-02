@@ -237,6 +237,7 @@ var _vn_header_style_callback: StyleBoxTexture
 var _history_btn: Button
 var _body: Label
 var _gift_tray: PanelContainer
+var _gift_tray_hdr: HBoxContainer
 var _gift_tray_title_lbl: Label
 var _gift_page_lbl: Label
 var _gift_prev_btn: Button
@@ -543,35 +544,37 @@ func _build_ui() -> void:
 	_gift_tray.offset_right = 0
 	_gift_tray.offset_top = -230
 	_gift_tray.offset_bottom = -230
-	_gift_tray.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(16, 10))
+	_gift_tray.add_theme_stylebox_override("panel", PopuhovoTheme.make_wood_box(18, 12))
 	_gift_tray.gui_input.connect(_on_gift_tray_gui_input)
 	dlg_root.add_child(_gift_tray)
 
 	var tray_vbox := VBoxContainer.new()
 	tray_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tray_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	tray_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	tray_vbox.add_theme_constant_override("separation", 6)
 	tray_vbox.mouse_filter = Control.MOUSE_FILTER_PASS
 	_gift_tray.add_child(tray_vbox)
 
-	var tray_hdr := HBoxContainer.new()
-	tray_hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tray_hdr.add_theme_constant_override("separation", 8)
-	tray_hdr.mouse_filter = Control.MOUSE_FILTER_PASS
-	tray_vbox.add_child(tray_hdr)
+	_gift_tray_hdr = HBoxContainer.new()
+	_gift_tray_hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_gift_tray_hdr.add_theme_constant_override("separation", 8)
+	_gift_tray_hdr.mouse_filter = Control.MOUSE_FILTER_PASS
+	tray_vbox.add_child(_gift_tray_hdr)
 
 	_gift_tray_title_lbl = PopuhovoTheme.make_label("♥ Угостить", 13, PopuhovoTheme.GOLD_ACCENT, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	_gift_tray_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_gift_tray_title_lbl.add_theme_color_override("font_outline_color", Color(0.14, 0.06, 0.02, 0.92))
 	_gift_tray_title_lbl.add_theme_constant_override("outline_size", 1)
 	_gift_tray_title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tray_hdr.add_child(_gift_tray_title_lbl)
+	_gift_tray_hdr.add_child(_gift_tray_title_lbl)
 
 	_gift_page_lbl = PopuhovoTheme.make_label("1/1", 13, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_RIGHT, false, true)
 	_gift_page_lbl.custom_minimum_size = Vector2(44, 0)
 	_gift_page_lbl.add_theme_color_override("font_outline_color", Color(0.14, 0.06, 0.02, 0.92))
 	_gift_page_lbl.add_theme_constant_override("outline_size", 1)
 	_gift_page_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tray_hdr.add_child(_gift_page_lbl)
+	_gift_tray_hdr.add_child(_gift_page_lbl)
 
 	var tray_body_row := HBoxContainer.new()
 	tray_body_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1400,6 +1403,8 @@ func _sync_portrait_anchors() -> void:
 		var rel_bottom: float = _panel.position.y - parent_ctrl.size.y - 6.0
 		if _gift_tray != null:
 			var tray_h: float = maxf(54.0, _gift_tray.get_combined_minimum_size().y)
+			_gift_tray.offset_left = 156.0
+			_gift_tray.offset_right = 0.0
 			_gift_tray.offset_bottom = rel_bottom
 			_gift_tray.offset_top = rel_bottom - tray_h
 		if _vn_memory_banner != null:
@@ -1566,12 +1571,19 @@ func _populate_care_tray() -> void:
 
 	var care_owned: Array[String] = FluffSystem.get_owned_care_items()
 	if care_owned.is_empty():
+		if _gift_tray_hdr != null:
+			_gift_tray_hdr.visible = false
 		_gift_grid.columns = 1
-		var empty_lbl := PopuhovoTheme.make_label("Нет средств ухода — смастери их у печки Гнездюха!", 14, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
+		var empty_lbl := PopuhovoTheme.make_label("✦ Уход за пухом · Нет средств ухода — смастери их у печки Гнездюха!", 14, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+		empty_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		empty_lbl.custom_minimum_size = Vector2(0, 32)
 		empty_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		empty_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		_gift_grid.add_child(empty_lbl)
 		call_deferred("_sync_portrait_anchors")
 		return
+	if _gift_tray_hdr != null:
+		_gift_tray_hdr.visible = true
 
 	_gift_grid.columns = mini(3, maxi(1, care_owned.size()))
 	for cid in care_owned:
@@ -1694,6 +1706,8 @@ func _render_gift_page() -> void:
 		)
 
 	if _gift_owned_cache.is_empty():
+		if _gift_tray_hdr != null:
+			_gift_tray_hdr.visible = false
 		_gift_grid.columns = 1
 		if _gift_page_lbl != null:
 			_gift_page_lbl.visible = false
@@ -1701,11 +1715,17 @@ func _render_gift_page() -> void:
 			_gift_prev_btn.visible = false
 		if _gift_next_btn != null:
 			_gift_next_btn.visible = false
-		var empty_lbl := PopuhovoTheme.make_label("Корзинка пуста — собери ягоды или приготовь блюдо!", 14, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
+		var empty_lbl := PopuhovoTheme.make_label("★ Угостить · Корзинка пуста — собери ягоды или приготовь блюдо!", 14, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+		empty_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		empty_lbl.custom_minimum_size = Vector2(0, 32)
 		empty_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		empty_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		_gift_grid.add_child(empty_lbl)
 		call_deferred("_sync_portrait_anchors")
 		return
+
+	if _gift_tray_hdr != null:
+		_gift_tray_hdr.visible = true
 
 	var total_pages: int = _get_gift_total_pages()
 	_gift_page = clampi(_gift_page, 0, total_pages - 1)
