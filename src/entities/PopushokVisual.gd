@@ -267,6 +267,59 @@ class WardrobeVisualOverlay extends Node2D:
 			WardrobeArt.draw_sprite_overlay(self, head_id, neck_id, eff_face, frame_idx, is_sleeping_pose, clock, flip_h, paws_id)
 
 
+class RunDustOverlay extends Node2D:
+	## Lightweight crisp pixel-art footstep dust puffs kicked behind running Popushok paws.
+	var puffs: Array[Dictionary] = []
+
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func spawn_puff(dir_vec: Vector2, col: Color, strong: bool = false) -> void:
+		var back: Vector2 = -dir_vec.normalized() if dir_vec.length_squared() > 1.0 else Vector2(-1.0, 0.0)
+		var perp := Vector2(-back.y, back.x)
+		var spread: float = randf_range(-4.0, 4.0)
+		puffs.append({
+			"pos": back * randf_range(4.0, 8.0) + perp * spread + Vector2(0.0, randf_range(-1.5, 1.0)),
+			"vel": back * randf_range(10.0, 18.0) + Vector2(0.0, randf_range(-10.0, -4.0)),
+			"age": 0.0,
+			"life": 0.34 if strong else 0.26,
+			"sz": 3.0 if strong else 2.0,
+			"col": col,
+		})
+		while puffs.size() > 7:
+			puffs.pop_front()
+		visible = true
+		queue_redraw()
+
+	func tick(delta: float) -> void:
+		if puffs.is_empty():
+			if visible:
+				visible = false
+			return
+		for i: int in range(puffs.size() - 1, -1, -1):
+			var p: Dictionary = puffs[i]
+			var age: float = float(p["age"]) + delta
+			var life: float = float(p["life"])
+			if age >= life:
+				puffs.remove_at(i)
+			else:
+				p["age"] = age
+				var vel: Vector2 = p["vel"] as Vector2
+				p["pos"] = (p["pos"] as Vector2) + vel * delta
+				p["vel"] = vel * maxf(0.0, 1.0 - delta * 4.5)
+		visible = not puffs.is_empty()
+		queue_redraw()
+
+	func _draw() -> void:
+		for p: Dictionary in puffs:
+			var t: float = clampf(float(p["age"]) / maxf(0.01, float(p["life"])), 0.0, 1.0)
+			var a: float = (1.0 - t) * 0.78
+			var pos: Vector2 = p["pos"] as Vector2
+			var sz: float = maxf(1.0, roundf(float(p["sz"]) * (1.0 - t * 0.45)))
+			var col: Color = p["col"] as Color
+			draw_rect(Rect2(floorf(pos.x - sz * 0.5), floorf(pos.y - sz * 0.5), sz, sz), Color(col.r, col.g, col.b, a))
+
+
 class Turn3DBodyCanvas extends Node2D:
 	var rig: Popushok3DAnimator.TurnRig
 	var front_tex: Texture2D
@@ -812,6 +865,8 @@ var _ambient_fx: CPUParticles2D
 var _fly_sparkles: CPUParticles2D
 var _fly_shadow: FlyGroundShadow
 var _action_fx: ActionFxOverlay
+var _run_dust: RunDustOverlay
+var _run_dust_cd: float = 0.0
 var _speech_bubble: SpeechBubbleScript
 var _zzz: SleepZzzOverlay
 var _base_tex: Texture2D
@@ -977,6 +1032,11 @@ func _build_nodes() -> void:
 	_action_fx.z_index = 14
 	_action_fx.visible = false
 	add_child(_action_fx)
+
+	_run_dust = RunDustOverlay.new()
+	_run_dust.z_index = -1
+	_run_dust.visible = false
+	add_child(_run_dust)
 
 
 func _configure_ambient_fx(fx_kind: String) -> void:
@@ -1669,7 +1729,7 @@ func _step_turn3d_rig(delta: float, action_active: bool) -> String:
 	elif is_skating and (is_moving or speed > 10.0):
 		rig_mode = "skate"
 	elif is_moving or speed > 10.0:
-		rig_mode = "walk"
+		rig_mode = "run" if speed >= 58.0 else "walk"
 
 	# Drive true 8-direction 360-degree heading from live 2D movement velocity!
 	if not photo_yaw_override and not turn_rig.is_spinning():
@@ -1701,6 +1761,9 @@ func _process(delta: float) -> void:
 	if is_sleeping:
 		_prev_global_pos = global_position
 		_tracked_vel = Vector2.ZERO
+		if _run_dust != null and _run_dust.visible:
+			_run_dust.puffs.clear()
+			_run_dust.visible = false
 		_sync_turn3d_visibility()
 		var show_3d_sleep: bool = _turn3d_body != null and _turn3d_body.visible
 		_sleep_clock += delta * 2.1
@@ -1946,6 +2009,21 @@ func _process(delta: float) -> void:
 	dy_off = roundf(dy_off)
 
 	var rig_mode: String = _step_turn3d_rig(delta, action_active)
+	if _run_dust != null:
+		if (rig_mode == "run" or rig_mode == "walk") and not is_flying and not is_sleeping and _tracked_vel.length() > 16.0:
+			_run_dust_cd -= delta
+			if _run_dust_cd <= 0.0:
+				var is_fast_run: bool = (rig_mode == "run")
+				_run_dust_cd = 0.14 if is_fast_run else 0.24
+				var dust_col := Color(0.92, 0.90, 0.78, 1.0)
+				if TimeSystem.season_id == "winter":
+					dust_col = Color(0.86, 0.95, 1.0, 1.0)
+				elif TimeSystem.weather_id == "mushroom_rain":
+					dust_col = Color(0.76, 0.92, 0.96, 1.0)
+				_run_dust.spawn_puff(_tracked_vel, dust_col, is_fast_run)
+		else:
+			_run_dust_cd = 0.0
+		_run_dust.tick(delta)
 	_sync_turn3d_visibility()
 	var show_3d: bool = _turn3d_body != null and _turn3d_body.visible
 	var talking_now: bool = is_speech_visible() or (action_active and (_action_name == "sing" or _action_name == "eat" or _action_name == "greet"))
