@@ -100,7 +100,7 @@ static var _fly_frame_cache: Dictionary = {}
 static var _wing_cache_ready: bool = false
 static var _wing_cache: Array[Texture2D] = []
 
-const FOLDED_WING_SPECIES: Array[String] = ["gnezdyuh"]
+const FOLDED_WING_SPECIES: Array[String] = []
 
 
 # ==============================================================================
@@ -866,6 +866,16 @@ static func _build_front_back_run_frame(
 	return ImageTexture.create_from_image(out)
 
 
+const FULLRES_PAD_X := 8
+const FULLRES_PAD_Y := 6
+
+
+static func _pad_image_symmetric(src: Image, pad_x: int, pad_y: int) -> Image:
+	var out: Image = Image.create(src.get_width() + pad_x * 2, src.get_height() + pad_y * 2, false, Image.FORMAT_RGBA8)
+	out.blit_rect(src, Rect2i(0, 0, src.get_width(), src.get_height()), Vector2i(pad_x, pad_y))
+	return out
+
+
 static func get_run_frame_texture(
 	base_tex: Texture2D,
 	species_id: String,
@@ -887,7 +897,7 @@ static func get_run_frame_texture(
 			if bespoke != null:
 				return bespoke
 
-	# 2. Fast lazily cached crisp full-body pixel-art run pair generated directly from base_tex
+	# 2. Fast lazily cached full-resolution pixel-art run pair (lossless symmetric canvas pad = zero paw/tail clipping!)
 	var is_back_view: bool = (angle_name == "back")
 	var cache_key: String = "%d|%s|%s" % [base_tex.get_instance_id(), "bk" if is_back_view else ("fr" if is_front_or_back else "sd"), sp]
 	if not _run_frame_cache.has(cache_key):
@@ -901,10 +911,12 @@ static func get_run_frame_texture(
 			if src_img.get_format() != Image.FORMAT_RGBA8:
 				src_img = src_img.duplicate() as Image
 				src_img.convert(Image.FORMAT_RGBA8)
-			var used: Rect2i = src_img.get_used_rect()
-			if used.size.x < 12 or used.size.y < 14:
+			var orig_used: Rect2i = src_img.get_used_rect()
+			if orig_used.size.x < 12 or orig_used.size.y < 14:
 				_run_frame_cache[cache_key] = [base_tex, base_tex]
 			else:
+				src_img = _pad_image_symmetric(src_img, FULLRES_PAD_X, FULLRES_PAD_Y)
+				var used: Rect2i = src_img.get_used_rect()
 				var head_cx: int = _compute_head_cx(src_img, used)
 				var use_front_paws: bool = is_front_or_back or _has_isolated_bottom_tail(src_img, used, head_cx)
 				var ol_col: Color = _find_bottom_outline_color(src_img, used.position.x, used.end.x, used.end.y)
@@ -952,7 +964,7 @@ static func get_run_frame_texture(
 						var f_ext: ImageTexture = _build_side_run_frame(
 							src_img, used, paw_y, fx_min, fx_max, paw_mid, ol_col,
 							-4 * s_mul, -1 * s_mul, 4 * s_mul, -1 * s_mul,
-							1 * s_mul, -2 * s_mul, -1 * s_mul
+							0, -1 * s_mul, -1 * s_mul
 						)
 						var f_gat: ImageTexture = _build_side_run_frame(
 							src_img, used, paw_y, fx_min, fx_max, paw_mid, ol_col,
@@ -1103,10 +1115,12 @@ static func get_fly_frame_texture(
 			if src_img.get_format() != Image.FORMAT_RGBA8:
 				src_img = src_img.duplicate() as Image
 				src_img.convert(Image.FORMAT_RGBA8)
-			var used: Rect2i = src_img.get_used_rect()
-			if used.size.x < 12 or used.size.y < 14:
+			var orig_used: Rect2i = src_img.get_used_rect()
+			if orig_used.size.x < 12 or orig_used.size.y < 14:
 				_fly_frame_cache[cache_key] = [base_tex, base_tex]
 			else:
+				src_img = _pad_image_symmetric(src_img, FULLRES_PAD_X, FULLRES_PAD_Y)
+				var used: Rect2i = src_img.get_used_rect()
 				var head_cx: int = _compute_head_cx(src_img, used)
 				var use_fb: bool = is_front_or_back or _has_isolated_bottom_tail(src_img, used, head_cx)
 				if use_fb:
@@ -1778,6 +1792,7 @@ static func draw_popushok_3d(
 	var shadow_y_off: float = _opt_float(opts, "shadow_y_offset", draw_size.y * 0.44)
 	var shadow_col: Color = _opt_color(opts, "shadow_color", Color(0.08, 0.06, 0.14, 0.28 * modulate.a))
 	var world_pixel_grid: bool = _opt_bool(opts, "world_pixel_grid", false)
+	var pixel_shadow: bool = _opt_bool(opts, "pixel_shadow", world_pixel_grid)
 
 	# Crisp distortion-free pixel-art positioning (vertical hop & talk bounce only; zero squash/stretch/tilt)
 	var talk_bounce_y: float = 0.0
@@ -1798,7 +1813,7 @@ static func draw_popushok_3d(
 	# 1. Grounded dynamic contact shadow (never drawn on upside-down ice reflections)
 	if draw_shadow and not flip_y:
 		var shadow_pos := Vector2(center.x, center.y + shadow_y_off + altitude_px)
-		_draw_grounded_shadow(ci, shadow_pos, draw_size.x * 0.36, draw_size.y * 0.12, active_rig.hop_px + altitude_px, shadow_col, world_pixel_grid)
+		_draw_grounded_shadow(ci, shadow_pos, draw_size.x * 0.36, draw_size.y * 0.12, active_rig.hop_px + altitude_px, shadow_col, pixel_shadow)
 
 	# 2. Angle 8-direction (5-angle) classification: 0 / +-45 / +-90 / +-135 / 180 deg
 	var y_ang: float = wrapf(active_rig.yaw, -PI, PI)
@@ -1987,7 +2002,12 @@ static func draw_popushok_3d(
 			# Compensate asymmetric top/bot padding (+2 top / +3 bot) so resting paws stay anchored on ground shadow
 			body_pivot.y += (0.5 if not flip_y else -0.5)
 
+	# Record pre-animation texture height so symmetric padded run/fly frames render at the EXACT same world scale!
+	var orig_src_w: float = chosen_src.size.x
+	var orig_src_h: float = chosen_src.size.y
+
 	# 4-beat crisp pixel-art running/walking full-body stride cycle (0 = EXTEND/L-STEP, 1 = BASE, 2 = GATHER/R-STEP, 3 = BASE)
+	var used_padded_anim: bool = false
 	if (mode == "walk" or mode == "run") and chosen_tex != null and opt_hframes <= 1 and custom_src.size.x <= 0.0:
 		var run_beat: int = int(floorf(active_rig.gait_phase / (PI * 0.5))) % 4
 		if run_beat == 0 or run_beat == 2:
@@ -1999,6 +2019,8 @@ static func draw_popushok_3d(
 				0 if run_beat == 0 else 1
 			)
 			if run_tex != null:
+				if run_tex.get_height() != int(orig_src_h) or run_tex.get_width() != int(orig_src_w):
+					used_padded_anim = true
 				chosen_tex = run_tex
 				chosen_src = Rect2(0.0, 0.0, float(run_tex.get_width()), float(run_tex.get_height()))
 			# Crisp 1-world-pixel alternating horizontal stride sway when running forward/backward!
@@ -2018,15 +2040,21 @@ static func draw_popushok_3d(
 				0 if flap_sin > 0.0 else 1
 			)
 			if fly_tex != null:
+				if fly_tex.get_height() != int(orig_src_h) or fly_tex.get_width() != int(orig_src_w):
+					used_padded_anim = true
 				chosen_tex = fly_tex
 				chosen_src = Rect2(0.0, 0.0, float(fly_tex.get_width()), float(fly_tex.get_height()))
 
-	# Compute exact render dimensions (1:1 integer world pixels when world_pixel_grid is enabled!)
+	# Compute exact render dimensions (preserve exact 100% scale across base & symmetrically padded run/fly frames!)
 	var base_body_w: float = draw_w
 	var render_h: float = draw_h
 	if use_exact_1to1 and chosen_tex != null:
 		base_body_w = float(chosen_tex.get_width())
 		render_h = float(chosen_tex.get_height())
+	elif used_padded_anim and chosen_tex != null and orig_src_h > 0.0:
+		var px_scale: float = draw_size.y / orig_src_h
+		base_body_w = float(chosen_tex.get_width()) * px_scale
+		render_h = float(chosen_tex.get_height()) * px_scale
 	elif chosen_tex != null and chosen_src.size.y > 0.0:
 		var native_aspect: float = chosen_src.size.x / chosen_src.size.y
 		base_body_w = maxf(draw_w, draw_size.y * native_aspect)
