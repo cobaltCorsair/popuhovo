@@ -219,6 +219,10 @@ var _pea_boing_cd: float = 0.0
 var _pea_trail_timer: float = 0.0
 var _pea_cooldown: float = PEA_INITIAL_DELAY_SEC
 var _last_pea_spot_idx: int = -1
+var _pea_stuck_timer: float = 0.0
+var _pea_stuck_anchor: Vector2 = Vector2.ZERO
+var _pea_steer_side: float = 1.0
+var _pea_facing_cd: float = 0.0
 var _pea_trail: Array[Dictionary] = []
 
 # Magpie Buried Treasure state
@@ -791,6 +795,7 @@ func _tick_golden_pea(delta: float, p: Node2D) -> void:
 		return
 
 	_pea_boing_cd = maxf(0.0, _pea_boing_cd - delta)
+	_pea_facing_cd = maxf(0.0, _pea_facing_cd - delta)
 	_pea_slowed = FluffSystem.has_flock_companion("snezhik")
 
 	# Age sparkle trail dots
@@ -823,35 +828,54 @@ func _tick_golden_pea(delta: float, p: Node2D) -> void:
 		if away.length_squared() < 0.01:
 			away = Vector2.RIGHT
 		var perp: Vector2 = Vector2(-away.y, away.x)
-		var weave: float = sin(_clock * 5.2) * 0.30
+		var weave: float = sin(_clock * 4.2) * 0.24
 		move_dir = (away + perp * weave).normalized()
 		target_speed = PEA_BASE_FLEE_SPEED * (PEA_SNEZHIK_SLOW_FACTOR if _pea_slowed else 1.0)
 	else:
 		_pea_wander_timer -= delta
-		if _pea_wander_timer <= 0.0 or _pea_pos.distance_to(_pea_wander_target) < 16.0:
-			_pea_wander_timer = randf_range(2.2, 4.0)
-			var w_idx: int = randi() % PEA_SPAWN_SPOTS.size()
-			var anchor: Vector2 = PEA_SPAWN_SPOTS[w_idx]
-			_pea_wander_target = _pea_pos.lerp(anchor, 0.35) + Vector2(randf_range(-42.0, 42.0), randf_range(-34.0, 34.0))
-			_pea_wander_target = _clamp_pea_pos(_pea_wander_target)
+		if _pea_wander_timer <= 0.0 or _pea_pos.distance_to(_pea_wander_target) < 18.0 or not _is_safe_pea_pos(_pea_wander_target):
+			_pick_safe_pea_wander_target()
 		var to_w: Vector2 = _pea_wander_target - _pea_pos
 		if to_w.length() > 8.0:
 			move_dir = to_w.normalized()
 		target_speed = PEA_IDLE_SPEED * (0.75 if _pea_slowed else 1.0)
 
-	# Steer cleanly around ponds, nests, and village borders
-	var safe_dir: Vector2 = _steer_safe_pea_dir(_pea_pos, move_dir, maxf(18.0, target_speed * 0.45))
-	_pea_vel = _pea_vel.lerp(safe_dir * target_speed, minf(1.0, delta * 9.0))
+	# Steer cleanly around ponds, nests, and village borders using full-segment checks + side hysteresis
+	var safe_dir: Vector2 = _steer_safe_pea_dir(_pea_pos, move_dir, maxf(24.0, target_speed * 0.55))
+	_pea_vel = _pea_vel.lerp(safe_dir * target_speed, minf(1.0, delta * 7.5))
 	var next_pos: Vector2 = _clamp_pea_pos(_pea_pos + _pea_vel * delta)
 	if _is_safe_pea_pos(next_pos):
 		_pea_pos = next_pos
 	else:
-		# Gently push back toward closest clear spawn spot
-		var rescue_spot: Vector2 = _nearest_clear_pea_spot(_pea_pos)
-		_pea_pos = _pea_pos.move_toward(rescue_spot, target_speed * delta)
+		# Smoothly redirect velocity out of the exclusion zone & pick a new clear target (never jitter-bounce!)
+		var escape_dir: Vector2 = _compute_pea_escape_dir(_pea_pos, safe_dir)
+		_pea_vel = escape_dir * maxf(16.0, target_speed * 0.85)
+		var escaped_pos: Vector2 = _clamp_pea_pos(_pea_pos + _pea_vel * delta)
+		if _is_safe_pea_pos(escaped_pos) or not _is_safe_pea_pos(_pea_pos):
+			_pea_pos = escaped_pos
+		if not _pea_fleeing:
+			_pick_safe_pea_wander_target()
 
-	if absf(_pea_vel.x) > 3.0:
-		_pea_facing = signf(_pea_vel.x)
+	# Watchdog: if pea barely moved for >0.65s while trying to move, redirect cleanly to an open spot
+	if _pea_pos.distance_squared_to(_pea_stuck_anchor) < 25.0:
+		_pea_stuck_timer += delta
+		if _pea_stuck_timer >= 0.65:
+			_pea_stuck_timer = 0.0
+			_pea_stuck_anchor = _pea_pos
+			_pea_steer_side = -_pea_steer_side
+			_pick_safe_pea_wander_target()
+			var esc: Vector2 = (_pea_wander_target - _pea_pos).normalized()
+			if esc.length_squared() > 0.01:
+				_pea_vel = esc * target_speed
+	else:
+		_pea_stuck_timer = 0.0
+		_pea_stuck_anchor = _pea_pos
+
+	if absf(_pea_vel.x) > 8.5 and _pea_facing_cd <= 0.0:
+		var want_face: float = signf(_pea_vel.x)
+		if want_face != _pea_facing:
+			_pea_facing = want_face
+			_pea_facing_cd = 0.28
 
 	var hop_rate: float = (13.0 if _pea_fleeing else 7.2) * (0.72 if _pea_slowed else 1.0)
 	_pea_hop_phase = fmod(_pea_hop_phase + delta * hop_rate, TAU)
@@ -873,8 +897,11 @@ func _spawn_golden_pea(p: Node2D) -> void:
 	_last_pea_spot_idx = idx
 	_pea_pos = PEA_SPAWN_SPOTS[idx]
 	_pea_vel = Vector2.ZERO
-	_pea_wander_target = _pea_pos
-	_pea_wander_timer = 1.2
+	_pea_stuck_timer = 0.0
+	_pea_stuck_anchor = _pea_pos
+	_pea_steer_side = 1.0 if randf() >= 0.5 else -1.0
+	_pea_facing_cd = 0.0
+	_pick_safe_pea_wander_target()
 	_pea_hop_phase = 0.0
 	_pea_fleeing = false
 	_pea_active = true
@@ -939,18 +966,63 @@ func _is_safe_pea_pos(pos: Vector2) -> bool:
 	return true
 
 
+func _is_safe_pea_segment(origin: Vector2, target: Vector2) -> bool:
+	return (
+		_is_safe_pea_pos(origin.lerp(target, 0.35))
+		and _is_safe_pea_pos(origin.lerp(target, 0.70))
+		and _is_safe_pea_pos(target)
+	)
+
+
+func _pick_safe_pea_wander_target() -> void:
+	_pea_wander_timer = randf_range(2.6, 4.4)
+	for _try_i: int in range(8):
+		var w_idx: int = randi() % PEA_SPAWN_SPOTS.size()
+		var anchor: Vector2 = PEA_SPAWN_SPOTS[w_idx]
+		var cand: Vector2 = _clamp_pea_pos(_pea_pos.lerp(anchor, 0.55) + Vector2(randf_range(-34.0, 34.0), randf_range(-26.0, 26.0)))
+		if _is_safe_pea_pos(cand) and cand.distance_to(_pea_pos) >= 36.0:
+			_pea_wander_target = cand
+			return
+	_pea_wander_target = PEA_SPAWN_SPOTS[randi() % PEA_SPAWN_SPOTS.size()]
+
+
+func _compute_pea_escape_dir(origin: Vector2, fallback_dir: Vector2) -> Vector2:
+	# Push cleanly outward from the nearest overlapping exclusion ellipse + slide along tangent
+	var best_out := Vector2.ZERO
+	var best_metric := 2.0
+	for zone: Dictionary in PEA_EXCLUSION_ZONES:
+		var zc: Vector2 = zone.get("pos", Vector2.ZERO) as Vector2
+		var rx: float = maxf(1.0, float(zone.get("rx", 40.0)))
+		var ry: float = maxf(1.0, float(zone.get("ry", 30.0)))
+		var dv: Vector2 = origin - zc
+		var metric: float = (dv.x / rx) * (dv.x / rx) + (dv.y / ry) * (dv.y / ry)
+		if metric < best_metric:
+			best_metric = metric
+			var out_v := Vector2(dv.x / rx, dv.y / ry)
+			best_out = out_v.normalized() if out_v.length_squared() > 0.001 else Vector2.DOWN
+	if best_out.length_squared() > 0.01:
+		var tangent := Vector2(-best_out.y, best_out.x) * _pea_steer_side
+		return (best_out * 0.72 + tangent * 0.55).normalized()
+	var to_clear: Vector2 = (_nearest_clear_pea_spot(origin) - origin).normalized()
+	if to_clear.length_squared() > 0.01:
+		return to_clear
+	return fallback_dir if fallback_dir.length_squared() > 0.01 else Vector2.DOWN
+
+
 func _steer_safe_pea_dir(origin: Vector2, desired_dir: Vector2, lookahead: float) -> Vector2:
 	if desired_dir.length_squared() < 0.001:
 		return Vector2.ZERO
-	if _is_safe_pea_pos(origin + desired_dir * lookahead):
+	if _is_safe_pea_segment(origin, origin + desired_dir * lookahead):
 		return desired_dir
-	var angles: Array[float] = [0.65, -0.65, 1.25, -1.25, 1.95, -1.95, PI]
+	var s: float = _pea_steer_side
+	var angles: Array[float] = [0.55 * s, -0.55 * s, 1.15 * s, -1.15 * s, 1.80 * s, -1.80 * s, PI]
 	for ang: float in angles:
 		var cand: Vector2 = desired_dir.rotated(ang)
-		if _is_safe_pea_pos(origin + cand * lookahead):
+		if _is_safe_pea_segment(origin, origin + cand * lookahead):
+			if absf(ang) > 0.1 and absf(ang) < 2.8:
+				_pea_steer_side = 1.0 if ang > 0.0 else -1.0
 			return cand
-	var fallback: Vector2 = (_nearest_clear_pea_spot(origin) - origin).normalized()
-	return fallback if fallback.length_squared() > 0.01 else Vector2.ZERO
+	return _compute_pea_escape_dir(origin, desired_dir)
 
 
 func _nearest_clear_pea_spot(pos: Vector2) -> Vector2:

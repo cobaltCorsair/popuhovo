@@ -207,8 +207,11 @@ const POPUSHOK_PORTRAIT_MAP := {
 
 var _dlg_root: Control
 var _panel: PanelContainer
-var _portrait_popushok_frame: PanelContainer
+var _portrait_popushok_frame: Control
 var _portrait_popushok_clip: Control
+var _portrait_popushok_bg: TextureRect
+var _portrait_popushok_shadow: Control
+var _portrait_popushok_overlay: TextureRect
 var _portrait_popushok: AnimatedPopushokPortrait
 var _portrait_species_id: String = "player_baby"
 var _portrait_content_metrics: Dictionary = {}
@@ -355,47 +358,60 @@ func _build_ui() -> void:
 	right_vbox.add_theme_constant_override("separation", 8)
 	_panel.add_child(right_vbox)
 
-	# Cozy storybook framed portrait box sitting cleanly INSIDE the left dialogue parchment
-	_portrait_popushok_frame = PanelContainer.new()
+	# Ornate 16-bit storybook portrait frame + scenic biome backdrop sitting cleanly INSIDE left dialogue parchment
+	_portrait_popushok_frame = Control.new()
 	_portrait_popushok_frame.name = "PopushokPortraitFrame"
 	_portrait_popushok_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_portrait_popushok_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_portrait_popushok_frame.custom_minimum_size = Vector2(146, 146)
-	_portrait_popushok_frame.size = Vector2(146, 146)
-	var pop_frame_sb := StyleBoxFlat.new()
-	pop_frame_sb.bg_color = Color("#f6ebd0")
-	pop_frame_sb.border_color = Color("#6c4120")
-	pop_frame_sb.set_border_width_all(3)
-	pop_frame_sb.set_corner_radius_all(10)
-	pop_frame_sb.shadow_color = Color(0.26, 0.14, 0.05, 0.22)
-	pop_frame_sb.shadow_size = 3
-	pop_frame_sb.shadow_offset = Vector2(0, 2)
-	pop_frame_sb.content_margin_left = 4
-	pop_frame_sb.content_margin_right = 4
-	pop_frame_sb.content_margin_top = 4
-	pop_frame_sb.content_margin_bottom = 4
-	_portrait_popushok_frame.add_theme_stylebox_override("panel", pop_frame_sb)
+	_portrait_popushok_frame.custom_minimum_size = Vector2(154, 150)
+	_portrait_popushok_frame.size = Vector2(154, 150)
 	dlg_root.add_child(_portrait_popushok_frame)
 
 	_portrait_popushok_clip = Control.new()
 	_portrait_popushok_clip.name = "PopushokPortraitClip"
 	_portrait_popushok_clip.clip_contents = true
 	_portrait_popushok_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_portrait_popushok_clip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_portrait_popushok_clip.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_portrait_popushok_clip.draw.connect(_draw_popushok_portrait_backdrop)
+	_portrait_popushok_clip.position = Vector2(16, 18)
+	_portrait_popushok_clip.size = Vector2(122, 114)
 	_portrait_popushok_frame.add_child(_portrait_popushok_clip)
+
+	_portrait_popushok_bg = TextureRect.new()
+	_portrait_popushok_bg.name = "PopushokPortraitBg"
+	_portrait_popushok_bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_portrait_popushok_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_portrait_popushok_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_portrait_popushok_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_portrait_popushok_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_portrait_popushok_clip.add_child(_portrait_popushok_bg)
+
+	_portrait_popushok_shadow = Control.new()
+	_portrait_popushok_shadow.name = "PopushokPortraitShadow"
+	_portrait_popushok_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_portrait_popushok_shadow.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_portrait_popushok_shadow.draw.connect(_draw_popushok_portrait_shadow)
+	_portrait_popushok_clip.add_child(_portrait_popushok_shadow)
 
 	_portrait_popushok = PopuhovoTheme.make_popushok_portrait("player_baby", "crown_grey", 3)
 	_portrait_popushok.position = Vector2.ZERO
 	_portrait_popushok_clip.add_child(_portrait_popushok)
+
+	_portrait_popushok_overlay = TextureRect.new()
+	_portrait_popushok_overlay.name = "PopushokPortraitOverlay"
+	_portrait_popushok_overlay.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_portrait_popushok_overlay.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_portrait_popushok_overlay.stretch_mode = TextureRect.STRETCH_SCALE
+	_portrait_popushok_overlay.position = Vector2.ZERO
+	_portrait_popushok_overlay.size = Vector2(154, 150)
+	_portrait_popushok_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_portrait_popushok_frame.add_child(_portrait_popushok_overlay)
+	_apply_popushok_portrait_theme("player_baby")
 
 	# Clipped bottom-aligned bust portrait frame for humanoid speakers (Larn, Otsi, Swamp Master)
 	var bust_slot := PopuhovoTheme.make_bust_portrait_frame(
 		"larn",
 		Color(0.95, 0.91, 0.82, 1.0),
 		Color(0.42, 0.25, 0.12, 1.0),
-		Vector2(150.0, 146.0),
+		Vector2(154.0, 150.0),
 		2,
 		false
 	)
@@ -1183,6 +1199,7 @@ func _set_speaker_portrait(sp_id: String, acc_id: String = "") -> void:
 			_portrait_popushok.visible = false
 	else:
 		PopuhovoTheme.update_popushok_portrait(_portrait_popushok, sp_id, resolved_acc)
+		_apply_popushok_portrait_theme(sp_id)
 		if _portrait_popushok_frame != null:
 			_portrait_popushok_frame.visible = true
 		if _portrait_popushok != null:
@@ -1215,38 +1232,93 @@ func _show_current_line() -> void:
 	call_deferred("_sync_portrait_anchors")
 
 
-func _draw_popushok_portrait_backdrop() -> void:
-	if _portrait_popushok_clip == null:
+func _get_popushok_portrait_theme(sp_id: String) -> Dictionary:
+	var ui_dir := "res://assets/original/ui/"
+	# 1. Royal / Starlight Twilight (Ugolyok, Midnight, Star, Eclipse)
+	if sp_id in ["player_baby", "player_gold", "royal_popuh", "midnight_popuh", "star_snezhik", "eclipse_popuh", "lunar_popuh", "mnemo_popuh"]:
+		return {
+			"frame": "%sui_portrait_frame_royal.png" % ui_dir,
+			"bg": "%sui_portrait_bg_royal.png" % ui_dir,
+			"clip": Rect2(17.0 / 160.0, 21.0 / 156.0, 126.0 / 160.0, 118.0 / 156.0),
+		}
+	# 2. Snow & Northern Aurora (Snezhinka, Frost Elder, Aurora, Pine, SuperSnezh, Sea)
+	if sp_id in ["snezhik", "snezhik_nostar", "frost_elder", "aurora_snezhik", "pine_snezhik", "super_snezh", "sea_popuh", "rain_popuh", "dozhdinka"]:
+		return {
+			"frame": "%sui_portrait_frame_larn.png" % ui_dir,
+			"bg": "%sui_portrait_bg_snow.png" % ui_dir,
+			"clip": Rect2(12.0 / 160.0, 19.0 / 156.0, 136.0 / 160.0, 120.0 / 156.0),
+		}
+	# 3. Berry & Fairy Garden (Strawberry, Blueberry, Mint, Lingon, Solar, Fire, Veseluh, Honey, Krasotun)
+	if sp_id in ["strawberry_popuh", "blueberry_popuh", "mint_popuh", "lingon_popuh", "solar_popuh", "fire_popuh", "veseluh", "honey_popuh", "krasotun", "shustrik_trader"]:
+		return {
+			"frame": "%sui_portrait_frame_berry.png" % ui_dir,
+			"bg": "%sui_portrait_bg_berry.png" % ui_dir,
+			"clip": Rect2(20.0 / 160.0, 20.0 / 156.0, 120.0 / 160.0, 116.0 / 156.0),
+		}
+	# 4. Magical Marshes & Thicket (Marsh, Healer, Suetun, all Trepuhi)
+	if sp_id in ["marsh_popuh", "healer_popuh", "healer_trepuh", "suetun", "trepuh", "wild_trepuh", "trepuh_state"] or sp_id.contains("trepuh"):
+		return {
+			"frame": "%sui_portrait_frame_swamp.png" % ui_dir,
+			"bg": "%sui_portrait_bg_marsh.png" % ui_dir,
+			"clip": Rect2(20.0 / 160.0, 22.0 / 156.0, 120.0 / 160.0, 116.0 / 156.0),
+		}
+	# 5. Cozy Oak Nursery & Woodland Glade (Gnezdyuh, Earth, Gribunchik, Vnimun, Teachers, Nursery babies)
+	return {
+		"frame": "%sui_portrait_frame_swamp.png" % ui_dir,
+		"bg": "%sui_portrait_bg_nursery.png" % ui_dir,
+		"clip": Rect2(20.0 / 160.0, 22.0 / 156.0, 120.0 / 160.0, 116.0 / 156.0),
+	}
+
+
+func _apply_popushok_portrait_theme(sp_id: String) -> void:
+	if _portrait_popushok_frame == null or _portrait_popushok_clip == null:
 		return
-	var sz: Vector2 = _portrait_popushok_clip.size
+	var theme_d: Dictionary = _get_popushok_portrait_theme(sp_id)
+	var outer: Vector2 = _portrait_popushok_frame.size
+	if outer.x <= 4.0:
+		outer = _portrait_popushok_frame.custom_minimum_size
+	var clip_n: Rect2 = theme_d["clip"] as Rect2
+	_portrait_popushok_clip.position = Vector2(roundf(outer.x * clip_n.position.x), roundf(outer.y * clip_n.position.y))
+	_portrait_popushok_clip.size = Vector2(roundf(outer.x * clip_n.size.x), roundf(outer.y * clip_n.size.y))
+	if _portrait_popushok_bg != null:
+		var bg_p: String = str(theme_d["bg"])
+		_portrait_popushok_bg.texture = load(bg_p) as Texture2D if ResourceLoader.exists(bg_p) else null
+	if _portrait_popushok_shadow != null:
+		_portrait_popushok_shadow.queue_redraw()
+	if _portrait_popushok_overlay != null:
+		var fr_p: String = str(theme_d["frame"])
+		_portrait_popushok_overlay.texture = load(fr_p) as Texture2D if ResourceLoader.exists(fr_p) else null
+		_portrait_popushok_overlay.position = Vector2.ZERO
+		_portrait_popushok_overlay.size = outer
+
+
+func _draw_popushok_portrait_shadow() -> void:
+	if _portrait_popushok_shadow == null:
+		return
+	var sz: Vector2 = _portrait_popushok_shadow.size
 	if sz.x <= 4.0 or sz.y <= 4.0:
 		return
-	# Warm storybook inner parchment gradient & thin gold accent border
-	_portrait_popushok_clip.draw_rect(Rect2(Vector2.ZERO, sz), Color("#f8eed6"))
-	_portrait_popushok_clip.draw_rect(Rect2(0.0, sz.y * 0.68, sz.x, sz.y * 0.32), Color("#eddcb6"))
-	_portrait_popushok_clip.draw_rect(Rect2(1.0, 1.0, sz.x - 2.0, sz.y - 2.0), Color("#c99d62"), false, 1.5)
-	# Soft elliptical warm ground shadow right under the Popushok's paws
 	var scx: float = roundf(sz.x * 0.5)
-	var scy: float = roundf(sz.y - 14.0)
-	_portrait_popushok_clip.draw_set_transform(Vector2(scx, scy), 0.0, Vector2(1.0, 0.28))
-	_portrait_popushok_clip.draw_circle(Vector2.ZERO, 42.0, Color(0.36, 0.22, 0.10, 0.18))
-	_portrait_popushok_clip.draw_circle(Vector2.ZERO, 28.0, Color(0.30, 0.18, 0.08, 0.16))
-	_portrait_popushok_clip.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var scy: float = roundf(sz.y - 9.0)
+	_portrait_popushok_shadow.draw_set_transform(Vector2(scx, scy), 0.0, Vector2(1.0, 0.28))
+	_portrait_popushok_shadow.draw_circle(Vector2.ZERO, 38.0, Color(0.06, 0.05, 0.08, 0.30))
+	_portrait_popushok_shadow.draw_circle(Vector2.ZERO, 24.0, Color(0.04, 0.03, 0.06, 0.26))
+	_portrait_popushok_shadow.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _get_species_portrait_target_height(sp_id: String) -> float:
-	# Canonical in-lore relative Popushok heights inside the 134x134 dialogue portrait window:
-	# Gnezdyuh & Elder Guardians are noticeably larger than young Ugolyok & tiny Snezhiki!
+	# Canonical in-lore relative Popushok heights inside the ~116px ornate portrait window:
+	# Gnezdyuh & Elder Guardians fill the frame warmly; Ugolyok & Snezhinka are visibly smaller & cuter!
 	if sp_id == "gnezdyuh":
-		return 112.0
+		return 98.0
 	if sp_id == "frost_elder" or sp_id == "labyrinth_trepuh_king":
-		return 108.0
+		return 94.0
 	if sp_id in ["player_baby", "player_gold", "royal_popuh", "trepuh_state"]:
-		return 84.0
+		return 76.0
 	if sp_id in ["snezhik", "snezhik_nostar", "aurora_snezhik", "pine_snezhik", "star_snezhik", "super_snezh", "gribunchik"] \
 			or sp_id.begins_with("baby_") or sp_id.begins_with("nursery_"):
-		return 78.0
-	return 94.0
+		return 70.0
+	return 85.0
 
 
 func _get_portrait_content_metrics(tex: Texture2D) -> Dictionary:
@@ -1276,7 +1348,7 @@ func _get_portrait_content_metrics(tex: Texture2D) -> Dictionary:
 func _sync_portrait_anchors() -> void:
 	if _panel == null:
 		return
-	var inner_left_x := 34.0
+	var inner_left_x := 30.0
 	var panel_cy := _panel.position.y + _panel.size.y * 0.5
 	if _portrait_popushok_frame != null:
 		_portrait_popushok_frame.position = Vector2(
@@ -1286,10 +1358,7 @@ func _sync_portrait_anchors() -> void:
 	if _portrait_popushok != null and _portrait_popushok_clip != null:
 		var clip_sz: Vector2 = _portrait_popushok_clip.size
 		if clip_sz.x <= 4.0:
-			clip_sz = Vector2(132.0, 132.0)
-		var ps := _portrait_popushok.custom_minimum_size
-		if ps.x <= 0.0:
-			ps = _portrait_popushok.size
+			clip_sz = Vector2(118.0, 114.0)
 		var p_scale: float = float(maxi(1, _portrait_popushok.pixel_scale))
 		var cur_tex: Texture2D = _portrait_popushok._tex_idle
 		var m: Dictionary = _get_portrait_content_metrics(cur_tex)
@@ -1299,30 +1368,31 @@ func _sync_portrait_anchors() -> void:
 		var content_bot: float = float(m["bottom"])
 		var target_h: float = _get_species_portrait_target_height(_portrait_species_id)
 		var desired_px_mul: float = target_h / content_h
-		var max_w_mul: float = (clip_sz.x - 14.0) / content_w
-		var max_h_mul: float = (clip_sz.y - 16.0) / content_h
+		var max_w_mul: float = (clip_sz.x - 10.0) / content_w
+		var max_h_mul: float = (clip_sz.y - 12.0) / content_h
 		var final_px_mul: float = minf(desired_px_mul, minf(max_w_mul, max_h_mul))
 		var fit: float = clampf(final_px_mul / p_scale, 0.25, 1.05)
 		_portrait_popushok.scale = Vector2(fit, fit)
-		var ground_y: float = clip_sz.y - 11.0
+		var ground_y: float = clip_sz.y - 8.0
 		_portrait_popushok.position = Vector2(
 			roundf(clip_sz.x * 0.5 - content_cx * p_scale * fit),
 			roundf(ground_y - content_bot * p_scale * fit)
 		)
-		_portrait_popushok_clip.queue_redraw()
+		if _portrait_popushok_shadow != null:
+			_portrait_popushok_shadow.queue_redraw()
 	if _portrait_bust_frame != null:
 		_portrait_bust_frame.position = Vector2(
-			inner_left_x - 2.0,
+			inner_left_x,
 			roundf(panel_cy - _portrait_bust_frame.size.y * 0.5)
 		)
 	if _portrait_prop_frame != null:
 		_portrait_prop_frame.position = Vector2(
-			inner_left_x + 2.0,
+			inner_left_x + 4.0,
 			roundf(panel_cy - _portrait_prop_frame.size.y * 0.5)
 		)
 	if _portrait_partner_frame != null:
 		_portrait_partner_frame.position = Vector2(
-			inner_left_x + 102.0,
+			inner_left_x + 106.0,
 			roundf(_panel.position.y + _panel.size.y - 68.0)
 		)
 	var parent_ctrl: Control = _panel.get_parent_control()
