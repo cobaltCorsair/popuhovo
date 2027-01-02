@@ -295,9 +295,9 @@ class Turn3DBodyCanvas extends Node2D:
 			"shadow_y_offset": draw_size.y * 0.43,
 			"shadow_color": Color(0.08, 0.06, 0.14, 0.18),
 			"is_talking": is_talking and not is_sleeping,
-			"extra_rot": extra_rot,
+			"extra_rot": 0.0,
 			"modulate": body_modulate,
-			"slices": 10,
+			"slices": 1,
 		}
 		if is_sleeping:
 			opts["lock_front_visual"] = true
@@ -1706,17 +1706,17 @@ func _process(delta: float) -> void:
 		_sleep_clock += delta * 2.1
 		var breath := sin(_sleep_clock)
 		frame_idx = 1 if breath > 0.15 else 0
-		sx = _base_scale * (1.0 + (0.032 if show_3d_sleep else 0.04) * breath)
-		sy = _base_scale * (1.0 - (0.026 if show_3d_sleep else 0.03) * breath)
+		sx = _base_scale
+		sy = _base_scale
 		if show_3d_sleep and _turn3d_body != null:
-			var sleep_y: float = _turn3d_y_off + 3.0 + breath * 0.65
+			var sleep_y: float = _turn3d_y_off + 3.0
 			if turn_rig != null:
 				turn_rig.blink_timer = 0.35
 				turn_rig.target_yaw = 0.0
 				turn_rig.yaw = lerpf(turn_rig.yaw, 0.0, clampf(delta * 8.0, 0.0, 1.0))
 				turn_rig.hop_px = lerpf(turn_rig.hop_px, 0.0, clampf(delta * 10.0, 0.0, 1.0))
-				turn_rig.tilt_rad = lerpf(turn_rig.tilt_rad, 0.0, clampf(delta * 10.0, 0.0, 1.0))
-				turn_rig.squash = turn_rig.squash.lerp(Vector2.ONE, clampf(delta * 8.0, 0.0, 1.0))
+				turn_rig.tilt_rad = 0.0
+				turn_rig.squash = Vector2.ONE
 				turn_rig.idle_clock += delta * 0.45
 			_turn3d_body.position = Vector2(0.0, sleep_y)
 			_turn3d_body.anim_mode = "idle"
@@ -1736,7 +1736,7 @@ func _process(delta: float) -> void:
 			_body.rotation = 0.0
 			_acc.position = Vector2(0.0, y_off + (4.0 if frame_idx == 1 else 5.0))
 			_acc.rotation = 0.0
-			_sync_wardrobe_overlay(_body.position, _body.rotation, frame_idx, true, delta, false)
+			_sync_wardrobe_overlay(_body.position, 0.0, frame_idx, true, delta, false)
 		scale = Vector2(sx, sy)
 		if _zzz != null:
 			_zzz.position = Vector2(0.0, -8.0) if show_3d_sleep else Vector2.ZERO
@@ -1938,6 +1938,13 @@ func _process(delta: float) -> void:
 			_action_fx.visible = false
 			_action_fx.action_name = ""
 
+	# Keep pixel-art sprites strictly undistorted (pure pixel translation + frames/FX; zero rotation or squash-stretch)
+	rot = 0.0
+	sx_mul = 1.0
+	sy_mul = 1.0
+	dx_off = roundf(dx_off)
+	dy_off = roundf(dy_off)
+
 	var rig_mode: String = _step_turn3d_rig(delta, action_active)
 	_sync_turn3d_visibility()
 	var show_3d: bool = _turn3d_body != null and _turn3d_body.visible
@@ -1950,31 +1957,27 @@ func _process(delta: float) -> void:
 		frame_idx = f_seq[int(floorf(_fly_clock)) % 4]
 		var hover := sin(_fly_clock * 0.45)
 		y_off = -19.0 - roundf(hover * 2.4)
-		var puff_wobble := 0.0
 		if _puff_timer > 0.0:
-			_puff_timer -= delta
-			var p := _puff_timer / 0.65
-			puff_wobble = sin(p * PI * 3.0) * p * 0.12
-		var beat := sin(_fly_clock * 1.57)
-		sx = _base_scale * (1.0 + beat * 0.03 + puff_wobble) * sx_mul
-		sy = _base_scale * (1.0 - beat * 0.03 - puff_wobble * 0.7) * sy_mul
+			_puff_timer = maxf(0.0, _puff_timer - delta)
+		sx = _base_scale
+		sy = _base_scale
 		_body.frame = frame_idx
 		_acc.frame = 0
 		_body.position = Vector2(dx_off, y_off + dy_off)
 		_acc.position = Vector2(dx_off, y_off + dy_off)
-		_body.rotation = rot
-		_acc.rotation = rot
+		_body.rotation = 0.0
+		_acc.rotation = 0.0
 		if show_3d and _turn3d_body != null:
 			_turn3d_body.position = Vector2(dx_off, y_off - 2.0 + dy_off)
 			_turn3d_body.anim_mode = "fly"
-			_turn3d_body.extra_rot = rot
+			_turn3d_body.extra_rot = 0.0
 			_turn3d_body.is_talking = talking_now
 			_turn3d_body.draw_shadow = false
 			_turn3d_body.draw_paws = false
 			_turn3d_body.queue_redraw()
-			_sync_wardrobe_overlay(_turn3d_body.position, rot, 0, false, delta, true)
+			_sync_wardrobe_overlay(_turn3d_body.position, 0.0, 0, false, delta, true)
 		else:
-			_sync_wardrobe_overlay(_body.position, rot, 0, false, delta, false)
+			_sync_wardrobe_overlay(_body.position, 0.0, 0, false, delta, false)
 		if _fly_sparkles != null:
 			_fly_sparkles.position.y = y_off + dy_off + 2.0
 		if _fly_shadow != null:
@@ -1987,84 +1990,67 @@ func _process(delta: float) -> void:
 	if action_active and override_frame >= 0:
 		frame_idx = override_frame
 		y_off = _body_y_off + dy_off
-		sx = _base_scale * sx_mul
-		sy = _base_scale * sy_mul
 	elif _puff_timer > 0.0:
-		_puff_timer -= delta
+		_puff_timer = maxf(0.0, _puff_timer - delta)
 		frame_idx = 3
 		var p := _puff_timer / 0.65
-		var bounce := sin(p * PI * 3.0) * p * 0.14
-		sx = _base_scale * (1.0 + bounce) * sx_mul
-		sy = _base_scale * (1.0 - bounce * 0.8) * sy_mul
-		y_off = _body_y_off + dy_off
+		y_off = _body_y_off - roundf(sin(p * PI) * 2.0) + dy_off
 	elif is_moving:
 		_hop_clock += delta * 10.0
 		var s := absf(sin(_hop_clock))
 		frame_idx = 2 if s > 0.45 else 0
 		y_off = _body_y_off - roundf(s * 3.0) + dy_off
-		if show_3d:
-			sx = _base_scale * sx_mul
-			sy = _base_scale * sy_mul
-		else:
-			sx = _base_scale * (1.0 - s * 0.05) * sx_mul
-			sy = _base_scale * (1.0 + s * 0.06) * sy_mul
 	else:
 		_hop_clock = 0.0
 		var c := fmod(_blink_clock, 3.8)
 		if c > 3.15 and c < 3.45:
 			frame_idx = 1
 		y_off = _body_y_off + dy_off
-		sx = _base_scale * sx_mul
-		sy = _base_scale * sy_mul
 
+	sx = _base_scale
+	sy = _base_scale
 	_body.frame = frame_idx
 	_acc.frame = frame_idx
 	_body.position = Vector2(dx_off, y_off)
 	_acc.position = Vector2(dx_off, y_off)
-	_body.rotation = rot
-	_acc.rotation = rot
+	_body.rotation = 0.0
+	_acc.rotation = 0.0
 	if show_3d and _turn3d_body != null:
 		var body3d_y: float = _turn3d_y_off + dy_off
 		_turn3d_body.position = Vector2(dx_off, body3d_y)
 		_turn3d_body.anim_mode = rig_mode
-		_turn3d_body.extra_rot = rot
+		_turn3d_body.extra_rot = 0.0
 		_turn3d_body.is_talking = talking_now
 		_turn3d_body.draw_shadow = true
 		_turn3d_body.draw_paws = (rig_mode == "skate")
 		_turn3d_body.queue_redraw()
-		_sync_wardrobe_overlay(_turn3d_body.position, rot, frame_idx, false, delta, true)
+		_sync_wardrobe_overlay(_turn3d_body.position, 0.0, frame_idx, false, delta, true)
 		scale = Vector2(sx, sy)
-		var hop_lift: float = turn_rig.hop_px if turn_rig != null else 0.0
+		var hop_lift: float = roundf(turn_rig.hop_px) if turn_rig != null else 0.0
 		_update_speech_bubble(delta, body3d_y - hop_lift, Vector2(sx, sy))
 	else:
-		_sync_wardrobe_overlay(_body.position, rot, frame_idx, false, delta, false)
+		_sync_wardrobe_overlay(_body.position, 0.0, frame_idx, false, delta, false)
 		scale = Vector2(sx, sy)
 		_update_speech_bubble(delta, y_off, Vector2(sx, sy))
 
 
-func _sync_wardrobe_overlay(pos: Vector2, rot: float, fidx: int, sleeping_now: bool, delta: float, using_turn3d: bool = false) -> void:
+func _sync_wardrobe_overlay(pos: Vector2, _rot: float, fidx: int, sleeping_now: bool, delta: float, using_turn3d: bool = false) -> void:
 	if _wardrobe_overlay == null:
 		return
 	var yaw_s: float = 0.0
 	var hop_off: float = 0.0
-	var rig_tilt: float = 0.0
 	var want_flip: bool = _body != null and _body.flip_h
 	if using_turn3d and turn_rig != null:
 		yaw_s = sin(turn_rig.yaw)
-		hop_off = -turn_rig.hop_px
-		rig_tilt = turn_rig.tilt_rad
-		var breath: float = 1.0 + 0.014 * sin(turn_rig.idle_clock * 2.8)
-		var eff_sx: float = clampf(turn_rig.squash.x, 0.90, 1.12) * breath
-		var eff_sy: float = clampf(turn_rig.squash.y, 0.90, 1.10) * (2.0 - breath)
+		hop_off = -roundf(turn_rig.hop_px)
 		var talking_now: bool = _turn3d_body != null and _turn3d_body.is_talking
-		var talk_y: float = -absf(sin(turn_rig.idle_clock * 11.5)) * 2.0 if talking_now else 0.0
-		var talk_sq_y: float = (1.0 + absf(sin(turn_rig.idle_clock * 11.5)) * 0.022) if talking_now else 1.0
-		_wardrobe_overlay.position = pos + Vector2(0.0, hop_off + talk_y)
-		_wardrobe_overlay.rotation = rot + rig_tilt
+		var talk_y: float = -roundf(absf(sin(turn_rig.idle_clock * 11.5)) * 2.0) if talking_now else 0.0
+		_wardrobe_overlay.position = Vector2(roundf(pos.x), roundf(pos.y + hop_off + talk_y))
+		_wardrobe_overlay.rotation = 0.0
 		_wardrobe_overlay.scale = Vector2.ONE
 		_wardrobe_overlay.using_turn3d = true
 		_wardrobe_overlay.turn3d_yaw = turn_rig.yaw
-		_wardrobe_overlay.turn3d_draw_size = Vector2(_turn3d_draw_size.x * eff_sx, _turn3d_draw_size.y * eff_sy * talk_sq_y)
+		_wardrobe_overlay.turn3d_draw_size = _turn3d_draw_size
 		_wardrobe_overlay.hide_face = false
 		_wardrobe_overlay.frame_idx = 0
 		_wardrobe_overlay.is_sleeping_pose = sleeping_now
@@ -2076,7 +2062,7 @@ func _sync_wardrobe_overlay(pos: Vector2, rot: float, fidx: int, sleeping_now: b
 	else:
 		var trep_shift: Vector2 = Vector2(0.0, -2.0) if (not sleeping_now and species_id == "trepuh_state") else Vector2.ZERO
 		_wardrobe_overlay.position = pos + trep_shift
-		_wardrobe_overlay.rotation = rot
+		_wardrobe_overlay.rotation = 0.0
 		_wardrobe_overlay.scale = _body.scale if _body != null else Vector2.ONE
 		var flip_changed: bool = _wardrobe_overlay.flip_h != want_flip
 		var hide_changed: bool = _wardrobe_overlay.hide_face != false
@@ -2091,8 +2077,8 @@ func _sync_wardrobe_overlay(pos: Vector2, rot: float, fidx: int, sleeping_now: b
 	if _wardrobe_aura != null:
 		_wardrobe_aura.position = Vector2(pos.x, pos.y + hop_off - 2.0)
 	if _proc_acc != null and _proc_acc.visible:
-		_proc_acc.position = pos + (Vector2(yaw_s * 1.6, hop_off + 1.0) if using_turn3d else Vector2.ZERO)
-		_proc_acc.rotation = rot + rig_tilt
+		_proc_acc.position = pos + (Vector2(roundf(yaw_s * 1.6), hop_off + 1.0) if using_turn3d else Vector2.ZERO)
+		_proc_acc.rotation = 0.0
 		_proc_acc.flip_h = want_flip
 		_proc_acc.frame_idx = 0 if using_turn3d else fidx
 		_proc_acc.is_sleeping_pose = sleeping_now and not using_turn3d
@@ -2102,8 +2088,8 @@ func _sync_wardrobe_overlay(pos: Vector2, rot: float, fidx: int, sleeping_now: b
 		_birthday_crown.visible = show_birthday_crown
 		if show_birthday_crown:
 			_birthday_crown.head_top_y = (-_turn3d_draw_size.y * 0.40) if using_turn3d else (-float(_custom_body_tex.get_height()) * 0.44 if _custom_body_tex != null else -9.5)
-			_birthday_crown.position = pos + (Vector2(yaw_s * 1.4, hop_off) if using_turn3d else Vector2.ZERO)
-			_birthday_crown.rotation = rot + rig_tilt
+			_birthday_crown.position = pos + (Vector2(roundf(yaw_s * 1.4), hop_off) if using_turn3d else Vector2.ZERO)
+			_birthday_crown.rotation = 0.0
 			_birthday_crown.is_sleeping_pose = sleeping_now and not using_turn3d
 			_birthday_crown.clock += delta
 			_birthday_crown.queue_redraw()

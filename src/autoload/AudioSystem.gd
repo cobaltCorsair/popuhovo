@@ -21,13 +21,13 @@ const VALID_ZONES := [
 ]
 
 const BGM_BASE_DB := -11.5
-const BGM_INDOOR_DUCK_DB := 2.5
+const BGM_INDOOR_DUCK_DB := 2.0
 const BGM_SILENT_DB := -60.0
-const AMB_BASE_DB := -16.5
-const MUSIC_BOX_BASE_DB := -9.5
-const SFX_BASE_DB := -7.0
-const SYNTH_BASE_DB := -11.0
-const SFX_POOL_SIZE := 8
+const AMB_BASE_DB := -27.5
+const MUSIC_BOX_BASE_DB := -10.5
+const SFX_BASE_DB := -12.5
+const SYNTH_BASE_DB := -13.0
+const SFX_POOL_SIZE := 4
 const BGM_CACHE_MAX := 5
 const AMB_CACHE_MAX := 4
 
@@ -239,9 +239,11 @@ var _music_box_active: bool = false
 var _music_box_track_id: String = ""
 var _music_box_pin_world: bool = false
 
-# Pooled one-shot SFX & creature voice players
+# Pooled one-shot SFX + dedicated monophonic creature voice & paw-step players
 var _sfx_pool: Array[AudioStreamPlayer] = []
 var _sfx_pool_idx: int = 0
+var _voice_player: AudioStreamPlayer
+var _step_player: AudioStreamPlayer
 var _sfx_cache: Dictionary = {}
 var _sfx_last_variant: Dictionary = {}
 var _sfx_cooldowns: Dictionary = {}
@@ -349,7 +351,8 @@ func _ready() -> void:
 			play_fast_travel_whoosh()
 	)
 	EventBus.game_saved.connect(func() -> void:
-		play_save_book_clasp()
+		if not _is_event_sfx_suppressed():
+			play_save_book_clasp()
 	)
 	EventBus.village_upgrade_changed.connect(func(_building_id: String, _new_level: int) -> void:
 		if not _is_event_sfx_suppressed():
@@ -458,13 +461,23 @@ func _ready() -> void:
 	_music_box_player.volume_db = BGM_SILENT_DB
 	add_child(_music_box_player)
 
-	# 5. Pooled real SFX & creature voice players
+	# 5. Pooled real SFX + dedicated monophonic voice & footstep players (single-thread WebAssembly safe)
 	for i in range(SFX_POOL_SIZE):
 		var sp := AudioStreamPlayer.new()
 		sp.name = "SfxVoice_%d" % i
 		sp.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 		add_child(sp)
 		_sfx_pool.append(sp)
+
+	_voice_player = AudioStreamPlayer.new()
+	_voice_player.name = "CreatureVoicePlayer"
+	_voice_player.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
+	add_child(_voice_player)
+
+	_step_player = AudioStreamPlayer.new()
+	_step_player.name = "PawStepPlayer"
+	_step_player.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
+	add_child(_step_player)
 
 	# Defer initial BGM & Ambience start by 1 frame so TitleMenu._ready() sets _title_bgm_active first
 	call_deferred("_start_initial_audio")
@@ -779,15 +792,14 @@ func _get_active_bgm_path() -> String:
 		"human_edge":
 			return AUDIO_ROOT + "songs/06_magic_forest_tin_ninya.mp3"
 
-	# Village outdoors
+	# Village outdoors (keep village BGM uninterrupted when briefly toggling [F] flight;
+	# sky_flight stays available in Jukebox & via explicit set_music_override("sky_flight"))
 	if _festival_bgm_active:
 		if TimeSystem.season_id == "winter":
 			return AUDIO_ROOT + "songs/25_new_year_horovod_puh_tin.mp3"
 		return AUDIO_ROOT + "songs/14_berry_festival_puhsteval.mp3"
 	if is_rain:
 		return AUDIO_ROOT + "songs/05_rainy_window_nine_muh.mp3"
-	if _is_flying_bgm:
-		return SPECIAL_BGM_PATHS["sky_flight"]
 	if _target_night:
 		if TimeSystem.season_id == "winter":
 			return AUDIO_ROOT + "loops/06_snowy_winter_night_loop.mp3"
@@ -854,16 +866,23 @@ func _activate_bgm_stream(want_path: String, stream: AudioStream, immediate: boo
 		if not _music_box_active and cur_p.stream != null and not cur_p.playing:
 			cur_p.play()
 		return
-	# Swap onto inactive deck for smooth crossfade
+	# Swap onto inactive deck; _process() fades out the old song to silence FIRST so two melodies never overlap!
 	var next_deck: int = 1 - _bgm_active_deck
 	var deck_p: AudioStreamPlayer = _bgm_decks[next_deck]
-	if not immediate and _bgm_deck_paths[next_deck] == want_path and deck_p.stream == stream and deck_p.playing:
-		_bgm_active_deck = next_deck
-		return
-	deck_p.stop()
-	deck_p.stream = stream
-	deck_p.volume_db = (BGM_BASE_DB + linear_to_db(clampf(music_volume, 0.001, 1.0))) if (immediate and not muted and not _music_box_active) else BGM_SILENT_DB
-	deck_p.play(0.0)
+	var cur_p: AudioStreamPlayer = _bgm_decks[_bgm_active_deck]
+	if immediate:
+		if cur_p != null and cur_p.playing:
+			cur_p.stop()
+			cur_p.volume_db = BGM_SILENT_DB
+		deck_p.stop()
+		deck_p.stream = stream
+		deck_p.volume_db = (BGM_BASE_DB + linear_to_db(clampf(music_volume, 0.001, 1.0))) if (not muted and not _music_box_active) else BGM_SILENT_DB
+		if not _music_box_active:
+			deck_p.play(0.0)
+	else:
+		deck_p.stop()
+		deck_p.stream = stream
+		deck_p.volume_db = BGM_SILENT_DB
 	_bgm_deck_paths[next_deck] = want_path
 	_bgm_active_deck = next_deck
 
@@ -920,7 +939,6 @@ func _poll_pending_music_box() -> void:
 	_music_box_player.stop()
 	_music_box_player.stream = stream
 	_music_box_player.volume_db = BGM_SILENT_DB
-	_music_box_player.play(0.0)
 
 
 func _sync_bgm_deck_target(immediate: bool = false) -> void:
@@ -932,9 +950,6 @@ func _sync_bgm_deck_target(immediate: bool = false) -> void:
 	if want_path == _bgm_deck_paths[_bgm_active_deck]:
 		_pending_bgm_path = ""
 		_pending_bgm_immediate = false
-		var cur_p := _bgm_decks[_bgm_active_deck]
-		if not _music_box_active and cur_p.stream != null and not cur_p.playing:
-			cur_p.play()
 		return
 	# 1. Fast-path: 0ms hit from LRU BGM cache
 	var cached: AudioStream = _bgm_cache_get(want_path)
@@ -985,9 +1000,6 @@ func _sync_amb_deck_target(immediate: bool = false) -> void:
 		return
 	var want_path: String = _get_active_amb_path()
 	if want_path == _amb_deck_paths[_amb_active_deck]:
-		var cur_p := _amb_decks[_amb_active_deck]
-		if cur_p.stream != null and not cur_p.playing:
-			cur_p.play()
 		return
 	var next_deck: int = 1 - _amb_active_deck
 	var deck_p: AudioStreamPlayer = _amb_decks[next_deck]
@@ -997,13 +1009,19 @@ func _sync_amb_deck_target(immediate: bool = false) -> void:
 		if stream == null:
 			return
 		_amb_cache_put(want_path, stream)
-	if not immediate and _amb_deck_paths[next_deck] == want_path and deck_p.stream == stream and deck_p.playing:
-		_amb_active_deck = next_deck
-		return
-	deck_p.stop()
-	deck_p.stream = stream
-	deck_p.volume_db = (AMB_BASE_DB + linear_to_db(clampf(ambience_volume, 0.001, 1.0))) if (immediate and not muted) else BGM_SILENT_DB
-	deck_p.play(0.0)
+	var cur_amb: AudioStreamPlayer = _amb_decks[_amb_active_deck]
+	if immediate:
+		if cur_amb != null and cur_amb.playing:
+			cur_amb.stop()
+			cur_amb.volume_db = BGM_SILENT_DB
+		deck_p.stop()
+		deck_p.stream = stream
+		deck_p.volume_db = (AMB_BASE_DB + linear_to_db(clampf(ambience_volume, 0.001, 1.0))) if not muted else BGM_SILENT_DB
+		deck_p.play(0.0)
+	else:
+		deck_p.stop()
+		deck_p.stream = stream
+		deck_p.volume_db = BGM_SILENT_DB
 	_amb_deck_paths[next_deck] = want_path
 	_amb_active_deck = next_deck
 
@@ -1053,7 +1071,6 @@ func start_music_box(track_id: String = "tin_nyan", pin_across_world: bool = fal
 				_music_box_player.stop()
 				_music_box_player.stream = cached
 				_music_box_player.volume_db = BGM_SILENT_DB
-				_music_box_player.play(0.0)
 			else:
 				_music_box_player.stop()
 				_music_box_player.stream = null
@@ -1069,7 +1086,6 @@ func start_music_box(track_id: String = "tin_nyan", pin_across_world: bool = fal
 						_bgm_cache_put(track_path, stream)
 						_music_box_player.stream = stream
 						_music_box_player.volume_db = BGM_SILENT_DB
-						_music_box_player.play(0.0)
 	EventBus.music_box_state_changed.emit(true, tid, str(info.get("title", tid)))
 
 
@@ -1126,7 +1142,7 @@ func _process(delta: float) -> void:
 	if _is_headless or not _initial_audio_started:
 		return
 
-	# 1. Dual-deck BGM crossfade (non-blocking threaded load + LRU cache)
+	# 1. Dual-deck BGM sequential fade-out -> fade-in (NEVER overlap two melodies at once!)
 	_poll_pending_bgm()
 	_sync_bgm_deck_target(false)
 	var active_bgm_db := BGM_SILENT_DB
@@ -1134,52 +1150,95 @@ func _process(delta: float) -> void:
 		active_bgm_db = BGM_BASE_DB + linear_to_db(clampf(music_volume, 0.001, 1.0))
 		if _is_inside_nest() or _current_zone == "school_classroom":
 			active_bgm_db -= BGM_INDOOR_DUCK_DB
-	var bgm_fade_spd := 42.0 if _music_box_active else 22.0
+	var other_bgm_still_playing := false
+	if _music_box_player != null and _music_box_player.playing and not _music_box_active:
+		other_bgm_still_playing = true
 	for i in range(_bgm_decks.size()):
 		var p := _bgm_decks[i]
 		if p == null:
 			continue
-		var want_db := active_bgm_db if (not _music_box_active and i == _bgm_active_deck) else BGM_SILENT_DB
-		p.volume_db = move_toward(p.volume_db, want_db, delta * bgm_fade_spd)
-		if want_db <= BGM_SILENT_DB + 0.1 and p.volume_db <= BGM_SILENT_DB + 0.5 and p.playing:
-			p.stop()
-		elif want_db > BGM_SILENT_DB + 1.0 and p.stream != null and not p.playing:
-			p.play()
+		var is_target_deck: bool = (not _music_box_active and i == _bgm_active_deck)
+		if not is_target_deck:
+			if p.playing:
+				p.volume_db = move_toward(p.volume_db, BGM_SILENT_DB, delta * 145.0)
+				if p.volume_db <= BGM_SILENT_DB + 0.5:
+					p.stop()
+					p.volume_db = BGM_SILENT_DB
+				else:
+					other_bgm_still_playing = true
+	for i in range(_bgm_decks.size()):
+		var p := _bgm_decks[i]
+		if p == null or _music_box_active or i != _bgm_active_deck:
+			continue
+		if active_bgm_db <= BGM_SILENT_DB + 0.1:
+			p.volume_db = move_toward(p.volume_db, BGM_SILENT_DB, delta * 145.0)
+			if p.volume_db <= BGM_SILENT_DB + 0.5 and p.playing:
+				p.stop()
+		elif not other_bgm_still_playing:
+			if p.stream != null and not p.playing:
+				p.volume_db = BGM_SILENT_DB
+				p.play(0.0)
+			if p.playing:
+				p.volume_db = move_toward(p.volume_db, active_bgm_db, delta * 85.0)
 
-	# 2. Dual-deck biome ambience crossfade
+	# 2. Dual-deck biome ambience sequential fade-out -> fade-in (single active ambience stream!)
 	_sync_amb_deck_target(false)
 	var active_amb_db := BGM_SILENT_DB
 	if not muted and ambience_volume > 0.001:
 		active_amb_db = AMB_BASE_DB + linear_to_db(clampf(ambience_volume, 0.001, 1.0))
 		if _music_box_active:
-			active_amb_db -= 7.0
+			active_amb_db -= 10.0
 		elif not _music_override_id.is_empty():
-			active_amb_db -= 9.0
+			active_amb_db -= 10.0
+	var other_amb_playing := false
 	for i in range(_amb_decks.size()):
 		var ap := _amb_decks[i]
-		if ap == null:
+		if ap == null or i == _amb_active_deck:
 			continue
-		var want_amb_db := active_amb_db if i == _amb_active_deck else BGM_SILENT_DB
-		ap.volume_db = move_toward(ap.volume_db, want_amb_db, delta * 18.0)
-		if want_amb_db <= BGM_SILENT_DB + 0.1 and ap.volume_db <= BGM_SILENT_DB + 0.5 and ap.playing:
-			ap.stop()
-		elif want_amb_db > BGM_SILENT_DB + 1.0 and ap.stream != null and not ap.playing:
-			ap.play()
+		if ap.playing:
+			ap.volume_db = move_toward(ap.volume_db, BGM_SILENT_DB, delta * 120.0)
+			if ap.volume_db <= BGM_SILENT_DB + 0.5:
+				ap.stop()
+				ap.volume_db = BGM_SILENT_DB
+			else:
+				other_amb_playing = true
+	if _amb_active_deck < _amb_decks.size():
+		var cur_ap := _amb_decks[_amb_active_deck]
+		if cur_ap != null:
+			if active_amb_db <= BGM_SILENT_DB + 0.1:
+				cur_ap.volume_db = move_toward(cur_ap.volume_db, BGM_SILENT_DB, delta * 120.0)
+				if cur_ap.volume_db <= BGM_SILENT_DB + 0.5 and cur_ap.playing:
+					cur_ap.stop()
+			elif not other_amb_playing:
+				if cur_ap.stream != null and not cur_ap.playing:
+					cur_ap.volume_db = BGM_SILENT_DB
+					cur_ap.play(0.0)
+				if cur_ap.playing:
+					cur_ap.volume_db = move_toward(cur_ap.volume_db, active_amb_db, delta * 60.0)
 
-	# 3. Dedicated Music Box / Jukebox fade
+	# 3. Dedicated Music Box / Jukebox fade (waits for BGM deck to silence so melodies never clash!)
 	_poll_pending_music_box()
 	if _music_box_player != null:
 		if _music_box_active:
-			if _music_box_player.stream != null and not _music_box_player.playing:
-				_music_box_player.play(0.0)
+			var any_bgm_playing := false
+			for bp in _bgm_decks:
+				if bp != null and bp.playing:
+					any_bgm_playing = true
+					break
 			var mb_target_db := BGM_SILENT_DB
 			if not muted and music_volume > 0.001:
 				mb_target_db = MUSIC_BOX_BASE_DB + linear_to_db(clampf(music_volume, 0.001, 1.0))
-			_music_box_player.volume_db = move_toward(_music_box_player.volume_db, mb_target_db, delta * 36.0)
+			if not any_bgm_playing:
+				if _music_box_player.stream != null and not _music_box_player.playing:
+					_music_box_player.volume_db = BGM_SILENT_DB
+					_music_box_player.play(0.0)
+				if _music_box_player.playing:
+					_music_box_player.volume_db = move_toward(_music_box_player.volume_db, mb_target_db, delta * 95.0)
 		elif _music_box_player.playing:
-			_music_box_player.volume_db = move_toward(_music_box_player.volume_db, BGM_SILENT_DB, delta * 42.0)
+			_music_box_player.volume_db = move_toward(_music_box_player.volume_db, BGM_SILENT_DB, delta * 145.0)
 			if _music_box_player.volume_db <= BGM_SILENT_DB + 0.5:
 				_music_box_player.stop()
+				_music_box_player.volume_db = BGM_SILENT_DB
 
 	_process_sfx_synth()
 
@@ -1254,15 +1313,20 @@ func _play_sfx_clip(clip_key: String, vol_offset_db: float = 0.0, pitch_base: fl
 	if stream == null:
 		return false
 
-	# Prefer an idle voice from the pool, otherwise round-robin
+	# Route voices and paw steps to dedicated monophonic players so they never pile up over BGM
 	var p: AudioStreamPlayer = null
-	for cand in _sfx_pool:
-		if not cand.playing:
-			p = cand
-			break
-	if p == null:
-		p = _sfx_pool[_sfx_pool_idx % _sfx_pool.size()]
-		_sfx_pool_idx += 1
+	if clip_key.begins_with("voice_") and _voice_player != null:
+		p = _voice_player
+	elif clip_key.begins_with("foley_step_") and _step_player != null:
+		p = _step_player
+	else:
+		for cand in _sfx_pool:
+			if not cand.playing:
+				p = cand
+				break
+		if p == null:
+			p = _sfx_pool[_sfx_pool_idx % _sfx_pool.size()]
+			_sfx_pool_idx += 1
 
 	p.stop()
 	p.stream = stream
@@ -1395,13 +1459,13 @@ func play_celebrate_chord() -> void:
 
 
 func play_ui_click() -> void:
-	if not _play_sfx_clip("sfx_ui_click", -3.0, 1.0, 0.04, 0.03):
-		_push_tone(540.0, 680.0, 0.055, 0.11, "tri")
+	if not _play_sfx_clip("sfx_ui_click", -6.5, 1.0, 0.03, 0.05):
+		_push_tone(540.0, 680.0, 0.055, 0.09, "tri")
 
 
 func play_page_turn() -> void:
-	if not _play_sfx_clip("sfx_menu_tick", -2.5, 1.0, 0.04, 0.04):
-		_push_tone(360.0, 520.0, 0.075, 0.09, "sine")
+	if not _play_sfx_clip("sfx_menu_tick", -6.0, 1.0, 0.03, 0.06):
+		_push_tone(360.0, 520.0, 0.075, 0.08, "sine")
 
 
 func play_bubble_pop() -> void:
@@ -1561,7 +1625,7 @@ func play_birthday_popper() -> void:
 
 
 func play_save_book_clasp() -> void:
-	_play_sfx_clip("sfx_save_clasp", -1.5, 1.0, 0.03, 0.35)
+	_play_sfx_clip("sfx_save_clasp", -6.5, 1.0, 0.03, 0.45)
 
 
 func play_pea_mischief_pop() -> void:

@@ -528,10 +528,9 @@ func _process(delta: float) -> void:
 	elif _can_festive_guest_chatter() or _can_vn_reactive_chatter():
 		_tick_ambient_chatter(delta)
 
-	# Gentle tiny idle sway / occasional step around home spot
+	# Stay firmly planted at home spot (no sub-pixel idle sliding drift)
 	_wander_clock += delta
-	var drift := sin(_wander_clock * 0.7 + _home_pos.x * 0.1) * 1.5
-	position.x = _home_pos.x + drift
+	position.x = roundf(_home_pos.x)
 	if species_id == "wild_trepuh" and not is_washed and not _shy_whispered:
 		var p_node := get_tree().get_first_node_in_group("player") as Node2D
 		if p_node != null and global_position.distance_to(p_node.global_position) <= 78.0:

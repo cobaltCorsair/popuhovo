@@ -232,9 +232,9 @@ class TurnRig extends RefCounted:
 		spin_remaining = clean_turns * TAU
 		trigger_hop_squash(0.95, 1.05)
 
-	func trigger_hop_squash(sx: float = 0.94, sy: float = 1.06) -> void:
-		# Keep squash-and-stretch gentle so plump round Popushki never deform into narrow stretched ovals
-		squash = Vector2(clampf(sx, 0.90, 1.12), clampf(sy, 0.90, 1.10))
+	func trigger_hop_squash(_sx: float = 1.0, _sy: float = 1.0) -> void:
+		# Keep pixel-art sprites strictly undistorted (no squash-and-stretch deformation)
+		squash = Vector2.ONE
 		_squash_vel = Vector2.ZERO
 
 	func is_spinning() -> bool:
@@ -290,7 +290,6 @@ class TurnRig extends RefCounted:
 			spin_remaining = maxf(0.0, spin_remaining - ang_step)
 			if spin_remaining <= 0.001:
 				spin_remaining = 0.0
-				squash = Vector2(maxf(squash.x, 1.05), minf(squash.y, 0.95))
 		elif mode == "tumble":
 			yaw = wrapf(yaw + facing_sign * 9.2 * dt, -PI, PI)
 		else:
@@ -300,72 +299,54 @@ class TurnRig extends RefCounted:
 			else:
 				yaw = wrapf(yaw + diff * clampf(dt * 10.5, 0.0, 1.0), -PI, PI)
 
-		# 4. Advance gait, wing flap, bouncy hop arc, and velocity-banking tilt by mode
+		# 4. Advance gait, wing flap, and clean vertical hop (zero pixel-deforming tilt rotation)
 		var target_hop: float = 0.0
-		var target_tilt: float = 0.0
 		match mode:
 			"walk":
 				var wm: float = clampf(move_speed / 65.0, 0.75, 1.8) if move_speed > 1.0 else 1.0
 				gait_phase = fmod(gait_phase + dt * 8.6 * wm, TAU * 16.0)
 				wing_phase = fmod(wing_phase + dt * 7.5, TAU * 16.0)
-				target_hop = absf(sin(gait_phase)) * 4.2
-				target_tilt = clampf(vel.x * 0.0014, -0.14, 0.14) + sin(gait_phase) * 0.055
+				target_hop = absf(sin(gait_phase)) * 4.0
 			"run":
 				var rm: float = clampf(move_speed / 110.0, 0.85, 2.0) if move_speed > 1.0 else 1.2
 				gait_phase = fmod(gait_phase + dt * 13.0 * rm, TAU * 16.0)
 				wing_phase = fmod(wing_phase + dt * 11.8, TAU * 16.0)
-				target_hop = absf(sin(gait_phase)) * 6.5
-				target_tilt = clampf(vel.x * 0.0019, -0.22, 0.22) + sin(gait_phase) * 0.072
+				target_hop = absf(sin(gait_phase)) * 6.0
 			"skate":
 				var sm: float = clampf(move_speed / 95.0, 0.80, 1.85) if move_speed > 1.0 else 1.0
 				gait_phase = fmod(gait_phase + dt * 6.2 * sm, TAU * 16.0)
 				wing_phase = fmod(wing_phase + dt * 10.6, TAU * 16.0)
 				var spin_lift: float = sin(clampf(spin_remaining / TAU, 0.0, 1.0) * PI) * 7.0 if spin_remaining > 0.001 else 0.0
-				target_hop = absf(sin(gait_phase)) * 2.8 + spin_lift
-				target_tilt = clampf(vel.x * 0.0023, -0.24, 0.24) + sin(gait_phase) * 0.085
+				target_hop = absf(sin(gait_phase)) * 2.5 + spin_lift
 			"fly":
 				gait_phase = fmod(gait_phase + dt * 5.0, TAU * 16.0)
 				wing_phase = fmod(wing_phase + dt * 17.8, TAU * 16.0)
-				target_hop = sin(idle_clock * 4.2) * 3.8
-				target_tilt = clampf(vel.x * 0.0019 + vel.y * 0.0007 * facing_sign, -0.24, 0.24)
+				target_hop = sin(idle_clock * 4.2) * 3.5
 			"hop":
 				gait_phase = fmod(gait_phase + dt * 9.5, TAU * 16.0)
 				wing_phase = fmod(wing_phase + dt * 15.5, TAU * 16.0)
-				target_hop = absf(sin(gait_phase)) * 10.5
-				target_tilt = clampf(vel.x * 0.0015, -0.18, 0.18) + sin(gait_phase) * 0.06
+				target_hop = absf(sin(gait_phase)) * 10.0
 			"sing":
 				gait_phase = fmod(gait_phase + dt * 6.8, TAU * 16.0)
 				wing_phase = fmod(wing_phase + dt * 9.8, TAU * 16.0)
-				target_hop = absf(sin(gait_phase)) * 5.0
-				target_tilt = sin(gait_phase * 0.5) * 0.11
+				target_hop = absf(sin(gait_phase)) * 4.5
 			"dangle":
 				gait_phase = fmod(gait_phase + dt * 11.5, TAU * 16.0)
 				wing_phase = fmod(wing_phase + dt * 13.5, TAU * 16.0)
 				target_hop = sin(idle_clock * 3.4) * 2.5
-				target_tilt = sin(idle_clock * 2.6) * 0.13
 			"tumble":
 				gait_phase = fmod(gait_phase + dt * 12.2, TAU * 16.0)
 				wing_phase = fmod(wing_phase + dt * 18.0, TAU * 16.0)
 				target_hop = absf(sin(gait_phase)) * 6.0
-				target_tilt = sin(idle_clock * 9.0) * 0.24
 			_:
 				gait_phase = fmod(gait_phase + dt * 2.2, TAU * 16.0)
 				wing_phase = fmod(wing_phase + dt * 4.2, TAU * 16.0)
 				target_hop = 0.0
-				target_tilt = sin(idle_clock * 1.85) * 0.028
 
 		hop_px = lerpf(hop_px, target_hop, clampf(dt * 16.0, 0.0, 1.0))
-		tilt_rad = lerpf(tilt_rad, target_tilt, clampf(dt * 10.0, 0.0, 1.0))
-
-		# 5. Elastic spring-damped squash-and-stretch recovery (sub-stepped for stability)
-		var sub_n: int = 2 if dt > 0.025 else 1
-		var sub_dt: float = dt / float(sub_n)
-		for _s: int in range(sub_n):
-			var accel: Vector2 = (Vector2.ONE - squash) * 180.0 - _squash_vel * 20.0
-			_squash_vel += accel * sub_dt
-			squash += _squash_vel * sub_dt
-		squash.x = clampf(squash.x, 0.90, 1.12)
-		squash.y = clampf(squash.y, 0.90, 1.10)
+		tilt_rad = 0.0
+		squash = Vector2.ONE
+		_squash_vel = Vector2.ZERO
 
 		# 6. Natural periodic blinking
 		if blink_timer > 0.0:
@@ -569,7 +550,7 @@ static func _draw_grounded_shadow(
 
 
 # ==============================================================================
-# VOLUMETRIC SPHERICAL VERTICAL-SLICE RENDERER (WITH NATIVE WING-BEAT WAVE)
+# CRISP SINGLE-QUAD PIXEL-ART RENDERER (ZERO SPHERICAL SLICING OR WARP!)
 # ==============================================================================
 static func _draw_spherical_slices(
 	ci: CanvasItem,
@@ -578,90 +559,27 @@ static func _draw_spherical_slices(
 	pivot: Vector2,
 	draw_w: float,
 	draw_h: float,
-	rot_rad: float,
-	turn_phi: float,
+	_rot_rad: float,
+	_turn_phi: float,
 	flip_x: bool,
 	flip_y: bool,
-	slices: int,
+	_slices: int,
 	modulate: Color,
-	wing_flap_px: float = 0.0,
-	wing_flap_layout: int = 0
+	_wing_flap_px: float = 0.0,
+	_wing_flap_layout: int = 0
 ) -> void:
 	if tex == null or draw_w <= 0.5 or draw_h <= 0.5 or src_base.size.x <= 0.0 or src_base.size.y <= 0.0:
 		return
 
-	var n_slices: int = clampi(slices, 4, 24)
 	var flip_x_sign: float = -1.0 if flip_x else 1.0
 	var flip_y_sign: float = -1.0 if flip_y else 1.0
-	var half_w: float = draw_w * 0.5
-	var eff_phi: float = clampf(turn_phi * flip_x_sign, -0.45, 0.45)
-
-	var min_s: float = sin(-SPHERE_HALF_SPAN + eff_phi)
-	var max_s: float = sin(SPHERE_HALF_SPAN + eff_phi)
-	var span_s: float = maxf(0.001, max_s - min_s)
-	var light_x: float = LIGHT_DIR_X * flip_x_sign
-
 	ci.draw_set_transform(
 		Vector2(roundf(pivot.x), roundf(pivot.y)),
-		rot_rad,
+		0.0,
 		Vector2(flip_x_sign, flip_y_sign)
 	)
-
-	for i: int in range(n_slices):
-		var u0: float = float(i) / float(n_slices)
-		var u1: float = float(i + 1) / float(n_slices)
-		var u_mid: float = (u0 + u1) * 0.5
-		var phi0: float = (u0 - 0.5) * (SPHERE_HALF_SPAN * 2.0) + eff_phi
-		var phi1: float = (u1 - 0.5) * (SPHERE_HALF_SPAN * 2.0) + eff_phi
-		var mid_phi: float = (phi0 + phi1) * 0.5
-
-		var t0: float = (sin(phi0) - min_s) / span_s
-		var t1: float = (sin(phi1) - min_s) / span_s
-		var x0: float = lerpf(-half_w, half_w, t0)
-		var x1: float = lerpf(-half_w, half_w, t1)
-		var w_slice: float = (x1 - x0) + (0.42 if i < n_slices - 1 else 0.0)
-		if w_slice <= 0.05:
-			continue
-
-		# Gentle 3D spherical vertical bulge (keeps pixel-art proportions faithful & crisp)
-		var cos_mid: float = maxf(0.0, cos(mid_phi))
-		var h_scale: float = 0.975 + 0.030 * cos_mid
-		var h_slice: float = draw_h * h_scale
-
-		# Native bespoke wing-beat deformation directly on the sprite's own painted wings!
-		var wing_dy: float = 0.0
-		if wing_flap_layout == 1 and absf(wing_flap_px) > 0.05:
-			# Symmetric Front (0 deg) & Back (180 deg): animate left & right outer wing columns
-			var wing_dist: float = clampf((absf(u_mid - 0.5) - 0.23) / 0.27, 0.0, 1.0)
-			if wing_dist > 0.0:
-				wing_dy = -wing_flap_px * pow(wing_dist, 1.5)
-		elif wing_flap_layout == 2 and absf(wing_flap_px) > 0.05:
-			# Directional (+X) 45 / 90 / 135 deg views: animate trailing wing/tail flank on left
-			var trail_dist: float = clampf((0.43 - u_mid) / 0.43, 0.0, 1.0)
-			if trail_dist > 0.0:
-				wing_dy = -wing_flap_px * pow(trail_dist, 1.55)
-
-		var y_top: float = -h_slice * 0.5 + wing_dy
-
-		# Subtle Lambertian 3D rim shading that preserves original pixel-art palette brightness
-		var ndotl: float = clampf(sin(mid_phi) * light_x + cos_mid * LIGHT_DIR_Z, 0.0, 1.0)
-		var shade: float = 0.89 + 0.125 * ndotl
-		var slice_col := Color(
-			clampf(modulate.r * shade, 0.0, 1.10),
-			clampf(modulate.g * shade, 0.0, 1.10),
-			clampf(modulate.b * shade, 0.0, 1.10),
-			modulate.a
-		)
-
-		var src := Rect2(
-			src_base.position.x + u0 * src_base.size.x,
-			src_base.position.y,
-			(u1 - u0) * src_base.size.x,
-			src_base.size.y
-		)
-		var dst := Rect2(x0, y_top, w_slice, h_slice)
-		ci.draw_texture_rect_region(tex, dst, src, slice_col)
-
+	var dst := Rect2(-draw_w * 0.5, -draw_h * 0.5, draw_w, draw_h)
+	ci.draw_texture_rect_region(tex, dst, src_base, modulate)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -1085,22 +1003,21 @@ static func draw_popushok_3d(
 	var shadow_y_off: float = _opt_float(opts, "shadow_y_offset", draw_size.y * 0.44)
 	var shadow_col: Color = _opt_color(opts, "shadow_color", Color(0.08, 0.06, 0.14, 0.28 * modulate.a))
 
-	# Gentle organic breathing + optional talking bounce (preserves round plump silhouette)
-	var breath: float = 1.0 + 0.014 * sin(active_rig.idle_clock * 2.8)
+	# Crisp distortion-free pixel-art positioning (vertical hop & talk bounce only; zero squash/stretch/tilt)
 	var talk_bounce_y: float = 0.0
-	var talk_sq_y: float = 1.0
 	if is_talking:
 		var tp: float = absf(sin(active_rig.idle_clock * 11.5))
-		talk_bounce_y = -tp * 2.0
-		talk_sq_y = 1.0 + tp * 0.022
+		talk_bounce_y = -roundf(tp * 2.0)
 
-	var eff_sx: float = clampf(active_rig.squash.x, 0.90, 1.12) * breath
-	var eff_sy: float = clampf(active_rig.squash.y, 0.90, 1.10) * (2.0 - breath) * talk_sq_y
-	var draw_w: float = maxf(4.0, draw_size.x * eff_sx)
-	var draw_h: float = maxf(4.0, draw_size.y * eff_sy)
+	var draw_w: float = maxf(4.0, draw_size.x)
+	var draw_h: float = maxf(4.0, draw_size.y)
 	var hop_dir: float = 1.0 if flip_y else -1.0
-	var body_pivot: Vector2 = center + Vector2(0.0, hop_dir * active_rig.hop_px + (talk_bounce_y if not flip_y else -talk_bounce_y))
-	var body_rot: float = (active_rig.tilt_rad + extra_rot) * (-1.0 if flip_y else 1.0)
+	var hop_int: float = roundf(active_rig.hop_px)
+	var body_pivot: Vector2 = Vector2(
+		roundf(center.x),
+		roundf(center.y + hop_dir * hop_int + (talk_bounce_y if not flip_y else -talk_bounce_y))
+	)
+	var body_rot: float = 0.0
 
 	# 1. Grounded dynamic contact shadow (never drawn on upside-down ice reflections)
 	if draw_shadow and not flip_y:
@@ -1256,40 +1173,16 @@ static func draw_popushok_3d(
 				use_front_pirouette = true
 
 	if use_front_pirouette and active_front != null:
-		# Single consistent character visual with smooth horizontal squeeze-and-flip 2D pirouette
+		# Single consistent character visual with clean horizontal flip (zero horizontal squishing!)
 		chosen_tex = active_front
 		chosen_src = _resolve_tex_src_rect(active_front, custom_src, opt_hframes, opt_frame_idx)
 		var s_val: float = sin(y_ang)
-		var c_val: float = cos(y_ang)
-		var is_spin: bool = active_rig.is_spinning()
 		var face_right_2d: bool = active_rig.facing_sign >= 0.0
 		if absf(s_val) > 0.015:
 			face_right_2d = s_val >= 0.0
 		chosen_flip_x = not face_right_2d
-
-		if is_spin:
-			var spin_t: float = clampf(absf(s_val) / 0.72, 0.0, 1.0)
-			pirouette_sx = lerpf(0.32, 1.0, pow(spin_t, 0.62))
-			chosen_turn_phi = clampf(s_val * 0.14, -0.14, 0.14)
-		else:
-			var tgt_abs_s: float = absf(sin(active_rig.target_yaw))
-			if tgt_abs_s < 0.15 and absf(active_rig.target_yaw) < 0.25:
-				pirouette_sx = 1.0
-				chosen_turn_phi = clampf(y_ang * 0.18, -0.12, 0.12)
-			else:
-				var ref_s: float = clampf(tgt_abs_s, 0.34, 0.72)
-				var turn_t: float = clampf(absf(s_val) / ref_s, 0.0, 1.0)
-				pirouette_sx = lerpf(0.36, 1.0, pow(turn_t, 0.65))
-				chosen_turn_phi = clampf(s_val * 0.14, -0.14, 0.14)
-
-		if c_val < -0.25 and (is_spin or abs_y > 1.85):
-			var back_shade: float = lerpf(1.0, 0.92, clampf((-c_val - 0.25) / 0.75, 0.0, 1.0))
-			chosen_mod = Color(
-				modulate.r * back_shade,
-				modulate.g * back_shade,
-				modulate.b * back_shade,
-				modulate.a
-			)
+		pirouette_sx = 1.0
+		chosen_turn_phi = 0.0
 		chosen_wing_layout = 0
 		used_bespoke_angle = true
 
@@ -1297,8 +1190,8 @@ static func draw_popushok_3d(
 	var base_body_w: float = draw_w
 	if chosen_tex != null and chosen_src.size.y > 0.0:
 		var native_aspect: float = chosen_src.size.x / chosen_src.size.y
-		base_body_w = maxf(draw_w, draw_size.y * native_aspect * eff_sx)
-	var render_w: float = maxf(4.0, base_body_w * pirouette_sx)
+		base_body_w = maxf(draw_w, draw_size.y * native_aspect)
+	var render_w: float = maxf(4.0, base_body_w)
 
 	# ALWAYS spread & flap animated flying wings when mode == "fly" and draw_wings is true!
 	var show_extra_wings: bool = draw_wings and (is_flying or force_extra_wings or not used_bespoke_angle)
@@ -1440,37 +1333,19 @@ static func draw_sheet_actor_3d(
 
 	var modulate: Color = _opt_color(opts, "modulate", Color.WHITE) * active_rig.body_tint
 	var flip_y: bool = _opt_bool(opts, "flip_y", false)
-	var extra_rot: float = _opt_float(opts, "extra_rot", 0.0)
 	var flat_2d: bool = _opt_bool(opts, "flat_2d", false)
-	var slices: int = 1 if flat_2d else clampi(_opt_int(opts, "slices", 6), 1, 16)
 	var default_faces_right: bool = _opt_bool(opts, "default_faces_right", true)
 	var draw_shadow: bool = _opt_bool(opts, "draw_shadow", (not flip_y) and crop_bottom_ratio <= 0.05)
 	var altitude_px: float = _opt_float(opts, "altitude_px", 0.0)
 	var shadow_y_off: float = _opt_float(opts, "shadow_y_offset", draw_size.y * 0.44)
 	var shadow_col: Color = _opt_color(opts, "shadow_color", Color(0.09, 0.05, 0.04, 0.34 * modulate.a))
 
-	# Smooth 3D cylindrical turn scaling (or crisp distortion-free 2D when flat_2d is enabled)
+	# Crisp distortion-free 2D sprite rendering (zero cylindrical slicing, horizontal squishing, breathing scale, or tilt)
 	var y_ang: float = wrapf(active_rig.yaw, -PI, PI)
 	var s_val: float = sin(y_ang)
-	var c_val: float = cos(y_ang)
-
-	var sx_mag: float = 1.0
-	var mid_shade: float = 1.0
-	var turn_stretch_y: float = 1.0
 	var face_sign: float = active_rig.facing_sign
-
-	if not flat_2d:
-		var standing_dead_front: bool = absf(active_rig.target_yaw) < 0.12 and active_rig.spin_remaining <= 0.001
-		if not standing_dead_front:
-			var ref_s: float = clampf(absf(sin(active_rig.target_yaw)), 0.32, 0.52)
-			var turn_t: float = clampf(absf(s_val) / ref_s, 0.0, 1.0)
-			sx_mag = lerpf(0.24, 1.0, pow(turn_t, 0.72))
-			mid_shade = lerpf(0.84, 1.0, turn_t)
-			turn_stretch_y = 1.0 + (1.0 - turn_t) * 0.055
-			if absf(s_val) > 0.005:
-				face_sign = 1.0 if s_val >= 0.0 else -1.0
-		if c_val < -0.35:
-			mid_shade *= lerpf(1.0, 0.82, clampf((-c_val - 0.35) / 0.65, 0.0, 1.0))
+	if not flat_2d and absf(s_val) > 0.005:
+		face_sign = 1.0 if s_val >= 0.0 else -1.0
 
 	var sprite_flip_x: bool = false
 	if opts.has("flip_x"):
@@ -1478,78 +1353,26 @@ static func draw_sheet_actor_3d(
 	elif not flat_2d:
 		sprite_flip_x = (face_sign < 0.0) if default_faces_right else (face_sign >= 0.0)
 
-	# Lively breathing + elastic squash-stretch + hop
-	var breath_amp: float = 0.012 if flat_2d else 0.018
-	var breath_hz: float = 2.4 if flat_2d else 2.6
-	var breath: float = 1.0 + breath_amp * sin(active_rig.idle_clock * breath_hz)
-	var draw_w: float = maxf(4.0, draw_size.x * active_rig.squash.x * breath * sx_mag)
-	var full_h: float = maxf(4.0, draw_size.y * active_rig.squash.y * (2.0 - breath) * turn_stretch_y)
+	var draw_w: float = maxf(4.0, draw_size.x)
+	var full_h: float = maxf(4.0, draw_size.y)
 	var visible_h: float = full_h * keep_ratio
 
-	# Foot-anchored subtle breathing in crisp flat_2d so boots stay grounded; centered otherwise
 	var hop_dir: float = 1.0 if flip_y else -1.0
-	var pivot := Vector2(center.x, center.y + hop_dir * active_rig.hop_px)
-	var tilt_mul: float = 0.45 if flat_2d else 0.65
-	var rot_rad: float = (active_rig.tilt_rad * tilt_mul + extra_rot) * (-1.0 if flip_y else 1.0)
+	var hop_int: float = roundf(active_rig.hop_px)
+	var pivot := Vector2(roundf(center.x), roundf(center.y + hop_dir * hop_int))
 
 	if draw_shadow and not flip_y:
 		var shadow_pos := Vector2(center.x, center.y + shadow_y_off + altitude_px)
-		_draw_grounded_shadow(ci, shadow_pos, draw_size.x * 0.36 * lerpf(0.70, 1.0, sx_mag), draw_size.y * 0.10, active_rig.hop_px + altitude_px, shadow_col)
+		_draw_grounded_shadow(ci, shadow_pos, draw_size.x * 0.36, draw_size.y * 0.10, active_rig.hop_px + altitude_px, shadow_col)
 
 	var flip_x_sign: float = -1.0 if sprite_flip_x else 1.0
 	var flip_y_sign: float = -1.0 if flip_y else 1.0
-	var top_y: float = (draw_size.y * 0.5 - full_h) if flat_2d else (-full_h * 0.5)
-	var base_mod := Color(
-		modulate.r * mid_shade,
-		modulate.g * mid_shade,
-		modulate.b * mid_shade,
-		modulate.a
-	)
+	var top_y: float = -full_h * 0.5
 
 	ci.draw_set_transform(
-		Vector2(roundf(pivot.x), roundf(pivot.y)),
-		rot_rad,
+		pivot,
+		0.0,
 		Vector2(flip_x_sign, flip_y_sign)
 	)
-
-	if slices <= 1:
-		ci.draw_texture_rect_region(sheet, Rect2(-draw_w * 0.5, top_y, draw_w, visible_h), src, base_mod)
-	else:
-		# Subtle cylindrical vertical strips for gentle 3D volume shading across torso/cloak
-		var half_w: float = draw_w * 0.5
-		var cyl_span: float = 0.82
-		var min_s: float = sin(-cyl_span)
-		var max_s: float = sin(cyl_span)
-		var span_s: float = maxf(0.001, max_s - min_s)
-		var light_x: float = LIGHT_DIR_X * flip_x_sign
-
-		for i: int in range(slices):
-			var u0: float = float(i) / float(slices)
-			var u1: float = float(i + 1) / float(slices)
-			var a0: float = (u0 - 0.5) * (cyl_span * 2.0)
-			var a1: float = (u1 - 0.5) * (cyl_span * 2.0)
-			var mid_a: float = (a0 + a1) * 0.5
-
-			var x0: float = lerpf(-half_w, half_w, (sin(a0) - min_s) / span_s)
-			var x1: float = lerpf(-half_w, half_w, (sin(a1) - min_s) / span_s)
-			var w_sl: float = (x1 - x0) + (0.35 if i < slices - 1 else 0.0)
-			if w_sl <= 0.05:
-				continue
-
-			var ndotl: float = clampf(sin(mid_a) * light_x + cos(mid_a) * LIGHT_DIR_Z, 0.0, 1.0)
-			var shade: float = 0.87 + 0.14 * ndotl
-			var sl_col := Color(
-				clampf(base_mod.r * shade, 0.0, 1.12),
-				clampf(base_mod.g * shade, 0.0, 1.12),
-				clampf(base_mod.b * shade, 0.0, 1.12),
-				base_mod.a
-			)
-			var sl_src := Rect2(
-				src.position.x + u0 * src.size.x,
-				src.position.y,
-				(u1 - u0) * src.size.x,
-				src.size.y
-			)
-			ci.draw_texture_rect_region(sheet, Rect2(x0, top_y, w_sl, visible_h), sl_src, sl_col)
-
+	ci.draw_texture_rect_region(sheet, Rect2(-draw_w * 0.5, top_y, draw_w, visible_h), src, modulate)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

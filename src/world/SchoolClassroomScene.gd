@@ -666,9 +666,8 @@ class ClassroomTeacherNpc extends Node2D:
 		if _interact_cd > 0.0:
 			_interact_cd = maxf(0.0, _interact_cd - delta)
 		if _visual_root != null:
-			var breath: float = sin(_clock * 2.4 + bob_phase)
-			_visual_root.position.y = breath * 1.0
-			_visual_root.scale = Vector2(1.0 - breath * 0.02, 1.0 + breath * 0.024)
+			_visual_root.position.y = 0.0
+			_visual_root.scale = Vector2.ONE
 		if owner_scene != null and owner_scene.player != null and is_instance_valid(owner_scene.player):
 			var dx: float = owner_scene.player.global_position.x - global_position.x
 			var dist_sq: float = owner_scene.player.global_position.distance_squared_to(global_position)

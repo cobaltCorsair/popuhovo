@@ -207,7 +207,11 @@ const POPUSHOK_PORTRAIT_MAP := {
 
 var _dlg_root: Control
 var _panel: PanelContainer
+var _portrait_popushok_frame: PanelContainer
+var _portrait_popushok_clip: Control
 var _portrait_popushok: AnimatedPopushokPortrait
+var _portrait_species_id: String = "player_baby"
+var _portrait_content_metrics: Dictionary = {}
 var _portrait_bust_frame: Control
 var _portrait_bust: AnimatedPopushokPortrait
 var _portrait_custom_bust: TextureRect
@@ -333,15 +337,15 @@ func _build_ui() -> void:
 	_panel.mouse_force_pass_scroll_events = false
 	_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_panel.offset_left = 48
+	_panel.offset_left = 0
 	_panel.offset_right = 0
 	_panel.offset_top = -224
 	_panel.offset_bottom = 0
 	var dlg_style := PopuhovoTheme.make_dialogue_box(28, 26)
-	dlg_style.content_margin_left = 156
-	dlg_style.content_margin_right = 40
-	dlg_style.content_margin_top = 34
-	dlg_style.content_margin_bottom = 30
+	dlg_style.content_margin_left = 198
+	dlg_style.content_margin_right = 38
+	dlg_style.content_margin_top = 30
+	dlg_style.content_margin_bottom = 26
 	_panel.add_theme_stylebox_override("panel", dlg_style)
 	_panel.gui_input.connect(_on_panel_gui_input)
 	dlg_root.add_child(_panel)
@@ -351,18 +355,47 @@ func _build_ui() -> void:
 	right_vbox.add_theme_constant_override("separation", 8)
 	_panel.add_child(right_vbox)
 
-	# Compact frameless speaker portrait sitting cleanly on the left edge
+	# Cozy storybook framed portrait box sitting cleanly INSIDE the left dialogue parchment
+	_portrait_popushok_frame = PanelContainer.new()
+	_portrait_popushok_frame.name = "PopushokPortraitFrame"
+	_portrait_popushok_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_portrait_popushok_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_portrait_popushok_frame.custom_minimum_size = Vector2(146, 146)
+	_portrait_popushok_frame.size = Vector2(146, 146)
+	var pop_frame_sb := StyleBoxFlat.new()
+	pop_frame_sb.bg_color = Color("#f6ebd0")
+	pop_frame_sb.border_color = Color("#6c4120")
+	pop_frame_sb.set_border_width_all(3)
+	pop_frame_sb.set_corner_radius_all(10)
+	pop_frame_sb.shadow_color = Color(0.26, 0.14, 0.05, 0.22)
+	pop_frame_sb.shadow_size = 3
+	pop_frame_sb.shadow_offset = Vector2(0, 2)
+	pop_frame_sb.content_margin_left = 4
+	pop_frame_sb.content_margin_right = 4
+	pop_frame_sb.content_margin_top = 4
+	pop_frame_sb.content_margin_bottom = 4
+	_portrait_popushok_frame.add_theme_stylebox_override("panel", pop_frame_sb)
+	dlg_root.add_child(_portrait_popushok_frame)
+
+	_portrait_popushok_clip = Control.new()
+	_portrait_popushok_clip.name = "PopushokPortraitClip"
+	_portrait_popushok_clip.clip_contents = true
+	_portrait_popushok_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_portrait_popushok_clip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_portrait_popushok_clip.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_portrait_popushok_clip.draw.connect(_draw_popushok_portrait_backdrop)
+	_portrait_popushok_frame.add_child(_portrait_popushok_clip)
+
 	_portrait_popushok = PopuhovoTheme.make_popushok_portrait("player_baby", "crown_grey", 3)
-	_portrait_popushok.position = Vector2(2, 4)
-	_portrait_popushok.scale = Vector2(0.84, 0.84)
-	dlg_root.add_child(_portrait_popushok)
+	_portrait_popushok.position = Vector2.ZERO
+	_portrait_popushok_clip.add_child(_portrait_popushok)
 
 	# Clipped bottom-aligned bust portrait frame for humanoid speakers (Larn, Otsi, Swamp Master)
 	var bust_slot := PopuhovoTheme.make_bust_portrait_frame(
 		"larn",
 		Color(0.95, 0.91, 0.82, 1.0),
 		Color(0.42, 0.25, 0.12, 1.0),
-		Vector2(160.0, 156.0),
+		Vector2(150.0, 146.0),
 		2,
 		false
 	)
@@ -947,6 +980,8 @@ func _on_dialogue_requested(dialogue_id: String, npc_ref: Node) -> void:
 	elif not prop_icon_path.is_empty() and ResourceLoader.exists(prop_icon_path):
 		_portrait_prop.texture = load(prop_icon_path)
 		_portrait_prop_frame.visible = true
+		if _portrait_popushok_frame != null:
+			_portrait_popushok_frame.visible = false
 		_portrait_popushok.visible = false
 		if _portrait_bust_frame != null:
 			_portrait_bust_frame.visible = false
@@ -1048,6 +1083,8 @@ func _resolve_prop_portrait_path(dialogue_id: String) -> String:
 func _show_custom_bust_portrait(tex_path: String) -> void:
 	if _portrait_prop_frame != null:
 		_portrait_prop_frame.visible = false
+	if _portrait_popushok_frame != null:
+		_portrait_popushok_frame.visible = false
 	if _portrait_popushok != null:
 		_portrait_popushok.visible = false
 	if _portrait_bust_frame == null:
@@ -1105,6 +1142,8 @@ func _set_speaker_portrait(sp_id: String, acc_id: String = "") -> void:
 			_custom_bust_talk = null
 			if _portrait_prop_frame != null:
 				_portrait_prop_frame.visible = false
+			if _portrait_popushok_frame != null:
+				_portrait_popushok_frame.visible = false
 			if _portrait_popushok != null:
 				_portrait_popushok.visible = false
 			if _portrait_custom_bust != null:
@@ -1131,16 +1170,21 @@ func _set_speaker_portrait(sp_id: String, acc_id: String = "") -> void:
 		var bg_rect: TextureRect = _portrait_bust_frame.get_node_or_null("ClipPanel/BgRect") as TextureRect
 		if bg_rect != null:
 			bg_rect.modulate = Color.WHITE
+	_portrait_species_id = sp_id
 	if AnimatedPopushokPortrait.is_bust_species(sp_id) and _portrait_bust_frame != null:
 		PopuhovoTheme.update_popushok_portrait(_portrait_bust, sp_id, resolved_acc)
 		PopuhovoTheme.apply_bust_frame_theme(_portrait_bust_frame, sp_id)
 		if _portrait_bust != null:
 			_portrait_bust.visible = true
 		_portrait_bust_frame.visible = true
+		if _portrait_popushok_frame != null:
+			_portrait_popushok_frame.visible = false
 		if _portrait_popushok != null:
 			_portrait_popushok.visible = false
 	else:
 		PopuhovoTheme.update_popushok_portrait(_portrait_popushok, sp_id, resolved_acc)
+		if _portrait_popushok_frame != null:
+			_portrait_popushok_frame.visible = true
 		if _portrait_popushok != null:
 			_portrait_popushok.visible = true
 		if _portrait_bust_frame != null:
@@ -1171,27 +1215,116 @@ func _show_current_line() -> void:
 	call_deferred("_sync_portrait_anchors")
 
 
+func _draw_popushok_portrait_backdrop() -> void:
+	if _portrait_popushok_clip == null:
+		return
+	var sz: Vector2 = _portrait_popushok_clip.size
+	if sz.x <= 4.0 or sz.y <= 4.0:
+		return
+	# Warm storybook inner parchment gradient & thin gold accent border
+	_portrait_popushok_clip.draw_rect(Rect2(Vector2.ZERO, sz), Color("#f8eed6"))
+	_portrait_popushok_clip.draw_rect(Rect2(0.0, sz.y * 0.68, sz.x, sz.y * 0.32), Color("#eddcb6"))
+	_portrait_popushok_clip.draw_rect(Rect2(1.0, 1.0, sz.x - 2.0, sz.y - 2.0), Color("#c99d62"), false, 1.5)
+	# Soft elliptical warm ground shadow right under the Popushok's paws
+	var scx: float = roundf(sz.x * 0.5)
+	var scy: float = roundf(sz.y - 14.0)
+	_portrait_popushok_clip.draw_set_transform(Vector2(scx, scy), 0.0, Vector2(1.0, 0.28))
+	_portrait_popushok_clip.draw_circle(Vector2.ZERO, 42.0, Color(0.36, 0.22, 0.10, 0.18))
+	_portrait_popushok_clip.draw_circle(Vector2.ZERO, 28.0, Color(0.30, 0.18, 0.08, 0.16))
+	_portrait_popushok_clip.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _get_species_portrait_target_height(sp_id: String) -> float:
+	# Canonical in-lore relative Popushok heights inside the 134x134 dialogue portrait window:
+	# Gnezdyuh & Elder Guardians are noticeably larger than young Ugolyok & tiny Snezhiki!
+	if sp_id == "gnezdyuh":
+		return 112.0
+	if sp_id == "frost_elder" or sp_id == "labyrinth_trepuh_king":
+		return 108.0
+	if sp_id in ["player_baby", "player_gold", "royal_popuh", "trepuh_state"]:
+		return 84.0
+	if sp_id in ["snezhik", "snezhik_nostar", "aurora_snezhik", "pine_snezhik", "star_snezhik", "super_snezh", "gribunchik"] \
+			or sp_id.begins_with("baby_") or sp_id.begins_with("nursery_"):
+		return 78.0
+	return 94.0
+
+
+func _get_portrait_content_metrics(tex: Texture2D) -> Dictionary:
+	if tex == null:
+		return {"w": 64.0, "h": 54.0, "cx": 32.0, "bottom": 52.0}
+	var key: String = tex.resource_path
+	if not key.is_empty() and _portrait_content_metrics.has(key):
+		return _portrait_content_metrics[key] as Dictionary
+	var tw: float = float(tex.get_width())
+	var th: float = float(tex.get_height())
+	var metrics: Dictionary = {"w": tw, "h": th, "cx": tw * 0.5, "bottom": th - 1.0}
+	var img: Image = tex.get_image()
+	if img != null and not img.is_empty():
+		var used: Rect2i = img.get_used_rect()
+		if used.size.x > 0 and used.size.y > 0:
+			metrics = {
+				"w": float(used.size.x),
+				"h": float(used.size.y),
+				"cx": float(used.position.x) + float(used.size.x) * 0.5,
+				"bottom": float(used.position.y + used.size.y),
+			}
+	if not key.is_empty():
+		_portrait_content_metrics[key] = metrics
+	return metrics
+
+
 func _sync_portrait_anchors() -> void:
 	if _panel == null:
 		return
-	var slot_cx := 80.0
+	var inner_left_x := 34.0
 	var panel_cy := _panel.position.y + _panel.size.y * 0.5
-	if _portrait_popushok != null:
+	if _portrait_popushok_frame != null:
+		_portrait_popushok_frame.position = Vector2(
+			inner_left_x,
+			roundf(panel_cy - _portrait_popushok_frame.size.y * 0.5)
+		)
+	if _portrait_popushok != null and _portrait_popushok_clip != null:
+		var clip_sz: Vector2 = _portrait_popushok_clip.size
+		if clip_sz.x <= 4.0:
+			clip_sz = Vector2(132.0, 132.0)
 		var ps := _portrait_popushok.custom_minimum_size
 		if ps.x <= 0.0:
 			ps = _portrait_popushok.size
-		var fit := minf(0.84, minf(148.0 / maxf(1.0, ps.x), 144.0 / maxf(1.0, ps.y)))
+		var p_scale: float = float(maxi(1, _portrait_popushok.pixel_scale))
+		var cur_tex: Texture2D = _portrait_popushok._tex_idle
+		var m: Dictionary = _get_portrait_content_metrics(cur_tex)
+		var content_w: float = maxf(16.0, float(m["w"]))
+		var content_h: float = maxf(16.0, float(m["h"]))
+		var content_cx: float = float(m["cx"])
+		var content_bot: float = float(m["bottom"])
+		var target_h: float = _get_species_portrait_target_height(_portrait_species_id)
+		var desired_px_mul: float = target_h / content_h
+		var max_w_mul: float = (clip_sz.x - 14.0) / content_w
+		var max_h_mul: float = (clip_sz.y - 16.0) / content_h
+		var final_px_mul: float = minf(desired_px_mul, minf(max_w_mul, max_h_mul))
+		var fit: float = clampf(final_px_mul / p_scale, 0.25, 1.05)
 		_portrait_popushok.scale = Vector2(fit, fit)
+		var ground_y: float = clip_sz.y - 11.0
 		_portrait_popushok.position = Vector2(
-			roundf(slot_cx - ps.x * fit * 0.5),
-			roundf(panel_cy - ps.y * fit * 0.5)
+			roundf(clip_sz.x * 0.5 - content_cx * p_scale * fit),
+			roundf(ground_y - content_bot * p_scale * fit)
 		)
+		_portrait_popushok_clip.queue_redraw()
 	if _portrait_bust_frame != null:
-		_portrait_bust_frame.position = Vector2(8.0, _panel.position.y + roundf((_panel.size.y - 156.0) * 0.5))
+		_portrait_bust_frame.position = Vector2(
+			inner_left_x - 2.0,
+			roundf(panel_cy - _portrait_bust_frame.size.y * 0.5)
+		)
 	if _portrait_prop_frame != null:
-		_portrait_prop_frame.position = Vector2(14.0, _panel.position.y + roundf((_panel.size.y - 148.0) * 0.5))
+		_portrait_prop_frame.position = Vector2(
+			inner_left_x + 2.0,
+			roundf(panel_cy - _portrait_prop_frame.size.y * 0.5)
+		)
 	if _portrait_partner_frame != null:
-		_portrait_partner_frame.position = Vector2(114.0, _panel.position.y + roundf(_panel.size.y - 66.0))
+		_portrait_partner_frame.position = Vector2(
+			inner_left_x + 102.0,
+			roundf(_panel.position.y + _panel.size.y - 68.0)
+		)
 	var parent_ctrl: Control = _panel.get_parent_control()
 	if parent_ctrl != null:
 		var rel_bottom: float = _panel.position.y - parent_ctrl.size.y - 6.0

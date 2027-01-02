@@ -345,27 +345,19 @@ func _sync_head_perch_pose(delta: float) -> void:
 		hx = -hx
 	_head_perch_root.position = Vector2(hx, hy)
 
-	var walk_bob: float = sin(_state_time * 12.8) * 0.65 if _state == "stroll" else 0.0
-	var r_breath: float = sin(_anim_clock * 3.1)
-	var s_breath: float = sin(_anim_clock * 3.1 + 1.35)
+	var walk_bob: float = roundf(sin(_state_time * 12.8) * 1.0) if _state == "stroll" else 0.0
 	var face_x: float = -1.0 if flipped else 1.0
 	var r_flutter: bool = (_state == "greet") or (fmod(_perch_flutter_clock, 4.8) < 0.62)
 	var s_flutter: bool = (_state == "greet") or (fmod(_perch_flutter_clock + 2.35, 5.1) < 0.58)
 
 	if _perch_royal_holder != null:
-		_perch_royal_holder.position = Vector2(-5.4, 0.5 + r_breath * 0.55 + walk_bob)
-		_perch_royal_holder.scale = Vector2(
-			HEAD_PERCH_SCALE * (1.0 + r_breath * 0.03),
-			HEAD_PERCH_SCALE * (1.0 - r_breath * 0.03)
-		)
-		_perch_royal_holder.rotation = r_breath * 0.04
+		_perch_royal_holder.position = Vector2(-5.4, 0.5 + walk_bob)
+		_perch_royal_holder.scale = Vector2(HEAD_PERCH_SCALE, HEAD_PERCH_SCALE)
+		_perch_royal_holder.rotation = 0.0
 	if _perch_snezhik_holder != null:
-		_perch_snezhik_holder.position = Vector2(5.4, 1.0 + s_breath * 0.55 - walk_bob * 0.7)
-		_perch_snezhik_holder.scale = Vector2(
-			HEAD_PERCH_SCALE * (1.0 + s_breath * 0.03),
-			HEAD_PERCH_SCALE * (1.0 - s_breath * 0.03)
-		)
-		_perch_snezhik_holder.rotation = -s_breath * 0.04
+		_perch_snezhik_holder.position = Vector2(5.4, 1.0 - walk_bob)
+		_perch_snezhik_holder.scale = Vector2(HEAD_PERCH_SCALE, HEAD_PERCH_SCALE)
+		_perch_snezhik_holder.rotation = 0.0
 	if _perch_royal_vis != null:
 		_perch_royal_vis.is_moving = r_flutter
 		_perch_royal_vis.set_facing(face_x)

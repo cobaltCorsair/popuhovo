@@ -240,15 +240,11 @@ class MirrorStageCanvas extends Control:
 				or not str(eq_render["paws"]).is_empty()
 			)
 			if has_any_wear:
-				var breath: float = 1.0 + 0.014 * sin(_mannequin_rig.idle_clock * 2.8)
-				var sx_body: float = clampf(_mannequin_rig.squash.x, 0.90, 1.12) * breath
-				var sy_body: float = clampf(_mannequin_rig.squash.y, 0.90, 1.10) * (2.0 - breath)
 				var flip_sign: float = -1.0 if s_yaw < -0.35 else 1.0
-				var foreshorten_x: float = lerpf(0.86, 1.0, absf(c_yaw))
-				var pivot := Vector2(roundf(mannequin_center.x + s_yaw * 4.5), roundf(mannequin_center.y - hop_px))
+				var pivot := Vector2(roundf(mannequin_center.x + s_yaw * 4.5), roundf(mannequin_center.y - roundf(hop_px)))
 				var half_w: float = (WardrobeArt.PORTRAIT_BASE_W * 0.5) * px_scale
 				var half_h: float = (WardrobeArt.PORTRAIT_BASE_H * 0.5) * px_scale
-				draw_set_transform(pivot, _mannequin_rig.tilt_rad, Vector2(flip_sign * sx_body * foreshorten_x, sy_body))
+				draw_set_transform(pivot, 0.0, Vector2(flip_sign, 1.0))
 				WardrobeArt.draw_portrait_overlay(self, eq_render, px_scale, trep_x_off - half_w / px_scale, -half_h, pulse)
 				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
