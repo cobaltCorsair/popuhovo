@@ -52,12 +52,16 @@ jobs:
 
       - name: Export HTML5 / WebAssembly build
         run: |
-          mkdir -p build/web
+          mkdir -p build/web/audio
           /tmp/godot-4.7.2/godot --headless --path . --export-release "Web" build/web/index.html
+          cp -R assets/original/audio/songs assets/original/audio/loops assets/original/audio/world_loops assets/original/audio/sfx assets/original/audio/creature_voices assets/original/audio/world_sfx build/web/audio/
+          find build/web/audio -name '*.import' -delete
           touch build/web/.nojekyll
           test -f build/web/index.html
           test -f build/web/index.pck
           test -f build/web/index.wasm
+          test -f build/web/audio/songs/02_main_theme_tin_nya.mp3
+          test -f build/web/audio/sfx/08_ui_click_puff_v1.mp3
           ls -lh build/web
 
       - name: Upload GitHub Pages artifact

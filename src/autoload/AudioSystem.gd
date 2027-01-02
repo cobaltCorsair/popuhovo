@@ -205,7 +205,230 @@ var music_volume: float = 0.85
 var ambience_volume: float = 0.0
 var sfx_volume: float = 0.90
 
+const _WEB_AUDIO_BOOTSTRAP_JS := """
+(function() {
+  if (window.__popuhovoAudio) return;
+  const A = {
+    unlocked: false,
+    ctx: null,
+    bgmEl: null,
+    ambEl: null,
+    musicWantUrl: "",
+    musicCurUrl: "",
+    musicTargetVol: 0.0,
+    musicPhase: "idle",
+    ambWantUrl: "",
+    ambCurUrl: "",
+    ambTargetVol: 0.0,
+    ambPhase: "idle",
+    sfxCache: new Map(),
+    sfxLoading: new Map(),
+    activeVoice: null,
+    activeStep: null,
+    activeSfx: [],
+    absUrl: function(rel) {
+      if (!rel) return "";
+      try { return new URL(rel, window.location.href).href; } catch (e) { return rel; }
+    },
+    ensureEls: function() {
+      if (!A.bgmEl) {
+        A.bgmEl = new Audio();
+        A.bgmEl.loop = true;
+        A.bgmEl.preload = "auto";
+        A.bgmEl.volume = 0.0;
+      }
+      if (!A.ambEl) {
+        A.ambEl = new Audio();
+        A.ambEl.loop = true;
+        A.ambEl.preload = "auto";
+        A.ambEl.volume = 0.0;
+      }
+    },
+    ensureCtx: function() {
+      if (!A.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) A.ctx = new AC();
+      }
+      if (A.ctx && A.ctx.state === "suspended") {
+        A.ctx.resume().catch(function() {});
+      }
+      return A.ctx;
+    },
+    unlock: function() {
+      A.unlocked = true;
+      A.ensureEls();
+      A.ensureCtx();
+      A.tickChannel("bgm");
+      A.tickChannel("amb");
+    },
+    setMusic: function(rel, vol) {
+      A.ensureEls();
+      const u = A.absUrl(rel);
+      A.musicWantUrl = u;
+      A.musicTargetVol = Math.max(0.0, Math.min(1.0, Number(vol) || 0.0));
+      if (A.unlocked) A.tickChannel("bgm");
+    },
+    setAmb: function(rel, vol) {
+      A.ensureEls();
+      const u = A.absUrl(rel);
+      A.ambWantUrl = u;
+      A.ambTargetVol = Math.max(0.0, Math.min(1.0, Number(vol) || 0.0));
+      if (A.unlocked) A.tickChannel("amb");
+    },
+    tickChannel: function(kind) {
+      A.ensureEls();
+      const isBgm = (kind === "bgm");
+      const el = isBgm ? A.bgmEl : A.ambEl;
+      const wantUrl = isBgm ? A.musicWantUrl : A.ambWantUrl;
+      const curUrl = isBgm ? A.musicCurUrl : A.ambCurUrl;
+      const targetVol = isBgm ? A.musicTargetVol : A.ambTargetVol;
+      if (!el) return;
+      if (!A.unlocked) return;
+
+      const needSwap = (wantUrl !== curUrl);
+      const wantSilent = (!wantUrl || targetVol <= 0.002);
+
+      if (needSwap || wantSilent) {
+        if (!el.paused && el.volume > 0.025) {
+          el.volume = Math.max(0.0, el.volume - 0.09);
+          return;
+        }
+        el.volume = 0.0;
+        if (!el.paused) {
+          try { el.pause(); } catch (e) {}
+        }
+        if (needSwap) {
+          if (isBgm) A.musicCurUrl = wantUrl; else A.ambCurUrl = wantUrl;
+          if (wantUrl) {
+            el.src = wantUrl;
+            el.currentTime = 0;
+          } else {
+            el.removeAttribute("src");
+            try { el.load(); } catch (e) {}
+          }
+        }
+        if (wantSilent) return;
+      }
+
+      if (wantUrl && targetVol > 0.002) {
+        if (el.paused) {
+          const p = el.play();
+          if (p && typeof p.catch === "function") p.catch(function() {});
+        }
+        const diff = targetVol - el.volume;
+        if (Math.abs(diff) <= 0.03) {
+          el.volume = targetVol;
+        } else {
+          el.volume = Math.max(0.0, Math.min(1.0, el.volume + Math.sign(diff) * 0.04));
+        }
+      }
+    },
+    _fireBuffer: function(buf, vol, pitch, slot) {
+      const ctx = A.ensureCtx();
+      if (!ctx || !buf) return;
+      if (slot === "voice" && A.activeVoice) {
+        try { A.activeVoice.stop(); } catch (e) {}
+        A.activeVoice = null;
+      } else if (slot === "step" && A.activeStep) {
+        try { A.activeStep.stop(); } catch (e) {}
+        A.activeStep = null;
+      } else if (slot === "sfx") {
+        while (A.activeSfx.length >= 3) {
+          const old = A.activeSfx.shift();
+          try { old.stop(); } catch (e) {}
+        }
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.playbackRate.value = Math.max(0.65, Math.min(1.5, Number(pitch) || 1.0));
+      const gain = ctx.createGain();
+      gain.gain.value = Math.max(0.0, Math.min(1.0, Number(vol) || 0.0));
+      src.connect(gain);
+      gain.connect(ctx.destination);
+      if (slot === "voice") {
+        A.activeVoice = src;
+        src.onended = function() { if (A.activeVoice === src) A.activeVoice = null; };
+      } else if (slot === "step") {
+        A.activeStep = src;
+        src.onended = function() { if (A.activeStep === src) A.activeStep = null; };
+      } else {
+        A.activeSfx.push(src);
+        src.onended = function() {
+          const idx = A.activeSfx.indexOf(src);
+          if (idx >= 0) A.activeSfx.splice(idx, 1);
+        };
+      }
+      try { src.start(0); } catch (e) {}
+    },
+    playSfx: function(rel, vol, pitch, slot) {
+      if (!A.unlocked || !rel || vol <= 0.002) return;
+      const ctx = A.ensureCtx();
+      if (!ctx) return;
+      const url = A.absUrl(rel);
+      const cached = A.sfxCache.get(url);
+      if (cached) {
+        A._fireBuffer(cached, vol, pitch, slot || "sfx");
+        return;
+      }
+      if (A.sfxLoading.has(url)) return;
+      const startedAt = performance.now();
+      const prom = fetch(url)
+        .then(function(r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.arrayBuffer(); })
+        .then(function(ab) { return ctx.decodeAudioData(ab); })
+        .then(function(buf) {
+          A.sfxCache.set(url, buf);
+          A.sfxLoading.delete(url);
+          if (performance.now() - startedAt < 450) {
+            A._fireBuffer(buf, vol, pitch, slot || "sfx");
+          }
+        })
+        .catch(function() { A.sfxLoading.delete(url); });
+      A.sfxLoading.set(url, prom);
+    },
+    playTone: function(f0, f1, dur, gainVal, shape, delaySec) {
+      if (!A.unlocked || gainVal <= 0.001 || dur <= 0.005) return;
+      const ctx = A.ensureCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime + Math.max(0.0, Number(delaySec) || 0.0);
+      const d = Math.max(0.02, Number(dur) || 0.1);
+      const osc = ctx.createOscillator();
+      osc.type = (shape === "tri") ? "triangle" : ((shape === "rasp") ? "sawtooth" : "sine");
+      osc.frequency.setValueAtTime(Math.max(40.0, Number(f0) || 440.0), now);
+      osc.frequency.linearRampToValueAtTime(Math.max(40.0, Number(f1) || 440.0), now + d);
+      const g = ctx.createGain();
+      const peak = Math.max(0.001, Math.min(0.65, Number(gainVal) || 0.15));
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(peak, now + Math.min(0.025, d * 0.25));
+      g.gain.exponentialRampToValueAtTime(0.0001, now + d);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      try {
+        osc.start(now);
+        osc.stop(now + d + 0.02);
+      } catch (e) {}
+    }
+  };
+  A.ensureEls();
+  const onGesture = function() {
+    A.unlock();
+  };
+  window.addEventListener("pointerdown", onGesture, { capture: true, passive: true });
+  window.addEventListener("keydown", onGesture, { capture: true, passive: true });
+  window.addEventListener("touchstart", onGesture, { capture: true, passive: true });
+  setInterval(function() {
+    A.tickChannel("bgm");
+    A.tickChannel("amb");
+  }, 35);
+  window.__popuhovoAudio = A;
+})();
+"""
+
 var _is_headless: bool = false
+var _use_web_native_audio: bool = false
+var _web_last_music_url: String = ""
+var _web_last_music_vol: float = -1.0
+var _web_last_amb_url: String = ""
+var _web_last_amb_vol: float = -1.0
 var _clock: float = 0.0
 var _initial_audio_started: bool = false
 var _web_audio_unlocked: bool = false
@@ -480,15 +703,77 @@ func _ready() -> void:
 	_step_player.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	add_child(_step_player)
 
+	# On Web builds, route all MP3 music/ambience/SFX & synth notes to the browser's native
+	# hardware-threaded HTMLAudioElement & Web Audio API so single-threaded WASM frame dips
+	# can NEVER freeze, stutter, or crackle the audio!
+	if OS.has_feature("web"):
+		_init_web_native_audio()
+
 	# Defer initial BGM & Ambience start by 1 frame so TitleMenu._ready() sets _title_bgm_active first
 	call_deferred("_start_initial_audio")
+
+
+func _init_web_native_audio() -> void:
+	if _is_headless or not OS.has_feature("web"):
+		return
+	JavaScriptBridge.eval(_WEB_AUDIO_BOOTSTRAP_JS, true)
+	_use_web_native_audio = true
+
+
+func _res_audio_to_web_rel(res_path: String) -> String:
+	if res_path.is_empty():
+		return ""
+	if res_path.begins_with(AUDIO_ROOT):
+		return "audio/" + res_path.trim_prefix(AUDIO_ROOT)
+	return res_path
+
+
+func _sync_web_native_audio(force: bool = false) -> void:
+	if not _use_web_native_audio or _is_headless:
+		return
+	# 1. Resolve single active music channel (Music Box takes exclusive priority over BGM)
+	var music_path: String = ""
+	var music_db: float = BGM_SILENT_DB
+	if not muted and music_volume > 0.001:
+		if _music_box_active:
+			var info: Dictionary = _jukebox_by_id.get(_music_box_track_id, {})
+			music_path = str(info.get("path", AUDIO_ROOT + "loops/01_music_box_lullaby_loop.mp3"))
+			music_db = MUSIC_BOX_BASE_DB + linear_to_db(clampf(music_volume, 0.001, 1.0))
+		else:
+			music_path = _get_active_bgm_path()
+			music_db = BGM_BASE_DB + linear_to_db(clampf(music_volume, 0.001, 1.0))
+			if _is_inside_nest() or _current_zone == "school_classroom":
+				music_db -= BGM_INDOOR_DUCK_DB
+	var music_rel: String = _res_audio_to_web_rel(music_path)
+	var music_lin: float = 0.0 if (music_rel.is_empty() or music_db <= BGM_SILENT_DB + 0.1) else clampf(db_to_linear(music_db), 0.0, 1.0)
+	if force or music_rel != _web_last_music_url or absf(music_lin - _web_last_music_vol) > 0.004:
+		_web_last_music_url = music_rel
+		_web_last_music_vol = music_lin
+		JavaScriptBridge.eval("window.__popuhovoAudio&&window.__popuhovoAudio.setMusic(%s,%.4f);" % [JSON.stringify(music_rel), music_lin], true)
+
+	# 2. Resolve optional ambience channel (stays completely unloaded when slider == 0 or on Title Screen)
+	var amb_rel: String = ""
+	var amb_lin: float = 0.0
+	if not muted and not _title_bgm_active and ambience_volume > 0.001:
+		var amb_db: float = AMB_BASE_DB + linear_to_db(clampf(ambience_volume, 0.001, 1.0))
+		if _music_box_active or not _music_override_id.is_empty():
+			amb_db -= 10.0
+		amb_rel = _res_audio_to_web_rel(_get_active_amb_path())
+		amb_lin = 0.0 if (amb_rel.is_empty() or amb_db <= BGM_SILENT_DB + 0.1) else clampf(db_to_linear(amb_db), 0.0, 1.0)
+	if force or amb_rel != _web_last_amb_url or absf(amb_lin - _web_last_amb_vol) > 0.004:
+		_web_last_amb_url = amb_rel
+		_web_last_amb_vol = amb_lin
+		JavaScriptBridge.eval("window.__popuhovoAudio&&window.__popuhovoAudio.setAmb(%s,%.4f);" % [JSON.stringify(amb_rel), amb_lin], true)
 
 
 func _start_initial_audio() -> void:
 	if _is_headless or _initial_audio_started:
 		return
-	# On single-threaded Web exports, wait until the first user gesture unlocks WebAudio cleanly
-	# so browsers never start streaming into a suspended AudioContext (which causes startup crackle).
+	if _use_web_native_audio:
+		_initial_audio_started = true
+		_sync_web_native_audio(true)
+		return
+	# On single-threaded Web exports without native bridge, wait until first user gesture
 	if OS.has_feature("web") and not _web_audio_unlocked:
 		return
 	_initial_audio_started = true
@@ -509,6 +794,12 @@ func _input(event: InputEvent) -> void:
 
 func _ensure_audio_running_after_gesture() -> void:
 	if _is_headless:
+		return
+	if _use_web_native_audio:
+		if not _initial_audio_started:
+			_initial_audio_started = true
+		JavaScriptBridge.eval("window.__popuhovoAudio&&window.__popuhovoAudio.unlock();", true)
+		_sync_web_native_audio(true)
 		return
 	if not _initial_audio_started:
 		_start_initial_audio()
@@ -659,16 +950,22 @@ func _unhandled_input(event: InputEvent) -> void:
 func toggle_mute() -> void:
 	muted = not muted
 	_sync_sfx_volume()
+	if _use_web_native_audio:
+		_sync_web_native_audio(true)
 	var key := "TOAST_MUTED" if muted else "TOAST_UNMUTED"
 	EventBus.toast_message.emit(DataRegistry.loc(key))
 
 
 func set_music_volume(v: float) -> void:
 	music_volume = clampf(v, 0.0, 1.0)
+	if _use_web_native_audio:
+		_sync_web_native_audio(true)
 
 
 func set_ambience_volume(v: float) -> void:
 	ambience_volume = clampf(v, 0.0, 1.0)
+	if _use_web_native_audio:
+		_sync_web_native_audio(true)
 
 
 func set_sfx_volume(v: float) -> void:
@@ -1072,7 +1369,9 @@ func start_music_box(track_id: String = "tin_nyan", pin_across_world: bool = fal
 		if not _play_sfx_clip("sfx_music_box_windup", -2.5, 1.0, 0.03, 0.30):
 			_push_tone(620.0, 520.0, 0.030, 0.075, "tri", 0.0)
 			_push_tone(1174.66, 1176.0, 0.22, 0.085, "sine", 0.07)
-		if _music_box_player != null:
+		if _use_web_native_audio:
+			_sync_web_native_audio(true)
+		elif _music_box_player != null:
 			var cached: AudioStream = _bgm_cache_get(track_path)
 			if cached != null:
 				_pending_box_path = ""
@@ -1148,6 +1447,10 @@ func _process(delta: float) -> void:
 		_story_chime_cd = maxf(0.0, _story_chime_cd - delta)
 
 	if _is_headless or not _initial_audio_started:
+		return
+
+	if _use_web_native_audio:
+		_sync_web_native_audio(false)
 		return
 
 	# 1. Dual-deck BGM sequential fade-out -> fade-in (NEVER overlap two melodies at once!)
@@ -1321,7 +1624,7 @@ func _process_sfx_synth(delta: float = 0.016) -> void:
 func _play_sfx_clip(clip_key: String, vol_offset_db: float = 0.0, pitch_base: float = 1.0, pitch_jitter: float = 0.05, cooldown_s: float = 0.05) -> bool:
 	if _is_headless or muted or sfx_volume <= 0.001 or _sfx_pool.is_empty():
 		return false
-	if OS.has_feature("web") and not _web_audio_unlocked:
+	if not _use_web_native_audio and OS.has_feature("web") and not _web_audio_unlocked:
 		return false
 	if not SFX_CLIPS.has(clip_key):
 		return false
@@ -1340,6 +1643,16 @@ func _play_sfx_clip(clip_key: String, vol_offset_db: float = 0.0, pitch_base: fl
 	_sfx_last_variant[clip_key] = pick_idx
 
 	var path: String = str(variants[pick_idx])
+	var target_db: float = SFX_BASE_DB + vol_offset_db + linear_to_db(clampf(sfx_volume, 0.001, 1.0))
+	var target_pitch: float = clampf(pitch_base + randf_range(-pitch_jitter, pitch_jitter), 0.70, 1.45)
+
+	if _use_web_native_audio:
+		var rel: String = _res_audio_to_web_rel(path)
+		var slot: String = "voice" if clip_key.begins_with("voice_") else ("step" if clip_key.begins_with("foley_step_") else "sfx")
+		var lin_vol: float = clampf(db_to_linear(target_db), 0.0, 1.0)
+		JavaScriptBridge.eval("window.__popuhovoAudio&&window.__popuhovoAudio.playSfx(%s,%.4f,%.3f,%s);" % [JSON.stringify(rel), lin_vol, target_pitch, JSON.stringify(slot)], true)
+		return true
+
 	var stream: AudioStream = _load_stream_safe(path, false, true)
 	if stream == null:
 		return false
@@ -1366,14 +1679,18 @@ func _play_sfx_clip(clip_key: String, vol_offset_db: float = 0.0, pitch_base: fl
 
 	p.stop()
 	p.stream = stream
-	p.volume_db = SFX_BASE_DB + vol_offset_db + linear_to_db(clampf(sfx_volume, 0.001, 1.0))
-	p.pitch_scale = clampf(pitch_base + randf_range(-pitch_jitter, pitch_jitter), 0.70, 1.45)
+	p.volume_db = target_db
+	p.pitch_scale = target_pitch
 	p.play(0.0)
 	return true
 
 
 func _push_tone(f0: float, f1: float, dur: float, gain: float = 0.22, shape: String = "sine", delay: float = 0.0) -> void:
 	if _is_headless or muted or sfx_volume <= 0.001:
+		return
+	if _use_web_native_audio:
+		var lin_gain: float = clampf(gain * db_to_linear(SYNTH_BASE_DB) * clampf(sfx_volume, 0.0, 1.0) * 2.2, 0.0, 0.55)
+		JavaScriptBridge.eval("window.__popuhovoAudio&&window.__popuhovoAudio.playTone(%.2f,%.2f,%.3f,%.4f,%s,%.3f);" % [f0, f1, dur, lin_gain, JSON.stringify(shape), delay], true)
 		return
 	if OS.has_feature("web") and not _web_audio_unlocked:
 		return
