@@ -1711,7 +1711,141 @@ func _draw_vfx_overlays() -> void:
 				_px(pos.x - 1.0, pos.y - 1.0, 2.0, 2.0, c)
 
 
-# --- Subtle Edge-of-View Compass Arrow Indicator ---
+# --- Crisp 16-bit Pixel-Art Storybook Brass Compass Pointer (Zero Flat Vector Shapes!) ---
+func _draw_pixel_compass_medallion(cx: float, cy: float, badge_kind: String, primary_col: Color, accent_col: Color) -> void:
+	var x: float = floorf(cx)
+	var y: float = floorf(cy)
+	var ol := Color("#241308")
+	var brass_hi := Color("#FFF3B0")
+	var brass_lt := Color("#F4C852")
+	var brass_mid := Color("#D69630")
+	var brass_sh := Color("#8B5218")
+	var velvet_dk := Color("#2D180C")
+	var velvet_mid := Color("#422514")
+	var sh := Color(0.06, 0.11, 0.04, 0.34)
+
+	# 1. Grounded 1px pixel shadow offset slightly down-right
+	_px(x - 4.0, y + 6.0, 9.0, 1.0, sh)
+	_px(x - 5.0, y + 5.0, 11.0, 1.0, sh)
+	_px(x - 3.0, y + 7.0, 7.0, 1.0, sh)
+
+	# 2. Stepped 13x13 pixel octagon dark espresso outer outline
+	_px(x - 2.0, y - 6.0, 5.0, 1.0, ol)
+	_px(x - 4.0, y - 5.0, 9.0, 1.0, ol)
+	_px(x - 5.0, y - 4.0, 11.0, 2.0, ol)
+	_px(x - 6.0, y - 2.0, 13.0, 5.0, ol)
+	_px(x - 5.0, y + 3.0, 11.0, 2.0, ol)
+	_px(x - 4.0, y + 5.0, 9.0, 1.0, ol)
+	_px(x - 2.0, y + 6.0, 5.0, 1.0, ol)
+
+	# 3. Sculpted antique-brass beveled bezel (lit top-left, warm bronze bottom-right)
+	_px(x - 2.0, y - 5.0, 5.0, 1.0, brass_lt)
+	_px(x - 4.0, y - 4.0, 9.0, 1.0, brass_lt)
+	_px(x - 5.0, y - 2.0, 11.0, 5.0, brass_mid)
+	_px(x - 4.0, y - 3.0, 9.0, 7.0, brass_mid)
+	_px(x - 2.0, y + 5.0, 5.0, 1.0, brass_sh)
+	_px(x - 4.0, y + 4.0, 9.0, 1.0, brass_sh)
+	_px(x + 4.0, y - 2.0, 2.0, 5.0, brass_sh)
+	_px(x - 5.0, y - 2.0, 1.0, 4.0, brass_lt)
+	# Crisp specular brass glints
+	_px(x - 3.0, y - 4.0, 2.0, 1.0, brass_hi)
+	_px(x - 4.0, y - 3.0, 1.0, 2.0, brass_hi)
+	_px(x + 3.0, y - 4.0, 1.0, 1.0, brass_lt)
+
+	# 4. Recessed dark-walnut velvet inner well (7x7 stepped)
+	_px(x - 2.0, y - 3.0, 5.0, 7.0, velvet_dk)
+	_px(x - 3.0, y - 2.0, 7.0, 5.0, velvet_dk)
+	_px(x - 2.0, y - 2.0, 5.0, 5.0, velvet_mid)
+
+	# 5. Crisp 16-bit thematic miniature emblem inside the medallion
+	match badge_kind:
+		"star":
+			var sc := Color(accent_col.r, accent_col.g, accent_col.b, 1.0)
+			_px(x, y - 2.0, 1.0, 5.0, sc)
+			_px(x - 2.0, y, 5.0, 1.0, sc)
+			_px(x - 1.0, y - 1.0, 3.0, 3.0, primary_col)
+			_px(x, y, 1.0, 1.0, Color("#FFFFFF"))
+		"treasure":
+			# Gleaming golden stitched button emblem
+			_px(x - 1.0, y - 2.0, 3.0, 5.0, primary_col)
+			_px(x - 2.0, y - 1.0, 5.0, 3.0, primary_col)
+			_px(x - 1.0, y - 2.0, 2.0, 1.0, brass_hi)
+			_px(x - 1.0, y - 1.0, 1.0, 1.0, ol)
+			_px(x + 1.0, y - 1.0, 1.0, 1.0, ol)
+			_px(x - 1.0, y + 1.0, 1.0, 1.0, ol)
+			_px(x + 1.0, y + 1.0, 1.0, 1.0, ol)
+			_px(x, y, 1.0, 1.0, Color("#FFFCE0"))
+		_:
+			# Luminous emerald-gold wind ring hoop
+			var rc := Color(accent_col.r, accent_col.g, accent_col.b, 1.0)
+			_px(x - 1.0, y - 2.0, 3.0, 1.0, rc)
+			_px(x - 1.0, y + 2.0, 3.0, 1.0, rc)
+			_px(x - 2.0, y - 1.0, 1.0, 3.0, rc)
+			_px(x + 2.0, y - 1.0, 1.0, 3.0, rc)
+			_px(x - 1.0, y - 2.0, 1.0, 1.0, Color("#FFFFFF"))
+			_px(x, y, 1.0, 1.0, primary_col)
+
+
+func _draw_pixel_compass_tip(cx: float, cy: float, octant: int, primary_col: Color) -> void:
+	## Draws a dainty faceted 16-bit antique-brass compass arrowhead snapped to exact 8-direction pixels.
+	var x: float = floorf(cx)
+	var y: float = floorf(cy)
+	var ol := Color("#241308")
+	var hi := Color("#FFF7C2")
+	var lt := Color(minf(1.0, primary_col.r * 1.06), minf(1.0, primary_col.g * 1.04), minf(1.0, primary_col.b * 0.96), 1.0)
+	var sh := Color("#A8661C")
+
+	# Helper local plotters for cardinal (N/E/S/W) and diagonal (NE/SE/SW/NW) faceted tips
+	# Cardinal template points UP (-Y) from base at y=0 to tip at y=-6; transform by octant!
+	var is_diag: bool = (octant % 2 == 1)
+	if not is_diag:
+		# Direction vectors: 0=E(+1,0), 2=S(0,+1), 4=W(-1,0), 6=N(0,-1)
+		var fdx: int = 1 if octant == 0 else (-1 if octant == 4 else 0)
+		var fdy: int = 1 if octant == 2 else (-1 if octant == 6 else 0)
+		var rdx: int = -fdy
+		var rdy: int = fdx
+		# Offset from medallion center to base of arrowhead (rim at 6px -> base sits snugly at 5..6px)
+		var bx: int = int(x) + fdx * 6
+		var by: int = int(y) + fdy * 6
+		# Faceted 9x6 pixel pointer: [forward_dist, side_offset, color_idx] (0=ol, 1=hi, 2=lt, 3=sh)
+		var pts: Array[Array] = [
+			[5, 0, 0],
+			[4, -1, 0], [4, 0, 1], [4, 1, 0],
+			[3, -2, 0], [3, -1, 1], [3, 0, 2], [3, 1, 3], [3, 2, 0],
+			[2, -3, 0], [2, -2, 1], [2, -1, 2], [2, 0, 2], [2, 1, 3], [2, 2, 3], [2, 3, 0],
+			[1, -4, 0], [1, -3, 2], [1, -2, 2], [1, -1, 2], [1, 0, 3], [1, 1, 3], [1, 2, 3], [1, 3, 3], [1, 4, 0],
+			[0, -4, 0], [0, -3, 0], [0, -2, 0], [0, -1, 0], [0, 0, 0], [0, 1, 0], [0, 2, 0], [0, 3, 0], [0, 4, 0],
+		]
+		var pal: Array[Color] = [ol, hi, lt, sh]
+		for pt: Array in pts:
+			var fd: int = int(pt[0])
+			var sd: int = int(pt[1])
+			var px_x: float = float(bx + fdx * fd + rdx * sd)
+			var px_y: float = float(by + fdy * fd + rdy * sd)
+			_px(px_x, px_y, 1.0, 1.0, pal[int(pt[2])])
+	else:
+		# Diagonal octants: 1=SE(+1,+1), 3=SW(-1,+1), 5=NW(-1,-1), 7=NE(+1,-1)
+		var sx: int = 1 if (octant == 1 or octant == 7) else -1
+		var sy: int = 1 if (octant == 1 or octant == 3) else -1
+		var bx: int = int(x) + sx * 3
+		var by: int = int(y) + sy * 3
+		# Crisp 7x7 corner arrowhead pointing along (+sx, +sy), faceted highlight on one edge & bronze shade on other
+		var dpts: Array[Array] = [
+			[5, 5, 0],
+			[4, 5, 0], [5, 4, 0], [4, 4, 1],
+			[3, 5, 0], [3, 4, 1], [4, 3, 3], [5, 3, 0],
+			[2, 5, 0], [2, 4, 1], [3, 3, 2], [4, 2, 3], [5, 2, 0],
+			[1, 5, 0], [1, 4, 2], [2, 3, 2], [3, 2, 3], [4, 1, 3], [5, 1, 0],
+			[0, 5, 0], [0, 4, 0], [1, 3, 2], [2, 2, 2], [3, 1, 3], [4, 0, 0], [5, 0, 0],
+			[0, 3, 0], [1, 2, 0], [2, 1, 0], [3, 0, 0],
+		]
+		var pal: Array[Color] = [ol, hi, lt, sh]
+		for pt: Array in dpts:
+			var px_x: float = float(bx + sx * int(pt[0]))
+			var px_y: float = float(by + sy * int(pt[1]))
+			_px(px_x, px_y, 1.0, 1.0, pal[int(pt[2])])
+
+
 func _draw_edge_compass(p: Node2D) -> void:
 	var target_info: Dictionary = _pick_compass_target(p.global_position)
 	if target_info.is_empty():
@@ -1736,9 +1870,9 @@ func _draw_edge_compass(p: Node2D) -> void:
 
 	# Inset margins in world units (proportional to current camera zoom) so indicator stays clear of HUD
 	var world_per_px: float = view_rect.size.x / vp_size.x
-	var pad_x: float = 34.0 * world_per_px
-	var pad_top: float = 54.0 * world_per_px
-	var pad_bot: float = 68.0 * world_per_px
+	var pad_x: float = 38.0 * world_per_px
+	var pad_top: float = 58.0 * world_per_px
+	var pad_bot: float = 72.0 * world_per_px
 	var inset := Rect2(
 		view_rect.position.x + pad_x,
 		view_rect.position.y + pad_top,
@@ -1762,43 +1896,18 @@ func _draw_edge_compass(p: Node2D) -> void:
 	var tx_edge: float = (half_w / absf(dir.x)) if absf(dir.x) > 0.0001 else INF
 	var ty_edge: float = (half_h / absf(dir.y)) if absf(dir.y) > 0.0001 else INF
 	var edge_dist: float = minf(tx_edge, ty_edge)
-	var bob: float = sin(_clock * 5.0) * 2.2
-	var anchor: Vector2 = view_center + dir * (edge_dist - 4.0 + bob)
+	var bob: float = roundf(sin(_clock * 4.6) * 1.6)
+	var med_c: Vector2 = (view_center + dir * (edge_dist - 8.0 + bob)).round()
+	var octant: int = posmod(int(roundf(atan2(dir.y, dir.x) / (PI * 0.25))), 8)
 
-	var perp: Vector2 = Vector2(-dir.y, dir.x)
-	var tip: Vector2 = anchor + dir * 7.5
-	var wing_l: Vector2 = anchor - dir * 3.0 + perp * 5.5
-	var wing_r: Vector2 = anchor - dir * 3.0 - perp * 5.5
-	var notch: Vector2 = anchor - dir * 0.8
+	_draw_pixel_compass_medallion(med_c.x, med_c.y, badge_kind, primary_col, accent_col)
+	_draw_pixel_compass_tip(med_c.x, med_c.y, octant, primary_col)
 
-	# Crisp dark outline + bright golden/accent pixel chevron arrow
-	var outline_pts := PackedVector2Array([
-		tip + dir * 1.4,
-		wing_l + perp * 1.2 - dir * 1.0,
-		notch - dir * 1.2,
-		wing_r - perp * 1.2 - dir * 1.0,
-	])
-	var fill_pts := PackedVector2Array([tip, wing_l, notch, wing_r])
-	draw_colored_polygon(outline_pts, Color(0.18, 0.10, 0.04, 0.88))
-	draw_colored_polygon(fill_pts, primary_col)
-
-	# Tiny thematic emblem centered behind chevron
-	var emblem_c: Vector2 = anchor - dir * 6.5
-	draw_circle(emblem_c, 4.4, Color(0.16, 0.09, 0.04, 0.82))
-	draw_circle(emblem_c, 3.2, Color(accent_col.r, accent_col.g, accent_col.b, 0.92))
-	match badge_kind:
-		"star":
-			_draw_four_point_sparkle(emblem_c, 2.0, Color(1.0, 0.98, 0.76, 0.98))
-		"treasure":
-			_px(emblem_c.x - 1.0, emblem_c.y - 1.0, 1.0, 1.0, Color(0.24, 0.12, 0.03, 0.95))
-			_px(emblem_c.x + 1.0, emblem_c.y - 1.0, 1.0, 1.0, Color(0.24, 0.12, 0.03, 0.95))
-			_px(emblem_c.x, emblem_c.y, 1.0, 1.0, Color(1.0, 0.98, 0.78, 0.98))
-			_px(emblem_c.x - 1.0, emblem_c.y + 1.0, 1.0, 1.0, Color(0.24, 0.12, 0.03, 0.95))
-			_px(emblem_c.x + 1.0, emblem_c.y + 1.0, 1.0, 1.0, Color(0.24, 0.12, 0.03, 0.95))
-		_:
-			# Wind ring hoop emblem
-			_px(emblem_c.x - 1.0, emblem_c.y - 1.0, 3.0, 3.0, Color(1.0, 0.96, 0.70, 0.96))
-			_px(emblem_c.x, emblem_c.y, 1.0, 1.0, Color(0.32, 0.78, 0.62, 0.96))
+	# Subtle animated pixel sparkle beside the pointer tip
+	var tw: float = 0.5 + 0.5 * sin(_clock * 6.4)
+	if tw > 0.35:
+		var sp_pos: Vector2 = (med_c + dir * 13.5).round()
+		_px(sp_pos.x, sp_pos.y, 1.0, 1.0, Color(1.0, 0.97, 0.78, tw))
 
 
 func _pick_compass_target(p_pos: Vector2) -> Dictionary:
