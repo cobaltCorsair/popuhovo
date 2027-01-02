@@ -1250,7 +1250,7 @@ class PuhflixScreenCanvas extends Control:
 				var cx: float = w * (0.18 if m_i == 0 else 0.82) + cos(t * 1.4 + float(m_i) * 2.1) * 18.0
 				var cy: float = h * 0.24 + sin(t * 2.0 + float(m_i)) * 10.0
 				var m_tex: Texture2D = tex_moth[int(t * 4.5 + float(m_i)) % tex_moth.size()]
-				_draw_spr_ex(m_tex, Vector2(cx, cy), Vector2(1.4, 1.4), sin(t * 1.4 + float(m_i) * 2.1) > 0.0, Color(0.95, 1.0, 0.95, 0.94))
+				_draw_spr_ex(m_tex, Vector2(cx, cy), Vector2(0.42, 0.42), sin(t * 1.4 + float(m_i) * 2.1) > 0.0, Color(0.95, 1.0, 0.95, 0.94))
 
 		# Multi-depth snowfall
 		for i in range(22):
@@ -1287,7 +1287,7 @@ class PuhflixScreenCanvas extends Control:
 			var bfx: float = w - fmod(t * 34.0, w + 56.0) + 28.0
 			var bfy: float = h * 0.18 + sin(t * 2.2) * 7.0
 			var bf_tex: Texture2D = tex_bullfinch[int(t * 6.0) % tex_bullfinch.size()]
-			_draw_spr_ex(bf_tex, Vector2(bfx, bfy), Vector2(1.5, 1.5), true, Color.WHITE)
+			_draw_spr_ex(bf_tex, Vector2(bfx, bfy), Vector2(0.46, 0.46), true, Color.WHITE)
 
 		var pond_st: Dictionary = _compute_pond_state(w, h)
 		var roy_pos: Vector2 = pond_st["anchor_pos"] as Vector2
@@ -1348,13 +1348,13 @@ class PuhflixScreenCanvas extends Control:
 			var bx1: float = w * 0.56 + cos(t * 1.1) * 42.0
 			var by1: float = h * 0.54 + sin(t * 2.0) * 12.0
 			var f1: int = flap_seq[int(t * 3.6) % 4]
-			_draw_spr_ex(tex_but_swallow[f1], Vector2(bx1, by1), Vector2(1.45, 1.45), sin(t * 1.1) > 0.0, Color.WHITE)
+			_draw_spr_ex(tex_but_swallow[f1], Vector2(bx1, by1), Vector2(0.48, 0.48), sin(t * 1.1) > 0.0, Color.WHITE)
 
 		if tex_but_blue.size() >= 3:
 			var bx2: float = w * 0.74 + sin(t * 0.9 + 1.4) * 34.0
 			var by2: float = h * 0.50 + cos(t * 1.7) * 10.0
 			var f2: int = flap_seq[int(t * 3.2 + 2.0) % 4]
-			_draw_spr_ex(tex_but_blue[f2], Vector2(bx2, by2), Vector2(1.4, 1.4), cos(t * 0.9 + 1.4) < 0.0, Color.WHITE)
+			_draw_spr_ex(tex_but_blue[f2], Vector2(bx2, by2), Vector2(0.40, 0.40), cos(t * 0.9 + 1.4) < 0.0, Color.WHITE)
 
 		# Dragonfly hovering smoothly over pond
 		if not tex_dragonfly.is_empty():
@@ -1362,7 +1362,7 @@ class PuhflixScreenCanvas extends Control:
 			var df_x: float = lerpf(w * 0.38, w * 0.84, _smoothstep01(df_t / 2.2)) if df_t < 2.2 else (w * 0.84 if df_t < 3.6 else lerpf(w * 0.84, w * 0.38, _smoothstep01((df_t - 3.6) / 1.6)))
 			var df_y: float = h * 0.62 + sin(t * 4.0) * 3.0
 			var df_tex: Texture2D = tex_dragonfly[int(t * 9.0) % tex_dragonfly.size()]
-			_draw_spr_ex(df_tex, Vector2(df_x, df_y), Vector2(1.3, 1.3), df_t >= 3.6, Color.WHITE)
+			_draw_spr_ex(df_tex, Vector2(df_x, df_y), Vector2(0.40, 0.40), df_t >= 3.6, Color.WHITE)
 
 		# 8 drifting dandelion seeds
 		if tex_seed != null:
@@ -1502,7 +1502,7 @@ class PuhflixScreenCanvas extends Control:
 				var lx: float = w * (0.20 if m_i == 0 else 0.80) + cos(t * 1.4 + float(m_i) * 2.0) * 16.0
 				var ly: float = h * 0.35 + sin(t * 2.0 + float(m_i)) * 8.0
 				var moth_tex: Texture2D = tex_moth[int(t * 4.2 + float(m_i)) % tex_moth.size()]
-				_draw_spr_ex(moth_tex, Vector2(lx, ly), Vector2(1.3, 1.3), sin(t * 1.4 + float(m_i) * 2.0) > 0.0, Color.WHITE)
+				_draw_spr_ex(moth_tex, Vector2(lx, ly), Vector2(0.42, 0.42), sin(t * 1.4 + float(m_i) * 2.0) > 0.0, Color.WHITE)
 
 		for j in range(14):
 			var fx: float = fmod(float(j * 59) + sin(t * 0.9 + float(j)) * 22.0, w)
@@ -1836,7 +1836,7 @@ class PuhflixScreenCanvas extends Control:
 			var mx: float = lamp_pos.x + cos(t * 1.5) * 18.0
 			var my: float = lamp_pos.y - 6.0 + sin(t * 2.2) * 10.0
 			var m_tex: Texture2D = tex_moth[int(t * 4.2) % tex_moth.size()]
-			_draw_spr_ex(m_tex, Vector2(mx, my), Vector2(1.25, 1.25), sin(t * 1.5) > 0.0, Color(0.96, 1.0, 0.94, 0.92))
+			_draw_spr_ex(m_tex, Vector2(mx, my), Vector2(0.40, 0.40), sin(t * 1.5) > 0.0, Color(0.96, 1.0, 0.94, 0.92))
 
 		# Soft glowing fireflies drifting across the night terrace
 		for f_i in range(14):

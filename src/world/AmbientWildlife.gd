@@ -18,6 +18,8 @@ class GroundDotShadow extends Node2D:
 
 
 class SeasonalCritterSprite extends Node2D:
+	static var _tex_bank: Dictionary = {}
+
 	var species: String = "hedgehog"
 	var anim_time: float = 0.0
 	var state: String = "idle"
@@ -29,7 +31,15 @@ class SeasonalCritterSprite extends Node2D:
 	var snout_twitch: float = 0.0
 
 	func _init() -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+
+	static func _get_tex(fname: String) -> Texture2D:
+		if _tex_bank.has(fname):
+			return _tex_bank[fname] as Texture2D
+		var p := "%s%s" % [WILDLIFE_DIR, fname]
+		var t: Texture2D = load(p) as Texture2D if ResourceLoader.exists(p) else null
+		_tex_bank[fname] = t
+		return t
 
 	func _draw() -> void:
 		var flip_x: float = -1.0 if facing_left else 1.0
@@ -47,317 +57,69 @@ class SeasonalCritterSprite extends Node2D:
 		if emote_timer > 0.0:
 			_draw_emote()
 
-	func _px(x: float, y: float, w: float, h: float, col: Color, flip_x: float) -> void:
-		if flip_x < 0.0:
-			draw_rect(Rect2(-(x + w), y, w, h), col)
-		else:
-			draw_rect(Rect2(x, y, w, h), col)
+	func _draw_spr(tex: Texture2D, rect: Rect2, fx: float, mod: Color = Color.WHITE, rot: float = 0.0) -> void:
+		if tex == null:
+			return
+		var pivot := rect.position + rect.size * 0.5
+		draw_set_transform(Vector2(pivot.x * fx, pivot.y), rot * fx, Vector2(fx, 1.0))
+		draw_texture_rect(tex, Rect2(-rect.size * 0.5, rect.size), false, mod)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	func _draw_emote() -> void:
 		var pop: float = minf(1.0, emote_timer * 2.5)
-		var ey: float = -16.0 - sin(anim_time * 9.0) * 1.2
+		var ey: float = -22.0 - sin(anim_time * 9.0) * 1.2
 		if emote_kind == "wave":
-			# Tiny sparkling gold star glint
-			var c: Color = Color(1.0, 0.94, 0.52, 0.92 * pop)
-			draw_rect(Rect2(-1.0, ey, 3.0, 1.0), c)
-			draw_rect(Rect2(0.0, ey - 1.0, 1.0, 3.0), c)
-			draw_rect(Rect2(0.0, ey, 1.0, 1.0), Color(1.0, 1.0, 0.94, pop))
+			SparkleFx.draw_star_glint(self, Vector2(0.0, ey), 6.0, Color(1.0, 0.94, 0.52, 0.92 * pop), false)
 		elif emote_kind == "heart":
-			# Tiny cozy pastel pink pixel heart
 			var c: Color = Color(1.0, 0.56, 0.68, 0.94 * pop)
-			draw_rect(Rect2(-2.0, ey - 1.0, 2.0, 2.0), c)
-			draw_rect(Rect2(1.0, ey - 1.0, 2.0, 2.0), c)
-			draw_rect(Rect2(-1.0, ey, 3.0, 2.0), c)
-			draw_rect(Rect2(0.0, ey + 2.0, 1.0, 1.0), c)
+			draw_circle(Vector2(-1.4, ey - 0.5), 1.6, c)
+			draw_circle(Vector2(1.4, ey - 0.5), 1.6, c)
+			draw_colored_polygon(PackedVector2Array([Vector2(-2.9, ey), Vector2(2.9, ey), Vector2(0.0, ey + 3.2)]), c)
 		else:
-			# Cute tiny pastel exclamation pip for shy startle
 			var c: Color = Color(1.0, 0.92, 0.62, 0.95 * pop)
-			var sh: Color = Color(0.32, 0.22, 0.16, 0.85 * pop)
-			draw_rect(Rect2(-1.0, ey - 3.0, 3.0, 5.0), sh)
-			draw_rect(Rect2(0.0, ey - 2.0, 1.0, 3.0), c)
-			draw_rect(Rect2(0.0, ey + 2.0, 1.0, 1.0), c)
+			draw_circle(Vector2(0.0, ey), 3.0, Color(0.28, 0.18, 0.10, 0.72 * pop))
+			draw_rect(Rect2(-0.6, ey - 2.0, 1.2, 2.4), c)
+			draw_rect(Rect2(-0.6, ey + 1.0, 1.2, 1.0), c)
 
 	func _draw_hedgehog(fx: float) -> void:
-		var spine_dark: Color = Color(0.31, 0.21, 0.15, 1.0)
-		var spine_mid: Color = Color(0.45, 0.31, 0.22, 1.0)
-		var spine_hi: Color = Color(0.58, 0.42, 0.30, 1.0)
-		var face_col: Color = Color(0.91, 0.82, 0.68, 1.0)
-		var face_sh: Color = Color(0.80, 0.69, 0.54, 1.0)
-		var nose_col: Color = Color(0.16, 0.12, 0.10, 1.0)
-		var mush_stem: Color = Color(0.96, 0.92, 0.82, 1.0)
-		var mush_cap: Color = Color(0.87, 0.20, 0.18, 1.0)
-		var mush_sh: Color = Color(0.66, 0.12, 0.12, 1.0)
-		var mush_dot: Color = Color(1.0, 0.98, 0.94, 1.0)
-
-		var moving: bool = state == "walk" or state == "flee"
 		var curled: bool = state == "shy"
-		var stride: int = int(floorf(anim_time * (14.0 if state == "flee" else 9.0))) % 2
-		var body_bob: float = -1.0 if (moving and stride == 1) else 0.0
-		var mush_bob: float = body_bob + (-1.0 if (moving and int(floorf(anim_time * 9.0 + 0.5)) % 2 == 1) else 0.0)
-		var twitch_dx: float = 1.0 if snout_twitch > 0.5 else 0.0
-
-		if curled:
-			# Adorable shy spiky ball with mushroom still balanced on top
-			_px(-5.0, -7.0, 10.0, 6.0, spine_dark, fx)
-			_px(-4.0, -6.0, 8.0, 4.0, spine_mid, fx)
-			_px(-6.0, -5.0, 1.0, 2.0, spine_hi, fx)
-			_px(5.0, -5.0, 1.0, 2.0, spine_hi, fx)
-			_px(-3.0, -8.0, 2.0, 1.0, spine_hi, fx)
-			_px(1.0, -8.0, 2.0, 1.0, spine_hi, fx)
-			_px(-2.0, -4.0, 4.0, 2.0, face_sh, fx)
-			_px(1.0, -3.0, 1.0, 1.0, nose_col, fx)
-			# Mushroom perched on spines
-			_px(-1.0, -10.0, 2.0, 2.0, mush_stem, fx)
-			_px(-3.0, -12.0, 6.0, 2.0, mush_cap, fx)
-			_px(-2.0, -13.0, 4.0, 1.0, mush_cap, fx)
-			_px(-2.0, -12.0, 1.0, 1.0, mush_dot, fx)
-			_px(1.0, -11.0, 1.0, 1.0, mush_dot, fx)
-			return
-
-		# Pattering pixel legs
-		if moving:
-			var leg_a: float = -1.0 if stride == 0 else 0.0
-			var leg_b: float = 0.0 if stride == 0 else -1.0
-			_px(-4.0 + leg_a, -1.0, 2.0, 2.0, spine_dark, fx)
-			_px(-1.0 + leg_b, -1.0, 2.0, 2.0, spine_dark, fx)
-			_px(2.0 + leg_a, -1.0, 2.0, 2.0, spine_dark, fx)
-		else:
-			_px(-4.0, -1.0, 2.0, 2.0, spine_dark, fx)
-			_px(1.0, -1.0, 2.0, 2.0, spine_dark, fx)
-
-		# Spiny rounded back
-		_px(-6.0, -6.0 + body_bob, 9.0, 5.0, spine_dark, fx)
-		_px(-5.0, -7.0 + body_bob, 7.0, 5.0, spine_mid, fx)
-		# Crisp jagged spine pixels
-		_px(-7.0, -5.0 + body_bob, 1.0, 2.0, spine_dark, fx)
-		_px(-6.0, -7.0 + body_bob, 1.0, 1.0, spine_hi, fx)
-		_px(-4.0, -8.0 + body_bob, 2.0, 1.0, spine_hi, fx)
-		_px(-1.0, -8.0 + body_bob, 2.0, 1.0, spine_hi, fx)
-		_px(-4.0, -5.0 + body_bob, 1.0, 1.0, spine_hi, fx)
-		_px(-2.0, -6.0 + body_bob, 1.0, 1.0, spine_hi, fx)
-
-		# Soft beige face, ear, eye, and twitching snout
-		_px(2.0, -5.0 + body_bob, 4.0, 4.0, face_col, fx)
-		_px(2.0, -2.0 + body_bob, 4.0, 1.0, face_sh, fx)
-		_px(1.0, -6.0 + body_bob, 2.0, 2.0, face_sh, fx)
-		_px(5.0, -4.0 + body_bob, 2.0 + twitch_dx, 2.0, face_col, fx)
-		_px(6.0 + twitch_dx, -4.0 + body_bob, 1.0, 1.0, nose_col, fx)
-		_px(4.0, -5.0 + body_bob, 1.0, 1.0, nose_col, fx)
-		_px(3.0, -3.0 + body_bob, 1.0, 1.0, Color(0.95, 0.62, 0.60, 0.72), fx)
-
-		# Tiny red-capped mushroom carried on its spines
-		_px(-3.0, -10.0 + mush_bob, 2.0, 3.0, mush_stem, fx)
-		_px(-5.0, -12.0 + mush_bob, 6.0, 2.0, mush_cap, fx)
-		_px(-4.0, -13.0 + mush_bob, 4.0, 1.0, mush_cap, fx)
-		_px(-5.0, -10.0 + mush_bob, 6.0, 1.0, mush_sh, fx)
-		_px(-4.0, -12.0 + mush_bob, 1.0, 1.0, mush_dot, fx)
-		_px(-1.0, -11.0 + mush_bob, 1.0, 1.0, mush_dot, fx)
+		var moving: bool = state == "walk" or state == "flee"
+		var tex: Texture2D = _get_tex("critter_hedgehog_curl.png" if curled else "critter_hedgehog_walk.png")
+		var bob: float = -absf(sin(anim_time * (14.0 if state == "flee" else 9.0))) * 1.4 if moving else 0.0
+		var tilt: float = sin(anim_time * 10.0) * 0.07 if moving else 0.0
+		_draw_spr(tex, Rect2(-10.5, -18.5 + bob, 21.0, 19.5), fx, Color.WHITE, tilt)
 
 	func _draw_squirrel(fx: float) -> void:
-		var fur_dark: Color = Color(0.56, 0.21, 0.08, 1.0)
-		var fur_mid: Color = Color(0.84, 0.36, 0.14, 1.0)
-		var fur_hi: Color = Color(0.95, 0.56, 0.25, 1.0)
-		var belly: Color = Color(0.97, 0.90, 0.77, 1.0)
-		var eye_c: Color = Color(0.14, 0.10, 0.08, 1.0)
-		var acorn_nut: Color = Color(0.58, 0.38, 0.18, 1.0)
-		var acorn_cap: Color = Color(0.36, 0.22, 0.11, 1.0)
-
-		var tail_bob: float = roundf(sin(anim_time * 6.5) * 1.2)
-		var nibbling: bool = state == "nibble"
 		var hopping: bool = state == "hop" or state == "flee"
-
-		# Huge fluffy curved pixel tail
-		_px(-6.0, -6.0 + tail_bob, 4.0, 5.0, fur_dark, fx)
-		_px(-7.0, -10.0 + tail_bob, 5.0, 6.0, fur_mid, fx)
-		_px(-6.0, -13.0 + tail_bob, 5.0, 4.0, fur_mid, fx)
-		_px(-4.0, -14.0 + tail_bob, 4.0, 2.0, fur_hi, fx)
-		_px(-7.0, -11.0 + tail_bob, 2.0, 3.0, fur_hi, fx)
-
-		if nibbling:
-			# Upright posture nibbling a tiny pixel acorn
-			var munch: float = 1.0 if int(floorf(anim_time * 10.0)) % 2 == 0 else 0.0
-			_px(-2.0, -6.0, 5.0, 6.0, fur_mid, fx)
-			_px(1.0, -5.0, 2.0, 4.0, belly, fx)
-			_px(-1.0, -10.0, 5.0, 4.0, fur_mid, fx)
-			_px(0.0, -10.0, 3.0, 1.0, fur_hi, fx)
-			# Pointed ears
-			_px(-1.0, -12.0, 2.0, 2.0, fur_dark, fx)
-			_px(1.0, -12.0, 1.0, 2.0, fur_mid, fx)
-			# Glossy eye & nose
-			_px(2.0, -9.0, 1.0, 1.0, eye_c, fx)
-			_px(4.0, -8.0, 1.0, 1.0, fur_dark, fx)
-			# Paws & acorn held to mouth
-			_px(3.0, -6.0 - munch, 2.0, 2.0, fur_hi, fx)
-			_px(4.0, -7.0 - munch, 2.0, 2.0, acorn_nut, fx)
-			_px(4.0, -8.0 - munch, 2.0, 1.0, acorn_cap, fx)
-			# Hind feet
-			_px(-1.0, -1.0, 4.0, 1.0, fur_dark, fx)
-		elif hopping:
-			# Outstretched playful mid-air bounding pose
-			_px(-3.0, -6.0, 7.0, 4.0, fur_mid, fx)
-			_px(-1.0, -3.0, 4.0, 2.0, belly, fx)
-			_px(3.0, -9.0, 4.0, 4.0, fur_mid, fx)
-			_px(4.0, -9.0, 2.0, 1.0, fur_hi, fx)
-			_px(3.0, -11.0, 1.0, 2.0, fur_dark, fx)
-			_px(5.0, -8.0, 1.0, 1.0, eye_c, fx)
-			_px(7.0, -7.0, 1.0, 1.0, fur_dark, fx)
-			# Outstretched front & back paws
-			_px(5.0, -4.0, 3.0, 1.0, fur_dark, fx)
-			_px(-4.0, -2.0, 3.0, 2.0, fur_dark, fx)
-		else:
-			# Alert perched woodland squirrel
-			var ear_bob: float = -1.0 if sin(anim_time * 3.0) > 0.7 else 0.0
-			_px(-2.0, -5.0, 6.0, 5.0, fur_mid, fx)
-			_px(1.0, -4.0, 3.0, 3.0, belly, fx)
-			_px(1.0, -9.0, 4.0, 4.0, fur_mid, fx)
-			_px(2.0, -9.0, 2.0, 1.0, fur_hi, fx)
-			_px(1.0, -11.0 + ear_bob, 2.0, 2.0, fur_dark, fx)
-			_px(3.0, -8.0, 1.0, 1.0, eye_c, fx)
-			_px(5.0, -7.0, 1.0, 1.0, fur_dark, fx)
-			_px(-1.0, -1.0, 2.0, 1.0, fur_dark, fx)
-			_px(2.0, -1.0, 2.0, 1.0, fur_dark, fx)
+		var nibbling: bool = state == "nibble"
+		var tex: Texture2D = _get_tex("critter_squirrel_hop.png" if hopping else "critter_squirrel_sit.png")
+		var bob: float = -absf(sin(anim_time * 10.0)) * 1.2 if nibbling else 0.0
+		var tilt: float = sin(anim_time * 7.0) * 0.05 if nibbling else (-0.06 if hopping else 0.0)
+		_draw_spr(tex, Rect2(-11.0, -21.5 + bob, 22.0, 22.0), fx, Color.WHITE, tilt)
 
 	func _draw_night_owl(fx: float) -> void:
-		var wood_c: Color = Color(0.28, 0.19, 0.12, 1.0)
-		var wood_hi: Color = Color(0.40, 0.28, 0.18, 1.0)
-		var feather_dark: Color = Color(0.30, 0.23, 0.19, 1.0)
-		var feather_mid: Color = Color(0.46, 0.36, 0.29, 1.0)
-		var feather_hi: Color = Color(0.58, 0.46, 0.37, 1.0)
-		var belly_c: Color = Color(0.88, 0.82, 0.72, 1.0)
-		var speck_c: Color = Color(0.58, 0.47, 0.39, 1.0)
-		var beak_c: Color = Color(0.92, 0.68, 0.22, 1.0)
-		var amber_eye: Color = Color(1.0, 0.76, 0.22, 1.0)
-		var amber_hi: Color = Color(1.0, 0.92, 0.56, 1.0)
-		var pupil_c: Color = Color(0.14, 0.10, 0.08, 1.0)
-
-		var puff: float = 1.0 if ruffle_amount > 0.25 else 0.0
-		var sway_x: float = roundf(sin(anim_time * 1.4) * 0.5) if ruffle_amount > 0.25 else 0.0
-
-		# Small branch perch stub under owl's claws
-		_px(-7.0, 0.0, 14.0, 2.0, wood_c, fx)
-		_px(-6.0, 0.0, 11.0, 1.0, wood_hi, fx)
-
-		# Cozy perched body & gently ruffled wings
-		_px(-5.0 - puff + sway_x, -9.0, 10.0 + puff * 2.0, 8.0, feather_dark, fx)
-		_px(-4.0 - puff + sway_x, -9.0, 8.0 + puff * 2.0, 7.0, feather_mid, fx)
-		_px(-3.0 + sway_x, -7.0, 6.0, 5.0, belly_c, fx)
-		# Scalloped belly flecks
-		_px(-2.0 + sway_x, -6.0, 1.0, 1.0, speck_c, fx)
-		_px(1.0 + sway_x, -6.0, 1.0, 1.0, speck_c, fx)
-		_px(-1.0 + sway_x, -4.0, 2.0, 1.0, speck_c, fx)
-
-		# Head & twin ear tufts
-		_px(-4.0 + sway_x, -14.0, 8.0, 5.0, feather_mid, fx)
-		_px(-3.0 + sway_x, -14.0, 6.0, 1.0, feather_hi, fx)
-		_px(-5.0 + sway_x, -16.0, 2.0, 2.0, feather_dark, fx)
-		_px(3.0 + sway_x, -16.0, 2.0, 2.0, feather_dark, fx)
-
-		# Claws gripping branch
-		_px(-3.0, -1.0, 2.0, 2.0, beak_c, fx)
-		_px(1.0, -1.0, 2.0, 2.0, beak_c, fx)
-
-		# Tiny hooked yellow beak
-		_px(-1.0 + sway_x, -10.0, 2.0, 2.0, beak_c, fx)
-
-		# Soft glowing amber eyes (blink periodically!)
-		var left_eye_x: float = (-3.0 + sway_x) * fx
-		var right_eye_x: float = (1.0 + sway_x) * fx
-		if blink_closed:
-			_px(-3.0 + sway_x, -12.0, 2.0, 1.0, feather_dark, fx)
-			_px(1.0 + sway_x, -12.0, 2.0, 1.0, feather_dark, fx)
-		else:
-			var glow_boost: float = 0.36 if emote_timer > 0.0 else 0.24
-			draw_circle(Vector2(left_eye_x + (1.0 if fx > 0.0 else -1.0), -11.5), 2.8, Color(1.0, 0.78, 0.24, glow_boost))
-			draw_circle(Vector2(right_eye_x + (1.0 if fx > 0.0 else -1.0), -11.5), 2.8, Color(1.0, 0.78, 0.24, glow_boost))
-			_px(-3.0 + sway_x, -13.0, 2.0, 2.0, amber_eye, fx)
-			_px(1.0 + sway_x, -13.0, 2.0, 2.0, amber_eye, fx)
-			_px(-3.0 + sway_x, -13.0, 1.0, 1.0, amber_hi, fx)
-			_px(1.0 + sway_x, -13.0, 1.0, 1.0, amber_hi, fx)
-			_px(-2.0 + sway_x, -12.0, 1.0, 1.0, pupil_c, fx)
-			_px(2.0 + sway_x, -12.0, 1.0, 1.0, pupil_c, fx)
+		var tex: Texture2D = _get_tex("critter_owl_blink.png" if blink_closed else "critter_owl_open.png")
+		var puff_scale: float = 1.04 if ruffle_amount > 0.25 else 1.0
+		var sway_rot: float = sin(anim_time * 2.2) * 0.04 if ruffle_amount > 0.25 else 0.0
+		var sz := Vector2(23.0 * puff_scale, 23.0 * puff_scale)
+		_draw_spr(tex, Rect2(-sz.x * 0.5, -sz.y + 2.0, sz.x, sz.y), fx, Color.WHITE, sway_rot)
+		if not blink_closed:
+			var glow_boost: float = 0.34 if emote_timer > 0.0 else 0.22
+			draw_texture_rect(SparkleFx.TEX_ORB, Rect2(-6.5, -17.5, 6.0, 6.0), false, Color(1.0, 0.80, 0.28, glow_boost))
+			draw_texture_rect(SparkleFx.TEX_ORB, Rect2(0.5, -17.5, 6.0, 6.0), false, Color(1.0, 0.80, 0.28, glow_boost))
 
 	func _draw_bullfinch(fx: float) -> void:
-		var cap_black: Color = Color(0.11, 0.12, 0.16, 1.0)
-		var back_grey: Color = Color(0.45, 0.51, 0.59, 1.0)
-		var back_hi: Color = Color(0.60, 0.66, 0.74, 1.0)
-		var chest_red: Color = Color(0.89, 0.18, 0.22, 1.0)
-		var chest_hi: Color = Color(0.98, 0.36, 0.38, 1.0)
-		var chest_sh: Color = Color(0.68, 0.11, 0.15, 1.0)
-		var wing_bar: Color = Color(0.96, 0.98, 1.0, 1.0)
-		var leg_c: Color = Color(0.24, 0.22, 0.24, 1.0)
-
 		var fluttering: bool = state == "flutter" or state == "flee"
-		var wing_up: bool = fluttering and int(floorf(anim_time * 16.0)) % 2 == 0
-
-		# Black tail tip
-		_px(-6.0, -5.0, 3.0, 2.0, cap_black, fx)
-		# Plump crimson-red breast & belly
-		_px(-2.0, -7.0, 6.0, 6.0, chest_red, fx)
-		_px(0.0, -6.0, 3.0, 3.0, chest_hi, fx)
-		_px(-1.0, -2.0, 4.0, 1.0, chest_sh, fx)
-		# Crisp blue-grey back
-		_px(-4.0, -8.0, 5.0, 3.0, back_grey, fx)
-		_px(-3.0, -8.0, 3.0, 1.0, back_hi, fx)
-		# Jet-black cap & stubby beak
-		_px(0.0, -10.0, 4.0, 3.0, cap_black, fx)
-		_px(4.0, -9.0, 2.0, 2.0, Color(0.20, 0.22, 0.28, 1.0), fx)
-		# Eye glint
-		_px(2.0, -9.0, 1.0, 1.0, wing_bar, fx)
-		# Black wing with signature white wing-bar
-		if fluttering:
-			if wing_up:
-				_px(-4.0, -12.0, 5.0, 4.0, cap_black, fx)
-				_px(-3.0, -10.0, 3.0, 1.0, wing_bar, fx)
-			else:
-				_px(-4.0, -5.0, 5.0, 3.0, cap_black, fx)
-				_px(-3.0, -4.0, 3.0, 1.0, wing_bar, fx)
-		else:
-			_px(-4.0, -6.0, 4.0, 3.0, cap_black, fx)
-			_px(-3.0, -5.0, 3.0, 1.0, wing_bar, fx)
-			# Delicate snow-hopping legs
-			_px(-1.0, -1.0, 1.0, 2.0, leg_c, fx)
-			_px(1.0, -1.0, 1.0, 2.0, leg_c, fx)
+		var tex: Texture2D = _get_tex("critter_bullfinch_fly.png" if fluttering else "critter_bullfinch_idle.png")
+		var bob: float = sin(anim_time * 16.0) * 1.2 if fluttering else 0.0
+		_draw_spr(tex, Rect2(-9.5, -17.5 + bob, 19.0, 18.0), fx, Color.WHITE, 0.0)
 
 	func _draw_emerald_dragonfly(fx: float) -> void:
-		var body_dark: Color = Color(0.05, 0.48, 0.34, 1.0)
-		var body_em: Color = Color(0.11, 0.78, 0.52, 1.0)
-		var body_hi: Color = Color(0.32, 0.98, 0.72, 1.0)
-		var thorax_c: Color = Color(0.18, 0.92, 0.78, 1.0)
-		var eye_c: Color = Color(0.06, 0.20, 0.18, 1.0)
-		var wing_c: Color = Color(0.76, 0.99, 0.95, 0.58)
-		var wing_edge: Color = Color(0.95, 1.0, 1.0, 0.84)
-
-		# Subtle emerald iridescence aura
-		draw_circle(Vector2(0.0, -1.0), 4.2, Color(0.24, 0.96, 0.72, 0.14))
-
-		# Rapid-beating translucent 4 pixel wings (~22 Hz cycle)
-		var frame: int = int(floorf(anim_time * 22.0)) % 3
-		if frame == 0:
-			# Wings raised high
-			_px(-2.0, -6.0, 5.0, 3.0, wing_c, fx)
-			_px(-1.0, -6.0, 4.0, 1.0, wing_edge, fx)
-			_px(-4.0, -5.0, 4.0, 2.0, wing_c, fx)
-		elif frame == 1:
-			# Wings swept wide horizontal shimmer
-			_px(-3.0, -4.0, 6.0, 2.0, wing_c, fx)
-			_px(-2.0, -4.0, 4.0, 1.0, wing_edge, fx)
-			_px(-4.0, 0.0, 6.0, 2.0, wing_c, fx)
-		else:
-			# Wings dipped down
-			_px(-2.0, 0.0, 5.0, 3.0, wing_c, fx)
-			_px(-1.0, 2.0, 3.0, 1.0, wing_edge, fx)
-			_px(-4.0, -1.0, 4.0, 2.0, wing_c, fx)
-
-		# Slender segmented emerald-teal tail
-		_px(-7.0, -2.0, 7.0, 2.0, body_dark, fx)
-		_px(-6.0, -2.0, 2.0, 1.0, body_em, fx)
-		_px(-3.0, -2.0, 2.0, 1.0, body_hi, fx)
-		# Jewel thorax & compound eyes
-		_px(0.0, -3.0, 3.0, 3.0, thorax_c, fx)
-		_px(1.0, -3.0, 1.0, 1.0, body_hi, fx)
-		_px(3.0, -3.0, 2.0, 3.0, body_em, fx)
-		_px(4.0, -3.0, 1.0, 1.0, eye_c, fx)
-		_px(4.0, -1.0, 1.0, 1.0, eye_c, fx)
+		var f_idx: int = int(floorf(anim_time * 18.0)) % 2
+		var tex: Texture2D = _get_tex("dragonfly_%d.png" % f_idx)
+		var hover: float = sin(anim_time * 12.0) * 0.8
+		draw_texture_rect(SparkleFx.TEX_ORB, Rect2(-7.0, -7.0 + hover, 14.0, 14.0), false, Color(0.24, 0.96, 0.72, 0.22))
+		_draw_spr(tex, Rect2(-9.0, -7.0 + hover, 18.0, 13.5), fx, Color(0.86, 1.08, 0.96, 1.0), 0.0)
 
 
 var _player: Node2D
@@ -542,7 +304,7 @@ func _rand_village_pos(margin: float = 48.0) -> Vector2:
 	)
 
 
-func _make_critter_node(z_idx: int, shadow_rx: float = 3.5) -> Dictionary:
+func _make_critter_node(z_idx: int, shadow_rx: float = 3.5, spr_scale: float = 0.36) -> Dictionary:
 	var holder := Node2D.new()
 	holder.z_index = z_idx
 	add_child(holder)
@@ -553,7 +315,8 @@ func _make_critter_node(z_idx: int, shadow_rx: float = 3.5) -> Dictionary:
 	holder.add_child(shadow)
 
 	var spr := Sprite2D.new()
-	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	spr.scale = Vector2(spr_scale, spr_scale)
 	holder.add_child(spr)
 	return {"node": holder, "shadow": shadow, "spr": spr}
 
@@ -561,7 +324,7 @@ func _make_critter_node(z_idx: int, shadow_rx: float = 3.5) -> Dictionary:
 func _spawn_butterflies() -> void:
 	for i in range(6):
 		var sp: String = BUTTERFLY_TYPES[i % BUTTERFLY_TYPES.size()]
-		var n := _make_critter_node(11, 3.0)
+		var n := _make_critter_node(11, 3.0, 0.34)
 		var start: Vector2 = _flower_spots[randi() % _flower_spots.size()] + Vector2(randf_range(-24.0, 24.0), randf_range(-16.0, 16.0))
 		(n["node"] as Node2D).position = start
 		_butterflies.append({
@@ -592,7 +355,7 @@ func _pick_flower_target() -> Vector2:
 func _spawn_birds() -> void:
 	for i in range(8):
 		var sp: String = BIRD_TYPES[i % BIRD_TYPES.size()]
-		var n := _make_critter_node(12, 4.5)
+		var n := _make_critter_node(12, 4.5, 0.38)
 		var start: Vector2 = _perch_spots[i % _perch_spots.size()]
 		(n["node"] as Node2D).position = start
 		_birds.append({
@@ -619,7 +382,7 @@ func _spawn_birds() -> void:
 func _spawn_soaring_birds() -> void:
 	for i in range(3):
 		var sp: String = BIRD_TYPES[(i * 2 + 1) % BIRD_TYPES.size()]
-		var n := _make_critter_node(16, 4.0)
+		var n := _make_critter_node(16, 4.0, 0.40)
 		var start_x := -40.0 if (i % 2 == 0) else _map_size.x + 40.0
 		var y_base := 180.0 + float(i) * 320.0
 		var pos := Vector2(start_x, y_base)
@@ -641,7 +404,7 @@ func _spawn_soaring_birds() -> void:
 
 func _spawn_dragonflies() -> void:
 	for i in range(4):
-		var n := _make_critter_node(11, 2.5)
+		var n := _make_critter_node(11, 2.5, 0.36)
 		var anchor: Vector2 = _water_spots[i % _water_spots.size()]
 		(n["node"] as Node2D).position = anchor
 		_dragonflies.append({
@@ -661,7 +424,7 @@ func _spawn_dragonflies() -> void:
 
 func _spawn_bees() -> void:
 	for i in range(4):
-		var n := _make_critter_node(11, 2.0)
+		var n := _make_critter_node(11, 2.0, 0.34)
 		var anchor: Vector2 = _flower_spots[(i * 5) % _flower_spots.size()]
 		_bees.append({
 			"node": n["node"],
@@ -678,7 +441,7 @@ func _spawn_bees() -> void:
 
 func _spawn_moths() -> void:
 	for i in range(7):
-		var n := _make_critter_node(14, 2.2)
+		var n := _make_critter_node(14, 2.2, 0.36)
 		var anchor: Vector2 = _lamp_spots[i % _lamp_spots.size()]
 		var spr := n["spr"] as Sprite2D
 		spr.modulate = Color(1.0, 0.98, 0.84, 1.0)

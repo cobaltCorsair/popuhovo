@@ -3835,13 +3835,22 @@ func _spawn_props(cfg: Dictionary) -> void:
 
 		var pos := Vector2(float(p["x"]), float(p["y"]))
 		var decor_only := bool(p.get("decor_only", false))
-		var sc := float(p.get("scale", 1.0))
+		var is_hires_prop: bool = sprite_name in [
+			"prop_royal_cushion_throne.png",
+			"prop_spirit_totem_hearth.png",
+			"prop_salon_vanity.png",
+			"prop_burrow_root_study.png",
+			"prop_pumpkin_tea_table.png",
+			"prop_nursery_cradle_nest.png",
+			"prop_greenhouse_berry_beds.png",
+		]
+		var sc := float(p.get("scale", 1.0)) * (0.5 if is_hires_prop else 1.0)
 		if decor_only:
 			var dec := Sprite2D.new()
 			if sprite_name == "prop_wall_wreath.png":
 				dec.name = "PropWallWreath"
 			dec.texture = tex
-			dec.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			dec.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if is_hires_prop else CanvasItem.TEXTURE_FILTER_NEAREST
 			dec.flip_h = bool(p.get("flip_h", false))
 			dec.scale = Vector2(sc, sc)
 			if p.has("tint"):
@@ -3900,7 +3909,7 @@ func _spawn_props(cfg: Dictionary) -> void:
 
 		var spr := Sprite2D.new()
 		spr.texture = tex
-		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if is_hires_prop else CanvasItem.TEXTURE_FILTER_NEAREST
 		spr.flip_h = bool(p.get("flip_h", false))
 		spr.scale = Vector2(sc, sc)
 		spr.position = Vector2(0.0, -float(tex.get_height()) * sc * 0.48)
@@ -4197,11 +4206,13 @@ func _spawn_royal_decor(floor_idx: int) -> void:
 			continue
 		var pos: Vector2 = placed_info.get("pos", def_pos) as Vector2
 		var is_wall := bool(d.get("wall", false)) and pos.y <= 82.0
+		var is_hires_decor: bool = raw_spr.begins_with("decor_") and tex.get_width() >= 34
+		var dsc: float = 0.5 if is_hires_decor else 1.0
 
 		if not is_wall:
 			var shadow := PropShadowOval.new()
 			shadow.position = pos + Vector2(0.0, -2.0)
-			shadow.rx = float(tex.get_width()) * 0.42
+			shadow.rx = float(tex.get_width()) * dsc * 0.42
 			shadow.ry = 4.5
 			shadow.z_index = -10
 			add_child(shadow)
@@ -4218,14 +4229,15 @@ func _spawn_royal_decor(floor_idx: int) -> void:
 
 		var spr := Sprite2D.new()
 		spr.texture = tex
-		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		spr.position = Vector2(0.0, -float(tex.get_height()) * 0.48)
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if is_hires_decor else CanvasItem.TEXTURE_FILTER_NEAREST
+		spr.scale = Vector2(dsc, dsc)
+		spr.position = Vector2(0.0, -float(tex.get_height()) * dsc * 0.48)
 		holder.add_child(spr)
 
 		var pcol := Color.from_string(str(d.get("particle_color", "#ffe896")), Color(1.0, 0.92, 0.62, 1.0))
 		pcol.a = 0.72
 		var fx := CPUParticles2D.new()
-		fx.position = Vector2(0.0, -float(tex.get_height()) * 0.52)
+		fx.position = Vector2(0.0, -float(tex.get_height()) * dsc * 0.52)
 		fx.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
 		fx.emission_sphere_radius = 6.0
 		fx.amount = 3

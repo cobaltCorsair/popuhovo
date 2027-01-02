@@ -180,6 +180,7 @@ class BuildWorldPreview extends Node2D:
 		_ghost_centered = centered_on_floor
 		if _ghost_sprite != null:
 			_ghost_sprite.texture = tex
+			_ghost_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if prop_scale < 0.99 else CanvasItem.TEXTURE_FILTER_NEAREST
 			_ghost_sprite.scale = Vector2(prop_scale, prop_scale)
 
 	func spawn_sparkle_burst(world_pos: Vector2, col: Color) -> void:
@@ -876,6 +877,8 @@ func _update_ghost_visual() -> void:
 		var fdef: Dictionary = FluffSystem.get_nest_furniture_def(active_id)
 		sc = NestInteriorScene.get_furniture_scale(active_id)
 		centered = bool(fdef.get("is_rug", false))
+	elif active_id.begins_with("decor_") and tex != null and tex.get_width() >= 34:
+		sc = 0.5
 	_world_preview.set_ghost_visual(tex, sc, centered)
 
 

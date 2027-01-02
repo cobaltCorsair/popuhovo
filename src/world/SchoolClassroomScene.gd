@@ -364,8 +364,8 @@ class PupilStudyDeskProp extends StaticBody2D:
 
 		var desk_spr := Sprite2D.new()
 		desk_spr.texture = TEX_PROP_DESK
-		desk_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		desk_spr.scale = Vector2(0.72, 0.72)
+		desk_spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		desk_spr.scale = Vector2(0.36, 0.36)
 		desk_spr.flip_h = flip_desk
 		desk_spr.position = Vector2(0.0, -13.0)
 		add_child(desk_spr)

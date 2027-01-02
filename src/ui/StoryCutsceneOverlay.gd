@@ -2042,7 +2042,7 @@ class MarshCutsceneCanvas extends Control:
 
 		if not tex_moth.is_empty():
 			var m_tex: Texture2D = tex_moth[int(t * 4.5) % tex_moth.size()]
-			CutsceneStageArt._draw_spr_pixel(self, m_tex, Vector2(w * 0.34 + cos(t * 1.3) * 20.0, h * 0.30 + sin(t * 1.8) * 9.0), Vector2(1.35, 1.35))
+			CutsceneStageArt._draw_spr_pixel(self, m_tex, Vector2(w * 0.34 + cos(t * 1.3) * 20.0, h * 0.30 + sin(t * 1.8) * 9.0), Vector2(0.42, 0.42))
 
 		CutsceneStageArt._draw_popushok_bundle(self, _p_gnezdyuh, _gnez_pos, Vector2(78.0, 64.0), _rig_gnezdyuh, "sing", {"is_talking": true})
 		Popushok3DAnimator.draw_popushok_3d(
@@ -2074,13 +2074,13 @@ class MarshCutsceneCanvas extends Control:
 			var df_x: float = w * 0.50 + sin(t * 1.2) * (w * 0.26)
 			var df_y: float = h * 0.54 + cos(t * 2.2) * 10.0
 			var df_tex: Texture2D = tex_dragonfly[int(t * 8.0) % tex_dragonfly.size()]
-			CutsceneStageArt._draw_spr_pixel(self, df_tex, Vector2(df_x, df_y), Vector2(1.45, 1.45), cos(t * 1.2) < 0.0)
+			CutsceneStageArt._draw_spr_pixel(self, df_tex, Vector2(df_x, df_y), Vector2(0.44, 0.44), cos(t * 1.2) < 0.0)
 		if not tex_moth.is_empty():
 			for l_i: int in range(2):
 				var lx: float = w * (0.26 + float(l_i) * 0.48) + cos(t * 1.4 + float(l_i) * 2.0) * 22.0
 				var ly: float = h * 0.32 + sin(t * 1.9 + float(l_i)) * 12.0
 				var moth_tex: Texture2D = tex_moth[int(t * 4.5 + float(l_i)) % tex_moth.size()]
-				CutsceneStageArt._draw_spr_pixel(self, moth_tex, Vector2(lx, ly), Vector2(1.45, 1.45), sin(t * 1.4 + float(l_i) * 2.0) > 0.0)
+				CutsceneStageArt._draw_spr_pixel(self, moth_tex, Vector2(lx, ly), Vector2(0.45, 0.45), sin(t * 1.4 + float(l_i) * 2.0) > 0.0)
 
 		# Playful Muddy & sparkling Clean Trepuh hopping on mossy tussocks!
 		Popushok3DAnimator.draw_popushok_3d(
