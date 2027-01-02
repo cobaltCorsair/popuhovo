@@ -833,6 +833,7 @@ class MorningFairStageCanvas extends Control:
 			add_popup(lx, 90.0, "♥ Из корзинки! ×2 чаевые", Color("#ffd65c"), 13)
 		if prev_streak < ANSHLAG_STREAK and streak == ANSHLAG_STREAK:
 			add_popup(STAGE_SIZE.x * 0.5, 86.0, "★ АНШЛАГ! ×2 ЧАЕВЫЕ! ★", Color("#ffe45c"), 18)
+			AudioSystem.play_rhythm_combo()
 			AudioSystem.play_celebrate_chord()
 		elif is_vip:
 			AudioSystem.play_celebrate_chord()
@@ -1914,6 +1915,7 @@ func open_fair() -> void:
 	if not was_open:
 		AudioSystem.play_page_turn()
 	AudioSystem.set_music_override("festival_waltz")
+	AudioSystem.set_ambience_override("morning_fair")
 	if _stage != null:
 		_stage.reset_to_ready()
 	if _ready_overlay != null:
@@ -1939,6 +1941,7 @@ func close_fair() -> void:
 		_result_overlay.visible = false
 	visible = false
 	AudioSystem.set_music_override("")
+	AudioSystem.clear_ambience_override()
 	AudioSystem.play_ui_click()
 	PopuhovoTheme.sync_modal_lock(get_parent())
 

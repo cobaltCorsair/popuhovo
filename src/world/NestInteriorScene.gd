@@ -2714,7 +2714,7 @@ func _on_nest_guest_invited(species_id: String) -> void:
 	if _current_floor == 1:
 		_spawn_royal_guest_and_trophy()
 		_sync_interior_companion()
-		AudioSystem.play_flute_melody([659.25, 783.99, 1046.50], 0.08)
+		AudioSystem.play_call_reply()
 		if not (species_id in ["larn", "otsi", "swamp_master"]):
 			AudioSystem.play_chirp(species_id)
 		_spawn_burst(NEST_GUEST_POS + Vector2(0.0, -14.0), Color(1.0, 0.96, 0.86, 0.92))
@@ -4720,7 +4720,7 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 			_lamp_particles.emitting = _lamp_lit
 		if _lamp_sprite != null:
 			_lamp_sprite.modulate = Color(1.0, 0.96, 0.84) if _lamp_lit else Color(0.68, 0.72, 0.86)
-		AudioSystem.play_ui_click()
+		AudioSystem.play_lamp_click()
 		_spawn_burst(burst_pos, Color(1.0, 0.88, 0.44, 0.95) if _lamp_lit else Color(0.64, 0.78, 1.0, 0.90))
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_LAMP_ON" if _lamp_lit else "TOAST_LAMP_OFF"))
 		_update_lighting()
@@ -4741,7 +4741,7 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 	elif act == "try_slippers":
 		_emote_player("slippers", 1.15, prop_pos)
 		FluffSystem.change_fluffiness(10)
-		AudioSystem.play_chirp("player_baby")
+		AudioSystem.play_nose_boop()
 		_spawn_burst(burst_pos, Color(1.0, 0.90, 0.76, 0.94))
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_SLIPPERS"))
 	elif act == "smell_lavender":
@@ -4762,7 +4762,7 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 	elif act == "play_nursery_toys":
 		_emote_player("play", 1.25, prop_pos)
 		FluffSystem.change_fluffiness(15)
-		AudioSystem.play_chirp("player_baby")
+		AudioSystem.play_baby_peep()
 		_spawn_burst(burst_pos, Color(1.0, 0.82, 0.94, 0.96))
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_NURSERY_TOYS"))
 	elif act == "bake_bakery_oven":
@@ -4848,7 +4848,7 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 	elif act == "rock_nursery_cradle":
 		_emote_player("play", 1.2, prop_pos)
 		FluffSystem.change_fluffiness(15)
-		AudioSystem.play_chirp("player_baby")
+		AudioSystem.play_baby_peep()
 		_spawn_burst(burst_pos, Color(0.76, 0.90, 1.0, 0.96))
 		if FluffSystem.is_feature_unlocked("nursery"):
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_NURSERY_CRADLE"))
@@ -4926,7 +4926,7 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		if not _spirit_rewarded:
 			_spirit_rewarded = true
 			FluffSystem.award_crown_milestone("spirit_blessing", 4)
-		AudioSystem.play_celebrate_chord()
+		AudioSystem.play_oracle_chime()
 		_spawn_burst(burst_pos, Color(0.64, 0.96, 0.92, 0.96))
 		EventBus.toast_message.emit(DataRegistry.loc("TOAST_SPIRIT_BLESSING"))
 	elif act == "greenhouse_bed_harvest":
@@ -4978,14 +4978,14 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 		_emote_player("warm", 1.2, prop_pos)
 		FluffSystem.restore_energy(10.0)
 		FluffSystem.change_fluffiness(6)
-		AudioSystem.play_chirp("player_baby")
+		AudioSystem.play_petting_purr()
 		_spawn_burst(burst_pos, Color(1.0, 0.84, 0.68, 0.95))
 		EventBus.toast_message.emit("Мур-р! Какое мягкое креслице — лапки сразу отдохнули (+10 энергии, +6 пушёности)")
 	elif act == "furn_cat_cushion":
 		_emote_player("warm", 1.2, prop_pos)
 		FluffSystem.restore_energy(10.0)
 		FluffSystem.change_fluffiness(6)
-		AudioSystem.play_chirp("player_baby")
+		AudioSystem.play_petting_purr()
 		_spawn_burst(burst_pos, Color(1.0, 0.78, 0.86, 0.95))
 		EventBus.toast_message.emit("Ты свернулся на королевской подушке и сладко замурлыкал (+10 энергии, +6 пушёности)")
 	elif act == "furn_bookshelf":
@@ -4999,7 +4999,7 @@ func _perform_prop_action(act: String, diary_id: String, target_floor: int, spaw
 	elif act == "furn_lamp":
 		_emote_player("lamp", 0.95, prop_pos)
 		FluffSystem.change_fluffiness(4)
-		AudioSystem.play_flute_note(783.99, 0.16, 0.10)
+		AudioSystem.play_lamp_click()
 		_spawn_burst(burst_pos, Color(1.0, 0.86, 0.42, 0.96))
 		EventBus.toast_message.emit("Грибной торшер разливает по комнате медовый сказочный свет (+4 пушёности)")
 	elif act == "furn_fern":
@@ -5086,7 +5086,7 @@ func _enter_bed(target_bed: Vector2 = Vector2.ZERO) -> void:
 			player.visual.set_facing(cos(ang))
 		if not circle_state["chirped"] and p >= 0.48:
 			circle_state["chirped"] = true
-			AudioSystem.play_chirp("player_baby")
+			AudioSystem.play_sleepy_snuffle()
 	, 0.0, 1.0, 0.95).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await tw_circle.finished
 
@@ -5180,6 +5180,7 @@ func _play_sleep_sequence(burst_pos: Vector2) -> void:
 		tw_out.tween_property(_lullaby_lbl, "modulate:a", 0.0, 0.36)
 		await tw_out.finished
 	_spawn_burst(burst_pos, Color(0.80, 0.94, 1.0, 0.98))
+	AudioSystem.play_soft_wakeup()
 	await get_tree().create_timer(0.32).timeout
 	await _hop_out_of_bed()
 	if player != null:

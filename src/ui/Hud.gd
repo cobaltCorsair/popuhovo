@@ -1183,7 +1183,7 @@ func _build_ui() -> void:
 	)
 	_set_dock_icon_size(_music_btn, 16)
 	_music_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_music_btn.tooltip_text = "Шкатулка песен Попухово — 24 мелодии и песни"
+	_music_btn.tooltip_text = "Шкатулка песен Попухово — 34 мелодии и песни"
 	_music_btn.pressed.connect(func() -> void:
 		set_menu_drawer_open(false)
 		EventBus.music_box_modal_requested.emit()
@@ -1637,7 +1637,7 @@ func _build_ui() -> void:
 		"V",
 		"%sicon_action_sandbox.png" % PopuhovoTheme.UI_DIR,
 		Vector2(80, 56),
-		"Песочница: стройка [B], пикник, клубок, пузыри и свирель [Q]"
+		_get_sandbox_btn_tooltip()
 	)
 	_sandbox_btn.pressed.connect(_trigger_toggle_sandbox)
 	actions_hbox.add_child(_sandbox_btn)
@@ -2580,8 +2580,12 @@ func _refresh_story_objective() -> void:
 		else:
 			_quest_label.text = "Зажги Маяк Северного сияния [E]"
 	elif arc == 6:
-		if FluffSystem.has_arc_flag("larn_cornelius_deduced") and not FluffSystem.has_arc_flag("barrier_finale_done"):
+		if FluffSystem.get_barrier_clues_found_count() >= 5 and not FluffSystem.has_arc_flag("larn_cornelius_deduced"):
+			_quest_label.text = "Покажи все 5 улик Дракону Ларну"
+		elif FluffSystem.has_arc_flag("larn_cornelius_deduced") and not FluffSystem.has_arc_flag("barrier_finale_done"):
 			_quest_label.text = "Лети к Западному Барьеру: останови замысел Корнелия!"
+		elif FluffSystem.has_arc_flag("barrier_finale_done") and not FluffSystem.has_arc_flag("arc6_trial_done"):
+			_quest_label.text = "Заверши Пироговый суд Хозяина Болот"
 		elif not FluffSystem.has_arc_flag("arc6_visited"):
 			_quest_label.text = "Войди в Проход Ларна на западной поляне"
 		elif not FluffSystem.has_arc_flag("arc6_trepuhokos_done"):
@@ -2590,15 +2594,15 @@ func _refresh_story_objective() -> void:
 			_quest_label.text = "Позвони в Попухово по зеркальцу Оци"
 		elif not FluffSystem.has_arc_flag("arc6_trial_done"):
 			_quest_label.text = "Заверши Пироговый суд Хозяина Болот"
-		elif not FluffSystem.has_arc_flag("larn_cornelius_deduced"):
-			_quest_label.text = "Покажи все 5 улик Дракону Ларну в библиотеке"
-		elif not FluffSystem.has_arc_flag("barrier_finale_done"):
-			_quest_label.text = "Лети к Западному Барьеру: останови замысел Корнелия!"
 		else:
 			_quest_label.text = "Замысел Корнелия остановлен! Празднуй победу в Попухово!"
 	else:
-		if FluffSystem.has_arc_flag("larn_cornelius_deduced") and not FluffSystem.has_arc_flag("barrier_finale_done"):
+		if FluffSystem.get_barrier_clues_found_count() >= 5 and not FluffSystem.has_arc_flag("larn_cornelius_deduced"):
+			_quest_label.text = "Покажи все 5 улик Дракону Ларну"
+		elif FluffSystem.has_arc_flag("larn_cornelius_deduced") and not FluffSystem.has_arc_flag("barrier_finale_done"):
 			_quest_label.text = "Лети к Западному Барьеру: останови замысел Корнелия!"
+		elif FluffSystem.has_arc_flag("barrier_finale_done") and not FluffSystem.has_arc_flag("arc6_trial_done"):
+			_quest_label.text = "Заверши Пироговый суд Хозяина Болот"
 		elif FluffSystem.is_gold_crown():
 			_quest_label.text = "Все 6 глав пройдены! Корона сияет золотом!"
 		else:
@@ -3480,6 +3484,7 @@ func _sync_onboarding_hud() -> void:
 		_nap_btn.visible = FluffSystem.is_feature_unlocked("nap_action")
 	if _sandbox_btn != null:
 		_sandbox_btn.visible = FluffSystem.is_feature_unlocked("sandbox")
+		_sandbox_btn.tooltip_text = _get_sandbox_btn_tooltip()
 	var hotbar_open: bool = FluffSystem.is_feature_unlocked("hotbar")
 	if _hotbar_hbox != null:
 		_hotbar_hbox.visible = hotbar_open
@@ -3493,6 +3498,12 @@ func _sync_onboarding_hud() -> void:
 	_sync_controls_help_text()
 	_refresh_story_objective()
 	call_deferred("_sync_quest_pill_pos")
+
+
+func _get_sandbox_btn_tooltip() -> String:
+	if FluffSystem.is_feature_unlocked("nest_build"):
+		return "Песочница: стройка [B], пикник, клубок, пузыри и свирель [Q]"
+	return "Песочница: пикник, клубок, пузыри и свирель [Q]"
 
 
 func _on_hud_festival_changed(_a: bool) -> void:

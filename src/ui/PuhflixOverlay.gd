@@ -207,12 +207,6 @@ class PuhflixScreenCanvas extends Control:
 	var bg_kitchen: Texture2D
 	var bg_cosmos: Texture2D
 
-	var anim_snezhik: Dictionary = {}
-	var anim_baby: Dictionary = {}
-	var anim_gold: Dictionary = {}
-	var anim_royal: Dictionary = {}
-	var anim_mint: Dictionary = {}
-
 	var portrait_snezhik: Dictionary = {}
 	var portrait_aurora_snezhik: Dictionary = {}
 	var portrait_pine_snezhik: Dictionary = {}
@@ -291,12 +285,6 @@ class PuhflixScreenCanvas extends Control:
 		bg_puhraoke = PuhflixArt.load_texture_safe("%sbg_puhraoke.png" % pfx, null, bg_sz)
 		bg_kitchen = PuhflixArt.load_texture_safe("%sbg_kitchen.png" % pfx, null, bg_sz)
 		bg_cosmos = PuhflixArt.load_texture_safe("%sbg_cosmos.png" % pfx, null, bg_sz)
-
-		anim_snezhik = _load_anim_set(pfx, "snezhik")
-		anim_baby = _load_anim_set(pfx, "player_baby")
-		anim_gold = _load_anim_set(pfx, "player_gold")
-		anim_royal = _load_anim_set(pfx, "royal_popuh")
-		anim_mint = _load_anim_set(pfx, "mint_popuh")
 
 		tex_otsi_sheet = TEX_OTSI_ANIM
 		tex_larn_sheet = TEX_LARN_ANIM
@@ -1041,52 +1029,6 @@ class PuhflixScreenCanvas extends Control:
 		tex_larn_sheet = TEX_LARN_ANIM
 		_sync_player_rig_species()
 		queue_redraw()
-
-	func _load_anim_set(dir: String, sp: String) -> Dictionary:
-		var fly_frames: Array[Texture2D] = [
-			PuhflixArt.load_texture_safe("%sanim_%s_fly_0.png" % [dir, sp]),
-			PuhflixArt.load_texture_safe("%sanim_%s_fly_1.png" % [dir, sp]),
-			PuhflixArt.load_texture_safe("%sanim_%s_fly_2.png" % [dir, sp]),
-		]
-		return {
-			"idle": PuhflixArt.load_texture_safe("%sanim_%s_idle.png" % [dir, sp]),
-			"blink": PuhflixArt.load_texture_safe("%sanim_%s_blink.png" % [dir, sp]),
-			"talk": PuhflixArt.load_texture_safe("%sanim_%s_talk.png" % [dir, sp]),
-			"sway": PuhflixArt.load_texture_safe("%sanim_%s_sway.png" % [dir, sp]),
-			"fly": fly_frames,
-		}
-
-	func _pick_fly_tex(anim: Dictionary, clock: float, flap_hz: float = 5.6) -> Texture2D:
-		var frames_var: Variant = anim.get("fly", [])
-		var idle_tex: Texture2D = anim.get("idle", null) as Texture2D
-		if not (frames_var is Array):
-			return idle_tex
-		var frames: Array = frames_var as Array
-		if frames.is_empty():
-			return idle_tex
-		var seq: Array[int] = [0, 1, 2, 1]
-		var idx: int = seq[int(floor(clock * flap_hz)) % 4]
-		if idx >= 0 and idx < frames.size():
-			var picked: Texture2D = frames[idx] as Texture2D
-			if picked != null:
-				return picked
-		return idle_tex
-
-	func _pick_calm_tex(anim: Dictionary, clock: float, talking: bool = false, blink_offset: float = 0.0) -> Texture2D:
-		var idle_tex: Texture2D = anim.get("idle", null) as Texture2D
-		var cyc: float = fmod(clock + blink_offset, 3.3)
-		if cyc < 0.17:
-			var blink_tex: Texture2D = anim.get("blink", idle_tex) as Texture2D
-			return blink_tex if blink_tex != null else idle_tex
-		if talking:
-			if fmod(clock * 2.6, 1.0) < 0.52:
-				var talk_tex: Texture2D = anim.get("talk", idle_tex) as Texture2D
-				return talk_tex if talk_tex != null else idle_tex
-			return idle_tex
-		if fmod(clock + blink_offset, 2.4) > 1.2:
-			var sway_tex: Texture2D = anim.get("sway", idle_tex) as Texture2D
-			return sway_tex if sway_tex != null else idle_tex
-		return idle_tex
 
 	func _smoothstep01(x: float) -> float:
 		var c: float = clampf(x, 0.0, 1.0)
@@ -2679,12 +2621,28 @@ func _process(delta: float) -> void:
 		_frame_fx.step_fx(delta)
 
 
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	var is_esc: bool = event.is_action_pressed("toggle_pause") or event.is_action_pressed("ui_cancel")
+	if not is_esc and event is InputEventKey:
+		var ke: InputEventKey = event as InputEventKey
+		if ke.pressed and not ke.echo and (ke.keycode == KEY_ESCAPE or ke.physical_keycode == KEY_ESCAPE):
+			is_esc = true
+	if is_esc:
+		get_viewport().set_input_as_handled()
+		_close_puhflix()
+		get_viewport().set_input_as_handled()
+		return
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if event.is_action_pressed("toggle_pause") or event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
+	if event.is_action_pressed("toggle_pause") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
 		get_viewport().set_input_as_handled()
 		_close_puhflix()
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("puff") or event.is_action_pressed("move_right"):
 		get_viewport().set_input_as_handled()
 		_next_channel()

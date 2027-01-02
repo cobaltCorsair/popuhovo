@@ -600,8 +600,8 @@ func start_event(player_ref: Node2D = null) -> bool:
 		add_child(baby)
 		_babies.append(baby)
 
-	AudioSystem.play_boing()
-	AudioSystem.play_chirp("snezhik")
+	AudioSystem.play_pea_mischief_pop()
+	AudioSystem.play_baby_peep()
 	EventBus.toast_message.emit("★ Гороховый переполох! 5 малышей объелись горошка у площади — успокой их до прихода Хозяина Болот!")
 	_refresh_tracker_ui()
 	_sync_hud_visibility()
@@ -997,8 +997,8 @@ func soothe_baby(baby: PanickedBabyNode, player_node: Node2D = null) -> void:
 	if player_node != null and player_node.has_method("play_interaction_emote"):
 		player_node.call("play_interaction_emote", "greet", 0.55, baby.global_position)
 
-	AudioSystem.play_chirp(baby.species_id)
-	AudioSystem.play_pickup()
+	AudioSystem.play_baby_peep()
+	AudioSystem.play_pea_mischief_pop()
 	spawn_heart_burst(baby.position + Vector2(0.0, -12.0), 8)
 	spawn_star_burst(baby.position + Vector2(0.0, -12.0), 6)
 	_refresh_tracker_ui()

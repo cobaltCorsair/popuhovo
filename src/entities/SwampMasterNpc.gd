@@ -289,6 +289,10 @@ func interact(player: Node = null) -> void:
 	if FluffSystem.has_arc_flag("witness_marsh_done") and not FluffSystem.has_arc_flag("swamp_cornelius_revealed"):
 		EventBus.dialogue_requested.emit("swamp_master_cornelius_truth", self)
 		return
+	if FluffSystem.has_arc_flag("witness_suetun_done") and not FluffSystem.has_arc_flag("swamp_suetun_clue_shown") and not FluffSystem.has_arc_flag("witness_marsh_done"):
+		FluffSystem.mark_arc_flag("swamp_suetun_clue_shown")
+		EventBus.dialogue_requested.emit("swamp_master_suetun_clue", self)
+		return
 	var dlg_id := "swamp_master_blessed" if FluffSystem.swamp_blessing_done else "swamp_master_greet"
 	if FluffSystem.is_coronated() and not DataRegistry.get_dialogue("swamp_master_coronated_greet").is_empty():
 		dlg_id = "swamp_master_coronated_greet"

@@ -703,8 +703,8 @@ func open_summary(summary: Dictionary = {}) -> void:
 	var show_combo: bool = FluffSystem.story_arc >= 3 or combo_best > 1
 	var show_wonders: bool = FluffSystem.is_feature_unlocked("museum") or wonders > 0
 	var prog_cnt: int = (1 if show_dishes else 0) + (1 if show_fair else 0) + (1 if show_combo else 0) + (1 if show_wonders else 0)
-	# Keep 2-column grid balanced & symmetrical at every stage (4 cards = 2x2, 6 cards = 2x3)
-	var show_kind_deeds: bool = (prog_cnt == 0 or prog_cnt == 1 or prog_cnt == 3)
+	# Always show Kind Deeds when hearts_gained > 0; otherwise keep 2-column grid balanced (4 or 6 cards)
+	var show_kind_deeds: bool = hearts_gained > 0 or (prog_cnt == 0 or prog_cnt == 1 or prog_cnt == 3)
 	var show_fluff: bool = (prog_cnt == 0)
 
 	var vis_idx: int = 0
@@ -754,6 +754,12 @@ func open_summary(summary: Dictionary = {}) -> void:
 			row["delay"] = float(vis_idx) * 0.06
 			vis_idx += 1
 			_render_tally_row(row, int(row["shown_a"]), int(row["shown_b"]), false)
+
+	var card_min_h: float = 84.0 if vis_idx > 6 else 114.0
+	for row: Dictionary in _tally_rows:
+		var stat_panel: PanelContainer = row.get("panel", null) as PanelContainer
+		if stat_panel != null:
+			stat_panel.custom_minimum_size = Vector2(204.0, card_min_h)
 
 	# Update dedicated Morning Passive Income Callout
 	_update_passive_income_callout(passive_today)

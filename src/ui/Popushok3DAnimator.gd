@@ -1295,7 +1295,7 @@ static func draw_popushok_3d(
 
 	# Compute true native aspect body width BEFORE wing & paw anchoring so wings never detach
 	var base_body_w: float = draw_w
-	if chosen_tex != null and not flip_y and chosen_src.size.y > 0.0:
+	if chosen_tex != null and chosen_src.size.y > 0.0:
 		var native_aspect: float = chosen_src.size.x / chosen_src.size.y
 		base_body_w = maxf(draw_w, draw_size.y * native_aspect * eff_sx)
 	var render_w: float = maxf(4.0, base_body_w * pirouette_sx)

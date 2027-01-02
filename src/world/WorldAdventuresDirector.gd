@@ -695,7 +695,7 @@ func _on_ring_cleared(p: Node2D, ring_pos: Vector2, is_flying: bool) -> void:
 			"",
 			false
 		)
-		EventBus.toast_message.emit("★ Золотой сундук ветра! +%d пуговок и Золотая медовика!" % shown_b)
+		EventBus.toast_message.emit("★ Золотой сундук ветра! +%d пуговок и Золотая медовка!" % shown_b)
 
 
 # ==============================================================================

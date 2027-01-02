@@ -1401,10 +1401,12 @@ func _on_choice_picked(choice_idx: int) -> void:
 	if _beat_idx >= 3:
 		_last_reward_was_first = not FluffSystem.lilac_dates_done.has(_active_couple_id)
 		FluffSystem.complete_lilac_date(_active_couple_id)
+		AudioSystem.play_lilac_duet()
 		AudioSystem.play_celebrate_chord()
 		if _stage != null:
 			_stage.trigger_heart_shower(true)
 	else:
+		AudioSystem.play_lilac_duet()
 		var note_freqs: Array[float] = [659.25, 783.99, 987.77]
 		AudioSystem.play_flute_note(note_freqs[clampi(_beat_idx - 1, 0, note_freqs.size() - 1)], 0.32, 0.20)
 		if _stage != null:

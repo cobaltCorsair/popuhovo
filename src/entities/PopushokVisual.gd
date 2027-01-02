@@ -261,7 +261,7 @@ class WardrobeVisualOverlay extends Node2D:
 		var eff_face: String = "" if hide_face else face_id
 		if head_id.is_empty() and neck_id.is_empty() and eff_face.is_empty() and paws_id.is_empty():
 			return
-		if using_turn3d and not is_sleeping_pose:
+		if using_turn3d:
 			WardrobeArt.draw_turn3d_overlay(self, head_id, neck_id, eff_face, paws_id, turn3d_draw_size, turn3d_yaw, clock)
 		else:
 			WardrobeArt.draw_sprite_overlay(self, head_id, neck_id, eff_face, frame_idx, is_sleeping_pose, clock, flip_h, paws_id)
@@ -276,6 +276,7 @@ class Turn3DBodyCanvas extends Node2D:
 	var anim_mode: String = "idle"
 	var extra_rot: float = 0.0
 	var is_talking: bool = false
+	var is_sleeping: bool = false
 	var draw_shadow: bool = true
 	var draw_paws: bool = false
 	var body_modulate: Color = Color.WHITE
@@ -286,22 +287,25 @@ class Turn3DBodyCanvas extends Node2D:
 	func _draw() -> void:
 		if rig == null:
 			return
+		var use_tex: Texture2D = (blink_tex if blink_tex != null else front_tex) if is_sleeping else front_tex
 		var opts: Dictionary = {
-			"draw_wings": true,
-			"draw_paws": draw_paws,
+			"draw_wings": not is_sleeping,
+			"draw_paws": draw_paws and not is_sleeping,
 			"draw_shadow": draw_shadow,
 			"shadow_y_offset": draw_size.y * 0.43,
 			"shadow_color": Color(0.08, 0.06, 0.14, 0.18),
-			"is_talking": is_talking,
+			"is_talking": is_talking and not is_sleeping,
 			"extra_rot": extra_rot,
 			"modulate": body_modulate,
 			"slices": 10,
 		}
+		if is_sleeping:
+			opts["lock_front_visual"] = true
 		if blink_tex != null:
 			opts["blink_tex"] = blink_tex
-		if talk_tex != null:
+		if talk_tex != null and not is_sleeping:
 			opts["talk_tex"] = talk_tex
-		Popushok3DAnimator.draw_popushok_3d(self, front_tex, Vector2.ZERO, draw_size, rig, anim_mode, opts)
+		Popushok3DAnimator.draw_popushok_3d(self, use_tex, Vector2.ZERO, draw_size, rig, anim_mode, opts)
 
 
 class BirthdayCrownOverlay extends Node2D:
@@ -1268,6 +1272,7 @@ func _refresh_turn3d_setup(override_accessory: String = "") -> void:
 	_turn3d_body.blink_tex = b_tex
 	_turn3d_body.talk_tex = t_tex
 	_turn3d_body.draw_size = _turn3d_draw_size
+	_turn3d_body.is_sleeping = is_sleeping
 	_turn3d_body.body_modulate = Color(1.10, 1.08, 1.06, 1.0) if is_groomed_clean else Color.WHITE
 	_turn3d_body.position = Vector2(0.0, _turn3d_y_off)
 	_sync_turn3d_visibility()
@@ -1275,8 +1280,10 @@ func _refresh_turn3d_setup(override_accessory: String = "") -> void:
 
 
 func _is_turn3d_showing() -> bool:
-	if not _turn3d_supported or is_sleeping or turn_rig == null:
+	if not _turn3d_supported or turn_rig == null:
 		return false
+	if is_sleeping:
+		return _turn3d_has_front_portrait
 	if _turn3d_has_front_portrait:
 		return true
 	var abs_y: float = absf(wrapf(turn_rig.yaw, -PI, PI))
@@ -1501,10 +1508,10 @@ func _update_speech_bubble(delta: float, body_y: float, cur_scale: Vector2) -> v
 	if _speech_bubble == null or not _speech_bubble.visible:
 		return
 	var head_clearance := 14.5
-	if not is_sleeping:
-		if _turn3d_body != null and _turn3d_body.visible:
-			head_clearance = maxf(16.5, _turn3d_draw_size.y * 0.5 + 4.0)
-		elif _custom_body_tex != null:
+	if _turn3d_body != null and _turn3d_body.visible:
+		head_clearance = maxf(16.5, _turn3d_draw_size.y * 0.5 + 4.0)
+	elif not is_sleeping:
+		if _custom_body_tex != null:
 			var frame_h := float(_custom_body_tex.get_height())
 			head_clearance = maxf(14.5, frame_h * 0.5 + 3.0)
 		elif _base_tex != null:
@@ -1530,10 +1537,11 @@ func set_sleeping(sleeping: bool) -> void:
 		clear_action()
 		if is_flying:
 			is_flying = false
+	var use_3d_sleep: bool = sleeping and _turn3d_supported and turn_rig != null and _turn3d_has_front_portrait
 	var rest_tex := _custom_body_tex if _custom_body_tex != null else _base_tex
 	if _body != null:
 		_body.frame = 0
-		if sleeping and _sleep_tex != null:
+		if sleeping and not use_3d_sleep and _sleep_tex != null:
 			_body.material = _palette_mat
 			_body.texture = _sleep_tex
 			_body.hframes = 2
@@ -1541,6 +1549,18 @@ func set_sleeping(sleeping: bool) -> void:
 			_body.texture = _fly_tex if is_flying else rest_tex
 			_body.material = _palette_mat if (is_flying or _custom_body_tex == null) else null
 			_body.hframes = 4
+	if turn_rig != null:
+		if sleeping:
+			turn_rig.blink_timer = 0.35
+			turn_rig.target_yaw = 0.0
+			turn_rig.spin_remaining = 0.0
+		else:
+			turn_rig.blink_timer = 0.0
+			turn_rig.next_blink = randf_range(1.6, 3.6)
+	if _turn3d_body != null:
+		_turn3d_body.is_sleeping = sleeping
+		if not sleeping:
+			_turn3d_body.position = Vector2(0.0, _turn3d_y_off)
 	if _fly_shadow != null:
 		_fly_shadow.visible = is_flying and not sleeping
 	if _fly_sparkles != null:
@@ -1550,14 +1570,14 @@ func set_sleeping(sleeping: bool) -> void:
 		if not sleeping:
 			_acc.position = Vector2(0.0, _body_y_off)
 	if _proc_acc != null:
-		_proc_acc.is_sleeping_pose = sleeping
+		_proc_acc.is_sleeping_pose = sleeping and not use_3d_sleep
 		_proc_acc.frame_idx = 0
 		if not sleeping:
 			_proc_acc.position = Vector2(0.0, _body_y_off)
 		if _proc_acc.visible:
 			_proc_acc.queue_redraw()
 	if _wardrobe_overlay != null:
-		_wardrobe_overlay.is_sleeping_pose = sleeping
+		_wardrobe_overlay.is_sleeping_pose = sleeping and not use_3d_sleep
 		_wardrobe_overlay.hide_face = false
 		_wardrobe_overlay.frame_idx = 0
 		if not sleeping and _body != null:
@@ -1567,8 +1587,11 @@ func set_sleeping(sleeping: bool) -> void:
 	if _zzz != null:
 		_zzz.active = sleeping
 		_zzz.visible = sleeping
+		_zzz.position = Vector2(0.0, -8.0) if use_3d_sleep else Vector2.ZERO
 		_zzz.t = 0.0
 	_sync_turn3d_visibility()
+	if _turn3d_body != null and _turn3d_body.visible:
+		_turn3d_body.queue_redraw()
 	_sync_birthday_crown_visibility()
 
 
@@ -1679,21 +1702,44 @@ func _process(delta: float) -> void:
 		_prev_global_pos = global_position
 		_tracked_vel = Vector2.ZERO
 		_sync_turn3d_visibility()
-		y_off = -11.0
+		var show_3d_sleep: bool = _turn3d_body != null and _turn3d_body.visible
 		_sleep_clock += delta * 2.1
 		var breath := sin(_sleep_clock)
 		frame_idx = 1 if breath > 0.15 else 0
-		sx = _base_scale * (1.0 + 0.04 * breath)
-		sy = _base_scale * (1.0 - 0.03 * breath)
-		_body.frame = frame_idx
-		_acc.frame = 0
-		_body.position = Vector2(0.0, y_off)
-		_body.rotation = 0.0
-		_acc.position = Vector2(0.0, y_off + (4.0 if frame_idx == 1 else 5.0))
-		_acc.rotation = 0.0
-		_sync_wardrobe_overlay(_body.position, _body.rotation, frame_idx, true, delta)
+		sx = _base_scale * (1.0 + (0.032 if show_3d_sleep else 0.04) * breath)
+		sy = _base_scale * (1.0 - (0.026 if show_3d_sleep else 0.03) * breath)
+		if show_3d_sleep and _turn3d_body != null:
+			var sleep_y: float = _turn3d_y_off + 3.0 + breath * 0.65
+			if turn_rig != null:
+				turn_rig.blink_timer = 0.35
+				turn_rig.target_yaw = 0.0
+				turn_rig.yaw = lerpf(turn_rig.yaw, 0.0, clampf(delta * 8.0, 0.0, 1.0))
+				turn_rig.hop_px = lerpf(turn_rig.hop_px, 0.0, clampf(delta * 10.0, 0.0, 1.0))
+				turn_rig.tilt_rad = lerpf(turn_rig.tilt_rad, 0.0, clampf(delta * 10.0, 0.0, 1.0))
+				turn_rig.squash = turn_rig.squash.lerp(Vector2.ONE, clampf(delta * 8.0, 0.0, 1.0))
+				turn_rig.idle_clock += delta * 0.45
+			_turn3d_body.position = Vector2(0.0, sleep_y)
+			_turn3d_body.anim_mode = "idle"
+			_turn3d_body.extra_rot = 0.0
+			_turn3d_body.is_talking = false
+			_turn3d_body.is_sleeping = true
+			_turn3d_body.draw_shadow = true
+			_turn3d_body.draw_paws = false
+			_turn3d_body.queue_redraw()
+			_sync_wardrobe_overlay(_turn3d_body.position, 0.0, 0, true, delta, true)
+			y_off = sleep_y
+		else:
+			y_off = -11.0
+			_body.frame = frame_idx
+			_acc.frame = 0
+			_body.position = Vector2(0.0, y_off)
+			_body.rotation = 0.0
+			_acc.position = Vector2(0.0, y_off + (4.0 if frame_idx == 1 else 5.0))
+			_acc.rotation = 0.0
+			_sync_wardrobe_overlay(_body.position, _body.rotation, frame_idx, true, delta, false)
 		scale = Vector2(sx, sy)
 		if _zzz != null:
+			_zzz.position = Vector2(0.0, -8.0) if show_3d_sleep else Vector2.ZERO
 			_zzz.t += delta
 			_zzz.queue_redraw()
 		_update_speech_bubble(delta, y_off, Vector2(sx, sy))
@@ -2049,7 +2095,7 @@ func _sync_wardrobe_overlay(pos: Vector2, rot: float, fidx: int, sleeping_now: b
 		_proc_acc.rotation = rot + rig_tilt
 		_proc_acc.flip_h = want_flip
 		_proc_acc.frame_idx = 0 if using_turn3d else fidx
-		_proc_acc.is_sleeping_pose = sleeping_now
+		_proc_acc.is_sleeping_pose = sleeping_now and not using_turn3d
 		_proc_acc.clock += delta
 		_proc_acc.queue_redraw()
 	if _birthday_crown != null:
@@ -2058,6 +2104,6 @@ func _sync_wardrobe_overlay(pos: Vector2, rot: float, fidx: int, sleeping_now: b
 			_birthday_crown.head_top_y = (-_turn3d_draw_size.y * 0.40) if using_turn3d else (-float(_custom_body_tex.get_height()) * 0.44 if _custom_body_tex != null else -9.5)
 			_birthday_crown.position = pos + (Vector2(yaw_s * 1.4, hop_off) if using_turn3d else Vector2.ZERO)
 			_birthday_crown.rotation = rot + rig_tilt
-			_birthday_crown.is_sleeping_pose = sleeping_now
+			_birthday_crown.is_sleeping_pose = sleeping_now and not using_turn3d
 			_birthday_crown.clock += delta
 			_birthday_crown.queue_redraw()

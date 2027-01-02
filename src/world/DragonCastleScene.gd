@@ -638,22 +638,13 @@ class CastleArmchair extends StaticBody2D:
 
 
 class CastleLarnNpc extends LarnNpc:
-	var _clue_beacon: QuestBeacon
-
 	func _ready() -> void:
 		super._ready()
-		_clue_beacon = QuestBeacon.new()
-		_clue_beacon.label_text = "Улики [E]"
-		_clue_beacon.base_y = -82.0
-		_clue_beacon.require_flag = "witness_aurora_done"
-		_clue_beacon.hide_when_flag = "larn_cornelius_deduced"
-		_clue_beacon.fill_color = Color(0.68, 0.92, 1.0, 0.96)
-		_clue_beacon.glow_color = Color(1.0, 0.88, 0.44, 0.48)
-		_clue_beacon.label_color = Color(0.88, 0.96, 1.0)
-		add_child(_clue_beacon)
+		if _clue_beacon != null and is_instance_valid(_clue_beacon):
+			_clue_beacon.sync_visibility()
 
 	func interact(p: Node = null) -> void:
-		if (FluffSystem.has_arc_flag("witness_aurora_done") or FluffSystem.get_barrier_clues_found_count() >= 5) and not FluffSystem.has_arc_flag("larn_cornelius_deduced"):
+		if FluffSystem.get_barrier_clues_found_count() >= 5 and not FluffSystem.has_arc_flag("larn_cornelius_deduced"):
 			if p is Node2D:
 				face_world_point((p as Node2D).global_position)
 			play_pair_reaction("greet")

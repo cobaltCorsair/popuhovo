@@ -1146,7 +1146,7 @@ func request_exit_to_village() -> void:
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	AudioSystem.set_zone("museum")
-	EventBus.zone_changed.emit("museum_interior")
+	EventBus.zone_changed.emit("museum")
 
 	var surround := MuseumSurroundBackdrop.new()
 	surround.name = "MuseumSurround"
@@ -1222,7 +1222,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if AudioSystem.get_current_zone() == "interior":
+	if AudioSystem.get_current_zone() == "museum":
 		AudioSystem.set_zone("village")
 	var vp: Viewport = get_viewport()
 	if vp != null and vp.size_changed.is_connected(_on_viewport_size_changed):

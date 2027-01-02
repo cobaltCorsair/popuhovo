@@ -680,7 +680,7 @@ func _build_ui() -> void:
 	# Indexed strictly by TAB_BASKET (0) .. TAB_QUESTS (7) so external callers never break
 	var tab_specs: Array = [
 		["JOURNAL_TAB_BASKET", "%sicon_berry_pip_full.png" % PopuhovoTheme.UI_DIR, ""],
-		["JOURNAL_TAB_CRAFT", "res://assets/original/icons/craft_meadow_tea.png", ""],
+		["JOURNAL_TAB_CRAFT", "res://assets/original/icons/craft_meadow_tea.png", "Рецептная"],
 		["JOURNAL_TAB_MAP", "%sicon_journal.png" % PopuhovoTheme.UI_DIR, ""],
 		["JOURNAL_TAB_FOLK", "%sicon_fluff.png" % PopuhovoTheme.UI_DIR, ""],
 		["JOURNAL_TAB_CHAPTERS", "%sicon_crown_gold.png" % PopuhovoTheme.UI_DIR, ""],
@@ -1177,7 +1177,7 @@ func _build_ui() -> void:
 	ml_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ml_vb.add_child(ml_ico)
 
-	var ml_title := PopuhovoTheme.make_label("🔒 Карта долины ещё не получена", 22, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, true)
+	var ml_title := PopuhovoTheme.make_label("◆ Карта долины ещё не получена", 22, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, true)
 	ml_vb.add_child(ml_title)
 
 	_map_locked_hint_lbl = PopuhovoTheme.make_label(_get_valley_map_lock_hint(), 16, Color("#563616"), HORIZONTAL_ALIGNMENT_CENTER)
@@ -2606,13 +2606,21 @@ func _open_crafting_station(station_id: String) -> void:
 		_craft_scroll.scroll_vertical = 0
 	if _craft_feedback_lbl != null:
 		_craft_feedback_lbl.text = ""
+	if _tab_buttons.size() > TAB_CRAFT and _tab_buttons[TAB_CRAFT] != null:
+		_tab_buttons[TAB_CRAFT].visible = true
 	_open_tab(TAB_CRAFT)
 
 
 func _open_cauldron_mode() -> void:
+	if not FluffSystem.is_feature_unlocked("recipes"):
+		AudioSystem.play_ui_click()
+		EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("recipes"))
+		return
 	_craft_filter = "cauldron"
 	if _craft_feedback_lbl != null:
 		_craft_feedback_lbl.text = ""
+	if _tab_buttons.size() > TAB_CRAFT and _tab_buttons[TAB_CRAFT] != null:
+		_tab_buttons[TAB_CRAFT].visible = true
 	_open_tab(TAB_CRAFT)
 
 
@@ -2712,6 +2720,8 @@ func _open_nest_decor() -> void:
 func _close_journal() -> void:
 	visible = false
 	_active_station = "camp"
+	if _tab_buttons.size() > TAB_CRAFT and _tab_buttons[TAB_CRAFT] != null:
+		_tab_buttons[TAB_CRAFT].visible = false
 	if _active_tab == TAB_CRAFT or _active_tab == TAB_FOLK or _active_tab == TAB_PASS or _active_tab == TAB_STORIES:
 		_active_tab = TAB_BASKET
 	if _craft_feedback_lbl != null:
@@ -2771,14 +2781,14 @@ func _sync_tab_lock_badges() -> void:
 		var craft_btn: Button = _tab_buttons[TAB_CRAFT]
 		if craft_btn != null:
 			var unlocked: bool = FluffSystem.is_feature_unlocked("recipes")
-			craft_btn.text = DataRegistry.loc("JOURNAL_TAB_CRAFT") if unlocked else "🔒 %s" % DataRegistry.loc("JOURNAL_TAB_CRAFT")
+			craft_btn.text = "Рецептная" if unlocked else "Рецептная (закр.)"
 			craft_btn.tooltip_text = "" if unlocked else FluffSystem.get_feature_lock_hint("recipes")
 	if _tab_buttons.size() > TAB_MAP:
 		var map_btn: Button = _tab_buttons[TAB_MAP]
 		if map_btn != null:
 			var map_unlocked: bool = FluffSystem.is_feature_unlocked("valley_map")
 			var map_title: String = DataRegistry.loc("JOURNAL_TAB_MAP")
-			map_btn.text = map_title if map_unlocked else "🔒 %s" % map_title
+			map_btn.text = map_title if map_unlocked else "%s (закр.)" % map_title
 			map_btn.tooltip_text = "Карта долины Попухово" if map_unlocked else _get_valley_map_lock_hint()
 
 
@@ -2792,10 +2802,9 @@ func _switch_tab(idx: int, from_user_click: bool = false) -> void:
 		else:
 			return
 	if idx == TAB_MAP and not FluffSystem.is_feature_unlocked("valley_map"):
-		AudioSystem.play_ui_click()
+		if from_user_click:
+			AudioSystem.play_ui_click()
 		EventBus.toast_message.emit(_get_valley_map_lock_hint())
-		if from_user_click and _active_tab != TAB_MAP:
-			return
 	_active_tab = idx
 	_sync_top_title()
 	for i in range(_tab_pages.size()):
@@ -2803,7 +2812,7 @@ func _switch_tab(idx: int, from_user_click: bool = false) -> void:
 	var map_unlocked: bool = FluffSystem.is_feature_unlocked("valley_map")
 	for i in range(_tab_buttons.size()):
 		if i == TAB_MAP and not map_unlocked:
-			_tab_buttons[i].modulate = Color(0.74, 0.70, 0.66, 0.80)
+			_tab_buttons[i].modulate = Color(0.94, 0.88, 0.74, 0.96) if i == idx else Color(0.74, 0.70, 0.66, 0.80)
 		else:
 			_tab_buttons[i].modulate = Color(1.0, 0.96, 0.78, 1.0) if i == idx else Color(0.90, 0.86, 0.82, 0.92)
 	if idx == TAB_BASKET:
@@ -3840,7 +3849,7 @@ func _refresh_basket(reset_scroll: bool = false) -> void:
 		var build_unlocked: bool = FluffSystem.is_feature_unlocked("nest_build")
 		_basket_build_btn.visible = is_decor_tab
 		if is_decor_tab:
-			_basket_build_btn.text = "Расставить [B]" if build_unlocked else "🔒 Расставить [B]"
+			_basket_build_btn.text = "Расставить [B]" if build_unlocked else "Расставить [B] (закр.)"
 			_basket_build_btn.modulate = Color.WHITE if build_unlocked else Color(0.76, 0.72, 0.68, 0.88)
 			_basket_build_btn.tooltip_text = (
 				"Обустроить гнёздышко и дворик [B]"
@@ -4937,7 +4946,7 @@ func _refresh_chapters() -> void:
 		cvbox.add_child(hrow)
 
 		var badge_txt := "✓ Пройдена" if done else ("★ Текущая" if active else "◆ Закрыта")
-		var badge_col := PopuhovoTheme.GOLD_ACCENT if active else (Color(0.28, 0.56, 0.32, 1.0) if done else PopuhovoTheme.INK_MUTED)
+		var badge_col := Color("#7A4A08") if active else (Color(0.28, 0.56, 0.32, 1.0) if done else PopuhovoTheme.INK_MUTED)
 		var arc_title_lbl := PopuhovoTheme.make_label(str(a["title"]), 20, PopuhovoTheme.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
 		arc_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		arc_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -6431,8 +6440,12 @@ func _get_live_main_quest_step() -> String:
 			return "Выслушай Сияющую Снежинку о северной облаве (Улика 5/5)"
 		return "Зажги Маяк Северного сияния на восточном берегу [E]"
 	if arc == 6:
+		if FluffSystem.get_barrier_clues_found_count() >= 5 and not FluffSystem.has_arc_flag("larn_cornelius_deduced"):
+			return "Покажи все 5 улик Дракону Ларну"
 		if FluffSystem.has_arc_flag("larn_cornelius_deduced") and not FluffSystem.has_arc_flag("barrier_finale_done"):
 			return "Лети к Западному Барьеру: останови замысел Корнелия!"
+		if FluffSystem.has_arc_flag("barrier_finale_done") and not FluffSystem.has_arc_flag("arc6_trial_done"):
+			return "Пройди Пироговый суд Хозяина Болот"
 		if not FluffSystem.has_arc_flag("arc6_visited"):
 			return "Войди в Проход Ларна на западной поляне"
 		if not FluffSystem.has_arc_flag("arc6_trepuhokos_done"):
@@ -6441,13 +6454,13 @@ func _get_live_main_quest_step() -> String:
 			return "Позвони в Попухово по зеркальцу Оци"
 		if not FluffSystem.has_arc_flag("arc6_trial_done"):
 			return "Пройди Пироговый суд Хозяина Болот"
-		if not FluffSystem.has_arc_flag("larn_cornelius_deduced"):
-			return "Покажи все 5 улик Дракону Ларну в библиотеке"
-		if not FluffSystem.has_arc_flag("barrier_finale_done"):
-			return "Лети к Западному Барьеру: останови замысел Корнелия!"
 		return "Замысел Корнелия остановлен! Празднуй победу в Попухово!"
+	if FluffSystem.get_barrier_clues_found_count() >= 5 and not FluffSystem.has_arc_flag("larn_cornelius_deduced"):
+		return "Покажи все 5 улик Дракону Ларну"
 	if FluffSystem.has_arc_flag("larn_cornelius_deduced") and not FluffSystem.has_arc_flag("barrier_finale_done"):
 		return "Лети к Западному Барьеру: останови замысел Корнелия!"
+	if FluffSystem.has_arc_flag("barrier_finale_done") and not FluffSystem.has_arc_flag("arc6_trial_done"):
+		return "Пройди Пироговый суд Хозяина Болот"
 	if FluffSystem.is_gold_crown():
 		return "Все 6 глав пройдены, а Золотая Корона сияет над Попухово!"
 	return "Все главы пройдены! Наполни Корону добрыми делами (%d%% / %d%%)" % [FluffSystem.crown_progress, FluffSystem.GOLD_CROWN_THRESHOLD]

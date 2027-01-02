@@ -1069,7 +1069,7 @@ func _on_upgrade_pressed(building_id: String) -> void:
 	_is_upgrading = false
 	if not bool(res.get("ok", false)):
 		return
-	AudioSystem.play_celebrate_chord()
+	AudioSystem.play_village_upgrade()
 	var new_lvl: int = int(res.get("level", FluffSystem.get_village_upgrade_level(building_id)))
 	var tier_raw: Variant = res.get("tier", {})
 	var tier_dict: Dictionary = tier_raw as Dictionary if tier_raw is Dictionary else {}

@@ -1754,6 +1754,42 @@
         "DLG_ECLIPSE_BURROWS_2"
       ]
     },
+    "veseluh_wind_rings_intro": {
+      "speaker_key": "CHAR_VESELUH",
+      "lines": [
+        "DLG_WIND_RINGS_INTRO_1",
+        "DLG_WIND_RINGS_INTRO_2"
+      ],
+      "line_speakers": [
+        {
+          "speaker_key": "CHAR_VESELUH",
+          "portrait": "veseluh",
+          "acc": ""
+        },
+        {
+          "speaker_key": "CHAR_VESELUH",
+          "portrait": "veseluh",
+          "acc": ""
+        }
+      ]
+    },
+    "swamp_master_suetun_clue": {
+      "speaker_key": "CHAR_SWAMP_MASTER",
+      "lines": [
+        "DLG_SWAMP_SUETUN_CLUE_1"
+      ],
+      "line_speakers": [
+        {
+          "speaker_key": "CHAR_SWAMP_MASTER",
+          "portrait": "swamp_master",
+          "acc": ""
+        }
+      ],
+      "action": {
+        "id": "open_swamp_master",
+        "label_key": "ACT_OPEN_SWAMP_MASTER"
+      }
+    },
     "witness_suetun_barrier": {
       "speaker_key": "CHAR_SUETUN",
       "lines": [

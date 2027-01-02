@@ -45,6 +45,16 @@ var _embers: CPUParticles2D
 var _frost_burst: CPUParticles2D
 var _speech_bubble: SpeechBubbleOverlay
 var _emote_bubble: NpcEmoteBubbleScript
+var _clue_beacon: QuestBeacon
+
+
+class LarnBarrierCluesBeacon extends QuestBeacon:
+	func sync_visibility() -> void:
+		super.sync_visibility()
+		visible = FluffSystem.get_barrier_clues_found_count() >= 5 and not FluffSystem.has_arc_flag("larn_cornelius_deduced")
+		if visible and _vis != null and _vis.is_on_screen():
+			_on_screen = true
+			queue_redraw()
 var _ambient_cd: float = 6.5
 var _ambient_idx: int = 0
 var _vn_ambient_idx: int = 0
@@ -148,6 +158,7 @@ func _ready() -> void:
 	add_child(_frost_burst)
 
 	_build_speech_bubble()
+	_setup_clue_beacon()
 	_enter_state("idle")
 
 	EventBus.dialogue_requested.connect(_on_dialogue_requested)
@@ -177,6 +188,19 @@ func _build_speech_bubble() -> void:
 	_emote_bubble = NpcEmoteBubbleScript.new()
 	_emote_bubble.z_index = 42
 	add_child(_emote_bubble)
+
+
+func _setup_clue_beacon() -> void:
+	if _clue_beacon != null and is_instance_valid(_clue_beacon):
+		return
+	_clue_beacon = LarnBarrierCluesBeacon.new()
+	_clue_beacon.label_text = "Улики [E]"
+	_clue_beacon.base_y = -82.0
+	_clue_beacon.hide_when_flag = "larn_cornelius_deduced"
+	_clue_beacon.fill_color = Color(0.68, 0.92, 1.0, 0.96)
+	_clue_beacon.glow_color = Color(1.0, 0.88, 0.44, 0.48)
+	_clue_beacon.label_color = Color(0.88, 0.96, 1.0)
+	add_child(_clue_beacon)
 
 
 func _draw() -> void:
@@ -552,6 +576,9 @@ func interact(player: Node = null) -> void:
 	if player != null and player.has_method("play_interaction_emote"):
 		player.play_interaction_emote("greet", 0.85, global_position)
 	AudioSystem.play_celebrate_chord()
+	if FluffSystem.get_barrier_clues_found_count() >= 5 and not FluffSystem.has_arc_flag("larn_cornelius_deduced"):
+		EventBus.dialogue_requested.emit("larn_cornelius_deduction", self)
+		return
 	var dlg_id := "larn_greet"
 	if FluffSystem.is_coronated() and not DataRegistry.get_dialogue("larn_coronated_greet").is_empty():
 		dlg_id = "larn_coronated_greet"

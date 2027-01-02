@@ -29,6 +29,7 @@ PROMPT_WASH,[E] Помыться в ванночке,[E] Wash in tub
 CHIRP_PI,Пи!,Pi!
 CHIRP_PIPIPI,Пипипи!,Pipipi!
 CHIRP_MUKH,Мух-мух!,Mukh-mukh!
+CHIRP_MUH,Мух-мух!,Mukh-mukh!
 CHIRP_MUKH_BOSS,Мух!,Mukh!
 CHIRP_PUFF,Пуффф!,Pufff!
 CHIRP_TIN,Тинь-нянь!,Tin-nyan!
@@ -65,14 +66,14 @@ CHAR_SIGNPOST,Деревенский указатель,Village Signpost
 CHAR_BARTER,Бартерный пенёк,Barter Stump
 PROMPT_SIGNPOST,[E] Прочитать указатель,[E] Read signpost
 PROMPT_BARTER,[E] Осмотреть бартерный пенёк,[E] Inspect barter stump
-DLG_NEST_GNEZDYUH_1,"В детском садике Гнездюха сохнут гамачки из мягкого мха и звенят погремушки из желудей.",Inside Gnezdyuh's nursery, soft moss hammocks sway beside acorn rattles.
-DLG_NEST_HEALER_1,"На окнах травницы сушатся пучки мяты, ромашки и лаванды от любой хвори.",Bundles of mint, chamomile, and lavender dry by the healer's warm windows.
+DLG_NEST_GNEZDYUH_1,"В детском садике Гнездюха сохнут гамачки из мягкого мха и звенят погремушки из желудей.","Inside Gnezdyuh's nursery, soft moss hammocks sway beside acorn rattles."
+DLG_NEST_HEALER_1,"На окнах травницы сушатся пучки мяты, ромашки и лаванды от любой хвори.","Bundles of mint, chamomile, and lavender dry by the healer's warm windows."
 DLG_NEST_POST_1,"В башенке почты пахнет сургучом и берёзовыми записочками для всех уголков Попухово!",The post tower smells of warm beeswax and birch-bark letters bound across Popuhovo!
-DLG_NEST_PUMPKIN_1,"В тыквенном погребке припасены баночки морошки, орешки и сладкий ягодный пирог к Пухстевалю.",Jars of cloudberries, hazelnuts, and sweet harvest pie are stored inside the pumpkin cellar!
-DLG_NEST_BAKERY_1,"Из дубовой пекарни пахнет тёплым брусничным пирогом, медовыми булочками и мятным чаем!",Warm lingonberry pie, honey buns, and mint tea drift from the hollow-stump bakery!
-DLG_NEST_BURROW_1,"В уютной берёзовой норке под мхом зажгли тёплую свечку и заварили желудёвый напиток.",Inside the birch-bark burrow beneath the moss, a candle flickers beside acorn brew.
+DLG_NEST_PUMPKIN_1,"В тыквенном погребке припасены баночки морошки, орешки и сладкий ягодный пирог к Пухстевалю.","Jars of cloudberries, hazelnuts, and sweet harvest pie are stored inside the pumpkin cellar!"
+DLG_NEST_BAKERY_1,"Из дубовой пекарни пахнет тёплым брусничным пирогом, медовыми булочками и мятным чаем!","Warm lingonberry pie, honey buns, and mint tea drift from the hollow-stump bakery!"
+DLG_NEST_BURROW_1,"В уютной берёзовой норке под мхом зажгли тёплую свечку и заварили желудёвый напиток.","Inside the birch-bark burrow beneath the moss, a candle flickers beside acorn brew."
 DLG_SIGNPOST_1,"Север — Светлый лес и Пухалтарь | Восток — Волшебный пруд | Юго-Восток — Терновник | Запад — Театральная полянка.",North: Light Forest & Puhaltar | East: Magic Lily Pond | SE: Wild Brambles | West: Theater Stage.
-DLG_BARTER_1,"На пеньке остывает ягодный пирог в обмен на лесные шишки, пуговки и горсть свежей черники.",A berry lattice pie rests here for friendly barter—pinecones, buttons, or fresh berries welcome!
+DLG_BARTER_1,"На пеньке остывает ягодный пирог в обмен на лесные шишки, пуговки и горсть свежей черники.","A berry lattice pie rests here for friendly barter—pinecones, buttons, or fresh berries welcome!"
 HUD_MORNING,Утро,Morning
 HUD_EVENING,Вечер,Evening
 HUD_GOLD_CROWN,Золотая!,Gold!
@@ -122,7 +123,7 @@ PROMPT_ENTER_NEST,[E] Войти в гнёздышко,[E] Enter nest
 PROMPT_EXIT_NEST,[E] Выйти в Попухово,[E] Step outside
 PROMPT_BED,[E] Лечь в гнёздышко-подУхи,[E] Curl up in the nest bed
 PROMPT_IN_BED,[E] Выспаться (перемотать время)  ·  [WASD / Space] Встать,[E] Sleep deeply (advance time)  ·  [WASD / Space] Get up
-TOAST_CURLED_IN_BED,"Попушочек покружился, свернулся клубочком и тихо засопел на подУхах…",Popushok circled twice, curled into a fluffy ball, and drifted off…
+TOAST_CURLED_IN_BED,"Попушочек покружился, свернулся клубочком и тихо засопел на подУхах…","Popushok circled twice, curled into a fluffy ball, and drifted off…"
 PROMPT_TEA,[E] Выпить лугового чая,[E] Sip warm meadow tea
 PROMPT_COMB,[E] Расчесаться из плетёной корзинки,[E] Comb fluff with wicker basket
 PROMPT_PUHFLIX,[E] Включить зеркало «Пухфликс»,[E] Watch Magic Puhflix Mirror
@@ -146,11 +147,11 @@ DLG_PUHFLIX_1,"В зеркале «Пухфликс» показывают ба�
 DLG_PUHFLIX_2,"Суетун в «Пух-новостях»: у Волшебного пруда распустились розовые кувшинки и проснулись лунные мотыльки!",Puh-News Bulletin: pink water lilies have bloomed at the Magic Bog Pond!
 DLG_PUHFLIX_3,"Оперный повтор с Театральной полянки: мио-тенор поёт арию «Пиии-мух-мух!» без единого проигравшего.",Theater Encore: solo performance under glowing Пухраоке lanterns!
 DLG_DIARY_ROYAL,"Чистый дневник твоего будущего гнёздышка: «Крылышки окрепли, путь в Попухово открыт! Пусть добрая забота о соседях однажды зажжёт корону золотом».",Fresh diary of your future nest: Wings are strong and Popuhovo awaits—may kindness turn your crown to gold!
-DLG_DIARY_KINDERGARTEN,"Памятка Гнездюха: «Пушение утром, перед полдником, после обеда и завершающее пушение перед совместным сном!»",Gnezdyuh Note: Morning puff, noon puff, afternoon puff, and one final bedtime puff!
-DLG_DIARY_BAKERY,"Рецепт пекаря: «Две горсти брусники, щепотка мёда, один овсяный колобок величиной с ягодку — и ни капли чистого сахара!»",Bakery Recipe: Fresh lingonberries, sweet meadow honey, and tiny berry-sized honey buns!
+DLG_DIARY_KINDERGARTEN,"Памятка Гнездюха: «Пушение утром, перед полдником, после обеда и завершающее пушение перед совместным сном!»","Gnezdyuh Note: Morning puff, noon puff, afternoon puff, and one final bedtime puff!"
+DLG_DIARY_BAKERY,"Рецепт пекаря: «Две горсти брусники, щепотка мёда, один овсяный колобок величиной с ягодку — и ни капли чистого сахара!»","Bakery Recipe: Fresh lingonberries, sweet meadow honey, and tiny berry-sized honey buns!"
 DLG_DIARY_HERBALIST,"Рецепт травницы: «От переедания фруктами — горячая ванна и зелёный горошек. Лаванда у окна бережёт сны от кошмаров».",Healer Recipe: Green peas settle three-fruit tummy aches; dried lavender keeps nightmares away.
 DLG_DIARY_POST,"Журнал почты: «Сегодня отправлено 14 берестяных записочек и 5 открыток-попушинок с отпечатком лапки в черничном соке».",Post Log: 14 birch-bark letters and 5 blueberry paw-print postcards delivered!
-DLG_DIARY_PUMPKIN,"Запасы к Пухстевалю: «Семь баночек морошки, корзина орешков и тыквенные свечи готовы встречать осенний праздник урожая».",Cellar Inventory: Cloudberry jam jars, hazelnuts, and glowing harvest candles ready!
+DLG_DIARY_PUMPKIN,"Запасы к Пухстевалю: «Семь баночек морошки, корзина орешков и тыквенные свечи готовы встречать осенний праздник урожая».","Cellar Inventory: Cloudberry jam jars, hazelnuts, and glowing harvest candles ready!"
 DLG_DIARY_BURROW,"Школьный конспект: «Оценка „Мух!“ — отлично. „Пух!“ — хорошо. А в терновник ходим только парами и с чистой щёткой!»",Burrow Note: Grade 'Mukh!' means top marks! Always bring a brush near wild brambles!
 HUD_WELL_RESTED,Бодрый пух,Well-Rested Fluff
 PROMPT_STAIRS_UP,[E] Подняться на 2-й этаж,[E] Climb upstairs
@@ -162,7 +163,7 @@ FLOOR_2,2-й этаж — спальня,2nd Floor — Bedroom
 FLOOR_CELLAR,Подвал-кладовая,Cellar Pantry
 DLG_SLEEP_LULLABY,"Баю-баюшки, попушочек… Снятся тёплые луга и пушистые облачка.",Hush-a-bye little popushok... Dreaming of warm meadows and fluffy clouds.
 TOAST_SLEPT_MORNING,"С добрым утром! Сон до рассвета: 100% пушёности и бодрый пух!",Good morning! Slept till dawn: 100% fluff and Well-Rested buff!
-TOAST_SLEPT_NAP,"Уютный тихий час! Пух отдохнул: +6 часов, 100% пушёности и бодрость!",Cozy nap! +6 hours, 100% fluff and Well-Rested buff!
+TOAST_SLEPT_NAP,"Уютный тихий час! Пух отдохнул: +6 часов, 100% пушёности и бодрость!","Cozy nap! +6 hours, 100% fluff and Well-Rested buff!"
 TOAST_RESTED_TUMMY_SAFE,"Бодрый пух бережёт животик — третьим фруктом не объелся!",Well-Rested fluff protected your tummy from overeating!
 PUHFLIX_CH0_TITLE,Канал 1: Балет Снежиков,Ch 1: Snowflake Ballet
 PUHFLIX_CH1_TITLE,Канал 2: Пух-новости у пруда,Ch 2: Pond Puh-News
@@ -184,7 +185,7 @@ TOAST_LAMP_ON,"Светящийся камешек засиял тёплым з�
 TOAST_LAMP_OFF,"Светящийся камешек приглушён — уютный полумрак перед сном.",Stone lamp dimmed — cozy twilight for resting.
 PROMPT_TREASURE,[E] Полюбоваться шкатулкой сокровищ,[E] Peek into the treasure box
 TOAST_TREASURE_1,"В шкатулке поблёскивают речные жемчужинки и лиловые аметисты! (+10% пушёности)",River pearls and violet amethysts shimmer inside! (+10% fluff)
-TOAST_TREASURE_2,"Перламутровые пуговки, ракушки и атласные ленточки — всё на месте! (+10% пушёности)",Shiny buttons, seashells, and silk ribbons — all safe! (+10% fluff)
+TOAST_TREASURE_2,"Перламутровые пуговки, ракушки и атласные ленточки — всё на месте! (+10% пушёности)","Shiny buttons, seashells, and silk ribbons — all safe! (+10% fluff)"
 TOAST_TREASURE_3,"На самом дне прячется сияющий попуховый камешек-дар! (+10% пушёности)",A glowing Popushok gem treasure sparkles at the bottom! (+10% fluff)
 PROMPT_MUSIC_BOX,[E] Завести музыкальную шкатулку,[E] Wind up the music box
 TOAST_MUSIC_BOX,"Из шкатулки полилась нежная мелодия колокольчиков! (+15% пушёности)",A gentle chime melody floats from the music box! (+15% fluff)
@@ -204,9 +205,9 @@ TOAST_HERBAL_BALM,"Целебная мятная мазь расправила �
 PROMPT_POST_SORT,[E] Разобрать берестяные письма,[E] Sort birch-bark village letters
 TOAST_POST_MAIL_1,"Открытка из Театральной полянки: приглашение на вечернее Пухраоке!",Postcard from Theater Glade: Evening Puhraoke invitation!
 TOAST_POST_MAIL_2,"Открытка с далёкого Севера: ледяная звёздочка на верёвочке — говорят, однажды в Попухово заглянут Снежики.",A postcard from the far North with a tiny ice-star charm—folks say Snow Popushki might visit someday.
-TOAST_POST_MAIL_3,"Берестяная записочка с отпечатком лапки в черничном соке: «Мух тебе, друг!»",Birch-bark note stamped with a blueberry paw-print: 'Mukh to you, friend!'
+TOAST_POST_MAIL_3,"Берестяная записочка с отпечатком лапки в черничном соке: «Мух тебе, друг!»","Birch-bark note stamped with a blueberry paw-print: 'Mukh to you, friend!'"
 PROMPT_PUMPKIN_HARVEST,[E] Погреться у тыквенных свечек,[E] Bask by glowing harvest pumpkins
-TOAST_PUMPKIN_HARVEST,"Светящиеся тыковки, снопики пшеницы и орешки готовят гнездо к Пухстевалю (+15% пушёности)!",Glowing pumpkins, wheat sheaves & hazelnuts glow softly (+15% fluff)!
+TOAST_PUMPKIN_HARVEST,"Светящиеся тыковки, снопики пшеницы и орешки готовят гнездо к Пухстевалю (+15% пушёности)!","Glowing pumpkins, wheat sheaves & hazelnuts glow softly (+15% fluff)!"
 PROMPT_CHALKBOARD,[E] Решить задачку на лесной доске,[E] Practice at the forest chalkboard
 TOAST_CHALKBOARD_STUDY,"Попушок вывел мелом нотку и получил оценку «Мух!» — Отлично! (+15% пушёности)",Drawn a neat musical note on the board — Grade: 'Mukh!' Top marks! (+15% fluff)
 ZONE_SOUTH_MEADOW,Южный луг и оранжерея,South Meadow & Greenhouse
@@ -226,21 +227,20 @@ ACT_HOT_SPRING,Искупаться в тёплом источнике!,Soak in 
 ACT_SANDBOX_DIG,Поискать жемчужинки в песке!,Dig for pearls & berries!
 ACT_GREENHOUSE_HARVEST,Сорвать редкую ягоду с грядки!,Harvest a greenhouse berry!
 DLG_SCHOOL_1,"На мшистой доске нарисованы нотки и ягодки. На пеньках малыши-попушки учатся петь «Пиии-мух!» и считать запасы к зиме.",Mossy birch board with berry & music-note doodles! Here little popushki practice singing 'Piii-mukh!' and winter arithmetic.
-DLG_HOT_SPRING_1,"Горячая бирюзовая вода укрыта тёплым паром. Мыльный корень, душистые венички и пушистые полотенца мгновенно отмывают любой трепух!",Steaming turquoise spring water with soaproot, birch whisks & fluffy towels — cures any messy Trepuh fur in moments!
+DLG_HOT_SPRING_1,"Горячая бирюзовая вода укрыта тёплым паром. Мыльный корень, душистые венички и пушистые полотенца мгновенно отмывают любой трепух!","Steaming turquoise spring water with soaproot, birch whisks & fluffy towels — cures any messy Trepuh fur in moments!"
 DLG_SANDBOX_1,"В золотом песке песочницы «Пухдюна» прячутся перламутровые пуговки и речные жемчужинки, а рядом качаются лиановые качели!",Golden Puhdyuna sand sparkles with hidden river pearls & mother-of-pearl buttons beside a vine-wrapped swing!
-DLG_GREENHOUSE_1,"Под тёплым хрустальным куполом круглый год поспевают морошка, клубника и лаванда, даже когда за окнами ложится снег.",Beneath the crystal dome, cloudberries, strawberries, and lavender bloom all year long in cozy warmth!
-DLG_MINT_SCHOOL_1,"Здравствуй, отличник! После чудесной помывки я стал учителем в Лесном классе. Здесь у нас всё по-домашнему — на пеньках.",Hello, bright pupil! Since being washed clean I became teacher here at the Woodland School!
+DLG_GREENHOUSE_1,"Под тёплым хрустальным куполом круглый год поспевают морошка, клубника и лаванда, даже когда за окнами ложится снег.","Beneath the crystal dome, cloudberries, strawberries, and lavender bloom all year long in cozy warmth!"
+DLG_MINT_SCHOOL_1,"Здравствуй, отличник! После чудесной помывки я стал учителем в Лесном классе. Здесь у нас всё по-домашнему — на пеньках.","Hello, bright pupil! Since being washed clean I became teacher here at the Woodland School!"
 DLG_MINT_SCHOOL_2,"Загляни на зелёную доску — сегодняшняя тема: почему варежки и сухой пух важнее всего зимой. Выше оценки, чем «Мух!», не бывает!",Take a look at the chalkboard — highest grade in Popuhovo is 'Mukh!' Keep your mittens handy!
-DLG_SOLAR_SPRING_1,"Проходи, греться будем! Тёплые источники Попухово бьют прямо из-под корней древних сосен и пахнут хвоей и мёдом.",Come warm up! Popuhovo's thermal springs bubble right beneath ancient pine roots, smelling of pine & honey!
+DLG_SOLAR_SPRING_1,"Проходи, греться будем! Тёплые источники Попухово бьют прямо из-под корней древних сосен и пахнут хвоей и мёдом.","Come warm up! Popuhovo's thermal springs bubble right beneath ancient pine roots, smelling of pine & honey!"
 DLG_SOLAR_SPRING_2,"Если забредёшь в терновник или устанешь после долгих полётов — ныряй в наш источник! И не забудь положить варежки на лавочку, чтобы не намокли.","If brambles tangle you or long flights tire you out, dip into our spring—just leave your mittens on the bench first!"
 DLG_GNEZDYUH_SANDBOX_1,"Зе-е-ев... В нашем садике на улице Хозяйской всегда тепло, мягкий мох и свежий чай! После ночного дежурства глаза слипаются, но я всегда присматриваю за малышами.","Yaaawn... Inside our cozy nursery on Hozyaiskaya Street there's always soft moss and warm tea! My eyes get heavy after night watches, yet I always watch over our little ones."
 DLG_GNEZDYUH_SANDBOX_2,"Если замёрзнешь или устанешь в Попухово — прилетай погреться под мой большой пушистый хвост! А неподалёку в песочнице «Пухдюна» малыши ещё и прячут жемчужинки.","Whenever you get chilly or tired exploring Popuhovo, flutter right back to curl up under my big fluffy tail! And nearby in Puhdyuna sandbox, little ones love hiding shiny pearls."
-DLG_STRAWBERRY_GREENHOUSE_1,"Добро пожаловать в мою оранжерею! Здесь на тёплом мху растут самые сочные землянички, черника и целебный горошек.",Welcome to my crystal conservatory! Juicy strawberries, blueberries, and soothing green peas thrive on warm moss here!
+DLG_STRAWBERRY_GREENHOUSE_1,"Добро пожаловать в мою оранжерею! Здесь на тёплом мху растут самые сочные землянички, черника и целебный горошек.","Welcome to my crystal conservatory! Juicy strawberries, blueberries, and soothing green peas thrive on warm moss here!"
 DLG_STRAWBERRY_GREENHOUSE_2,"Угощайся свежей ягодкой к чаю — они у нас самые сладкие во всём Попухово! А веточку сушёной лаванды можешь отнести в своё гнёздышко.","Help yourself to a fresh berry for tea — they're the sweetest in all of Popuhovo! And feel free to bring a sprig of dried lavender back to your nest."
 TOAST_HOT_SPRING_BATH,"Волшебный пар и мыльный корень! Пух сияет на 100%, а настроение — чистое золото!",Steaming pine spring & soaproot! 100% sparkling fluff!
 TOAST_SANDBOX_PEARL,"Ух ты! Под совком в «Пухдюне» сверкнула речная жемчужинка! (+10% пушёности)",Whoa! Your shovel uncovered a gleaming river pearl in Puhdyuna! (+10% fluff)
 TOAST_SANDBOX_EMPTY,"Славные замки из тёплого золотого песка! (+10% пушёности)",Built a cozy golden sandcastle in Puhdyuna! (+10% fluff)
-TOAST_GREENHOUSE_HARVEST,"С тёплой грядки оранжереи сорвана редкая ягодка: %s!",Harvested a fresh conservatory berry: %s!
 TOAST_GREENHOUSE_BLOOM,"Тёплый аромат оранжереи освежил крылышки и пух (+15% пушёности)!",Warm greenhouse blossom scent refreshed your wings (+15% fluff)!
 TOAST_SCHOOL_GRADE,"Блестящий ответ у доски! Учитель поставил оценку «Мух!» (+15% пушёности)",Brilliant answer at the board! Teacher awarded top grade 'Mukh!' (+15% fluff)
 TOAST_CANOPY_FADE_ON,"Прозрачные кроны деревьев: включены [T]",Transparent tree canopies: ON [T]
@@ -320,7 +320,6 @@ PROMPT_SPIRIT_HEARTH,[E] Получить благословение добры�
 PROMPT_SCHOOL_LESSON_INDOOR,[E] Позаниматься за школьной доской,[E] Study at Classroom Board
 TOAST_SALON_GROOM,"Перламутровая пудреница и гребешок! Твой пух сияет идеальной мягкостью! (100% Пушёность, +4% Корона)","Pearl compact & wooden comb! Your fluff gleams with silky softness! (100% Fluffiness, +4% Crown)"
 TOAST_SPIRIT_BLESSING,"Добрые духи окутали крылышки сиянием! Бодрость восстановлена (+20% Пушёность, +4% Корона)","Kind spirits wrap your wings in light! Well-rested restored (+20% Fluffiness, +4% Crown)"
-TOAST_GREENHOUSE_HARVEST,"С тёплой грядки собрана спелая %s!","Picked a fresh ripe %s from the warm bed!"
 TOAST_GREENHOUSE_SNIFF,"Хрустальный купол пахнет цветущей лавандой и земляникой (+12% Пушёность)","The crystal dome smells of blooming lavender & sweet strawberries (+12% Fluffiness)"
 TOAST_SCHOOL_LESSON_1,"Урок чистоты и правила 3 фруктов: твёрдая пятёрка с отметкой «Мух!» (+15% Пушёность)","Cleanliness & 3-fruit rule lesson: top grade 'Muh!' (+15% Fluffiness)"
 TOAST_SCHOOL_LESSON_2,"Грамота светлячков и плетение гнёздышек: отлично с отметкой «Пух!» (+15% Пушёность)","Firefly script & nest weaving: top grade 'Puh!' (+15% Fluffiness)"
@@ -344,10 +343,10 @@ DLG_BRAMBLE_BERRY_2,"Только не цепляйся крылышками з�
 CHAR_BRAMBLE_TREPUH,Терновый попух,Bramble Popuh
 CHAR_PLUM_TREPUH,Ежевичный попушок,Plum Popushok
 CHIRP_BRAMBLE_RUSTLE,Шур-шур... тр-рп!,Rustle-rustle... trrp!
-DLG_TREPUH_GRUMP_1,"Тр-рп!.. Опять кто-то шуршит в наших колючках? А, это ты, коронованный! Не рви мох с пенька!",Trrp!.. Someone rustling through our brambles again? Oh, it's you, crowned one! Don't pull the moss off my stump!
+DLG_TREPUH_GRUMP_1,"Тр-рп!.. Опять кто-то шуршит в наших колючках? А, это ты, коронованный! Не рви мох с пенька!","Trrp!.. Someone rustling through our brambles again? Oh, it's you, crowned one! Don't pull the moss off my stump!"
 DLG_TREPUH_GRUMP_2,"Мы специально носим в шубках репьи и веточки — зато ни одна сырая капля до шкурки не добирается.",We keep burrs and twigs in our fur on purpose—that way not a single damp drop gets through!
 DLG_TREPUH_SHY_1,"П-пи... в тени бубенца так спокойно и тихо... У нас тут никто не заставляет мыться в мыльной пене.",P-pi... it's so quiet and shady under the bell shrine... Nobody here makes us take bubble baths.
-DLG_TREPUH_SHY_2,"Если позвонишь в фонарик над дуплом — светлячки сразу согреют воздух вокруг, даже в глухой чаще.",If you ring the lantern bell above the hollow, the fireflies warm up the air even in the darkest thicket.
+DLG_TREPUH_SHY_2,"Если позвонишь в фонарик над дуплом — светлячки сразу согреют воздух вокруг, даже в глухой чаще.","If you ring the lantern bell above the hollow, the fireflies warm up the air even in the darkest thicket."
 DLG_TREPUH_FIRE_1,"Треск... костерок под старым дубом — лучшее место во всей глуши. Лапки греются, а пирог пахнет корицей.",Crackle... a campfire beneath the old oak is the best spot in the woods. Paws stay toasty and the pie smells of cinnamon.
 DLG_TREPUH_FIRE_2,"Не бойся нашей темноты — фонари вдоль ручья и терновый огонёк всегда выводят к мостику.",Don't mind the gloom—the creek lanterns and the bramble ember always guide the way back to the bridge.
 DLG_TREPUH_GROVE_1,"М-мх... моя шерстка вся фиолетовая от ежевики и тёрна! Мы с ребятами бережём эту тайную рощу за ручьём.",Mmh... my fur is stained purple from blackberries and sloe! Us Trepuhs guard this secret grove across the brook.
@@ -632,7 +631,6 @@ DLG_SNOW_AURORA_LIT_1,"Ура-а!! Посмотри на озеро — в нё�
 DLG_SNOW_PINE_1,"Дзынь-мух! Прячь лапки в тепло — у нашего кедрового домика всегда топится печка! Подкидывай шишечки и заваривай полярный чай!","Chime-mukh! Tuck your paws into warmth—our cedar cabin hearth never goes cold! Gather cedar cones and brew aurora tea here!"
 DLG_SNOW_PINE_2,"С тех пор как ты спас нашу Снежинку, вся поляна только о тебе и щебечет! Если устанешь в пути, забирайся в мягкий мох у домика!","Ever since you rescued little Snezhinka, the whole ridge chirps about you! Rest in the soft moss beds anytime you get chilly!"
 DLG_SNOW_PINE_LIT_1,"Печка поёт, снег серебрится, а сияние прямо над крышей! В честь дружбы двух краёв угощайся кедровыми шишками и заглядывай на огонёк!","The hearth sings, snow sparkles, and the aurora dances overhead! Celebrate our united lands with warm cedar treats!"
-
 SALON_MODAL_TITLE,Салон «Пухмух» · Гардероб попушочка,Salon Puhmuh · Popushok Wardrobe
 SALON_SLOT_HEAD,Ушки,Head
 SALON_SLOT_NECK,Шарфики,Neck
@@ -694,7 +692,6 @@ WARDROBE_MARSH_FIREFLIES,Болотные огоньки,Will-o'-the-Wisp Glow
 WARDROBE_MARSH_FIREFLIES_DESC,Изумрудные светлячки Волшебных болот сопровождают каждый прыжок.,Emerald marsh wisps dancing playfully as you hop.
 WARDROBE_AURORA_SHIMMER,Северное сияние,Polar Aurora Shimmer
 WARDROBE_AURORA_SHIMMER_DESC,Бирюзовые и золотистые искры далёкого северного сияния.,Cyan and starry gold sparks from the Polar Aurora.
-
 WARDROBE_LOCK_FESTIVAL,Проведи праздник «Пухстеваль» у Пухалтаря,Host the Puhsteval Festival at Puhaltar
 WARDROBE_LOCK_PUHRAOKE,Набери 8+ очков в ритм-игре «Пухраоке»,Score 8+ in the Puhraoke rhythm game
 WARDROBE_FESTIVAL_GARLAND,Праздничная корона-гирлянда,Festival Flower Garland
@@ -1298,3 +1295,6 @@ DLG_BARRIER_FINALE_9,"Нет… Большая Игла… почему она �
 DLG_BARRIER_FINALE_10,"Потому что свет Попухово греет только тех, кто не пытается им владеть. Одуванчиковый туман затянул последнюю трещину. Мнемопух, смахни с него ту каплю хрустальной росы и проводи домой с миром.","Because Popuhovo's light only warms those who never try to own it. The dandelion mist has sealed the last crack. Mnemo Popuh, brush away that drop of crystal dew and guide him home in peace."
 DLG_BARRIER_FINALE_11,"Смотрите, сработало! Волна мягкого тумана бережно вывела Корнелия на тихую лесную дорогу, целого и невредимого, с пустой склянкой в руке. Тропу к Попухово он забыл навсегда!","Look, it worked! The gentle mist-wave guided Cornelius safely back to the quiet forest road, unharmed, holding an empty vial. The path to Popuhovo has slipped from his memory forever!"
 DLG_BARRIER_FINALE_12,"Барьер снова крепок на двести лет вперёд, и в долине ни одной прорехи! Славно сработано, Уголёк. А теперь летим в Замок Ларна и Оци на праздничный Пироговый суд — твоя корона заслужила чистое золото!","The Barrier stands strong for another two hundred years, without a single crack left in the valley! Well done, Ugolyok. Now let's fly to Larn and Otsi's Castle for the celebratory Pie Trial—your crown has earned pure gold!"
+DLG_SWAMP_SUETUN_CLUE_1,"Медная проволока и чёрное перо, говоришь?.. Пахнет алхимической смолой, Уголёк. Хмарь подобралась к Западному камню — проверь, что творится на Хрустальном берегу!","Copper wire and a black feather?.. It smells of alchemical resin, Ugolyok. Gloom is creeping right up to the Western stone—go check what is happening at Crystal Shore!"
+DLG_WIND_RINGS_INTRO_1,"Пиии-мух, Уголёк! Глянь в небо над полянкой — там закружились золотые воздушные кольца ветра!","Piii-mukh, Ugolyok! Look up over the meadow—golden wind rings have started spinning in the sky!"
+DLG_WIND_RINGS_INTRO_2,"Взлетай [F] и пролети через 6 колец подряд, пока звенит ветер: в конце откроется Золотой сундук с +12 радужными пуговками и редкой Золотой медовкой!","Take flight [F] and soar through 6 rings in a row while the breeze chimes: a Golden Wind Chest will burst open with +12 rainbow buttons and a rare Golden Honeyberry!"

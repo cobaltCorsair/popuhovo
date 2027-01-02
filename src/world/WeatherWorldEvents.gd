@@ -222,8 +222,7 @@ class WeatherPickupNode extends Node2D:
 		match pickup_kind:
 			"starfall":
 				FluffSystem.add_item("star_dust", 1)
-				AudioSystem.play_flute_melody([1046.5, 1318.51, 1567.98], 0.055)
-				AudioSystem.play_berry_pick()
+				AudioSystem.play_star_catch()
 				if owner_events != null:
 					owner_events._spawn_world_burst(position + Vector2(0.0, -8.0), Color(1.0, 0.90, 0.38, 0.98), 16)
 					owner_events._notify_pickup_collected(self)
@@ -234,7 +233,7 @@ class WeatherPickupNode extends Node2D:
 			"mushroom_rain":
 				FluffSystem.add_item("glow_rain_shroom", 1)
 				AudioSystem.play_berry_pick()
-				AudioSystem.play_wash_splash()
+				AudioSystem.play_water_splash()
 				if owner_events != null:
 					owner_events._spawn_world_burst(position + Vector2(0.0, -8.0), Color(0.46, 0.98, 0.90, 0.96), 14)
 					owner_events._notify_pickup_collected(self)
@@ -247,7 +246,7 @@ class WeatherPickupNode extends Node2D:
 				var rid: String = str(reward.get("id", "moon_clover"))
 				var rqty: int = int(reward.get("qty", 1))
 				FluffSystem.add_item(rid, rqty)
-				AudioSystem.play_flute_melody([659.25, 880.0, 1174.66], 0.06)
+				AudioSystem.play_star_catch()
 				if owner_events != null:
 					owner_events._spawn_world_burst(position + Vector2(0.0, -10.0), Color(0.78, 0.72, 1.0, 0.96), 15)
 					owner_events._notify_pickup_collected(self)

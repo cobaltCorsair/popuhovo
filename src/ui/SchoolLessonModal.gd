@@ -1247,7 +1247,7 @@ func _on_next_action_pressed() -> void:
 	if beret_unlocked:
 		AudioSystem.play_coronation_fanfare()
 	else:
-		AudioSystem.play_celebrate_chord()
+		AudioSystem.play_school_stamp()
 
 	_refresh_header_and_tabs()
 	_refresh_left_teacher_panel()

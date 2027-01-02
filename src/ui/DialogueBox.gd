@@ -161,6 +161,7 @@ const POPUSHOK_PORTRAIT_MAP := {
 	"swamp_master_coffee_request": "swamp_master",
 	"swamp_master_coffee_waiting": "swamp_master_coffee",
 	"swamp_master_coffee_delivered": "swamp_master_coffee",
+	"swamp_master_suetun_clue": "swamp_master",
 	"gnezdyuh_coffee_hint": "gnezdyuh",
 	"gnezdyuh_build_tutorial": "gnezdyuh",
 	"larn_greet": "larn",
@@ -182,6 +183,7 @@ const POPUSHOK_PORTRAIT_MAP := {
 	"veseluh_festival_ready": "veseluh",
 	"vnimun_greet": "vnimun",
 	"veseluh_greet": "veseluh",
+	"veseluh_wind_rings_intro": "veseluh",
 	"agent_puhpuher_greet": "agent_puhpuher",
 	"star_snezhik_greet": "star_snezhik",
 	"super_snezh_greet": "super_snezh",
@@ -988,6 +990,8 @@ func _on_dialogue_requested(dialogue_id: String, npc_ref: Node) -> void:
 		"swamp_master_coffee_request",
 		"swamp_master_coffee_waiting",
 		"swamp_master_coffee_delivered",
+		"swamp_master_suetun_clue",
+		"veseluh_wind_rings_intro",
 		"gnezdyuh_coffee_hint",
 		"gnezdyuh_build_tutorial",
 		"barrier_finale_cornelius",
@@ -1302,7 +1306,7 @@ func _refresh_care_button() -> void:
 	if care_owned.is_empty():
 		_care_btn.disabled = true
 		_care_btn.text = DataRegistry.loc("DLG_BTN_CARE_NEED")
-		_care_btn.tooltip_text = "Смастери Пуховую чесалку, Мятный бальзам или Шёлковый шампунь во вкладке «Рецепты»"
+		_care_btn.tooltip_text = "Смастери Пуховую чесалку, Мятный бальзам или Шёлковый шампунь у печки Гнездюха"
 	elif care_owned.size() == 1:
 		var cid := care_owned[0]
 		var cdef := DataRegistry.get_item(cid)
@@ -1360,7 +1364,7 @@ func _populate_care_tray() -> void:
 	var care_owned: Array[String] = FluffSystem.get_owned_care_items()
 	if care_owned.is_empty():
 		_gift_grid.columns = 1
-		var empty_lbl := PopuhovoTheme.make_label("Нет средств ухода — загляни в «Рецепты»!", 14, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
+		var empty_lbl := PopuhovoTheme.make_label("Нет средств ухода — смастери их у печки Гнездюха!", 14, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
 		empty_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_gift_grid.add_child(empty_lbl)
 		call_deferred("_sync_portrait_anchors")
@@ -2232,6 +2236,10 @@ func _close() -> void:
 		if FluffSystem.record_barrier_witness("witness_suetun_done", "clue_copper_feather", 2):
 			AudioSystem.play_story_chime()
 			EventBus.toast_message.emit("★ Улика 1/5: Проволочка и чёрное перо добавлены в Мухвник! (+2% Короны)")
+	elif closing_id == "swamp_master_suetun_clue":
+		FluffSystem.mark_arc_flag("swamp_suetun_clue_shown")
+	elif closing_id == "veseluh_wind_rings_intro":
+		FluffSystem.mark_arc_flag("wind_rings_explained")
 	elif closing_id == "witness_rain_barrier":
 		FluffSystem.mark_arc_flag("arc2_mint_talked")
 		if FluffSystem.record_barrier_witness("witness_rain_done", "clue_scratched_crystal", 2):
@@ -2335,6 +2343,8 @@ func _resolve_vn_species_id(dialogue_id: String, npc_ref: Node) -> String:
 		"swamp_master_coffee_request",
 		"swamp_master_coffee_waiting",
 		"swamp_master_coffee_delivered",
+		"swamp_master_suetun_clue",
+		"veseluh_wind_rings_intro",
 		"gnezdyuh_coffee_hint",
 		"gnezdyuh_build_tutorial",
 		"intro_wings_ready",

@@ -1745,7 +1745,10 @@ func _on_jump_to_selected_day() -> void:
 	if _selected_season == TimeSystem.season_id and _selected_day == TimeSystem.day_of_season:
 		return
 	TimeSystem.set_calendar_date(_selected_season, _selected_day)
-	AudioSystem.play_celebrate_chord()
+	if not DataRegistry.get_birthdays_for_date(_selected_season, _selected_day).is_empty():
+		AudioSystem.play_birthday_popper()
+	else:
+		AudioSystem.play_celebrate_chord()
 	_refresh_header()
 	_refresh_calendar_tab()
 
@@ -1971,7 +1974,8 @@ func _on_wrap_selected_pressed() -> void:
 		return
 	var res: Dictionary = FluffSystem.wrap_item_as_gift(_selected_item_id, _selected_wrap_style)
 	if bool(res.get("ok", false)):
-		AudioSystem.play_celebrate_chord()
+		AudioSystem.play_gift_wrap()
+		AudioSystem.play_postcard_delight()
 		_refresh_gift_workshop()
 
 

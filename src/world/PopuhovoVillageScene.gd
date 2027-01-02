@@ -359,6 +359,20 @@ class TravelGateInteractable extends Node2D:
 		EventBus.travel_requested.emit(destination_id, return_pos)
 
 
+class SuetunWitnessBeacon extends QuestBeacon:
+	func sync_visibility() -> void:
+		super.sync_visibility()
+		var unlocked: bool = (
+			(FluffSystem.story_arc >= 2 and FluffSystem.has_arc_flag("arc2_swamp_talked"))
+			or FluffSystem.story_arc >= 3
+			or FluffSystem.sandbox_all_unlocked
+		)
+		visible = unlocked and not FluffSystem.has_arc_flag("witness_suetun_done")
+		if visible and _vis != null and _vis.is_on_screen():
+			_on_screen = true
+			queue_redraw()
+
+
 class CorneliusFinaleActor extends StaticBody2D:
 	const SPRITE_PATH := "res://assets/original/sprites/species/cornelius_48x64.png"
 
@@ -411,8 +425,8 @@ class CorneliusFinaleActor extends StaticBody2D:
 				_sprite.texture = tex
 				_sprite.hframes = 4
 				_sprite.frame = 0
-				_sprite.scale = Vector2(0.56, 0.56)
-				_sprite.offset = Vector2(0.0, -58.0)
+				_sprite.scale = Vector2(1.12, 1.12)
+				_sprite.offset = Vector2(0.0, -29.0)
 				_has_tex = true
 		add_child(_sprite)
 
@@ -1466,6 +1480,9 @@ class DialogueInteractable extends Node2D:
 			if not FluffSystem.is_feature_unlocked("school"):
 				return "[E] Школа попушков (ещё не время — откроется со временем)"
 			return "[E] Войти в Школу попушков (6 учителей и Пухтестат)"
+		elif dialogue_id == "landmark_sandbox" or action_id == "sandbox_dig":
+			if not FluffSystem.is_feature_unlocked("sandbox"):
+				return "[E] Песочница Пухдюна (ещё не время — откроется со временем)"
 		elif dialogue_id == "barrier_edge":
 			if not FluffSystem.is_feature_unlocked("human_edge"):
 				return "[E] Тропа за Барьер (ещё не время — откроется по сюжету)"
@@ -1555,6 +1572,11 @@ class DialogueInteractable extends Node2D:
 			var ret_p: Vector2 = (player as Node2D).global_position if player is Node2D else Vector2(370.0, 232.0)
 			EventBus.school_classroom_enter_requested.emit(ret_p)
 			return
+		elif dialogue_id == "landmark_sandbox" or action_id == "sandbox_dig":
+			if not FluffSystem.is_feature_unlocked("sandbox"):
+				AudioSystem.play_ui_click()
+				EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("sandbox"))
+				return
 		elif dialogue_id == "barrier_edge":
 			if not FluffSystem.is_feature_unlocked("human_edge"):
 				AudioSystem.play_ui_click()
@@ -1600,7 +1622,7 @@ class CampfireInteractable extends Node2D:
 		if not FluffSystem.has_seen_why_tip("why_campfire"):
 			FluffSystem.mark_why_tip_seen("why_campfire")
 			EventBus.toast_message.emit(
-				"Костерок согревает попушочка (+10 пушёности)! Заварить чай из ягод можно позже в Дневнике → Рецепты."
+				"Костерок согревает попушочка (+10 пушёности)! Заварить чай из ягод можно позже у печки Гнездюха."
 			)
 		else:
 			EventBus.toast_message.emit(DataRegistry.loc("TOAST_CAMPFIRE_WARM"))
@@ -4487,7 +4509,7 @@ func _spawn_npcs(map_data: Dictionary) -> void:
 
 	var cornelius := CorneliusFinaleActor.new()
 	cornelius.name = "CorneliusFinaleActor"
-	cornelius.position = Vector2(138.0, 446.0)
+	cornelius.position = Vector2(142.0, 502.0)
 	_ysort.add_child(cornelius)
 	_cornelius_finale_actor = cornelius
 	if FluffSystem.castle_pie_trial_done:
@@ -4526,10 +4548,9 @@ func _spawn_canon_lore_npcs() -> void:
 		_ysort.add_child(npc)
 		_npc_nodes.append(npc)
 		if sp_id == "suetun":
-			var suetun_beacon := QuestBeacon.new()
+			var suetun_beacon := SuetunWitnessBeacon.new()
 			suetun_beacon.label_text = "Свидетель [E]"
 			suetun_beacon.base_y = -40.0
-			suetun_beacon.require_flag = "arc2_swamp_talked"
 			suetun_beacon.hide_when_flag = "witness_suetun_done"
 			suetun_beacon.fill_color = Color(1.0, 0.88, 0.44, 0.96)
 			suetun_beacon.glow_color = Color(1.0, 0.72, 0.34, 0.48)
@@ -6336,6 +6357,10 @@ func perform_landmark_action(act: String, landmark_pos: Vector2) -> void:
 		else:
 			do_bath.call()
 	elif act == "sandbox_dig":
+		if not FluffSystem.is_feature_unlocked("sandbox"):
+			AudioSystem.play_ui_click()
+			EventBus.toast_message.emit(FluffSystem.get_feature_lock_hint("sandbox"))
+			return
 		var do_dig := func() -> void:
 			FluffSystem.restore_cleanliness(-8.0)
 			FluffSystem.change_fluffiness(10)

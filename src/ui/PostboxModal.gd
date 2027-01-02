@@ -674,7 +674,8 @@ func _on_claim_pressed() -> void:
 		return
 	var res := FluffSystem.claim_letter_gift(_selected_id)
 	if bool(res.get("ok", false)):
-		AudioSystem.play_celebrate_chord()
+		AudioSystem.play_gift_wrap()
+		AudioSystem.play_postcard_delight()
 	_refresh_all()
 
 

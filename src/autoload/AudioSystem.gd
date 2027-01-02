@@ -1,10 +1,10 @@
 extends Node
 
 ## Cozy Suno-powered audio manager:
-## - Dual-deck crossfading BGM (all 23 full songs + seasonal/weather/time/zone selection)
-## - Dual-deck seamless biome ambience loops (16 real nature & hearth loops)
-## - 24-track Music Box / Jukebox player («Шкатулка песен Попухово»)
-## - 8-voice pooled real creature voices, game SFX & world foley (v1/v2 rotation)
+## - Dual-deck crossfading BGM (all 34 full songs + seasonal/weather/time/zone/flight/override selection)
+## - Dual-deck seamless biome ambience loops (22 real nature, zone, activity & cozy nest loops)
+## - 34-track Music Box / Jukebox player («Шкатулка песен Попухово»)
+## - 8-voice pooled real creature voices, game SFX & world foley (74 categories)
 ## - Precision procedural instrument synth preserved for Flute, Orchestra & Puhraoke pitch notes
 
 const MIX_RATE := 22050.0
@@ -72,6 +72,9 @@ const JUKEBOX_TRACKS: Array[Dictionary] = [
 ## Special override & seasonal music loop tracks
 const SPECIAL_BGM_PATHS: Dictionary = {
 	"rhythm_minigame": AUDIO_ROOT + "loops/08_rhythm_minigame_loop.mp3",
+	"berry_rain_minigame": AUDIO_ROOT + "loops/09_berry_rain_minigame_loop.mp3",
+	"snow_globe_oracle": AUDIO_ROOT + "loops/10_snow_globe_oracle_loop.mp3",
+	"minigame_puh_tin": AUDIO_ROOT + "songs/07_minigame_puh_tin.mp3",
 	"snowy_winter_night": AUDIO_ROOT + "loops/06_snowy_winter_night_loop.mp3",
 	"hot_springs": AUDIO_ROOT + "songs/15_hot_springs_bathhouse.mp3",
 	"altar_chant": AUDIO_ROOT + "songs/18_puheltar_altar_chant.mp3",
@@ -90,7 +93,7 @@ const SPECIAL_BGM_PATHS: Dictionary = {
 	"swamp_master": AUDIO_ROOT + "songs/32_swamp_master_theme.mp3",
 }
 
-## Seamless biome & weather ambient loop paths
+## Seamless biome, weather, cozy nest & activity ambient loop paths (22 real loops)
 const AMBIENT_LOOP_PATHS: Dictionary = {
 	"village_day": AUDIO_ROOT + "loops/02_popuhovo_day_meadow_loop.mp3",
 	"village_night": AUDIO_ROOT + "loops/03_popuhovo_night_fireflies_loop.mp3",
@@ -106,11 +109,19 @@ const AMBIENT_LOOP_PATHS: Dictionary = {
 	"snow_peaks": AUDIO_ROOT + "world_loops/06_snowy_peaks_breeze_loop.mp3",
 	"watermill_brook": AUDIO_ROOT + "world_loops/07_watermill_brook_loop.mp3",
 	"berry_cauldron": AUDIO_ROOT + "world_loops/08_berry_jam_cauldron_loop.mp3",
+	"nightstand_rain_roof": AUDIO_ROOT + "world_loops/09_nightstand_rain_roof_loop.mp3",
+	"nightstand_fireplace": AUDIO_ROOT + "world_loops/10_nightstand_fireplace_loop.mp3",
+	"nightstand_forest_crickets": AUDIO_ROOT + "world_loops/11_nightstand_forest_crickets_loop.mp3",
+	"winter_blizzard_window": AUDIO_ROOT + "world_loops/12_winter_blizzard_window_loop.mp3",
+	"dragon_castle": AUDIO_ROOT + "world_loops/13_dragon_castle_hall_loop.mp3",
+	"rose_kingdom": AUDIO_ROOT + "world_loops/14_rose_kingdom_garden_loop.mp3",
+	"morning_fair": AUDIO_ROOT + "world_loops/15_morning_fair_bazaar_loop.mp3",
+	"spirit_wigwam": AUDIO_ROOT + "world_loops/16_spirit_wigwam_tent_loop.mp3",
 }
 
-## All 34 real Suno one-shot voice/SFX/foley categories (v1 + v2 paired for organic variation)
+## All 74 real Suno one-shot voice/SFX/foley categories
 const SFX_CLIPS: Dictionary = {
-	# Creature voices (10 x 2)
+	# Creature voices (10 paired + 12 new bespoke voices)
 	"voice_happy": [AUDIO_ROOT + "creature_voices/01_happy_chirp_trill_v1.mp3", AUDIO_ROOT + "creature_voices/01_happy_chirp_trill_v2.mp3"],
 	"voice_greet": [AUDIO_ROOT + "creature_voices/02_greeting_peep_peep_v1.mp3", AUDIO_ROOT + "creature_voices/02_greeting_peep_peep_v2.mp3"],
 	"voice_purr": [AUDIO_ROOT + "creature_voices/03_sleepy_purr_yawn_v1.mp3", AUDIO_ROOT + "creature_voices/03_sleepy_purr_yawn_v2.mp3"],
@@ -121,7 +132,19 @@ const SFX_CLIPS: Dictionary = {
 	"voice_sad": [AUDIO_ROOT + "creature_voices/08_sad_whimper_cuddle_v1.mp3", AUDIO_ROOT + "creature_voices/08_sad_whimper_cuddle_v2.mp3"],
 	"voice_snezhinka": [AUDIO_ROOT + "creature_voices/09_snezhinka_crystal_peep_v1.mp3", AUDIO_ROOT + "creature_voices/09_snezhinka_crystal_peep_v2.mp3"],
 	"voice_chorus": [AUDIO_ROOT + "creature_voices/10_popushok_chorus_symphony_v1.mp3", AUDIO_ROOT + "creature_voices/10_popushok_chorus_symphony_v2.mp3"],
-	# Game SFX (14 x 2)
+	"voice_royal_ugolek": [AUDIO_ROOT + "creature_voices/11_royal_ugolek_velvet_muh_v2.mp3"],
+	"voice_mint_shy": [AUDIO_ROOT + "creature_voices/12_mint_popuh_shy_peep_v1.mp3"],
+	"voice_suetun_news": [AUDIO_ROOT + "creature_voices/13_suetun_excited_news_trill_v1.mp3"],
+	"voice_nose_boop": [AUDIO_ROOT + "creature_voices/14_nose_boop_surprised_squeak_v1.mp3"],
+	"voice_petting_purr": [AUDIO_ROOT + "creature_voices/15_petting_sweet_purr_v2.mp3"],
+	"voice_call_reply": [AUDIO_ROOT + "creature_voices/16_mic_call_happy_reply_v1.mp3"],
+	"voice_sleepy_snuffle": [AUDIO_ROOT + "creature_voices/17_sleepy_snuffle_dream_peep_v1.mp3"],
+	"voice_postcard_delight": [AUDIO_ROOT + "creature_voices/18_gift_postcard_delight_trill_v2.mp3"],
+	"voice_baby_peep": [AUDIO_ROOT + "creature_voices/19_baby_nursery_tiny_peep_v1.mp3"],
+	"voice_frost_elder": [AUDIO_ROOT + "creature_voices/20_frost_elder_crystal_coo_v2.mp3"],
+	"voice_lilac_duet": [AUDIO_ROOT + "creature_voices/21_romantic_lilac_duet_chirp_v1.mp3"],
+	"voice_detective_eclipse": [AUDIO_ROOT + "creature_voices/22_detective_eclipse_hmm_peep_v2.mp3"],
+	# Game SFX (14 paired + 26 new bespoke SFX)
 	"sfx_crown_fanfare": [AUDIO_ROOT + "sfx/01_golden_crown_fanfare_v1.mp3", AUDIO_ROOT + "sfx/01_golden_crown_fanfare_v2.mp3"],
 	"sfx_berry_chime": [AUDIO_ROOT + "sfx/02_berry_sparkle_chime_v1.mp3", AUDIO_ROOT + "sfx/02_berry_sparkle_chime_v2.mp3"],
 	"sfx_hop": [AUDIO_ROOT + "sfx/03_fluffy_hop_bounce_v1.mp3", AUDIO_ROOT + "sfx/03_fluffy_hop_bounce_v2.mp3"],
@@ -136,10 +159,38 @@ const SFX_CLIPS: Dictionary = {
 	"sfx_tea_pour": [AUDIO_ROOT + "sfx/12_mint_tea_pour_v1.mp3", AUDIO_ROOT + "sfx/12_mint_tea_pour_v2.mp3"],
 	"sfx_remove_burr": [AUDIO_ROOT + "sfx/13_remove_trepuh_burr_v1.mp3", AUDIO_ROOT + "sfx/13_remove_trepuh_burr_v2.mp3"],
 	"sfx_fluff_dome": [AUDIO_ROOT + "sfx/14_protective_fluff_dome_v1.mp3", AUDIO_ROOT + "sfx/14_protective_fluff_dome_v2.mp3"],
-	# World Foley SFX (10 x 2)
+	"sfx_oracle_chime": [AUDIO_ROOT + "sfx/15_snow_globe_oracle_chime_v1.mp3"],
+	"sfx_guest_bell": [AUDIO_ROOT + "sfx/16_guest_door_knock_bell_v2.mp3"],
+	"sfx_camera_shutter": [AUDIO_ROOT + "sfx/17_polaroid_postcard_snap_v1.mp3"],
+	"sfx_wardrobe_poof": [AUDIO_ROOT + "sfx/18_wardrobe_dressup_poof_v2.mp3"],
+	"sfx_lamp_click": [AUDIO_ROOT + "sfx/19_amber_lamp_garland_click_v2.mp3"],
+	"sfx_rhythm_combo": [AUDIO_ROOT + "sfx/20_puhraoke_rhythm_combo_v1.mp3"],
+	"sfx_star_catch": [AUDIO_ROOT + "sfx/21_shooting_star_catch_v1.mp3"],
+	"sfx_soft_wakeup": [AUDIO_ROOT + "sfx/22_soft_wakeup_notify_v1.mp3"],
+	"sfx_decree_gavel": [AUDIO_ROOT + "sfx/23_council_decree_gavel_v2.mp3"],
+	"sfx_story_chime": [AUDIO_ROOT + "sfx/24_story_chapter_harp_chime_v2.mp3"],
+	"sfx_cauldron_bubble": [AUDIO_ROOT + "sfx/25_single_cauldron_bubble_v2.mp3"],
+	"sfx_music_box_windup": [AUDIO_ROOT + "sfx/26_music_box_windup_key_v1.mp3"],
+	"sfx_craft_done": [AUDIO_ROOT + "sfx/27_craft_cooking_done_v1.mp3"],
+	"sfx_garden_water": [AUDIO_ROOT + "sfx/28_garden_plant_water_v1.mp3"],
+	"sfx_nest_decor": [AUDIO_ROOT + "sfx/29_nest_decor_place_v1.mp3"],
+	"sfx_village_upgrade": [AUDIO_ROOT + "sfx/30_village_building_upgrade_v1.mp3"],
+	"sfx_rainbow_coin": [AUDIO_ROOT + "sfx/31_rainbow_buttons_coin_v1.mp3"],
+	"sfx_gift_wrap": [AUDIO_ROOT + "sfx/32_mailbox_gift_wrap_v1.mp3"],
+	"sfx_school_stamp": [AUDIO_ROOT + "sfx/33_school_stamp_bell_v2.mp3"],
+	"sfx_museum_fanfare": [AUDIO_ROOT + "sfx/34_discovery_museum_fanfare_v1.mp3"],
+	"sfx_water_treasure": [AUDIO_ROOT + "sfx/35_water_treasure_catch_v2.mp3"],
+	"sfx_fast_travel": [AUDIO_ROOT + "sfx/36_fast_travel_fluff_whoosh_v2.mp3"],
+	"sfx_birthday_popper": [AUDIO_ROOT + "sfx/37_birthday_party_popper_v1.mp3"],
+	"sfx_save_clasp": [AUDIO_ROOT + "sfx/38_save_game_book_clasp_v1.mp3"],
+	"sfx_pea_pop": [AUDIO_ROOT + "sfx/39_pea_chaos_mischief_pop_v1.mp3"],
+	"sfx_theater_chimes": [AUDIO_ROOT + "sfx/40_theater_curtain_chimes_v1.mp3"],
+	# World Foley SFX (10 paired + 2 new paw-step surfaces)
 	"foley_step_grass": [AUDIO_ROOT + "world_sfx/01_paws_grass_moss_v1.mp3", AUDIO_ROOT + "world_sfx/01_paws_grass_moss_v2.mp3"],
 	"foley_step_wood": [AUDIO_ROOT + "world_sfx/02_paws_wood_stumps_v1.mp3", AUDIO_ROOT + "world_sfx/02_paws_wood_stumps_v2.mp3"],
 	"foley_step_snow": [AUDIO_ROOT + "world_sfx/03_paws_crisp_snow_v1.mp3", AUDIO_ROOT + "world_sfx/03_paws_crisp_snow_v2.mp3"],
+	"foley_step_stone": [AUDIO_ROOT + "world_sfx/11_paws_stone_crystal_v2.mp3"],
+	"foley_step_water": [AUDIO_ROOT + "world_sfx/12_paws_shallow_water_v1.mp3"],
 	"foley_bush_rustle": [AUDIO_ROOT + "world_sfx/04_berry_bush_leaf_rustle_v1.mp3", AUDIO_ROOT + "world_sfx/04_berry_bush_leaf_rustle_v2.mp3"],
 	"foley_water_splash": [AUDIO_ROOT + "world_sfx/05_water_splash_pebble_plop_v1.mp3", AUDIO_ROOT + "world_sfx/05_water_splash_pebble_plop_v2.mp3"],
 	"foley_nest_door": [AUDIO_ROOT + "world_sfx/06_hollow_nest_wooden_door_v1.mp3", AUDIO_ROOT + "world_sfx/06_hollow_nest_wooden_door_v2.mp3"],
@@ -206,6 +257,10 @@ var _current_nest_variant: String = ""
 var _festival_bgm_active: bool = false
 var _title_bgm_active: bool = false
 var _music_override_id: String = ""
+var _amb_override_key: String = ""
+var _is_flying_bgm: bool = false
+var _last_rainbow_buttons: int = -1
+var _suppress_event_sfx_until: float = 0.45
 var _guest_bell_cd: float = 0.0
 var _story_chime_cd: float = 0.0
 var _chirp_rr: int = 0
@@ -221,6 +276,7 @@ func _ready() -> void:
 	_current_phase = TimeSystem.get_phase()
 	_current_weather = str(TimeSystem.weather_id)
 	_festival_bgm_active = FluffSystem.is_any_festival_active()
+	_last_rainbow_buttons = FluffSystem.rainbow_buttons
 
 	EventBus.time_updated.connect(_on_time_updated)
 	EventBus.phase_changed.connect(func(p: String) -> void: _current_phase = p)
@@ -229,6 +285,7 @@ func _ready() -> void:
 	EventBus.festival_changed.connect(_on_festival_changed)
 	EventBus.nest_enter_requested.connect(func(nest_id: String, variant: String, _r: Vector2) -> void:
 		_indoor_bgm = true
+		_is_flying_bgm = false
 		_current_nest_id = nest_id
 		_current_nest_variant = variant
 		play_nest_door()
@@ -237,25 +294,122 @@ func _ready() -> void:
 		_indoor_bgm = false
 		_current_nest_id = ""
 		_current_nest_variant = ""
+		_amb_override_key = ""
 		play_nest_door()
 		if not _music_box_pin_world:
 			stop_music_box(false)
 	)
+	EventBus.flight_mode_changed.connect(func(is_flying: bool) -> void:
+		_is_flying_bgm = is_flying
+	)
 	EventBus.item_eaten.connect(func(_item_id: String) -> void: play_eat_berry())
-	EventBus.wild_popushok_groomed.connect(func(_sp: String, _care: String) -> void: play_groom_pet())
+	EventBus.wild_popushok_groomed.connect(func(_sp: String, _care: String) -> void:
+		play_groom_pet()
+		play_petting_purr()
+	)
 	EventBus.trepuh_washed.connect(func(_npc_id: String) -> void: play_remove_burr())
 	EventBus.trepuh_collapse_triggered.connect(func() -> void: play_sad_whimper())
 	if not EventBus.nest_guest_invited.is_connected(_on_nest_guest_invited):
 		EventBus.nest_guest_invited.connect(_on_nest_guest_invited)
 	if not EventBus.personal_story_updated.is_connected(_on_personal_story_updated):
 		EventBus.personal_story_updated.connect(_on_personal_story_updated)
+
+	# Automatic SFX & activity-loop hooks for gameplay EventBus signals
+	EventBus.item_crafted.connect(func(_recipe_id: String, _result_item: String, _amount: int, _is_first: bool) -> void:
+		if not _is_event_sfx_suppressed():
+			play_craft_done()
+	)
+	EventBus.wardrobe_changed.connect(func() -> void:
+		if not _is_event_sfx_suppressed():
+			play_wardrobe_poof()
+	)
+	EventBus.nest_decor_changed.connect(func(_decor_id: String, _placed: bool) -> void:
+		if not _is_event_sfx_suppressed():
+			play_nest_decor_place()
+	)
+	EventBus.nest_furniture_changed.connect(func() -> void:
+		if not _is_event_sfx_suppressed():
+			play_nest_decor_place()
+	)
+	EventBus.rainbow_buttons_changed.connect(_on_rainbow_buttons_changed)
+	EventBus.museum_updated.connect(func() -> void:
+		if not _is_event_sfx_suppressed():
+			play_museum_fanfare()
+	)
+	EventBus.water_treasure_caught.connect(func(_treasure_id: String) -> void:
+		if not _is_event_sfx_suppressed():
+			play_water_treasure_catch()
+	)
+	EventBus.fast_travel_requested.connect(func(_zone_id: String) -> void:
+		if not _is_event_sfx_suppressed():
+			play_fast_travel_whoosh()
+	)
+	EventBus.map_teleport_requested.connect(func(_zone_id: String, _spot_id: String) -> void:
+		if not _is_event_sfx_suppressed():
+			play_fast_travel_whoosh()
+	)
+	EventBus.game_saved.connect(func() -> void:
+		play_save_book_clasp()
+	)
+	EventBus.village_upgrade_changed.connect(func(_building_id: String, _new_level: int) -> void:
+		if not _is_event_sfx_suppressed():
+			play_village_upgrade()
+	)
+	EventBus.gift_wrapped.connect(func(entry: Dictionary) -> void:
+		if not entry.is_empty() and not _is_event_sfx_suppressed():
+			play_gift_wrap()
+	)
+	EventBus.school_stamp_earned.connect(func(_teacher_id: String) -> void:
+		if not _is_event_sfx_suppressed():
+			play_school_stamp()
+	)
+	EventBus.birthday_celebrated.connect(func(_species_id: String, _is_player_bday: bool) -> void:
+		if not _is_event_sfx_suppressed():
+			play_birthday_popper()
+	)
+	EventBus.story_cutscene_requested.connect(func(cutscene_id: String) -> void:
+		if cutscene_id.to_lower().contains("coronation"):
+			set_music_override("crown_anthem")
+	)
+	EventBus.story_cutscene_finished.connect(func(cutscene_id: String) -> void:
+		if cutscene_id.to_lower().contains("coronation") and _music_override_id == "crown_anthem":
+			set_music_override("")
+	)
+	EventBus.cauldron_requested.connect(func() -> void:
+		set_ambience_override("berry_cauldron")
+	)
+	EventBus.culinary_kitchen_requested.connect(func(_tab_idx: int) -> void:
+		set_ambience_override("berry_cauldron")
+	)
+	EventBus.don_workshop_requested.connect(func() -> void:
+		set_ambience_override("watermill_brook")
+	)
+	EventBus.ui_modal_changed.connect(func(is_blocking: bool) -> void:
+		if not is_blocking and _amb_override_key in ["berry_cauldron", "watermill_brook", "morning_fair", "spirit_wigwam"]:
+			clear_ambience_override()
+	)
+	EventBus.game_loaded.connect(func() -> void:
+		suppress_event_sfx(0.35)
+		_is_flying_bgm = false
+		_amb_override_key = ""
+		_last_rainbow_buttons = FluffSystem.rainbow_buttons
+	)
+	EventBus.new_game_started.connect(func() -> void:
+		suppress_event_sfx(0.35)
+		_is_flying_bgm = false
+		_amb_override_key = ""
+		_last_rainbow_buttons = FluffSystem.rainbow_buttons
+	)
 	EventBus.return_to_title_requested.connect(func() -> void:
 		_indoor_bgm = false
+		_is_flying_bgm = false
 		_current_nest_id = ""
 		_current_nest_variant = ""
 		_festival_bgm_active = false
 		_music_override_id = ""
+		_amb_override_key = ""
 		_title_bgm_active = true
+		suppress_event_sfx(0.40)
 		stop_music_box(false)
 		set_zone("village")
 	)
@@ -459,6 +613,22 @@ func _on_personal_story_updated(_arc_id: String, stage: int) -> void:
 		play_story_chime()
 
 
+func _is_event_sfx_suppressed() -> bool:
+	return _is_headless or _title_bgm_active or _clock < _suppress_event_sfx_until
+
+
+func suppress_event_sfx(duration_sec: float = 0.35) -> void:
+	_suppress_event_sfx_until = maxf(_suppress_event_sfx_until, _clock + maxf(0.05, duration_sec))
+	_last_rainbow_buttons = FluffSystem.rainbow_buttons
+
+
+func _on_rainbow_buttons_changed(amount: int) -> void:
+	var prev: int = _last_rainbow_buttons
+	_last_rainbow_buttons = amount
+	if prev >= 0 and amount > prev and not _is_event_sfx_suppressed():
+		play_rainbow_coin()
+
+
 func _is_inside_nest() -> bool:
 	return _indoor_bgm or _current_zone == "nest" or _current_zone == "interior"
 
@@ -496,12 +666,24 @@ func set_music_override(track_id: String) -> void:
 	_music_override_id = track_id
 
 
+func set_ambience_override(amb_key: String) -> void:
+	if amb_key.is_empty():
+		_amb_override_key = ""
+	elif AMBIENT_LOOP_PATHS.has(amb_key):
+		_amb_override_key = amb_key
+
+
+func clear_ambience_override() -> void:
+	_amb_override_key = ""
+
+
 func set_zone(zone_id: String) -> void:
 	var target := zone_id if VALID_ZONES.has(zone_id) else "village"
 	if _current_zone == target:
 		return
 	if not _music_box_pin_world:
 		stop_music_box(false)
+	_amb_override_key = ""
 	_current_zone = target
 
 
@@ -604,6 +786,8 @@ func _get_active_bgm_path() -> String:
 		return AUDIO_ROOT + "songs/14_berry_festival_puhsteval.mp3"
 	if is_rain:
 		return AUDIO_ROOT + "songs/05_rainy_window_nine_muh.mp3"
+	if _is_flying_bgm:
+		return SPECIAL_BGM_PATHS["sky_flight"]
 	if _target_night:
 		if TimeSystem.season_id == "winter":
 			return AUDIO_ROOT + "loops/06_snowy_winter_night_loop.mp3"
@@ -614,20 +798,32 @@ func _get_active_bgm_path() -> String:
 
 
 func _get_active_amb_path() -> String:
+	if not _amb_override_key.is_empty() and AMBIENT_LOOP_PATHS.has(_amb_override_key):
+		return str(AMBIENT_LOOP_PATHS[_amb_override_key])
 	if _title_bgm_active:
 		return AMBIENT_LOOP_PATHS["village_day"]
 	var inside_nest: bool = _is_inside_nest()
 	var is_rain: bool = (_current_weather == "mushroom_rain" or TimeSystem.weather_id == "mushroom_rain")
 	if inside_nest:
-		return AMBIENT_LOOP_PATHS["rain_cozy"] if is_rain else AMBIENT_LOOP_PATHS["nest_hearth"]
+		if is_rain:
+			return AMBIENT_LOOP_PATHS["nightstand_rain_roof"]
+		if TimeSystem.season_id == "winter":
+			return AMBIENT_LOOP_PATHS["winter_blizzard_window"]
+		if _target_night and (TimeSystem.season_id == "summer" or TimeSystem.season_id == "spring"):
+			return AMBIENT_LOOP_PATHS["nightstand_forest_crickets"]
+		if _current_phase == "evening" or _target_night or _current_nest_id == "stump_bakery" or _current_nest_id == "herbalist":
+			return AMBIENT_LOOP_PATHS["nightstand_fireplace"]
+		return AMBIENT_LOOP_PATHS["nest_hearth"]
 	if _current_zone == "school_classroom" or _current_zone == "museum":
 		return AMBIENT_LOOP_PATHS["nest_hearth"]
 	if _current_zone == "hot_springs":
 		return AMBIENT_LOOP_PATHS["hot_spring"]
 	if _current_zone == "spirit_wigwam":
-		return AMBIENT_LOOP_PATHS["magic_marshes"]
+		return AMBIENT_LOOP_PATHS["spirit_wigwam"]
 	if _current_zone == "rose_kingdom":
-		return AMBIENT_LOOP_PATHS["snow_peaks"]
+		return AMBIENT_LOOP_PATHS["rose_kingdom"]
+	if _current_zone == "dragon_castle":
+		return AMBIENT_LOOP_PATHS["dragon_castle"]
 	match _current_zone:
 		"magic_marshes":
 			return AMBIENT_LOOP_PATHS["magic_marshes"]
@@ -639,11 +835,13 @@ func _get_active_amb_path() -> String:
 			return AMBIENT_LOOP_PATHS["underground_dungeon"]
 		"bramble_thicket":
 			return AMBIENT_LOOP_PATHS["bramble_thicket"]
-		"snow_peaks", "dragon_castle":
+		"snow_peaks":
 			return AMBIENT_LOOP_PATHS["snow_peaks"]
 	if is_rain:
 		return AMBIENT_LOOP_PATHS["rain_cozy"]
 	if _target_night:
+		if TimeSystem.season_id == "winter":
+			return AMBIENT_LOOP_PATHS["winter_night"]
 		return AMBIENT_LOOP_PATHS["village_night"]
 	return AMBIENT_LOOP_PATHS["village_day"]
 
@@ -844,9 +1042,10 @@ func start_music_box(track_id: String = "tin_nyan", pin_across_world: bool = fal
 	_music_box_track_id = tid
 	_music_box_pin_world = pin_across_world
 	if not _is_headless:
-		# Soft clockwork key wind-up glint
-		_push_tone(620.0, 520.0, 0.030, 0.075, "tri", 0.0)
-		_push_tone(1174.66, 1176.0, 0.22, 0.085, "sine", 0.07)
+		# Real recorded clockwork wind-up key (graceful synth fallback only if missing)
+		if not _play_sfx_clip("sfx_music_box_windup", -2.5, 1.0, 0.03, 0.30):
+			_push_tone(620.0, 520.0, 0.030, 0.075, "tri", 0.0)
+			_push_tone(1174.66, 1176.0, 0.22, 0.085, "sine", 0.07)
 		if _music_box_player != null:
 			var cached: AudioStream = _bgm_cache_get(track_path)
 			if cached != null:
@@ -1097,15 +1296,34 @@ func play_chirp(species_id: String) -> void:
 	if sp.contains("trepuh"):
 		if _play_sfx_clip("voice_trepuh", -1.0, 1.0, 0.06, 0.10):
 			return
-	elif sp in ["snezhik", "super_snezh", "aurora_snezhik", "pine_snezhik", "frost_elder"]:
-		var pitch := 0.90 if sp == "frost_elder" else 1.04
-		if _play_sfx_clip("voice_snezhinka", -1.5, pitch, 0.05, 0.10):
+	elif sp in ["royal_popuh", "player_gold", "player_baby"]:
+		var pitch := 1.03 if sp == "player_baby" else 0.98
+		if _play_sfx_clip("voice_royal_ugolek", -1.2, pitch, 0.05, 0.10):
 			return
-	elif sp in ["veseluh", "suetun", "krasotun", "honey_popuh"]:
+	elif sp == "mint_popuh":
+		if _play_sfx_clip("voice_mint_shy", -1.2, 1.0, 0.05, 0.10):
+			return
+	elif sp == "suetun":
+		if _play_sfx_clip("voice_suetun_news", -1.2, 1.02, 0.05, 0.10):
+			return
+	elif sp == "frost_elder":
+		if _play_sfx_clip("voice_frost_elder", -1.2, 0.98, 0.04, 0.12):
+			return
+	elif sp in ["eclipse_popuh", "agent_puhpuher"]:
+		var pitch := 0.96 if sp == "eclipse_popuh" else 1.02
+		if _play_sfx_clip("voice_detective_eclipse", -1.2, pitch, 0.05, 0.10):
+			return
+	elif sp.contains("baby") or sp.contains("nursery"):
+		if _play_sfx_clip("voice_baby_peep", -1.2, 1.04, 0.06, 0.10):
+			return
+	elif sp in ["snezhik", "super_snezh", "aurora_snezhik", "pine_snezhik"]:
+		if _play_sfx_clip("voice_snezhinka", -1.5, 1.04, 0.05, 0.10):
+			return
+	elif sp in ["veseluh", "krasotun", "honey_popuh"]:
 		if _play_sfx_clip("voice_giggle", -1.5, 1.02, 0.06, 0.10):
 			return
-	elif sp in ["vnimun", "agent_puhpuher", "mnemo_popuh", "lunar_popuh", "eclipse_popuh", "star_snezhik"]:
-		var pitch := 0.92 if sp == "eclipse_popuh" else (0.96 if sp == "star_snezhik" else 1.0)
+	elif sp in ["vnimun", "mnemo_popuh", "lunar_popuh", "star_snezhik"]:
+		var pitch := 0.96 if sp == "star_snezhik" else 1.0
 		if _play_sfx_clip("voice_curious", -1.5, pitch, 0.05, 0.10):
 			return
 	elif sp in ["gnezdyuh"]:
@@ -1119,6 +1337,41 @@ func play_chirp(species_id: String) -> void:
 			return
 	# Fallback tone if headless or missing
 	_push_tone(640.0, 880.0, 0.11, 0.18, "sine")
+
+
+func play_nose_boop() -> void:
+	if not _play_sfx_clip("voice_nose_boop", -1.2, 1.02, 0.06, 0.12):
+		play_chirp("player_baby")
+
+
+func play_petting_purr() -> void:
+	if not _play_sfx_clip("voice_petting_purr", -1.5, 1.0, 0.04, 0.25):
+		play_purr()
+
+
+func play_call_reply() -> void:
+	if not _play_sfx_clip("voice_call_reply", -1.2, 1.02, 0.05, 0.18):
+		play_chirp("player_baby")
+
+
+func play_sleepy_snuffle() -> void:
+	if not _play_sfx_clip("voice_sleepy_snuffle", -2.0, 1.0, 0.04, 0.35):
+		play_purr()
+
+
+func play_postcard_delight() -> void:
+	if not _play_sfx_clip("voice_postcard_delight", -1.2, 1.02, 0.05, 0.25):
+		play_celebrate_chord()
+
+
+func play_baby_peep() -> void:
+	if not _play_sfx_clip("voice_baby_peep", -1.2, 1.04, 0.06, 0.14):
+		play_chirp("player_baby")
+
+
+func play_lilac_duet() -> void:
+	if not _play_sfx_clip("voice_lilac_duet", -1.2, 1.0, 0.03, 0.35):
+		play_celebrate_chord()
 
 
 func play_berry_pick() -> void:
@@ -1222,7 +1475,103 @@ func play_paw_step(surface: String = "grass") -> void:
 		key = "foley_step_wood"
 	elif surface == "snow" or surface == "ice":
 		key = "foley_step_snow"
+	elif surface == "stone" or surface == "crystal":
+		key = "foley_step_stone"
+	elif surface == "water" or surface == "shallow_water" or surface == "mud" or surface == "marsh":
+		key = "foley_step_water"
 	_play_sfx_clip(key, -12.5, 1.0, 0.08, 0.48)
+
+
+func play_oracle_chime() -> void:
+	if not _play_sfx_clip("sfx_oracle_chime", -1.5, 1.0, 0.04, 0.25):
+		play_flute_melody([587.33, 659.25, 880.0], 0.14)
+
+
+func play_wardrobe_poof() -> void:
+	_play_sfx_clip("sfx_wardrobe_poof", -1.5, 1.02, 0.05, 0.18)
+
+
+func play_lamp_click() -> void:
+	if not _play_sfx_clip("sfx_lamp_click", -1.5, 1.0, 0.05, 0.12):
+		play_ui_click()
+
+
+func play_rhythm_combo() -> void:
+	_play_sfx_clip("sfx_rhythm_combo", -1.5, 1.02, 0.04, 0.16)
+
+
+func play_star_catch() -> void:
+	if not _play_sfx_clip("sfx_star_catch", -1.0, 1.02, 0.05, 0.20):
+		play_flute_melody([1046.5, 1318.51, 1567.98], 0.055)
+
+
+func play_soft_wakeup() -> void:
+	_play_sfx_clip("sfx_soft_wakeup", -1.5, 1.0, 0.03, 0.35)
+
+
+func play_craft_done() -> void:
+	_play_sfx_clip("sfx_craft_done", -1.0, 1.0, 0.04, 0.25)
+
+
+func play_garden_water() -> void:
+	if not _play_sfx_clip("sfx_garden_water", -1.5, 1.0, 0.06, 0.22):
+		play_water_splash()
+
+
+func play_nest_decor_place() -> void:
+	_play_sfx_clip("sfx_nest_decor", -1.5, 1.02, 0.05, 0.18)
+
+
+func play_village_upgrade() -> void:
+	if not _play_sfx_clip("sfx_village_upgrade", -0.5, 1.0, 0.02, 0.45):
+		play_celebrate_chord()
+
+
+func play_rainbow_coin() -> void:
+	_play_sfx_clip("sfx_rainbow_coin", -2.0, 1.04, 0.06, 0.14)
+
+
+func play_gift_wrap() -> void:
+	if not _play_sfx_clip("sfx_gift_wrap", -1.2, 1.0, 0.05, 0.25):
+		play_page_turn()
+
+
+func play_school_stamp() -> void:
+	if not _play_sfx_clip("sfx_school_stamp", -1.0, 1.0, 0.03, 0.35):
+		play_celebrate_chord()
+
+
+func play_museum_fanfare() -> void:
+	if not _play_sfx_clip("sfx_museum_fanfare", -1.0, 1.0, 0.02, 0.45):
+		play_celebrate_chord()
+
+
+func play_water_treasure_catch() -> void:
+	if not _play_sfx_clip("sfx_water_treasure", -1.0, 1.02, 0.04, 0.35):
+		play_celebrate_chord()
+
+
+func play_fast_travel_whoosh() -> void:
+	_play_sfx_clip("sfx_fast_travel", -1.5, 1.0, 0.04, 0.35)
+
+
+func play_birthday_popper() -> void:
+	if not _play_sfx_clip("sfx_birthday_popper", -0.5, 1.0, 0.03, 0.45):
+		play_celebrate_chord()
+
+
+func play_save_book_clasp() -> void:
+	_play_sfx_clip("sfx_save_clasp", -1.5, 1.0, 0.03, 0.35)
+
+
+func play_pea_mischief_pop() -> void:
+	if not _play_sfx_clip("sfx_pea_pop", -1.5, 1.02, 0.07, 0.22):
+		play_boing()
+
+
+func play_theater_curtain_chimes() -> void:
+	if not _play_sfx_clip("sfx_theater_chimes", -1.0, 1.0, 0.02, 0.45):
+		play_celebrate_chord()
 
 
 func play_nest_door() -> void:
@@ -1251,6 +1600,8 @@ func play_newspaper_rustle() -> void:
 # ==============================================================================
 
 func play_camera_shutter() -> void:
+	if _play_sfx_clip("sfx_camera_shutter", -0.5, 1.0, 0.03, 0.15):
+		return
 	_push_tone(1480.0, 420.0, 0.024, 0.24, "tri", 0.0)
 	_push_tone(220.0, 110.0, 0.028, 0.16, "rasp", 0.0)
 	_push_tone(1780.0, 560.0, 0.022, 0.22, "tri", 0.045)
@@ -1272,6 +1623,8 @@ func play_flute_melody(freqs: Array, step: float = 0.13) -> void:
 
 
 func play_cauldron_bubble() -> void:
+	if _play_sfx_clip("sfx_cauldron_bubble", -1.0, 1.0, 0.07, 0.14):
+		return
 	_push_tone(240.0, 560.0, 0.09, 0.17, "sine", 0.0)
 	_push_tone(340.0, 740.0, 0.075, 0.12, "sine", 0.075)
 	_push_tone(290.0, 480.0, 0.06, 0.08, "tri", 0.14)
@@ -1315,6 +1668,8 @@ func play_popushok_chirp_pitch(freq: float) -> void:
 
 
 func play_decree_gavel() -> void:
+	if _play_sfx_clip("sfx_decree_gavel", -0.5, 1.0, 0.03, 0.25):
+		return
 	_push_tone(195.0, 78.0, 0.085, 0.24, "tri", 0.0)
 	_push_tone(620.0, 210.0, 0.032, 0.16, "rasp", 0.0)
 	_push_tone(165.0, 92.0, 0.055, 0.14, "tri", 0.095)
@@ -1327,6 +1682,8 @@ func play_nest_guest_bell() -> void:
 	if _guest_bell_cd > 0.0:
 		return
 	_guest_bell_cd = 0.35
+	if _play_sfx_clip("sfx_guest_bell", -1.0, 1.0, 0.03, 0.25):
+		return
 	_push_tone(783.99, 785.2, 0.36, 0.15, "sine", 0.0)
 	_push_tone(1567.98, 1570.0, 0.24, 0.055, "tri", 0.008)
 	_push_tone(659.25, 660.2, 0.40, 0.14, "sine", 0.11)
@@ -1339,6 +1696,8 @@ func play_story_chime() -> void:
 	if _story_chime_cd > 0.0:
 		return
 	_story_chime_cd = 0.35
+	if _play_sfx_clip("sfx_story_chime", -1.0, 1.0, 0.02, 0.35):
+		return
 	var harp_notes: Array[float] = [523.25, 587.33, 659.25, 783.99, 987.77, 1046.50]
 	for i in range(harp_notes.size()):
 		var freq: float = harp_notes[i]

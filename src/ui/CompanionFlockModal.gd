@@ -8,7 +8,7 @@ extends Control
 const BASE_MODAL_SIZE := Vector2(952.0, 616.0)
 const ICON_CROWN_GOLD := "res://assets/original/ui/icon_vital_crown_gold.png"
 const ICON_STAR_TROPHY := "res://assets/original/icons/icon_star_trophy.png"
-const PATH_MIDNIGHT_PORTRAIT := "res://assets/original/ui/turn3d/midnight_popuh_front34.png"
+const PATH_MIDNIGHT_PORTRAIT := "res://assets/original/ui/portrait_midnight_popuh.png"
 const PATH_BTN_GOLD_NORMAL := "res://assets/original/ui/museum_btn_gold_normal.png"
 const PATH_BTN_GOLD_HOVER := "res://assets/original/ui/museum_btn_gold_hover.png"
 const PATH_BTN_PARCH_NORMAL := "res://assets/original/ui/ui_btn_parchment_normal.png"

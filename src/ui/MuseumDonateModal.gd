@@ -1113,7 +1113,7 @@ func _on_donate_single_pressed(wing_id: String, entry_id: String, entry_title: S
 	var res: Dictionary = FluffSystem.donate_museum_entry(wing_id, entry_id)
 	if not bool(res.get("ok", false)):
 		return
-	AudioSystem.play_celebrate_chord()
+	AudioSystem.play_museum_fanfare()
 	var msg: String = "★ Экспонат «%s» передан в Зал Чудес! +5 пуговок и +4 к Королевской славе!" % entry_title
 	if bool(res.get("unlocked_perk", false)):
 		msg += " ✦ Открыт бонус зала: «%s»!" % str(res.get("perk_title", ""))
@@ -1126,7 +1126,7 @@ func _on_donate_all_pressed() -> void:
 	var results: Array[Dictionary] = FluffSystem.donate_all_museum_entries()
 	if results.is_empty():
 		return
-	AudioSystem.play_celebrate_chord()
+	AudioSystem.play_museum_fanfare()
 	var cnt: int = results.size()
 	var total_btns: int = cnt * 5
 	var unlocked_perks: Array[String] = []

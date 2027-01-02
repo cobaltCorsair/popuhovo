@@ -93,6 +93,8 @@ func load_game() -> void:
 		return
 	var data: Dictionary = parsed
 	# Future migrations hook here based on int(data.get("schema_version", 1))
+	if AudioSystem.has_method("suppress_event_sfx"):
+		AudioSystem.suppress_event_sfx(0.45)
 	TimeSystem.import_state(data.get("time", {}))
 	FluffSystem.import_state(data.get("fluff", {}))
 	if data.has("audio") and AudioSystem.has_method("import_state"):

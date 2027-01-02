@@ -377,8 +377,7 @@ func _physics_process(delta: float) -> void:
 		_audio_step_accum += step_dist
 		if _audio_step_accum >= 30.0:
 			_audio_step_accum = fmod(_audio_step_accum, 30.0)
-			var step_surf := "wood" if indoor_mode else (_get_pawprint_surface() if not _get_pawprint_surface().is_empty() else "grass")
-			AudioSystem.play_paw_step(step_surf)
+			AudioSystem.play_paw_step(_get_audio_step_surface())
 	elif is_flying or step_dist < 0.05:
 		_audio_step_accum = minf(_audio_step_accum, 12.0)
 	_update_biology_feedback()
@@ -398,6 +397,21 @@ func _get_pawprint_surface() -> String:
 	if TimeSystem.season_id == "autumn" or TimeSystem.weather_id == "mushroom_rain":
 		return "mud"
 	return ""
+
+
+func _get_audio_step_surface() -> String:
+	if indoor_mode:
+		return "wood"
+	var zone_id: String = AudioSystem.get_current_zone()
+	if zone_id in ["crystal_shore", "sea_grotto", "dragon_castle", "underground_dungeon", "endless_burrows", "museum"]:
+		return "stone"
+	if zone_id in ["magic_marshes", "hot_springs"]:
+		return "water"
+	if zone_id == "snow_peaks" or ice_skating_mode or TimeSystem.season_id == "winter":
+		return "snow"
+	if TimeSystem.weather_id == "mushroom_rain":
+		return "water"
+	return "grass"
 
 
 func _update_seasonal_pawprints(prev_pos: Vector2) -> void:
@@ -662,7 +676,8 @@ func do_groom() -> void:
 		return
 	visual.play_action("groom", 0.95)
 	visual.show_speech(DataRegistry.loc("CHIRP_GROOM"), 1.6)
-	AudioSystem.play_chirp("trepuh_state" if FluffSystem.is_trepuh_state() else "player_baby")
+	AudioSystem.play_groom_pet()
+	AudioSystem.play_petting_purr()
 
 
 func do_nap() -> void:
@@ -721,7 +736,7 @@ func start_outdoor_nap(spot_pos: Vector2 = Vector2.INF, on_soft_moss: bool = fal
 	if _nap_zzz_particles != null:
 		_nap_zzz_particles.emitting = true
 	visual.show_speech(DataRegistry.loc("CHIRP_NAP_ZZZ"), 2.0)
-	AudioSystem.play_chirp("snezhik")
+	AudioSystem.play_sleepy_snuffle()
 	EventBus.toast_message.emit(DataRegistry.loc("TOAST_NAP_MOSS_START" if on_soft_moss else "TOAST_NAP_GROUND_START"))
 
 
@@ -740,7 +755,8 @@ func wake_from_nap() -> void:
 		or root.get_node_or_null("Main/MagicMarshesScene") != null
 	)
 	FluffSystem.finish_moss_nap(_nap_on_moss, damp)
-	AudioSystem.play_chirp("player_baby")
+	AudioSystem.play_soft_wakeup()
+	AudioSystem.play_call_reply()
 
 
 func _on_trepuh_collapse() -> void:

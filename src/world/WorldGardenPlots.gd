@@ -183,10 +183,7 @@ class GardenPlotBed extends Node2D:
 				if FluffSystem.water_garden_plot(plot_index):
 					if player != null and player.has_method("play_interaction_emote"):
 						player.play_interaction_emote("pick", 0.72, global_position)
-					if AudioSystem.has_method("play_pickup"):
-						AudioSystem.call("play_pickup")
-					else:
-						AudioSystem.play_wash_splash()
+					AudioSystem.play_garden_water()
 					if owner_plots != null:
 						owner_plots._spawn_water_splash(position + Vector2(0.0, -6.0))
 					ForageNode.spawn_floating_pickup(get_parent(), position + Vector2(0.0, -18.0), "✦ Полито!", false)

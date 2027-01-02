@@ -137,7 +137,10 @@ class MirrorStageCanvas extends Control:
 				else:
 					if _is_dragging and not _drag_moved:
 						trigger_react(0.70, false, false)
-						AudioSystem.play_chirp("trepuh_state" if FluffSystem.is_trepuh_state() else "player_baby")
+						if FluffSystem.is_trepuh_state():
+							AudioSystem.play_chirp("trepuh_state")
+						else:
+							AudioSystem.play_nose_boop()
 					_is_dragging = false
 					accept_event()
 		elif event is InputEventMouseMotion and _is_dragging:
@@ -485,7 +488,10 @@ func _build_ui() -> void:
 	var puff_btn := PopuhovoTheme.make_button(DataRegistry.loc("SALON_BTN_PUFF"), "", 15, Vector2(318, 38), 28)
 	puff_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	puff_btn.pressed.connect(func() -> void:
-		AudioSystem.play_chirp("trepuh_state" if FluffSystem.is_trepuh_state() else "player_baby")
+		if FluffSystem.is_trepuh_state():
+			AudioSystem.play_chirp("trepuh_state")
+		else:
+			AudioSystem.play_call_reply()
 		if _mirror_stage != null:
 			_mirror_stage.trigger_react(0.85, false, false)
 	)

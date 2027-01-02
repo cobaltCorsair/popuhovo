@@ -1078,7 +1078,30 @@ func interact(player: Node) -> void:
 	if player != null and player.has_method("play_interaction_emote"):
 		player.play_interaction_emote("greet", 0.85, global_position)
 	var dlg_id := _resolve_dialogue_id()
+	if dlg_id == "veseluh_wind_rings_intro":
+		FluffSystem.mark_arc_flag("wind_rings_explained")
+	elif dlg_id == "healer_inspect_gloom_seed":
+		_sync_healer_gloom_seed_speaker()
 	EventBus.dialogue_requested.emit(dlg_id, self)
+
+
+func _sync_healer_gloom_seed_speaker() -> void:
+	var raw_v: Variant = DataRegistry.dialogues.get("healer_inspect_gloom_seed", null)
+	if not (raw_v is Dictionary):
+		return
+	var entry: Dictionary = raw_v as Dictionary
+	var sp_key: String = "CHAR_HEALER_POPUH" if FluffSystem.healer_washed else "CHAR_HEALER_TREPUH"
+	var port_id: String = "healer_popuh" if FluffSystem.healer_washed else "healer_trepuh"
+	entry["speaker_key"] = sp_key
+	var ls_v: Variant = entry.get("line_speakers", [])
+	if ls_v is Array:
+		var ls_arr: Array = ls_v as Array
+		for i: int in range(1, ls_arr.size()):
+			var item_v: Variant = ls_arr[i]
+			if item_v is Dictionary:
+				var item: Dictionary = item_v as Dictionary
+				item["speaker_key"] = sp_key
+				item["portrait"] = port_id
 
 
 func _resolve_dialogue_id() -> String:
@@ -1155,12 +1178,18 @@ func _resolve_dialogue_id() -> String:
 			_:
 				return "school_book_happy_after"
 	elif species_id == "veseluh":
+		if (FluffSystem.story_arc >= 3 or FluffSystem.sandbox_all_unlocked) and not FluffSystem.has_arc_flag("wind_rings_explained"):
+			return "veseluh_wind_rings_intro"
 		if FluffSystem.story_arc >= 3 and not FluffSystem.is_festivals_unlocked():
 			var fp_v: Dictionary = FluffSystem.get_festival_prep_status()
 			return "veseluh_festival_ready" if bool(fp_v.get("step_rehearsal", false)) else "veseluh_festival_crisis"
 		return dialogue_id
 	elif species_id == "suetun":
-		if FluffSystem.story_arc >= 2 and FluffSystem.has_arc_flag("arc2_swamp_talked") and not FluffSystem.has_arc_flag("witness_suetun_done"):
+		if (
+			(FluffSystem.story_arc >= 2 and FluffSystem.has_arc_flag("arc2_swamp_talked"))
+			or FluffSystem.story_arc >= 3
+			or FluffSystem.sandbox_all_unlocked
+		) and not FluffSystem.has_arc_flag("witness_suetun_done"):
 			return "witness_suetun_barrier"
 		if FluffSystem.story_arc >= 3 and not FluffSystem.is_festivals_unlocked():
 			var fp_s: Dictionary = FluffSystem.get_festival_prep_status()

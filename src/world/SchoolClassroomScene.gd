@@ -571,7 +571,7 @@ class ClassroomTeacherNpc extends Node2D:
 		teacher_id = str(layout.get("id", ""))
 		teacher_name = str(t_data.get("name", teacher_id))
 		teacher_title = str(t_data.get("title", ""))
-		sprite_path = str(t_data.get("sprite_path", "res://assets/original/popushki/teacher_%s.png" % teacher_id))
+		sprite_path = str(t_data.get("sprite_path", "res://assets/original/ui/portrait_teacher_%s.png" % teacher_id))
 		fallback_species = str(layout.get("fallback_species", "mint_popuh"))
 		base_facing = float(layout.get("facing", 1.0))
 		bob_phase = float(layout.get("phase", 0.0))
@@ -587,7 +587,9 @@ class ClassroomTeacherNpc extends Node2D:
 			_sprite = Sprite2D.new()
 			_sprite.texture = tex
 			_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			_sprite.scale = Vector2(0.56, 0.56)
+			var tex_h: float = float(maxi(1, tex.get_height()))
+			var sprite_sc: float = 0.56 * (64.0 / tex_h)
+			_sprite.scale = Vector2(sprite_sc, sprite_sc)
 			_sprite.position = Vector2(0.0, -15.0)
 			_sprite.flip_h = base_facing < 0.0
 			_visual_root.add_child(_sprite)

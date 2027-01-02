@@ -9,9 +9,9 @@ extends Node2D
 
 const TEX_POND_RINK := "res://assets/original/terrain/winter_frozen_pond_rink.png"
 const TEX_SKATE_BENCH := "res://assets/original/ui/prop_skate_bench_winter.png"
-const TEX_SKATER_SNEZHIK := "res://assets/original/sprites/species/aurora_snezhik_40x40.png"
-const TEX_SKATER_STRAWBERRY := "res://assets/original/sprites/species/strawberry_popuh_40x40.png"
-const TEX_SKATER_MINT := "res://assets/original/sprites/species/mint_popuh_40x40.png"
+const TEX_SKATER_SNEZHIK := "res://assets/original/ui/portrait_aurora_snezhik.png"
+const TEX_SKATER_STRAWBERRY := "res://assets/original/ui/portrait_strawberry_popuh.png"
+const TEX_SKATER_MINT := "res://assets/original/ui/portrait_mint_popuh.png"
 
 const DEFAULT_POND_CENTER := Vector2(1436.0, 558.0)
 const DEFAULT_BENCH_POS := Vector2(1332.0, 622.0)
@@ -319,7 +319,8 @@ class SkateBenchInteractable extends Node2D:
 class AmbientSkaterNode extends Node2D:
 	var owner_ctrl: WinterPondRinkController
 	var skater_tex: Texture2D
-	var species_id: String = "snezhik"
+	var skater_blink_tex: Texture2D
+	var species_id: String = "aurora_snezhik"
 	var orbit_mode: String = "figure8"  # "figure8" | "oval_ccw" | "oval_cw"
 	var orbit_center: Vector2 = Vector2.ZERO
 	var orbit_rx: float = 52.0
@@ -347,7 +348,7 @@ class AmbientSkaterNode extends Node2D:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 	func _ready() -> void:
-		if skater_tex != null and skater_tex.get_width() >= skater_tex.get_height() * 4:
+		if skater_tex != null and skater_tex.get_height() > 0 and skater_tex.get_width() >= skater_tex.get_height() * 4:
 			_hframes = 4
 		else:
 			_hframes = 1
@@ -479,11 +480,17 @@ class AmbientSkaterNode extends Node2D:
 	func _draw() -> void:
 		if not visible or _rig == null:
 			return
-		var draw_px: float = roundf(33.0 * skater_scale)
-		var draw_size := Vector2(draw_px, draw_px)
+		var draw_h: float = roundf(33.0 * skater_scale)
+		var draw_w: float = draw_h
+		if skater_tex != null and _hframes == 1:
+			var tw: float = float(skater_tex.get_width())
+			var th: float = float(maxi(1, skater_tex.get_height()))
+			draw_w = roundf(draw_h * (tw / th))
+		var draw_size := Vector2(draw_w, draw_h)
+		var eff_frame_idx: int = _frame_idx if _hframes > 1 else 0
 
 		# 1. Subtle frosted mirror-ice reflection underneath the skating Popushok
-		var refl_center := Vector2(0.0, draw_px * 0.34)
+		var refl_center := Vector2(0.0, draw_h * 0.34)
 		var refl_opts: Dictionary = {
 			"draw_wings": true,
 			"draw_paws": true,
@@ -491,26 +498,30 @@ class AmbientSkaterNode extends Node2D:
 			"flip_y": true,
 			"modulate": Color(0.76, 0.90, 1.0, 0.24),
 			"hframes": _hframes,
-			"frame_idx": _frame_idx,
+			"frame_idx": eff_frame_idx,
 			"slices": 8,
 		}
+		if skater_blink_tex != null:
+			refl_opts["blink_tex"] = skater_blink_tex
 		Popushok3DAnimator.draw_popushok_3d(self, skater_tex, refl_center, draw_size, _rig, "skate", refl_opts)
 
 		# 2. True 3D articulated skating Popushok with gleaming skate blades & balancing wings
-		var body_center := Vector2(0.0, -draw_px * 0.44)
+		var body_center := Vector2(0.0, -draw_h * 0.44)
 		var skate_opts: Dictionary = {
 			"draw_wings": true,
 			"draw_paws": true,
 			"draw_shadow": true,
-			"shadow_y_offset": draw_px * 0.46,
+			"shadow_y_offset": draw_h * 0.46,
 			"shadow_color": Color(0.20, 0.48, 0.72, 0.30),
 			"altitude_px": 0.0,
 			"modulate": Color.WHITE,
 			"flip_y": false,
 			"hframes": _hframes,
-			"frame_idx": _frame_idx,
+			"frame_idx": eff_frame_idx,
 			"slices": 10,
 		}
+		if skater_blink_tex != null:
+			skate_opts["blink_tex"] = skater_blink_tex
 		Popushok3DAnimator.draw_popushok_3d(self, skater_tex, body_center, draw_size, _rig, "skate", skate_opts)
 
 
@@ -688,7 +699,7 @@ func _spawn_ambient_skaters(ysort_parent: Node2D) -> void:
 	var specs: Array[Dictionary] = [
 		{
 			"name": "WinterSkater_Snezhik",
-			"species": "snezhik",
+			"species": "aurora_snezhik",
 			"tex": TEX_SKATER_SNEZHIK,
 			"mode": "figure8",
 			"center": _pond_center + Vector2(18.0, -2.0),
@@ -736,9 +747,13 @@ func _spawn_ambient_skaters(ysort_parent: Node2D) -> void:
 	for spec: Dictionary in specs:
 		var sk := AmbientSkaterNode.new()
 		sk.name = str(spec.get("name", "WinterSkater"))
-		sk.species_id = str(spec.get("species", "snezhik"))
+		sk.species_id = str(spec.get("species", "aurora_snezhik"))
 		sk.owner_ctrl = self
-		sk.skater_tex = _load_tex_safe(str(spec.get("tex", TEX_SKATER_SNEZHIK)))
+		var tex_path: String = str(spec.get("tex", TEX_SKATER_SNEZHIK))
+		sk.skater_tex = _load_tex_safe(tex_path)
+		var blink_path: String = tex_path.trim_suffix(".png") + "_blink.png"
+		if ResourceLoader.exists(blink_path):
+			sk.skater_blink_tex = _load_tex_safe(blink_path)
 		sk.orbit_mode = str(spec.get("mode", "figure8"))
 		sk.orbit_center = spec.get("center", _pond_center) as Vector2
 		sk.orbit_rx = float(spec.get("rx", 48.0))

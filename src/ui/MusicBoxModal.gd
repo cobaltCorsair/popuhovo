@@ -331,7 +331,7 @@ func _refresh_ui() -> void:
 		_return_bgm_btn.disabled = false
 	else:
 		_now_title_lbl.text = "Сейчас играет музыка текущей локации"
-		_now_cat_lbl.text = "Выбери любую из 24 песен — она заиграет сразу!"
+		_now_cat_lbl.text = "Выбери любую из 34 песен — она заиграет сразу!"
 		_play_toggle_btn.text = "▶ Включить шкатулку"
 		_return_bgm_btn.disabled = true
 

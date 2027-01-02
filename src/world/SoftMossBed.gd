@@ -48,4 +48,5 @@ func get_prompt() -> String:
 
 func interact(p: Node) -> void:
 	if p != null and p.has_method("start_outdoor_nap"):
+		AudioSystem.play_nest_blanket()
 		p.start_outdoor_nap(global_position + Vector2(0.0, -2.0), true)

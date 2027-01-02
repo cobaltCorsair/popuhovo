@@ -2421,6 +2421,7 @@ func _close_modal() -> void:
 		_moth_pond.is_playing = false
 	_reset_fishing_idle()
 	AudioSystem.set_music_override("")
+	AudioSystem.clear_ambience_override()
 	visible = false
 	PopuhovoTheme.sync_modal_lock(get_parent())
 
@@ -2671,21 +2672,33 @@ func _switch_mode(mode_id: String) -> void:
 	match _active_mode:
 		"hub":
 			_header_title_lbl.text = "Каталог игр Попухово"
+			AudioSystem.set_music_override("")
+			AudioSystem.clear_ambience_override()
 			_refresh_hub_cards()
 		"puhraoke":
 			_header_title_lbl.text = "Театр «Пухраоке»"
+			AudioSystem.set_music_override("")
+			AudioSystem.clear_ambience_override()
 			_reset_puhraoke_idle()
 		"school_quiz":
 			_header_title_lbl.text = "Попушкола"
+			AudioSystem.set_music_override("")
+			AudioSystem.clear_ambience_override()
 			_start_quiz_round()
 		"moth_catch":
 			_header_title_lbl.text = "Волшебный пруд"
+			AudioSystem.set_music_override("berry_rain_minigame")
+			AudioSystem.set_ambience_override("watermill_brook")
 			_start_moth_round()
 		"water_fishing":
 			_header_title_lbl.text = "Уютная рыбалка"
+			AudioSystem.set_music_override("")
+			AudioSystem.set_ambience_override("watermill_brook")
 			_set_fishing_spot(_fish_spot)
 		"puhovik_stack":
 			_header_title_lbl.text = "Попуховик"
+			AudioSystem.set_music_override("song_07")
+			AudioSystem.clear_ambience_override()
 			_start_puhovik_round()
 
 
@@ -3247,6 +3260,7 @@ func _hit_puhraoke_lane(lane: int) -> void:
 		if best_dt <= perfect_win:
 			_puh_score += 2
 			_puh_combo += 1
+			AudioSystem.play_rhythm_combo()
 			if _puh_stage != null:
 				_puh_stage.add_feedback("Идеально!", lane, Color("#ffe86b"))
 				_puh_stage.cheer_energy = minf(1.0, _puh_stage.cheer_energy + 0.45)
@@ -3254,6 +3268,8 @@ func _hit_puhraoke_lane(lane: int) -> void:
 		else:
 			_puh_score += 1
 			_puh_combo += 1
+			if _puh_combo >= 3:
+				AudioSystem.play_rhythm_combo()
 			if _puh_stage != null:
 				_puh_stage.add_feedback("Отлично!", lane, Color("#7ef7c8"))
 				_puh_stage.cheer_energy = minf(1.0, _puh_stage.cheer_energy + 0.25)
@@ -3886,7 +3902,7 @@ func _show_quiz_summary() -> void:
 			_quiz_explain_lbl.visible = true
 		if _quiz_replay_btn != null:
 			_quiz_replay_btn.text = "✦ Пройти ещё"
-		AudioSystem.play_celebrate_chord()
+		AudioSystem.play_school_stamp()
 		if _quiz_teacher_portrait != null:
 			_quiz_teacher_portrait.trigger_react(0.95)
 	elif _quiz_correct == 3:
@@ -4154,8 +4170,7 @@ func _on_pond_clicked(click_pos: Vector2) -> void:
 		_refresh_moth_collection_strip()
 	else:
 		_moth_pond.add_miss_ripple(click_pos)
-		if AudioSystem.has_method("_push_tone"):
-			AudioSystem._push_tone(320.0, 260.0, 0.06, 0.08, "sine")
+		AudioSystem.play_water_splash()
 
 
 func _step_moth_pond(delta: float) -> void:
@@ -4520,6 +4535,7 @@ func _start_fishing_cast(target_pos: Vector2) -> void:
 		_fish_catch_card.visible = false
 	if _fish_canvas != null:
 		_fish_canvas.start_cast(target_pos, _fish_wait_duration)
+	AudioSystem.play_water_splash()
 	AudioSystem.play_bubble_pop()
 	_refresh_fishing_hud()
 
@@ -4532,8 +4548,7 @@ func _handle_fishing_early_pull() -> void:
 		_fish_canvas.trigger_spook_ripple()
 		_fish_canvas.reset_idle()
 		_fish_canvas.show_notice("Ой, спугнули! Попробуй ещё раз", 2.4)
-	if AudioSystem.has_method("_push_tone"):
-		AudioSystem._push_tone(320.0, 210.0, 0.11, 0.11, "sine")
+	AudioSystem.play_water_splash()
 	_refresh_fishing_hud()
 
 
@@ -4570,10 +4585,10 @@ func _complete_fishing_catch() -> void:
 	_present_caught_treasure(chosen, is_new)
 	var rarity: String = str(chosen.get("rarity", "обычный"))
 	if is_new or rarity == "легендарный":
+		AudioSystem.play_water_treasure_catch()
 		AudioSystem.play_celebrate_chord()
 	else:
-		AudioSystem.play_wash_splash()
-		AudioSystem.play_pickup()
+		AudioSystem.play_water_treasure_catch()
 	_refresh_fishing_hud()
 	_refresh_fishing_strip()
 
@@ -4640,7 +4655,7 @@ func _step_fishing(delta: float) -> void:
 			_fish_state = "bite"
 			_fish_bite_remaining = FISHING_BITE_WINDOW
 			_fish_canvas.trigger_bite()
-			AudioSystem.play_wash_splash()
+			AudioSystem.play_water_splash()
 			AudioSystem.play_bubble_pop()
 			_refresh_fishing_hud()
 	elif _fish_state == "bite":

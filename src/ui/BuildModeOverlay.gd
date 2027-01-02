@@ -58,6 +58,25 @@ const BLOCKING_SIBLINGS: Array[String] = [
 	"CauldronModal",
 	"EndlessHubModal",
 	"LoreActivitiesModal",
+	"DaySummaryOverlay",
+	"MorningFairOverlay",
+	"CouncilModal",
+	"PuhVestnikModal",
+	"SchoolLessonModal",
+	"CulinaryWorkshopModal",
+	"CatchTrepuhOverlay",
+	"MusicBoxModal",
+	"VillageUpgradeModal",
+	"MuseumDonateModal",
+	"CompanionFlockModal",
+	"BelyashMinigameOverlay",
+	"OrchestraModal",
+	"WashTrepuhOverlay",
+	"DarkSideTrepuhOverlay",
+	"DonWorkshopModal",
+	"SpiritWitchModal",
+	"LilacDatesModal",
+	"MischiefEventsOverlay",
 ]
 
 const REMOTE_ZONE_NAMES: Array[String] = [
@@ -370,6 +389,22 @@ func _ready() -> void:
 		if is_active:
 			close_build_mode()
 	)
+	EventBus.hot_springs_enter_requested.connect(func(_r: Vector2) -> void:
+		if is_active:
+			close_build_mode()
+	)
+	EventBus.school_classroom_enter_requested.connect(func(_r: Vector2) -> void:
+		if is_active:
+			close_build_mode()
+	)
+	EventBus.museum_enter_requested.connect(func(_r: Vector2) -> void:
+		if is_active:
+			close_build_mode()
+	)
+	EventBus.wigwam_enter_requested.connect(func(_r: Vector2) -> void:
+		if is_active:
+			close_build_mode()
+	)
 	EventBus.nest_exit_requested.connect(func() -> void:
 		if is_active:
 			close_build_mode()
@@ -644,9 +679,14 @@ func _is_blocked() -> bool:
 	var parent: Node = get_parent()
 	if parent == null:
 		return false
+	var main_node: Node = parent.get_parent()
 	for sib_name: String in BLOCKING_SIBLINGS:
-		var n: Control = parent.get_node_or_null(sib_name) as Control
-		if n != null and n.visible:
+		var n: Node = parent.get_node_or_null(sib_name)
+		if n == null and main_node != null:
+			n = main_node.get_node_or_null(sib_name)
+		if n is Control and (n as Control).visible:
+			return true
+		if n is CanvasLayer and (n as CanvasLayer).visible:
 			return true
 	var cutscene: Node = parent.get_node_or_null("StoryCutsceneOverlay")
 	if cutscene != null and cutscene.has_method("is_modal_open") and bool(cutscene.is_modal_open()):

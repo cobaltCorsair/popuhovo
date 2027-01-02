@@ -303,6 +303,8 @@ func open_modal(initial_tab: String = "spirits") -> void:
 	if not was_open:
 		AudioSystem.play_page_turn()
 		_current_witch_speech = WITCH_GREETING_DEFAULT
+	AudioSystem.set_music_override("snow_globe_oracle")
+	AudioSystem.set_ambience_override("berry_cauldron" if _active_tab == "witch" else "spirit_wigwam")
 	_sync_panel_size()
 	_refresh_all()
 	EventBus.ui_modal_changed.emit(true)
@@ -314,6 +316,7 @@ func switch_tab(tab_id: String) -> void:
 		return
 	_active_tab = next_tab
 	AudioSystem.play_ui_click()
+	AudioSystem.set_ambience_override("berry_cauldron" if _active_tab == "witch" else "spirit_wigwam")
 	_refresh_all()
 
 
@@ -325,6 +328,8 @@ func close_modal() -> void:
 	if not visible:
 		return
 	visible = false
+	AudioSystem.set_music_override("")
+	AudioSystem.clear_ambience_override()
 	AudioSystem.play_ui_click()
 	var ui_layer: Node = get_tree().root.get_node_or_null("Main/UILayer")
 	if ui_layer != null:
@@ -951,7 +956,7 @@ func _on_drink_spirit_tea_pressed() -> void:
 	var btitle: String = str(bdef.get("title", "Шёпот ветра"))
 	var bshort: String = str(bdef.get("short_effect", ""))
 
-	AudioSystem.play_flute_melody([587.33, 659.25, 880.0], 0.14)
+	AudioSystem.play_oracle_chime()
 	FluffSystem.apply_spirit_blessing(bid)
 
 	EventBus.toast_message.emit("✦ Благословение Добрых Духов: «%s» (%s)!" % [btitle, bshort])
@@ -986,8 +991,8 @@ func _on_brew_potion_pressed(potion_id: String) -> void:
 			if cleared_bio:
 				EventBus.biology_status_changed.emit()
 
-	AudioSystem.play_bubble_pop()
-	AudioSystem.play_celebrate_chord()
+	AudioSystem.play_cauldron_bubble()
+	AudioSystem.play_craft_done()
 
 	var reaction: String = str(pdef.get("reaction", WITCH_GREETING_DEFAULT))
 	_current_witch_speech = reaction

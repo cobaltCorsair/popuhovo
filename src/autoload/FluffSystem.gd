@@ -1602,7 +1602,7 @@ func set_story_stage(new_stage: int) -> void:
 				)
 			if prev_stage < 2 and story_stage >= 2:
 				EventBus.toast_message.emit(
-					"Кто-то тихо пищит в колючках на юго-востоке… (открылся Дневник [J])"
+					"Кто-то тихо пищит в колючках на юго-востоке… (открылся Мухвник [J])"
 				)
 
 
@@ -1942,7 +1942,7 @@ func mark_arc_flag(flag: String) -> void:
 		_complete_arc(4, "arc4_complete", 12, 5)
 	elif story_arc == 5 and has_arc_flag("arc5_elder_talked") and has_arc_flag("arc5_beacon_lit"):
 		_complete_arc(5, "arc5_complete", 12, 6)
-	elif story_arc == 6 and has_arc_flag("arc6_trepuhokos_done") and has_arc_flag("arc6_mirror_called") and has_arc_flag("arc6_trial_done"):
+	elif story_arc == 6 and has_arc_flag("arc6_trepuhokos_done") and has_arc_flag("arc6_mirror_called") and has_arc_flag("arc6_trial_done") and has_arc_flag("barrier_finale_done"):
 		_complete_arc(6, "arc6_complete", 15, 7)
 	else:
 		EventBus.story_arc_changed.emit(story_arc, 0)
@@ -2135,7 +2135,7 @@ func is_feature_unlocked(feature_id: String) -> bool:
 func get_feature_lock_hint(feature_id: String) -> String:
 	match feature_id:
 		"journal":
-			return "Ещё не время — Дневник откроется чуть позже, когда соберёшь первые 3 ягодки!"
+			return "Ещё не время — Мухвник откроется чуть позже, когда соберёшь первые 3 ягодки!"
 		"sandbox":
 			return "Ещё не время — Песочница и игрушки откроются со временем, после выполнения заданий Главы II!"
 		"salon":

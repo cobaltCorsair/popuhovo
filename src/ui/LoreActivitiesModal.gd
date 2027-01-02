@@ -3385,6 +3385,7 @@ func _on_stage_play_pressed() -> void:
 	if _stage_play_btn != null:
 		_stage_play_btn.disabled = true
 		_set_carved_icon_button(_stage_play_btn, "Идёт спектакль · Акт 1 / 4", TEX_THEATER_POSTER)
+	AudioSystem.play_theater_curtain_chimes()
 	_on_theater_act_started(0)
 
 
@@ -3415,6 +3416,7 @@ func _finish_theater_play() -> void:
 	if _stage_canvas != null:
 		_stage_canvas.is_playing = false
 		_stage_canvas.trigger_finale_confetti()
+	AudioSystem.play_theater_curtain_chimes()
 	AudioSystem.play_celebrate_chord()
 	_call_record_theater_play(play_id)
 	if _stage_subtitle_lbl != null:

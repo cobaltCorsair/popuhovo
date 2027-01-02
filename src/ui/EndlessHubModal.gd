@@ -283,7 +283,7 @@ class BabyPopushokPreview extends Control:
 		if event is InputEventMouseButton:
 			var mb := event as InputEventMouseButton
 			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-				AudioSystem.play_chirp("player_baby")
+				AudioSystem.play_baby_peep()
 				trigger_love_burst(5)
 				accept_event()
 
@@ -1972,9 +1972,9 @@ func _on_care_action_pressed(action_id: String) -> void:
 				_baby_preview.trigger_love_burst(14)
 		else:
 			if action_id == "fluff":
-				AudioSystem.play_purr()
+				AudioSystem.play_petting_purr()
 			else:
-				AudioSystem.play_chirp("player_baby")
+				AudioSystem.play_baby_peep()
 				AudioSystem.play_pickup()
 			if _baby_preview != null:
 				_baby_preview.trigger_love_burst(8)
