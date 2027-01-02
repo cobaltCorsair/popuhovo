@@ -6,6 +6,47 @@ extends Node2D
 ## organic sandy-mossy lanes, and wild berry foraging edges with 6-nearest night lighting.
 
 const MAX_LIGHTS := 32
+const LIGHT_CULL_DIST_SQ := 540.0 * 540.0
+const PARTICLE_CULL_DIST_SQ := 440.0 * 440.0
+
+const HEAVY_UI_MODALS: Dictionary = {
+	"JournalModal": true,
+	"PuhflixOverlay": true,
+	"SalonWardrobeModal": true,
+	"MinigamesModal": true,
+	"GreenhouseGardenModal": true,
+	"PostboxModal": true,
+	"AlbumModal": true,
+	"CalendarModal": true,
+	"SwampMasterModal": true,
+	"DragonCastleModal": true,
+	"WanderingTraderModal": true,
+	"EndlessHubModal": true,
+	"LoreActivitiesModal": true,
+	"CouncilModal": true,
+	"PuhVestnikModal": true,
+	"SchoolLessonModal": true,
+	"BelyashMinigameOverlay": true,
+	"OrchestraModal": true,
+	"WashTrepuhOverlay": true,
+	"DarkSideTrepuhOverlay": true,
+	"DaySummaryOverlay": true,
+	"MorningFairOverlay": true,
+	"VillageUpgradeModal": true,
+	"MuseumDonateModal": true,
+	"CompanionFlockModal": true,
+	"PauseMenu": true,
+}
+
+const HEAVY_MAIN_MODALS: Dictionary = {
+	"DonWorkshopModal": true,
+	"SpiritWitchModal": true,
+	"LilacDatesModal": true,
+	"MischiefEventsOverlay": true,
+	"CulinaryWorkshopModal": true,
+	"MusicBoxModal": true,
+	"CatchTrepuhOverlay": true,
+}
 const TEX_MEADOW := "res://assets/placeholder/glade_nest/glade_meadow_tiles.png"
 const TEX_PATHS_OVERLAY := "res://assets/placeholder/glade_nest/popuhovo_paths_overlay.png"
 const TEX_STONES := "res://assets/placeholder/glade_nest/stepping_stones.png"
@@ -133,8 +174,10 @@ var _zoom_level: float = 2.5
 var _map_w: int = 52
 var _map_h: int = 36
 var _ysort: Node2D
+var _light_overlay: ColorRect
 var _light_mat: ShaderMaterial
 var _cloud_layer: Node2D
+var _cloud_redraw_accum: float = 0.0
 var _weather_overlay: WeatherOverlay
 var _festival_decor: PuhstevalDecor
 var _festival_guest_nodes: Array[Node2D] = []
@@ -149,10 +192,16 @@ var _fireflies: CPUParticles2D
 var _falling_leaves: CPUParticles2D
 var _wildlife: AmbientWildlife
 var _zones: Array = []
+var _zone_entries: Array[Dictionary] = []
+var _zone_check_accum: float = 0.0
 var _current_zone_id: String = "zone_village"
 var _wipe_timer: float = 0.0
 var _clock: float = 0.0
 var _ui_locked: bool = false
+var _world_paused_by_modal: bool = false
+var _cullable_particles: Array[CPUParticles2D] = []
+var _particles_gathered: bool = false
+var _particle_cull_accum: float = 0.0
 var _sandbox_dug: bool = false
 var _greenhouse_picks: int = 0
 var _school_graduated: bool = false
@@ -3042,6 +3091,20 @@ func _ready() -> void:
 	_map_w = int(map_data.get("width", 52))
 	_map_h = int(map_data.get("height", 36))
 	_zones = map_data.get("zones", [])
+	_zone_entries.clear()
+	for z_v in _zones:
+		if z_v is Dictionary:
+			var z: Dictionary = z_v
+			_zone_entries.append({
+				"id": str(z.get("id", "")),
+				"name_key": str(z.get("name_key", "")),
+				"rect": Rect2(
+					float(z.get("x", 0.0)),
+					float(z.get("y", 0.0)),
+					float(z.get("w", 0.0)),
+					float(z.get("h", 0.0))
+				),
+			})
 
 	_build_meadow_ground()
 	_spawn_paths_and_depth(map_data)
@@ -3070,6 +3133,7 @@ func _ready() -> void:
 
 	var overlay := get_tree().root.get_node_or_null("Main/LightingLayer/LightingOverlay") as ColorRect
 	if overlay != null:
+		_light_overlay = overlay
 		_light_mat = overlay.material as ShaderMaterial
 
 	EventBus.time_updated.connect(_on_time_updated)
@@ -3145,10 +3209,57 @@ func _on_companion_changed(_cid: String) -> void:
 	_sync_companion()
 
 
+func _is_node_modal_open(node: Node) -> bool:
+	if node == null or not is_instance_valid(node):
+		return false
+	if node.has_method("is_modal_open"):
+		return bool(node.call("is_modal_open"))
+	if node is CanvasLayer:
+		return (node as CanvasLayer).visible
+	if node is CanvasItem:
+		return (node as CanvasItem).visible
+	return false
+
+
+func _has_heavy_modal_open() -> bool:
+	var tree := get_tree()
+	if tree == null or tree.root == null:
+		return false
+	var main_node := tree.root.get_node_or_null("Main")
+	if main_node == null:
+		return false
+	var ui_layer := main_node.get_node_or_null("UILayer")
+	if ui_layer != null:
+		for ch in ui_layer.get_children():
+			if HEAVY_UI_MODALS.has(str(ch.name)) and _is_node_modal_open(ch):
+				return true
+	for ch in main_node.get_children():
+		if HEAVY_MAIN_MODALS.has(str(ch.name)) and _is_node_modal_open(ch):
+			return true
+	return false
+
+
+func _set_world_paused_by_modal(paused: bool) -> void:
+	if _world_paused_by_modal == paused:
+		return
+	_world_paused_by_modal = paused
+	var mode := Node.PROCESS_MODE_DISABLED if paused else Node.PROCESS_MODE_INHERIT
+	if _ysort != null and is_instance_valid(_ysort):
+		_ysort.process_mode = mode
+	if _wildlife != null and is_instance_valid(_wildlife):
+		_wildlife.process_mode = Node.PROCESS_MODE_DISABLED if (paused or not _wildlife.visible) else Node.PROCESS_MODE_INHERIT
+	if _weather_overlay != null and is_instance_valid(_weather_overlay):
+		_weather_overlay.process_mode = mode
+	if not paused and visible:
+		_update_lighting_shader()
+
+
 func _on_ui_modal_changed(b: bool) -> void:
 	_ui_locked = b
 	if b:
 		_is_dragging_map = false
+	var should_pause := visible and b and _has_heavy_modal_open()
+	_set_world_paused_by_modal(should_pause)
 
 
 func _on_zoom_delta_requested(d: float) -> void:
@@ -3178,6 +3289,10 @@ func set_village_active(active: bool, return_pos: Vector2 = Vector2.ZERO) -> voi
 	process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
 	_is_dragging_map = false
 	_cam_pan_offset = Vector2.ZERO
+	if not active:
+		_set_world_paused_by_modal(false)
+		if _light_overlay != null and is_instance_valid(_light_overlay):
+			_light_overlay.visible = true
 	if _cam != null:
 		_cam.enabled = active
 		_cam.position = Vector2.ZERO
@@ -3195,6 +3310,7 @@ func set_village_active(active: bool, return_pos: Vector2 = Vector2.ZERO) -> voi
 		if player != null:
 			_snap_active_companion_to_player()
 		_apply_zoom(_zoom_level)
+		_set_world_paused_by_modal(_ui_locked and _has_heavy_modal_open())
 		_update_lighting_shader()
 		EventBus.zone_changed.emit("village")
 		if _pending_squeak_dialogue:
@@ -5130,6 +5246,8 @@ func _sync_chapter1_clean_forest() -> void:
 
 	# Hide distracting flying butterflies/birds/bugs until player completes Chapter I & early Arc II intro
 	_set_world_node_active(_wildlife, sandbox_open or arc >= 3 or (arc >= 2 and arc2_intro_done))
+	if _world_paused_by_modal and _wildlife != null and is_instance_valid(_wildlife):
+		_wildlife.process_mode = Node.PROCESS_MODE_DISABLED
 
 	# Gradual NPC appearance so the forest stays calm and uncluttered:
 	# - Arc 1: ONLY Snezhinka in the thorns (zero distracting NPC crowds!)
@@ -5532,13 +5650,34 @@ func _trigger_nearby_guest_cheers(origin: Vector2, fest_id: String, is_player_bd
 
 
 func _process(delta: float) -> void:
+	if _world_paused_by_modal:
+		return
 	_clock += delta
+
+	if not _particles_gathered:
+		_particles_gathered = true
+		_gather_cullable_particles(self)
+		_cull_far_particles()
+	else:
+		_particle_cull_accum += delta
+		if _particle_cull_accum >= 0.35:
+			_particle_cull_accum = 0.0
+			_cull_far_particles()
 
 	if _cloud_layer != null:
 		var cl := _cloud_layer as CloudShadowLayer
-		cl.drift_x += delta * 3.0
-		cl.alpha_scale = 0.0 if TimeSystem.is_night() else 1.0
-		cl.queue_redraw()
+		if TimeSystem.is_night():
+			if cl.visible:
+				cl.visible = false
+		else:
+			var was_hidden := not cl.visible
+			cl.visible = true
+			cl.alpha_scale = 1.0
+			cl.drift_x += delta * 3.0
+			_cloud_redraw_accum += delta
+			if was_hidden or _cloud_redraw_accum >= 0.05:
+				_cloud_redraw_accum = 0.0
+				cl.queue_redraw()
 
 	if _wipe_timer > 0.0:
 		_wipe_timer = maxf(0.0, _wipe_timer - delta * 1.4)
@@ -5551,8 +5690,47 @@ func _process(delta: float) -> void:
 		_cam.position = _cam_pan_offset
 
 	_update_tree_canopy_fade(delta)
-	_update_player_zone()
+	_zone_check_accum += delta
+	if _zone_check_accum >= 0.15:
+		_zone_check_accum = 0.0
+		_update_player_zone()
 	_update_lighting_shader()
+
+
+func _gather_cullable_particles(node: Node) -> void:
+	if node == null or not is_instance_valid(node):
+		return
+	if node == _weather_overlay or node == _fireflies or node == _falling_leaves or node == player or node == _social_director:
+		return
+	if node is WeatherOverlay or node is NpcPopushok or node is SwampMasterNpc or node is LarnNpc or node is OtsiNpc or node is BerryBush or node is ForageNode:
+		return
+	if node is CPUParticles2D:
+		var cp := node as CPUParticles2D
+		if not cp.one_shot and cp.emitting:
+			_cullable_particles.append(cp)
+		return
+	for ch in node.get_children():
+		_gather_cullable_particles(ch)
+
+
+func _cull_far_particles() -> void:
+	if _cullable_particles.is_empty():
+		return
+	var focus := player.global_position + _cam_pan_offset if player != null else Vector2(582.0, 506.0)
+	var i := _cullable_particles.size() - 1
+	while i >= 0:
+		var cp := _cullable_particles[i]
+		if cp == null or not is_instance_valid(cp):
+			_cullable_particles.remove_at(i)
+			i -= 1
+			continue
+		if not cp.is_visible_in_tree():
+			i -= 1
+			continue
+		var should_emit := cp.global_position.distance_squared_to(focus) <= PARTICLE_CULL_DIST_SQ
+		if cp.emitting != should_emit:
+			cp.emitting = should_emit
+		i -= 1
 
 
 func _is_point_under_tree(pt: Vector2, tpos: Vector2, sc: float, pad_x: float = 56.0) -> bool:
@@ -5563,6 +5741,9 @@ func _update_tree_canopy_fade(delta: float) -> void:
 	if _tree_entries.is_empty():
 		return
 	var mouse_pos := get_global_mouse_position()
+	var has_player := player != null
+	var ppos := player.position if has_player else Vector2.ZERO
+	var focus := (ppos + _cam_pan_offset) if has_player else mouse_pos
 	var step := minf(1.0, delta * 9.0)
 	for entry: Dictionary in _tree_entries:
 		var spr := entry["sprite"] as Sprite2D
@@ -5570,28 +5751,42 @@ func _update_tree_canopy_fade(delta: float) -> void:
 			continue
 		var tpos := entry["pos"] as Vector2
 		var sc := float(entry["scale"])
+		var near_viewport := absf(tpos.x - focus.x) <= 460.0 and absf(tpos.y - focus.y) <= 460.0
+		var near_player := has_player and absf(tpos.x - ppos.x) <= 320.0 and absf(tpos.y - ppos.y) <= 320.0
+		var near_mouse := absf(tpos.x - mouse_pos.x) <= 320.0 and absf(tpos.y - mouse_pos.y) <= 320.0
+		if not _canopy_xray_all and not near_viewport and not near_player and not near_mouse:
+			if spr.modulate.a >= 0.995:
+				if spr.modulate.a < 1.0:
+					spr.modulate.a = 1.0
+				continue
+			spr.modulate.a = lerpf(spr.modulate.a, 1.0, step)
+			continue
 		var fade := _canopy_xray_all
-		if not fade and player != null and _is_point_under_tree(player.position, tpos, sc, 58.0):
+		if not fade and near_player and _is_point_under_tree(ppos, tpos, sc, 58.0):
 			fade = true
-		if not fade and _is_point_under_tree(mouse_pos, tpos, sc, 52.0):
+		if not fade and near_mouse and _is_point_under_tree(mouse_pos, tpos, sc, 52.0):
 			fade = true
-		if not fade and _swamp_master_npc != null and is_instance_valid(_swamp_master_npc) and _swamp_master_npc.visible and _is_point_under_tree(_swamp_master_npc.position, tpos, sc, 64.0):
-			fade = true
-		if not fade:
-			for npc: Node2D in _npc_nodes:
-				if is_instance_valid(npc) and _is_point_under_tree(npc.position, tpos, sc, 58.0):
-					fade = true
-					break
-		spr.modulate.a = lerpf(spr.modulate.a, 0.34 if fade else 1.0, step)
+		if not fade and near_viewport:
+			if _swamp_master_npc != null and is_instance_valid(_swamp_master_npc) and _swamp_master_npc.visible and _is_point_under_tree(_swamp_master_npc.position, tpos, sc, 64.0):
+				fade = true
+			if not fade:
+				for npc: Node2D in _npc_nodes:
+					if is_instance_valid(npc) and npc.visible and _is_point_under_tree(npc.position, tpos, sc, 58.0):
+						fade = true
+						break
+		var target_a := 0.34 if fade else 1.0
+		if absf(spr.modulate.a - target_a) > 0.002:
+			spr.modulate.a = lerpf(spr.modulate.a, target_a, step)
+		elif spr.modulate.a != target_a:
+			spr.modulate.a = target_a
 
 
 func _update_player_zone() -> void:
-	if player == null or _zones.is_empty():
+	if player == null or _zone_entries.is_empty():
 		return
 	var p := player.position
-	for z_v in _zones:
-		var z: Dictionary = z_v
-		var rect := Rect2(float(z["x"]), float(z["y"]), float(z["w"]), float(z["h"]))
+	for z: Dictionary in _zone_entries:
+		var rect := z["rect"] as Rect2
 		if rect.has_point(p):
 			var zid := str(z["id"])
 			if zid != _current_zone_id:
@@ -5613,6 +5808,14 @@ func _update_lighting_shader() -> void:
 	var night_mix := 1.0 if phase == "night" else 0.0
 	var dusk_mix := 0.85 if phase == "evening" else (0.35 if phase == "morning" else 0.0)
 
+	if night_mix <= 0.001 and dusk_mix <= 0.001 and _wipe_timer <= 0.001:
+		if _light_overlay != null and is_instance_valid(_light_overlay):
+			_light_overlay.visible = false
+		return
+
+	if _light_overlay != null and is_instance_valid(_light_overlay):
+		_light_overlay.visible = true
+
 	var virtual_res := get_viewport_rect().size / _zoom_level
 	_light_mat.set_shader_parameter("u_virtual_res", virtual_res)
 	_light_mat.set_shader_parameter("u_night_mix", night_mix)
@@ -5625,20 +5828,25 @@ func _update_lighting_shader() -> void:
 	var candidates: Array[Dictionary] = []
 	if _snezhinka_npc != null and is_instance_valid(_snezhinka_npc) and _snezhinka_npc.is_washed and _snezhinka_npc.visible:
 		var spos := _snezhinka_npc.global_position + Vector2(0.0, -12.0)
-		candidates.append({
-			"dist": spos.distance_squared_to(focus),
-			"world": spos,
-			"rad": 38.0,
-			"inten": 0.78,
-			"col": Vector4(0.60, 0.88, 1.0, 1.0),
-		})
+		var sdist_sq := spos.distance_squared_to(focus)
+		if sdist_sq <= LIGHT_CULL_DIST_SQ:
+			candidates.append({
+				"dist": sdist_sq,
+				"world": spos,
+				"rad": 38.0,
+				"inten": 0.78,
+				"col": Vector4(0.60, 0.88, 1.0, 1.0),
+			})
 	for i in range(_static_lights_pr.size()):
 		var pr: Vector4 = _static_lights_pr[i]
 		var wpos := Vector2(pr.x, pr.y)
+		var dist_sq := wpos.distance_squared_to(focus)
+		if dist_sq > LIGHT_CULL_DIST_SQ:
+			continue
 		var flicker_i := 0.94 + 0.06 * sin(_clock * 4.2 + float(i) * 1.9)
 		var inten: float = pr.w * (flicker_i if _static_lights_flicker[i] else 1.0)
 		candidates.append({
-			"dist": wpos.distance_squared_to(focus),
+			"dist": dist_sq,
 			"world": wpos,
 			"rad": pr.z,
 			"inten": inten,
@@ -5720,12 +5928,14 @@ func _update_lighting_shader() -> void:
 		candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["dist"]) < float(b["dist"]))
 
 	var active_count := mini(candidates.size(), MAX_LIGHTS)
+	var canvas_xform := get_viewport().get_canvas_transform()
+	var inv_zoom := 1.0 / _zoom_level
 	var pos_rad: Array[Vector4] = []
 	var cols: Array[Vector4] = []
 	for i in range(MAX_LIGHTS):
 		if i < active_count:
 			var item: Dictionary = candidates[i]
-			var vp := _world_to_virtual(item["world"] as Vector2)
+			var vp := (canvas_xform * (item["world"] as Vector2)) * inv_zoom
 			pos_rad.append(Vector4(vp.x, vp.y, float(item["rad"]), float(item["inten"])))
 			cols.append(item["col"] as Vector4)
 		else:
@@ -5744,6 +5954,9 @@ func _append_dynamic_lights(candidates: Array[Dictionary], focus: Vector2, entri
 			wpos = entry["world"] as Vector2
 		elif entry.has("pos") and entry["pos"] is Vector2:
 			wpos = entry["pos"] as Vector2
+		var dist_sq := wpos.distance_squared_to(focus)
+		if dist_sq > LIGHT_CULL_DIST_SQ:
+			continue
 		var rad := float(entry.get("rad", entry.get("radius", 56.0)))
 		var inten := float(entry.get("inten", entry.get("intensity", entry.get("strength", 0.8))))
 		var col_v4 := Vector4(1.0, 0.88, 0.56, 1.0)
@@ -5754,7 +5967,7 @@ func _append_dynamic_lights(candidates: Array[Dictionary], focus: Vector2, entri
 			var c := col_raw as Color
 			col_v4 = Vector4(c.r, c.g, c.b, c.a)
 		candidates.append({
-			"dist": wpos.distance_squared_to(focus),
+			"dist": dist_sq,
 			"world": wpos,
 			"rad": rad,
 			"inten": inten,

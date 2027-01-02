@@ -41,6 +41,7 @@ var _perched_player: PlayerPopushok = null
 var _perch_saved_pos: Vector2 = Vector2.ZERO
 var _dialogue_open: bool = false
 var _ui_modal_open: bool = false
+var _on_screen: bool = false
 
 
 func _ready() -> void:
@@ -90,8 +91,16 @@ func _ready() -> void:
 	_fireflies.scale_amount_max = 2.1
 	_fireflies.color = Color(0.72, 1.0, 0.78, 0.85)
 	SparkleFx.style(_fireflies, "orb")
-	_fireflies.emitting = true
+	_fireflies.emitting = _on_screen
 	add_child(_fireflies)
+
+	var vis := VisibleOnScreenNotifier2D.new()
+	vis.rect = Rect2(-64.0, -96.0, 128.0, 112.0)
+	vis.screen_entered.connect(_on_screen_entered)
+	vis.screen_exited.connect(_on_screen_exited)
+	add_child(vis)
+	_on_screen = vis.is_on_screen()
+	_fireflies.emitting = _on_screen
 
 	var arc2_beacon := QuestBeacon.new()
 	arc2_beacon.label_text = "Хранитель [E]"
@@ -157,22 +166,36 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-func _process(delta: float) -> void:
-	_anim_clock += delta
-	if _sprite != null:
-		if _is_perching:
-			_sprite.frame = 3 if int(_anim_clock * 3.5) % 2 == 0 else 2
-		else:
-			var cycle := fmod(_anim_clock, 4.4)
-			if cycle > 4.08:
-				_sprite.frame = 1  # gentle blink
-			elif cycle > 2.3 and cycle < 2.65:
-				_sprite.frame = 3  # soft chuckle / mug lift
-			else:
-				_sprite.frame = 0
+func _on_screen_entered() -> void:
+	_on_screen = true
+	if _fireflies != null:
+		_fireflies.emitting = true
 
-	if _speech_bubble != null:
-		_speech_bubble.update_bubble(delta, SPEECH_ANCHOR, scale)
+
+func _on_screen_exited() -> void:
+	_on_screen = false
+	if _fireflies != null:
+		_fireflies.emitting = false
+
+
+func _process(delta: float) -> void:
+	var bubble_visible := _speech_bubble != null and _speech_bubble.visible
+	if _on_screen or _is_perching or bubble_visible:
+		_anim_clock += delta
+		if _sprite != null:
+			if _is_perching:
+				_sprite.frame = 3 if int(_anim_clock * 3.5) % 2 == 0 else 2
+			else:
+				var cycle := fmod(_anim_clock, 4.4)
+				if cycle > 4.08:
+					_sprite.frame = 1  # gentle blink
+				elif cycle > 2.3 and cycle < 2.65:
+					_sprite.frame = 3  # soft chuckle / mug lift
+				else:
+					_sprite.frame = 0
+
+		if bubble_visible:
+			_speech_bubble.update_bubble(delta, SPEECH_ANCHOR, scale)
 
 	if _dialogue_open or _ui_modal_open or not visible or not is_visible_in_tree():
 		return

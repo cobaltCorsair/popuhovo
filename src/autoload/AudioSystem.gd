@@ -28,6 +28,8 @@ const MUSIC_BOX_BASE_DB := -9.5
 const SFX_BASE_DB := -7.0
 const SYNTH_BASE_DB := -11.0
 const SFX_POOL_SIZE := 8
+const BGM_CACHE_MAX := 5
+const AMB_CACHE_MAX := 4
 
 ## Complete 24-track Jukebox / Music Box catalog (all 22 Suno songs + full remix anthem + music-box lullaby loop)
 const JUKEBOX_TRACKS: Array[Dictionary] = [
@@ -166,11 +168,19 @@ var _voices: Array[Dictionary] = []
 var _bgm_decks: Array[AudioStreamPlayer] = []
 var _bgm_deck_paths: Array[String] = ["", ""]
 var _bgm_active_deck: int = 0
+var _bgm_cache: Dictionary = {}
+var _bgm_cache_order: Array[String] = []
+var _pending_bgm_path: String = ""
+var _pending_bgm_immediate: bool = false
+var _pending_box_path: String = ""
+var _bgm_failed_paths: Dictionary = {}
 
 # Dual-deck streaming biome ambience loops
 var _amb_decks: Array[AudioStreamPlayer] = []
 var _amb_deck_paths: Array[String] = ["", ""]
 var _amb_active_deck: int = 0
+var _amb_cache: Dictionary = {}
+var _amb_cache_order: Array[String] = []
 
 # Dedicated 24-track Music Box / Jukebox player
 var _music_box_player: AudioStreamPlayer
@@ -343,6 +353,69 @@ func _ensure_audio_running_after_gesture() -> void:
 				cur_amb.play()
 
 
+func _configure_stream_loop(stream: AudioStream, enable_loop: bool) -> void:
+	if stream == null or not enable_loop:
+		return
+	if stream is AudioStreamMP3:
+		(stream as AudioStreamMP3).loop = true
+	elif stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = true
+	elif stream is AudioStreamWAV:
+		(stream as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
+
+
+func _bgm_cache_get(path: String) -> AudioStream:
+	if path.is_empty() or not _bgm_cache.has(path):
+		return null
+	var stream := _bgm_cache[path] as AudioStream
+	if stream == null:
+		_bgm_cache.erase(path)
+		_bgm_cache_order.erase(path)
+		return null
+	_bgm_cache_order.erase(path)
+	_bgm_cache_order.append(path)
+	return stream
+
+
+func _bgm_cache_put(path: String, stream: AudioStream) -> void:
+	if path.is_empty() or stream == null:
+		return
+	_bgm_cache[path] = stream
+	_bgm_cache_order.erase(path)
+	_bgm_cache_order.append(path)
+	while _bgm_cache_order.size() > BGM_CACHE_MAX:
+		var oldest: String = _bgm_cache_order[0]
+		_bgm_cache_order.remove_at(0)
+		if oldest != path:
+			_bgm_cache.erase(oldest)
+
+
+func _amb_cache_get(path: String) -> AudioStream:
+	if path.is_empty() or not _amb_cache.has(path):
+		return null
+	var stream := _amb_cache[path] as AudioStream
+	if stream == null:
+		_amb_cache.erase(path)
+		_amb_cache_order.erase(path)
+		return null
+	_amb_cache_order.erase(path)
+	_amb_cache_order.append(path)
+	return stream
+
+
+func _amb_cache_put(path: String, stream: AudioStream) -> void:
+	if path.is_empty() or stream == null:
+		return
+	_amb_cache[path] = stream
+	_amb_cache_order.erase(path)
+	_amb_cache_order.append(path)
+	while _amb_cache_order.size() > AMB_CACHE_MAX:
+		var oldest: String = _amb_cache_order[0]
+		_amb_cache_order.remove_at(0)
+		if oldest != path:
+			_amb_cache.erase(oldest)
+
+
 func _load_stream_safe(path: String, enable_loop: bool = false, cache_it: bool = false) -> AudioStream:
 	if path.is_empty():
 		return null
@@ -362,13 +435,7 @@ func _load_stream_safe(path: String, enable_loop: bool = false, cache_it: bool =
 			stream = AudioStreamWAV.load_from_file(path)
 	if stream == null:
 		return null
-	if enable_loop:
-		if stream is AudioStreamMP3:
-			(stream as AudioStreamMP3).loop = true
-		elif stream is AudioStreamOggVorbis:
-			(stream as AudioStreamOggVorbis).loop = true
-		elif stream is AudioStreamWAV:
-			(stream as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
+	_configure_stream_loop(stream, enable_loop)
 	if cache_it:
 		_sfx_cache[path] = stream
 	return stream
@@ -581,10 +648,9 @@ func _get_active_amb_path() -> String:
 	return AMBIENT_LOOP_PATHS["village_day"]
 
 
-func _sync_bgm_deck_target(immediate: bool = false) -> void:
-	if _bgm_decks.size() < 2:
+func _activate_bgm_stream(want_path: String, stream: AudioStream, immediate: bool) -> void:
+	if _bgm_decks.size() < 2 or stream == null:
 		return
-	var want_path: String = _get_active_bgm_path()
 	if want_path == _bgm_deck_paths[_bgm_active_deck]:
 		var cur_p := _bgm_decks[_bgm_active_deck]
 		if not _music_box_active and cur_p.stream != null and not cur_p.playing:
@@ -593,8 +659,8 @@ func _sync_bgm_deck_target(immediate: bool = false) -> void:
 	# Swap onto inactive deck for smooth crossfade
 	var next_deck: int = 1 - _bgm_active_deck
 	var deck_p: AudioStreamPlayer = _bgm_decks[next_deck]
-	var stream: AudioStream = _load_stream_safe(want_path, true, false)
-	if stream == null:
+	if not immediate and _bgm_deck_paths[next_deck] == want_path and deck_p.stream == stream and deck_p.playing:
+		_bgm_active_deck = next_deck
 		return
 	deck_p.stop()
 	deck_p.stream = stream
@@ -602,6 +668,118 @@ func _sync_bgm_deck_target(immediate: bool = false) -> void:
 	deck_p.play(0.0)
 	_bgm_deck_paths[next_deck] = want_path
 	_bgm_active_deck = next_deck
+
+
+func _poll_pending_bgm() -> void:
+	if _pending_bgm_path.is_empty():
+		return
+	var path: String = _pending_bgm_path
+	var status: ResourceLoader.ThreadLoadStatus = ResourceLoader.load_threaded_get_status(path)
+	if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		return
+	var immediate: bool = _pending_bgm_immediate
+	_pending_bgm_path = ""
+	_pending_bgm_immediate = false
+	var stream: AudioStream = null
+	if status == ResourceLoader.THREAD_LOAD_LOADED:
+		var res: Resource = ResourceLoader.load_threaded_get(path)
+		if res is AudioStream:
+			stream = res as AudioStream
+			_configure_stream_loop(stream, true)
+	if stream == null:
+		# Graceful fallback for THREAD_LOAD_FAILED / THREAD_LOAD_INVALID_RESOURCE or single-threaded Web edge cases
+		stream = _load_stream_safe(path, true, false)
+	if stream == null:
+		_bgm_failed_paths[path] = true
+		return
+	_bgm_cache_put(path, stream)
+	if path == _get_active_bgm_path():
+		_activate_bgm_stream(path, stream, immediate)
+
+
+func _poll_pending_music_box() -> void:
+	if _pending_box_path.is_empty():
+		return
+	if not _music_box_active or _music_box_player == null:
+		_pending_box_path = ""
+		return
+	var path: String = _pending_box_path
+	var status: ResourceLoader.ThreadLoadStatus = ResourceLoader.load_threaded_get_status(path)
+	if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		return
+	_pending_box_path = ""
+	var stream: AudioStream = null
+	if status == ResourceLoader.THREAD_LOAD_LOADED:
+		var res: Resource = ResourceLoader.load_threaded_get(path)
+		if res is AudioStream:
+			stream = res as AudioStream
+			_configure_stream_loop(stream, true)
+	if stream == null:
+		stream = _load_stream_safe(path, true, false)
+	if stream == null:
+		return
+	_bgm_cache_put(path, stream)
+	_music_box_player.stop()
+	_music_box_player.stream = stream
+	_music_box_player.volume_db = BGM_SILENT_DB
+	_music_box_player.play(0.0)
+
+
+func _sync_bgm_deck_target(immediate: bool = false) -> void:
+	if _bgm_decks.size() < 2:
+		return
+	var want_path: String = _get_active_bgm_path()
+	if want_path.is_empty() or _bgm_failed_paths.has(want_path):
+		return
+	if want_path == _bgm_deck_paths[_bgm_active_deck]:
+		_pending_bgm_path = ""
+		_pending_bgm_immediate = false
+		var cur_p := _bgm_decks[_bgm_active_deck]
+		if not _music_box_active and cur_p.stream != null and not cur_p.playing:
+			cur_p.play()
+		return
+	# 1. Fast-path: 0ms hit from LRU BGM cache
+	var cached: AudioStream = _bgm_cache_get(want_path)
+	if cached != null:
+		_pending_bgm_path = ""
+		_pending_bgm_immediate = false
+		_activate_bgm_stream(want_path, cached, immediate)
+		return
+	# 2. Immediate load (e.g. startup)
+	if immediate:
+		var stream: AudioStream = null
+		if want_path == _pending_bgm_path and ResourceLoader.load_threaded_get_status(want_path) == ResourceLoader.THREAD_LOAD_LOADED:
+			var res: Resource = ResourceLoader.load_threaded_get(want_path)
+			if res is AudioStream:
+				stream = res as AudioStream
+				_configure_stream_loop(stream, true)
+		_pending_bgm_path = ""
+		_pending_bgm_immediate = false
+		if stream == null:
+			stream = _load_stream_safe(want_path, true, false)
+		if stream == null:
+			_bgm_failed_paths[want_path] = true
+			return
+		_bgm_cache_put(want_path, stream)
+		_activate_bgm_stream(want_path, stream, true)
+		return
+	# 3. Non-blocking threaded request (polled in _process)
+	if want_path != _pending_bgm_path:
+		if ResourceLoader.exists(want_path):
+			var err: Error = ResourceLoader.load_threaded_request(want_path, "AudioStream")
+			if err == OK:
+				_pending_bgm_path = want_path
+				_pending_bgm_immediate = false
+				return
+		# Fallback if resource is external-only or threaded request rejected
+		_pending_bgm_path = ""
+		_pending_bgm_immediate = false
+		var fallback_stream: AudioStream = _load_stream_safe(want_path, true, false)
+		if fallback_stream == null:
+			_bgm_failed_paths[want_path] = true
+			return
+		_bgm_cache_put(want_path, fallback_stream)
+		_activate_bgm_stream(want_path, fallback_stream, false)
 
 
 func _sync_amb_deck_target(immediate: bool = false) -> void:
@@ -615,8 +793,14 @@ func _sync_amb_deck_target(immediate: bool = false) -> void:
 		return
 	var next_deck: int = 1 - _amb_active_deck
 	var deck_p: AudioStreamPlayer = _amb_decks[next_deck]
-	var stream: AudioStream = _load_stream_safe(want_path, true, false)
+	var stream: AudioStream = _amb_cache_get(want_path)
 	if stream == null:
+		stream = _load_stream_safe(want_path, true, false)
+		if stream == null:
+			return
+		_amb_cache_put(want_path, stream)
+	if not immediate and _amb_deck_paths[next_deck] == want_path and deck_p.stream == stream and deck_p.playing:
+		_amb_active_deck = next_deck
 		return
 	deck_p.stop()
 	deck_p.stream = stream
@@ -664,16 +848,34 @@ func start_music_box(track_id: String = "tin_nyan", pin_across_world: bool = fal
 		_push_tone(620.0, 520.0, 0.030, 0.075, "tri", 0.0)
 		_push_tone(1174.66, 1176.0, 0.22, 0.085, "sine", 0.07)
 		if _music_box_player != null:
-			var stream: AudioStream = _load_stream_safe(track_path, true, false)
-			if stream != null:
+			var cached: AudioStream = _bgm_cache_get(track_path)
+			if cached != null:
+				_pending_box_path = ""
 				_music_box_player.stop()
-				_music_box_player.stream = stream
+				_music_box_player.stream = cached
 				_music_box_player.volume_db = BGM_SILENT_DB
 				_music_box_player.play(0.0)
+			else:
+				_music_box_player.stop()
+				_music_box_player.stream = null
+				var queued := false
+				if ResourceLoader.exists(track_path):
+					if ResourceLoader.load_threaded_request(track_path, "AudioStream") == OK:
+						_pending_box_path = track_path
+						queued = true
+				if not queued:
+					_pending_box_path = ""
+					var stream: AudioStream = _load_stream_safe(track_path, true, false)
+					if stream != null:
+						_bgm_cache_put(track_path, stream)
+						_music_box_player.stream = stream
+						_music_box_player.volume_db = BGM_SILENT_DB
+						_music_box_player.play(0.0)
 	EventBus.music_box_state_changed.emit(true, tid, str(info.get("title", tid)))
 
 
 func stop_music_box(play_click: bool = false) -> void:
+	_pending_box_path = ""
 	if not _music_box_active:
 		return
 	_music_box_active = false
@@ -725,7 +927,8 @@ func _process(delta: float) -> void:
 	if _is_headless or not _initial_audio_started:
 		return
 
-	# 1. Dual-deck BGM crossfade
+	# 1. Dual-deck BGM crossfade (non-blocking threaded load + LRU cache)
+	_poll_pending_bgm()
 	_sync_bgm_deck_target(false)
 	var active_bgm_db := BGM_SILENT_DB
 	if not _music_box_active and not muted and music_volume > 0.001:
@@ -765,6 +968,7 @@ func _process(delta: float) -> void:
 			ap.play()
 
 	# 3. Dedicated Music Box / Jukebox fade
+	_poll_pending_music_box()
 	if _music_box_player != null:
 		if _music_box_active:
 			if _music_box_player.stream != null and not _music_box_player.playing:

@@ -58,6 +58,7 @@ static func spawn_floating_pickup(parent_node: Node, world_pos: Vector2, text: S
 @export var flip_h: bool = false
 
 var has_harvest: bool = true
+var _on_screen: bool = false
 var _sprite: Sprite2D
 var _sparkle: CPUParticles2D
 var _burst: CPUParticles2D
@@ -129,7 +130,31 @@ func _ready() -> void:
 	acol.shape = ashape
 	area.add_child(acol)
 	add_child(area)
+
+	var vis := VisibleOnScreenNotifier2D.new()
+	vis.rect = Rect2(-52.0, -68.0, 104.0, 84.0)
+	vis.screen_entered.connect(_on_screen_entered)
+	vis.screen_exited.connect(_on_screen_exited)
+	add_child(vis)
+	_on_screen = vis.is_on_screen()
+
 	_update_visual()
+	set_process(false)
+
+
+func _on_screen_entered() -> void:
+	_on_screen = true
+	_sync_sparkle()
+
+
+func _on_screen_exited() -> void:
+	_on_screen = false
+	_sync_sparkle()
+
+
+func _sync_sparkle() -> void:
+	if _sparkle != null:
+		_sparkle.emitting = has_harvest and _on_screen
 
 
 func _process(delta: float) -> void:
@@ -145,13 +170,15 @@ func _process(delta: float) -> void:
 		if _shake_timer <= 0.0:
 			_sprite.position.x = 0.0
 
+	if has_harvest and _shake_timer <= 0.0:
+		set_process(false)
+
 
 func _update_visual() -> void:
 	if _sprite != null:
 		_sprite.modulate = Color.WHITE if has_harvest else Color(0.70, 0.74, 0.70, 0.68)
 		_sprite.scale = Vector2.ONE if has_harvest else Vector2(0.86, 0.78)
-	if _sparkle != null:
-		_sparkle.emitting = has_harvest
+	_sync_sparkle()
 
 
 func get_prompt() -> String:
@@ -167,6 +194,7 @@ func interact(player: Node) -> void:
 		has_harvest = false
 		_regrow_timer = REGROW_SECONDS
 		_shake_timer = 0.24
+		set_process(true)
 		_update_visual()
 		var got := FluffSystem.forage_item(item_id)
 		_burst.color = Color(1.0, 0.88, 0.34, 0.98) if got > 1 else Color(0.56, 0.86, 0.52, 0.95)

@@ -85,8 +85,14 @@ void fragment() {
 			if (lp.z <= 0.5 || lp.w <= 0.01) {
 				continue;
 			}
-			float dist = length(v_coord - lp.xy);
-			float t = clamp(dist / lp.z, 0.0, 1.0);
+			vec2 d = v_coord - lp.xy;
+			float r = lp.z;
+			float d2 = dot(d, d);
+			if (d2 >= r * r) {
+				continue;
+			}
+			float dist = sqrt(d2);
+			float t = clamp(dist / r, 0.0, 1.0);
 			float s = smoothstep(1.0, 0.0, t);
 			float falloff = mix(s * s, s, 0.24);
 			float contrib = clamp(falloff * lp.w * light_strength_env, 0.0, 1.0);

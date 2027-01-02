@@ -72,6 +72,7 @@ func _ready() -> void:
 	acol.shape = ashape
 	area.add_child(acol)
 	add_child(area)
+	set_process(false)
 
 
 func _process(delta: float) -> void:
@@ -86,6 +87,9 @@ func _process(delta: float) -> void:
 		_sprite.position.x = roundf(sin(_shake_timer * 55.0) * 1.5)
 		if _shake_timer <= 0.0:
 			_sprite.position.x = 0.0
+
+	if has_berry and _shake_timer <= 0.0:
+		set_process(false)
 
 
 func _update_visual() -> void:
@@ -108,6 +112,7 @@ func interact(player: Node) -> void:
 		has_berry = false
 		_regrow_timer = 18.0
 		_shake_timer = 0.24
+		set_process(true)
 		_update_visual()
 		var got := FluffSystem.forage_item(item_id)
 		_leaf_burst.color = Color(1.0, 0.88, 0.34, 0.98) if got > 1 else Color(0.56, 0.82, 0.44, 0.95)
