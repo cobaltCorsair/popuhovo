@@ -96,8 +96,11 @@ const SPECIES_PALETTES: Dictionary = {
 static var _tex_cache: Dictionary = {}
 static var _world_grid_cache: Dictionary = {}
 static var _run_frame_cache: Dictionary = {}
+static var _fly_frame_cache: Dictionary = {}
 static var _wing_cache_ready: bool = false
 static var _wing_cache: Array[Texture2D] = []
+
+const FOLDED_WING_SPECIES: Array[String] = ["gnezdyuh"]
 
 
 # ==============================================================================
@@ -369,6 +372,7 @@ static func clear_cache() -> void:
 	_tex_cache.clear()
 	_world_grid_cache.clear()
 	_run_frame_cache.clear()
+	_fly_frame_cache.clear()
 	_wing_cache_ready = false
 	_wing_cache.clear()
 
@@ -962,6 +966,163 @@ static func get_run_frame_texture(
 		var pair: Array = pair_v as Array
 		if p_idx < pair.size() and pair[p_idx] is Texture2D:
 			return pair[p_idx] as Texture2D
+	return base_tex
+
+
+# ==============================================================================
+# CRISP 3-FRAME NATIVE WING-FLAP GENERATOR FOR FLIGHT (ZERO DOUBLE WINGS!)
+# ==============================================================================
+static func _build_front_back_fly_frame(
+	src: Image,
+	used: Rect2i,
+	head_cx: int,
+	upstroke: bool
+) -> ImageTexture:
+	var w: int = src.get_width()
+	var h: int = src.get_height()
+	var x0: int = used.position.x
+	var x1: int = used.end.x
+	var y0: int = used.position.y
+	var y1: int = used.end.y
+	var out: Image = src.duplicate() as Image
+	var clear_c := Color(0.0, 0.0, 0.0, 0.0)
+
+	var s_mul: int = 2 if used.size.y >= 46 else 1
+	var dir_y: int = (-1 if upstroke else 1)
+	var wing_y0: int = y0 + int(float(used.size.y) * 0.34)
+	var wing_y1: int = y0 + int(float(used.size.y) * 0.74)
+	var wing_inner: int = maxi(7, int(float(used.size.x) * 0.25))
+	var wing_l_end: int = maxi(x0, head_cx - wing_inner)
+	var wing_r_start: int = mini(x1, head_cx + wing_inner)
+
+	for side_idx: int in range(2):
+		var rx0: int = x0 if side_idx == 0 else wing_r_start
+		var rx1: int = wing_l_end if side_idx == 0 else x1
+		if rx1 <= rx0:
+			continue
+		var span: float = maxf(1.0, float(rx1 - rx0))
+		for x: int in range(rx0, rx1):
+			# Only animate true protruding wings overhanging transparent air (never slice ground-connected hips/tail!)
+			if wing_y1 + 1 < h and (src.get_pixel(x, wing_y1).a > 0.5 or src.get_pixel(x, wing_y1 + 1).a > 0.5):
+				continue
+			var t_tip: float = (float(rx1 - 1 - x) / span) if side_idx == 0 else (float(x - rx0) / span)
+			var dy: int = dir_y * int(roundf(lerpf(1.0, 2.6, clampf(t_tip, 0.0, 1.0)))) * s_mul
+			for y: int in range(wing_y0, wing_y1):
+				if src.get_pixel(x, y).a > 0.5:
+					out.set_pixel(x, y, clear_c)
+			for y: int in range(wing_y0, wing_y1):
+				var px: Color = src.get_pixel(x, y)
+				if px.a > 0.5:
+					var ny: int = y + dy
+					if ny >= 0 and ny < h:
+						out.set_pixel(x, ny, px)
+	return ImageTexture.create_from_image(out)
+
+
+static func _build_side_fly_frame(
+	src: Image,
+	used: Rect2i,
+	upstroke: bool
+) -> ImageTexture:
+	var w: int = src.get_width()
+	var h: int = src.get_height()
+	var x0: int = used.position.x
+	var x1: int = used.end.x
+	var y0: int = used.position.y
+	var out: Image = src.duplicate() as Image
+	var clear_c := Color(0.0, 0.0, 0.0, 0.0)
+
+	var s_mul: int = 2 if used.size.y >= 46 else 1
+	var dir_y: int = (-1 if upstroke else 1)
+	# Side-facing Popushki (facing right) carry their painted wings cleanly in the upper-back zone behind the head/ears
+	var wx0: int = x0 + int(float(used.size.x) * 0.14)
+	var wx1: int = x0 + int(float(used.size.x) * 0.48)
+	var wy0: int = y0 + int(float(used.size.y) * 0.18)
+	var wy1: int = y0 + int(float(used.size.y) * 0.54)
+	var span: float = maxf(1.0, float(wx1 - wx0))
+
+	# Clear only upper wing pixels that sit above transparent air gap or above back contour (keep tail & ear intact!)
+	for x: int in range(wx0, wx1):
+		var t_tip: float = clampf(float(wx1 - 1 - x) / span, 0.0, 1.0)
+		var dy: int = dir_y * int(roundf(lerpf(1.0, 2.4, t_tip))) * s_mul
+		# Find top & bottom of wing band in this column without touching lower tail
+		var col_top: int = -1
+		var col_bot: int = -1
+		for y: int in range(wy0, wy1):
+			if src.get_pixel(x, y).a > 0.5:
+				if col_top < 0:
+					col_top = y
+				col_bot = y
+		if col_top < 0:
+			continue
+		for y: int in range(col_top, col_bot + 1):
+			out.set_pixel(x, y, clear_c)
+		# Keep seamless back-shoulder anchor fill on upstroke so no 1px gap opens between wing root and back
+		if upstroke and col_bot + 1 < h and src.get_pixel(x, col_bot + 1).a > 0.5:
+			var root_c: Color = src.get_pixel(x, col_bot + 1)
+			for by: int in range(maxi(0, col_bot + dy), col_bot + 1):
+				out.set_pixel(x, by, root_c)
+		for y: int in range(col_top, col_bot + 1):
+			var px: Color = src.get_pixel(x, y)
+			if px.a > 0.5:
+				var ny: int = y + dy
+				if ny >= 0 and ny < h:
+					out.set_pixel(x, ny, px)
+	return ImageTexture.create_from_image(out)
+
+
+static func get_fly_frame_texture(
+	base_tex: Texture2D,
+	species_id: String,
+	angle_name: String,
+	is_front_or_back: bool,
+	flap_idx: int
+) -> Texture2D:
+	if base_tex == null:
+		return null
+	var f_idx: int = 0 if flap_idx == 0 else 1
+	var sp: String = species_id.strip_edges()
+
+	if not sp.is_empty() and not angle_name.is_empty():
+		var bespoke_fn: String = "%s_%s_fly%d.png" % [sp, angle_name, f_idx]
+		var bespoke_path: String = "%s%s" % [TURN3D_DIR, bespoke_fn]
+		if ResourceLoader.exists(bespoke_path):
+			var bespoke: Texture2D = load_turn3d_texture(bespoke_fn)
+			if bespoke != null:
+				return bespoke
+
+	var cache_key: String = "%d|%s|%s" % [base_tex.get_instance_id(), "fb" if is_front_or_back else "sd", sp]
+	if not _fly_frame_cache.has(cache_key):
+		var src_img: Image = base_tex.get_image()
+		if src_img == null or src_img.is_empty():
+			_fly_frame_cache[cache_key] = [base_tex, base_tex]
+		else:
+			if src_img.is_compressed():
+				src_img = src_img.duplicate() as Image
+				src_img.decompress()
+			if src_img.get_format() != Image.FORMAT_RGBA8:
+				src_img = src_img.duplicate() as Image
+				src_img.convert(Image.FORMAT_RGBA8)
+			var used: Rect2i = src_img.get_used_rect()
+			if used.size.x < 12 or used.size.y < 14:
+				_fly_frame_cache[cache_key] = [base_tex, base_tex]
+			else:
+				var head_cx: int = _compute_head_cx(src_img, used)
+				var use_fb: bool = is_front_or_back or _has_isolated_bottom_tail(src_img, used, head_cx)
+				if use_fb:
+					var f_up: ImageTexture = _build_front_back_fly_frame(src_img, used, head_cx, true)
+					var f_dn: ImageTexture = _build_front_back_fly_frame(src_img, used, head_cx, false)
+					_fly_frame_cache[cache_key] = [f_up, f_dn]
+				else:
+					var f_up: ImageTexture = _build_side_fly_frame(src_img, used, true)
+					var f_dn: ImageTexture = _build_side_fly_frame(src_img, used, false)
+					_fly_frame_cache[cache_key] = [f_up, f_dn]
+
+	var pair_v: Variant = _fly_frame_cache.get(cache_key, null)
+	if pair_v is Array:
+		var pair: Array = pair_v as Array
+		if f_idx < pair.size() and pair[f_idx] is Texture2D:
+			return pair[f_idx] as Texture2D
 	return base_tex
 
 
@@ -1844,6 +2005,22 @@ static func draw_popushok_3d(
 			if chosen_is_front_or_back:
 				body_pivot.x += (-1.0 if run_beat == 0 else 1.0)
 
+	# 3-frame native wing-flap animation directly on the Popushok's OWN painted wings in flight (zero double wings!)
+	var has_folded_wings_only: bool = active_rig.species_id in FOLDED_WING_SPECIES
+	if is_flying and draw_wings and not has_folded_wings_only and chosen_tex != null and opt_hframes <= 1 and custom_src.size.x <= 0.0:
+		var flap_sin: float = sin(active_rig.wing_phase)
+		if absf(flap_sin) > 0.30:
+			var fly_tex: Texture2D = get_fly_frame_texture(
+				chosen_tex,
+				active_rig.species_id,
+				chosen_angle_name,
+				chosen_is_front_or_back,
+				0 if flap_sin > 0.0 else 1
+			)
+			if fly_tex != null:
+				chosen_tex = fly_tex
+				chosen_src = Rect2(0.0, 0.0, float(fly_tex.get_width()), float(fly_tex.get_height()))
+
 	# Compute exact render dimensions (1:1 integer world pixels when world_pixel_grid is enabled!)
 	var base_body_w: float = draw_w
 	var render_h: float = draw_h
@@ -1855,8 +2032,8 @@ static func draw_popushok_3d(
 		base_body_w = maxf(draw_w, draw_size.y * native_aspect)
 	var render_w: float = maxf(4.0, base_body_w)
 
-	# ALWAYS spread & flap animated flying wings when mode == "fly" and draw_wings is true!
-	var show_extra_wings: bool = draw_wings and (is_flying or force_extra_wings or not used_bespoke_angle)
+	# Only draw separate overlay wings for folded-wing species (Gnezdyuh) or fallback untextured sprites — NEVER double-wing!
+	var show_extra_wings: bool = draw_wings and (force_extra_wings or not used_bespoke_angle or (is_flying and has_folded_wings_only))
 	var wing_descs: Array[Dictionary] = []
 	var wing_textures: Array[Texture2D] = []
 	var wing_sz: Vector2 = Vector2(base_body_w * 0.46, draw_h * 0.42) if is_flying else Vector2(base_body_w * 0.36, draw_h * 0.31)
