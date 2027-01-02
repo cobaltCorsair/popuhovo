@@ -8728,7 +8728,7 @@ func get_culinary_tasters() -> Array[Dictionary]:
 			"portrait": "res://assets/original/ui/portrait_gnezdyuh.png",
 			"favorites": ["berry_pie", "morning_milk_porridge", "cellar_potatoes_shrooms", "warm_bun", "maslenitsa_blini"],
 			"love_line": "Ох-хо-хо, вот это да!.. Запах прямо как в садике перед тихим часом! Даже глаза от уюта слипаются — высший балл «Мух!»",
-			"happy_line": "Славное угощение, уголёк! Малыши под моим хвостом точно бы похвалили такого повара!",
+			"happy_line": "Славное угощение, Уголёк! Малыши под моим хвостом точно бы похвалили такого повара!",
 		},
 		{
 			"id": "larn",
