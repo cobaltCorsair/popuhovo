@@ -1267,45 +1267,31 @@ func _build_world_prompt_pill() -> void:
 	_world_prompt_panel.name = "WorldInteractPromptPill"
 	_world_prompt_panel.visible = false
 	_world_prompt_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_world_prompt_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_world_prompt_panel.z_index = 18
 	_world_prompt_panel.scale = Vector2(0.46, 0.46)
-
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.22, 0.10, 0.17, 0.94)
-	sb.border_color = Color("#F2CB64")
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(8)
-	sb.content_margin_left = 8
-	sb.content_margin_right = 11
-	sb.content_margin_top = 4
-	sb.content_margin_bottom = 4
-	_world_prompt_panel.add_theme_stylebox_override("panel", sb)
+	_world_prompt_panel.add_theme_stylebox_override("panel", PopuhovoTheme.make_prompt_ribbon_box(42, 9))
 
 	var hbox := HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 7)
+	hbox.add_theme_constant_override("separation", 8)
 	hbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_world_prompt_panel.add_child(hbox)
 
 	var key_pill := PanelContainer.new()
 	key_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ksb := StyleBoxFlat.new()
-	ksb.bg_color = Color("#F3C95B")
-	ksb.border_color = Color("#6A3D12")
-	ksb.set_border_width_all(2)
-	ksb.set_corner_radius_all(5)
-	ksb.content_margin_left = 6
-	ksb.content_margin_right = 6
-	ksb.content_margin_top = 1
-	ksb.content_margin_bottom = 1
-	key_pill.add_theme_stylebox_override("panel", ksb)
+	key_pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	key_pill.custom_minimum_size = Vector2(28, 26)
+	key_pill.add_theme_stylebox_override("panel", PopuhovoTheme.make_keycap_badge_box())
 	hbox.add_child(key_pill)
 
-	_world_prompt_key_lbl = PopuhovoTheme.make_label("E", 14, Color("#2E1405"), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	_world_prompt_key_lbl = PopuhovoTheme.make_label("E", 14, Color("#2E1405"), HORIZONTAL_ALIGNMENT_CENTER, true)
 	_world_prompt_key_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	key_pill.add_child(_world_prompt_key_lbl)
 
-	_world_prompt_text_lbl = PopuhovoTheme.make_label("", 14, Color("#FFF7E8"), HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_world_prompt_text_lbl = PopuhovoTheme.make_label("", 15, Color("#FFF7E8"), HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	_world_prompt_text_lbl.add_theme_color_override("font_outline_color", Color(0.14, 0.06, 0.02, 0.96))
+	_world_prompt_text_lbl.add_theme_constant_override("outline_size", 3)
 	_world_prompt_text_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hbox.add_child(_world_prompt_text_lbl)
 

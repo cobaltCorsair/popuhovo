@@ -27,7 +27,8 @@ AudioSystem="*res://src/autoload/AudioSystem.gd"
 [audio]
 
 general/default_playback_type.web=0
-driver/output_latency.web=75
+driver/mix_rate=48000
+driver/output_latency.web=180
 
 [display]
 

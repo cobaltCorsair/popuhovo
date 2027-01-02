@@ -1508,7 +1508,7 @@ func _build_ui() -> void:
 	_slot_hover_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_slot_hover_pill.add_child(_slot_hover_label)
 
-	# 3c. Sculpted Interaction Prompt Ribbon with Brass [E] Keycap
+	# 3c. Ornate 16-bit Carved Oak, Acorn & Gold-Trim Interaction Prompt Ribbon with Embossed [E] Keycap
 	var prompt_center := CenterContainer.new()
 	prompt_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom_center.add_child(prompt_center)
@@ -1516,50 +1516,31 @@ func _build_ui() -> void:
 	_prompt_panel = PanelContainer.new()
 	_prompt_panel.visible = false
 	_prompt_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_prompt_panel.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	var prompt_sb := StyleBoxFlat.new()
-	prompt_sb.bg_color = Color(0.21, 0.11, 0.06, 0.94)
-	prompt_sb.border_color = Color(0.87, 0.66, 0.30, 0.96)
-	prompt_sb.set_border_width_all(2)
-	prompt_sb.set_corner_radius_all(9)
-	prompt_sb.content_margin_left = 10
-	prompt_sb.content_margin_right = 14
-	prompt_sb.content_margin_top = 6
-	prompt_sb.content_margin_bottom = 6
-	prompt_sb.shadow_color = Color(0.06, 0.02, 0.01, 0.50)
-	prompt_sb.shadow_size = 5
-	prompt_sb.shadow_offset = Vector2(0, 2)
-	_prompt_panel.add_theme_stylebox_override("panel", prompt_sb)
+	_prompt_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_prompt_panel.add_theme_stylebox_override("panel", PopuhovoTheme.make_prompt_ribbon_box(44, 11))
 	prompt_center.add_child(_prompt_panel)
 
 	var prompt_hbox := HBoxContainer.new()
 	prompt_hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	prompt_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	prompt_hbox.add_theme_constant_override("separation", 8)
+	prompt_hbox.add_theme_constant_override("separation", 10)
 	_prompt_panel.add_child(prompt_hbox)
 
 	_prompt_key_badge = PanelContainer.new()
 	_prompt_key_badge.visible = false
 	_prompt_key_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var pkey_sb := StyleBoxFlat.new()
-	pkey_sb.bg_color = Color(0.95, 0.78, 0.36, 1.0)
-	pkey_sb.border_color = Color(0.32, 0.16, 0.06, 1.0)
-	pkey_sb.set_border_width_all(1)
-	pkey_sb.set_corner_radius_all(5)
-	pkey_sb.content_margin_left = 7
-	pkey_sb.content_margin_right = 7
-	pkey_sb.content_margin_top = 2
-	pkey_sb.content_margin_bottom = 2
-	_prompt_key_badge.add_theme_stylebox_override("panel", pkey_sb)
+	_prompt_key_badge.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_prompt_key_badge.custom_minimum_size = Vector2(30, 28)
+	_prompt_key_badge.add_theme_stylebox_override("panel", PopuhovoTheme.make_keycap_badge_box())
 	prompt_hbox.add_child(_prompt_key_badge)
 
-	_prompt_key_label = PopuhovoTheme.make_label("E", 14, Color(0.18, 0.08, 0.03, 1.0), HORIZONTAL_ALIGNMENT_CENTER, true)
+	_prompt_key_label = PopuhovoTheme.make_label("E", 15, Color(0.20, 0.09, 0.03, 1.0), HORIZONTAL_ALIGNMENT_CENTER, true)
 	_prompt_key_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_prompt_key_badge.add_child(_prompt_key_label)
 
-	_prompt_label = PopuhovoTheme.make_label("", 16, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_CENTER, false, true)
-	_prompt_label.add_theme_color_override("font_outline_color", Color(0.12, 0.05, 0.02, 0.94))
-	_prompt_label.add_theme_constant_override("outline_size", 2)
+	_prompt_label = PopuhovoTheme.make_label("", 17, PopuhovoTheme.CREAM_LIGHT, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	_prompt_label.add_theme_color_override("font_outline_color", Color(0.14, 0.06, 0.02, 0.96))
+	_prompt_label.add_theme_constant_override("outline_size", 3)
 	_prompt_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	prompt_hbox.add_child(_prompt_label)
 

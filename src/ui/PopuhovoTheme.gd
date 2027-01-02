@@ -201,6 +201,37 @@ static func make_wood_box(pad_x: int = 18, pad_y: int = 10) -> StyleBoxTexture:
 	return s
 
 
+static func make_prompt_ribbon_box(pad_x: int = 44, pad_y: int = 10) -> StyleBoxTexture:
+	var s := StyleBoxTexture.new()
+	s.texture = load("%sui_vn_prompt_bar.png" % UI_DIR)
+	s.texture_margin_left = 48
+	s.texture_margin_right = 48
+	s.texture_margin_top = 15
+	s.texture_margin_bottom = 15
+	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	s.content_margin_left = maxi(pad_x, 42)
+	s.content_margin_right = maxi(pad_x + 4, 46)
+	s.content_margin_top = maxi(pad_y, 9)
+	s.content_margin_bottom = maxi(pad_y, 9)
+	return s
+
+
+static func make_keycap_badge_box() -> StyleBoxTexture:
+	var s := StyleBoxTexture.new()
+	s.texture = load("%sui_hud_pill_normal.png" % UI_DIR)
+	s.texture_margin_left = 9
+	s.texture_margin_right = 9
+	s.texture_margin_top = 7
+	s.texture_margin_bottom = 7
+	s.modulate_color = Color(1.04, 0.93, 0.66, 1.0)
+	s.content_margin_left = 9
+	s.content_margin_right = 9
+	s.content_margin_top = 3
+	s.content_margin_bottom = 3
+	return s
+
+
 static func make_journal_box(pad_x: int = 34, pad_y: int = 28) -> StyleBoxTexture:
 	var s := StyleBoxTexture.new()
 	s.texture = load("%sui_journal_spread.png" % UI_DIR)

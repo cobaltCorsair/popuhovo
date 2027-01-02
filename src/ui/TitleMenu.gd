@@ -25,6 +25,7 @@ var _last_muted: bool = false
 
 
 func _ready() -> void:
+	AudioSystem.set_title_screen_active(true)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_ui()

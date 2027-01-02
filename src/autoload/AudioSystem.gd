@@ -202,13 +202,14 @@ const SFX_CLIPS: Dictionary = {
 
 var muted: bool = false
 var music_volume: float = 0.85
-var ambience_volume: float = 0.75
+var ambience_volume: float = 0.0
 var sfx_volume: float = 0.90
 
 var _is_headless: bool = false
 var _clock: float = 0.0
 var _initial_audio_started: bool = false
 var _web_audio_unlocked: bool = false
+var _synth_idle_timer: float = 0.0
 
 # Procedural synth (preserved for pitch-accurate flute, orchestra & Puhraoke lane notes)
 var _player: AudioStreamPlayer
@@ -257,12 +258,12 @@ var _indoor_bgm: bool = false
 var _current_nest_id: String = ""
 var _current_nest_variant: String = ""
 var _festival_bgm_active: bool = false
-var _title_bgm_active: bool = false
+var _title_bgm_active: bool = true
 var _music_override_id: String = ""
 var _amb_override_key: String = ""
 var _is_flying_bgm: bool = false
 var _last_rainbow_buttons: int = -1
-var _suppress_event_sfx_until: float = 0.45
+var _suppress_event_sfx_until: float = 1.50
 var _guest_bell_cd: float = 0.0
 var _story_chime_cd: float = 0.0
 var _chirp_rr: int = 0
@@ -420,21 +421,21 @@ func _ready() -> void:
 	if _is_headless:
 		return
 
+	if OS.has_feature("web") and Engine.max_fps == 0:
+		Engine.max_fps = 60
+
 	# 1. Precision procedural instrument synth (Flute, Orchestra, Puhraoke lane notes)
-	# Always force PLAYBACK_TYPE_STREAM on every player so Godot 4.3+ single-threaded Web exports
-	# never fail with "cannot be sampled" on AudioStreamGenerator and never decode 3-minute MP3s
-	# into massive ~114 MB uncompressed Web Audio Sample buffers (which froze the tab & broke audio).
+	# Keep stopped while idle so AudioStreamGenerator never burns WASM CPU or underruns at startup!
 	_player = AudioStreamPlayer.new()
 	_player.name = "SynthVoice"
 	_player.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	var gen := AudioStreamGenerator.new()
 	gen.mix_rate = MIX_RATE
-	gen.buffer_length = 0.16
+	gen.buffer_length = 0.24
 	_player.stream = gen
 	_sync_sfx_volume()
 	add_child(_player)
-	_player.play()
-	_playback = _player.get_stream_playback() as AudioStreamGeneratorPlayback
+	_playback = null
 
 	# 2. Dual-deck streaming BGM players
 	for i in range(2):
@@ -486,9 +487,14 @@ func _ready() -> void:
 func _start_initial_audio() -> void:
 	if _is_headless or _initial_audio_started:
 		return
+	# On single-threaded Web exports, wait until the first user gesture unlocks WebAudio cleanly
+	# so browsers never start streaming into a suspended AudioContext (which causes startup crackle).
+	if OS.has_feature("web") and not _web_audio_unlocked:
+		return
 	_initial_audio_started = true
-	_sync_bgm_deck_target(true)
-	_sync_amb_deck_target(true)
+	_sync_bgm_deck_target(false)
+	if ambience_volume > 0.001 and not _title_bgm_active:
+		_sync_amb_deck_target(false)
 
 
 func _input(event: InputEvent) -> void:
@@ -506,18 +512,17 @@ func _ensure_audio_running_after_gesture() -> void:
 		return
 	if not _initial_audio_started:
 		_start_initial_audio()
-	if _player != null and not _player.playing:
-		_player.play()
-		_playback = _player.get_stream_playback() as AudioStreamGeneratorPlayback
 	if not muted:
 		if not _music_box_active and _bgm_decks.size() > _bgm_active_deck:
 			var cur_bgm := _bgm_decks[_bgm_active_deck]
 			if cur_bgm != null and cur_bgm.stream != null and not cur_bgm.playing:
-				cur_bgm.play()
-		if _amb_decks.size() > _amb_active_deck:
+				cur_bgm.volume_db = BGM_SILENT_DB
+				cur_bgm.play(0.0)
+		if ambience_volume > 0.001 and not _title_bgm_active and _amb_decks.size() > _amb_active_deck:
 			var cur_amb := _amb_decks[_amb_active_deck]
 			if cur_amb != null and cur_amb.stream != null and not cur_amb.playing:
-				cur_amb.play()
+				cur_amb.volume_db = BGM_SILENT_DB
+				cur_amb.play(0.0)
 
 
 func _configure_stream_loop(stream: AudioStream, enable_loop: bool) -> void:
@@ -710,6 +715,7 @@ func export_state() -> Dictionary:
 		"music_volume": music_volume,
 		"ambience_volume": ambience_volume,
 		"sfx_volume": sfx_volume,
+		"audio_mix_v2": true,
 	}
 
 
@@ -718,8 +724,10 @@ func import_state(data: Dictionary) -> void:
 		muted = bool(data.get("muted", false))
 	if data.has("music_volume"):
 		set_music_volume(float(data.get("music_volume", 0.85)))
-	if data.has("ambience_volume"):
-		set_ambience_volume(float(data.get("ambience_volume", 0.75)))
+	if bool(data.get("audio_mix_v2", false)) and data.has("ambience_volume"):
+		set_ambience_volume(float(data.get("ambience_volume", 0.0)))
+	else:
+		set_ambience_volume(0.0)
 	if data.has("sfx_volume"):
 		set_sfx_volume(float(data.get("sfx_volume", 0.90)))
 	_sync_sfx_volume()
@@ -1181,10 +1189,10 @@ func _process(delta: float) -> void:
 			if p.playing:
 				p.volume_db = move_toward(p.volume_db, active_bgm_db, delta * 85.0)
 
-	# 2. Dual-deck biome ambience sequential fade-out -> fade-in (single active ambience stream!)
-	_sync_amb_deck_target(false)
+	# 2. Dual-deck biome ambience sequential fade-out -> fade-in (disabled on Title Screen & when slider == 0 to avoid crackling overlay over music!)
 	var active_amb_db := BGM_SILENT_DB
-	if not muted and ambience_volume > 0.001:
+	if not muted and not _title_bgm_active and ambience_volume > 0.001:
+		_sync_amb_deck_target(false)
 		active_amb_db = AMB_BASE_DB + linear_to_db(clampf(ambience_volume, 0.001, 1.0))
 		if _music_box_active:
 			active_amb_db -= 10.0
@@ -1206,9 +1214,11 @@ func _process(delta: float) -> void:
 		var cur_ap := _amb_decks[_amb_active_deck]
 		if cur_ap != null:
 			if active_amb_db <= BGM_SILENT_DB + 0.1:
-				cur_ap.volume_db = move_toward(cur_ap.volume_db, BGM_SILENT_DB, delta * 120.0)
-				if cur_ap.volume_db <= BGM_SILENT_DB + 0.5 and cur_ap.playing:
-					cur_ap.stop()
+				if cur_ap.playing:
+					cur_ap.volume_db = move_toward(cur_ap.volume_db, BGM_SILENT_DB, delta * 145.0)
+					if cur_ap.volume_db <= BGM_SILENT_DB + 0.5:
+						cur_ap.stop()
+						cur_ap.volume_db = BGM_SILENT_DB
 			elif not other_amb_playing:
 				if cur_ap.stream != null and not cur_ap.playing:
 					cur_ap.volume_db = BGM_SILENT_DB
@@ -1240,11 +1250,30 @@ func _process(delta: float) -> void:
 				_music_box_player.stop()
 				_music_box_player.volume_db = BGM_SILENT_DB
 
-	_process_sfx_synth()
+	_process_sfx_synth(delta)
 
 
-func _process_sfx_synth() -> void:
-	if _playback == null and _player != null and _player.playing:
+func _process_sfx_synth(delta: float = 0.016) -> void:
+	if _player == null:
+		return
+	if _voices.is_empty():
+		if _player.playing:
+			_synth_idle_timer += delta
+			if _synth_idle_timer >= 0.25:
+				_player.stop()
+				_playback = null
+				_synth_idle_timer = 0.0
+				return
+		else:
+			_playback = null
+			return
+	else:
+		_synth_idle_timer = 0.0
+		if not _player.playing:
+			_player.play()
+			_playback = _player.get_stream_playback() as AudioStreamGeneratorPlayback
+
+	if _playback == null and _player.playing:
 		_playback = _player.get_stream_playback() as AudioStreamGeneratorPlayback
 	if _playback == null:
 		return
@@ -1292,6 +1321,8 @@ func _process_sfx_synth() -> void:
 func _play_sfx_clip(clip_key: String, vol_offset_db: float = 0.0, pitch_base: float = 1.0, pitch_jitter: float = 0.05, cooldown_s: float = 0.05) -> bool:
 	if _is_headless or muted or sfx_volume <= 0.001 or _sfx_pool.is_empty():
 		return false
+	if OS.has_feature("web") and not _web_audio_unlocked:
+		return false
 	if not SFX_CLIPS.has(clip_key):
 		return false
 	var last_t: float = float(_sfx_cooldowns.get(clip_key, -99.0))
@@ -1313,17 +1344,22 @@ func _play_sfx_clip(clip_key: String, vol_offset_db: float = 0.0, pitch_base: fl
 	if stream == null:
 		return false
 
-	# Route voices and paw steps to dedicated monophonic players so they never pile up over BGM
+	# Route voices and paw steps to dedicated monophonic players; cap concurrent generic SFX to 2 for clean WASM mixing
 	var p: AudioStreamPlayer = null
 	if clip_key.begins_with("voice_") and _voice_player != null:
 		p = _voice_player
 	elif clip_key.begins_with("foley_step_") and _step_player != null:
 		p = _step_player
 	else:
+		var playing_cnt: int = 0
 		for cand in _sfx_pool:
-			if not cand.playing:
-				p = cand
-				break
+			if cand.playing:
+				playing_cnt += 1
+		if playing_cnt < 2:
+			for cand in _sfx_pool:
+				if not cand.playing:
+					p = cand
+					break
 		if p == null:
 			p = _sfx_pool[_sfx_pool_idx % _sfx_pool.size()]
 			_sfx_pool_idx += 1
@@ -1339,6 +1375,12 @@ func _play_sfx_clip(clip_key: String, vol_offset_db: float = 0.0, pitch_base: fl
 func _push_tone(f0: float, f1: float, dur: float, gain: float = 0.22, shape: String = "sine", delay: float = 0.0) -> void:
 	if _is_headless or muted or sfx_volume <= 0.001:
 		return
+	if OS.has_feature("web") and not _web_audio_unlocked:
+		return
+	_synth_idle_timer = 0.0
+	if _player != null and not _player.playing:
+		_player.play()
+		_playback = _player.get_stream_playback() as AudioStreamGeneratorPlayback
 	_voices.append({
 		"f0": f0,
 		"f1": f1,

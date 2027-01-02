@@ -94,6 +94,7 @@ const SPECIES_PALETTES: Dictionary = {
 }
 
 static var _tex_cache: Dictionary = {}
+static var _world_grid_cache: Dictionary = {}
 static var _run_frame_cache: Dictionary = {}
 static var _wing_cache_ready: bool = false
 static var _wing_cache: Array[Texture2D] = []
@@ -304,17 +305,17 @@ class TurnRig extends RefCounted:
 		var target_hop: float = 0.0
 		match mode:
 			"walk":
-				var wm: float = clampf(move_speed / 55.0, 0.78, 1.55) if move_speed > 1.0 else 1.0
-				gait_phase = fmod(gait_phase + dt * 9.5 * wm, TAU * 16.0)
-				wing_phase = fmod(wing_phase + dt * 7.5, TAU * 16.0)
+				var wm: float = clampf(move_speed / 55.0, 0.80, 1.55) if move_speed > 1.0 else 1.0
+				gait_phase = fmod(gait_phase + dt * 10.2 * wm, TAU * 16.0)
+				wing_phase = fmod(wing_phase + dt * 8.0, TAU * 16.0)
 				var w_beat: int = int(floorf(gait_phase / (PI * 0.5))) % 4
-				target_hop = 1.6 if (w_beat == 0 or w_beat == 2) else 0.0
+				target_hop = 2.0 if (w_beat == 0 or w_beat == 2) else 0.0
 			"run":
-				var rm: float = clampf(move_speed / 95.0, 0.88, 1.75) if move_speed > 1.0 else 1.15
-				gait_phase = fmod(gait_phase + dt * 13.5 * rm, TAU * 16.0)
-				wing_phase = fmod(wing_phase + dt * 11.8, TAU * 16.0)
+				var rm: float = clampf(move_speed / 72.0, 0.92, 1.65) if move_speed > 1.0 else 1.15
+				gait_phase = fmod(gait_phase + dt * 14.8 * rm, TAU * 16.0)
+				wing_phase = fmod(wing_phase + dt * 13.0, TAU * 16.0)
 				var r_beat: int = int(floorf(gait_phase / (PI * 0.5))) % 4
-				target_hop = 2.6 if r_beat == 0 else (1.2 if r_beat == 2 else 0.0)
+				target_hop = 3.0 if r_beat == 0 else (2.0 if r_beat == 2 else 0.0)
 			"skate":
 				var sm: float = clampf(move_speed / 95.0, 0.80, 1.85) if move_speed > 1.0 else 1.0
 				gait_phase = fmod(gait_phase + dt * 6.2 * sm, TAU * 16.0)
@@ -346,7 +347,7 @@ class TurnRig extends RefCounted:
 				wing_phase = fmod(wing_phase + dt * 4.2, TAU * 16.0)
 				target_hop = 0.0
 
-		hop_px = lerpf(hop_px, target_hop, clampf(dt * 16.0, 0.0, 1.0))
+		hop_px = lerpf(hop_px, target_hop, clampf(dt * 28.0, 0.0, 1.0))
 		tilt_rad = 0.0
 		squash = Vector2.ONE
 		_squash_vel = Vector2.ZERO
@@ -366,9 +367,124 @@ class TurnRig extends RefCounted:
 # ==============================================================================
 static func clear_cache() -> void:
 	_tex_cache.clear()
+	_world_grid_cache.clear()
 	_run_frame_cache.clear()
 	_wing_cache_ready = false
 	_wing_cache.clear()
+
+
+# ==============================================================================
+# 1:1 NATIVE WORLD-PIXEL GRID QUANTIZER (ELIMINATES MIXELS & "PASTED STICKER" LOOK!)
+# ==============================================================================
+const WORLD_PAD_X := 4
+const WORLD_PAD_TOP := 2
+const WORLD_PAD_BOT := 3
+
+
+static func get_world_grid_texture(base_tex: Texture2D, target_h: int, species_id: String = "") -> Texture2D:
+	if base_tex == null:
+		return null
+	var th: int = clampi(target_h, 16, 64)
+	var key: String = "%d|%d|%s" % [base_tex.get_instance_id(), th, species_id]
+	if _world_grid_cache.has(key):
+		var c: Variant = _world_grid_cache[key]
+		return c as Texture2D if c is Texture2D else base_tex
+
+	var src: Image = base_tex.get_image()
+	if src == null or src.is_empty():
+		_world_grid_cache[key] = base_tex
+		return base_tex
+	if src.is_compressed():
+		src = src.duplicate() as Image
+		src.decompress()
+	if src.get_format() != Image.FORMAT_RGBA8:
+		src = src.duplicate() as Image
+		src.convert(Image.FORMAT_RGBA8)
+
+	var sw: int = src.get_width()
+	var sh: int = src.get_height()
+	if sw < 8 or sh < 8:
+		_world_grid_cache[key] = base_tex
+		return base_tex
+
+	var tw: int = maxi(12, int(roundf(float(sw) * float(th) / float(sh))))
+	# Collect bright specular eye-shine coordinates in face band before downscale so eyes stay sparkling!
+	var used_src: Rect2i = src.get_used_rect()
+	var eye_glints: Array[Vector2i] = []
+	var face_y0: int = used_src.position.y + int(float(used_src.size.y) * 0.24)
+	var face_y1: int = used_src.position.y + int(float(used_src.size.y) * 0.58)
+	for sy: int in range(face_y0, mini(sh - 1, face_y1)):
+		for sx: int in range(maxi(1, used_src.position.x), mini(sw - 1, used_src.end.x)):
+			var sc: Color = src.get_pixel(sx, sy)
+			if sc.a > 0.8:
+				var sl: float = 0.299 * sc.r + 0.587 * sc.g + 0.114 * sc.b
+				var s_sat: float = maxf(sc.r, maxf(sc.g, sc.b)) - minf(sc.r, minf(sc.g, sc.b))
+				if sl > 0.84 and s_sat < 0.22:
+					# Confirm adjacent dark pupil pixel so we don't pick white fur
+					var near_dark: bool = false
+					for oy: int in [-1, 0, 1]:
+						for ox: int in [-1, 0, 1]:
+							var nc: Color = src.get_pixel(sx + ox, sy + oy)
+							if nc.a > 0.8 and (0.299 * nc.r + 0.587 * nc.g + 0.114 * nc.b) < 0.34:
+								near_dark = true
+								break
+						if near_dark:
+							break
+					if near_dark:
+						eye_glints.append(Vector2i(
+							clampi(int(roundf(float(sx) * float(tw) / float(sw))), 0, tw - 1),
+							clampi(int(roundf(float(sy) * float(th) / float(sh))), 0, th - 1)
+						))
+
+	# Clean Lanczos downsample onto exact 1:1 world pixel grid (zero mixels!)
+	var resized: Image = src.duplicate() as Image
+	resized.resize(tw, th, Image.INTERPOLATE_LANCZOS)
+
+	# Hard alpha crisp-edge cutoff (eliminates fuzzy bilinear halos) + species-matched crisp 1px dark outline
+	var sp_cols: Dictionary = get_species_colors(species_id)
+	var ol_v: Variant = sp_cols.get("outline", Color("#22181c"))
+	var ol_col: Color = (ol_v as Color) if (ol_v is Color) else Color("#22181c")
+	ol_col = Color(ol_col.r * 0.88, ol_col.g * 0.86, ol_col.b * 0.88, 1.0)
+	var ol_lum: float = 0.299 * ol_col.r + 0.587 * ol_col.g + 0.114 * ol_col.b
+
+	var out_w: int = tw + WORLD_PAD_X * 2
+	var out_h: int = th + WORLD_PAD_TOP + WORLD_PAD_BOT
+	var out: Image = Image.create(out_w, out_h, false, Image.FORMAT_RGBA8)
+	for y: int in range(th):
+		for x: int in range(tw):
+			var c: Color = resized.get_pixel(x, y)
+			if c.a >= 0.44:
+				out.set_pixel(x + WORLD_PAD_X, y + WORLD_PAD_TOP, Color(c.r, c.g, c.b, 1.0))
+
+	# Reinforce 1-world-pixel crisp silhouette outline so world Popushki match the signpost/campfire/houses 1:1!
+	var snap: Image = out.duplicate() as Image
+	for y: int in range(1, out_h - 1):
+		for x: int in range(1, out_w - 1):
+			var cur: Color = snap.get_pixel(x, y)
+			if cur.a > 0.5:
+				var touches_bg: bool = (
+					snap.get_pixel(x - 1, y).a < 0.5
+					or snap.get_pixel(x + 1, y).a < 0.5
+					or snap.get_pixel(x, y - 1).a < 0.5
+					or snap.get_pixel(x, y + 1).a < 0.5
+				)
+				if touches_bg:
+					var clum: float = 0.299 * cur.r + 0.587 * cur.g + 0.114 * cur.b
+					if clum > ol_lum + 0.10:
+						var blended: Color = cur.lerp(ol_col, 0.72)
+						out.set_pixel(x, y, Color(blended.r, blended.g, blended.b, 1.0))
+
+	# Restore crisp eye glints so faces stay lively & expressive at 1:1 world grid
+	for gp: Vector2i in eye_glints:
+		var gx: int = gp.x + WORLD_PAD_X
+		var gy: int = gp.y + WORLD_PAD_TOP
+		if gx >= 0 and gx < out_w and gy >= 0 and gy < out_h and out.get_pixel(gx, gy).a > 0.5:
+			var cur_g: Color = out.get_pixel(gx, gy)
+			out.set_pixel(gx, gy, cur_g.lerp(Color(0.99, 0.99, 1.0, 1.0), 0.75))
+
+	var grid_tex: ImageTexture = ImageTexture.create_from_image(out)
+	_world_grid_cache[key] = grid_tex
+	return grid_tex
 
 
 # ==============================================================================
@@ -389,6 +505,21 @@ static func _find_bottom_outline_color(img: Image, x0: int, x1: int, y1: int) ->
 	return best_col
 
 
+static func _seal_run_outline(out: Image, outline_col: Color, x_min: int, x_max: int, y_min: int, y_max: int) -> void:
+	var w: int = out.get_width()
+	var h: int = out.get_height()
+	var ol_lum: float = 0.299 * outline_col.r + 0.587 * outline_col.g + 0.114 * outline_col.b
+	var snap: Image = out.duplicate() as Image
+	for y: int in range(maxi(1, y_min), mini(h - 1, y_max)):
+		for x: int in range(maxi(1, x_min), mini(w - 1, x_max)):
+			if snap.get_pixel(x, y).a < 0.5:
+				var up: Color = snap.get_pixel(x, y - 1)
+				if up.a > 0.5:
+					var ul: float = 0.299 * up.r + 0.587 * up.g + 0.114 * up.b
+					if ul > ol_lum + 0.08:
+						out.set_pixel(x, y, outline_col)
+
+
 static func _build_side_run_frame(
 	src: Image,
 	used: Rect2i,
@@ -400,37 +531,62 @@ static func _build_side_run_frame(
 	hind_dx: int,
 	hind_dy: int,
 	front_dx: int,
-	front_dy: int
+	front_dy: int,
+	body_dx: int,
+	tail_dx: int,
+	tail_dy: int
 ) -> ImageTexture:
 	var w: int = src.get_width()
 	var h: int = src.get_height()
 	var x0: int = used.position.x
 	var x1: int = used.end.x
+	var y0: int = used.position.y
 	var y1: int = used.end.y
 	var out: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
 
-	# 1. Native C++ copy of entire upper body & tail (0..paw_y-1) — zero blur, zero ear/crown clipping!
-	if paw_y > 0:
-		out.blit_rect(src, Rect2i(0, 0, w, paw_y), Vector2i(0, 0))
+	# 1. Copy upper torso/head (with subtle energetic forward lean on leap) and streaming tail behind fx_min
+	var tail_split_x: int = maxi(x0, fx_min + 1)
+	for y: int in range(y0, paw_y):
+		for x: int in range(x0, x1):
+			var px: Color = src.get_pixel(x, y)
+			if px.a <= 0.5:
+				continue
+			var is_tail: bool = (x < tail_split_x)
+			var nx: int = x + (tail_dx if is_tail else body_dx)
+			var ny: int = y + (tail_dy if is_tail else 0)
+			if nx >= 0 and nx < w and ny >= 0 and ny < h:
+				out.set_pixel(nx, ny, px)
+		# Keep clean bridge at tail root when tail kicks back & body leans forward
+		if tail_split_x > x0 and tail_split_x < x1:
+			var root_c: Color = src.get_pixel(tail_split_x, y)
+			if root_c.a > 0.5:
+				for bx: int in range(mini(tail_split_x + tail_dx, tail_split_x + body_dx), maxi(tail_split_x + tail_dx, tail_split_x + body_dx) + 1):
+					if bx >= 0 and bx < w and out.get_pixel(bx, y).a < 0.5:
+						out.set_pixel(bx, y, root_c)
 
-	# 2. Preserve any non-paw lower tail pixels strictly left of fx_min
+	# 2. Preserve lower tail pixels strictly left of fx_min (shifted with tail motion)
 	for y: int in range(paw_y, y1):
 		for x: int in range(x0, maxi(x0, fx_min)):
 			var px: Color = src.get_pixel(x, y)
 			if px.a > 0.5:
-				out.set_pixel(x, y, px)
+				var nx: int = x + tail_dx
+				var ny: int = y + tail_dy
+				if nx >= 0 and nx < w and ny >= 0 and ny < h:
+					out.set_pixel(nx, ny, px)
 
-	# 3. Seamless lower belly arch bridge so stretched paws never leave a gap under the tummy
-	var ol_lum: float = 0.299 * outline_col.r + 0.587 * outline_col.g + 0.114 * outline_col.b
+	# 3. Seamless arched lower belly bridge so wide leaping paws NEVER leave a gap under the tummy
 	for x: int in range(fx_min, fx_max + 1):
 		var above1: Color = src.get_pixel(x, maxi(0, paw_y - 1))
 		if above1.a > 0.5:
 			var above2: Color = src.get_pixel(x, maxi(0, paw_y - 2))
-			out.set_pixel(x, paw_y, above2 if above2.a > 0.5 else above1)
-			if paw_y + 1 < h and x >= fx_min + 2 and x <= fx_max - 2:
-				out.set_pixel(x, paw_y + 1, outline_col)
+			var fill_c: Color = above2 if above2.a > 0.5 else above1
+			var nx: int = x + body_dx
+			if nx >= 0 and nx < w:
+				out.set_pixel(nx, paw_y, fill_c)
+				if paw_y + 1 < h and x >= fx_min + 2 and x <= fx_max - 2:
+					out.set_pixel(nx, paw_y + 1, outline_col)
 
-	# 4. Shift HIND paw cluster [fx_min..paw_mid-1]
+	# 4. Shift HIND leg/paw cluster [fx_min..paw_mid-1]
 	for y: int in range(paw_y, y1):
 		var ny: int = y + hind_dy
 		if ny < 0 or ny >= h:
@@ -441,8 +597,13 @@ static func _build_side_run_frame(
 				var nx: int = x + hind_dx
 				if nx >= 0 and nx < w:
 					out.set_pixel(nx, ny, px)
+				# Diagonal thigh connection on wide leaps so hind leg stays seamlessly attached to hip!
+				if y == paw_y and absi(hind_dx) >= 3:
+					var mid_x: int = x + hind_dx / 2
+					if mid_x >= 0 and mid_x < w and out.get_pixel(mid_x, y).a < 0.5:
+						out.set_pixel(mid_x, y, px)
 
-	# 5. Shift FRONT paw cluster [paw_mid..x1-1]
+	# 5. Shift FRONT leg/paw cluster [paw_mid..x1-1]
 	for y: int in range(paw_y, y1):
 		var ny: int = y + front_dy
 		if ny < 0 or ny >= h:
@@ -453,18 +614,13 @@ static func _build_side_run_frame(
 				var nx: int = x + front_dx
 				if nx >= 0 and nx < w:
 					out.set_pixel(nx, ny, px)
+				if y == paw_y and absi(front_dx) >= 3:
+					var mid_x: int = x + front_dx / 2
+					if mid_x >= 0 and mid_x < w and out.get_pixel(mid_x, y).a < 0.5:
+						out.set_pixel(mid_x, y, px)
 
-	# 6. Crisp dark outline closure under shifted paw seam (zero raw exposed interior pixels)
-	var snap: Image = out.duplicate() as Image
-	for y: int in range(maxi(1, paw_y - 1), h - 1):
-		for x: int in range(1, w - 1):
-			if snap.get_pixel(x, y).a < 0.5:
-				var up: Color = snap.get_pixel(x, y - 1)
-				if up.a > 0.5:
-					var ul: float = 0.299 * up.r + 0.587 * up.g + 0.114 * up.b
-					if ul > ol_lum + 0.08:
-						out.set_pixel(x, y, outline_col)
-
+	# 6. Crisp dark outline closure under shifted paw seam
+	_seal_run_outline(out, outline_col, 1, w - 1, maxi(1, paw_y - 2), h - 1)
 	return ImageTexture.create_from_image(out)
 
 
@@ -513,9 +669,10 @@ static func _has_isolated_bottom_tail(src: Image, used: Rect2i, head_cx: int) ->
 	var runs: Array[Vector2i] = _find_row_runs(src, used.position.x, used.end.x, used.end.y - 1)
 	if runs.is_empty():
 		return false
+	var tail_thresh: float = maxf(7.5, float(used.size.x) * 0.23)
 	for r: Vector2i in runs:
 		var mid: float = float(r.x + r.y) * 0.5
-		if absf(mid - float(head_cx)) <= 13.5:
+		if absf(mid - float(head_cx)) <= tail_thresh:
 			return false
 	return true
 
@@ -524,6 +681,11 @@ static func _detect_front_paw_pair(src: Image, used: Rect2i, head_cx: int) -> Di
 	var x0: int = used.position.x
 	var x1: int = used.end.x
 	var y1: int = used.end.y
+	var max_paw_w: int = maxi(4, int(roundf(float(used.size.x) * 0.21)))
+	var left_lim: float = float(head_cx) - maxf(9.0, float(used.size.x) * 0.27)
+	var right_lim: float = float(head_cx) + maxf(7.5, float(used.size.x) * 0.22)
+	var paw_h: int = 3 if used.size.y >= 46 else 2
+	var pad_reach: int = 1 if used.size.x >= 46 else 0
 	# Scan upward from bottom row for the first row with 2 discrete paw clusters near head_cx (excluding side tails!)
 	for dy: int in [1, 2, 3, 4]:
 		var y: int = y1 - dy
@@ -532,7 +694,7 @@ static func _detect_front_paw_pair(src: Image, used: Rect2i, head_cx: int) -> Di
 		for r: Vector2i in runs:
 			var rw: int = r.y - r.x + 1
 			var mid: float = float(r.x + r.y) * 0.5
-			if rw <= 12 and mid >= float(head_cx) - 16.0 and mid <= float(head_cx) + 13.0:
+			if rw <= max_paw_w and mid >= left_lim and mid <= right_lim:
 				near.append(r)
 		if near.size() >= 2:
 			# Pick the 2 clusters closest to head_cx and order left-to-right
@@ -548,62 +710,155 @@ static func _detect_front_paw_pair(src: Image, used: Rect2i, head_cx: int) -> Di
 				p0 = p1
 				p1 = tmp
 			var gap_mid: int = (p0.y + p1.x) / 2
-			var lx0: int = maxi(x0, p0.x - 1)
-			var lx1: int = mini(gap_mid + 1, p0.y + 2)
-			var rx0: int = maxi(gap_mid + 1, p1.x - 1)
-			var rx1: int = mini(x1, p1.y + 2)
+			var lx0: int = maxi(x0, p0.x - pad_reach)
+			var lx1: int = mini(gap_mid + 1, p0.y + 1 + pad_reach)
+			var rx0: int = maxi(gap_mid + 1, p1.x - pad_reach)
+			var rx1: int = mini(x1, p1.y + 1 + pad_reach)
 			return {
-				"paw_top": maxi(used.position.y + 10, y - 3),
+				"paw_top": maxi(used.position.y + 8, y - paw_h),
 				"paw_bot": mini(y1, y + 2),
 				"left": Vector2i(lx0, lx1),
 				"right": Vector2i(rx0, rx1),
 			}
 	# Fallback for front/back views whose paws are merged in a single contour
-	var half_span: int = mini(11, maxi(6, int(float(used.size.x) * 0.22)))
+	var half_span: int = clampi(int(roundf(float(used.size.x) * 0.20)), 5, 11)
+	var gap_pad: int = 1 if half_span >= 7 else 0
 	return {
-		"paw_top": maxi(used.position.y + 10, y1 - 5),
+		"paw_top": maxi(used.position.y + 8, y1 - (paw_h + 2)),
 		"paw_bot": y1,
-		"left": Vector2i(maxi(x0, head_cx - half_span), head_cx),
-		"right": Vector2i(head_cx, mini(x1, head_cx + half_span)),
+		"left": Vector2i(maxi(x0, head_cx - half_span), head_cx - gap_pad),
+		"right": Vector2i(head_cx + gap_pad, mini(x1, head_cx + half_span)),
 	}
 
 
-static func _build_front_run_frame(
+static func _build_front_back_run_frame(
 	src: Image,
+	used: Rect2i,
+	head_cx: int,
 	paw_top: int,
 	paw_bot: int,
-	paw_x0: int,
-	paw_x1: int,
-	outline_col: Color
+	step_paw: Vector2i,
+	tuck_paw: Vector2i,
+	step_is_left: bool,
+	is_back_view: bool,
+	outline_col: Color,
+	pad_col: Color
 ) -> ImageTexture:
 	var w: int = src.get_width()
 	var h: int = src.get_height()
+	var x0: int = used.position.x
+	var x1: int = used.end.x
+	var y0: int = used.position.y
+	var y1: int = used.end.y
 	var out: Image = src.duplicate() as Image
 	var clear_c := Color(0.0, 0.0, 0.0, 0.0)
-	var ol_lum: float = 0.299 * outline_col.r + 0.587 * outline_col.g + 0.114 * outline_col.b
 
-	# Keep planted paw & side curled tail 100% intact; crisply lift ONLY the stepping paw cluster UP by 2 px!
-	for x: int in range(maxi(0, paw_x0), mini(w, paw_x1)):
+	var stride_scale: int = 2 if used.size.y >= 46 else 1
+	var step_down: int = 2 * stride_scale
+	var tuck_up: int = 2 * stride_scale
+	var wing_lift: int = 2 * stride_scale
+
+	# 1. Lift ONLY true protruding wings (columns with transparent air underneath!) so hips & big tails NEVER slice!
+	var wing_y0: int = y0 + int(float(used.size.y) * 0.36)
+	var wing_y1: int = mini(paw_top - 1, y0 + int(float(used.size.y) * 0.72))
+	var wing_inner: int = maxi(8, int(float(used.size.x) * 0.27))
+	var wing_l_end: int = maxi(x0, head_cx - wing_inner)
+	var wing_r_start: int = mini(x1, head_cx + wing_inner)
+	for side_range: Array in [[x0, wing_l_end], [wing_r_start, x1]]:
+		var rx0: int = int(side_range[0])
+		var rx1: int = int(side_range[1])
+		if rx1 <= rx0:
+			continue
+		for x: int in range(rx0, rx1):
+			# Only lift if this column is a free overhanging wing (air below wing_y1, NOT a ground-connected tail/hip!)
+			if wing_y1 + 1 < h and (src.get_pixel(x, wing_y1).a > 0.5 or src.get_pixel(x, wing_y1 + 1).a > 0.5):
+				continue
+			for y: int in range(wing_y0, wing_y1):
+				if src.get_pixel(x, y).a > 0.5:
+					out.set_pixel(x, y, clear_c)
+			for y: int in range(wing_y0, wing_y1):
+				var px: Color = src.get_pixel(x, y)
+				if px.a > 0.5:
+					var ny: int = y - wing_lift
+					if ny >= 0 and ny < h:
+						out.set_pixel(x, ny, px)
+
+	# 2. Gentle tail bounce on front view's disconnected side curled tail (strictly outside both paws, zero gap)
+	if not is_back_view:
+		var tail_x_start: int = maxi(step_paw.y, tuck_paw.y) + 2
+		if tail_x_start < x1 - 2:
+			var t_y0: int = maxi(y0 + int(float(used.size.y) * 0.74), paw_top - 1)
+			var tail_dx: int = stride_scale if step_is_left else 0
+			var tail_dy: int = -stride_scale if step_is_left else 0
+			if tail_dx != 0 or tail_dy != 0:
+				for x: int in range(tail_x_start, x1):
+					for y: int in range(t_y0, y1):
+						if src.get_pixel(x, y).a > 0.5:
+							out.set_pixel(x, y, clear_c)
+				for x: int in range(tail_x_start, x1):
+					for y: int in range(t_y0, y1):
+						var px: Color = src.get_pixel(x, y)
+						if px.a > 0.5:
+							var nx: int = clampi(x + tail_dx, 0, w - 1)
+							var ny: int = clampi(y + tail_dy, 0, h - 1)
+							out.set_pixel(nx, ny, px)
+
+	# 3. TUCKED PAW: lift cleanly UP by tuck_up & seal tummy curve so NO jagged gap ever appears!
+	var tx0: int = maxi(0, tuck_paw.x)
+	var tx1: int = mini(w, tuck_paw.y)
+	for x: int in range(tx0, tx1):
 		for y: int in range(paw_top, mini(h, paw_bot + 1)):
 			out.set_pixel(x, y, clear_c)
 		for y: int in range(paw_top, mini(h, paw_bot)):
 			var px: Color = src.get_pixel(x, y)
 			if px.a > 0.5:
-				var ny: int = y - 2
+				var ny: int = y - tuck_up
 				if ny >= 0 and ny < h:
 					out.set_pixel(x, ny, px)
+		# Keep clean continuous tummy-to-paw outline edge right below tucked paw
+		var rim_y: int = paw_bot - tuck_up
+		if rim_y >= 1 and rim_y < h and out.get_pixel(x, rim_y).a < 0.5 and out.get_pixel(x, rim_y - 1).a > 0.5:
+			out.set_pixel(x, rim_y, outline_col)
 
-	# Seal newly exposed bottom edge of the lifted paw with 1px dark pixel outline
-	var snap: Image = out.duplicate() as Image
-	for x: int in range(maxi(1, paw_x0), mini(w - 1, paw_x1)):
-		for y: int in range(maxi(1, paw_top - 2), mini(h - 1, paw_bot)):
-			if snap.get_pixel(x, y).a < 0.5:
-				var up: Color = snap.get_pixel(x, y - 1)
-				if up.a > 0.5:
-					var ul: float = 0.299 * up.r + 0.587 * up.g + 0.114 * up.b
-					if ul > ol_lum + 0.08:
-						out.set_pixel(x, y, outline_col)
+	# 4. STEPPING PAW: reach decisively DOWN/FORWARD by step_down (extending cleanly toward ground/camera!)
+	var sx0: int = maxi(0, step_paw.x)
+	var sx1: int = mini(w, step_paw.y)
+	for x: int in range(sx0, sx1):
+		# Fill seamless leg bridge from paw_top..paw_top+step_down so extended leg stays solidly attached!
+		var top_fill: Color = src.get_pixel(x, maxi(0, paw_top - 1))
+		if top_fill.a < 0.5:
+			top_fill = src.get_pixel(x, paw_top)
+		if top_fill.a > 0.5:
+			for by: int in range(paw_top, mini(h, paw_top + step_down + 1)):
+				out.set_pixel(x, by, top_fill)
+		# Copy stepping paw shifted DOWN by step_down
+		for y: int in range(paw_top, mini(h, paw_bot)):
+			var px: Color = src.get_pixel(x, y)
+			if px.a > 0.5:
+				var ny: int = y + step_down
+				if ny >= 0 and ny < h:
+					out.set_pixel(x, ny, px)
+		# Crisp side outline along the newly extended leg columns
+		if x == sx0 and sx0 > 0:
+			for by: int in range(paw_top + 1, mini(h, paw_bot + step_down)):
+				if out.get_pixel(sx0, by).a > 0.5 and out.get_pixel(sx0 - 1, by).a < 0.5:
+					out.set_pixel(sx0, by, outline_col)
+		if x == sx1 - 1 and sx1 < w:
+			for by: int in range(paw_top + 1, mini(h, paw_bot + step_down)):
+				if out.get_pixel(sx1 - 1, by).a > 0.5 and out.get_pixel(sx1, by).a < 0.5:
+					out.set_pixel(sx1 - 1, by, outline_col)
 
+	# On BACK view (running away from camera), paint a cute tiny 2x1 paw-pad sole glint on the kicking hind paw!
+	if is_back_view and sx1 - sx0 >= 3:
+		var pcx: int = (sx0 + sx1) / 2
+		var pcy: int = mini(h - 2, paw_bot - 1 + step_down - stride_scale)
+		if pcy >= 0 and pcy < h - 1 and pcx > 0 and pcx < w - 1:
+			out.set_pixel(pcx, pcy, pad_col)
+			if sx1 - sx0 >= 4:
+				out.set_pixel(pcx - 1, pcy, pad_col)
+
+	# 5. Crisp dark outline closure under BOTH lifted and extended paws
+	_seal_run_outline(out, outline_col, maxi(1, x0 - 2), mini(w - 1, x1 + 2), maxi(1, paw_top - tuck_up - 1), h - 1)
 	return ImageTexture.create_from_image(out)
 
 
@@ -628,8 +883,9 @@ static func get_run_frame_texture(
 			if bespoke != null:
 				return bespoke
 
-	# 2. Fast lazily cached crisp pixel-art run pair generated directly from base_tex
-	var cache_key: String = "%d|%s" % [base_tex.get_instance_id(), "fb" if is_front_or_back else "sd"]
+	# 2. Fast lazily cached crisp full-body pixel-art run pair generated directly from base_tex
+	var is_back_view: bool = (angle_name == "back")
+	var cache_key: String = "%d|%s|%s" % [base_tex.get_instance_id(), "bk" if is_back_view else ("fr" if is_front_or_back else "sd"), sp]
 	if not _run_frame_cache.has(cache_key):
 		var src_img: Image = base_tex.get_image()
 		if src_img == null or src_img.is_empty():
@@ -648,21 +904,25 @@ static func get_run_frame_texture(
 				var head_cx: int = _compute_head_cx(src_img, used)
 				var use_front_paws: bool = is_front_or_back or _has_isolated_bottom_tail(src_img, used, head_cx)
 				var ol_col: Color = _find_bottom_outline_color(src_img, used.position.x, used.end.x, used.end.y)
+				var sp_cols: Dictionary = get_species_colors(sp)
+				var paw_v: Variant = sp_cols.get("fur_hi", Color("#e8d4d8"))
+				var pad_c: Color = (paw_v as Color).lerp(Color("#f4c2c8"), 0.45) if (paw_v is Color) else Color("#e6b8c0")
 				if use_front_paws:
 					var paw_info: Dictionary = _detect_front_paw_pair(src_img, used, head_cx)
 					var paw_top: int = int(paw_info["paw_top"])
 					var paw_bot: int = int(paw_info["paw_bot"])
 					var lp: Vector2i = paw_info["left"] as Vector2i
 					var rp: Vector2i = paw_info["right"] as Vector2i
-					var fl: ImageTexture = _build_front_run_frame(src_img, paw_top, paw_bot, lp.x, lp.y, ol_col)
-					var fr: ImageTexture = _build_front_run_frame(src_img, paw_top, paw_bot, rp.x, rp.y, ol_col)
+					var fl: ImageTexture = _build_front_back_run_frame(src_img, used, head_cx, paw_top, paw_bot, lp, rp, true, is_back_view, ol_col, pad_c)
+					var fr: ImageTexture = _build_front_back_run_frame(src_img, used, head_cx, paw_top, paw_bot, rp, lp, false, is_back_view, ol_col, pad_c)
 					_run_frame_cache[cache_key] = [fl, fr]
 				else:
 					var x0: int = used.position.x
 					var x1: int = used.end.x
 					var y0: int = used.position.y
 					var y1: int = used.end.y
-					var paw_y: int = maxi(y0 + 10, y1 - 6)
+					var s_mul: int = 2 if used.size.y >= 46 else 1
+					var paw_y: int = maxi(y0 + 10, y1 - (6 if s_mul == 2 else 5))
 					var fx_min: int = x1
 					var fx_max: int = x0 - 1
 					for x: int in range(x0, x1):
@@ -679,14 +939,22 @@ static func get_run_frame_texture(
 						var paw_mid: int = (fx_min + fx_max) / 2
 						var mid_target: float = float(fx_min + fx_max) * 0.52
 						var best_gap_dist: float = 9999.0
-						for x: int in range(fx_min + 3, fx_max - 3):
+						for x: int in range(fx_min + 2, fx_max - 2):
 							if src_img.get_pixel(x, y1 - 1).a <= 0.5 and src_img.get_pixel(x, maxi(0, y1 - 2)).a <= 0.5:
 								var gd: float = absf(float(x) - mid_target)
 								if gd < best_gap_dist:
 									best_gap_dist = gd
 									paw_mid = x
-						var f_ext: ImageTexture = _build_side_run_frame(src_img, used, paw_y, fx_min, fx_max, paw_mid, ol_col, -4, -1, 3, -1)
-						var f_gat: ImageTexture = _build_side_run_frame(src_img, used, paw_y, fx_min, fx_max, paw_mid, ol_col, 2, 0, -2, 0)
+						var f_ext: ImageTexture = _build_side_run_frame(
+							src_img, used, paw_y, fx_min, fx_max, paw_mid, ol_col,
+							-4 * s_mul, -1 * s_mul, 4 * s_mul, -1 * s_mul,
+							1 * s_mul, -2 * s_mul, -1 * s_mul
+						)
+						var f_gat: ImageTexture = _build_side_run_frame(
+							src_img, used, paw_y, fx_min, fx_max, paw_mid, ol_col,
+							3 * s_mul, 0, -3 * s_mul, 0,
+							0, 0, -1 * s_mul
+						)
 						_run_frame_cache[cache_key] = [f_ext, f_gat]
 
 	var pair_v: Variant = _run_frame_cache.get(cache_key, null)
@@ -862,16 +1130,32 @@ static func _draw_grounded_shadow(
 	half_w: float,
 	half_h: float,
 	altitude_px: float,
-	shadow_col: Color
+	shadow_col: Color,
+	pixel_stepped: bool = false
 ) -> void:
 	var h_above: float = maxf(0.0, altitude_px)
-	var scale_f: float = clampf(1.0 - h_above * 0.0085, 0.42, 1.0)
+	var scale_f: float = clampf(1.0 - h_above * (0.042 if pixel_stepped else 0.0085), 0.48, 1.0)
 	var rx: float = maxf(4.0, half_w * scale_f)
 	var ry: float = maxf(1.8, half_h * scale_f)
-	var a_mul: float = clampf(scale_f, 0.35, 1.0)
+	var a_mul: float = clampf(scale_f, 0.42, 1.0)
 
-	var outer_col := Color(shadow_col.r, shadow_col.g, shadow_col.b, shadow_col.a * 0.48 * a_mul)
+	var outer_col := Color(shadow_col.r, shadow_col.g, shadow_col.b, shadow_col.a * 0.56 * a_mul)
 	var inner_col := Color(shadow_col.r, shadow_col.g, shadow_col.b, shadow_col.a * a_mul)
+
+	if pixel_stepped:
+		# Crisp 1:1 world-pixel scanline oval shadow (matches campfire, signpost, & houses on the pixel grid!)
+		var cx: float = roundf(pos.x)
+		var cy: float = roundf(pos.y)
+		var ry_i: int = maxi(2, int(roundf(ry)))
+		for dy: int in range(-ry_i, ry_i + 1):
+			var ny: float = float(dy) / float(ry_i + 0.35)
+			var hw: float = floorf(rx * sqrt(maxf(0.0, 1.0 - ny * ny)))
+			if hw >= 1.0:
+				ci.draw_rect(Rect2(cx - hw, cy + float(dy), hw * 2.0, 1.0), outer_col)
+				var ihw: float = floorf(hw * 0.72)
+				if ihw >= 1.0 and absi(dy) < ry_i:
+					ci.draw_rect(Rect2(cx - ihw, cy + float(dy), ihw * 2.0, 1.0), inner_col)
+		return
 
 	ci.draw_set_transform(Vector2(roundf(pos.x), roundf(pos.y)), 0.0, Vector2(1.0, ry / rx))
 	ci.draw_circle(Vector2.ZERO, rx, outer_col)
@@ -1332,6 +1616,7 @@ static func draw_popushok_3d(
 	var altitude_px: float = _opt_float(opts, "altitude_px", 0.0)
 	var shadow_y_off: float = _opt_float(opts, "shadow_y_offset", draw_size.y * 0.44)
 	var shadow_col: Color = _opt_color(opts, "shadow_color", Color(0.08, 0.06, 0.14, 0.28 * modulate.a))
+	var world_pixel_grid: bool = _opt_bool(opts, "world_pixel_grid", false)
 
 	# Crisp distortion-free pixel-art positioning (vertical hop & talk bounce only; zero squash/stretch/tilt)
 	var talk_bounce_y: float = 0.0
@@ -1352,7 +1637,7 @@ static func draw_popushok_3d(
 	# 1. Grounded dynamic contact shadow (never drawn on upside-down ice reflections)
 	if draw_shadow and not flip_y:
 		var shadow_pos := Vector2(center.x, center.y + shadow_y_off + altitude_px)
-		_draw_grounded_shadow(ci, shadow_pos, draw_size.x * 0.38, draw_size.y * 0.11, active_rig.hop_px + altitude_px, shadow_col)
+		_draw_grounded_shadow(ci, shadow_pos, draw_size.x * 0.36, draw_size.y * 0.12, active_rig.hop_px + altitude_px, shadow_col, world_pixel_grid)
 
 	# 2. Angle 8-direction (5-angle) classification: 0 / +-45 / +-90 / +-135 / 180 deg
 	var y_ang: float = wrapf(active_rig.yaw, -PI, PI)
@@ -1530,7 +1815,18 @@ static func draw_popushok_3d(
 		chosen_is_front_or_back = true
 		used_bespoke_angle = true
 
-	# 4-beat crisp pixel-art running/walking paw-stride cycle (beat 0 = EXTEND/STEP_L, 1 = CONTACT, 2 = GATHER/STEP_R, 3 = CONTACT)
+	# Snap world-map sprites onto exact 1:1 native world pixel grid (zero mixels, zero pasted-sticker mismatch!)
+	var use_exact_1to1: bool = false
+	if world_pixel_grid and chosen_tex != null and opt_hframes <= 1 and custom_src.size.x <= 0.0:
+		var grid_tex: Texture2D = get_world_grid_texture(chosen_tex, int(roundf(draw_h)), active_rig.species_id)
+		if grid_tex != null:
+			chosen_tex = grid_tex
+			chosen_src = Rect2(0.0, 0.0, float(grid_tex.get_width()), float(grid_tex.get_height()))
+			use_exact_1to1 = true
+			# Compensate asymmetric top/bot padding (+2 top / +3 bot) so resting paws stay anchored on ground shadow
+			body_pivot.y += (0.5 if not flip_y else -0.5)
+
+	# 4-beat crisp pixel-art running/walking full-body stride cycle (0 = EXTEND/L-STEP, 1 = BASE, 2 = GATHER/R-STEP, 3 = BASE)
 	if (mode == "walk" or mode == "run") and chosen_tex != null and opt_hframes <= 1 and custom_src.size.x <= 0.0:
 		var run_beat: int = int(floorf(active_rig.gait_phase / (PI * 0.5))) % 4
 		if run_beat == 0 or run_beat == 2:
@@ -1544,10 +1840,17 @@ static func draw_popushok_3d(
 			if run_tex != null:
 				chosen_tex = run_tex
 				chosen_src = Rect2(0.0, 0.0, float(run_tex.get_width()), float(run_tex.get_height()))
+			# Crisp 1-world-pixel alternating horizontal stride sway when running forward/backward!
+			if chosen_is_front_or_back:
+				body_pivot.x += (-1.0 if run_beat == 0 else 1.0)
 
-	# Compute true native aspect body width BEFORE wing & paw anchoring so wings never detach
+	# Compute exact render dimensions (1:1 integer world pixels when world_pixel_grid is enabled!)
 	var base_body_w: float = draw_w
-	if chosen_tex != null and chosen_src.size.y > 0.0:
+	var render_h: float = draw_h
+	if use_exact_1to1 and chosen_tex != null:
+		base_body_w = float(chosen_tex.get_width())
+		render_h = float(chosen_tex.get_height())
+	elif chosen_tex != null and chosen_src.size.y > 0.0:
 		var native_aspect: float = chosen_src.size.x / chosen_src.size.y
 		base_body_w = maxf(draw_w, draw_size.y * native_aspect)
 	var render_w: float = maxf(4.0, base_body_w)
@@ -1609,7 +1912,7 @@ static func draw_popushok_3d(
 			chosen_src,
 			body_pivot,
 			render_w,
-			draw_h,
+			render_h,
 			body_rot,
 			chosen_turn_phi,
 			chosen_flip_x,
